@@ -23,7 +23,6 @@ import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
 import { JoinsEditor } from './JoinsEditor';
 import {
-  columnRowsFrom,
   columnsFrom,
   definitionFrom,
   DELIMITERS,
@@ -31,19 +30,24 @@ import {
   ENCODINGS,
   factTable,
   formFrom,
+  excludedFrom,
   formatOf,
+  isUnclaimed,
   joinProblems,
   joinRowsFrom,
   keepKeptColumns,
+  mapMissing,
   modelFormFrom,
   modelFrom,
   modelProblems,
   problems,
+  reconcileColumns,
   relationshipsFrom,
   tableList,
   type ColumnRow,
   type DatasetForm,
   type JoinRow,
+  type MissingColumn,
   type ModelForm,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
@@ -77,6 +81,9 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const [sample, setSample] = useState<Sample | null>(null);
   const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>([]);
   const [rows, setRows] = useState<ColumnRow[]>([]);
+  // Stored columns the changed source no longer has, and what the author chose for each (a new column's source name, or null to remove).
+  const [missing, setMissing] = useState<MissingColumn[]>([]);
+  const [choices, setChoices] = useState<Record<string, string | null>>({});
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [joins, setJoins] = useState<JoinRow[]>([]);
@@ -125,7 +132,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     onSuccess: ({ next, sample, grids }) => {
       setSample(sample);
       setGrids(grids);
-      setRows(columnRowsFrom(sample, next.definition.columns));
+      const reconciled = reconcileColumns(sample, next.definition.columns, next.definition.model, form.sourceType !== 'FILE', next.definition.excludedColumns);
+      setRows(reconciled.rows);
+      setMissing(reconciled.missing);
+      setChoices({});
       const tables = form.sourceType === 'TABLES' ? tableList(form.tables) : [];
       setJoins(tables.length > 1 ? joinRowsFrom(next.definition.relationships, tables, sample) : []);
       setStep(1);
@@ -136,7 +146,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const save = useMutation({
     mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
       const id = stored!.definition.id!;
-      const definition = definitionFrom(form, stored!.definition, columnsFrom(rows), model ? modelFrom(model) : undefined, relationshipsFrom(joins));
+      const definition = {
+        ...definitionFrom(form, stored!.definition, columnsFrom(rows), model ? modelFrom(model) : undefined, relationshipsFrom(joins)),
+        excludedColumns: excludedFrom(rows),
+      };
       let next = await api.update(id, definition, stored!.version);
       setStored(next);
       let staged: StagedTable | undefined;
@@ -186,6 +199,19 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     if (Object.keys(found).length === 0) preview.mutate(undefined);
   };
   const kept = rows.filter((r) => r.keep).length;
+  const undecided = missing.filter((m) => !(m.column.name in choices)).length;
+  const choose = (m: MissingColumn, target: string | null) => {
+    setRows((current) => mapMissing(current, m, target, form.sourceType !== 'FILE'));
+    setChoices((c) => ({ ...c, [m.column.name]: target }));
+  };
+  const acceptSuggestions = () => {
+    const used = new Set(Object.values(choices).filter(Boolean));
+    for (const m of missing) {
+      if (m.column.name in choices || !m.suggestion || used.has(m.suggestion)) continue;
+      used.add(m.suggestion);
+      choose(m, m.suggestion);
+    }
+  };
   const multiTable = joins.length > 0;
   const fact = multiTable ? factTable(joins) : undefined;
   const foundInJoins = multiTable ? joinProblems(joins, tableList(form.tables)) : {};
@@ -347,6 +373,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               }}
             />
           )}
+          {missing.length > 0 && <SourceChanges missing={missing} rows={rows} choices={choices} onChoose={choose} onAccept={acceptSuggestions} />}
           <p className="m-0 text-fg-soft">{t('datasets.editor.columnsIntro')}</p>
           <ColumnsTable rows={rows} onChange={setRows} />
           {multiTable && (
@@ -361,10 +388,11 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <Button size="sm" onClick={() => setStep(0)}>
               {t('datasets.editor.previous')}
             </Button>
-            <Button variant="primary" size="sm" disabled={kept === 0} onClick={toModel}>
+            <Button variant="primary" size="sm" disabled={kept === 0 || undecided > 0} onClick={toModel}>
               {t('datasets.editor.next')}
             </Button>
             {kept === 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.noColumns')}</span>}
+            {kept > 0 && undecided > 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.changes.undecided')}</span>}
           </div>
         </Card>
       )}
@@ -590,6 +618,7 @@ function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: 
             <th className="px-3 py-2">{t('datasets.editor.column')}</th>
             <th className="px-3 py-2">{t('datasets.editor.label')}</th>
             <th className="px-3 py-2">{t('datasets.editor.type')}</th>
+            <th className="w-20 px-3 py-2">{t('datasets.editor.hidden')}</th>
           </tr>
         </thead>
         <tbody>
@@ -600,6 +629,7 @@ function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: 
               </td>
               <td className="px-3 py-1.5">
                 <span className="font-mono text-[12.5px]">{r.sourceName}</span>
+                {r.change && <ChangeBadge row={r} />}
                 {r.table && <span className="block text-[11.5px] text-fg-muted">{r.table}</span>}
               </td>
               <td className="px-3 py-1.5">
@@ -627,11 +657,113 @@ function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: 
                   ))}
                 </select>
               </td>
+              <td className="px-3 py-1.5">
+                <Checkbox
+                  aria-label={t('datasets.editor.hiddenNamed', { name: r.sourceName })}
+                  checked={!!r.hidden}
+                  disabled={!r.keep}
+                  onChange={(hidden) => set(i, { hidden })}
+                />
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** What the source changed about a column since the dataset was saved. */
+function ChangeBadge({ row }: { row: ColumnRow }) {
+  const text =
+    row.change === 'new'
+      ? t('datasets.editor.changes.new')
+      : row.change === 'renamed'
+        ? t('datasets.editor.changes.renamed', { name: row.was?.sourceName ?? '' })
+        : t('datasets.editor.changes.retyped', { type: t(`datasets.editor.types.${row.was?.type ?? 'STRING'}`) });
+  return (
+    <span className={cn('ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold', row.change === 'new' ? 'bg-accent-soft text-accent' : 'bg-warning-soft text-warning-fg')}>
+      {text}
+    </span>
+  );
+}
+
+/** The stored columns the source no longer has: for each, the new column it became, or remove it. */
+function SourceChanges({
+  missing,
+  rows,
+  choices,
+  onChoose,
+  onAccept,
+}: {
+  missing: MissingColumn[];
+  rows: ColumnRow[];
+  choices: Record<string, string | null>;
+  onChoose: (m: MissingColumn, target: string | null) => void;
+  onAccept: () => void;
+}) {
+  const REMOVE = '\u0000remove';
+  const pending = missing.some((m) => !(m.column.name in choices) && m.suggestion);
+  return (
+    <section aria-label={t('datasets.editor.changes.title')} className="flex flex-col gap-3 rounded-card border border-warning-border bg-warning-soft/40 p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warning-fg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="m-0 text-[14px] font-bold">{t('datasets.editor.changes.title')}</h2>
+          <p className="m-0 text-[13px] text-fg-soft">{t('datasets.editor.changes.intro', { count: missing.length })}</p>
+        </div>
+        {pending && (
+          <Button size="sm" onClick={onAccept}>
+            {t('datasets.editor.changes.acceptSuggestions')}
+          </Button>
+        )}
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {missing.map((m) => {
+          const table = m.column.table ?? '';
+          // New columns of its table that no other gone column has taken.
+          const options = rows.filter((r) => (r.table ?? '') === table && (isUnclaimed(r) || (r.change === 'renamed' && r.from === m.column.name)));
+          const fresh = (r: ColumnRow) => (r.change === 'renamed' ? r.fresh!.sourceName : r.sourceName);
+          const choice = choices[m.column.name];
+          const value = m.column.name in choices ? (choice ?? REMOVE) : '';
+          const name = m.column.sourceName ?? m.column.name;
+          return (
+            <li key={m.column.name} className="flex flex-wrap items-center gap-3 rounded-control bg-surface px-3 py-2">
+              <div className="flex min-w-[200px] flex-1 flex-col">
+                <span className="font-mono text-[12.5px]">
+                  {t('datasets.editor.changes.gone', { name, type: t(`datasets.editor.types.${m.column.type}`) })}
+                  {m.column.table && <span className="ml-2 font-sans text-[11.5px] text-fg-muted">{m.column.table}</span>}
+                </span>
+                <span className="text-[12px] text-fg-muted">
+                  {m.uses.length === 0
+                    ? t('datasets.editor.changes.unused')
+                    : t('datasets.editor.changes.usedBy', {
+                        list: m.uses.map((u) => t(u.kind === 'dimension' ? 'datasets.editor.changes.dimension' : 'datasets.editor.changes.measure', { name: u.name })).join(', '),
+                      })}
+                </span>
+              </div>
+              <select
+                aria-label={t('datasets.editor.changes.choice', { name })}
+                value={value}
+                onChange={(e) => onChoose(m, e.target.value === REMOVE ? null : e.target.value)}
+                className={cn('h-8 rounded-control border bg-surface px-2 text-fg', value === '' ? 'border-warning-border' : 'border-border')}
+              >
+                {value === '' && <option value="">{t('datasets.editor.changes.choose')}</option>}
+                {options.map((r) => {
+                  const source = fresh(r);
+                  return (
+                    <option key={source} value={source}>
+                      {source === m.suggestion ? t('datasets.editor.changes.suggested', { name: source }) : source}
+                    </option>
+                  );
+                })}
+                <option value={REMOVE}>{t('datasets.editor.changes.remove')}</option>
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

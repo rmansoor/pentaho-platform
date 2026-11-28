@@ -112,6 +112,11 @@ export interface Definition {
   owner?: string;
   source?: Source;
   columns?: Column[];
+  /**
+   * The source's columns the author left out, so an edit can tell them from columns the source added since.
+   * Absent on datasets saved before it was recorded.
+   */
+  excludedColumns?: Array<{ table?: string; sourceName: string }>;
   model?: Model;
   relationships?: Relationship[];
   /** The names reports use, fixed when the dataset is first published; set by the server. */

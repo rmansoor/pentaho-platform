@@ -50,6 +50,20 @@ export interface ColumnRow {
   type: ColumnType;
   label: string;
   keep: boolean;
+  /** In the dataset but not shown to report authors (still usable in joins and security). */
+  hidden?: boolean;
+  /** Kept as stored; the columns step doesn't edit them. */
+  description?: string;
+  format?: string;
+  /** What the source changed since the dataset was saved: a column it added, retyped, or renamed (confirmed by the author). */
+  change?: 'new' | 'retyped' | 'renamed';
+  /** Before the change: the column's source name (renamed) and type (retyped). */
+  was?: { sourceName?: string; type?: ColumnType };
+  /** A source column no stored column has (new, or left out): what a gone column can be mapped to. */
+  unmatched?: boolean;
+  /** Renamed: the stored column it took over, and the row it replaced, to undo the mapping. */
+  from?: string;
+  fresh?: ColumnRow;
 }
 
 export const emptyForm = (): DatasetForm => ({
@@ -157,27 +171,177 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
   };
 }
 
-/** The sample's columns, keeping the label, type and choice already made for a column of the same name. */
+/** The sample's columns, keeping what was already chosen for each stored column (see {@link reconcileColumns}). */
 export function columnRowsFrom(sample: Sample, existing: Column[] = []): ColumnRow[] {
-  const known = new Map(existing.map((c) => [`${c.table ?? ''}\u0000${c.sourceName ?? c.name}`, c]));
-  const keepAll = existing.length === 0;
-  // Names are unique in a dataset: a column name a later table repeats gets that table's name in front.
-  const taken = new Set(existing.map((c) => c.name));
-  return sample.columns.map((c) => {
-    const before = known.get(`${c.table ?? ''}\u0000${c.name}`);
-    let name = before?.name ?? c.name;
-    if (!before && taken.has(name) && c.table) name = `${c.table.slice(c.table.lastIndexOf('.') + 1)}_${c.name}`;
-    taken.add(name);
+  return reconcileColumns(sample, existing).rows;
+}
+
+/** A stored column the source no longer has, with the new column that looks like its rename and what in the model uses it. */
+export interface MissingColumn {
+  column: Column;
+  /** The source name of the new column (same table) it was most likely renamed to. */
+  suggestion?: string;
+  uses: Array<{ kind: 'dimension' | 'measure'; name: string }>;
+}
+
+export interface Reconciled {
+  rows: ColumnRow[];
+  /** For the author to map to a new column or remove; until then they are not in `rows`. */
+  missing: MissingColumn[];
+}
+
+const keyOf = (table: string | undefined, sourceName: string) => `${table ?? ''}\u0000${sourceName}`;
+const normalized = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** How alike two names are, from 0 to 1 (1 less the edit distance over the longer length), ignoring case and separators. */
+export function nameSimilarity(a: string, b: string): number {
+  const x = normalized(a);
+  const y = normalized(b);
+  if (!x || !y) return 0;
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[y.length]! / Math.max(x.length, y.length);
+}
+
+/** Whether a column stored as `stored` can still hold values the source now types as `source`. */
+export const canHold = (stored: ColumnType, source: ColumnType) =>
+  stored === source ||
+  stored === 'STRING' ||
+  (stored === 'DECIMAL' && source === 'INTEGER') ||
+  ((stored === 'DATE' || stored === 'TIMESTAMP') && (source === 'DATE' || source === 'TIMESTAMP'));
+
+/** A stored column's choices on the source column `c` it now reads. */
+function rowFromStored(before: Column, c: Sample['columns'][number], databaseTypes: boolean): ColumnRow {
+  // A database reports its real types: when the stored one can no longer hold the values, it follows the source.
+  // A file's types are a guess the author may have corrected, so theirs stays.
+  const retyped = databaseTypes && !canHold(before.type, c.type);
+  return {
+    name: before.name,
+    ...(c.table ? { table: c.table } : {}),
+    sourceName: c.name,
+    type: retyped ? c.type : before.type,
+    label: before.label ?? '',
+    keep: true,
+    ...(before.hidden ? { hidden: true } : {}),
+    ...(before.description ? { description: before.description } : {}),
+    ...(before.format ? { format: before.format } : {}),
+    ...(retyped ? { change: 'retyped' as const, was: { type: before.type } } : {}),
+  };
+}
+
+/** What in the model names column `name`. */
+function usesOf(name: string, model?: Model): MissingColumn['uses'] {
+  return [
+    ...(model?.dimensions ?? []).filter((d) => d.levels.includes(name)).map((d) => ({ kind: 'dimension' as const, name: d.name })),
+    ...(model?.measures ?? []).filter((m) => m.column === name).map((m) => ({ kind: 'measure' as const, name: m.name })),
+  ];
+}
+
+/**
+ * The sample's columns against the stored ones, so a changed source keeps the work done on the dataset:
+ * a stored column is matched by table and source name and keeps its name (which the model refers to), label,
+ * description, format and hidden flag. Columns the source added are offered (kept, marked new). Stored
+ * columns the source no longer has come back as `missing`, each with the new column it was most likely renamed
+ * to; the author confirms with {@link mapMissing}. `databaseTypes`: the sample's types are the database's
+ * own (SQL and tables), so a column whose stored type can't hold the new one is retyped.
+ */
+export function reconcileColumns(
+  sample: Sample,
+  existing: Column[] = [],
+  model?: Model,
+  databaseTypes = false,
+  excluded?: Definition['excludedColumns'],
+): Reconciled {
+  const editing = existing.length > 0;
+  // Which source columns the author left out is only known when it was recorded: without it, a column not in the
+  // dataset may be one they left out, so it stays out and isn't called new.
+  const known = !editing || excluded !== undefined;
+  const leftOut = new Set((excluded ?? []).map((e) => keyOf(e.table, e.sourceName)));
+  const stored = new Map(existing.map((c) => [keyOf(c.table, c.sourceName ?? c.name), c]));
+  const matched = new Set<Column>();
+  // Names are unique in a dataset: a new column whose name is taken gets its table's name in front, or a number after.
+  const taken = new Set(existing.map((c) => c.name.toLowerCase()));
+  const rows = sample.columns.map((c): ColumnRow => {
+    const before = stored.get(keyOf(c.table, c.name));
+    if (before) {
+      matched.add(before);
+      return rowFromStored(before, c, databaseTypes);
+    }
+    let name = c.name;
+    if (taken.has(name.toLowerCase()) && c.table) name = `${c.table.slice(c.table.lastIndexOf('.') + 1)}_${c.name}`;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${c.name}_${n}`;
+    taken.add(name.toLowerCase());
+    const out = !known || leftOut.has(keyOf(c.table, c.name));
     return {
       name,
       ...(c.table ? { table: c.table } : {}),
       sourceName: c.name,
-      type: before?.type ?? c.type,
-      label: before?.label ?? '',
-      keep: keepAll || !!before,
+      type: c.type,
+      label: '',
+      keep: !out,
+      unmatched: true,
+      ...(editing && known && !out ? { change: 'new' as const } : {}),
+    };
+  });
+
+  const gone = existing.filter((c) => !matched.has(c));
+  // A gone column may have become any column not in the dataset yet, other than one the author left out.
+  const free = rows.filter((r) => r.unmatched && !leftOut.has(keyOf(r.table, r.sourceName)));
+  const claimed = new Set<ColumnRow>();
+  const missing = gone.map((column): MissingColumn => {
+    const old = column.sourceName ?? column.name;
+    const candidates = free.filter((r) => (r.table ?? '') === (column.table ?? '') && !claimed.has(r));
+    // Best: the same name but for case and separators; then a similar name of a type that still fits.
+    let best: ColumnRow | undefined;
+    let bestScore = 0;
+    for (const r of candidates) {
+      const score = normalized(r.sourceName) === normalized(old) ? 3 : canHold(column.type, r.type) || canHold(r.type, column.type) ? nameSimilarity(r.sourceName, old) : 0;
+      if (score >= 0.5 && score > bestScore) [best, bestScore] = [r, score];
+    }
+    // Else, when this is the only column of its type gone from its table and one of that type came: that one.
+    if (!best) {
+      const sameType = candidates.filter((r) => r.type === column.type);
+      const goneOfType = gone.filter((g) => (g.table ?? '') === (column.table ?? '') && g.type === column.type);
+      if (sameType.length === 1 && goneOfType.length === 1) best = sameType[0];
+    }
+    if (best) claimed.add(best);
+    return { column, ...(best ? { suggestion: best.sourceName } : {}), uses: usesOf(column.name, model) };
+  });
+  return { rows, missing };
+}
+
+/**
+ * The rows with the author's choice for a stored column the source no longer has: `target` (the source name of a
+ * new column in its table) takes over the stored column, keeping its name, label, description, format, hidden flag
+ * and model uses; `null` leaves it out. A choice made before for this column is undone first.
+ */
+export function mapMissing(rows: ColumnRow[], missing: MissingColumn, target: string | null, databaseTypes = false): ColumnRow[] {
+  const undone = rows.map((r) => (r.change === 'renamed' && r.from === missing.column.name && r.fresh ? r.fresh : r));
+  if (target === null) return undone;
+  const table = missing.column.table ?? '';
+  return undone.map((r) => {
+    if (!isUnclaimed(r) || r.sourceName !== target || (r.table ?? '') !== table) return r;
+    const taken = rowFromStored(missing.column, { name: r.sourceName, type: r.type, ...(r.table ? { table: r.table } : {}) } as Sample['columns'][number], databaseTypes);
+    return {
+      ...taken,
+      change: 'renamed',
+      was: { sourceName: missing.column.sourceName ?? missing.column.name, ...(taken.was?.type ? { type: taken.was.type } : {}) },
+      from: missing.column.name,
+      fresh: r,
     };
   });
 }
+
+/** Whether a row is a source column no stored column has: new, or not in the dataset yet. */
+export const isUnclaimed = (r: ColumnRow) => !!r.unmatched;
+
+/** The source columns left out, as the definition records them. */
+export const excludedFrom = (rows: ColumnRow[]): NonNullable<Definition['excludedColumns']> =>
+  rows.filter((r) => !r.keep).map((r) => ({ ...(r.table ? { table: r.table } : {}), sourceName: r.sourceName }));
 
 /** The kept columns, as the definition stores them. */
 export function columnsFrom(rows: ColumnRow[]): Column[] {
@@ -189,6 +353,9 @@ export function columnsFrom(rows: ColumnRow[]): Column[] {
       sourceName: r.sourceName,
       type: r.type,
       ...(r.label.trim() ? { label: r.label.trim() } : {}),
+      ...(r.description ? { description: r.description } : {}),
+      ...(r.format ? { format: r.format } : {}),
+      ...(r.hidden ? { hidden: true } : {}),
     }));
 }
 

@@ -268,6 +268,55 @@ describe('Datasets', () => {
     expect(saved.model?.measures.map((m) => m.column)).toEqual(['AMOUNT']);
   });
 
+  it('keeps the model work when the source renames a column, once the author confirms it', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    const orders = datasets.stored.get('orders')!;
+    // Saved when the source called the amount TOTAL; it now calls it AMOUNT, and has ORDERDATE too.
+    orders.definition = {
+      ...orders.definition,
+      columns: [
+        { name: 'ORDERNUMBER', table: 'ORDERS', type: 'INTEGER', label: 'Order' },
+        { name: 'TOTAL', table: 'ORDERS', sourceName: 'TOTAL', type: 'DECIMAL', label: 'Order total', format: '#,##0.00' },
+        { name: 'STATUS', table: 'ORDERS', type: 'STRING', hidden: true },
+      ],
+      excludedColumns: [{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }],
+      model: { dimensions: [{ name: 'Status', levels: ['STATUS'] }], measures: [{ name: 'Sales', column: 'TOTAL', aggregation: 'SUM' }] },
+    };
+    await open('/datasets/orders', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+
+    const changes = await screen.findByRole('region', { name: 'The source changed' });
+    expect(changes).toHaveTextContent('Used by measure "Sales"');
+    expect(within(changes).getByLabelText('What became of TOTAL')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByText('Choose what became of each column that is no longer in the source.')).toBeInTheDocument();
+
+    await user.click(within(changes).getByRole('button', { name: 'Use the suggested renames' }));
+    expect(within(changes).getByLabelText('What became of TOTAL')).toHaveValue('AMOUNT');
+    expect(screen.getByText('Was TOTAL')).toBeInTheDocument();
+    // ORDERDATE is new and offered; CUSTOMERNUMBER was left out before and stays out.
+    expect(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }).closest('tr')).toHaveTextContent('New');
+    expect(screen.getByRole('checkbox', { name: 'Keep CUSTOMERNUMBER' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Hide STATUS from report authors' })).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+
+    await waitFor(() => expect(datasets.calls).toContain('update orders'));
+    await waitFor(() => expect(datasets.stored.get('orders')!.definition.excludedColumns).toEqual([{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }]));
+    const saved = datasets.stored.get('orders')!.definition;
+    expect(saved.columns).toEqual([
+      { name: 'ORDERNUMBER', table: 'ORDERS', sourceName: 'ORDERNUMBER', type: 'INTEGER', label: 'Order' },
+      { name: 'ORDERDATE', table: 'ORDERS', sourceName: 'ORDERDATE', type: 'DATE' },
+      { name: 'STATUS', table: 'ORDERS', sourceName: 'STATUS', type: 'STRING', hidden: true },
+      { name: 'TOTAL', table: 'ORDERS', sourceName: 'AMOUNT', type: 'DECIMAL', label: 'Order total', format: '#,##0.00' },
+    ]);
+    expect(saved.model).toEqual({ dimensions: [{ name: 'Status', levels: ['STATUS'] }], measures: [{ name: 'Sales', column: 'TOTAL', aggregation: 'SUM' }] });
+  });
+
   it('says what to fix in the model before going on', async () => {
     const user = userEvent.setup();
     const { datasets } = await open('/datasets/new');

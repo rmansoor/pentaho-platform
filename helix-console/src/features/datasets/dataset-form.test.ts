@@ -4,16 +4,19 @@ import {
   columnsFrom,
   definitionFrom,
   emptyForm,
+  excludedFrom,
   factTable,
   formFrom,
   joinProblems,
   joinRowsFrom,
   joinsWithFact,
   keepKeptColumns,
+  mapMissing,
   modelFormFrom,
   modelFrom,
   modelProblems,
   problems,
+  reconcileColumns,
   relationshipsFrom,
   suggestJoins,
   suggestModel,
@@ -95,6 +98,115 @@ describe('dataset form', () => {
       ['NOTE', false, 'STRING', ''],
     ]);
     expect(columnsFrom(rows)).toEqual([{ name: 'ID', table: 'ORDERS', sourceName: 'ID', type: 'STRING', label: 'Order' }]);
+  });
+
+  describe('a changed source (safe edit)', () => {
+    const sql = (...columns: Array<[string, Sample['columns'][number]['type']]>): Sample => ({ columns: columns.map(([name, type]) => ({ name, type })), rows: [], truncated: false });
+    const stored = [
+      { name: 'Region', sourceName: 'REGION', type: 'STRING' as const, label: 'Sales region', description: 'Where it was sold', hidden: false },
+      { name: 'AMOUNT', sourceName: 'AMOUNT', type: 'DECIMAL' as const, label: 'Amount', format: '#,##0.00' },
+      { name: 'CUST_ID', sourceName: 'CUST_ID', type: 'INTEGER' as const, hidden: true },
+    ];
+    const model = {
+      dimensions: [{ name: 'Region', levels: ['Region'] }],
+      measures: [{ name: 'Sales', column: 'AMOUNT', aggregation: 'SUM' as const, format: '$#,##0' }],
+    };
+
+    it('keeps every customization when a column is added, and offers the new column', () => {
+      const r = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER'], ['QUANTITY', 'INTEGER']), stored, model, true, []);
+      expect(r.missing).toEqual([]);
+      expect(columnsFrom(r.rows.filter((row) => row.sourceName !== 'QUANTITY'))).toEqual([
+        { name: 'Region', sourceName: 'REGION', type: 'STRING', label: 'Sales region', description: 'Where it was sold' },
+        { name: 'AMOUNT', sourceName: 'AMOUNT', type: 'DECIMAL', label: 'Amount', format: '#,##0.00' },
+        { name: 'CUST_ID', sourceName: 'CUST_ID', type: 'INTEGER', hidden: true },
+      ]);
+      expect(r.rows.find((row) => row.sourceName === 'QUANTITY')).toMatchObject({ keep: true, change: 'new', type: 'INTEGER' });
+      // Nothing the model names went away, so the stored model comes back whole.
+      expect(modelFrom(modelFormFrom(model, r.rows))).toEqual(model);
+    });
+
+    it("doesn't call a column the author left out new, nor bring it back", () => {
+      const r = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER'], ['NOTE', 'STRING']), stored, model, true, [
+        { sourceName: 'NOTE' },
+      ]);
+      expect(r.rows.find((row) => row.sourceName === 'NOTE')).toMatchObject({ keep: false });
+      expect(r.rows.find((row) => row.sourceName === 'NOTE')!.change).toBeUndefined();
+      expect(excludedFrom(r.rows)).toEqual([{ sourceName: 'NOTE' }]);
+    });
+
+    it('leaves columns out, unmarked, for a dataset saved before left-out columns were recorded', () => {
+      const r = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER'], ['QUANTITY', 'INTEGER']), stored, model, true);
+      expect(r.rows.find((row) => row.sourceName === 'QUANTITY')).toMatchObject({ keep: false });
+      expect(r.rows.find((row) => row.sourceName === 'QUANTITY')!.change).toBeUndefined();
+    });
+
+    it('asks about a column the source renamed, and carries everything over once the author confirms', () => {
+      const r = reconcileColumns(sql(['REGION', 'STRING'], ['SALES_AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER']), stored, model, true, []);
+      // Not applied on its own: AMOUNT is missing until the author chooses, with the likely rename suggested.
+      expect(r.missing).toEqual([{ column: stored[1], suggestion: 'SALES_AMOUNT', uses: [{ kind: 'measure', name: 'Sales' }] }]);
+      expect(r.rows.map((row) => row.name)).toEqual(['Region', 'SALES_AMOUNT', 'CUST_ID']);
+
+      const confirmed = mapMissing(r.rows, r.missing[0]!, 'SALES_AMOUNT', true);
+      expect(confirmed[1]).toMatchObject({ name: 'AMOUNT', sourceName: 'SALES_AMOUNT', label: 'Amount', format: '#,##0.00', change: 'renamed', was: { sourceName: 'AMOUNT' } });
+      expect(columnsFrom(confirmed)[1]).toEqual({ name: 'AMOUNT', sourceName: 'SALES_AMOUNT', type: 'DECIMAL', label: 'Amount', format: '#,##0.00' });
+      // The measure still names AMOUNT, which still exists: it survives.
+      expect(modelFrom(modelFormFrom(model, confirmed))).toEqual(model);
+
+      // Changing one's mind puts the new column back as it came.
+      const undone = mapMissing(confirmed, r.missing[0]!, null, true);
+      expect(undone[1]).toMatchObject({ name: 'SALES_AMOUNT', sourceName: 'SALES_AMOUNT', change: 'new', label: '' });
+    });
+
+    it('suggests the same name in another case or spelling, and the only column of the same type', () => {
+      const cased = reconcileColumns(sql(['region', 'STRING'], ['AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER']), stored, model, true, []);
+      expect(cased.missing.map((m) => [m.column.name, m.suggestion])).toEqual([['Region', 'region']]);
+      const byType = reconcileColumns(sql(['REGION', 'STRING'], ['TOTAL', 'DECIMAL'], ['CUST_ID', 'INTEGER'], ['LABEL', 'STRING']), stored, model, true, []);
+      expect(byType.missing.map((m) => [m.column.name, m.suggestion])).toEqual([['AMOUNT', 'TOTAL']]);
+      // A column of a type that can't hold it is never suggested.
+      const wrongType = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNTS', 'BOOLEAN'], ['CUST_ID', 'INTEGER']), stored, model, true, []);
+      expect(wrongType.missing[0]!.suggestion).toBeUndefined();
+    });
+
+    it('lists what a removed column was used for, and drops only that from the model', () => {
+      const r = reconcileColumns(sql(['AMOUNT', 'DECIMAL'], ['CUST_ID', 'INTEGER']), stored, model, true, []);
+      expect(r.missing).toEqual([{ column: stored[0], uses: [{ kind: 'dimension', name: 'Region' }] }]);
+      const removed = mapMissing(r.rows, r.missing[0]!, null, true);
+      expect(modelFrom(modelFormFrom(model, removed))).toEqual({ dimensions: [], measures: model.measures });
+    });
+
+    it('retypes a database column only when its stored type can no longer hold the values', () => {
+      const r = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'STRING'], ['CUST_ID', 'DECIMAL']), stored, model, true, []);
+      expect(r.rows[1]).toMatchObject({ type: 'STRING', change: 'retyped', was: { type: 'DECIMAL' }, label: 'Amount', format: '#,##0.00' });
+      expect(r.rows[2]).toMatchObject({ type: 'DECIMAL', change: 'retyped', was: { type: 'INTEGER' } });
+      // Widened the other way round, the stored type still holds it: kept, nothing to report.
+      const widened = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'INTEGER'], ['CUST_ID', 'INTEGER']), stored, model, true, []);
+      expect(widened.rows[1]).toMatchObject({ type: 'DECIMAL' });
+      expect(widened.rows[1]!.change).toBeUndefined();
+      // A file's types are guesses the author may have corrected: theirs stays.
+      const file = reconcileColumns(sql(['REGION', 'STRING'], ['AMOUNT', 'STRING'], ['CUST_ID', 'INTEGER']), stored, model, false, []);
+      expect(file.rows[1]).toMatchObject({ type: 'DECIMAL' });
+      expect(file.rows[1]!.change).toBeUndefined();
+      // A measure that sums a column now text is caught by the model step.
+      expect(modelProblems(modelFormFrom(model, r.rows), r.rows)).toHaveProperty(['measures.0.column'], 'datasets.editor.problems.numericAggregation');
+    });
+
+    it('matches columns per table, and renames only within a table', () => {
+      const two = [
+        { name: 'ID', table: 'ORDERS', sourceName: 'ID', type: 'INTEGER' as const },
+        { name: 'CUSTOMERS_ID', table: 'CUSTOMERS', sourceName: 'ID', type: 'INTEGER' as const, label: 'Customer' },
+      ];
+      const s: Sample = {
+        columns: [
+          { name: 'ID', type: 'INTEGER', table: 'ORDERS' },
+          { name: 'CUSTOMER_ID', type: 'INTEGER', table: 'CUSTOMERS' },
+        ],
+        rows: [],
+        truncated: false,
+      };
+      const r = reconcileColumns(s, two, undefined, true, []);
+      expect(r.missing).toMatchObject([{ column: two[1], suggestion: 'CUSTOMER_ID' }]);
+      expect(mapMissing(r.rows, r.missing[0]!, 'CUSTOMER_ID', true)[1]).toMatchObject({ name: 'CUSTOMERS_ID', table: 'CUSTOMERS', label: 'Customer' });
+    });
   });
 
   describe('the model', () => {
