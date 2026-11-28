@@ -72,7 +72,7 @@ describe('Blockout times', () => {
     await user.click(within(sheet).getByRole('checkbox', { name: 'Friday' }));
     await user.click(within(sheet).getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Saved the blockout time')).toBeInTheDocument();
-    expect(scheduler.requests[0]).toMatchObject({ cronJobTrigger: { cronString: '0 0 22 ? * 2-5' }, duration: 14_400_000 });
+    expect(scheduler.requests[0]).toMatchObject({ cronJobTrigger: { cronString: '0 0 22 ? * 2-5 *' }, duration: 14_400_000 });
 
     await user.click(await screen.findByRole('button', { name: /^Remove blockout/ }));
     await user.click(within(screen.getByRole('dialog', { name: 'Remove this blockout time?' })).getByRole('button', { name: 'Remove' }));

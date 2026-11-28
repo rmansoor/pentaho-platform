@@ -134,7 +134,7 @@ describe('blockout form', () => {
       jobName: 'Blockout',
       duration: 14_400_000,
       timeZone: NY,
-      cronJobTrigger: { uiPassParam: 'CRON', cronString: '0 0 22 ? * 2-6', startHour: 22, startMin: 0, startYear: 126, startMonth: 10, startDay: 26, endTime: null },
+      cronJobTrigger: { uiPassParam: 'CRON', cronString: '0 0 22 ? * 2-6 *', startHour: 22, startMin: 0, startYear: 126, startMonth: 10, startDay: 26, endTime: null },
       jobParameters: [],
     });
   });

@@ -220,12 +220,16 @@ export function weekdaysToCron(days: number[]): string {
   return contiguous ? `${sorted[0]}-${sorted.at(-1)}` : sorted.join(',');
 }
 
-/** The Quartz cron expression for weekly, monthly and cron recurrences. */
+/**
+ * The Quartz cron expression for weekly, monthly and cron recurrences, with the year field: the
+ * 11.1 scheduler reads every job's cron back with a parser that requires all seven fields.
+ */
 export function cronFor(form: Recurrence): string {
   const [h, m] = form.startTime.split(':').map(Number) as [number, number];
-  if (form.repeat === 'weekly') return `0 ${m} ${h} ? * ${weekdaysToCron(form.weekdays)}`;
-  if (form.repeat === 'monthly') return `0 ${m} ${h} ${form.dayOfMonth} * ?`;
-  return form.cron.trim();
+  if (form.repeat === 'weekly') return `0 ${m} ${h} ? * ${weekdaysToCron(form.weekdays)} *`;
+  if (form.repeat === 'monthly') return `0 ${m} ${h} ${form.dayOfMonth} * ? *`;
+  const typed = form.cron.trim().split(/\s+/);
+  return typed.length === 6 ? [...typed, '*'].join(' ') : typed.join(' ');
 }
 
 const SECONDS: Partial<Record<Repeat, number>> = { minutes: 60, hours: 3600, daily: 86400 };

@@ -51,11 +51,11 @@ describe('buildScheduleRequest', () => {
 
   it('weekly uses numeric Quartz days (immune to the named-day bug), monthly uses day of month', () => {
     const weekly = buildScheduleRequest(base({ repeat: 'weekly', weekdays: [6, 2, 3, 4, 5], startTime: '07:00' }), '/f.prpt', 'admin');
-    expect(weekly.cronJobTrigger).toMatchObject({ uiPassParam: 'CRON', cronString: '0 0 7 ? * 2-6' });
+    expect(weekly.cronJobTrigger).toMatchObject({ uiPassParam: 'CRON', cronString: '0 0 7 ? * 2-6 *' });
     const someDays = buildScheduleRequest(base({ repeat: 'weekly', weekdays: [2, 4, 1], startTime: '18:30' }), '/f.prpt', 'admin');
-    expect(someDays.cronJobTrigger?.cronString).toBe('0 30 18 ? * 1,2,4');
+    expect(someDays.cronJobTrigger?.cronString).toBe('0 30 18 ? * 1,2,4 *');
     const monthly = buildScheduleRequest(base({ repeat: 'monthly', dayOfMonth: 15, startTime: '08:05' }), '/f.prpt', 'admin');
-    expect(monthly.cronJobTrigger?.cronString).toBe('0 5 8 15 * ?');
+    expect(monthly.cronJobTrigger?.cronString).toBe('0 5 8 15 * ? *');
   });
 
   it('adds the jobId for updates', () => {

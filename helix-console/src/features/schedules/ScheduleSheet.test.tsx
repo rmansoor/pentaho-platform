@@ -45,7 +45,7 @@ describe('Schedule wizard', () => {
       inputFile: string;
       jobParameters: Array<{ name: string; type: string; stringValue: string[] }>;
     };
-    expect(request.cronJobTrigger.cronString).toBe('0 30 7 ? * 2-5');
+    expect(request.cronJobTrigger.cronString).toBe('0 30 7 ? * 2-5 *');
     expect(request.inputFile).toBe('/public/Steel Wheels/Reports/Inventory List.prpt');
     const byName = Object.fromEntries(request.jobParameters.map((p) => [p.name, p]));
     expect(byName.LINE).toEqual({ name: 'LINE', type: 'string', stringValue: ['Ships'] });
