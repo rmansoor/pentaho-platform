@@ -122,15 +122,28 @@ export interface FixtureOptions {
   settings?: Record<string, string>;
   /** Whether the signed-in user is an administrator (default true). */
   administrator?: boolean;
+  /** Paths (and everything under them) the signed-in user may not download. */
+  noDownload?: string[];
+}
+
+export interface FixtureUpload {
+  folder: string;
+  names: string[];
+  overwrite: boolean;
+  archivePermissions: boolean;
+  archiveOwner: boolean;
 }
 
 const ADMIN_ENTRY = { recipient: 'Administrator', kind: 'role' as const, modifiable: false, permissions: new Set(['read', 'write', 'delete', 'manage'] as const) };
 const DEFAULT_ENTRIES = () => [{ recipient: 'Authenticated', kind: 'role' as const, modifiable: true, permissions: new Set(['read'] as const) }];
 
 /** An in-memory repository. Each call gets its own copy, so tests don't affect each other. */
-export function createFixtureRepoSource(options: FixtureOptions = {}): RepoSource & { reportRequests: { file: string; body: string }[] } {
+export function createFixtureRepoSource(
+  options: FixtureOptions = {},
+): RepoSource & { reportRequests: { file: string; body: string }[]; uploads: FixtureUpload[] } {
   const root: Node = structuredClone(TREE);
   const reportRequests: { file: string; body: string }[] = [];
+  const uploads: FixtureUpload[] = [];
   const trash: Trashed[] = [];
   const user = options.user ?? 'admin';
   // Explicit ACLs by path; anything absent inherits (effectively Authenticated: read).
@@ -182,6 +195,7 @@ export function createFixtureRepoSource(options: FixtureOptions = {}): RepoSourc
 
   return {
     reportRequests,
+    uploads,
     async listFolder(path) {
       await wait();
       const node = find(path);
@@ -266,11 +280,19 @@ export function createFixtureRepoSource(options: FixtureOptions = {}): RepoSourc
       await wait();
       settings.set(key, value);
     },
-    async upload(folderPath, files, overwrite) {
+    async upload(folderPath, files, { overwrite, archivePermissions, archiveOwner }) {
+      uploads.push({ folder: folderPath, names: files.map((f) => f.name), overwrite, archivePermissions, archiveOwner });
       await wait();
       const folder = find(folderPath);
       if (!folder?.children) return { ok: false, problem: 'No such folder.' };
       if (files.some((f) => f.name.endsWith('.txt'))) return { ok: false, problem: "That type of file can't be stored in the repository." };
+      if (files.some((f) => f.name.startsWith('broken'))) {
+        return {
+          ok: false,
+          problem: 'The server could not import the file. It may be damaged or not a valid file of its type.',
+          log: '<html><body><table><tr><td>ERROR</td><td>java.util.zip.ZipException: invalid entry size</td></tr></table></body></html>',
+        };
+      }
       for (const file of files) {
         const existing = folder.children.findIndex((c) => c.name === file.name);
         if (existing >= 0 && !overwrite) continue;
@@ -281,6 +303,10 @@ export function createFixtureRepoSource(options: FixtureOptions = {}): RepoSourc
     },
     async getSchedulableExtensions() {
       return ['kjb', 'ktr', 'prpt', 'xaction'];
+    },
+    async canDownload(path) {
+      await wait();
+      return !options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`));
     },
     async createFolder(path) {
       await wait();

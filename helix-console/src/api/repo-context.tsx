@@ -18,6 +18,7 @@ export const repoKeys = {
   session: ['session'] as const,
   openers: ['openers'] as const,
   schedulable: ['schedulable'] as const,
+  canDownload: (path: string) => ['repo', 'can-download', path] as const,
 };
 
 export function useRepoSource(): RepoSource {
@@ -67,6 +68,17 @@ export function useSession() {
 export function useOpeners() {
   const source = useContext(RepoSourceContext);
   return useQuery({ queryKey: repoKeys.openers, queryFn: ({ signal }) => source.getOpeners(signal), staleTime: Infinity });
+}
+
+/** Whether the user may download `path`; the server decides (download role, admin, own home folder). */
+export function useCanDownload(path: string | undefined) {
+  const source = useContext(RepoSourceContext);
+  return useQuery({
+    queryKey: repoKeys.canDownload(path ?? ''),
+    queryFn: ({ signal }) => source.canDownload(path!, signal),
+    enabled: !!path,
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function useSchedulableExtensions() {

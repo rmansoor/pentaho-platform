@@ -23,12 +23,21 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   const inputId = useId();
   const [files, setFiles] = useState<File[]>([]);
   const [overwrite, setOverwrite] = useState(false);
+  const [archivePermissions, setArchivePermissions] = useState(false);
+  const [archiveOwner, setArchiveOwner] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [log, setLog] = useState<string | null>(null);
+  const [showLog, setShowLog] = useState(false);
+  const hasZip = files.some((f) => /\.zip$/i.test(f.name));
 
   useEffect(() => {
     if (open) {
       setFiles(initialFiles ?? []);
       setOverwrite(false);
+      setArchivePermissions(false);
+      setArchiveOwner(false);
+      setLog(null);
+      setShowLog(false);
     }
   }, [open, initialFiles]);
 
@@ -39,10 +48,15 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   };
 
   const upload = useMutation({
-    mutationFn: () => source.upload(folder, files, overwrite),
+    mutationFn: () => {
+      setLog(null);
+      setShowLog(false);
+      return source.upload(folder, files, { overwrite, archivePermissions: hasZip && archivePermissions, archiveOwner: hasZip && archiveOwner });
+    },
     onSuccess: async (result) => {
       if (!result.ok) {
         toast(result.problem ?? t('files.upload.failed'), { tone: 'danger' });
+        setLog(result.log ?? null);
         return;
       }
       await queryClient.invalidateQueries({ queryKey: repoKeys.folder(folder) });
@@ -119,6 +133,35 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
         )}
 
         <Checkbox label={t('files.upload.replace')} checked={overwrite} onChange={setOverwrite} />
+
+        {hasZip && (
+          <fieldset className="m-0 flex flex-col gap-2 rounded-card border border-divider px-3 pb-3 pt-1">
+            <legend className="px-1 text-[13px] font-semibold text-fg-soft">{t('files.upload.archiveOptions')}</legend>
+            <div>
+              <Checkbox label={t('files.upload.archivePermissions')} checked={archivePermissions} onChange={setArchivePermissions} />
+              <p className="m-0 mt-0.5 pl-7 text-[12.5px] text-fg-muted">{t('files.upload.archivePermissionsHint')}</p>
+            </div>
+            <div>
+              <Checkbox label={t('files.upload.archiveOwner')} checked={archiveOwner} onChange={setArchiveOwner} />
+              <p className="m-0 mt-0.5 pl-7 text-[12.5px] text-fg-muted">{t('files.upload.archiveOwnerHint')}</p>
+            </div>
+          </fieldset>
+        )}
+
+        {log !== null && (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              aria-expanded={showLog}
+              onClick={() => setShowLog((v) => !v)}
+              className="self-start text-[13px] font-semibold text-accent hover:underline"
+            >
+              {showLog ? t('files.upload.hideLog') : t('files.upload.showLog')}
+            </button>
+            {/* The log is server HTML: shown in a frame with no scripts, forms or same-origin access. */}
+            {showLog && <iframe title={t('files.upload.logTitle')} sandbox="" srcDoc={log} className="h-56 w-full rounded-card border border-border-strong bg-surface" />}
+          </div>
+        )}
       </div>
     </Dialog>
   );

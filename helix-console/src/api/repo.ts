@@ -324,15 +324,36 @@ export interface RepoSource {
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** Uploads files into a folder (zip archives are unpacked by the server). */
-  upload(folder: string, files: File[], overwrite: boolean): Promise<UploadResult>;
+  upload(folder: string, files: File[], options: UploadOptions): Promise<UploadResult>;
+  /** Whether the signed-in user may download (export) this file or folder: GET /repo/files/canDownload. */
+  canDownload(path: string, signal?: AbortSignal): Promise<boolean>;
   /** POST /repos/{id}/parameter with a form body (see api/reports.ts); the XML as text. */
   reportPrompt(file: string, body: string): Promise<string>;
+}
+
+export interface UploadOptions {
+  /** Replace files that already exist (overwriteFile). */
+  overwrite: boolean;
+  /**
+   * For archives exported with a manifest: take each file's permissions from the archive
+   * (applyAclPermissions + overwriteAclPermissions). Otherwise new files get the folder's
+   * permissions and replaced files keep theirs.
+   */
+  archivePermissions: boolean;
+  /**
+   * For archives exported with a manifest: take each file's owner from the archive
+   * (retainOwnership=false). Otherwise new files belong to the uploader and replaced files keep
+   * their owner.
+   */
+  archiveOwner: boolean;
 }
 
 export interface UploadResult {
   ok: boolean;
   /** Why the server refused, in words. */
   problem?: string;
+  /** The server's import log (HTML) when it sent one with a failure. */
+  log?: string;
 }
 
 /**
@@ -341,9 +362,31 @@ export interface UploadResult {
  */
 export function interpretImportResponse(text: string): UploadResult {
   if (/INVALID_MIME_TYPE/.test(text)) return { ok: false, problem: t('common.errors.uploadType') };
-  if (/PentahoAccessControlException|not authorized/i.test(text)) return { ok: false, problem: t('common.errors.uploadDenied') };
-  if (/Exception/.test(text)) return { ok: false, problem: t('common.errors.uploadDamaged') };
+  const log = /<html/i.test(text) ? text : undefined;
+  if (/PentahoAccessControlException|UnifiedRepositoryAccessDeniedException|not authorized/i.test(text)) {
+    return { ok: false, problem: t('common.errors.uploadDenied'), ...(log ? { log } : {}) };
+  }
+  if (/Exception/.test(text)) return { ok: false, problem: t('common.errors.uploadDamaged'), ...(log ? { log } : {}) };
   return { ok: true };
+}
+
+/**
+ * Export URL, as the GWT console's File > Export built it: a .zip with an export manifest, so the
+ * archive can be uploaded again with its permissions and owners.
+ */
+export function downloadUrl(path: string): string {
+  return `/pentaho/api/repo/files/${toPathId(path)}/download?withManifest=true`;
+}
+
+/** Saves what `url` serves (the server sends it as an attachment) without leaving the page. */
+export function startDownload(url: string): void {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '';
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
 
 /** Characters the repository refuses in names (GET /repo/files/reservedCharacters). */
@@ -467,18 +510,24 @@ export const httpRepoSource: RepoSource = {
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
   },
-  async upload(folder, files, overwrite) {
+  async upload(folder, files, options) {
     const form = new FormData();
     form.append('importDir', folder);
     for (const file of files) form.append('fileUpload', file, file.name);
-    form.append('overwriteFile', String(overwrite));
+    form.append('overwriteFile', String(options.overwrite));
     form.append('logLevel', 'ERROR');
-    form.append('retainOwnership', 'true');
+    form.append('retainOwnership', String(!options.archiveOwner));
+    form.append('applyAclPermissions', String(options.archivePermissions));
+    form.append('overwriteAclPermissions', String(options.archivePermissions));
     // Names travel separately, URI-encoded: the multipart file name is only reliable in ASCII.
     form.append('fileNameOverride', files.map((f) => encodeURIComponent(f.name)).join(','));
     const response = await send('POST', '/repo/files/import/multiple', { body: form, accept: 'text/html' });
     if (!response.ok) return { ok: false, problem: t('common.errors.uploadFailed', { status: response.status }) };
     return interpretImportResponse(await response.text());
+  },
+  async canDownload(path, signal) {
+    const text = await getText(`/repo/files/canDownload?dirPath=${encodeURIComponent(path)}`, signal, 'text/plain');
+    return text.trim() === 'true';
   },
   async createFolder(path) {
     const response = await send('PUT', `/repo/dirs/${toPathId(path)}`);

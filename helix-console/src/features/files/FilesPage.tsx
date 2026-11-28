@@ -1,8 +1,8 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Ellipsis, FolderOpen, Info, RefreshCw, Share2, Star, Trash2 } from 'lucide-react';
-import { Button, IconButton, Menu } from '@helix/ui';
-import { useFolder, useSchedulableExtensions } from '../../api/repo-context';
-import { extensionOfPath } from '../../api/repo';
+import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Share2, Star, Trash2 } from 'lucide-react';
+import { Button, IconButton, Menu, toast } from '@helix/ui';
+import { useCanDownload, useFolder, useSchedulableExtensions } from '../../api/repo-context';
+import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
 import { ScheduleSheet } from '../schedules/ScheduleSheet';
 import { UploadDialog } from './UploadDialog';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
@@ -82,6 +82,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       busy={folder.isPending}
       toolbar={
         <Toolbar
+          folder={{ path, title }}
           selected={selectedItems}
           total={folder.data?.children.length}
           refreshing={folder.isFetching && !folder.isPending}
@@ -161,6 +162,7 @@ function Breadcrumb({ path, folderTitle, onNavigate }: { path: string; folderTit
 const disabledLook = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 function Toolbar({
+  folder,
   selected,
   total,
   refreshing,
@@ -170,6 +172,8 @@ function Toolbar({
   onProperties,
   onSchedule,
 }: {
+  /** The folder being browsed: what Download exports when nothing is selected. */
+  folder: { path: string; title: string };
   selected: RepoItem[];
   total?: number;
   refreshing: boolean;
@@ -194,6 +198,10 @@ function Toolbar({
         ? undefined
         : t('files.reasons.scheduleType');
   const openReason = !single ? t('files.reasons.open') : undefined;
+  // Download exports one selected item, or the folder itself when nothing is selected.
+  const exportTarget = selected.length === 0 ? folder : single ? { path: single.path, title: single.title } : undefined;
+  const canDownload = useCanDownload(exportTarget?.path);
+  const exportName = exportTarget ? (exportTarget.path.slice(exportTarget.path.lastIndexOf('/') + 1) || exportTarget.title) : '';
 
   return (
     <>
@@ -248,6 +256,18 @@ function Toolbar({
             onSelect: () => single && toggleFavorite.mutate({ path: single.path, title: single.title, kind: single.kind }),
             disabled: !single,
             reason: t('files.reasons.favorite'),
+          },
+          {
+            label: selected.length === 0 ? t('files.downloadFolder') : t('files.download', { name: single?.title ?? '' }),
+            icon: <Download size={15} aria-hidden="true" />,
+            onSelect: () => {
+              if (!exportTarget || canDownload.data !== true) return;
+              startDownload(downloadUrl(exportTarget.path));
+              toast(t('files.downloadStarted', { name: exportName.replace(/\.[^.]+$/, '') }));
+            },
+            disabled: !exportTarget || canDownload.data !== true,
+            reason: !exportTarget ? t('files.reasons.downloadOne') : canDownload.data === false ? t('files.reasons.download') : undefined,
+            separatorBefore: true,
           },
           {
             label: t('files.moveToTrash', { count: selected.length }),
