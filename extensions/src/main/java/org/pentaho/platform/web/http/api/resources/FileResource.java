@@ -1956,6 +1956,9 @@ public class FileResource extends AbstractJaxRSResource {
    *                    excludeMembers= clause in the same service call.
    * @param showHidden  Include or exclude hidden files from the file list.
    * @param includeAcls Include permission information about the file in the output.
+   * @param offset      Optional. Index of the first child to return, in the listing's order (default 0).
+   * @param limit       Optional. Most children to return (default: all). A page shorter than the limit is the last
+   *                    one. Use for large folders: only the returned children are converted.
    * @return A RepositoryFileTreeDto object containing the files at the selected repository path of the repository. Will return files but not folders under the "/" folder. The fields returned will include the name, filesize, description, id and title.
    *
    * <p><b>Example Response:</b></p>
@@ -1986,11 +1989,30 @@ public class FileResource extends AbstractJaxRSResource {
   @StatusCodes( {
       @ResponseCode( code = 200,
           condition = "Successfully retrieved the list of child files from selected repository path of the repository." ),
+      @ResponseCode( code = 400, condition = "offset is negative or limit is less than 1." ),
       @ResponseCode( code = 500, condition = "Server Error." )} )
   public RepositoryFileDtoWrapper doGetChildren( @PathParam( "pathId" ) String pathId,
                                                 @QueryParam( "filter" ) String filter, @QueryParam( "showHidden" ) Boolean showHidden,
-                                                @DefaultValue( "false" ) @QueryParam( "includeAcls" ) Boolean includeAcls ) {
+                                                @DefaultValue( "false" ) @QueryParam( "includeAcls" ) Boolean includeAcls,
+                                                @QueryParam( "offset" ) Integer offset,
+                                                @QueryParam( "limit" ) Integer limit ) {
+    if ( offset == null && limit == null ) {
+      return doGetChildren( pathId, filter, showHidden, includeAcls );
+    }
+    try {
+      return new RepositoryFileDtoWrapper(
+        fileService.doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit ) );
+    } catch ( IllegalArgumentException e ) {
+      throw new WebApplicationException( Response.status( Response.Status.BAD_REQUEST ).entity( e.getMessage() )
+        .build() );
+    }
+  }
 
+  /**
+   * All children of a folder; see the REST method above, called without offset and limit.
+   */
+  public RepositoryFileDtoWrapper doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls ) {
     return new RepositoryFileDtoWrapper( fileService.doGetChildren( pathId, filter, showHidden, includeAcls ) );
   }
 

@@ -19,9 +19,11 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import org.junit.Before;
@@ -36,6 +38,7 @@ import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepository
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
+import org.pentaho.platform.repository2.unified.webservices.RepositoryFileAdapter;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 /**
@@ -117,6 +120,33 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
       () -> count( repo.getTree( new RepositoryRequest( homePath, false, 1, null ) ) ) );
     time( "children of one leaf folder", objects, runs,
       () -> repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ).size() );
+    // what the REST /children call adds on top: one DTO per child, built before it sorts and returns them
+    time( "children of one leaf folder + REST DTOs", objects, runs, () -> {
+      List<RepositoryFile> children =
+        repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) );
+      int n = 0;
+      for ( RepositoryFile child : children ) {
+        if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
+          n++;
+        }
+      }
+      return n;
+    } );
+    // the paged REST call (offset=0&limit=200): sort every child by locale title, convert only the page
+    time( "children of one leaf folder, first page of 200 as REST DTOs", objects, runs, () -> {
+      List<RepositoryFile> children = new ArrayList<>(
+        repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ) );
+      Collator collator = Collator.getInstance( Locale.ENGLISH );
+      collator.setStrength( Collator.PRIMARY );
+      children.sort( ( a, b ) -> collator.compare( a.getTitle(), b.getTitle() ) );
+      int n = 0;
+      for ( RepositoryFile child : children.subList( 0, Math.min( 200, children.size() ) ) ) {
+        if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
+          n++;
+        }
+      }
+      return n;
+    } );
   }
 
   private void time( String operation, int objects, int runs, Supplier<Integer> call ) {

@@ -1662,6 +1662,32 @@ public class FileResourceTest {
   }
 
   @Test
+  public void testDoGetChildrenPage() {
+    List<RepositoryFileDto> page = mock( List.class );
+    doReturn( page ).when( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false, 200, 100 );
+
+    assertEquals( page, fileResource.doGetChildren( PATH_ID, null, false, false, 200, 100 ).getRepositoryFileDto() );
+  }
+
+  @Test
+  public void testDoGetChildrenWithoutPageUsesTheUnpagedCall() {
+    fileResource.doGetChildren( PATH_ID, null, false, false, null, null );
+    verify( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false );
+  }
+
+  @Test
+  public void testDoGetChildrenBadPageIsBadRequest() {
+    doThrow( new IllegalArgumentException( "limit must be at least 1" ) ).when( fileResource.fileService )
+      .doGetChildren( PATH_ID, null, false, false, 0, 0 );
+    try {
+      fileResource.doGetChildren( PATH_ID, null, false, false, 0, 0 );
+      fail();
+    } catch ( WebApplicationException e ) {
+      assertEquals( Response.Status.BAD_REQUEST.getStatusCode(), e.getResponse().getStatus() );
+    }
+  }
+
+  @Test
   public void testDoGetDeletedFiles() {
     List<RepositoryFileDto> mockList = mock( List.class );
     doReturn( mockList ).when( fileResource.fileService ).doGetDeletedFiles();

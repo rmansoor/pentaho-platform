@@ -2102,6 +2102,62 @@ public class FileService {
     return repositoryFileDtoList;
   }
 
+  /**
+   * One page of a folder's children, in the same order as {@link #doGetChildren(String, String, Boolean, Boolean)}.
+   * Only the files in the page are converted to DTOs; that conversion is most of the cost of listing a large folder.
+   *
+   * @param offset index of the first child to return; null means 0
+   * @param limit  most children to return; null means all of them. A page shorter than the limit is the last one.
+   * @throws IllegalArgumentException when offset is negative or limit is less than 1
+   */
+  public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, Integer offset, Integer limit ) {
+    if ( offset != null && offset < 0 ) {
+      throw new IllegalArgumentException( "offset must not be negative" );
+    }
+    if ( limit != null && limit < 1 ) {
+      throw new IllegalArgumentException( "limit must be at least 1" );
+    }
+    if ( limit == null && ( offset == null || offset == 0 ) ) {
+      return doGetChildren( pathId, filter, showHidden, includeAcls );
+    }
+
+    List<RepositoryFileDto> page = new ArrayList<RepositoryFileDto>();
+    RepositoryFileDto repositoryFileDto = getRepoWs().getFile( FileUtils.idToPath( pathId ) );
+    if ( repositoryFileDto == null || !isPathValid( repositoryFileDto.getPath() ) ) {
+      return page;
+    }
+    RepositoryRequest repositoryRequest = getRepositoryRequest( repositoryFileDto, showHidden, filter, includeAcls );
+    List<RepositoryFile> files = new ArrayList<RepositoryFile>( getRepository().getChildren( repositoryRequest ) );
+
+    // Same order as the unpaged call: the repository's order, re-sorted by locale title when titles are shown
+    // (BISERVER-9599). Sorting has to happen before the page is cut, or pages would overlap.
+    if ( isShowingTitle( repositoryRequest ) ) {
+      final Collator collator = getCollator( Collator.PRIMARY );
+      Collections.sort( files, new Comparator<RepositoryFile>() {
+        @Override
+        public int compare( RepositoryFile file1, RepositoryFile file2 ) {
+          return compareTitles( collator, file1.getTitle(), file2.getTitle() );
+        }
+      } );
+    }
+
+    int from = Math.min( offset == null ? 0 : offset, files.size() );
+    int to = limit == null ? files.size() : (int) Math.min( (long) from + limit, files.size() );
+    RepositoryFileAdapter adapter = new RepositoryFileAdapter( repositoryRequest );
+    for ( RepositoryFile file : files.subList( from, to ) ) {
+      page.add( adapter.marshal( file ) );
+    }
+    return page;
+  }
+
+  private static int compareTitles( Collator collator, String title1, String title2 ) {
+    if ( collator.compare( title1, title2 ) == 0 ) {
+      return title1.compareTo( title2 ); // use lexical order if equals ignore case
+    }
+    return collator.compare( title1, title2 );
+  }
+
   public boolean isShowingTitle( RepositoryRequest repositoryRequest ) {
     if ( repositoryRequest.getExcludeMemberSet() != null && !repositoryRequest.getExcludeMemberSet().isEmpty() ) {
       if ( repositoryRequest.getExcludeMemberSet().contains( "title" ) ) {
@@ -2123,14 +2179,7 @@ public class FileService {
     Collections.sort( repositoryFileDtoList, new Comparator<RepositoryFileDto>() {
       @Override
       public int compare( RepositoryFileDto repositoryFile, RepositoryFileDto repositoryFile2 ) {
-        String title1 = repositoryFile.getTitle();
-        String title2 = repositoryFile2.getTitle();
-
-        if ( collator.compare( title1, title2 ) == 0 ) {
-          return title1.compareTo( title2 ); // use lexical order if equals ignore case
-        }
-
-        return collator.compare( title1, title2 );
+        return compareTitles( collator, repositoryFile.getTitle(), repositoryFile2.getTitle() );
       }
     } );
   }
