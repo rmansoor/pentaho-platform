@@ -118,6 +118,8 @@ export interface Definition {
    */
   excludedColumns?: Array<{ table?: string; sourceName: string }>;
   model?: Model;
+  /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
+  certification?: Certification;
   relationships?: Relationship[];
   /** The names reports use, fixed when the dataset is first published; set by the server. */
   legacy?: { domainId?: string; modelId?: string; catalogName?: string };
@@ -153,6 +155,22 @@ export interface DatasetSummary {
   updated: string;
   /** Once published: the names reports find it by. */
   published?: { domainId: string; catalogName: string };
+  /** While certified as trusted: who certified it, when, and why. */
+  certification?: Certification;
+  /** While its latest load has failed (its data is older than it should be); cleared by the next load that succeeds. */
+  warning?: { kind: 'REFRESH_FAILED'; at?: string; trigger?: 'USER' | 'SCHEDULE'; message?: string };
+}
+
+export interface Certification {
+  by?: string;
+  at?: string;
+  note?: string;
+}
+
+/** The datasets the caller can see (certified first, then by name), and whether they may certify. */
+export interface DatasetList {
+  datasets: DatasetSummary[];
+  canCertify: boolean;
 }
 
 /** Who a dataset is shared with: everyone who can use datasets, or (restricted) only the entries. */
@@ -290,12 +308,16 @@ const summarySchema = z.object({
   version: z.string(),
   updated: z.string(),
   published: z.object({ domainId: z.string(), catalogName: z.string() }).optional(),
+  certification: z.object({ by: z.string().optional(), at: z.string().optional(), note: z.string().optional() }).optional(),
+  warning: z
+    .object({ kind: z.literal('REFRESH_FAILED'), at: z.string().optional(), trigger: z.enum(['USER', 'SCHEDULE']).optional(), message: z.string().optional() })
+    .optional(),
 });
 const sharingSchema = z.object({
   restricted: z.boolean(),
   entries: z.array(z.object({ recipient: z.string(), type: z.enum(['USER', 'ROLE']), access: z.enum(['READ', 'WRITE']) })),
 });
-const listSchema = z.object({ datasets: z.array(summarySchema) });
+const listSchema = z.object({ datasets: z.array(summarySchema), canCertify: z.boolean().optional() });
 const definitionSchema = z.looseObject({ name: z.string() }) as unknown as z.ZodType<Definition>;
 const sampleSchema = z.object({
   columns: z.array(
@@ -389,7 +411,11 @@ async function read<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
 }
 
 export interface DatasetSource {
-  list(signal?: AbortSignal): Promise<DatasetSummary[]>;
+  list(signal?: AbortSignal): Promise<DatasetList>;
+  /** Certify Datasets permission: certifies the dataset as trusted, as the caller, with an optional note. */
+  certify(id: string, note?: string): Promise<Stored>;
+  /** Certify Datasets permission: withdraws the dataset's certification. */
+  uncertify(id: string): Promise<Stored>;
   get(id: string, signal?: AbortSignal): Promise<Stored>;
   create(definition: Definition): Promise<Stored>;
   update(id: string, definition: Definition, version: string): Promise<Stored>;
@@ -446,7 +472,20 @@ export interface DatasetSource {
 
 export const httpDatasetSource: DatasetSource = {
   async list(signal) {
-    return (await getJson(BASE, listSchema, signal)).datasets;
+    const body = await getJson(BASE, listSchema, signal);
+    return { datasets: body.datasets, canCertify: body.canCertify ?? false };
+  },
+  async certify(id, note) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/certification`, {
+      body: JSON.stringify(note?.trim() ? { note: note.trim() } : {}),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async uncertify(id) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}/certification`, { accept: 'application/json' });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
   async get(id, signal) {
     const response = await getResponse(`${BASE}/${enc(id)}`, signal);
@@ -596,7 +635,8 @@ export function useDatasetSource() {
 
 export function useDatasets() {
   const source = useContext(Context);
-  return useQuery({ queryKey: datasetKeys.all, queryFn: ({ signal }) => source.list(signal) });
+  // Checked every half minute, so a scheduled refresh that failed shows within a minute.
+  return useQuery({ queryKey: datasetKeys.all, queryFn: ({ signal }) => source.list(signal), refetchInterval: 30_000 });
 }
 
 /** The Data Source Wizard's sources; none when the server can't list them (listing is a convenience here). */

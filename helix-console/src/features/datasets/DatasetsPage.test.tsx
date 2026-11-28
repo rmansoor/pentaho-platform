@@ -29,6 +29,75 @@ describe('Datasets', () => {
     expect(items()).toHaveLength(1);
   });
 
+  it('lists certified datasets first, and warns about one whose last refresh failed', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    const sales = datasets.stored.get('regional-sales')!;
+    sales.definition = { ...sales.definition, certification: { by: 'pat', at: '2026-11-27T10:00:00Z', note: 'Matches the ledger' } };
+    datasets.history.set('orders', [
+      { id: 'r1', mode: 'LOAD', trigger: 'SCHEDULE', started: '2026-11-28T09:00:00Z', finished: '2026-11-28T09:00:05Z', state: 'FAILED', error: 'The file is missing', warnings: [] },
+    ]);
+    await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    // Certified first, though "Orders" comes first by name.
+    expect(items()[0]).toHaveTextContent('Regional sales');
+    expect(items()[0]).toHaveTextContent('Certified');
+    expect(items()[1]).toHaveTextContent('Orders');
+    expect(items()[1]).toHaveTextContent('Refresh failed');
+    expect(within(items()[1]!).getByRole('status')).toHaveTextContent('The scheduled refresh failed');
+    expect(within(items()[1]!).getByRole('status')).toHaveTextContent('The file is missing');
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Certified');
+    expect(items()).toHaveLength(1);
+    expect(items()[0]).toHaveTextContent('Regional sales');
+    await user.selectOptions(screen.getByLabelText('Status'), 'Refresh failed');
+    expect(items()).toHaveLength(1);
+    expect(items()[0]).toHaveTextContent('Orders');
+  });
+
+  it('certifies a dataset only with the permission, with a note, and withdraws it', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await open('/datasets', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Not certified.');
+    expect(dialog).toHaveTextContent('Only people with the Certify Datasets permission can certify datasets.');
+    expect(within(dialog).queryByRole('button', { name: 'Certify' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    datasets.canCertify = true;
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Certify' })).toBeInTheDocument());
+    await user.type(within(dialog).getByLabelText('Note'), 'Checked against finance');
+    await user.click(within(dialog).getByRole('button', { name: 'Certify' }));
+
+    await waitFor(() => expect(datasets.calls).toContain('certify orders'));
+    expect(datasets.stored.get('orders')!.definition.certification).toMatchObject({ note: 'Checked against finance' });
+    await waitFor(() => expect(items()[0]).toHaveTextContent('Certified'));
+
+    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Certified by admin');
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw certification' }));
+    await waitFor(() => expect(datasets.calls).toContain('uncertify orders'));
+    expect(datasets.stored.get('orders')!.definition.certification).toBeUndefined();
+  });
+
+  it('hands a dataset to another owner', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await open('/datasets', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('New owner'), 'suzy');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await waitFor(() => expect(datasets.stored.get('orders')!.definition.owner).toBe('suzy'));
+  });
+
   it('shows which datasets are published, and filters by source, owner and status', async () => {
     const user = userEvent.setup();
     await open('/datasets');

@@ -1,10 +1,28 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Code2, Database, Download, FileSpreadsheet, FileUp, Pencil, Plus, RefreshCw, Search, Share2, Table2, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Code2,
+  Database,
+  Download,
+  FileSpreadsheet,
+  FileUp,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Share2,
+  ShieldCheck,
+  Table2,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
 import { ShareDialog } from './ShareDialog';
+import { TrustDialog } from './TrustDialog';
 import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
@@ -25,10 +43,14 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [query, setQuery] = useState('');
   const [type, setType] = useState<SourceType | ''>('');
   const [owner, setOwner] = useState('');
-  const [status, setStatus] = useState<'' | 'published' | 'draft'>('');
+  const [status, setStatus] = useState<'' | 'published' | 'draft' | 'certified' | 'warning'>('');
   const [deleting, setDeleting] = useState<DatasetSummary | null>(null);
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
+  const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
+  // Certified first, then by name, as the server lists them; searching and filtering keep that order.
+  const all = datasets.data?.datasets;
+  const canCertify = datasets.data?.canCertify ?? false;
 
   const exportDefinition = async (d: DatasetSummary) => {
     try {
@@ -56,23 +78,24 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
     onSettled: () => queryClient.invalidateQueries({ queryKey: datasetKeys.all }),
   });
 
-  const owners = useMemo(() => [...new Set((datasets.data ?? []).map((d) => d.owner).filter((o): o is string => !!o))].sort(), [datasets.data]);
+  const owners = useMemo(() => [...new Set((all ?? []).map((d) => d.owner).filter((o): o is string => !!o))].sort(), [all]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (datasets.data ?? []).filter(
+    return (all ?? []).filter(
       (d) =>
         (!q || [d.name, d.description, d.owner].some((v) => (v ?? '').toLowerCase().includes(q))) &&
         (!type || d.sourceType === type) &&
         (!owner || d.owner === owner) &&
-        (!status || (status === 'published') === !!d.published),
+        (!status ||
+          (status === 'certified' ? !!d.certification : status === 'warning' ? !!d.warning : (status === 'published') === !!d.published)),
     );
-  }, [datasets.data, query, type, owner, status]);
+  }, [all, query, type, owner, status]);
   // The wizard's sources a dataset hasn't published: still to be upgraded.
   const legacy = useMemo(() => {
-    const ours = new Set((datasets.data ?? []).map((d) => d.published?.domainId).filter(Boolean));
+    const ours = new Set((all ?? []).map((d) => d.published?.domainId).filter(Boolean));
     const q = query.trim().toLowerCase();
     return (wizard.data ?? []).filter((id) => !ours.has(id) && (!q || id.toLowerCase().includes(q)));
-  }, [wizard.data, datasets.data, query]);
+  }, [wizard.data, all, query]);
   const filtering = !!(type || owner || status);
 
   return (
@@ -121,6 +144,8 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
               <option value="">{t('datasets.filters.anyStatus')}</option>
               <option value="published">{t('datasets.status.published')}</option>
               <option value="draft">{t('datasets.status.draft')}</option>
+              <option value="certified">{t('datasets.status.certified')}</option>
+              <option value="warning">{t('datasets.status.warning')}</option>
             </select>
           </div>
           <div className="flex-1" />
@@ -134,7 +159,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
         ) : datasets.isError ? (
           <QueryError error={datasets.error} onRetry={() => void datasets.refetch()} />
         ) : visible.length === 0 ? (
-          <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{datasets.data.length || filtering ? t('datasets.noMatch') : t('datasets.none')}</p>
+          <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{datasets.data.datasets.length || filtering ? t('datasets.noMatch') : t('datasets.none')}</p>
         ) : (
           <ul aria-label={t('datasets.title')} className="m-0 list-none p-0">
             {visible.map((d) => {
@@ -161,9 +186,38 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                       >
                         {d.published ? t('datasets.status.published') : t('datasets.status.draft')}
                       </span>
+                      {d.certification && (
+                        <span
+                          title={[
+                            t('datasets.certifiedBy', { by: d.certification.by ?? '?', date: (d.certification.at && formatDateTime(new Date(d.certification.at))) || '' }),
+                            d.certification.note,
+                          ]
+                            .filter(Boolean)
+                            .join(' — ')}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-px text-[11.5px] font-semibold text-accent"
+                        >
+                          <BadgeCheck size={13} aria-hidden="true" />
+                          {t('datasets.certified')}
+                        </span>
+                      )}
+                      {d.warning && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2 py-px text-[11.5px] font-semibold text-warning-fg">
+                          <AlertTriangle size={13} aria-hidden="true" />
+                          {t('datasets.refreshFailed')}
+                        </span>
+                      )}
                     </span>
                     {d.description && <span className="truncate text-[13px] text-fg-soft">{d.description}</span>}
                     <span className="truncate text-[12.5px] text-fg-muted">{details.join(' · ')}</span>
+                    {d.warning && (
+                      <span role="status" className="truncate text-[12.5px] text-warning-fg">
+                        {t('datasets.refreshFailedLine', {
+                          trigger: d.warning.trigger ?? 'USER',
+                          date: (d.warning.at && formatDateTime(new Date(d.warning.at))) || '',
+                          message: d.warning.message || t('datasets.refreshFailedNoReason'),
+                        })}
+                      </span>
+                    )}
                   </button>
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.editNamed', { name: d.name })} title={t('common.edit')} onClick={() => onEdit(d.id)}>
                     <Pencil size={16} aria-hidden="true" />
@@ -179,6 +233,15 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                       <FileUp size={16} aria-hidden="true" />
                     </IconButton>
                   )}
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('datasets.trust.action', { name: d.name })}
+                    title={t('datasets.trust.action', { name: d.name })}
+                    onClick={() => setTrusting(d)}
+                  >
+                    <ShieldCheck size={16} aria-hidden="true" />
+                  </IconButton>
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.shareNamed', { name: d.name })} title={t('datasets.shareNamed', { name: d.name })} onClick={() => setSharing(d)}>
                     <Share2 size={16} aria-hidden="true" />
                   </IconButton>
@@ -223,6 +286,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       )}
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
       <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
+      <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
       <Dialog
         open={deleting !== null}
         onClose={() => !remove.isPending && setDeleting(null)}

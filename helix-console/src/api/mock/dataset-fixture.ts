@@ -99,6 +99,8 @@ export type FixtureDatasetSource = DatasetSource & {
   wizard: string[];
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
+  /** Whether the caller holds the Certify Datasets permission (default false). */
+  canCertify: boolean;
   /** Each dataset's scheduled reload. */
   schedules: Map<string, DatasetSchedule>;
 };
@@ -160,9 +162,24 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     wizard: ['orders.xmi', 'Inventory.xmi'],
     history: new Map(),
     schedules: new Map(),
+    canCertify: false,
+    async certify(id, note) {
+      await wait();
+      if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
+      const s = find(id);
+      source.calls.push(`certify ${id}`);
+      return put({ ...s.definition, certification: { by: 'admin', at: new Date().toISOString(), ...(note?.trim() ? { note: note.trim() } : {}) } });
+    },
+    async uncertify(id) {
+      await wait();
+      if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
+      const { certification: _gone, ...rest } = find(id).definition;
+      source.calls.push(`uncertify ${id}`);
+      return put(rest as Definition);
+    },
     async list() {
       await wait();
-      return [...stored.values()]
+      const datasets = [...stored.values()]
         .map(
           (s): DatasetSummary => ({
             id: s.definition.id!,
@@ -175,9 +192,15 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
             ...(s.definition.legacy?.domainId
               ? { published: { domainId: s.definition.legacy.domainId, catalogName: s.definition.legacy.catalogName ?? s.definition.name } }
               : {}),
+            ...(s.definition.certification ? { certification: s.definition.certification } : {}),
+            ...((last) => (last?.state === 'FAILED' ? { warning: { kind: 'REFRESH_FAILED' as const, at: last.finished, trigger: last.trigger, message: last.error } } : {}))(
+              source.history.get(s.definition.id!)?.[0],
+            ),
           }),
         )
-        .sort((a, b) => a.name.localeCompare(b.name));
+        // Like the server: certified first, then by name.
+        .sort((a, b) => Number(!a.certification) - Number(!b.certification) || a.name.localeCompare(b.name));
+      return { datasets, canCertify: source.canCertify };
     },
     async get(id) {
       await wait();
