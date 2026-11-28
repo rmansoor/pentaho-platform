@@ -1,0 +1,159 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.repository2.unified;
+
+import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.pentaho.platform.api.mt.ITenant;
+import org.pentaho.platform.api.repository2.unified.IRepositoryVersionManager;
+import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
+import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
+import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.repository2.ClientRepositoryPaths;
+import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
+import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+
+/**
+ * Times the folder-tree calls the user console makes, on a generated repository, as a non-admin user. Opt-in, so it
+ * stays out of normal builds:
+ *
+ * <pre>
+ * mvn -o -pl api,repository verify -DrunITs -DfailIfNoTests=false -Dit.test=RepositoryTreeBenchmarkIT \
+ *     -Drepo.bench=true [-Drepo.bench.folders=10 -Drepo.bench.subfolders=10 -Drepo.bench.files=20 -Drepo.bench.runs=7]
+ * </pre>
+ *
+ * Each result prints as one <code>REPO-BENCH</code> line: the operation, the objects in the repository, the nodes
+ * returned (to check two builds return the same tree), and the median and best of the timed runs.
+ */
+@RunWith( SpringJUnit4ClassRunner.class )
+@SuppressWarnings( "nls" )
+public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
+
+  private static final int WARMUP_RUNS = 2;
+
+  public RepositoryTreeBenchmarkIT() throws Exception {
+    super();
+  }
+
+  @Override
+  @Before
+  public void setUp() throws Exception {
+    super.initialize( Boolean.TRUE );
+    IRepositoryVersionManager versionManager = mock( IRepositoryVersionManager.class );
+    when( versionManager.isVersioningEnabled( anyString() ) ).thenReturn( false );
+    when( versionManager.isVersionCommentEnabled( anyString() ) ).thenReturn( false );
+    JcrRepositoryFileUtils.setRepositoryVersionManager( versionManager );
+  }
+
+  @Test
+  public void benchmarkTreeCalls() throws Exception {
+    assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    final int folders = Integer.getInteger( "repo.bench.folders", 10 );
+    final int subfolders = Integer.getInteger( "repo.bench.subfolders", 10 );
+    final int files = Integer.getInteger( "repo.bench.files", 20 );
+    final int runs = Integer.getInteger( "repo.bench.runs", 7 );
+
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+      tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+        ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+    userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
+    login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
+
+    final RepositoryFile home =
+      repo.getFile( ClientRepositoryPaths.getUserHomeFolderPath( PentahoSessionHolder.getSession().getName() ) );
+
+    long start = System.nanoTime();
+    RepositoryFile leaf = null;
+    for ( int f = 0; f < folders; f++ ) {
+      RepositoryFile top = folder( home, "dept-" + f );
+      for ( int s = 0; s < subfolders; s++ ) {
+        leaf = folder( top, "team-" + s );
+        for ( int i = 0; i < files; i++ ) {
+          // a mix of report types, so the "*.prpt" filter matches a share of the files
+          file( leaf, "report-" + i + ( i % 4 == 0 ? ".prpt" : ".xanalyzer" ) );
+        }
+      }
+    }
+    final int objects = folders + folders * subfolders + folders * subfolders * files;
+    System.out.printf( "REPO-BENCH setup objects=%d seconds=%.1f%n", objects, ( System.nanoTime() - start ) / 1e9 );
+
+    final String homePath = home.getPath();
+    final RepositoryFile leafFolder = leaf;
+    time( "tree depth=-1 (classic console)", objects, runs,
+      () -> count( repo.getTree( new RepositoryRequest( homePath, false, -1, null ) ) ) );
+    time( "tree depth=-1 filter=*.prpt", objects, runs,
+      () -> count( repo.getTree( new RepositoryRequest( homePath, false, -1, "*.prpt" ) ) ) );
+    time( "tree depth=-1 filter=*|FOLDERS", objects, runs,
+      () -> count( repo.getTree( new RepositoryRequest( homePath, false, -1, "*|FOLDERS" ) ) ) );
+    time( "tree depth=1 (browse perspective)", objects, runs,
+      () -> count( repo.getTree( new RepositoryRequest( homePath, false, 1, null ) ) ) );
+    time( "children of one leaf folder", objects, runs,
+      () -> repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ).size() );
+  }
+
+  private void time( String operation, int objects, int runs, Supplier<Integer> call ) {
+    int nodes = 0;
+    for ( int i = 0; i < WARMUP_RUNS; i++ ) {
+      nodes = call.get();
+    }
+    long[] millis = new long[ runs ];
+    for ( int i = 0; i < runs; i++ ) {
+      long t0 = System.nanoTime();
+      nodes = call.get();
+      millis[ i ] = ( System.nanoTime() - t0 ) / 1_000_000;
+    }
+    Arrays.sort( millis );
+    System.out.printf( "REPO-BENCH op=\"%s\" objects=%d nodes=%d medianMs=%d bestMs=%d%n", operation, objects, nodes,
+      millis[ runs / 2 ], millis[ 0 ] );
+  }
+
+  private static int count( RepositoryFileTree tree ) {
+    if ( tree == null ) {
+      return 0;
+    }
+    int n = 1;
+    List<RepositoryFileTree> children = tree.getChildren() == null ? new ArrayList<>() : tree.getChildren();
+    for ( RepositoryFileTree child : children ) {
+      n += count( child );
+    }
+    return n;
+  }
+
+  private RepositoryFile folder( RepositoryFile parent, String name ) {
+    return repo.createFolder( parent.getId(), new RepositoryFile.Builder( name ).folder( true ).build(), null, null );
+  }
+
+  private RepositoryFile file( RepositoryFile parent, String name ) {
+    SimpleRepositoryFileData content = new SimpleRepositoryFileData(
+      new ByteArrayInputStream( "x".getBytes( StandardCharsets.UTF_8 ) ), "UTF-8", "text/plain" );
+    return repo.createFile( parent.getId(), new RepositoryFile.Builder( name ).build(), content, null );
+  }
+}
