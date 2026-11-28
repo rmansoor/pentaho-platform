@@ -122,14 +122,17 @@ export function entriesOf(overlay: Overlay): Array<{ label: string; url: string 
   });
 }
 
-/** Reads a bundle as PUC does: the base file, then the language's, then the locale's, each overriding the last. */
+/**
+ * Reads a bundle: the base file, overridden by the language's. Only when there is no language file
+ * is the locale's tried (bundles like messages_zh_CN), so most lookups make no request that 404s.
+ */
 async function loadBundle(source: PluginMenuSource, uri: string, locale: string, signal?: AbortSignal): Promise<Record<string, string>> {
   const base = uri.replace(/^\/+/, '').replace(/\.properties$/, '');
   const tag = locale.replace('-', '_');
   const language = tag.split('_')[0]!;
-  const names = [`${base}.properties`, ...(language ? [`${base}_${language}.properties`] : []), ...(tag !== language ? [`${base}_${tag}.properties`] : [])];
-  const texts = await Promise.all(names.map((n) => source.bundle(n, signal)));
-  return Object.assign({}, ...texts.map((t) => (t ? parseProperties(t) : {})));
+  const [main, lang] = await Promise.all([source.bundle(`${base}.properties`, signal), language ? source.bundle(`${base}_${language}.properties`, signal) : null]);
+  const regional = !lang && tag !== language ? await source.bundle(`${base}_${tag}.properties`, signal) : null;
+  return Object.assign({}, ...[main, lang ?? regional].map((t) => (t ? parseProperties(t) : {})));
 }
 
 /** Every plugin's New-menu entries, labels resolved in `locale`, deduplicated by URL, by priority then label. */

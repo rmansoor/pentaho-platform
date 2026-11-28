@@ -53,4 +53,16 @@ describe('plugin New-menu entries', () => {
     const fr = await pluginNewItems(createFixturePluginMenuSource(SAMPLE_OVERLAYS), 'fr');
     expect(fr[0]!.label).toBe('CDE Dashboard');
   });
+
+  it('tries the regional bundle only when there is no language bundle', async () => {
+    const withLanguage = createFixturePluginMenuSource(SAMPLE_OVERLAYS);
+    await pluginNewItems(withLanguage, 'de_DE');
+    expect(withLanguage.bundlesRead.some((p) => p.endsWith('_de_DE.properties'))).toBe(false);
+
+    const regional = createFixturePluginMenuSource(SAMPLE_OVERLAYS, {
+      'content/pentaho-cdf-dd/lang/messages.properties': 'Launcher.CDE=CDE Dashboard\n',
+      'content/pentaho-cdf-dd/lang/messages_zh_CN.properties': 'Launcher.CDE=CDE \\u4eea\\u8868\\u677f\n',
+    });
+    expect((await pluginNewItems(regional, 'zh_CN'))[0]!.label).toBe('CDE 仪表板');
+  });
 });
