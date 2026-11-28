@@ -20,6 +20,9 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   PUT    /settings/staging  {connection?, schema?} (administrators) -> the same
  * Errors are {code, message, path?, problems?: [{path, message}]}.
  *   PUT    /datasets/{id}/file?name= If-Match  the file as the body -> definition, ETag (413 too large, 415 not CSV)
+ *   POST   /datasets/{id}/files?mode=replace|append&name= If-Match  the file as the body -> 202 job (422 when its columns differ)
+ *   GET    /datasets/{id}/refreshes       -> {refreshes: [refresh]}, newest first
+ *   GET|PUT|DELETE /datasets/{id}/schedule  {cron, timeZone} -> schedule (GET: 404 when not scheduled)
  */
 
 const BASE = `${PLUGIN_ROOT}/data-access/api/v2/datasets`;
@@ -42,6 +45,8 @@ export interface FileSource {
   /** XLSX: the row the table starts at, from 1. */
   startRow?: number;
   stagingTable?: string;
+  /** Files appended after this one, loaded after it in order; set by the server. */
+  appended?: Array<{ path: string; originalName?: string }>;
 }
 
 export interface Source {
@@ -218,6 +223,39 @@ export interface LoadJob {
   error?: { code: string; message: string; path?: string };
 }
 
+/** One load of a file dataset, from the console, the API or its schedule. */
+export interface DatasetRefresh {
+  id: string;
+  /** LOAD read the dataset's files again; REPLACE loaded a new file instead; APPEND added one after them. */
+  mode: 'LOAD' | 'REPLACE' | 'APPEND';
+  trigger: 'USER' | 'SCHEDULE';
+  user?: string;
+  /** The new file's name (REPLACE, APPEND). */
+  file?: string;
+  started: string;
+  finished?: string;
+  state: 'SUCCEEDED' | 'FAILED';
+  rows?: number;
+  error?: string;
+  warnings: string[];
+  /** Whether reports were brought up to date (published datasets). */
+  republished?: boolean;
+}
+
+export type RefreshMode = 'REPLACE' | 'APPEND';
+
+/** A file dataset's scheduled reload: a Quartz cron (seconds first, with the year) read in a time zone. */
+export interface DatasetSchedule {
+  cron: string;
+  timeZone?: string;
+  jobId?: string;
+  /** NORMAL, PAUSED, BLOCKED…: the scheduler's. */
+  state?: string;
+  owner?: string;
+  nextRun?: string;
+  lastRun?: string;
+}
+
 export interface Problem {
   path: string;
   message: string;
@@ -296,6 +334,29 @@ const loadJobSchema = z.object({
   version: z.string().optional(),
   error: z.object({ code: z.string(), message: z.string(), path: z.string().optional() }).optional(),
 });
+const refreshSchema = z.object({
+  id: z.string(),
+  mode: z.enum(['LOAD', 'REPLACE', 'APPEND']),
+  trigger: z.enum(['USER', 'SCHEDULE']),
+  user: optionalString,
+  file: optionalString,
+  started: z.string(),
+  finished: optionalString,
+  state: z.enum(['SUCCEEDED', 'FAILED']),
+  rows: z.number().nullish().transform((v) => v ?? undefined),
+  error: optionalString,
+  warnings: z.array(z.string()).optional().default([]),
+  republished: z.boolean().nullish().transform((v) => v ?? undefined),
+});
+const scheduleSchema = z.object({
+  cron: z.string(),
+  timeZone: optionalString,
+  jobId: optionalString,
+  state: optionalString,
+  owner: optionalString,
+  nextRun: optionalString,
+  lastRun: optionalString,
+});
 const errorSchema = z.object({
   code: z.string(),
   message: z.string(),
@@ -345,6 +406,20 @@ export interface DatasetSource {
    * The version changes on the first publish, when the names reports use are fixed.
    */
   publish(id: string, version: string): Promise<{ version: string; published: Published }>;
+  /**
+   * Starts refreshing a file dataset with a new file: REPLACE loads it instead of the dataset's files,
+   * APPEND after them. Refused (422, every difference in `problems`) when its columns differ. Strict:
+   * a value that doesn't fit fails the job and the dataset keeps its data. Follow it with loadStatus.
+   */
+  refreshWithFile(id: string, version: string, file: File, mode: RefreshMode): Promise<LoadJob>;
+  /** The dataset's loads, newest first. */
+  refreshes(id: string, signal?: AbortSignal): Promise<DatasetRefresh[]>;
+  /** The dataset's scheduled reload, or null when it has none. */
+  schedule(id: string, signal?: AbortSignal): Promise<DatasetSchedule | null>;
+  /** Schedules the dataset's reload, replacing its schedule; the caller owns the job. */
+  setSchedule(id: string, schedule: { cron: string; timeZone?: string }): Promise<DatasetSchedule>;
+  /** Stops the dataset's scheduled reloads. */
+  removeSchedule(id: string): Promise<void>;
   /** Who the dataset is shared with; the version is the sharing's own. */
   sharing(id: string, signal?: AbortSignal): Promise<{ sharing: Sharing; version: string }>;
   /** Owner or administrator: replace who the dataset is shared with. */
@@ -420,6 +495,36 @@ export const httpDatasetSource: DatasetSource = {
     const response = await send('POST', `${BASE}/${enc(id)}/publish`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     return { published: await read(response, publishedSchema), version: versionOf(response) };
   },
+  async refreshWithFile(id, version, file, mode) {
+    const response = await send('POST', `${BASE}/${enc(id)}/files?mode=${mode.toLowerCase()}&name=${enc(file.name)}`, {
+      body: file,
+      contentType: file.type || 'application/octet-stream',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return read(response, loadJobSchema);
+  },
+  async refreshes(id, signal) {
+    return (await read(await getResponse(`${BASE}/${enc(id)}/refreshes`, signal), z.object({ refreshes: z.array(refreshSchema) }))).refreshes;
+  },
+  async schedule(id, signal) {
+    const response = await getResponse(`${BASE}/${enc(id)}/schedule`, signal);
+    if (response.status === 404) {
+      // 404 also means "no such dataset": tell them apart by the message the server sends.
+      const body: unknown = await response.clone().json().catch(() => null);
+      const parsed = errorSchema.safeParse(body);
+      if (parsed.success && /isn't scheduled/.test(parsed.data.message)) return null;
+    }
+    return read(response, scheduleSchema);
+  },
+  async setSchedule(id, schedule) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/schedule`, { body: JSON.stringify(schedule), contentType: 'application/json', accept: 'application/json' });
+    return read(response, scheduleSchema);
+  },
+  async removeSchedule(id) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}/schedule`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
+  },
   async sharing(id, signal) {
     const response = await getResponse(`${BASE}/${enc(id)}/acl`, signal);
     return { sharing: await read(response, sharingSchema), version: versionOf(response) };
@@ -476,6 +581,8 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
+  refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
+  schedule: (id: string) => ['datasets', 'schedule', id] as const,
 };
 
 export function useDatasetSource() {
@@ -499,6 +606,16 @@ export function useWizardSources() {
 export function useSharing(id: string | null) {
   const source = useContext(Context);
   return useQuery({ queryKey: datasetKeys.sharing(id ?? ''), queryFn: ({ signal }) => source.sharing(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useRefreshes(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.refreshes(id ?? ''), queryFn: ({ signal }) => source.refreshes(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useDatasetSchedule(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.schedule(id ?? ''), queryFn: ({ signal }) => source.schedule(id!, signal), enabled: !!id, staleTime: 0 });
 }
 
 export function useDataset(id: string | undefined) {

@@ -1,4 +1,17 @@
-import { DatasetError, type Definition, type DatasetSource, type DatasetSummary, type LoadJob, type Sample, type Sharing, type StagingState, type Stored } from '../datasets';
+import {
+  DatasetError,
+  type DatasetRefresh,
+  type DatasetSchedule,
+  type Definition,
+  type DatasetSource,
+  type DatasetSummary,
+  type LoadJob,
+  type Sample,
+  type Sharing,
+  type StagingState,
+  type StagedTable,
+  type Stored,
+} from '../datasets';
 
 /** Rows the fixture's sources return when sampled. */
 const ORDERS: Sample = {
@@ -84,7 +97,15 @@ export type FixtureDatasetSource = DatasetSource & {
   shares: Map<string, Sharing>;
   /** The Data Source Wizard's domain ids (published datasets' among them). */
   wizard: string[];
+  /** Each dataset's loads, newest first. */
+  history: Map<string, DatasetRefresh[]>;
+  /** Each dataset's scheduled reload. */
+  schedules: Map<string, DatasetSchedule>;
 };
+
+/** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
+const MISMATCH = /-bad\./i;
+const MISFIT = /-misfit\./i;
 
 export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASETS, { delayMs = 0 } = {}): FixtureDatasetSource {
   const stored = new Map<string, Stored & { updated: string }>();
@@ -106,7 +127,30 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
   };
 
   let job: LoadJob | undefined;
-  let pending: { id: string; version: string; steps: number; cancelled?: boolean } | undefined;
+  let pending: { id: string; steps: number; cancelled?: boolean; finish: () => Promise<{ table: StagedTable; version: string }> } | undefined;
+  let refreshNo = 0;
+  const record = (id: string, r: Omit<DatasetRefresh, 'id' | 'started' | 'finished' | 'user' | 'warnings'> & { warnings?: string[] }) => {
+    const at = new Date(Date.UTC(2026, 10, 28, 9, ++refreshNo)).toISOString();
+    const entry: DatasetRefresh = { id: `refresh-${refreshNo}`, user: 'admin', started: at, finished: at, warnings: [], ...r };
+    source.history.set(id, [entry, ...(source.history.get(id) ?? [])].slice(0, 100));
+  };
+  /** Swaps a new staging table in, as the server does after a load. */
+  const load = (id: string, change: (file: NonNullable<NonNullable<Definition['source']>['file']>) => void, rows: number) => {
+    const d = structuredClone(find(id).definition);
+    const table = `DS_${id.toUpperCase().replace(/-/g, '_')}_${clock.toString(36).toUpperCase()}`;
+    d.source!.connection = 'Hibernate';
+    change(d.source!.file!);
+    d.source!.file!.stagingTable = table;
+    const { version } = put(d);
+    const staged: StagedTable = {
+      connection: 'Hibernate',
+      table,
+      rows,
+      columns: FILE_SAMPLE.columns.map((c) => ({ sourceName: c.name, name: c.name.toUpperCase(), type: c.type, sqlType: c.type === 'STRING' ? 'VARCHAR(4)' : c.type })),
+      warnings: [],
+    };
+    return { table: staged, version, republished: d.legacy?.domainId ? true : undefined };
+  };
   let staging: StagingState = { connection: 'Hibernate', saved: {}, defaults: { connection: 'Hibernate' } };
   const source: FixtureDatasetSource = {
     calls: [],
@@ -114,6 +158,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     loadSteps: 0,
     shares: new Map(),
     wizard: ['orders.xmi', 'Inventory.xmi'],
+    history: new Map(),
+    schedules: new Map(),
     async list() {
       await wait();
       return [...stored.values()]
@@ -158,6 +204,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       check(id, version);
       source.calls.push(`delete ${id}`);
       stored.delete(id);
+      source.history.delete(id);
+      source.schedules.delete(id);
     },
     async sample(id, _limit, table) {
       await wait();
@@ -186,28 +234,101 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       const d = structuredClone(find(id).definition);
       if (d.source?.type !== 'FILE' || !d.source.file) throw new DatasetError(400, 'invalid-request', 'Only FILE sources are loaded into staging tables', 'source.type');
       source.calls.push(`stage ${id}`);
-      const table = `DS_${id.toUpperCase().replace(/-/g, '_')}_${clock.toString(36).toUpperCase()}`;
-      d.source.connection = 'Hibernate';
-      d.source.file.stagingTable = table;
-      const { version: next } = put(d);
-      return {
-        version: next,
-        table: {
-          connection: 'Hibernate',
-          table,
-          rows: 2,
-          columns: FILE_SAMPLE.columns.map((c) => ({ sourceName: c.name, name: c.name.toUpperCase(), type: c.type, sqlType: c.type === 'STRING' ? 'VARCHAR(4)' : c.type })),
-          warnings: [],
-        },
-      };
+      const rows = 2 * (1 + (d.source.file.appended?.length ?? 0));
+      const done = load(id, () => {}, rows);
+      record(id, { mode: 'LOAD', trigger: 'USER', state: 'SUCCEEDED', rows, republished: done.republished });
+      return { version: done.version, table: done.table };
     },
     async startLoad(id, version) {
       await wait();
       check(id, version);
       source.calls.push(`start load ${id}`);
       job = { id: 'job-1', state: 'RUNNING', rowsRead: 0, rowsLoaded: 0 };
-      pending = { id, version, steps: source.loadSteps };
+      pending = { id, steps: source.loadSteps, finish: () => source.stage(id, version) };
       return structuredClone(job);
+    },
+    async refreshWithFile(id, version, file, mode) {
+      await wait();
+      check(id, version);
+      const d = find(id).definition;
+      if (d.source?.type !== 'FILE' || !d.source.file) throw new DatasetError(400, 'invalid-request', 'Only FILE sources are loaded into staging tables', 'source.type');
+      if (mode === 'APPEND' && !d.source.file.stagingTable) {
+        throw new DatasetError(422, 'validation-failed', 'The dataset hasn\'t been loaded yet: load it before appending to it', 'mode');
+      }
+      if (MISMATCH.test(file.name)) {
+        const problems = [
+          { path: 'file.columns', message: 'column "region" is missing' },
+          { path: 'file.columns', message: 'column "area" isn\'t one of the dataset\'s' },
+        ];
+        throw new DatasetError(422, 'validation-failed', `The file's columns don't match the dataset's: ${problems[0]!.message}`, 'file', problems);
+      }
+      source.calls.push(`refresh ${id} ${mode.toLowerCase()} ${file.name}`);
+      job = { id: `job-${refreshNo + 2}`, state: 'RUNNING', rowsRead: 0, rowsLoaded: 0 };
+      const path = `${id}/${refreshNo + 2}-fixture.${file.name.split('.').pop()?.toLowerCase() ?? 'csv'}`;
+      pending = {
+        id,
+        steps: source.loadSteps,
+        finish: async () => {
+          if (MISFIT.test(file.name)) {
+            const message = '1 value(s) don\'t fit their column\'s type, so nothing was changed: column "units", row 3: "twelve"';
+            record(id, { mode, trigger: 'USER', file: file.name, state: 'FAILED', error: message });
+            throw new DatasetError(422, 'validation-failed', message, 'file');
+          }
+          const before = find(id).definition.source!.file!;
+          const rows = mode === 'REPLACE' ? 2 : 2 * (2 + (before.appended?.length ?? 0));
+          const done = load(
+            id,
+            (f) => {
+              if (mode === 'REPLACE') {
+                f.path = path;
+                f.originalName = file.name;
+                f.appended = [];
+              } else {
+                f.appended = [...(f.appended ?? []), { path, originalName: file.name }];
+              }
+            },
+            rows,
+          );
+          record(id, { mode, trigger: 'USER', file: file.name, state: 'SUCCEEDED', rows, republished: done.republished });
+          return done;
+        },
+      };
+      return structuredClone(job);
+    },
+    async refreshes(id) {
+      await wait();
+      find(id);
+      return structuredClone(source.history.get(id) ?? []);
+    },
+    async schedule(id) {
+      await wait();
+      find(id);
+      return structuredClone(source.schedules.get(id) ?? null);
+    },
+    async setSchedule(id, schedule) {
+      await wait();
+      const d = find(id).definition;
+      if (d.source?.type !== 'FILE') throw new DatasetError(400, 'invalid-request', 'Only file datasets are loaded on a schedule', 'source.type');
+      if (!d.source.file?.stagingTable) throw new DatasetError(422, 'validation-failed', 'Load the dataset once before scheduling it');
+      const fields = schedule.cron.trim().split(/\s+/);
+      if (fields.length < 6 || fields.length > 7) throw new DatasetError(400, 'invalid-request', 'cron must be a Quartz expression with six or seven fields', 'cron');
+      source.calls.push(`schedule ${id} ${schedule.cron}`);
+      const saved: DatasetSchedule = {
+        cron: fields.length === 6 ? [...fields, '*'].join(' ') : fields.join(' '),
+        timeZone: schedule.timeZone,
+        jobId: `admin\tRefresh ${d.name}\t1`,
+        state: 'NORMAL',
+        owner: 'admin',
+        nextRun: '2026-11-30T11:00:00Z',
+      };
+      source.schedules.set(id, saved);
+      return structuredClone(saved);
+    },
+    async removeSchedule(id) {
+      await wait();
+      find(id);
+      source.calls.push(`unschedule ${id}`);
+      source.schedules.delete(id);
     },
     async loadStatus(id) {
       await wait();
@@ -219,8 +340,13 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
           pending.steps--;
           job = { ...job, rowsRead: 2000, rowsLoaded: job.rowsLoaded + 1000 };
         } else {
-          const done = await source.stage(id, pending.version);
-          job = { ...job, state: 'SUCCEEDED', rowsLoaded: done.table.rows, table: done.table, version: done.version };
+          try {
+            const done = await pending.finish();
+            job = { ...job, state: 'SUCCEEDED', rowsLoaded: done.table.rows, table: done.table, version: done.version };
+          } catch (e) {
+            const error = e as DatasetError;
+            job = { ...job, state: 'FAILED', error: { code: error.code, message: error.message, path: error.path } };
+          }
         }
       }
       return structuredClone(job);

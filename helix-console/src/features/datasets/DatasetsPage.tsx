@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Code2, Database, Download, FileSpreadsheet, Pencil, Plus, RefreshCw, Search, Share2, Table2, Trash2, type LucideIcon } from 'lucide-react';
+import { Code2, Database, Download, FileSpreadsheet, FileUp, Pencil, Plus, RefreshCw, Search, Share2, Table2, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType } from '../../api/datasets';
+import { RefreshSheet } from './RefreshSheet';
 import { ShareDialog } from './ShareDialog';
 import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
@@ -27,6 +28,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [status, setStatus] = useState<'' | 'published' | 'draft'>('');
   const [deleting, setDeleting] = useState<DatasetSummary | null>(null);
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
+  const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
 
   const exportDefinition = async (d: DatasetSummary) => {
     try {
@@ -166,6 +168,17 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.editNamed', { name: d.name })} title={t('common.edit')} onClick={() => onEdit(d.id)}>
                     <Pencil size={16} aria-hidden="true" />
                   </IconButton>
+                  {d.sourceType === 'FILE' && (
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t('datasets.refresh.action', { name: d.name })}
+                      title={t('datasets.refresh.action', { name: d.name })}
+                      onClick={() => setRefreshing(d)}
+                    >
+                      <FileUp size={16} aria-hidden="true" />
+                    </IconButton>
+                  )}
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.shareNamed', { name: d.name })} title={t('datasets.shareNamed', { name: d.name })} onClick={() => setSharing(d)}>
                     <Share2 size={16} aria-hidden="true" />
                   </IconButton>
@@ -209,6 +222,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
         </Card>
       )}
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
+      <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
       <Dialog
         open={deleting !== null}
         onClose={() => !remove.isPending && setDeleting(null)}

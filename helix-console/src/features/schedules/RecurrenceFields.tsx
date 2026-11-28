@@ -21,10 +21,16 @@ export function RecurrenceFields({
   value,
   onChange,
   labels,
+  repeats = REPEATS,
+  timeOnly = false,
 }: {
   value: Recurrence;
   onChange: (patch: Partial<Recurrence>) => void;
   labels?: { starting: string; at: string };
+  /** The recurrences offered; all by default. */
+  repeats?: Repeat[];
+  /** Only a time of day (no start or end date), for schedules that are a cron expression alone. */
+  timeOnly?: boolean;
 }) {
   const name = useId();
   const { starting, at } = labels ?? { starting: t('schedules.form.starting'), at: t('schedules.form.at') };
@@ -34,7 +40,7 @@ export function RecurrenceFields({
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{t('schedules.form.repeat')}</legend>
             <div className="flex flex-wrap gap-1.5">
-              {REPEATS.map((r) => (
+              {repeats.map((r) => (
                 <label
                   key={r}
                   className={cn(
@@ -108,6 +114,13 @@ export function RecurrenceFields({
             </Field>
           )}
 
+          {timeOnly ? (
+            value.repeat !== 'cron' && (
+              <Field label={at}>
+                {(id) => <input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className={cn(inputClass, 'w-36')} />}
+              </Field>
+            )
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             <Field label={value.repeat === 'once' ? t('schedules.form.date') : starting}>
               {(id) => <input id={id} type="date" value={value.startDate} onChange={(e) => onChange({ startDate: e.target.value })} className={inputClass} />}
@@ -117,7 +130,9 @@ export function RecurrenceFields({
             </Field>
           </div>
 
-          {value.repeat !== 'once' && (
+          )}
+
+          {value.repeat !== 'once' && !timeOnly && (
             <Field label={t('schedules.form.ending')}>
               {(id) => <input id={id} type="date" value={value.endDate} min={value.startDate} onChange={(e) => onChange({ endDate: e.target.value })} className={cn(inputClass, 'w-48')} />}
             </Field>
