@@ -83,6 +83,57 @@ describe('createMantleBridge', () => {
     expect(vi.mocked(d.warn).mock.calls[0]![0]).toMatch(/openFileDialog is not supported/);
   });
 
+  it('tells glass pane listeners when the first dialog opens and the last one closes', () => {
+    const d = deps();
+    const bridge = createMantleBridge(d);
+    const seen: string[] = [];
+    const viewer = { glassPaneShown: () => seen.push('viewer:shown'), glassPaneHidden: () => seen.push('viewer:hidden') };
+    const id = bridge.addGlassPaneListener(viewer);
+    expect(bridge.addGlassPaneListener(viewer)).toBe(id);
+    // The report viewer registers only glassPaneHidden.
+    bridge.addGlassPaneListener({ glassPaneHidden: () => seen.push('report:hidden') });
+
+    bridge.mantle_notifyGlasspaneListeners(true);
+    bridge.mantle_notifyGlasspaneListeners(true);
+    bridge.mantle_notifyGlasspaneListeners(false);
+    expect(seen).toEqual(['viewer:shown']);
+    bridge.mantle_notifyGlasspaneListeners(false);
+    expect(seen).toEqual(['viewer:shown', 'viewer:hidden', 'report:hidden']);
+
+    // An extra "hidden" with nothing open does nothing.
+    bridge.mantle_notifyGlasspaneListeners(false);
+    bridge.removeGlassPaneListenerById(id);
+    bridge.mantle_notifyGlasspaneListeners(true);
+    bridge.mantle_notifyGlasspaneListeners(false);
+    expect(seen).toEqual(['viewer:shown', 'viewer:hidden', 'report:hidden', 'report:hidden']);
+    expect(d.warn).not.toHaveBeenCalled();
+  });
+
+  it('drops a glass pane listener that throws, as GWT did, and keeps the others', () => {
+    const d = deps();
+    const bridge = createMantleBridge(d);
+    const good = vi.fn();
+    const bad = vi.fn(() => {
+      throw new Error('frame is gone');
+    });
+    bridge.addGlassPaneListener({ glassPaneShown: bad });
+    bridge.addGlassPaneListener({ glassPaneShown: good });
+    bridge.mantle_notifyGlasspaneListeners(true);
+    bridge.mantle_notifyGlasspaneListeners(false);
+    bridge.mantle_notifyGlasspaneListeners(true);
+    expect(bad).toHaveBeenCalledTimes(1);
+    expect(good).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(d.warn).mock.calls[0]![0]).toMatch(/glass pane listener failed/);
+  });
+
+  it('accepts the data-access startup overlay quietly', () => {
+    const d = deps();
+    const bridge = createMantleBridge(d);
+    bridge.mantle_loadOverlay('startup.dataaccess');
+    bridge.mantle_removeOverlay('startup.dataaccess');
+    expect(d.warn).not.toHaveBeenCalled();
+  });
+
   it('calls confirm and authenticate callbacks in the GWT shapes', async () => {
     const onOk = vi.fn();
     const loginCallback = vi.fn();
@@ -195,6 +246,20 @@ describe('Bridge installed in the console', () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+
+  it('raises the glass pane for plugins while its own dialog is open', async () => {
+    const user = userEvent.setup();
+    await renderApp('/home');
+    await waitFor(() => expect(win().mantle_initialized).toBe(true));
+    const seen: string[] = [];
+    win().addGlassPaneListener!({ glassPaneShown: () => seen.push('shown'), glassPaneHidden: () => seen.push('hidden') });
+
+    act(() => void win().mantle_showConfirmDlg!('Discard changes?', 'Your edits will be lost.', 'Discard', 'Keep editing'));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard changes?' });
+    await waitFor(() => expect(seen).toEqual(['shown']));
+    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(seen).toEqual(['shown', 'hidden']));
   });
 
   it('fires locationPromptCanceled when the user cancels', async () => {

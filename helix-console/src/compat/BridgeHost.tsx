@@ -75,6 +75,16 @@ export function BridgeHost() {
     return uninstall;
   }, [navigate, queryClient, source]);
 
+  // GWT dialogs raised the glass pane; plugins listen for it (the report viewer re-shows itself
+  // when it drops). Tell them when one of the bridge's own dialogs opens or closes.
+  const modalOpen = confirm !== null || schedule !== null || adhoc !== null;
+  const reportedOpen = useRef(false);
+  useEffect(() => {
+    if (modalOpen === reportedOpen.current) return;
+    reportedOpen.current = modalOpen;
+    (window as unknown as { mantle_notifyGlasspaneListeners?: (shown: boolean) => void }).mantle_notifyGlasspaneListeners?.(modalOpen);
+  }, [modalOpen]);
+
   const answer = (ok: boolean) => {
     confirm?.resolve(ok);
     useBridgeUi.setState({ confirm: null });

@@ -8,8 +8,10 @@ import { t } from '../i18n';
  * mantle_removeHandler/mantle_fireEvent ("GenericEvent"), mantle_initialized, executeCommand
  * ("RunInBackgroundCommand"), mantle_openRepositoryFile, mantle_openTab, urlCommand, authenticate,
  * show/hideLoadingIndicator (reporting) and enableContentEdit, setContentEditSelected,
- * mantle_refreshRepository (data-access). Everything else the GWT console exported gets a stub
- * that warns once, so a plugin relying on it fails visibly in QA instead of silently.
+ * mantle_refreshRepository (data-access), addGlassPaneListener/removeGlassPaneListenerById
+ * (reporting, data-access), mantle_notifyGlasspaneListeners (common-ui Glasspane.js) and
+ * mantle_loadOverlay (data-access, at startup). Everything else the GWT console exported gets a
+ * stub that warns once, so a plugin relying on it fails visibly in QA instead of silently.
  */
 
 export interface MantleEvent {
@@ -19,6 +21,12 @@ export interface MantleEvent {
 }
 
 export type MantleHandler = (event: MantleEvent) => void;
+
+/** What plugins pass to addGlassPaneListener; GWT's GlassPaneNativeListener calls these. */
+export interface GlassPaneListener {
+  glassPaneShown?: () => void;
+  glassPaneHidden?: () => void;
+}
 
 export interface HandlerRegistration {
   readonly type: string;
@@ -63,7 +71,6 @@ const PERSPECTIVES: Record<string, 'home' | 'files' | 'schedules' | 'admin'> = {
 /** Names the GWT console exported that the new console does not implement (yet). */
 const UNSUPPORTED = [
   'PluginOptionHelper_hasPlugin',
-  'addGlassPaneListener',
   'closeUserDropDownMenu',
   'mantle_activateWaitingSecurityPanel',
   'mantle_buildFavoritesAndRecent',
@@ -74,10 +81,7 @@ const UNSUPPORTED = [
   'mantle_isMenuItemEnabled',
   'mantle_isNavigatorShowing',
   'mantle_isToolbarButtonEnabled',
-  'mantle_loadOverlay',
-  'mantle_notifyGlasspaneListeners',
   'mantle_registerSysAdminPanel',
-  'mantle_removeOverlay',
   'mantle_selectAdminCatTreeTreeItem',
   'mantle_setDashboardsFilter',
   'mantle_setMenuBarEnabled',
@@ -88,7 +92,6 @@ const UNSUPPORTED = [
   'openFileDialog',
   'openFileDialogWithPath',
   'registerContentOverlay',
-  'removeGlassPaneListenerById',
 ] as const;
 
 /** Repository path from the forms plugins pass: "/a/b.prpt", ":a:b.prpt" or URL-encoded. */
@@ -113,6 +116,22 @@ export function createMantleBridge(deps: BridgeDeps) {
     deps.warn(`[helix] ${name} is not supported by the Helix console yet; the calling plugin may not work fully.`);
   };
   const editState = { contentEdit: false, contentEditSelected: false, save: false };
+
+  // Same contract as GWT's GlassPane: dialogs nest, so listeners hear "shown" when the first one
+  // opens and "hidden" when the last one closes. A listener that throws is dropped, as GWT did.
+  const glassPane = { listeners: new Map<string, GlassPaneListener>(), dialogs: 0, shown: false, nextId: 1 };
+  const notifyGlassPane = (method: 'glassPaneShown' | 'glassPaneHidden') => {
+    for (const [id, listener] of [...glassPane.listeners]) {
+      const callback = listener[method];
+      if (typeof callback !== 'function') continue;
+      try {
+        callback.call(listener);
+      } catch (e) {
+        glassPane.listeners.delete(id);
+        deps.warn(`[helix] a glass pane listener failed and was removed: ${String(e)}`);
+      }
+    }
+  };
 
   const api = {
     mantle_initialized: true,
@@ -139,6 +158,36 @@ export function createMantleBridge(deps: BridgeDeps) {
         }
       }
     },
+
+    addGlassPaneListener(listener: GlassPaneListener): string {
+      for (const [id, existing] of glassPane.listeners) if (existing === listener) return id;
+      const id = `helix-glasspane-${glassPane.nextId++}`;
+      glassPane.listeners.set(id, listener);
+      return id;
+    },
+    removeGlassPaneListenerById(id: string) {
+      glassPane.listeners.delete(id);
+    },
+    /** Plugins (common-ui Glasspane.js) and the console's own dialogs report a modal opening or closing. */
+    mantle_notifyGlasspaneListeners(isShown: boolean) {
+      if (isShown) {
+        glassPane.dialogs++;
+        if (glassPane.shown) return;
+        glassPane.shown = true;
+        notifyGlassPane('glassPaneShown');
+      } else {
+        glassPane.dialogs = Math.max(0, glassPane.dialogs - 1);
+        if (!glassPane.shown || glassPane.dialogs > 0) return;
+        glassPane.shown = false;
+        notifyGlassPane('glassPaneHidden');
+      }
+    },
+
+    // XUL overlays added items to the GWT menu bar; data-access loads 'startup.dataaccess' on every
+    // start. The Helix console builds its menus itself (Data sources area, New menu from the
+    // plugin-manager overlays), so these are accepted and do nothing, without a warning.
+    mantle_loadOverlay(_id: string) {},
+    mantle_removeOverlay(_id: string) {},
 
     executeCommand(commandName: string, parameterMap: Record<string, unknown> = {}) {
       const path = typeof parameterMap.solutionPath === 'string' ? normalizeRepoPath(parameterMap.solutionPath) : null;
