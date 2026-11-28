@@ -28,7 +28,16 @@ export interface DatasetForm {
   headerRow: boolean;
   delimiter: string;
   encoding: string;
+  /** CSV or an Excel workbook; follows the file chosen. */
+  format: 'CSV' | 'XLSX';
+  /** XLSX: the sheet to read ('' for the first). */
+  sheet: string;
+  /** XLSX: the row the table starts at, from 1. */
+  startRow: number;
 }
+
+/** Whether a file name is an Excel workbook. */
+export const isWorkbook = (name: string) => /\.xlsx$/i.test(name.trim());
 
 /** A column as the columns step shows it. */
 export interface ColumnRow {
@@ -52,6 +61,9 @@ export const emptyForm = (): DatasetForm => ({
   headerRow: true,
   delimiter: '',
   encoding: '',
+  format: 'CSV',
+  sheet: '',
+  startRow: 1,
 });
 
 export function formFrom(d: Definition): DatasetForm {
@@ -69,6 +81,9 @@ export function formFrom(d: Definition): DatasetForm {
     headerRow: s?.file?.headerRow ?? true,
     delimiter: s?.file?.delimiter ?? '',
     encoding: s?.file?.encoding ?? '',
+    format: s?.file?.format ?? 'CSV',
+    sheet: s?.file?.sheet ?? '',
+    startRow: s?.file?.startRow ?? 1,
   };
 }
 
@@ -107,12 +122,13 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
       type: 'FILE',
       ...(sameFile && old?.connection ? { connection: old.connection } : {}),
       file: {
-        format: 'CSV',
+        format: form.format,
         path: form.filePath,
         ...(sameFile && old?.file?.originalName ? { originalName: old.file.originalName } : {}),
         headerRow: form.headerRow,
-        ...(form.delimiter ? { delimiter: form.delimiter } : {}),
-        ...(form.encoding ? { encoding: form.encoding } : {}),
+        ...(form.format === 'XLSX'
+          ? { ...(form.sheet ? { sheet: form.sheet } : {}), ...(form.startRow > 1 ? { startRow: form.startRow } : {}) }
+          : { ...(form.delimiter ? { delimiter: form.delimiter } : {}), ...(form.encoding ? { encoding: form.encoding } : {}) }),
         ...(sameFile && old?.file?.stagingTable ? { stagingTable: old.file.stagingTable } : {}),
       },
     };

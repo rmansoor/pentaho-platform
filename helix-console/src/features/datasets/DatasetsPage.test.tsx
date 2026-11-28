@@ -147,7 +147,7 @@ describe('Datasets', () => {
     expect(datasets.calls).toEqual([]);
 
     await user.type(screen.getByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV or Excel file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
 
@@ -203,6 +203,34 @@ describe('Datasets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
+  });
+
+  it('reads an Excel workbook from the chosen sheet and row', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Sales workbook');
+    await user.upload(screen.getByLabelText('CSV or Excel file'), new File(['PK'], 'Sales 2026.xlsx'));
+    // A workbook has no separator or encoding to choose.
+    expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    // The first sheet is read until another is chosen.
+    expect(screen.getByLabelText('Sheet')).toHaveValue('Notes');
+    expect(screen.getByRole('checkbox', { name: 'Keep Read me first' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Sheet'), 'Sales');
+    await user.clear(screen.getByLabelText('Table starts at row'));
+    await user.type(screen.getByLabelText('Table starts at row'), '3');
+    await user.click(screen.getByRole('button', { name: 'Preview again' }));
+    expect(await screen.findByRole('checkbox', { name: 'Keep region' })).toBeInTheDocument();
+
+    expect(datasets.stored.get('sales-workbook')!.definition.source?.file).toMatchObject({
+      format: 'XLSX',
+      originalName: 'Sales 2026.xlsx',
+      sheet: 'Sales',
+      startRow: 3,
+    });
+    expect(datasets.stored.get('sales-workbook')!.definition.source?.file).not.toHaveProperty('delimiter');
   });
 
   it('creates a dataset from a SQL query on a connection, without loading anything', async () => {

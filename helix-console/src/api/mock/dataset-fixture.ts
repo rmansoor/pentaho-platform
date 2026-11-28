@@ -168,6 +168,12 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         source.failNextSample = undefined;
         throw e;
       }
+      if (d.source?.type === 'FILE' && d.source.file?.format === 'XLSX') {
+        // A workbook: "Notes" first, then "Sales" (the table) from row 3.
+        const sheet = d.source.file.sheet ?? 'Notes';
+        if (sheet === 'Notes') return { columns: [{ name: 'Read me first', type: 'STRING' }], rows: [], truncated: false, sheets: ['Notes', 'Sales'] };
+        return { ...structuredClone(FILE_SAMPLE), sheets: ['Notes', 'Sales'] };
+      }
       if (d.source?.type === 'FILE') return structuredClone(FILE_SAMPLE);
       // Like the server: one table at a time, the first unless `table` says which.
       const which = table ?? d.source?.tables?.[0];
@@ -230,7 +236,20 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`upload ${id} ${file.name}`);
       const d = structuredClone(find(id).definition);
       const old = d.source?.type === 'FILE' ? d.source.file : undefined;
-      d.source = { ...(d.source ?? {}), type: 'FILE', file: { format: 'CSV', headerRow: true, ...(old ?? {}), path: `${id}/0000-fixture.csv`, originalName: file.name } };
+      const format = /\.xlsx$/i.test(file.name) ? 'XLSX' : 'CSV';
+      const same = old?.format === format || (!old?.format && format === 'CSV');
+      d.source = {
+        ...(d.source ?? {}),
+        type: 'FILE',
+        file: {
+          headerRow: true,
+          ...(old ?? {}),
+          ...(same ? {} : { sheet: undefined, startRow: undefined }),
+          format,
+          path: `${id}/0000-fixture.${format === 'XLSX' ? 'xlsx' : 'csv'}`,
+          originalName: file.name,
+        },
+      };
       return put(d);
     },
     async publish(id, version) {

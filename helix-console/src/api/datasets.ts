@@ -29,7 +29,7 @@ export type ColumnType = (typeof COLUMN_TYPES)[number];
 export type SourceType = 'FILE' | 'SQL' | 'TABLES';
 
 export interface FileSource {
-  format?: 'CSV';
+  format?: 'CSV' | 'XLSX';
   path: string;
   /** The uploaded file's name on the uploader's computer; set by the server. */
   originalName?: string;
@@ -37,6 +37,10 @@ export interface FileSource {
   delimiter?: string;
   enclosure?: string;
   headerRow?: boolean;
+  /** XLSX: the sheet to read; the first when not set. */
+  sheet?: string;
+  /** XLSX: the row the table starts at, from 1. */
+  startRow?: number;
   stagingTable?: string;
 }
 
@@ -166,6 +170,8 @@ export interface Sample {
   columns: SourceColumn[];
   rows: Array<Array<string | number | boolean | null>>;
   truncated: boolean;
+  /** An Excel workbook's sheets, so the one to read can be chosen. */
+  sheets?: string[];
 }
 
 export interface StagedTable {
@@ -254,6 +260,7 @@ const sampleSchema = z.object({
   ),
   rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
   truncated: z.boolean(),
+  sheets: z.array(z.string()).optional(),
 });
 const stagedSchema = z.object({
   connection: z.string(),
