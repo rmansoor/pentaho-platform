@@ -68,11 +68,11 @@ export const datasets: Catalog['datasets'] = {
     descriptionHint: 'Optional. Wird angezeigt, wenn Daten für einen Bericht ausgewählt werden.',
     sourceType: 'Woher kommen die Daten?',
     sourceHint: {
-      FILE: 'Laden Sie eine CSV-Datei oder eine Excel-Arbeitsmappe hoch. Sie wird auf dem Server in eine Tabelle geladen.',
+      FILE: 'Laden Sie eine CSV-Datei, eine Excel-Arbeitsmappe oder eine Parquet-Datei hoch. Sie wird auf dem Server in eine Tabelle geladen.',
       SQL: 'Eine einzelne SELECT-Abfrage auf einer Datenbankverbindung.',
       TABLES: 'Eine oder mehrere Tabellen oder Sichten einer Datenbankverbindung.',
     },
-    file: 'CSV- oder Excel-Datei',
+    file: 'CSV-, Excel- oder Parquet-Datei',
     sheet: 'Tabellenblatt',
     startRow: 'Tabelle beginnt in Zeile',
     startRowHint: 'Überspringt Titel oder Hinweise über der Tabelle.',

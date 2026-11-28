@@ -236,7 +236,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`upload ${id} ${file.name}`);
       const d = structuredClone(find(id).definition);
       const old = d.source?.type === 'FILE' ? d.source.file : undefined;
-      const format = /\.xlsx$/i.test(file.name) ? 'XLSX' : 'CSV';
+      const format = /\.xlsx$/i.test(file.name) ? 'XLSX' : /\.parquet$/i.test(file.name) ? 'PARQUET' : 'CSV';
       const same = old?.format === format || (!old?.format && format === 'CSV');
       d.source = {
         ...(d.source ?? {}),
@@ -246,7 +246,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
           ...(old ?? {}),
           ...(same ? {} : { sheet: undefined, startRow: undefined }),
           format,
-          path: `${id}/0000-fixture.${format === 'XLSX' ? 'xlsx' : 'csv'}`,
+          path: `${id}/0000-fixture.${format.toLowerCase()}`,
           originalName: file.name,
         },
       };

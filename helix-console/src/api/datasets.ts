@@ -29,7 +29,7 @@ export type ColumnType = (typeof COLUMN_TYPES)[number];
 export type SourceType = 'FILE' | 'SQL' | 'TABLES';
 
 export interface FileSource {
-  format?: 'CSV' | 'XLSX';
+  format?: 'CSV' | 'XLSX' | 'PARQUET';
   path: string;
   /** The uploaded file's name on the uploader's computer; set by the server. */
   originalName?: string;

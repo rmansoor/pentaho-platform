@@ -28,8 +28,8 @@ export interface DatasetForm {
   headerRow: boolean;
   delimiter: string;
   encoding: string;
-  /** CSV or an Excel workbook; follows the file chosen. */
-  format: 'CSV' | 'XLSX';
+  /** CSV, an Excel workbook or Parquet; follows the file chosen. */
+  format: 'CSV' | 'XLSX' | 'PARQUET';
   /** XLSX: the sheet to read ('' for the first). */
   sheet: string;
   /** XLSX: the row the table starts at, from 1. */
@@ -38,6 +38,9 @@ export interface DatasetForm {
 
 /** Whether a file name is an Excel workbook. */
 export const isWorkbook = (name: string) => /\.xlsx$/i.test(name.trim());
+
+/** The format a file name implies. */
+export const formatOf = (name: string): DatasetForm['format'] => (isWorkbook(name) ? 'XLSX' : /\.parquet$/i.test(name.trim()) ? 'PARQUET' : 'CSV');
 
 /** A column as the columns step shows it. */
 export interface ColumnRow {
@@ -128,7 +131,9 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
         headerRow: form.headerRow,
         ...(form.format === 'XLSX'
           ? { ...(form.sheet ? { sheet: form.sheet } : {}), ...(form.startRow > 1 ? { startRow: form.startRow } : {}) }
-          : { ...(form.delimiter ? { delimiter: form.delimiter } : {}), ...(form.encoding ? { encoding: form.encoding } : {}) }),
+          : form.format === 'CSV'
+            ? { ...(form.delimiter ? { delimiter: form.delimiter } : {}), ...(form.encoding ? { encoding: form.encoding } : {}) }
+            : {}),
         ...(sameFile && old?.file?.stagingTable ? { stagingTable: old.file.stagingTable } : {}),
       },
     };

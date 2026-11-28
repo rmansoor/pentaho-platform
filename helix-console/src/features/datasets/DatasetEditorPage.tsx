@@ -1,15 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Code2,
-  FileSpreadsheet,
-  Table2,
-  type LucideIcon,
-} from "lucide-react";
-import { Button, Card, Checkbox, cn, toast } from "@helix/ui";
+import { useId, useState, type ReactNode } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
+import { Button, Card, Checkbox, cn, toast } from '@helix/ui';
 import {
   COLUMN_TYPES,
   datasetKeys,
@@ -25,11 +17,11 @@ import {
   type Published,
   type StagedTable,
   type Stored,
-} from "../../api/datasets";
-import { QueryError } from "../files/QueryError";
-import { TablePicker } from "./TablePicker";
-import { ModelStep } from "./ModelStep";
-import { JoinsEditor } from "./JoinsEditor";
+} from '../../api/datasets';
+import { QueryError } from '../files/QueryError';
+import { TablePicker } from './TablePicker';
+import { ModelStep } from './ModelStep';
+import { JoinsEditor } from './JoinsEditor';
 import {
   columnRowsFrom,
   columnsFrom,
@@ -39,7 +31,7 @@ import {
   ENCODINGS,
   factTable,
   formFrom,
-  isWorkbook,
+  formatOf,
   joinProblems,
   joinRowsFrom,
   keepKeptColumns,
@@ -53,61 +45,37 @@ import {
   type DatasetForm,
   type JoinRow,
   type ModelForm,
-} from "./dataset-form";
-import { t, type MessageKey } from "../../i18n";
+} from './dataset-form';
+import { t, type MessageKey } from '../../i18n';
 
-const inputClass =
-  "h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg";
+const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
 const SOURCE_TYPES: Array<{ type: SourceType; icon: LucideIcon }> = [
-  { type: "FILE", icon: FileSpreadsheet },
-  { type: "SQL", icon: Code2 },
-  { type: "TABLES", icon: Table2 },
+  { type: 'FILE', icon: FileSpreadsheet },
+  { type: 'SQL', icon: Code2 },
+  { type: 'TABLES', icon: Table2 },
 ];
-const STEPS: MessageKey[] = [
-  "datasets.editor.steps.source",
-  "datasets.editor.steps.columns",
-  "datasets.editor.steps.model",
-  "datasets.editor.steps.finish",
-];
+const STEPS: MessageKey[] = ['datasets.editor.steps.source', 'datasets.editor.steps.columns', 'datasets.editor.steps.model', 'datasets.editor.steps.finish'];
 const PREVIEW_ROWS = 20;
 /** How often a background load is checked. */
 export const LOAD_POLL_MS = 500;
 
 /** Create a dataset, or edit one (`id`): its source, its columns, its model, then save (load a file) and publish. */
-export function DatasetEditorPage({
-  id,
-  onDone,
-}: {
-  id?: string;
-  onDone: () => void;
-}) {
+export function DatasetEditorPage({ id, onDone }: { id?: string; onDone: () => void }) {
   const existing = useDataset(id);
-  if (id && existing.isPending)
-    return <p className="m-0 py-10 text-fg-muted">{t("datasets.loading")}</p>;
-  if (id && existing.isError)
-    return (
-      <QueryError
-        error={existing.error}
-        onRetry={() => void existing.refetch()}
-        secondary={{ label: t("datasets.editor.back"), onClick: onDone }}
-      />
-    );
-  return <Editor key={id ?? "new"} initial={existing.data} onDone={onDone} />;
+  if (id && existing.isPending) return <p className="m-0 py-10 text-fg-muted">{t('datasets.loading')}</p>;
+  if (id && existing.isError) return <QueryError error={existing.error} onRetry={() => void existing.refetch()} secondary={{ label: t('datasets.editor.back'), onClick: onDone }} />;
+  return <Editor key={id ?? 'new'} initial={existing.data} onDone={onDone} />;
 }
 
 function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const api = useDatasetSource();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<DatasetForm>(() =>
-    initial ? formFrom(initial.definition) : emptyForm(),
-  );
+  const [form, setForm] = useState<DatasetForm>(() => (initial ? formFrom(initial.definition) : emptyForm()));
   const [file, setFile] = useState<File | null>(null);
   const [stored, setStored] = useState<Stored | undefined>(initial);
   const [sample, setSample] = useState<Sample | null>(null);
-  const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>(
-    [],
-  );
+  const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>([]);
   const [rows, setRows] = useState<ColumnRow[]>([]);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -115,59 +83,39 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const [joinsChecked, setJoinsChecked] = useState(false);
   const [model, setModel] = useState<ModelForm | null>(null);
   const [modelChecked, setModelChecked] = useState(false);
-  const [result, setResult] = useState<{
-    staged?: StagedTable;
-    published?: Published;
-  } | null>(null);
+  const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
   const [load, setLoad] = useState<LoadJob | null>(null);
   const formId = useId();
-  const connections = useConnectionNames(form.sourceType !== "FILE");
+  const connections = useConnectionNames(form.sourceType !== 'FILE');
   const found = problems(form, file !== null);
-  const update = (patch: Partial<DatasetForm>) =>
-    setForm((f) => ({ ...f, ...patch }));
-  const refreshList = () =>
-    queryClient.invalidateQueries({ queryKey: datasetKeys.all });
+  const update = (patch: Partial<DatasetForm>) => setForm((f) => ({ ...f, ...patch }));
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: datasetKeys.all });
 
   const preview = useMutation({
     // `use`: the form to preview, when it was just changed (state updates after this runs).
     mutationFn: async (use?: DatasetForm) => {
       const f = use ?? form;
       const definition = definitionFrom(f, stored?.definition);
-      let next = stored
-        ? await api.update(stored.definition.id!, definition, stored.version)
-        : await api.create(definition);
+      let next = stored ? await api.update(stored.definition.id!, definition, stored.version) : await api.create(definition);
       setStored(next);
-      if (f.sourceType === "FILE" && file) {
+      if (f.sourceType === 'FILE' && file) {
         // The server stores the file and records it in the definition, which gets a new version.
         next = await api.uploadFile(next.definition.id!, next.version, file);
         setStored(next);
         const uploaded = next.definition.source?.file;
-        update({
-          filePath: uploaded?.path ?? "",
-          fileName: uploaded?.originalName ?? file.name,
-          format: uploaded?.format ?? "CSV",
-        });
+        update({ filePath: uploaded?.path ?? '', fileName: uploaded?.originalName ?? file.name, format: uploaded?.format ?? 'CSV' });
         setFile(null);
       }
       void refreshList();
       // The server samples one table at a time: with several, each, then their columns together.
-      const tables = f.sourceType === "TABLES" ? tableList(f.tables) : [];
+      const tables = f.sourceType === 'TABLES' ? tableList(f.tables) : [];
       const id = next.definition.id!;
       const grids =
         tables.length > 1
-          ? await Promise.all(
-              tables.map(async (table) => ({
-                table,
-                sample: await api.sample(id, undefined, table),
-              })),
-            )
+          ? await Promise.all(tables.map(async (table) => ({ table, sample: await api.sample(id, undefined, table) })))
           : [{ table: undefined, sample: await api.sample(id) }];
       const sample: Sample = {
-        columns: grids.flatMap((g) =>
-          g.sample.columns.map((c) =>
-            g.table ? { ...c, table: c.table ?? g.table } : c,
-          ),
-        ),
+        columns: grids.flatMap((g) => g.sample.columns.map((c) => (g.table ? { ...c, table: c.table ?? g.table } : c))),
         rows: grids.length === 1 ? grids[0]!.sample.rows : [],
         truncated: grids.some((g) => g.sample.truncated),
       };
@@ -178,55 +126,34 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       setSample(sample);
       setGrids(grids);
       setRows(columnRowsFrom(sample, next.definition.columns));
-      const tables = form.sourceType === "TABLES" ? tableList(form.tables) : [];
-      setJoins(
-        tables.length > 1
-          ? joinRowsFrom(next.definition.relationships, tables, sample)
-          : [],
-      );
+      const tables = form.sourceType === 'TABLES' ? tableList(form.tables) : [];
+      setJoins(tables.length > 1 ? joinRowsFrom(next.definition.relationships, tables, sample) : []);
       setStep(1);
     },
     onError: setError,
   });
 
   const save = useMutation({
-    mutationFn: async ({
-      publish,
-    }: {
-      publish: boolean;
-    }): Promise<
-      { staged?: StagedTable; published?: Published } | "cancelled"
-    > => {
+    mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
       const id = stored!.definition.id!;
-      const definition = definitionFrom(
-        form,
-        stored!.definition,
-        columnsFrom(rows),
-        model ? modelFrom(model) : undefined,
-        relationshipsFrom(joins),
-      );
+      const definition = definitionFrom(form, stored!.definition, columnsFrom(rows), model ? modelFrom(model) : undefined, relationshipsFrom(joins));
       let next = await api.update(id, definition, stored!.version);
       setStored(next);
       let staged: StagedTable | undefined;
-      if (form.sourceType === "FILE") {
+      if (form.sourceType === 'FILE') {
         // Large files take a while: load in the background and follow it.
         let job = await api.startLoad(id, next.version);
         setLoad(job);
-        while (job.state === "RUNNING") {
+        while (job.state === 'RUNNING') {
           await new Promise((r) => setTimeout(r, LOAD_POLL_MS));
           job = await api.loadStatus(id);
           setLoad(job);
         }
         setLoad(null);
-        if (job.state === "FAILED") {
-          throw new DatasetError(
-            422,
-            job.error?.code ?? "internal",
-            job.error?.message ?? "",
-            job.error?.path,
-          );
+        if (job.state === 'FAILED') {
+          throw new DatasetError(422, job.error?.code ?? 'internal', job.error?.message ?? '', job.error?.path);
         }
-        if (job.state === "CANCELLED") return "cancelled";
+        if (job.state === 'CANCELLED') return 'cancelled';
         next = await api.get(id);
         setStored(next);
         staged = job.table;
@@ -239,14 +166,12 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     onMutate: () => setError(null),
     onSuccess: (outcome) => {
       void refreshList();
-      void queryClient.invalidateQueries({
-        queryKey: datasetKeys.one(stored!.definition.id!),
-      });
-      if (outcome === "cancelled") {
-        toast(t("datasets.editor.loadCancelled"));
+      void queryClient.invalidateQueries({ queryKey: datasetKeys.one(stored!.definition.id!) });
+      if (outcome === 'cancelled') {
+        toast(t('datasets.editor.loadCancelled'));
         return;
       }
-      toast(t("datasets.editor.saved", { name: form.name.trim() }));
+      toast(t('datasets.editor.saved', { name: form.name.trim() }));
       if (outcome.staged || outcome.published) setResult(outcome);
       else onDone();
     },
@@ -263,60 +188,36 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const kept = rows.filter((r) => r.keep).length;
   const multiTable = joins.length > 0;
   const fact = multiTable ? factTable(joins) : undefined;
-  const foundInJoins = multiTable
-    ? joinProblems(joins, tableList(form.tables))
-    : {};
+  const foundInJoins = multiTable ? joinProblems(joins, tableList(form.tables)) : {};
   const foundInModel = model ? modelProblems(model, rows, fact) : {};
   const toModel = () => {
     setJoinsChecked(true);
     if (Object.keys(foundInJoins).length > 0) return;
-    setModel((m) =>
-      m
-        ? keepKeptColumns(m, rows)
-        : modelFormFrom(stored?.definition.model, rows, fact),
-    );
+    setModel((m) => (m ? keepKeptColumns(m, rows) : modelFormFrom(stored?.definition.model, rows, fact)));
     setStep(2);
   };
   const toFinish = () => {
     setModelChecked(true);
     if (Object.keys(foundInModel).length === 0) setStep(3);
   };
-  const title = initial
-    ? t("datasets.editor.editTitle", { name: initial.definition.name })
-    : t("datasets.editor.newTitle");
+  const title = initial ? t('datasets.editor.editTitle', { name: initial.definition.name }) : t('datasets.editor.newTitle');
 
   return (
     <div className="flex flex-col gap-5 pt-1">
       <header className="flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={onDone}
-          className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-fg-soft hover:text-fg"
-        >
+        <button type="button" onClick={onDone} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-fg-soft hover:text-fg">
           <ArrowLeft size={15} aria-hidden="true" />
-          {t("datasets.editor.back")}
+          {t('datasets.editor.back')}
         </button>
-        <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">
-          {title}
-        </h1>
-        <ol
-          aria-label={t("datasets.editor.stepOf", {
-            step: step + 1,
-            count: STEPS.length,
-          })}
-          className="m-0 flex list-none flex-wrap gap-2 p-0"
-        >
+        <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{title}</h1>
+        <ol aria-label={t('datasets.editor.stepOf', { step: step + 1, count: STEPS.length })} className="m-0 flex list-none flex-wrap gap-2 p-0">
           {STEPS.map((label, i) => (
             <li
               key={label}
-              aria-current={i === step ? "step" : undefined}
+              aria-current={i === step ? 'step' : undefined}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold",
-                i === step
-                  ? "bg-accent text-accent-ink"
-                  : i < step
-                    ? "bg-accent-soft text-accent"
-                    : "bg-divider text-fg-muted",
+                'flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold',
+                i === step ? 'bg-accent text-accent-ink' : i < step ? 'bg-accent-soft text-accent' : 'bg-divider text-fg-muted',
               )}
             >
               <span aria-hidden="true">{i + 1}</span>
@@ -330,47 +231,24 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
 
       {step === 0 && (
         <Card className="flex flex-col gap-5 p-[18px]">
-          <Field
-            label={t("datasets.editor.name")}
-            problem={checked ? found.name : undefined}
-          >
-            {(props) => (
-              <input
-                {...props}
-                value={form.name}
-                onChange={(e) => update({ name: e.target.value })}
-                className={inputClass}
-              />
-            )}
+          <Field label={t('datasets.editor.name')} problem={checked ? found.name : undefined}>
+            {(props) => <input {...props} value={form.name} onChange={(e) => update({ name: e.target.value })} className={inputClass} />}
           </Field>
-          <Field
-            label={t("datasets.editor.description")}
-            hint={t("datasets.editor.descriptionHint")}
-          >
+          <Field label={t('datasets.editor.description')} hint={t('datasets.editor.descriptionHint')}>
             {(props) => (
-              <textarea
-                {...props}
-                rows={2}
-                value={form.description}
-                onChange={(e) => update({ description: e.target.value })}
-                className={cn(inputClass, "h-auto py-2")}
-              />
+              <textarea {...props} rows={2} value={form.description} onChange={(e) => update({ description: e.target.value })} className={cn(inputClass, 'h-auto py-2')} />
             )}
           </Field>
 
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 p-0 font-semibold">
-              {t("datasets.editor.sourceType")}
-            </legend>
+            <legend className="mb-2 p-0 font-semibold">{t('datasets.editor.sourceType')}</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {SOURCE_TYPES.map(({ type, icon: Icon }) => (
                 <label
                   key={type}
                   className={cn(
-                    "flex cursor-pointer flex-col gap-1.5 rounded-card border p-3.5",
-                    form.sourceType === type
-                      ? "border-accent bg-accent-soft"
-                      : "border-border hover:border-border-strong",
+                    'flex cursor-pointer flex-col gap-1.5 rounded-card border p-3.5',
+                    form.sourceType === type ? 'border-accent bg-accent-soft' : 'border-border hover:border-border-strong',
                   )}
                 >
                   <span className="flex items-center gap-2 font-semibold">
@@ -384,19 +262,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
                       aria-describedby={`${formId}-${type}-hint`}
                       className="accent-[var(--hx-accent)]"
                     />
-                    <Icon
-                      size={16}
-                      aria-hidden="true"
-                      className="text-accent"
-                    />
-                    <span id={`${formId}-${type}`}>
-                      {t(`datasets.source.${type}`)}
-                    </span>
+                    <Icon size={16} aria-hidden="true" className="text-accent" />
+                    <span id={`${formId}-${type}`}>{t(`datasets.source.${type}`)}</span>
                   </span>
-                  <span
-                    id={`${formId}-${type}-hint`}
-                    className="text-[12.5px] text-fg-muted"
-                  >
+                  <span id={`${formId}-${type}-hint`} className="text-[12.5px] text-fg-muted">
                     {t(`datasets.editor.sourceHint.${type}`)}
                   </span>
                 </label>
@@ -404,44 +273,24 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             </div>
           </fieldset>
 
-          {form.sourceType === "FILE" ? (
+          {form.sourceType === 'FILE' ? (
             <FileFields
               form={form}
               file={file}
               onFile={(f) => {
                 setFile(f);
                 // The format follows the file; a different workbook starts again from its first sheet.
-                if (f)
-                  update({
-                    format: isWorkbook(f.name) ? "XLSX" : "CSV",
-                    sheet: "",
-                    startRow: 1,
-                  });
+                if (f) update({ format: formatOf(f.name), sheet: '', startRow: 1 });
               }}
               update={update}
               problem={checked ? found.file : undefined}
             />
           ) : (
             <>
-              <Field
-                label={t("datasets.editor.connection")}
-                problem={checked ? found.connection : undefined}
-                hint={
-                  connections.data?.length === 0
-                    ? t("datasets.editor.noConnections")
-                    : undefined
-                }
-              >
+              <Field label={t('datasets.editor.connection')} problem={checked ? found.connection : undefined} hint={connections.data?.length === 0 ? t('datasets.editor.noConnections') : undefined}>
                 {(props) => (
-                  <select
-                    {...props}
-                    value={form.connection}
-                    onChange={(e) => update({ connection: e.target.value })}
-                    className={inputClass}
-                  >
-                    <option value="">
-                      {t("datasets.editor.chooseConnection")}
-                    </option>
+                  <select {...props} value={form.connection} onChange={(e) => update({ connection: e.target.value })} className={inputClass}>
+                    <option value="">{t('datasets.editor.chooseConnection')}</option>
                     {(connections.data ?? []).map((name) => (
                       <option key={name} value={name}>
                         {name}
@@ -450,12 +299,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
                   </select>
                 )}
               </Field>
-              {form.sourceType === "SQL" ? (
-                <Field
-                  label={t("datasets.editor.sql")}
-                  hint={t("datasets.editor.sqlHint")}
-                  problem={checked ? found.sql : undefined}
-                >
+              {form.sourceType === 'SQL' ? (
+                <Field label={t('datasets.editor.sql')} hint={t('datasets.editor.sqlHint')} problem={checked ? found.sql : undefined}>
                   {(props) => (
                     <textarea
                       {...props}
@@ -463,10 +308,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
                       spellCheck={false}
                       value={form.sql}
                       onChange={(e) => update({ sql: e.target.value })}
-                      className={cn(
-                        inputClass,
-                        "h-auto py-2 font-mono text-[13px]",
-                      )}
+                      className={cn(inputClass, 'h-auto py-2 font-mono text-[13px]')}
                     />
                   )}
                 </Field>
@@ -482,21 +324,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           )}
 
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={startPreview}
-              disabled={preview.isPending}
-            >
-              {preview.isPending
-                ? t("datasets.editor.previewing")
-                : t("datasets.editor.preview")}
+            <Button variant="primary" size="sm" onClick={startPreview} disabled={preview.isPending}>
+              {preview.isPending ? t('datasets.editor.previewing') : t('datasets.editor.preview')}
             </Button>
-            {!stored && (
-              <span className="text-[12.5px] text-fg-muted">
-                {t("datasets.editor.draftNote")}
-              </span>
-            )}
+            {!stored && <span className="text-[12.5px] text-fg-muted">{t('datasets.editor.draftNote')}</span>}
           </div>
         </Card>
       )}
@@ -516,174 +347,78 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               }}
             />
           )}
-          <p className="m-0 text-fg-soft">
-            {t("datasets.editor.columnsIntro")}
-          </p>
+          <p className="m-0 text-fg-soft">{t('datasets.editor.columnsIntro')}</p>
           <ColumnsTable rows={rows} onChange={setRows} />
           {multiTable && (
-            <JoinsEditor
-              tables={tableList(form.tables)}
-              sample={sample}
-              joins={joins}
-              onChange={setJoins}
-              problems={foundInJoins}
-              checked={joinsChecked}
-            />
+            <JoinsEditor tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
-          <section
-            aria-label={t("datasets.editor.sampleTitle")}
-            className="flex flex-col gap-3"
-          >
+          <section aria-label={t('datasets.editor.sampleTitle')} className="flex flex-col gap-3">
             {grids.map((g) => (
-              <SampleGrid
-                key={g.table ?? ""}
-                sample={g.sample}
-                table={g.table}
-              />
+              <SampleGrid key={g.table ?? ''} sample={g.sample} table={g.table} />
             ))}
           </section>
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
             <Button size="sm" onClick={() => setStep(0)}>
-              {t("datasets.editor.previous")}
+              {t('datasets.editor.previous')}
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={kept === 0}
-              onClick={toModel}
-            >
-              {t("datasets.editor.next")}
+            <Button variant="primary" size="sm" disabled={kept === 0} onClick={toModel}>
+              {t('datasets.editor.next')}
             </Button>
-            {kept === 0 && (
-              <span className="text-[12.5px] text-danger-fg">
-                {t("datasets.editor.noColumns")}
-              </span>
-            )}
+            {kept === 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.noColumns')}</span>}
           </div>
         </Card>
       )}
 
       {step === 2 && model && (
         <Card className="flex flex-col gap-4 p-[18px]">
-          <ModelStep
-            model={model}
-            rows={rows}
-            fact={fact}
-            onChange={setModel}
-            problems={foundInModel}
-            checked={modelChecked}
-          />
+          <ModelStep model={model} rows={rows} fact={fact} onChange={setModel} problems={foundInModel} checked={modelChecked} />
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
             <Button size="sm" onClick={() => setStep(1)}>
-              {t("datasets.editor.previous")}
+              {t('datasets.editor.previous')}
             </Button>
             <Button variant="primary" size="sm" onClick={toFinish}>
-              {t("datasets.editor.next")}
+              {t('datasets.editor.next')}
             </Button>
-            {modelChecked && Object.keys(foundInModel).length > 0 && (
-              <span className="text-[12.5px] text-danger-fg">
-                {t("datasets.editor.model.fix")}
-              </span>
-            )}
+            {modelChecked && Object.keys(foundInModel).length > 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.model.fix')}</span>}
           </div>
         </Card>
       )}
 
       {step === 3 && !result && (
         <Card className="flex flex-col gap-3 p-[18px]">
-          <h2 className="m-0 text-[17px] font-bold">
-            {t("datasets.editor.summary")}
-          </h2>
+          <h2 className="m-0 text-[17px] font-bold">{t('datasets.editor.summary')}</h2>
           <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">
-            <dt className="text-fg-muted">{t("datasets.editor.name")}</dt>
+            <dt className="text-fg-muted">{t('datasets.editor.name')}</dt>
             <dd className="m-0 font-semibold">{form.name.trim()}</dd>
-            <dt className="text-fg-muted">
-              {t("datasets.editor.steps.source")}
-            </dt>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.source')}</dt>
             <dd className="m-0">
               {t(`datasets.source.${form.sourceType}`)}
-              {form.sourceType !== "FILE" && form.connection
-                ? ` · ${form.connection}`
-                : ""}
+              {form.sourceType !== 'FILE' && form.connection ? ` · ${form.connection}` : ''}
             </dd>
-            <dt className="text-fg-muted">
-              {t("datasets.editor.steps.columns")}
-            </dt>
-            <dd className="m-0">
-              {t("datasets.editor.summaryColumns", {
-                count: kept,
-                total: rows.length,
-              })}
-            </dd>
-            <dt className="text-fg-muted">
-              {t("datasets.editor.steps.model")}
-            </dt>
-            <dd className="m-0">
-              {t("datasets.editor.summaryModel", {
-                dimensions: model?.dimensions.length ?? 0,
-                measures: model?.measures.length ?? 0,
-              })}
-            </dd>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.columns')}</dt>
+            <dd className="m-0">{t('datasets.editor.summaryColumns', { count: kept, total: rows.length })}</dd>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.model')}</dt>
+            <dd className="m-0">{t('datasets.editor.summaryModel', { dimensions: model?.dimensions.length ?? 0, measures: model?.measures.length ?? 0 })}</dd>
           </dl>
-          {form.sourceType === "FILE" && (
-            <p className="m-0 text-[13px] text-fg-muted">
-              {t("datasets.editor.summaryFile")}
-            </p>
-          )}
-          <p className="m-0 text-[13px] text-fg-muted">
-            {t("datasets.editor.publishNote")}
-          </p>
+          {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.summaryFile')}</p>}
+          <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
           {load && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center gap-3 rounded-card bg-accent-soft px-4 py-3"
-            >
-              <span className="flex-1 text-[13.5px]">
-                {t("datasets.editor.loadProgress", {
-                  read: load.rowsRead,
-                  loaded: load.rowsLoaded,
-                })}
-              </span>
-              <Button
-                size="sm"
-                onClick={() =>
-                  void api
-                    .cancelLoad(stored!.definition.id!)
-                    .catch(() => undefined)
-                }
-              >
-                {t("datasets.editor.stopLoading")}
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
+              <span className="flex-1 text-[13.5px]">{t('datasets.editor.loadProgress', { read: load.rowsRead, loaded: load.rowsLoaded })}</span>
+              <Button size="sm" onClick={() => void api.cancelLoad(stored!.definition.id!).catch(() => undefined)}>
+                {t('datasets.editor.stopLoading')}
               </Button>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
-            <Button
-              size="sm"
-              onClick={() => setStep(2)}
-              disabled={save.isPending}
-            >
-              {t("datasets.editor.previous")}
+            <Button size="sm" onClick={() => setStep(2)} disabled={save.isPending}>
+              {t('datasets.editor.previous')}
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => save.mutate({ publish: true })}
-              disabled={save.isPending}
-            >
-              {save.isPending
-                ? load
-                  ? t("datasets.editor.loadingFile")
-                  : t("datasets.editor.publishing")
-                : t("datasets.editor.publish")}
+            <Button variant="primary" size="sm" onClick={() => save.mutate({ publish: true })} disabled={save.isPending}>
+              {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
-            <Button
-              size="sm"
-              onClick={() => save.mutate({ publish: false })}
-              disabled={save.isPending}
-            >
-              {form.sourceType === "FILE"
-                ? t("datasets.editor.saveAndLoad")
-                : t("datasets.editor.saveOnly")}
+            <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending}>
+              {form.sourceType === 'FILE' ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
             </Button>
           </div>
         </Card>
@@ -694,48 +429,27 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           {result.staged && (
             <>
               <p className="m-0 flex items-center gap-2 font-semibold">
-                <CheckCircle2
-                  size={18}
-                  aria-hidden="true"
-                  className="text-success-fg"
-                />
-                {t("datasets.editor.loaded", {
-                  count: result.staged.rows,
-                  table: result.staged.table,
-                })}
+                <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
+                {t('datasets.editor.loaded', { count: result.staged.rows, table: result.staged.table })}
               </p>
-              <Notes
-                title={t("datasets.editor.warnings")}
-                notes={result.staged.warnings}
-              />
+              <Notes title={t('datasets.editor.warnings')} notes={result.staged.warnings} />
             </>
           )}
           {result.published && (
             <>
               <p className="m-0 flex items-center gap-2 font-semibold">
-                <CheckCircle2
-                  size={18}
-                  aria-hidden="true"
-                  className="text-success-fg"
-                />
-                {t("datasets.editor.published", {
-                  name: result.published.catalogName,
-                })}
+                <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
+                {t('datasets.editor.published', { name: result.published.catalogName })}
               </p>
               <p className="m-0 text-[13px] text-fg-soft">
-                {result.published.analysis
-                  ? t("datasets.editor.publishedAnalysis")
-                  : t("datasets.editor.publishedReports")}
+                {result.published.analysis ? t('datasets.editor.publishedAnalysis') : t('datasets.editor.publishedReports')}
               </p>
-              <Notes
-                title={t("datasets.editor.publishedNotes")}
-                notes={result.published.warnings}
-              />
+              <Notes title={t('datasets.editor.publishedNotes')} notes={result.published.warnings} />
             </>
           )}
           <div className="border-t border-divider pt-4">
             <Button variant="primary" size="sm" onClick={onDone}>
-              {t("datasets.editor.done")}
+              {t('datasets.editor.done')}
             </Button>
           </div>
         </Card>
@@ -749,11 +463,7 @@ function Notes({ title, notes }: { title: string; notes: string[] }) {
   return (
     <div className="flex flex-col gap-1.5">
       <p className="m-0 flex items-center gap-2 text-[13px] font-semibold">
-        <AlertTriangle
-          size={15}
-          aria-hidden="true"
-          className="text-warning-fg"
-        />
+        <AlertTriangle size={15} aria-hidden="true" className="text-warning-fg" />
         {title}
       </p>
       <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[13px] text-fg-soft">
@@ -781,39 +491,29 @@ function FileFields({
   return (
     <div className="flex flex-col gap-4">
       <Field
-        label={t("datasets.editor.file")}
+        label={t('datasets.editor.file')}
         problem={problem}
-        hint={
-          !file && form.filePath
-            ? `${t("datasets.editor.currentFile", { name: form.fileName || form.filePath })} ${t("datasets.editor.replaceFile")}`
-            : undefined
-        }
+        hint={!file && form.filePath ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}` : undefined}
       >
         {(props) => (
           <input
             {...props}
             type="file"
-            accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.txt,.xlsx,.parquet,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(e) => onFile(e.target.files?.[0] ?? null)}
             className="text-fg file:mr-3 file:h-9 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-surface file:px-3 file:font-semibold file:text-fg"
           />
         )}
       </Field>
-      <Checkbox
-        label={t("datasets.editor.headerRow")}
-        checked={form.headerRow}
-        onChange={(headerRow) => update({ headerRow })}
-      />
-      {form.format !== "XLSX" && (
+      {/* A Parquet file names its columns itself. */}
+      {form.format !== 'PARQUET' && (
+        <Checkbox label={t('datasets.editor.headerRow')} checked={form.headerRow} onChange={(headerRow) => update({ headerRow })} />
+      )}
+      {form.format === 'CSV' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("datasets.editor.delimiter")}>
+          <Field label={t('datasets.editor.delimiter')}>
             {(props) => (
-              <select
-                {...props}
-                value={form.delimiter}
-                onChange={(e) => update({ delimiter: e.target.value })}
-                className={inputClass}
-              >
+              <select {...props} value={form.delimiter} onChange={(e) => update({ delimiter: e.target.value })} className={inputClass}>
                 {DELIMITERS.map((d) => (
                   <option key={d.label} value={d.value}>
                     {t(d.label)}
@@ -822,17 +522,12 @@ function FileFields({
               </select>
             )}
           </Field>
-          <Field label={t("datasets.editor.encoding")}>
+          <Field label={t('datasets.editor.encoding')}>
             {(props) => (
-              <select
-                {...props}
-                value={form.encoding}
-                onChange={(e) => update({ encoding: e.target.value })}
-                className={inputClass}
-              >
+              <select {...props} value={form.encoding} onChange={(e) => update({ encoding: e.target.value })} className={inputClass}>
                 {ENCODINGS.map((enc) => (
-                  <option key={enc || "auto"} value={enc}>
-                    {enc || t("datasets.editor.encodingAuto")}
+                  <option key={enc || 'auto'} value={enc}>
+                    {enc || t('datasets.editor.encodingAuto')}
                   </option>
                 ))}
               </select>
@@ -858,19 +553,14 @@ function WorkbookBar({
   busy: boolean;
   onApply: (sheet: string, startRow: number) => void;
 }) {
-  const [chosen, setChosen] = useState(sheet || sheets[0] || "");
+  const [chosen, setChosen] = useState(sheet || sheets[0] || '');
   const [row, setRow] = useState(String(startRow || 1));
   const n = Math.max(1, Math.floor(Number(row)) || 1);
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-card bg-divider/40 p-3">
-      <Field label={t("datasets.editor.sheet")}>
+      <Field label={t('datasets.editor.sheet')}>
         {(props) => (
-          <select
-            {...props}
-            value={chosen}
-            onChange={(e) => setChosen(e.target.value)}
-            className={cn(inputClass, "w-auto min-w-[180px]")}
-          >
+          <select {...props} value={chosen} onChange={(e) => setChosen(e.target.value)} className={cn(inputClass, 'w-auto min-w-[180px]')}>
             {sheets.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -879,79 +569,42 @@ function WorkbookBar({
           </select>
         )}
       </Field>
-      <Field
-        label={t("datasets.editor.startRow")}
-        hint={t("datasets.editor.startRowHint")}
-      >
-        {(props) => (
-          <input
-            {...props}
-            type="number"
-            min={1}
-            value={row}
-            onChange={(e) => setRow(e.target.value)}
-            className={cn(inputClass, "w-28")}
-          />
-        )}
+      <Field label={t('datasets.editor.startRow')} hint={t('datasets.editor.startRowHint')}>
+        {(props) => <input {...props} type="number" min={1} value={row} onChange={(e) => setRow(e.target.value)} className={cn(inputClass, 'w-28')} />}
       </Field>
       <Button size="sm" disabled={busy} onClick={() => onApply(chosen, n)}>
-        {t("datasets.editor.previewAgain")}
+        {t('datasets.editor.previewAgain')}
       </Button>
     </div>
   );
 }
 
-function ColumnsTable({
-  rows,
-  onChange,
-}: {
-  rows: ColumnRow[];
-  onChange: (rows: ColumnRow[]) => void;
-}) {
-  const set = (i: number, patch: Partial<ColumnRow>) =>
-    onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: ColumnRow[]) => void }) {
+  const set = (i: number, patch: Partial<ColumnRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   return (
     <div className="overflow-x-auto rounded-card border border-border">
       <table className="w-full border-collapse text-left text-[13.5px]">
         <thead className="bg-divider/50 text-[12px] font-semibold text-fg-muted uppercase">
           <tr>
-            <th className="w-16 px-3 py-2">{t("datasets.editor.include")}</th>
-            <th className="px-3 py-2">{t("datasets.editor.column")}</th>
-            <th className="px-3 py-2">{t("datasets.editor.label")}</th>
-            <th className="px-3 py-2">{t("datasets.editor.type")}</th>
+            <th className="w-16 px-3 py-2">{t('datasets.editor.include')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.column')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.label')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.type')}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr
-              key={`${r.table ?? ""}.${r.sourceName}`}
-              className={cn(
-                "border-t border-divider",
-                !r.keep && "text-fg-muted",
-              )}
-            >
+            <tr key={`${r.table ?? ''}.${r.sourceName}`} className={cn('border-t border-divider', !r.keep && 'text-fg-muted')}>
               <td className="px-3 py-1.5">
-                <Checkbox
-                  aria-label={t("datasets.editor.includeNamed", {
-                    name: r.sourceName,
-                  })}
-                  checked={r.keep}
-                  onChange={(keep) => set(i, { keep })}
-                />
+                <Checkbox aria-label={t('datasets.editor.includeNamed', { name: r.sourceName })} checked={r.keep} onChange={(keep) => set(i, { keep })} />
               </td>
               <td className="px-3 py-1.5">
                 <span className="font-mono text-[12.5px]">{r.sourceName}</span>
-                {r.table && (
-                  <span className="block text-[11.5px] text-fg-muted">
-                    {r.table}
-                  </span>
-                )}
+                {r.table && <span className="block text-[11.5px] text-fg-muted">{r.table}</span>}
               </td>
               <td className="px-3 py-1.5">
                 <input
-                  aria-label={t("datasets.editor.labelNamed", {
-                    name: r.sourceName,
-                  })}
+                  aria-label={t('datasets.editor.labelNamed', { name: r.sourceName })}
                   value={r.label}
                   placeholder={r.sourceName}
                   disabled={!r.keep}
@@ -961,14 +614,10 @@ function ColumnsTable({
               </td>
               <td className="px-3 py-1.5">
                 <select
-                  aria-label={t("datasets.editor.typeNamed", {
-                    name: r.sourceName,
-                  })}
+                  aria-label={t('datasets.editor.typeNamed', { name: r.sourceName })}
                   value={r.type}
                   disabled={!r.keep}
-                  onChange={(e) =>
-                    set(i, { type: e.target.value as ColumnType })
-                  }
+                  onChange={(e) => set(i, { type: e.target.value as ColumnType })}
                   className="h-8 rounded-control border border-border bg-surface px-2 text-fg disabled:opacity-60"
                 >
                   {COLUMN_TYPES.map((type) => (
@@ -989,13 +638,9 @@ function ColumnsTable({
 function SampleGrid({ sample, table }: { sample: Sample; table?: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="m-0 text-[14px] font-bold">
-        {table
-          ? t("datasets.editor.sampleTitleOf", { table })
-          : t("datasets.editor.sampleTitle")}
-      </h2>
+      <h2 className="m-0 text-[14px] font-bold">{table ? t('datasets.editor.sampleTitleOf', { table }) : t('datasets.editor.sampleTitle')}</h2>
       {sample.rows.length === 0 ? (
-        <p className="m-0 text-fg-muted">{t("datasets.editor.noRows")}</p>
+        <p className="m-0 text-fg-muted">{t('datasets.editor.noRows')}</p>
       ) : (
         <div className="max-h-[360px] overflow-auto rounded-card border border-border">
           <table className="w-full border-collapse text-left font-mono text-[12.5px]">
@@ -1003,12 +648,8 @@ function SampleGrid({ sample, table }: { sample: Sample; table?: string }) {
               <tr>
                 {sample.columns.map((c) => (
                   <th
-                    key={`${c.table ?? ""}.${c.name}`}
-                    className={cn(
-                      "border-b border-divider px-3 py-2 whitespace-nowrap",
-                      (c.type === "INTEGER" || c.type === "DECIMAL") &&
-                        "text-right",
-                    )}
+                    key={`${c.table ?? ''}.${c.name}`}
+                    className={cn('border-b border-divider px-3 py-2 whitespace-nowrap', (c.type === 'INTEGER' || c.type === 'DECIMAL') && 'text-right')}
                   >
                     {c.name}
                   </th>
@@ -1019,15 +660,8 @@ function SampleGrid({ sample, table }: { sample: Sample; table?: string }) {
               {sample.rows.slice(0, PREVIEW_ROWS).map((row, i) => (
                 <tr key={i} className="border-t border-divider">
                   {row.map((v, j) => (
-                    <td
-                      key={j}
-                      className={cn(
-                        "px-3 py-1.5 whitespace-nowrap",
-                        typeof v === "number" && "text-right",
-                        v === null && "text-fg-muted",
-                      )}
-                    >
-                      {v === null ? "—" : String(v)}
+                    <td key={j} className={cn('px-3 py-1.5 whitespace-nowrap', typeof v === 'number' && 'text-right', v === null && 'text-fg-muted')}>
+                      {v === null ? '—' : String(v)}
                     </td>
                   ))}
                 </tr>
@@ -1036,26 +670,17 @@ function SampleGrid({ sample, table }: { sample: Sample; table?: string }) {
           </table>
         </div>
       )}
-      {(sample.truncated || sample.rows.length > PREVIEW_ROWS) && (
-        <p className="m-0 text-[12.5px] text-fg-muted">
-          {t("datasets.editor.sampleMore")}
-        </p>
-      )}
+      {(sample.truncated || sample.rows.length > PREVIEW_ROWS) && <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.editor.sampleMore')}</p>}
     </div>
   );
 }
 
 function ErrorPanel({ error }: { error: unknown }) {
-  const stale = error instanceof DatasetError && error.code === "stale-version";
+  const stale = error instanceof DatasetError && error.code === 'stale-version';
   const problemList = error instanceof DatasetError ? error.problems : [];
   return (
-    <div
-      role="alert"
-      className="flex flex-col gap-1.5 rounded-card border border-danger-fg/30 bg-danger-bg px-4 py-3 text-danger-fg"
-    >
-      <p className="m-0 font-semibold">
-        {stale ? t("datasets.errors.stale") : describeError(error)}
-      </p>
+    <div role="alert" className="flex flex-col gap-1.5 rounded-card border border-danger-fg/30 bg-danger-bg px-4 py-3 text-danger-fg">
+      <p className="m-0 font-semibold">{stale ? t('datasets.errors.stale') : describeError(error)}</p>
       {problemList.length > 1 && (
         <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-[13px]">
           {problemList.map((p) => (
@@ -1069,38 +694,17 @@ function ErrorPanel({ error }: { error: unknown }) {
   );
 }
 
-type FieldProps = {
-  id: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: boolean;
-};
+type FieldProps = { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean };
 
-function Field({
-  label,
-  hint,
-  problem,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  problem?: MessageKey;
-  children: (props: FieldProps) => ReactNode;
-}) {
+function Field({ label, hint, problem, children }: { label: string; hint?: string; problem?: MessageKey; children: (props: FieldProps) => ReactNode }) {
   const id = useId();
-  const described =
-    [hint ? `${id}-hint` : "", problem ? `${id}-problem` : ""]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = [hint ? `${id}-hint` : '', problem ? `${id}-problem` : ''].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>
-      {children({
-        id,
-        "aria-describedby": described,
-        "aria-invalid": problem ? true : undefined,
-      })}
+      {children({ id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined })}
       {hint && (
         <span id={`${id}-hint`} className="text-[12.5px] text-fg-muted">
           {hint}

@@ -66,11 +66,11 @@ export const datasets = {
     descriptionHint: 'Optional. Shown to people choosing data for a report.',
     sourceType: 'Where does the data come from?',
     sourceHint: {
-      FILE: 'Upload a CSV file or an Excel workbook. It is loaded into a table on the server.',
+      FILE: 'Upload a CSV file, an Excel workbook or a Parquet file. It is loaded into a table on the server.',
       SQL: 'A single SELECT query on a database connection.',
       TABLES: 'One or more tables or views on a database connection.',
     },
-    file: 'CSV or Excel file',
+    file: 'CSV, Excel or Parquet file',
     sheet: 'Sheet',
     startRow: 'Table starts at row',
     startRowHint: 'Skip titles or notes above the table.',
