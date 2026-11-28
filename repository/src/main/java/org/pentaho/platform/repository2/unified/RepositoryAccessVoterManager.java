@@ -55,8 +55,7 @@ public class RepositoryAccessVoterManager implements IRepositoryAccessVoterManag
   @Override
   public boolean hasAccess( RepositoryFile file, RepositoryFilePermission operation,
       RepositoryFileAcl repositoryFileAcl, IPentahoSession session ) {
-    if ( voters != null && !authorizationPolicy.isAllowed( AdministerSecurityAction.NAME )
-        && ( session.getName() != null && !session.getName().equals( repositoryAdminUsername ) ) ) {
+    if ( isVotingApplicable( session ) ) {
       for ( IRepositoryAccessVoter voter : voters ) {
         if ( !voter.hasAccess( file, operation, repositoryFileAcl, session ) ) {
           return false;
@@ -64,6 +63,19 @@ public class RepositoryAccessVoterManager implements IRepositoryAccessVoterManag
       }
     }
     return true;
+  }
+
+  /**
+   * Voters only see the ACL, so it is needed only when at least one voter will run for this session.
+   */
+  @Override
+  public boolean isAclRequired( IPentahoSession session ) {
+    return isVotingApplicable( session );
+  }
+
+  private boolean isVotingApplicable( IPentahoSession session ) {
+    return voters != null && !voters.isEmpty() && !authorizationPolicy.isAllowed( AdministerSecurityAction.NAME )
+        && ( session.getName() != null && !session.getName().equals( repositoryAdminUsername ) );
   }
 
 }

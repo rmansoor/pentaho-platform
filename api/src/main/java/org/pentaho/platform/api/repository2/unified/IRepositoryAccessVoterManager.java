@@ -42,4 +42,18 @@ public interface IRepositoryAccessVoterManager {
    */
   public boolean hasAccess( final RepositoryFile file, final RepositoryFilePermission operation,
       final RepositoryFileAcl repositoryFileAcl, final IPentahoSession session );
+
+  /**
+   * Tells callers whether {@link #hasAccess} would read the <code>repositoryFileAcl</code> argument for this session.
+   * Building a {@link RepositoryFileAcl} costs several repository calls, so callers that walk many files (folder trees,
+   * listings) can skip it, and pass <code>null</code>, when this returns <code>false</code>.
+   * <p>
+   * The default is <code>true</code>, which is always safe.
+   *
+   * @param session the session the access check is made for
+   * @return <code>false</code> only when <code>hasAccess</code> is known to ignore the ACL for this session
+   */
+  default boolean isAclRequired( final IPentahoSession session ) {
+    return true;
+  }
 }
