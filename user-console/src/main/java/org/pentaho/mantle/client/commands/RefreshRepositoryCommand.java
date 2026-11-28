@@ -36,7 +36,8 @@ public class RefreshRepositoryCommand extends AbstractCommand {
   }
 
   protected void performOperation( final boolean feedback ) {
-    RepositoryFileTreeManager.getInstance().fetchRepositoryFileTree( true, null, null,
+    // Plugins call mantle_refreshRepository after every save; skip the whole-repository fetch when nothing shows it
+    RepositoryFileTreeManager.getInstance().refreshIfInUse(
         SolutionBrowserPanel.getInstance().getSolutionTree().isShowHiddenFiles() );
   }
 
