@@ -149,13 +149,111 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
     } );
   }
 
+  /**
+   * Times the calls that run Lucene queries with a path constraint, which is what Jackrabbit's
+   * <code>initializeHierarchyCache</code> setting affects: the filtered trash lookup (descendant of the user's trash
+   * folder) and user and role lookups (Jackrabbit's user manager queries below the users and groups folders). Each is
+   * timed warm and again right after a write, which makes Jackrabbit open a new index reader.
+   */
+  @Test
+  public void benchmarkIndexQueries() throws Exception {
+    assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    final int folders = Integer.getInteger( "repo.bench.folders", 10 );
+    final int subfolders = Integer.getInteger( "repo.bench.subfolders", 10 );
+    final int files = Integer.getInteger( "repo.bench.files", 20 );
+    final int users = Integer.getInteger( "repo.bench.users", 200 );
+    final int runs = Integer.getInteger( "repo.bench.runs", 7 );
+
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+      tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+        ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+
+    long start = System.nanoTime();
+    final List<String> userNames = new ArrayList<>();
+    for ( int u = 0; u < users; u++ ) {
+      String name = "user-" + u;
+      userRoleDao.createUser( tenantAcme, name, PASSWORD, "", null );
+      userNames.add( name );
+    }
+    for ( int r = 0; r < 10; r++ ) {
+      userRoleDao.createRole( tenantAcme, "role-" + r, "",
+        userNames.subList( r * users / 10, ( r + 1 ) * users / 10 ).toArray( new String[ 0 ] ) );
+    }
+    userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
+    login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
+
+    final RepositoryFile home =
+      repo.getFile( ClientRepositoryPaths.getUserHomeFolderPath( PentahoSessionHolder.getSession().getName() ) );
+    RepositoryFile leaf = null;
+    for ( int f = 0; f < folders; f++ ) {
+      RepositoryFile top = folder( home, "dept-" + f );
+      for ( int s = 0; s < subfolders; s++ ) {
+        leaf = folder( top, "team-" + s );
+        for ( int i = 0; i < files; i++ ) {
+          RepositoryFile file = file( leaf, "report-" + i + ( i % 4 == 0 ? ".prpt" : ".xanalyzer" ) );
+          // trash a tenth of the files, so the trash holds deletions from every folder
+          if ( i % 10 == 0 ) {
+            repo.deleteFile( file.getId(), null );
+          }
+        }
+      }
+    }
+    final int objects = folders + folders * subfolders + folders * subfolders * files + users;
+    System.out.printf( "REPO-BENCH setup objects=%d seconds=%.1f%n", objects, ( System.nanoTime() - start ) / 1e9 );
+
+    final String leafPath = leaf.getPath();
+    final RepositoryFile scratch = folder( home, "scratch" );
+    final int[] writes = { 0 };
+    Runnable write = () -> file( scratch, "w-" + writes[ 0 ]++ );
+
+    Supplier<Integer> trashQuery = () -> repo.getDeletedFiles( leafPath, "*.prpt" ).size();
+    Supplier<Integer> trashAll = () -> repo.getDeletedFiles().size();
+    Supplier<Integer> userLookup = () -> {
+      int n = 0;
+      for ( int u = 0; u < users; u += Math.max( 1, users / 20 ) ) {
+        if ( userRoleDao.getUser( tenantAcme, userNames.get( u ) ) != null ) {
+          n++;
+        }
+      }
+      return n;
+    };
+    Supplier<Integer> rolesOfUser = () -> userRoleDao.getUserRoles( tenantAcme, userNames.get( users / 2 ) ).size();
+    Supplier<Integer> roleMembers = () -> userRoleDao.getRoleMembers( tenantAcme, "role-3" ).size();
+
+    time( "trash: filtered lookup (index query)", objects, runs, trashQuery );
+    timeAfterWrite( "trash: filtered lookup, after a write", objects, runs, write, trashQuery );
+    time( "trash: whole trash (no query)", objects, runs, trashAll );
+    time( "users: 20 lookups by name", objects, runs, userLookup );
+    timeAfterWrite( "users: 20 lookups by name, after a write", objects, runs, write, userLookup );
+    time( "users: roles of one user", objects, runs, rolesOfUser );
+    timeAfterWrite( "users: roles of one user, after a write", objects, runs, write, rolesOfUser );
+    time( "users: members of one role", objects, runs, roleMembers );
+  }
+
+  /** Like {@link #time}, but makes a repository write (untimed) before each timed call. */
+  private void timeAfterWrite( String operation, int objects, int runs, Runnable write, Supplier<Integer> call ) {
+    time( operation, objects, runs, () -> {
+      write.run();
+      return 0;
+    }, call );
+  }
+
   private void time( String operation, int objects, int runs, Supplier<Integer> call ) {
+    time( operation, objects, runs, () -> 0, call );
+  }
+
+  private void time( String operation, int objects, int runs, Supplier<Integer> before, Supplier<Integer> call ) {
     int nodes = 0;
     for ( int i = 0; i < WARMUP_RUNS; i++ ) {
+      before.get();
       nodes = call.get();
     }
     long[] millis = new long[ runs ];
     for ( int i = 0; i < runs; i++ ) {
+      before.get();
       long t0 = System.nanoTime();
       nodes = call.get();
       millis[ i ] = ( System.nanoTime() - t0 ) / 1_000_000;
