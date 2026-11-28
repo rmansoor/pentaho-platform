@@ -8,6 +8,7 @@ import { httpSchedulerSource, type SchedulerSource } from '../api/scheduler';
 import { DataSourceSourceProvider, httpDataSourceSource, type DataSourceSource } from '../api/datasources';
 import { AdminSourceProvider, httpAdminSource, type AdminSource } from '../api/admin';
 import { DatasetSourceProvider, httpDatasetSource, type DatasetSource } from '../api/datasets';
+import { httpPluginMenuSource, PluginMenuSourceProvider, type PluginMenuSource } from '../api/plugin-menu';
 
 export function createQueryClient() {
   return new QueryClient({
@@ -31,6 +32,7 @@ export function AppProviders({
   dataSourceSource = httpDataSourceSource,
   adminSource = httpAdminSource,
   datasetSource = httpDatasetSource,
+  pluginMenuSource = httpPluginMenuSource,
   children,
 }: {
   queryClient: QueryClient;
@@ -39,6 +41,7 @@ export function AppProviders({
   dataSourceSource?: DataSourceSource;
   adminSource?: AdminSource;
   datasetSource?: DatasetSource;
+  pluginMenuSource?: PluginMenuSource;
   children: ReactNode;
 }) {
   return (
@@ -47,7 +50,9 @@ export function AppProviders({
         <SchedulerSourceProvider source={schedulerSource}>
           <DataSourceSourceProvider source={dataSourceSource}>
             <AdminSourceProvider source={adminSource}>
-              <DatasetSourceProvider source={datasetSource}>{children}</DatasetSourceProvider>
+              <DatasetSourceProvider source={datasetSource}>
+                <PluginMenuSourceProvider source={pluginMenuSource}>{children}</PluginMenuSourceProvider>
+              </DatasetSourceProvider>
             </AdminSourceProvider>
           </DataSourceSourceProvider>
         </SchedulerSourceProvider>

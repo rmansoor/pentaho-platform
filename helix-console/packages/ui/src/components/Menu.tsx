@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export interface MenuItem {
@@ -9,6 +9,8 @@ export interface MenuItem {
   /** Why it is disabled; shown as a tooltip. */
   reason?: string;
   tone?: 'default' | 'danger';
+  /** Draws a divider above the item, starting a group. */
+  separatorBefore?: boolean;
 }
 
 export interface MenuProps {
@@ -100,9 +102,10 @@ export function Menu({ trigger, items, align = 'end' }: MenuProps) {
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
-          {items.map((item) => (
+          {items.map((item, i) => (
+            <Fragment key={`${i}-${item.label}`}>
+            {item.separatorBefore && i > 0 && <div role="separator" className="mx-1 my-1.5 h-px bg-divider" />}
             <button
-              key={item.label}
               type="button"
               role="menuitem"
               tabIndex={-1}
@@ -123,6 +126,7 @@ export function Menu({ trigger, items, align = 'end' }: MenuProps) {
               {item.icon}
               {item.label}
             </button>
+            </Fragment>
           ))}
         </div>
       )}

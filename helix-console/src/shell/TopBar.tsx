@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { ChevronDown, Database, FolderPlus, Menu as MenuIcon, Plus, Search, Upload } from 'lucide-react';
+import { ChevronDown, Database, FilePlus2, FolderPlus, Menu as MenuIcon, Plus, Search, Upload } from 'lucide-react';
 import { Button, IconButton, Menu } from '@helix/ui';
 import { useSession } from '../api/repo-context';
+import { usePluginNewItems } from '../api/plugin-menu';
 import { NewFolderDialog } from '../features/files/NewFolderDialog';
 import { UploadDialog } from '../features/files/UploadDialog';
 import { ConnectionSheet } from '../features/datasources/ConnectionSheet';
@@ -15,7 +16,7 @@ export interface TopBarProps {
   drawerOpen: boolean;
 }
 
-/** One top bar: menu (small screens), search entry point and the New button. */
+/** One top bar: menu (small screens), search entry point and the New button (with what plugins add to it). */
 export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
   const openPalette = useLayoutStore((s) => s.setPaletteOpen);
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -24,6 +25,8 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
   const [newFolder, setNewFolder] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [connection, setConnection] = useState(false);
+  // What deployed plugins add (Analytics Studio, CDE…), from what they declare for PUC's File › New.
+  const pluginItems = usePluginNewItems().data ?? [];
   // New items go into the folder being browsed; elsewhere, into the user's home folder.
   const location = useRouterState({ select: (s) => s.location });
   const browsing = location.pathname.endsWith('/files') ? (location.search as { path?: string }).path : undefined;
@@ -62,6 +65,12 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
             icon: <Database size={15} aria-hidden="true" />,
             onSelect: () => setConnection(true),
           },
+          ...pluginItems.map((item, i) => ({
+            label: item.label,
+            icon: <FilePlus2 size={15} aria-hidden="true" />,
+            separatorBefore: i === 0,
+            onSelect: () => void navigate({ to: '/content', search: { url: item.url, title: item.label } }),
+          })),
         ]}
         trigger={(props) => (
           <Button variant="primary" icon={<Plus size={16} strokeWidth={2.4} aria-hidden="true" />} {...props}>
