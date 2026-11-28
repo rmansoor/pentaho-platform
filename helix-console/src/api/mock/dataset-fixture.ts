@@ -1,6 +1,8 @@
 import {
   DatasetError,
   type DatasetRefresh,
+  type ColumnProfile,
+  type DatasetProfile,
   type DatasetSchedule,
   type Definition,
   type DatasetSource,
@@ -99,6 +101,8 @@ export type FixtureDatasetSource = DatasetSource & {
   wizard: string[];
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
+  /** Profiles to answer with, by dataset id; others are worked out from the sample. */
+  profiles: Map<string, DatasetProfile>;
   /** Whether the caller holds the Certify Datasets permission (default false). */
   canCertify: boolean;
   /** Each dataset's scheduled reload. */
@@ -163,6 +167,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     history: new Map(),
     schedules: new Map(),
     canCertify: false,
+    profiles: new Map(),
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -250,6 +255,29 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       const which = table ?? d.source?.tables?.[0];
       const other = which ? OTHER_TABLES[which] : undefined;
       return other ? { columns: structuredClone(other), rows: [], truncated: false } : structuredClone(ORDERS);
+    },
+    async profile(id, table) {
+      await wait();
+      source.calls.push(table ? `profile ${id} ${table}` : `profile ${id}`);
+      if (source.profiles.has(id)) return structuredClone(source.profiles.get(id)!);
+      // Profiled from the sample's rows, as a database source is.
+      const sample = await source.sample(id, undefined, table);
+      source.calls.pop();
+      const columns = sample.columns.map((c, i): ColumnProfile => {
+        const values = sample.rows.map((r) => r[i]);
+        const present = values.filter((v) => v !== null && v !== '');
+        return {
+          name: c.name,
+          ...(c.table ? { table: c.table } : {}),
+          type: c.type,
+          values: values.length,
+          empty: values.length - present.length,
+          distinct: new Set(present.map(String)).size,
+          ...(present.length ? { typeConfidence: 1 } : {}),
+          problems: [],
+        };
+      });
+      return { rows: sample.rows.length, truncated: sample.truncated, typesFrom: 'DATABASE', columns };
     },
     async stage(id, version) {
       await wait();

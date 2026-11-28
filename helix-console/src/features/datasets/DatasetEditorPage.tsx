@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
 import { Button, Card, Checkbox, cn, toast } from '@helix/ui';
 import {
@@ -10,6 +10,7 @@ import {
   useConnectionNames,
   useDataset,
   useDatasetSource,
+  type ColumnProfile,
   type ColumnType,
   type Sample,
   type SourceType,
@@ -22,6 +23,7 @@ import { QueryError } from '../files/QueryError';
 import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
 import { JoinsEditor } from './JoinsEditor';
+import { ProfileCell } from './ProfileCell';
 import {
   columnsFrom,
   definitionFrom,
@@ -198,6 +200,26 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     setChecked(true);
     if (Object.keys(found).length === 0) preview.mutate(undefined);
   };
+  // Each column's profile, once the source has been read: worked out on the server over many more rows than the sample.
+  const profileTables = form.sourceType === 'TABLES' && tableList(form.tables).length > 1 ? tableList(form.tables) : [];
+  const profile = useQuery({
+    queryKey: datasetKeys.profile(stored?.definition.id ?? '', stored?.version ?? '', profileTables),
+    queryFn: async () => {
+      const id = stored!.definition.id!;
+      const parts = profileTables.length
+        ? await Promise.all(profileTables.map(async (table) => ({ table, profile: await api.profile(id, table) })))
+        : [{ table: undefined, profile: await api.profile(id) }];
+      const byColumn = new Map<string, ColumnProfile>();
+      for (const { table, profile: p } of parts) {
+        for (const c of p.columns) byColumn.set(`${c.table ?? table ?? ''}\u0000${c.name}`, c);
+      }
+      return byColumn;
+    },
+    enabled: step === 1 && sample !== null && stored !== undefined,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const profileState = profile.isError ? 'error' : profile.isPending ? 'loading' : 'ready';
   const kept = rows.filter((r) => r.keep).length;
   const undecided = missing.filter((m) => !(m.column.name in choices)).length;
   const choose = (m: MissingColumn, target: string | null) => {
@@ -375,7 +397,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           )}
           {missing.length > 0 && <SourceChanges missing={missing} rows={rows} choices={choices} onChoose={choose} onAccept={acceptSuggestions} />}
           <p className="m-0 text-fg-soft">{t('datasets.editor.columnsIntro')}</p>
-          <ColumnsTable rows={rows} onChange={setRows} />
+          <ColumnsTable rows={rows} onChange={setRows} profiles={profile.data} profileState={profileState} />
           {multiTable && (
             <JoinsEditor tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
@@ -607,7 +629,17 @@ function WorkbookBar({
   );
 }
 
-function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: ColumnRow[]) => void }) {
+function ColumnsTable({
+  rows,
+  onChange,
+  profiles,
+  profileState,
+}: {
+  rows: ColumnRow[];
+  onChange: (rows: ColumnRow[]) => void;
+  profiles?: Map<string, ColumnProfile>;
+  profileState: 'loading' | 'error' | 'ready';
+}) {
   const set = (i: number, patch: Partial<ColumnRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   return (
     <div className="overflow-x-auto rounded-card border border-border">
@@ -619,6 +651,7 @@ function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: 
             <th className="px-3 py-2">{t('datasets.editor.label')}</th>
             <th className="px-3 py-2">{t('datasets.editor.type')}</th>
             <th className="w-20 px-3 py-2">{t('datasets.editor.hidden')}</th>
+            <th className="px-3 py-2">{t('datasets.profile.title')}</th>
           </tr>
         </thead>
         <tbody>
@@ -664,6 +697,9 @@ function ColumnsTable({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: 
                   disabled={!r.keep}
                   onChange={(hidden) => set(i, { hidden })}
                 />
+              </td>
+              <td className="px-3 py-1.5 align-top">
+                <ProfileCell profile={profiles?.get(`${r.table ?? ''}\u0000${r.sourceName}`)} type={r.type} state={profileState} />
               </td>
             </tr>
           ))}

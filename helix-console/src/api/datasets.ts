@@ -167,6 +167,43 @@ export interface Certification {
   note?: string;
 }
 
+/** Something in a column worth a look, as a code the console words (see ColumnProfiler on the server). */
+export interface ProfileProblem {
+  kind: 'ALL_EMPTY' | 'MOSTLY_EMPTY' | 'TYPE_MISMATCH' | 'MOSTLY_NUMBERS' | 'CONSTANT';
+  /** The share (0 to 1) concerned: empty values, or values that don't fit. */
+  share?: number;
+  /** Example values, with the file line each is on (header included). */
+  examples?: Array<{ value?: string; line?: number }>;
+}
+
+export interface ColumnProfile {
+  name: string;
+  table?: string;
+  type: ColumnType;
+  values: number;
+  empty: number;
+  distinct: number;
+  /** More distinct values than were counted: `distinct` is a lower bound. */
+  distinctAtLeast?: boolean;
+  /** Share (0 to 1) of non-empty values that read as `type`. */
+  typeConfidence?: number;
+  min?: string | number;
+  max?: string | number;
+  minLength?: number;
+  maxLength?: number;
+  histogram?: { kind: 'RANGE' | 'TOP'; approximate?: boolean; bins: Array<{ from?: number; to?: number; value?: string; count: number }> };
+  problems: ProfileProblem[];
+}
+
+/** Each column's profile over the source's first rows. */
+export interface DatasetProfile {
+  rows: number;
+  truncated: boolean;
+  /** FILE: types detected from the text (with a confidence); DATABASE: the source's own types. */
+  typesFrom?: 'FILE' | 'DATABASE';
+  columns: ColumnProfile[];
+}
+
 /** The datasets the caller can see (certified first, then by name), and whether they may certify. */
 export interface DatasetList {
   datasets: DatasetSummary[];
@@ -327,6 +364,41 @@ const sampleSchema = z.object({
   truncated: z.boolean(),
   sheets: z.array(z.string()).optional(),
 });
+const profileSchema = z.object({
+  rows: z.number(),
+  truncated: z.boolean(),
+  typesFrom: z.enum(['FILE', 'DATABASE']).optional(),
+  columns: z.array(
+    z.object({
+      name: z.string(),
+      table: z.string().optional(),
+      type: columnType,
+      values: z.number(),
+      empty: z.number(),
+      distinct: z.number(),
+      distinctAtLeast: z.boolean().optional(),
+      typeConfidence: z.number().optional(),
+      min: z.union([z.string(), z.number()]).optional(),
+      max: z.union([z.string(), z.number()]).optional(),
+      minLength: z.number().optional(),
+      maxLength: z.number().optional(),
+      histogram: z
+        .object({
+          kind: z.enum(['RANGE', 'TOP']),
+          approximate: z.boolean().optional(),
+          bins: z.array(z.object({ from: z.number().optional(), to: z.number().optional(), value: z.string().optional(), count: z.number() })),
+        })
+        .optional(),
+      problems: z.array(
+        z.object({
+          kind: z.enum(['ALL_EMPTY', 'MOSTLY_EMPTY', 'TYPE_MISMATCH', 'MOSTLY_NUMBERS', 'CONSTANT']),
+          share: z.number().optional(),
+          examples: z.array(z.object({ value: z.string().optional(), line: z.number().optional() })).optional(),
+        }),
+      ),
+    }),
+  ),
+});
 const stagedSchema = z.object({
   connection: z.string(),
   table: z.string(),
@@ -422,6 +494,8 @@ export interface DatasetSource {
   remove(id: string, version: string): Promise<void>;
   /** The first rows of the source; for a TABLES source with several tables, of `table` (the first by default). */
   sample(id: string, limit?: number, table?: string): Promise<Sample>;
+  /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
+  profile(id: string, table?: string): Promise<DatasetProfile>;
   /** Loads a FILE dataset's file into its staging table; the dataset's version changes. */
   stage(id: string, version: string): Promise<{ table: StagedTable; version: string }>;
   /** Starts loading a FILE dataset's file in the background. */
@@ -511,6 +585,10 @@ export const httpDatasetSource: DatasetSource = {
   async sample(id, limit = 100, table) {
     const response = await send('POST', `${BASE}/${enc(id)}/sample?limit=${limit}${table ? `&table=${enc(table)}` : ''}`, { accept: 'application/json' });
     return read(response, sampleSchema);
+  },
+  async profile(id, table) {
+    const response = await send('POST', `${BASE}/${enc(id)}/profile${table ? `?table=${enc(table)}` : ''}`, { accept: 'application/json' });
+    return read(response, profileSchema);
   },
   async stage(id, version) {
     const response = await send('POST', `${BASE}/${enc(id)}/stage`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
@@ -627,6 +705,8 @@ export const datasetKeys = {
   wizardSources: ['datasets', 'wizard-sources'] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  /** A dataset version's profile: a new version (its source changed) is profiled again. */
+  profile: (id: string, version: string, tables: string[]) => ['datasets', 'profile', id, version, ...tables] as const,
 };
 
 export function useDatasetSource() {

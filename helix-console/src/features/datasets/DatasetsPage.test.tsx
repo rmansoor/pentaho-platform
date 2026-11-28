@@ -221,7 +221,9 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
 
     await screen.findByRole('region', { name: 'First rows' });
-    expect(datasets.calls).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    // The profile is read alongside, after the sample.
+    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    await waitFor(() => expect(datasets.calls).toContain('profile regional-sales-2026'));
     expect(datasets.stored.get('regional-sales-2026')!.definition.source).toEqual({
       type: 'FILE',
       file: { format: 'CSV', path: 'regional-sales-2026/0000-fixture.csv', originalName: 'Sales 2026.csv', headerRow: true, delimiter: ',' },
@@ -248,7 +250,7 @@ describe('Datasets', () => {
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
-    expect(datasets.calls.slice(3)).toEqual([
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',
       'stage regional-sales-2026',
@@ -330,7 +332,8 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
-    expect(datasets.calls).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
+    expect(datasets.calls).toContain('profile big-orders');
     const saved = datasets.stored.get('big-orders')!.definition;
     expect(saved.source).toEqual({ type: 'SQL', connection: 'SampleData', sql: 'SELECT * FROM ORDERS' });
     // Order and customer numbers identify rows: dimensions, not totals.
@@ -384,6 +387,48 @@ describe('Datasets', () => {
       { name: 'TOTAL', table: 'ORDERS', sourceName: 'AMOUNT', type: 'DECIMAL', label: 'Order total', format: '#,##0.00' },
     ]);
     expect(saved.model).toEqual({ dimensions: [{ name: 'Status', levels: ['STATUS'] }], measures: [{ name: 'Sales', column: 'TOTAL', aggregation: 'SUM' }] });
+  });
+
+  it('profiles each column in the columns step and says what to check, with examples', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.profiles.set('orders', {
+      rows: 100000,
+      truncated: false,
+      typesFrom: 'FILE',
+      columns: [
+        {
+          name: 'ORDERDATE',
+          table: 'ORDERS',
+          type: 'DATE',
+          values: 100000,
+          empty: 0,
+          distinct: 365,
+          typeConfidence: 0.88,
+          min: '2026-01-01',
+          max: '2026-12-31',
+          histogram: { kind: 'RANGE', bins: [{ from: 20454, to: 20490, count: 40 }, { from: 20490, to: 20819, count: 60 }] },
+          problems: [{ kind: 'TYPE_MISMATCH', share: 0.12, examples: [{ value: 'N/A', line: 126 }, { value: 'soon', line: 140 }] }],
+        },
+        { name: 'STATUS', table: 'ORDERS', type: 'STRING', values: 100000, empty: 60000, distinct: 4, minLength: 6, maxLength: 9, problems: [{ kind: 'MOSTLY_EMPTY', share: 0.6 }] },
+      ],
+    });
+    await open('/datasets/orders', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    const date = await screen.findByRole('list', { name: 'What to check in ORDERDATE' });
+    expect(date).toHaveTextContent('12% of values don\'t read as Date, such as "N/A" (line 126), "soon" (line 140)');
+    const row = screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }).closest('tr')!;
+    expect(row).toHaveTextContent('0% empty · 365 distinct · 2026-01-01 to 2026-12-31');
+    expect(within(row).getByRole('img', { name: 'Distribution of ORDERDATE' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'What to check in STATUS' })).toHaveTextContent('Mostly empty: 60% of values');
+    expect(datasets.calls).toContain('profile orders');
+
+    // Read as text instead, the dates that didn't parse are no longer a problem.
+    await user.click(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }));
+    await user.selectOptions(screen.getByLabelText('Type of ORDERDATE'), 'Text');
+    expect(screen.queryByRole('list', { name: 'What to check in ORDERDATE' })).not.toBeInTheDocument();
   });
 
   it('says what to fix in the model before going on', async () => {
