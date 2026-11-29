@@ -426,10 +426,20 @@
   </bean>
 
 
-  <!-- Jackrabbit repo automatically shut down when Spring application context closed (DisposableBean) -->
-  <bean id="jcrRepository" class="org.springframework.extensions.jcr.jackrabbit.RepositoryFactoryBean">
-    <property name="configuration" value="/jackrabbit/repository.xml"/>
-    <property name="homeDir" value="/jackrabbit/repository"/>
+  <!--
+    The repository, started by the backend named in "backend" (CWBA-118): jackrabbit2 is the only one so far.
+    It is shut down when the Spring application context closes.
+  -->
+  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+    <property name="backend" value="jackrabbit2"/>
+    <property name="backends">
+      <list>
+        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.Jackrabbit2RepositoryBackend">
+          <property name="configuration" value="/jackrabbit/repository.xml"/>
+          <property name="homeDir" value="/jackrabbit/repository"/>
+        </bean>
+      </list>
+    </property>
   </bean>
 
   <bean id="jcrAdminCredentialsStrategy"
