@@ -113,7 +113,7 @@ public class PentahoAuthorizationOakTest {
         rows++;
         String[] t = row.split( " " );
         String actual = decide( repository, f, t[ 0 ], t[ 1 ], !row.contains( "GET=N" ) );
-        String expected = t[ 6 ].equals( "GET=N" ) ? String.join( " ", Arrays.copyOf( t, 7 ) ) : row;
+        String expected = t[ 6 ].equals( "GET=N" ) ? String.join( " ", Arrays.copyOf( t, 8 ) ) : row;
         if ( !actual.equals( expected ) ) {
           diffs.add( "  expected " + expected + "\n  actual   " + actual );
         }
@@ -147,6 +147,10 @@ public class PentahoAuthorizationOakTest {
         row.append( ' ' ).append( p.getKey() ).append( '=' ).append( visible && has ? 'Y' : 'N' );
       }
       row.append( " GET=" ).append( visible ? 'Y' : 'N' );
+      row.append( " OPS=read:" ).append( yn( s.hasPermission( abs, Session.ACTION_READ ) ) )
+        .append( ",set_property:" ).append( yn( s.hasPermission( abs + "/opsProbe", Session.ACTION_SET_PROPERTY ) ) )
+        .append( ",add_node:" ).append( yn( s.hasPermission( abs + "/opsProbe", Session.ACTION_ADD_NODE ) ) )
+        .append( ",remove:" ).append( yn( s.hasPermission( abs, Session.ACTION_REMOVE ) ) );
       if ( comparePrivileges && visible ) {
         row.append( " PRIVS=" ).append( inJackrabbit2Terms( acm.getPrivileges( abs ) ) );
       }
@@ -154,6 +158,10 @@ public class PentahoAuthorizationOakTest {
     } finally {
       s.logout();
     }
+  }
+
+  private static char yn( boolean b ) {
+    return b ? 'Y' : 'N';
   }
 
   private static Privilege[] privileges( AccessControlManager acm, String... names ) throws Exception {

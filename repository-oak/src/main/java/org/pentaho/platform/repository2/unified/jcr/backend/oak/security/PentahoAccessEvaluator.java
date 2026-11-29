@@ -91,6 +91,9 @@ public final class PentahoAccessEvaluator {
 
   private final Map<String, List<PentahoAce>> entriesCache = new HashMap<>();
 
+  /** How many of a path's entries come from ACLs stored on the path itself (the rest are folded-in ancestor ones). */
+  private final Map<String, Integer> localCount = new HashMap<>();
+
   /**
    * @param principalExists whether a principal is still known; the owner's entry is skipped otherwise, as before
    * @param ownerPrincipal  the principal name the owner's entry is made for (Pentaho tenant-qualifies the owner's
@@ -115,9 +118,27 @@ public final class PentahoAccessEvaluator {
    * @return leaf privilege names
    */
   public Set<String> privileges( String path, String user, Set<String> groups ) {
+    return evaluate( entries( path ), user, groups );
+  }
+
+  /**
+   * The privileges granted by entries stored on the node itself, if it is a Pentaho node (its ACL has metadata) that
+   * does not inherit; otherwise none. Jackrabbit 2 counted these as rights on the parent too
+   * ({@code isLocalAndDoesNotInheritPermissions} in PentahoCompiledPermissionsImpl#buildResult): the owner of such a
+   * node may remove it without rights on the folder it is in.
+   */
+  public Set<String> localPrivilegesOfNonInheritingNode( String path, String user, Set<String> groups ) {
+    PentahoAcl own = acls.acl( path );
+    if ( own == null || own.getOwner() == null || own.isEntriesInheriting() ) {
+      return Collections.emptySet();
+    }
+    List<PentahoAce> entries = entries( path );
+    return evaluate( entries.subList( 0, localCount.get( path ) ), user, groups );
+  }
+
+  private static Set<String> evaluate( List<PentahoAce> entries, String user, Set<String> groups ) {
     Set<String> allow = new LinkedHashSet<>();
     Set<String> deny = new LinkedHashSet<>();
-    List<PentahoAce> entries = entries( path );
     // the user's own entries are evaluated before its groups'
     for ( PentahoAce ace : entries ) {
       if ( ace.getPrincipal().equals( user ) ) {
@@ -183,6 +204,8 @@ public final class PentahoAccessEvaluator {
     }
 
     List<PentahoAce> result = new ArrayList<>( acl.toAces() );
+    // entries from the ACL on this very node are "local" only if that ACL is the node's own
+    localCount.put( path, nonInheriting.equals( path ) ? result.size() : 0 );
     result.addAll( ancestorAces );
     result = Collections.unmodifiableList( result );
     entriesCache.put( path, result );

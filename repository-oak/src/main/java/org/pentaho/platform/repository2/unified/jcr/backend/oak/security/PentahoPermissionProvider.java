@@ -152,13 +152,9 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     TreeLocation location = TreeLocation.create( readOnly, oakPath );
     boolean isAc = acContext.definesLocation( location );
     long required = Permissions.getPermissions( jcrActions, location, isAc );
-    // decide on the nearest existing node, as Oak's default provider does
-    TreeLocation l = location;
-    while ( l.getTree() == null && !PathUtils.denotesRoot( l.getPath() ) ) {
-      l = l.getParent();
-    }
-    Tree tree = l.getTree();
-    return tree != null && Permissions.includes( permissions( tree.getPath() ), required );
+    // decided at the path itself, existing or not, as Oak's default provider does: for a node to be added there, its
+    // parent's privileges are the "parent" in the permission calculation (jcr:addChildNodes)
+    return Permissions.includes( permissions( oakPath ), required );
   }
 
   /** The permissions on a node: from its privileges and its parent's, as Oak computes them. */
@@ -166,6 +162,11 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     String deciding = decidingPath( path );
     PrivilegeBits parent = PathUtils.denotesRoot( deciding ) ? PrivilegeBits.EMPTY
       : bits( decidingPath( PathUtils.getParentPath( deciding ) ) );
+    // Jackrabbit 2: on a Pentaho node that does not inherit, its own entries count as parent rights too
+    Set<String> local = evaluator.localPrivilegesOfNonInheritingNode( deciding, user, groups );
+    if ( !local.isEmpty() ) {
+      parent = PrivilegeBits.getInstance( parent ).add( bitsProvider.getBits( local ) ).unmodifiable();
+    }
     return PrivilegeBits.calculatePermissions( bits( deciding ), parent, true );
   }
 
