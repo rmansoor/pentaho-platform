@@ -76,6 +76,9 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
   @Test
   public void benchmarkTreeCalls() throws Exception {
     assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    if ( Boolean.getBoolean( "repo.bench.skipTree" ) ) {
+      return; // an assumption here is reported as a failure by this runner
+    }
     final int folders = Integer.getInteger( "repo.bench.folders", 10 );
     final int subfolders = Integer.getInteger( "repo.bench.subfolders", 10 );
     final int files = Integer.getInteger( "repo.bench.files", 20 );
