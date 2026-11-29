@@ -38,6 +38,16 @@ export const files: Catalog['files'] = {
   removeFavorite: 'Aus Favoriten entfernen',
   moveToTrash: '{count, plural, =0 {In den Papierkorb} one {In den Papierkorb} other {# Elemente in den Papierkorb}}',
   moreActions: 'Weitere Aktionen',
+  hiddenItem: 'Ausgeblendet',
+  view: {
+    title: 'Ansicht',
+    showHidden: 'Ausgeblendete Dateien anzeigen',
+    hideHidden: 'Ausgeblendete Dateien ausblenden',
+    descriptionTooltips: 'Beschreibungen als Tooltips anzeigen',
+    titleTooltips: 'Titel als Tooltips anzeigen',
+    showTree: 'Ordnerbaum anzeigen',
+    hideTree: 'Ordnerbaum ausblenden',
+  },
   reasons: {
     scheduleSelect: 'Wählen Sie einen Bericht oder eine Transformation aus, um sie zu planen',
     scheduleFolder: 'Ordner können nicht geplant werden',

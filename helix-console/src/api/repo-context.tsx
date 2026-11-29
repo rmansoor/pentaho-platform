@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { httpRepoSource, type RepoSource } from './repo';
+import { useViewSettings } from './view-settings';
 
 const RepoSourceContext = createContext<RepoSource>(httpRepoSource);
 
@@ -33,9 +34,12 @@ export function useTrash() {
 /** One folder and its direct children. Shared by the folder tree and the file table. */
 export function useFolder(path: string, enabled = true) {
   const source = useContext(RepoSourceContext);
+  const { settings } = useViewSettings();
+  const showHidden = settings.showHiddenFiles;
   return useQuery({
-    queryKey: repoKeys.folder(path),
-    queryFn: ({ signal }) => source.listFolder(path, signal),
+    // Under repoKeys.folder(path), so invalidating the folder refreshes both variants.
+    queryKey: [...repoKeys.folder(path), { showHidden }],
+    queryFn: ({ signal }) => source.listFolder(path, signal, { showHidden }),
     enabled,
   });
 }

@@ -300,7 +300,8 @@ export type OverwriteMode = (typeof OVERWRITE_MODE)[keyof typeof OVERWRITE_MODE]
 
 /** Where the Files screens read from and write to. Swapped for a fixture in tests and `npm run dev:mock`. */
 export interface RepoSource {
-  listFolder(path: string, signal?: AbortSignal): Promise<RepoFolder>;
+  /** One folder and its children; hidden items only with `showHidden` (the server filters them). */
+  listFolder(path: string, signal?: AbortSignal, options?: { showHidden?: boolean }): Promise<RepoFolder>;
   listTrash(signal?: AbortSignal): Promise<RepoItem[]>;
   moveToTrash(ids: string[]): Promise<void>;
   /** Without `mode`, restores to the original folder; with it, to the user's home folder. */
@@ -442,8 +443,8 @@ export interface Session {
 const idList = (ids: string[]) => ({ body: ids.join(','), contentType: 'text/plain' });
 
 export const httpRepoSource: RepoSource = {
-  async listFolder(path, signal) {
-    const query = 'depth=1&showHidden=false&filter=*';
+  async listFolder(path, signal, options) {
+    const query = `depth=1&showHidden=${options?.showHidden === true}&filter=*`;
     const json = await getJson(`/repo/files/${toPathId(path)}/tree?${query}`, z.unknown(), signal);
     return parseFolderResponse(json);
   },

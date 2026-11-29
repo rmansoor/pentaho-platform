@@ -1,4 +1,6 @@
+import { EyeOff } from 'lucide-react';
 import { kindLabel, type RepoItem } from '../../api/repo';
+import { useViewSettings } from '../../api/view-settings';
 import { FileKindIcon } from './FileKindIcon';
 import { formatDate, formatDateTime, formatSize } from './format';
 import { rootLabel } from './paths';
@@ -14,15 +16,28 @@ export const nameColumn: Column = {
   },
   track: 'minmax(0,2.6fr)',
   compare: (a, b) => collator.compare(a.title, b.title),
-  render: (item) => (
-    <span className="flex min-w-0 items-center gap-3">
+  render: (item) => <NameCell item={item} />,
+};
+
+/** Title, with the description as its tooltip when the user chose that; hidden items are dimmed. */
+function NameCell({ item }: { item: RepoItem }) {
+  const { settings } = useViewSettings();
+  const tooltip = settings.descriptionsForTooltips && item.description ? item.description : item.title;
+  return (
+    <span className={`flex min-w-0 items-center gap-3${item.hidden ? ' opacity-60' : ''}`}>
       <FileKindIcon kind={item.kind} className="group-aria-selected/row:bg-surface" />
-      <span className="truncate font-semibold" title={item.description ?? item.title}>
+      <span className="truncate font-semibold" title={tooltip}>
         {item.title}
       </span>
+      {item.hidden && (
+        <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-muted">
+          <EyeOff size={13} aria-hidden="true" />
+          {t('files.hiddenItem')}
+        </span>
+      )}
     </span>
-  ),
-};
+  );
+}
 
 export const kindColumn: Column = {
   key: 'kind',

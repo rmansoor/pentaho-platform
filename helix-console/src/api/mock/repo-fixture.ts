@@ -15,7 +15,7 @@ import { ApiError } from '../http';
  * real parser. Used by tests and by `npm run dev:mock` for working on screens without a server.
  */
 
-type Node = { name: string; owner?: string; modified: string; size?: number; children?: Node[] };
+type Node = { name: string; owner?: string; modified: string; size?: number; hidden?: boolean; description?: string; children?: Node[] };
 
 const day = (iso: string) => String(Date.parse(`${iso}T09:00:00Z`));
 
@@ -71,12 +71,13 @@ const TREE: Node = {
               owner: 'admin',
               modified: day('2026-08-27'),
               children: [
-                { name: 'Buyer Report.prpt', owner: 'admin', modified: day('2026-08-27'), size: 61_442 },
+                { name: 'Buyer Report.prpt', owner: 'admin', modified: day('2026-08-27'), size: 61_442, description: 'Orders by buyer and quarter' },
                 { name: 'Income Statement.prpt', owner: 'admin', modified: day('2026-08-14'), size: 54_118 },
                 { name: 'Inventory List.prpt', owner: 'suzy', modified: day('2026-07-02'), size: 39_850 },
                 { name: 'Top Customers.prpt', owner: 'suzy', modified: day('2026-07-02'), size: 42_731 },
                 { name: 'Product Sales.prpti', owner: 'pat', modified: day('2026-06-18'), size: 18_904 },
                 { name: 'Order Status.xanalyzer', owner: 'pat', modified: day('2026-06-11'), size: 9_216 },
+                { name: 'Region lookup.ktr', owner: 'admin', modified: day('2026-05-30'), size: 7_120, hidden: true },
               ],
             },
           ],
@@ -96,7 +97,8 @@ function dto(node: Node, path: string, extra: Record<string, unknown> = {}) {
     name: node.name,
     path: path || '/',
     folder,
-    hidden: false,
+    hidden: node.hidden ?? false,
+    ...(node.description ? { description: node.description } : {}),
     fileSize: folder ? -1 : (node.size ?? 0),
     createdDate: node.modified,
     lastModifiedDate: folder ? '' : node.modified,
@@ -196,12 +198,14 @@ export function createFixtureRepoSource(
   return {
     reportRequests,
     uploads,
-    async listFolder(path) {
+    async listFolder(path, _signal, listOptions) {
       await wait();
       const node = find(path);
       if (!node || node.children === undefined) throw new Error(`No folder at ${path}`);
       const base = path === '/' ? '' : path;
-      const children = node.children.map((c) => ({ file: dto(c, `${base}/${c.name}`) }));
+      const children = node.children
+        .filter((c) => listOptions?.showHidden || !c.hidden)
+        .map((c) => ({ file: dto(c, `${base}/${c.name}`) }));
       return parseFolderResponse({ file: dto(node, path), children });
     },
     async listTrash() {
