@@ -27,6 +27,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   const [archiveOwner, setArchiveOwner] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [log, setLog] = useState<string | null>(null);
+  /** Share of the files sent, 0..1; null when not uploading. At 1 the server is importing. */
+  const [progress, setProgress] = useState<number | null>(null);
   const [showLog, setShowLog] = useState(false);
   const hasZip = files.some((f) => /\.zip$/i.test(f.name));
 
@@ -51,7 +53,15 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
     mutationFn: () => {
       setLog(null);
       setShowLog(false);
-      return source.upload(folder, files, { overwrite, archivePermissions: hasZip && archivePermissions, archiveOwner: hasZip && archiveOwner });
+      setProgress(0);
+      return source
+        .upload(folder, files, {
+          overwrite,
+          archivePermissions: hasZip && archivePermissions,
+          archiveOwner: hasZip && archiveOwner,
+          onProgress: setProgress,
+        })
+        .finally(() => setProgress(null));
     },
     onSuccess: async (result) => {
       if (!result.ok) {
@@ -148,6 +158,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
           </fieldset>
         )}
 
+        {progress !== null && <UploadProgress fraction={progress} />}
+
         {log !== null && (
           <div className="flex flex-col gap-2">
             <button
@@ -164,5 +176,33 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
         )}
       </div>
     </Dialog>
+  );
+}
+
+/** Bar while the files are sent; once sent, the server is still unpacking and importing them. */
+function UploadProgress({ fraction }: { fraction: number }) {
+  const percent = Math.round(fraction * 100);
+  const importing = fraction >= 1;
+  const label = importing ? t('files.upload.importing') : t('files.upload.sending', { percent });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        role="progressbar"
+        aria-label={t('files.upload.progress')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        {...(importing ? {} : { 'aria-valuenow': percent })}
+        aria-valuetext={label}
+        className="h-1.5 overflow-hidden rounded-full bg-accent-soft"
+      >
+        <div
+          className={importing ? 'h-full w-1/3 animate-[helix-busy_1.2s_ease-in-out_infinite] bg-accent motion-reduce:animate-none' : 'h-full bg-accent transition-[width]'}
+          style={importing ? undefined : { width: `${percent}%` }}
+        />
+      </div>
+      <span className="text-[12.5px] text-fg-muted" aria-live="polite">
+        {label}
+      </span>
+    </div>
   );
 }

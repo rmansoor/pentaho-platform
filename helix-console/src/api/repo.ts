@@ -365,6 +365,8 @@ export interface RepoSource {
 export interface UploadOptions {
   /** Replace files that already exist (overwriteFile). */
   overwrite: boolean;
+  /** 0..1 while the files are sent; at 1 the server is still importing them. */
+  onProgress?: (fraction: number) => void;
   /**
    * For archives exported with a manifest: take each file's permissions from the archive
    * (applyAclPermissions + overwriteAclPermissions). Otherwise new files get the folder's
@@ -563,7 +565,11 @@ export const httpRepoSource: RepoSource = {
     form.append('overwriteAclPermissions', String(options.archivePermissions));
     // Names travel separately, URI-encoded: the multipart file name is only reliable in ASCII.
     form.append('fileNameOverride', files.map((f) => encodeURIComponent(f.name)).join(','));
-    const response = await send('POST', '/repo/files/import/multiple', { body: form, accept: 'text/html' });
+    const response = await send('POST', '/repo/files/import/multiple', {
+      body: form,
+      accept: 'text/html',
+      ...(options.onProgress ? { onUploadProgress: options.onProgress } : {}),
+    });
     if (!response.ok) return { ok: false, problem: t('common.errors.uploadFailed', { status: response.status }) };
     return interpretImportResponse(await response.text());
   },

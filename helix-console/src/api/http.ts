@@ -49,6 +49,35 @@ async function doFetch(url: string, init: RequestInit): Promise<Response> {
   return response;
 }
 
+/**
+ * Like doFetch, through XMLHttpRequest, which (unlike fetch) reports upload progress. Same errors:
+ * no response is ApiError 0, a redirect to the login page is 401.
+ */
+function xhrFetch(url: string, method: string, body: XMLHttpRequestBodyInit | undefined, headers: Record<string, string>, onProgress: (fraction: number) => void): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.withCredentials = true;
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress(Math.min(1, e.loaded / e.total));
+    };
+    xhr.upload.onload = () => onProgress(1);
+    xhr.onerror = () => reject(new ApiError(0, url, t('common.errors.serverUnreachable')));
+    xhr.onload = () => {
+      if (xhr.responseURL && /\/Login\b/i.test(new URL(xhr.responseURL, window.location.origin).pathname)) {
+        reject(new ApiError(401, url, t('common.errors.notSignedIn')));
+        return;
+      }
+      const contentType = xhr.getResponseHeader('Content-Type');
+      // Response rejects null-body statuses with a body; the import endpoint never sends those.
+      const noBody = xhr.status === 204 || xhr.status === 205 || xhr.status === 304;
+      resolve(new Response(noBody ? null : xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers: contentType ? { 'Content-Type': contentType } : {} }));
+    };
+    xhr.send(body ?? null);
+  });
+}
+
 /** GET a JSON resource and validate it. Same-origin session cookie; no tokens in storage. */
 /** Paths are relative to API_ROOT unless already rooted at the API or plugin root. */
 /** The web application's root (/pentaho); servlets such as UploadService live directly under it. */
@@ -128,6 +157,8 @@ export interface SendOptions {
   accept?: string;
   /** More request headers, such as If-Match. */
   headers?: Record<string, string>;
+  /** Called with 0..1 as the body is sent; the request then goes through XMLHttpRequest. */
+  onUploadProgress?: (fraction: number) => void;
 }
 
 /**
@@ -138,20 +169,18 @@ export interface SendOptions {
 export async function send(
   method: 'PUT' | 'POST' | 'DELETE',
   path: string,
-  { body, contentType = 'text/plain', accept, headers }: SendOptions = {},
+  { body, contentType = 'text/plain', accept, headers, onUploadProgress }: SendOptions = {},
 ): Promise<Response> {
   const url = resolve(path);
-  const attempt = async (refresh: boolean) =>
-    doFetch(url, {
-      method,
-      body,
-      headers: {
-        ...(body instanceof FormData ? {} : { 'Content-Type': contentType }),
-        ...(accept ? { Accept: accept } : {}),
-        ...headers,
-        ...(await csrfHeaders(url, refresh)),
-      },
-    });
+  const attempt = async (refresh: boolean) => {
+    const all = {
+      ...(body instanceof FormData ? {} : { 'Content-Type': contentType }),
+      ...(accept ? { Accept: accept } : {}),
+      ...headers,
+      ...(await csrfHeaders(url, refresh)),
+    };
+    return onUploadProgress ? xhrFetch(url, method, body, all, onUploadProgress) : doFetch(url, { method, body, headers: all });
+  };
   let response = await attempt(false);
   // A stale or missing token is rejected with 403; refetch it once.
   if (response.status === 403) response = await attempt(true);
