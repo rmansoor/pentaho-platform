@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-ce-parent</artifactId>
+    <version>11.1.0.0-SNAPSHOT</version>
+  </parent>
+  <groupId>pentaho</groupId>
+  <artifactId>pentaho-platform-repository-oak</artifactId>
+  <version>11.1.0.0-SNAPSHOT</version>
+  <name>Pentaho Platform Repository - Oak backend</name>
+  <description>
+    A Jackrabbit Oak backend for the repository (CWBA-115). Kept apart from pentaho-platform-repository so that
+    Oak's dependencies cannot change the Jackrabbit 2 backend. Not shipped yet.
+  </description>
+
+  <properties>
+    <oak.version>2.6.0</oak.version>
+    <oak.h2.version>2.2.224</oak.h2.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <!-- jackrabbit-core 2.22.2 brings 1.82.0; Oak 2.6.0 is built against its own release of the API -->
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>oak-jackrabbit-api</artifactId>
+        <version>${oak.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-jcr</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <!-- DocumentNodeStore, including the RDB document store -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-store-document</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+
+    <dependency>
+      <!-- migration probe only (CWBA-126 builds the real tool) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-upgrade</artifactId>
+      <version>${oak.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <!-- cloud stores, MongoDB and a second logging binding: not needed to copy into an RDB store -->
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud-azure</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-remote</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-azure</artifactId></exclusion>
+        <exclusion><groupId>org.mongodb</groupId><artifactId>mongodb-driver-sync</artifactId></exclusion>
+        <exclusion><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId></exclusion>
+        <!-- Jackrabbit 2's search index needs the Lucene 3.6 the repository module already brings -->
+        <exclusion><groupId>org.apache.lucene</groupId><artifactId>lucene-core</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>${oak.h2.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>
