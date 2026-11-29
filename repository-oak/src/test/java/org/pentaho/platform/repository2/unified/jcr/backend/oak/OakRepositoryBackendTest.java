@@ -1,0 +1,245 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.repository2.unified.jcr.backend.oak;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.List;
+import java.util.UUID;
+
+import javax.jcr.ItemExistsException;
+import javax.jcr.Node;
+import javax.jcr.Repository;
+import javax.jcr.Session;
+import javax.jcr.SimpleCredentials;
+import javax.jcr.lock.Lock;
+import javax.jcr.lock.LockManager;
+import javax.jcr.nodetype.NodeTypeDefinition;
+import javax.jcr.nodetype.NodeTypeManager;
+
+import org.h2.jdbcx.JdbcDataSource;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.NodeTypeDefinitionProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.FileNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.FolderNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.HierarchyNodeNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.InternalFolderNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.LocaleNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.LocalizedStringNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.LockTokenStorageNtdProvider;
+import org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.VersionableNtdProvider;
+
+/**
+ * Starts the Oak backend on an in-memory H2 database. Also answers the CWBA-119 questions about Oak's behaviour where
+ * Pentaho relies on Jackrabbit 2: lock timeouts and lock tokens, same-name siblings. Each probe prints a
+ * <code>OAK-PROBE</code> line with what Oak did.
+ */
+@SuppressWarnings( "nls" )
+public class OakRepositoryBackendTest {
+
+  private JdbcDataSource dataSource;
+
+  private OakRepositoryBackend backend;
+
+  private Repository repository;
+
+  private final List<Session> sessions = new ArrayList<>();
+
+  @Before
+  public void setUp() throws Exception {
+    dataSource = new JdbcDataSource();
+    // kept open between starts, so a restart finds the same tables
+    dataSource.setURL( "jdbc:h2:mem:oak-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
+    backend = new OakRepositoryBackend();
+    backend.setDataSource( dataSource );
+    backend.setTablePrefix( "pho_" );
+    repository = backend.start();
+  }
+
+  @After
+  public void tearDown() {
+    sessions.forEach( Session::logout );
+    backend.stop();
+  }
+
+  private Session admin() throws Exception {
+    Session s = repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    sessions.add( s );
+    return s;
+  }
+
+  @Test
+  public void startsWritesAndReadsBack() throws Exception {
+    Session writer = admin();
+    Node folder = writer.getRootNode().addNode( "pentaho", "nt:unstructured" );
+    folder.setProperty( "title", "Pentaho" );
+    writer.save();
+
+    Session reader = admin();
+    assertEquals( "Pentaho", reader.getNode( "/pentaho" ).getProperty( "title" ).getString() );
+    assertEquals( "Apache Jackrabbit Oak", repository.getDescriptor( Repository.REP_NAME_DESC ) );
+  }
+
+  @Test
+  public void contentSurvivesARestartOnTheSameDatabase() throws Exception {
+    Session writer = admin();
+    writer.getRootNode().addNode( "kept", "nt:unstructured" );
+    writer.save();
+    tearDown();
+
+    backend = new OakRepositoryBackend();
+    backend.setDataSource( dataSource );
+    backend.setTablePrefix( "pho_" );
+    repository = backend.start();
+    assertTrue( admin().nodeExists( "/kept" ) );
+  }
+
+  @Test
+  public void startsThroughTheFactoryBean() throws Exception {
+    tearDown();
+    OakRepositoryBackend oak = new OakRepositoryBackend();
+    oak.setDataSource( dataSource );
+    RepositoryBackendFactoryBean factory = new RepositoryBackendFactoryBean();
+    factory.setBackends( Arrays.asList( oak ) );
+    factory.setBackend( "oak" );
+    factory.afterPropertiesSet();
+    try {
+      Session s = factory.getObject().login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+      assertNotNull( s.getRootNode() );
+      s.logout();
+    } finally {
+      factory.destroy();
+    }
+    // tearDown stops the backend from setUp again: stopping twice must be harmless
+  }
+
+  @Test( expected = IllegalStateException.class )
+  public void startsOnlyOnce() throws Exception {
+    backend.start();
+  }
+
+  /** Pentaho's own node types and namespaces, registered the way CredentialsStrategySessionFactory does. */
+  @Test
+  public void registersPentahoNodeTypesAndStoresAFile() throws Exception {
+    Session s = admin();
+    registerPentahoSchema( s );
+
+    Node folder = s.getRootNode().addNode( "reports", "pho_nt:pentahoFolder" );
+    Node file = folder.addNode( "sales.prpt", "pho_nt:pentahoFile" );
+    file.setProperty( "pho:contentType", "prpt" ); // mandatory in pho_nt:pentahoFile
+    file.setProperty( "pho:hidden", false );
+    file.setProperty( "pho:lastModified", Calendar.getInstance() );
+    Node content = file.addNode( "jcr:content", "nt:resource" );
+    content.setProperty( "jcr:mimeType", "application/zip" );
+    content.setProperty( "jcr:data", s.getValueFactory().createBinary(
+      new ByteArrayInputStream( "report".getBytes( StandardCharsets.UTF_8 ) ) ) );
+    s.save();
+
+    Session reader = admin();
+    Node read = reader.getNode( "/reports/sales.prpt" );
+    assertEquals( "pho_nt:pentahoFile", read.getPrimaryNodeType().getName() );
+    assertEquals( 6, read.getNode( "jcr:content" ).getProperty( "jcr:data" ).getBinary().getSize() );
+  }
+
+  /** Oak does not support same-name siblings: the second child with the same name is refused. */
+  @Test
+  public void probeSameNameSiblings() throws Exception {
+    Session s = admin();
+    Node parent = s.getRootNode().addNode( "sns", "nt:unstructured" );
+    parent.addNode( "child", "nt:unstructured" );
+    String outcome;
+    try {
+      parent.addNode( "child", "nt:unstructured" );
+      s.save();
+      outcome = "allowed (" + parent.getNodes( "child" ).getSize() + " children named child)";
+    } catch ( ItemExistsException e ) {
+      outcome = "refused with ItemExistsException";
+    }
+    System.out.println( "OAK-PROBE same-name siblings on nt:unstructured: " + outcome );
+    assertEquals( "refused with ItemExistsException", outcome );
+  }
+
+  /**
+   * DefaultLockHelper's sequence: an open-scoped lock with timeoutHint Long.MAX_VALUE, the token saved, then another
+   * session adds the token and unlocks.
+   */
+  @Test
+  public void probeOpenScopedLockAndTokenHandOver() throws Exception {
+    Session owner = admin();
+    Node file = owner.getRootNode().addNode( "locked", "nt:unstructured" );
+    file.addMixin( "mix:lockable" );
+    owner.save();
+
+    LockManager ownerLocks = owner.getWorkspace().getLockManager();
+    Lock lock = ownerLocks.lock( "/locked", false, false, Long.MAX_VALUE, "suzy" );
+    String token = lock.getLockToken();
+    System.out.println( "OAK-PROBE open-scoped lock: token=" + ( token != null ) + " secondsRemaining="
+      + lock.getSecondsRemaining() + " sessionScoped=" + lock.isSessionScoped() + " owner=" + lock.getLockOwner() );
+    assertNotNull( "open-scoped locks must hand out a token", token );
+    // Oak ignores ownerInfo and reports the session's user: DefaultLockHelper loses the lock date and message
+    // it packs into ownerInfo (CWBA-122)
+    assertEquals( "admin", lock.getLockOwner() );
+    owner.logout();
+
+    Session other = admin();
+    LockManager otherLocks = other.getWorkspace().getLockManager();
+    assertTrue( "lock survives the owner's logout", otherLocks.isLocked( "/locked" ) );
+    otherLocks.addLockToken( token );
+    otherLocks.unlock( "/locked" );
+    assertFalse( otherLocks.isLocked( "/locked" ) );
+    System.out.println( "OAK-PROBE lock token hand-over to another session: unlock succeeded" );
+  }
+
+  /** A lock with a short timeout: does Oak expire it? */
+  @Test
+  public void probeLockTimeoutHint() throws Exception {
+    Session s = admin();
+    Node file = s.getRootNode().addNode( "timed", "nt:unstructured" );
+    file.addMixin( "mix:lockable" );
+    s.save();
+    Lock lock = s.getWorkspace().getLockManager().lock( "/timed", false, false, 1, "suzy" );
+    Thread.sleep( 2_000 );
+    boolean stillLocked = s.getWorkspace().getLockManager().isLocked( "/timed" );
+    System.out.println( "OAK-PROBE lock timeoutHint=1s: secondsRemaining at lock=" + lock.getSecondsRemaining()
+      + ", still locked after 2s=" + stillLocked );
+  }
+
+  private static void registerPentahoSchema( Session s ) throws Exception {
+    s.getWorkspace().getNamespaceRegistry().registerNamespace( "pho", "http://www.pentaho.org/jcr/2.0" );
+    s.getWorkspace().getNamespaceRegistry().registerNamespace( "pho_nt", "http://www.pentaho.org/jcr/nt/2.0" );
+    s.getWorkspace().getNamespaceRegistry().registerNamespace( "pho_mix", "http://www.pentaho.org/jcr/mix/2.0" );
+    NodeTypeManager ntMgr = s.getWorkspace().getNodeTypeManager();
+    // same providers, same order as repository.spring.xml
+    List<NodeTypeDefinitionProvider> providers = Arrays.asList( new InternalFolderNtdProvider(),
+      new LocalizedStringNtdProvider(), new HierarchyNodeNtdProvider(), new FileNtdProvider(),
+      new FolderNtdProvider(), new LockTokenStorageNtdProvider(), new VersionableNtdProvider(),
+      new LocaleNtdProvider() );
+    List<NodeTypeDefinition> ntds = new ArrayList<>();
+    for ( NodeTypeDefinitionProvider p : providers ) {
+      ntds.add( p.getNodeTypeDefinition( ntMgr, s.getValueFactory() ) );
+    }
+    ntMgr.registerNodeTypes( ntds.toArray( new NodeTypeDefinition[ 0 ] ), true );
+  }
+}
