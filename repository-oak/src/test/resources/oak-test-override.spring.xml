@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pentaho's repository on Oak in tests (CWBA-124): load after repository.spring.xml and repository-oak.spring.xml.
+  The test security and lifecycle beans of the Jackrabbit 2 ITs (repository-test-override.spring.xml), an in-memory H2
+  database instead of JNDI, and users and roles from the test user role DAO instead of Spring Security.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:sec="http://www.springframework.org/schema/security"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security.xsd">
+
+  <sec:authentication-manager alias="authenticationManager">
+    <sec:authentication-provider>
+      <sec:user-service id="userDetailsService">
+        <sec:user password="password" name="admin" authorities="Authenticated, Administrator"/>
+        <sec:user password="password" name="suzy" authorities="Authenticated"/>
+      </sec:user-service>
+    </sec:authentication-provider>
+  </sec:authentication-manager>
+
+  <bean id="backingRepositoryLifecycleManager"
+        class="org.pentaho.platform.repository2.unified.lifecycle.DelegatingBackingRepositoryLifecycleManager">
+    <constructor-arg>
+      <list>
+        <ref bean="defaultBackingRepositoryLifecycleManager"/>
+      </list>
+    </constructor-arg>
+  </bean>
+
+  <bean id="oakDataSource" class="org.h2.jdbcx.JdbcDataSource">
+    <property name="URL" value="jdbc:h2:mem:oak-context;DB_CLOSE_DELAY=-1"/>
+  </bean>
+
+  <bean id="oakPrincipalSource" class="org.pentaho.platform.repository2.unified.oak.UserRoleDaoPrincipalSource">
+    <constructor-arg ref="userRoleDao"/>
+    <constructor-arg ref="tenantedRoleNameUtils"/>
+  </bean>
+</beans>

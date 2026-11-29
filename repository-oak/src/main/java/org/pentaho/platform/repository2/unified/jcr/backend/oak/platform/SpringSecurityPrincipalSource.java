@@ -43,9 +43,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
  */
 public class SpringSecurityPrincipalSource implements PentahoPrincipalSource {
 
-  private final UserDetailsService userDetailsService;
+  private UserDetailsService userDetailsService;
 
-  private final IUserRoleListService userRoleListService;
+  private IUserRoleListService userRoleListService;
 
   private final ITenantedPrincipleNameResolver userNames;
 
@@ -61,6 +61,29 @@ public class SpringSecurityPrincipalSource implements PentahoPrincipalSource {
     this.userNames = userNames;
     this.roleNames = roleNames;
     this.skipUserVerification = skipUserVerification;
+  }
+
+  /**
+   * For Spring on a server: the Spring Security services are looked up in PentahoSystem when first needed (they depend
+   * on the repository, which depends on this), as SpringSecurityPrincipalProvider did.
+   */
+  public SpringSecurityPrincipalSource( ITenantedPrincipleNameResolver userNames,
+                                        ITenantedPrincipleNameResolver roleNames, boolean skipUserVerification ) {
+    this( null, null, userNames, roleNames, skipUserVerification );
+  }
+
+  private UserDetailsService userDetailsService() {
+    if ( userDetailsService == null && org.pentaho.platform.engine.core.system.PentahoSystem.getInitializedOK() ) {
+      userDetailsService = org.pentaho.platform.engine.core.system.PentahoSystem.get( UserDetailsService.class );
+    }
+    return userDetailsService;
+  }
+
+  private IUserRoleListService userRoleListService() {
+    if ( userRoleListService == null && org.pentaho.platform.engine.core.system.PentahoSystem.getInitializedOK() ) {
+      userRoleListService = org.pentaho.platform.engine.core.system.PentahoSystem.get( IUserRoleListService.class );
+    }
+    return userRoleListService;
   }
 
   @Override
@@ -89,8 +112,8 @@ public class SpringSecurityPrincipalSource implements PentahoPrincipalSource {
         roles.add( a.getAuthority() );
       }
     } else {
-      roles = userRoleListService == null ? Collections.emptyList()
-        : userRoleListService.getRolesForUser( tenant, userName );
+      roles = userRoleListService() == null ? Collections.emptyList()
+        : userRoleListService().getRolesForUser( tenant, userName );
     }
     Set<String> tenanted = new LinkedHashSet<>();
     for ( String role : roles ) {
@@ -130,11 +153,11 @@ public class SpringSecurityPrincipalSource implements PentahoPrincipalSource {
   }
 
   private UserDetails userDetails( String name ) {
-    if ( userDetailsService == null ) {
+    if ( userDetailsService() == null ) {
       return null;
     }
     try {
-      return userDetailsService.loadUserByUsername( name );
+      return userDetailsService().loadUserByUsername( name );
     } catch ( UsernameNotFoundException e ) {
       return null;
     }

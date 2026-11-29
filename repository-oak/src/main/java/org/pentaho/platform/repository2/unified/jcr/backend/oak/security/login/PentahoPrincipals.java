@@ -63,9 +63,12 @@ public final class PentahoPrincipals {
 
   /**
    * A Pentaho role. Membership is decided by the principal source when a user logs in, so the role itself does not
-   * list members.
+   * list members. It is a SpringSecurityRolePrincipal, as on Jackrabbit 2, because Pentaho's ACL code tells role
+   * entries from user entries by that class (JcrRepositoryFileAclDao#toAce); and a GroupPrincipal, as Oak expects.
    */
-  public static final class Role extends Named implements GroupPrincipal {
+  public static final class Role
+    extends org.pentaho.platform.repository2.unified.jcr.jackrabbit.security.SpringSecurityRolePrincipal
+    implements GroupPrincipal {
     public Role( String name ) {
       super( name );
     }

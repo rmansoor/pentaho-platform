@@ -25,7 +25,8 @@ import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.Pentaho
 /**
  * Oak principals for Pentaho's users and roles, from a {@link PentahoPrincipalSource} (the Oak counterpart of
  * SpringSecurityPrincipalProvider): a user's principals are the user, its roles and {@code everyone}; the configured
- * admin id is the repository admin. Pentaho's ACL metadata entries are not principals.
+ * admin id is the repository admin. ACL metadata entries resolve to Pentaho's AclMetadataPrincipal, as on Jackrabbit
+ * 2, but never log in.
  * <p>
  * Principal search is not supported: Pentaho lists users and roles through its own services, not the repository.
  */
@@ -46,8 +47,12 @@ public final class PentahoPrincipalProvider implements PrincipalProvider {
 
   @Override
   public Principal getPrincipal( String name ) {
-    if ( name == null || PentahoAcl.isMetadataPrincipal( name ) ) {
+    if ( name == null ) {
       return null;
+    }
+    if ( PentahoAcl.isMetadataPrincipal( name ) ) {
+      // Pentaho reads its ACL metadata from this class (JcrAclMetadataStrategy), as Jackrabbit 2's providers gave it
+      return new org.pentaho.platform.repository2.unified.jcr.JcrAclMetadataStrategy.AclMetadataPrincipal( name );
     }
     if ( name.equals( adminId ) ) {
       return new PentahoPrincipals.Admin( name );
