@@ -1,0 +1,135 @@
+name: pentaho-server-ce
+
+# Builds the Pentaho Server CE zip (assemblies/pentaho-server) from this repository (CWBA-173).
+#
+# Pentaho's parent POMs and the plugin zips the server unpacks come from Hitachi Vantara's
+# Artifactory, which needs a login. Add these repository secrets before the first run:
+#   HV_MAVEN_USERNAME  your one.hitachivantara.com user
+#   HV_MAVEN_PASSWORD  its password or an Artifactory identity token
+# Optional repository variable HV_MAVEN_URL (default https://one.hitachivantara.com/artifactory/maven).
+#
+# On a push to helix-rebrand the zip is also published to the pre-release "helix-rebrand-latest",
+# which the Studio plugin builds download their server jars from.
+
+on:
+  push:
+    branches:
+      - helix-rebrand
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Also replace the helix-rebrand-latest pre-release with this build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pentaho-server-ce-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HV_MAVEN_URL: ${{ vars.HV_MAVEN_URL || 'https://one.hitachivantara.com/artifactory/maven' }}
+      MAVEN_OPTS: -Xmx4g -XX:+UseG1GC
+    steps:
+      - name: Check that the Maven credentials are set
+        env:
+          HV_MAVEN_USERNAME: ${{ secrets.HV_MAVEN_USERNAME }}
+          HV_MAVEN_PASSWORD: ${{ secrets.HV_MAVEN_PASSWORD }}
+        run: |
+          if [ -z "$HV_MAVEN_USERNAME" ] || [ -z "$HV_MAVEN_PASSWORD" ]; then
+            echo "::error title=Maven credentials missing::Add the repository secrets HV_MAVEN_USERNAME and HV_MAVEN_PASSWORD (Settings > Secrets and variables > Actions). Pentaho artifacts come from $HV_MAVEN_URL, which needs a login."
+            exit 1
+          fi
+
+      # The full build with its Maven repository needs more disk than the runner has free.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # Credentials stay in environment variables; settings.xml only refers to them.
+      - name: Write Maven settings
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>hv</id>
+                <username>${env.HV_MAVEN_USERNAME}</username>
+                <password>${env.HV_MAVEN_PASSWORD}</password>
+              </server>
+            </servers>
+            <mirrors>
+              <mirror>
+                <id>hv</id>
+                <mirrorOf>*</mirrorOf>
+                <url>${env.HV_MAVEN_URL}</url>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
+      - name: Build
+        env:
+          HV_MAVEN_USERNAME: ${{ secrets.HV_MAVEN_USERNAME }}
+          HV_MAVEN_PASSWORD: ${{ secrets.HV_MAVEN_PASSWORD }}
+        run: mvn -B -ntp -DskipTests install
+
+      - name: Find the server zip
+        id: zip
+        run: |
+          zip=$(ls assemblies/pentaho-server/target/pentaho-server-ce-*.zip | head -1)
+          [ -f "$zip" ] || { echo "::error::No pentaho-server-ce zip in assemblies/pentaho-server/target"; exit 1; }
+          echo "path=$zip" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
+          ls -lh "$zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: ${{ steps.zip.outputs.path }}
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+    outputs:
+      zip-path: ${{ steps.zip.outputs.path }}
+      zip-name: ${{ steps.zip.outputs.name }}
+
+  # A stable public download for other builds (the Studio plugins compile against its jars).
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+      - name: Replace the helix-rebrand-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ needs.build.outputs.zip-name }}
+        run: |
+          gh release delete helix-rebrand-latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create helix-rebrand-latest "$ZIP" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Pentaho Server CE, helix-rebrand (latest)" \
+            --notes "Built by the pentaho-server-ce workflow from $GITHUB_SHA ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Replaced on every push to helix-rebrand."
