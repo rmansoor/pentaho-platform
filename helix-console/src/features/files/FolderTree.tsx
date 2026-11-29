@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronRight, LoaderCircle, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
-import { useFolder } from '../../api/repo-context';
+import { useSubfolders } from '../../api/repo-context';
 import { ancestorsOf, ROOT_FOLDERS } from './paths';
 import { t } from '../../i18n';
 import { sortByName } from './sorting';
@@ -156,7 +156,7 @@ interface TreeNodeProps {
 function TreeNode(props: TreeNodeProps) {
   const { path, label, level, parent, currentPath, focusPath, expanded, setOpen, onSelect, onFocusPath } = props;
   const isOpen = expanded.has(path);
-  const { data, isPending, isError } = useFolder(path, isOpen);
+  const { data, isPending, isError } = useSubfolders(path, isOpen);
   const subfolders = data ? sortByName(data.children.filter((c) => c.folder)) : [];
   // Until loaded we don't know whether a folder has subfolders, so it stays expandable.
   const isLeaf = data !== undefined && subfolders.length === 0;

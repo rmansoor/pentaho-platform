@@ -2,6 +2,7 @@ import { fixtureReportPrompt } from './report-fixture';
 import {
   OVERWRITE_MODE,
   parseFolderResponse,
+  parseItemResponse,
   parseTrashResponse,
   type FileAcl,
   type FileFlags,
@@ -126,6 +127,8 @@ export interface FixtureOptions {
   administrator?: boolean;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
+  /** Behave like a server without paging: /children ignores offset and limit. */
+  noPaging?: boolean;
 }
 
 export interface FixtureUpload {
@@ -142,10 +145,11 @@ const DEFAULT_ENTRIES = () => [{ recipient: 'Authenticated', kind: 'role' as con
 /** An in-memory repository. Each call gets its own copy, so tests don't affect each other. */
 export function createFixtureRepoSource(
   options: FixtureOptions = {},
-): RepoSource & { reportRequests: { file: string; body: string }[]; uploads: FixtureUpload[] } {
+): RepoSource & { reportRequests: { file: string; body: string }[]; uploads: FixtureUpload[]; pageRequests: { path: string; offset: number; limit: number }[] } {
   const root: Node = structuredClone(TREE);
   const reportRequests: { file: string; body: string }[] = [];
   const uploads: FixtureUpload[] = [];
+  const pageRequests: { path: string; offset: number; limit: number }[] = [];
   const trash: Trashed[] = [];
   const user = options.user ?? 'admin';
   // Explicit ACLs by path; anything absent inherits (effectively Authenticated: read).
@@ -198,6 +202,7 @@ export function createFixtureRepoSource(
   return {
     reportRequests,
     uploads,
+    pageRequests,
     async listFolder(path, _signal, listOptions) {
       await wait();
       const node = find(path);
@@ -207,6 +212,25 @@ export function createFixtureRepoSource(
         .filter((c) => listOptions?.showHidden || !c.hidden)
         .map((c) => ({ file: dto(c, `${base}/${c.name}`) }));
       return parseFolderResponse({ file: dto(node, path), children });
+    },
+    async listSubfolders(path, signal, listOptions) {
+      const all = await this.listFolder(path, signal, listOptions);
+      return { ...all, children: all.children.filter((c) => c.folder) };
+    },
+    async getItem(path) {
+      await wait();
+      const node = find(path);
+      if (!node) throw new ApiError(404, path, 'Not found');
+      return parseItemResponse(dto(node, path));
+    },
+    async listChildrenPage(path, { offset, limit, showHidden }, signal) {
+      pageRequests.push({ path, offset, limit });
+      const all = (await this.listFolder(path, signal, { showHidden })).children;
+      // Server order: by title, folders and files together.
+      const ordered = [...all].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+      if (options.noPaging) return { items: ordered, done: true };
+      const items = ordered.slice(offset, offset + limit);
+      return { items, done: items.length !== limit || offset + limit >= ordered.length };
     },
     async listTrash() {
       await wait();

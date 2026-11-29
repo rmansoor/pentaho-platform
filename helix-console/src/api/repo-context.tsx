@@ -1,5 +1,5 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { httpRepoSource, type RepoSource } from './repo';
 import { useViewSettings } from './view-settings';
 
@@ -42,6 +42,62 @@ export function useFolder(path: string, enabled = true) {
     queryFn: ({ signal }) => source.listFolder(path, signal, { showHidden }),
     enabled,
   });
+}
+
+/** A folder's subfolders only, for the folder tree: cheap even when the folder holds thousands of files. */
+export function useSubfolders(path: string, enabled = true) {
+  const source = useContext(RepoSourceContext);
+  const { settings } = useViewSettings();
+  const showHidden = settings.showHiddenFiles;
+  return useQuery({
+    queryKey: [...repoKeys.folder(path), 'subfolders', { showHidden }],
+    queryFn: ({ signal }) => source.listSubfolders(path, signal, { showHidden }),
+    enabled,
+  });
+}
+
+/** Children per page in the file table. Mutable so tests can use small pages. */
+export const listingConfig = { pageSize: 200 };
+
+/**
+ * A folder for the file table: the folder itself, then its children a page at a time (by title).
+ * `data.children` holds what has loaded so far; `hasMore` says whether the server has more.
+ */
+export function useFolderListing(path: string) {
+  const source = useContext(RepoSourceContext);
+  const { settings } = useViewSettings();
+  const showHidden = settings.showHiddenFiles;
+  const limit = listingConfig.pageSize;
+  const item = useQuery({
+    queryKey: [...repoKeys.folder(path), 'item'],
+    queryFn: ({ signal }) => source.getItem(path, signal),
+  });
+  const pages = useInfiniteQuery({
+    queryKey: [...repoKeys.folder(path), 'pages', { showHidden, limit }],
+    queryFn: ({ pageParam, signal }) => source.listChildrenPage(path, { offset: pageParam, limit, showHidden }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.done ? undefined : all.reduce((n, p) => n + p.items.length, 0)),
+  });
+  // If the folder changes between pages, an item can arrive twice at a page boundary: keep the first.
+  const children = useMemo(() => {
+    if (!pages.data) return undefined;
+    const seen = new Set<string>();
+    return pages.data.pages.flatMap((p) => p.items).filter((i) => !seen.has(i.id) && !!seen.add(i.id));
+  }, [pages.data]);
+  const error = item.error ?? pages.error;
+  return {
+    data: item.data && children ? { folder: item.data, children } : undefined,
+    isPending: item.isPending || pages.isPending,
+    isError: !!error,
+    error: error as Error | null,
+    isFetching: item.isFetching || pages.isFetching,
+    hasMore: pages.hasNextPage,
+    loadingMore: pages.isFetchingNextPage,
+    loadMore: () => {
+      if (pages.hasNextPage && !pages.isFetchingNextPage) void pages.fetchNextPage();
+    },
+    refetch: () => Promise.all([item.refetch(), pages.refetch()]),
+  };
 }
 
 export function useAcl(path: string) {

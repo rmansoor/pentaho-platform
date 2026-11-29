@@ -65,6 +65,13 @@ export const files: Catalog['files'] = {
   downloadStarted: '„{name}.zip“ wird heruntergeladen',
   selected: '{count} ausgewählt',
   itemCount: '{count, plural, one {# Element} other {# Elemente}}',
+  itemCountMore: '{count}+ Elemente',
+  paging: {
+    showingFirst: 'Die ersten {count} Elemente, nach Name.',
+    loadingAll: 'Der Rest des Ordners wird zum Sortieren geladen ({count} bisher)…',
+    showMore: 'Mehr anzeigen',
+    loading: 'Wird geladen…',
+  },
   show: 'Anzeigen',
   undo: 'Rückgängig',
   actions: {

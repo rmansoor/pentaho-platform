@@ -1,7 +1,7 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Share2, Star, Trash2 } from 'lucide-react';
 import { Button, IconButton, Menu, toast } from '@helix/ui';
-import { useCanDownload, useFolder, useSchedulableExtensions } from '../../api/repo-context';
+import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
 import { ScheduleSheet } from '../schedules/ScheduleSheet';
 import { UploadDialog } from './UploadDialog';
@@ -28,7 +28,7 @@ const NO_SELECTION: Selection = { selected: new Set(), anchor: null };
 
 /** Files area: folder tree, sortable file table and a selection toolbar (Atlas, Helix Files mockup). */
 export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPageProps) {
-  const folder = useFolder(path);
+  const folder = useFolderListing(path);
   const { moveToTrash } = useTrashActions();
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [selection, setSelection] = useState<Selection & { path: string }>({ path, ...NO_SELECTION });
@@ -39,6 +39,12 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
 
   // Selection belongs to one folder; moving to another clears it.
   const current = selection.path === path ? selection : NO_SELECTION;
+  // Pages arrive in name order. Any other order needs the whole folder, or it would be wrong.
+  const needsAll = !(sort.key === DEFAULT_SORT.key && sort.dir === DEFAULT_SORT.dir);
+  const { hasMore, loadingMore, loadMore } = folder;
+  useEffect(() => {
+    if (needsAll && hasMore && !loadingMore) loadMore();
+  }, [needsAll, hasMore, loadingMore, loadMore]);
   const items = useMemo(() => (folder.data ? sortItems(folder.data.children, sort, FILE_COLUMNS) : []), [folder.data, sort]);
   const selectedItems = items.filter((i) => current.selected.has(i.id));
   const title = rootLabel(path) ?? folder.data?.folder.title ?? lastSegment(path);
@@ -85,6 +91,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           folder={{ path, title }}
           selected={selectedItems}
           total={folder.data?.children.length}
+          more={folder.hasMore}
           refreshing={folder.isFetching && !folder.isPending}
           onRefresh={() => void folder.refetch()}
           onOpen={open}
@@ -98,11 +105,11 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
         <FileTableSkeleton />
       ) : folder.isError ? (
         <QueryError
-          error={folder.error}
+          error={folder.error!}
           onRetry={() => void folder.refetch()}
           secondary={{ label: t('files.goToPublic'), onClick: () => onNavigate(DEFAULT_FOLDER) }}
         />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !folder.hasMore ? (
         <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('files.empty')}</p>
       ) : (
         <FileTable
@@ -116,6 +123,18 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           onOpen={open}
           onDelete={() => trash(selectedItems.length ? selectedItems : [])}
         />
+      )}
+      {folder.data && folder.hasMore && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-divider px-[18px] py-3">
+          <span className="text-[13px] text-fg-muted" aria-live="polite">
+            {needsAll ? t('files.paging.loadingAll', { count: items.length }) : t('files.paging.showingFirst', { count: items.length })}
+          </span>
+          {!needsAll && (
+            <Button size="sm" onClick={loadMore} aria-disabled={loadingMore}>
+              {loadingMore ? t('files.paging.loading') : t('files.paging.showMore')}
+            </Button>
+          )}
+        </div>
       )}
       <PropertiesSheet item={properties?.item ?? null} initialTab={properties?.tab} onClose={() => setProperties(null)} />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: scheduling.path, title: scheduling.title } : null} onClose={() => setScheduling(null)} />
@@ -165,6 +184,7 @@ function Toolbar({
   folder,
   selected,
   total,
+  more,
   refreshing,
   onRefresh,
   onOpen,
@@ -176,6 +196,8 @@ function Toolbar({
   folder: { path: string; title: string };
   selected: RepoItem[];
   total?: number;
+  /** More children on the server than `total`. */
+  more?: boolean;
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (item: RepoItem) => void;
@@ -205,7 +227,7 @@ function Toolbar({
 
   return (
     <>
-      <SelectionCount selected={selected.length} total={total} />
+      <SelectionCount selected={selected.length} total={total} more={more} />
       <div className="flex-1" />
       <IconButton size="sm" variant="ghost" aria-label={t('common.refresh')} title={t('common.refresh')} onClick={onRefresh}>
         <RefreshCw size={16} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />

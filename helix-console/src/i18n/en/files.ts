@@ -48,6 +48,13 @@ export const files = {
   },
   selected: '{count} selected',
   itemCount: '{count, plural, one {# item} other {# items}}',
+  itemCountMore: '{count}+ items',
+  paging: {
+    showingFirst: 'Showing the first {count} items, by name.',
+    loadingAll: 'Loading the rest of the folder to sort it ({count} so far)…',
+    showMore: 'Show more',
+    loading: 'Loading…',
+  },
   show: 'Show',
   undo: 'Undo',
   actions: {

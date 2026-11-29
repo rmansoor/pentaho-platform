@@ -114,6 +114,21 @@ export interface RepoFolder {
   children: RepoItem[];
 }
 
+export interface ChildrenPage {
+  items: RepoItem[];
+  /** No more children after these. */
+  done: boolean;
+}
+
+/**
+ * Reads a /children answer for a requested page. Fewer items than the limit: the last page. More
+ * than the limit: a server without paging sent the whole folder, which is also the last page.
+ */
+export function parseChildrenPage(json: unknown, limit: number): ChildrenPage {
+  const items = deletedWrapperSchema.parse(json).repositoryFileDto.map(toItem);
+  return { items, done: items.length !== limit };
+}
+
 const KIND_BY_EXTENSION: Record<string, FileKind> = {
   prpt: 'report',
   prpti: 'interactive-report',
@@ -166,6 +181,11 @@ function toItem(dto: z.output<typeof fileDtoSchema>): RepoItem {
 /** Parses the trash listing. Exported for tests. */
 export function parseTrashResponse(json: unknown): RepoItem[] {
   return deletedWrapperSchema.parse(json).repositoryFileDto.map(toItem);
+}
+
+/** Parses GET /repo/files/{id}/properties. Exported for tests. */
+export function parseItemResponse(json: unknown): RepoItem {
+  return toItem(fileDtoSchema.parse(json));
 }
 
 /** Parses one tree response into the folder and its direct children. Exported for tests. */
@@ -302,6 +322,16 @@ export type OverwriteMode = (typeof OVERWRITE_MODE)[keyof typeof OVERWRITE_MODE]
 export interface RepoSource {
   /** One folder and its children; hidden items only with `showHidden` (the server filters them). */
   listFolder(path: string, signal?: AbortSignal, options?: { showHidden?: boolean }): Promise<RepoFolder>;
+  /** A folder and only its subfolders (filter *|FOLDERS): what the folder tree needs, without the files. */
+  listSubfolders(path: string, signal?: AbortSignal, options?: { showHidden?: boolean }): Promise<RepoFolder>;
+  /** The folder or file itself (GET /repo/files/{id}/properties). */
+  getItem(path: string, signal?: AbortSignal): Promise<RepoItem>;
+  /**
+   * One page of a folder's children, ordered by title (folders and files together), from
+   * GET /repo/files/{id}/children?offset&limit. A server without paging ignores offset and limit
+   * and returns everything; `done` is then true.
+   */
+  listChildrenPage(path: string, page: { offset: number; limit: number; showHidden?: boolean }, signal?: AbortSignal): Promise<ChildrenPage>;
   listTrash(signal?: AbortSignal): Promise<RepoItem[]>;
   moveToTrash(ids: string[]): Promise<void>;
   /** Without `mode`, restores to the original folder; with it, to the user's home folder. */
@@ -447,6 +477,17 @@ export const httpRepoSource: RepoSource = {
     const query = `depth=1&showHidden=${options?.showHidden === true}&filter=*`;
     const json = await getJson(`/repo/files/${toPathId(path)}/tree?${query}`, z.unknown(), signal);
     return parseFolderResponse(json);
+  },
+  async listSubfolders(path, signal, options) {
+    const query = `depth=1&showHidden=${options?.showHidden === true}&filter=${encodeURIComponent('*|FOLDERS')}`;
+    return parseFolderResponse(await getJson(`/repo/files/${toPathId(path)}/tree?${query}`, z.unknown(), signal));
+  },
+  async getItem(path, signal) {
+    return parseItemResponse(await getJson(`/repo/files/${toPathId(path)}/properties`, z.unknown(), signal));
+  },
+  async listChildrenPage(path, { offset, limit, showHidden }, signal) {
+    const query = `filter=*&showHidden=${showHidden === true}&offset=${offset}&limit=${limit}`;
+    return parseChildrenPage(await getJson(`/repo/files/${toPathId(path)}/children?${query}`, z.unknown(), signal), limit);
   },
   async listTrash(signal) {
     return parseTrashResponse(await getJson('/repo/files/deleted', z.unknown(), signal));
