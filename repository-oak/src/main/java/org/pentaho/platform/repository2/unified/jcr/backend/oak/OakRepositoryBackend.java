@@ -24,8 +24,16 @@ import org.apache.jackrabbit.oak.plugins.document.rdb.RDBOptions;
 import org.apache.jackrabbit.oak.security.internal.SecurityProviderBuilder;
 import org.apache.jackrabbit.oak.spi.security.ConfigurationParameters;
 import org.apache.jackrabbit.oak.spi.security.SecurityProvider;
-import org.apache.jackrabbit.oak.spi.security.user.UserConfiguration;
+import org.apache.jackrabbit.oak.security.authentication.AuthenticationConfigurationImpl;
+import org.apache.jackrabbit.oak.security.authentication.token.TokenConfigurationImpl;
+import org.apache.jackrabbit.oak.security.principal.PrincipalConfigurationImpl;
+import org.apache.jackrabbit.oak.security.privilege.PrivilegeConfigurationImpl;
+import org.apache.jackrabbit.oak.security.user.UserConfigurationImpl;
 import org.apache.jackrabbit.oak.spi.security.user.UserConstants;
+import org.apache.jackrabbit.oak.spi.xml.ImportBehavior;
+import org.apache.jackrabbit.oak.spi.xml.ProtectedItemImporter;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoAuthorizationConfiguration;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport;
 import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
 
 /**
@@ -33,8 +41,9 @@ import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
  * binaries both stored through the given {@link DataSource} (PostgreSQL, Oracle, SQL Server, MySQL, DB2; H2 and Derby
  * for tests).
  * <p>
- * Not wired into Pentaho's security yet. The repository runs Oak's default security, so Pentaho ACLs, magic ACEs and
- * the Spring Security login bridge do not apply (CWBA-120, CWBA-121). Do not select it on a server with real data.
+ * Access decisions follow Pentaho's ACL rules ({@link PentahoAuthorizationConfiguration}, CWBA-120). Magic ACEs and
+ * tenant-qualified owners need a {@link PentahoSessionSupport} from the Spring Security login bridge (CWBA-121), which
+ * does not exist yet: do not select this backend on a server with real data.
  */
 public class OakRepositoryBackend implements RepositoryBackend {
 
@@ -51,6 +60,8 @@ public class OakRepositoryBackend implements RepositoryBackend {
   private String usersPath = JACKRABBIT2_USERS_PATH;
 
   private String groupsPath = JACKRABBIT2_GROUPS_PATH;
+
+  private PentahoSessionSupport sessionSupport = PentahoSessionSupport.NONE;
 
   private DataSource dataSource;
 
@@ -112,11 +123,29 @@ public class OakRepositoryBackend implements RepositoryBackend {
     return path.trim();
   }
 
-  /** Oak's default security, with users and groups where Pentaho keeps them. */
+  /**
+   * @param sessionSupport magic ACEs and owner names per session (from the login bridge, CWBA-121); none by default
+   */
+  public void setSessionSupport( PentahoSessionSupport sessionSupport ) {
+    this.sessionSupport = sessionSupport == null ? PentahoSessionSupport.NONE : sessionSupport;
+  }
+
+  /**
+   * Oak's security with Pentaho's access decisions (CWBA-120), and users and groups where Pentaho keeps them.
+   * {@code importBehavior=besteffort}: Pentaho's ACL metadata entry uses a principal name no principal has.
+   */
   SecurityProvider securityProvider() {
-    return SecurityProviderBuilder.newBuilder().with( ConfigurationParameters.of( UserConfiguration.NAME,
-      ConfigurationParameters.of( UserConstants.PARAM_USER_PATH, usersPath, UserConstants.PARAM_GROUP_PATH,
-        groupsPath ) ) ).build();
+    PentahoAuthorizationConfiguration authorization = new PentahoAuthorizationConfiguration();
+    authorization.setSessionSupport( sessionSupport );
+    return SecurityProviderBuilder.newBuilder().with(
+      new AuthenticationConfigurationImpl(), ConfigurationParameters.EMPTY,
+      new PrivilegeConfigurationImpl(), ConfigurationParameters.EMPTY,
+      new UserConfigurationImpl(), ConfigurationParameters.of( UserConstants.PARAM_USER_PATH, usersPath,
+        UserConstants.PARAM_GROUP_PATH, groupsPath ),
+      authorization, ConfigurationParameters.of( ProtectedItemImporter.PARAM_IMPORT_BEHAVIOR,
+        ImportBehavior.NAME_BESTEFFORT ),
+      new PrincipalConfigurationImpl(), ConfigurationParameters.EMPTY,
+      new TokenConfigurationImpl(), ConfigurationParameters.EMPTY ).build();
   }
 
   @Override
