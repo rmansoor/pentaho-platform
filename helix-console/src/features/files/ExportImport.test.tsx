@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderApp } from '../../test/render-app';
+import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+import { downloadUrl, httpRepoSource, interpretImportResponse } from '../../api/repo';
+
+const REPORTS = '/files?path=/public/Steel Wheels/Reports';
+
+function row(title: string) {
+  return within(screen.getByRole('grid', { name: 'Files in Reports' })).getByText(title).closest('[role="row"]') as HTMLElement;
+}
+
+/** Records the links the page "clicks" to download, instead of jsdom navigating. */
+function captureDownloads() {
+  const hrefs: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    hrefs.push(this.getAttribute('href') ?? '');
+  });
+  return hrefs;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('Download (export)', () => {
+  it('downloads the selected file as a .zip with its manifest', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+
+    await user.click(row('Inventory List'));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Download Inventory List as .zip' });
+    await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled'));
+    await user.click(item);
+
+    expect(hrefs).toEqual([downloadUrl('/public/Steel Wheels/Reports/Inventory List.prpt')]);
+    expect(hrefs[0]).toBe('/pentaho/api/repo/files/%3Apublic%3ASteel%20Wheels%3AReports%3AInventory%20List.prpt/download?withManifest=true');
+    expect(await screen.findByText('Downloading "Inventory List.zip"')).toBeInTheDocument();
+  });
+
+  it('downloads the folder being browsed when nothing is selected', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Download this folder as .zip' });
+    await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled'));
+    await user.click(item);
+    expect(hrefs).toEqual([downloadUrl('/public/Steel Wheels/Reports')]);
+  });
+
+  it('keeps Download off, with the reason, when the server says no', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS, createFixtureRepoSource({ noDownload: ['/public/Steel Wheels'] }));
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Download this folder as .zip' });
+    await waitFor(() => expect(item).toHaveAttribute('title', "You don't have permission to download this"));
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    await user.click(item);
+    expect(hrefs).toEqual([]);
+  });
+});
+
+async function openUpload(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /^New/ }));
+  await user.click(screen.getByRole('menuitem', { name: 'Upload files' }));
+  return screen.getByRole('dialog', { name: 'Upload files' });
+}
+
+describe('Upload of an exported .zip (import)', () => {
+  it('offers the archive options only for a .zip, and sends them', async () => {
+    const user = userEvent.setup();
+    const source = createFixtureRepoSource();
+    await renderApp(REPORTS, source);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+    const dialog = await openUpload(user);
+
+    await user.upload(within(dialog).getByLabelText(/Drop files here/), [new File(['PK'], 'Quarterly.prpt')]);
+    expect(within(dialog).queryByRole('group', { name: /downloaded from Helix/ })).not.toBeInTheDocument();
+
+    await user.upload(within(dialog).getByLabelText(/Drop files here/), [new File(['PK'], 'Reports.zip', { type: 'application/zip' })]);
+    const group = within(dialog).getByRole('group', { name: 'When uploading a .zip downloaded from Helix' });
+    await user.click(within(group).getByLabelText('Use the permissions saved in the .zip'));
+    await user.click(within(dialog).getByRole('button', { name: 'Upload 2 files' }));
+
+    await screen.findByText('Uploaded 2 files');
+    expect(source.uploads).toEqual([
+      { folder: '/public/Steel Wheels/Reports', names: ['Quarterly.prpt', 'Reports.zip'], overwrite: false, archivePermissions: true, archiveOwner: false },
+    ]);
+  });
+
+  it('shows the server’s import log, sandboxed, when an import fails', async () => {
+    const user = userEvent.setup();
+    await renderApp(REPORTS);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+    const dialog = await openUpload(user);
+
+    await user.upload(within(dialog).getByLabelText(/Drop files here/), [new File(['PK'], 'broken.zip', { type: 'application/zip' })]);
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Show the server’s import log' }));
+
+    const frame = within(dialog).getByTitle('Import log');
+    expect(frame).toHaveAttribute('sandbox', '');
+    expect(frame.getAttribute('srcdoc')).toContain('ZipException');
+  });
+});
+
+describe('import and export requests', () => {
+  it('maps the archive options onto the import form fields', async () => {
+    let sent: FormData | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/csrf/token')) return new Response(null, { status: 204 });
+      sent = init?.body as FormData;
+      return new Response('<html><title>Repository Import Log</title></html>', { status: 200 });
+    });
+    const file = new File(['PK'], 'Ventes été.zip');
+
+    expect(await httpRepoSource.upload('/public', [file], { overwrite: true, archivePermissions: true, archiveOwner: true })).toEqual({ ok: true });
+    expect(sent?.get('retainOwnership')).toBe('false');
+    expect(sent?.get('applyAclPermissions')).toBe('true');
+    expect(sent?.get('overwriteAclPermissions')).toBe('true');
+    expect(sent?.get('overwriteFile')).toBe('true');
+    expect(sent?.get('fileNameOverride')).toBe(encodeURIComponent('Ventes été.zip'));
+
+    await httpRepoSource.upload('/public', [file], { overwrite: false, archivePermissions: false, archiveOwner: false });
+    expect(sent?.get('retainOwnership')).toBe('true');
+    expect(sent?.get('applyAclPermissions')).toBe('false');
+  });
+
+  it('reads canDownload as plain text', async () => {
+    const urls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      urls.push(String(input));
+      return new Response(urls.length === 1 ? 'true' : 'false', { status: 200 });
+    });
+    expect(await httpRepoSource.canDownload('/home/suzy')).toBe(true);
+    expect(await httpRepoSource.canDownload('/public')).toBe(false);
+    expect(urls[0]).toContain('/repo/files/canDownload?dirPath=%2Fhome%2Fsuzy');
+  });
+
+  it('keeps the HTML log with a failed import, but not with a refused type', () => {
+    const log = '<html><body>org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException</body></html>';
+    expect(interpretImportResponse(log)).toMatchObject({ ok: false, problem: "You don't have permission to upload here.", log });
+    expect(interpretImportResponse('INVALID_MIME_TYPE').log).toBeUndefined();
+  });
+});

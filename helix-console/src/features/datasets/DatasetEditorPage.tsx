@@ -1,0 +1,888 @@
+import { useId, useState, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
+import { Button, Card, Checkbox, cn, toast } from '@helix/ui';
+import {
+  COLUMN_TYPES,
+  datasetKeys,
+  DatasetError,
+  describeError,
+  useConnectionNames,
+  useDataset,
+  useDatasetSource,
+  type ColumnProfile,
+  type ColumnType,
+  type Sample,
+  type SourceType,
+  type LoadJob,
+  type Published,
+  type StagedTable,
+  type Stored,
+} from '../../api/datasets';
+import { QueryError } from '../files/QueryError';
+import { TablePicker } from './TablePicker';
+import { ModelStep } from './ModelStep';
+import { JoinsEditor } from './JoinsEditor';
+import { ProfileCell } from './ProfileCell';
+import {
+  columnsFrom,
+  definitionFrom,
+  DELIMITERS,
+  emptyForm,
+  ENCODINGS,
+  factTable,
+  formFrom,
+  excludedFrom,
+  formatOf,
+  isUnclaimed,
+  joinProblems,
+  joinRowsFrom,
+  keepKeptColumns,
+  mapMissing,
+  modelFormFrom,
+  modelFrom,
+  modelProblems,
+  problems,
+  reconcileColumns,
+  relationshipsFrom,
+  tableList,
+  type ColumnRow,
+  type DatasetForm,
+  type JoinRow,
+  type MissingColumn,
+  type ModelForm,
+} from './dataset-form';
+import { t, type MessageKey } from '../../i18n';
+
+const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
+const SOURCE_TYPES: Array<{ type: SourceType; icon: LucideIcon }> = [
+  { type: 'FILE', icon: FileSpreadsheet },
+  { type: 'SQL', icon: Code2 },
+  { type: 'TABLES', icon: Table2 },
+];
+const STEPS: MessageKey[] = ['datasets.editor.steps.source', 'datasets.editor.steps.columns', 'datasets.editor.steps.model', 'datasets.editor.steps.finish'];
+const PREVIEW_ROWS = 20;
+/** How often a background load is checked. */
+export const LOAD_POLL_MS = 500;
+
+/** Create a dataset, or edit one (`id`): its source, its columns, its model, then save (load a file) and publish. */
+export function DatasetEditorPage({ id, onDone }: { id?: string; onDone: () => void }) {
+  const existing = useDataset(id);
+  if (id && existing.isPending) return <p className="m-0 py-10 text-fg-muted">{t('datasets.loading')}</p>;
+  if (id && existing.isError) return <QueryError error={existing.error} onRetry={() => void existing.refetch()} secondary={{ label: t('datasets.editor.back'), onClick: onDone }} />;
+  return <Editor key={id ?? 'new'} initial={existing.data} onDone={onDone} />;
+}
+
+function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
+  const api = useDatasetSource();
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<DatasetForm>(() => (initial ? formFrom(initial.definition) : emptyForm()));
+  const [file, setFile] = useState<File | null>(null);
+  const [stored, setStored] = useState<Stored | undefined>(initial);
+  const [sample, setSample] = useState<Sample | null>(null);
+  const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>([]);
+  const [rows, setRows] = useState<ColumnRow[]>([]);
+  // Stored columns the changed source no longer has, and what the author chose for each (a new column's source name, or null to remove).
+  const [missing, setMissing] = useState<MissingColumn[]>([]);
+  const [choices, setChoices] = useState<Record<string, string | null>>({});
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [joins, setJoins] = useState<JoinRow[]>([]);
+  const [joinsChecked, setJoinsChecked] = useState(false);
+  const [model, setModel] = useState<ModelForm | null>(null);
+  const [modelChecked, setModelChecked] = useState(false);
+  const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
+  const [load, setLoad] = useState<LoadJob | null>(null);
+  const formId = useId();
+  const connections = useConnectionNames(form.sourceType !== 'FILE');
+  const found = problems(form, file !== null);
+  const update = (patch: Partial<DatasetForm>) => setForm((f) => ({ ...f, ...patch }));
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: datasetKeys.all });
+
+  const preview = useMutation({
+    // `use`: the form to preview, when it was just changed (state updates after this runs).
+    mutationFn: async (use?: DatasetForm) => {
+      const f = use ?? form;
+      const definition = definitionFrom(f, stored?.definition);
+      let next = stored ? await api.update(stored.definition.id!, definition, stored.version) : await api.create(definition);
+      setStored(next);
+      if (f.sourceType === 'FILE' && file) {
+        // The server stores the file and records it in the definition, which gets a new version.
+        next = await api.uploadFile(next.definition.id!, next.version, file);
+        setStored(next);
+        const uploaded = next.definition.source?.file;
+        update({ filePath: uploaded?.path ?? '', fileName: uploaded?.originalName ?? file.name, format: uploaded?.format ?? 'CSV' });
+        setFile(null);
+      }
+      void refreshList();
+      // The server samples one table at a time: with several, each, then their columns together.
+      const tables = f.sourceType === 'TABLES' ? tableList(f.tables) : [];
+      const id = next.definition.id!;
+      const grids =
+        tables.length > 1
+          ? await Promise.all(tables.map(async (table) => ({ table, sample: await api.sample(id, undefined, table) })))
+          : [{ table: undefined, sample: await api.sample(id) }];
+      const sample: Sample = {
+        columns: grids.flatMap((g) => g.sample.columns.map((c) => (g.table ? { ...c, table: c.table ?? g.table } : c))),
+        rows: grids.length === 1 ? grids[0]!.sample.rows : [],
+        truncated: grids.some((g) => g.sample.truncated),
+      };
+      return { next, sample, grids };
+    },
+    onMutate: () => setError(null),
+    onSuccess: ({ next, sample, grids }) => {
+      setSample(sample);
+      setGrids(grids);
+      const reconciled = reconcileColumns(sample, next.definition.columns, next.definition.model, form.sourceType !== 'FILE', next.definition.excludedColumns);
+      setRows(reconciled.rows);
+      setMissing(reconciled.missing);
+      setChoices({});
+      const tables = form.sourceType === 'TABLES' ? tableList(form.tables) : [];
+      setJoins(tables.length > 1 ? joinRowsFrom(next.definition.relationships, tables, sample) : []);
+      setStep(1);
+    },
+    onError: setError,
+  });
+
+  const save = useMutation({
+    mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
+      const id = stored!.definition.id!;
+      const definition = {
+        ...definitionFrom(form, stored!.definition, columnsFrom(rows), model ? modelFrom(model) : undefined, relationshipsFrom(joins)),
+        excludedColumns: excludedFrom(rows),
+      };
+      let next = await api.update(id, definition, stored!.version);
+      setStored(next);
+      let staged: StagedTable | undefined;
+      if (form.sourceType === 'FILE') {
+        // Large files take a while: load in the background and follow it.
+        let job = await api.startLoad(id, next.version);
+        setLoad(job);
+        while (job.state === 'RUNNING') {
+          await new Promise((r) => setTimeout(r, LOAD_POLL_MS));
+          job = await api.loadStatus(id);
+          setLoad(job);
+        }
+        setLoad(null);
+        if (job.state === 'FAILED') {
+          throw new DatasetError(422, job.error?.code ?? 'internal', job.error?.message ?? '', job.error?.path);
+        }
+        if (job.state === 'CANCELLED') return 'cancelled';
+        next = await api.get(id);
+        setStored(next);
+        staged = job.table;
+      }
+      if (!publish) return { staged };
+      const { published, version } = await api.publish(id, next.version);
+      setStored({ ...next, version });
+      return { staged, published };
+    },
+    onMutate: () => setError(null),
+    onSuccess: (outcome) => {
+      void refreshList();
+      void queryClient.invalidateQueries({ queryKey: datasetKeys.one(stored!.definition.id!) });
+      if (outcome === 'cancelled') {
+        toast(t('datasets.editor.loadCancelled'));
+        return;
+      }
+      toast(t('datasets.editor.saved', { name: form.name.trim() }));
+      if (outcome.staged || outcome.published) setResult(outcome);
+      else onDone();
+    },
+    onError: (e) => {
+      setLoad(null);
+      setError(e);
+    },
+  });
+
+  const startPreview = () => {
+    setChecked(true);
+    if (Object.keys(found).length === 0) preview.mutate(undefined);
+  };
+  // Each column's profile, once the source has been read: worked out on the server over many more rows than the sample.
+  const profileTables = form.sourceType === 'TABLES' && tableList(form.tables).length > 1 ? tableList(form.tables) : [];
+  const profile = useQuery({
+    queryKey: datasetKeys.profile(stored?.definition.id ?? '', stored?.version ?? '', profileTables),
+    queryFn: async () => {
+      const id = stored!.definition.id!;
+      const parts = profileTables.length
+        ? await Promise.all(profileTables.map(async (table) => ({ table, profile: await api.profile(id, table) })))
+        : [{ table: undefined, profile: await api.profile(id) }];
+      const byColumn = new Map<string, ColumnProfile>();
+      for (const { table, profile: p } of parts) {
+        for (const c of p.columns) byColumn.set(`${c.table ?? table ?? ''}\u0000${c.name}`, c);
+      }
+      return byColumn;
+    },
+    enabled: step === 1 && sample !== null && stored !== undefined,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const profileState = profile.isError ? 'error' : profile.isPending ? 'loading' : 'ready';
+  const kept = rows.filter((r) => r.keep).length;
+  const undecided = missing.filter((m) => !(m.column.name in choices)).length;
+  const choose = (m: MissingColumn, target: string | null) => {
+    setRows((current) => mapMissing(current, m, target, form.sourceType !== 'FILE'));
+    setChoices((c) => ({ ...c, [m.column.name]: target }));
+  };
+  const acceptSuggestions = () => {
+    const used = new Set(Object.values(choices).filter(Boolean));
+    for (const m of missing) {
+      if (m.column.name in choices || !m.suggestion || used.has(m.suggestion)) continue;
+      used.add(m.suggestion);
+      choose(m, m.suggestion);
+    }
+  };
+  const multiTable = joins.length > 0;
+  const fact = multiTable ? factTable(joins) : undefined;
+  const foundInJoins = multiTable ? joinProblems(joins, tableList(form.tables)) : {};
+  const foundInModel = model ? modelProblems(model, rows, fact) : {};
+  const toModel = () => {
+    setJoinsChecked(true);
+    if (Object.keys(foundInJoins).length > 0) return;
+    setModel((m) => (m ? keepKeptColumns(m, rows) : modelFormFrom(stored?.definition.model, rows, fact)));
+    setStep(2);
+  };
+  const toFinish = () => {
+    setModelChecked(true);
+    if (Object.keys(foundInModel).length === 0) setStep(3);
+  };
+  const title = initial ? t('datasets.editor.editTitle', { name: initial.definition.name }) : t('datasets.editor.newTitle');
+
+  return (
+    <div className="flex flex-col gap-5 pt-1">
+      <header className="flex flex-col gap-2">
+        <button type="button" onClick={onDone} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-fg-soft hover:text-fg">
+          <ArrowLeft size={15} aria-hidden="true" />
+          {t('datasets.editor.back')}
+        </button>
+        <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{title}</h1>
+        <ol aria-label={t('datasets.editor.stepOf', { step: step + 1, count: STEPS.length })} className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {STEPS.map((label, i) => (
+            <li
+              key={label}
+              aria-current={i === step ? 'step' : undefined}
+              className={cn(
+                'flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold',
+                i === step ? 'bg-accent text-accent-ink' : i < step ? 'bg-accent-soft text-accent' : 'bg-divider text-fg-muted',
+              )}
+            >
+              <span aria-hidden="true">{i + 1}</span>
+              {t(label)}
+            </li>
+          ))}
+        </ol>
+      </header>
+
+      {error !== null && <ErrorPanel error={error} />}
+
+      {step === 0 && (
+        <Card className="flex flex-col gap-5 p-[18px]">
+          <Field label={t('datasets.editor.name')} problem={checked ? found.name : undefined}>
+            {(props) => <input {...props} value={form.name} onChange={(e) => update({ name: e.target.value })} className={inputClass} />}
+          </Field>
+          <Field label={t('datasets.editor.description')} hint={t('datasets.editor.descriptionHint')}>
+            {(props) => (
+              <textarea {...props} rows={2} value={form.description} onChange={(e) => update({ description: e.target.value })} className={cn(inputClass, 'h-auto py-2')} />
+            )}
+          </Field>
+
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-2 p-0 font-semibold">{t('datasets.editor.sourceType')}</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {SOURCE_TYPES.map(({ type, icon: Icon }) => (
+                <label
+                  key={type}
+                  className={cn(
+                    'flex cursor-pointer flex-col gap-1.5 rounded-card border p-3.5',
+                    form.sourceType === type ? 'border-accent bg-accent-soft' : 'border-border hover:border-border-strong',
+                  )}
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <input
+                      type="radio"
+                      name={`${formId}-source`}
+                      value={type}
+                      checked={form.sourceType === type}
+                      onChange={() => update({ sourceType: type })}
+                      aria-labelledby={`${formId}-${type}`}
+                      aria-describedby={`${formId}-${type}-hint`}
+                      className="accent-[var(--hx-accent)]"
+                    />
+                    <Icon size={16} aria-hidden="true" className="text-accent" />
+                    <span id={`${formId}-${type}`}>{t(`datasets.source.${type}`)}</span>
+                  </span>
+                  <span id={`${formId}-${type}-hint`} className="text-[12.5px] text-fg-muted">
+                    {t(`datasets.editor.sourceHint.${type}`)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {form.sourceType === 'FILE' ? (
+            <FileFields
+              form={form}
+              file={file}
+              onFile={(f) => {
+                setFile(f);
+                // The format follows the file; a different workbook starts again from its first sheet.
+                if (f) update({ format: formatOf(f.name), sheet: '', startRow: 1 });
+              }}
+              update={update}
+              problem={checked ? found.file : undefined}
+            />
+          ) : (
+            <>
+              <Field label={t('datasets.editor.connection')} problem={checked ? found.connection : undefined} hint={connections.data?.length === 0 ? t('datasets.editor.noConnections') : undefined}>
+                {(props) => (
+                  <select {...props} value={form.connection} onChange={(e) => update({ connection: e.target.value })} className={inputClass}>
+                    <option value="">{t('datasets.editor.chooseConnection')}</option>
+                    {(connections.data ?? []).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {form.sourceType === 'SQL' ? (
+                <Field label={t('datasets.editor.sql')} hint={t('datasets.editor.sqlHint')} problem={checked ? found.sql : undefined}>
+                  {(props) => (
+                    <textarea
+                      {...props}
+                      rows={6}
+                      spellCheck={false}
+                      value={form.sql}
+                      onChange={(e) => update({ sql: e.target.value })}
+                      className={cn(inputClass, 'h-auto py-2 font-mono text-[13px]')}
+                    />
+                  )}
+                </Field>
+              ) : (
+                <TablePicker
+                  connection={form.connection}
+                  value={form.tables}
+                  onChange={(tables) => update({ tables })}
+                  problem={checked ? found.tables : undefined}
+                />
+              )}
+            </>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
+            <Button variant="primary" size="sm" onClick={startPreview} disabled={preview.isPending}>
+              {preview.isPending ? t('datasets.editor.previewing') : t('datasets.editor.preview')}
+            </Button>
+            {!stored && <span className="text-[12.5px] text-fg-muted">{t('datasets.editor.draftNote')}</span>}
+          </div>
+        </Card>
+      )}
+
+      {step === 1 && sample && (
+        <Card className="flex flex-col gap-4 p-[18px]">
+          {grids.length === 1 && grids[0]!.sample.sheets && (
+            <WorkbookBar
+              sheets={grids[0]!.sample.sheets}
+              sheet={form.sheet}
+              startRow={form.startRow}
+              busy={preview.isPending}
+              onApply={(sheet, startRow) => {
+                const next = { ...form, sheet, startRow };
+                setForm(next);
+                preview.mutate(next);
+              }}
+            />
+          )}
+          {missing.length > 0 && <SourceChanges missing={missing} rows={rows} choices={choices} onChoose={choose} onAccept={acceptSuggestions} />}
+          <p className="m-0 text-fg-soft">{t('datasets.editor.columnsIntro')}</p>
+          <ColumnsTable rows={rows} onChange={setRows} profiles={profile.data} profileState={profileState} />
+          {multiTable && (
+            <JoinsEditor tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
+          )}
+          <section aria-label={t('datasets.editor.sampleTitle')} className="flex flex-col gap-3">
+            {grids.map((g) => (
+              <SampleGrid key={g.table ?? ''} sample={g.sample} table={g.table} />
+            ))}
+          </section>
+          <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
+            <Button size="sm" onClick={() => setStep(0)}>
+              {t('datasets.editor.previous')}
+            </Button>
+            <Button variant="primary" size="sm" disabled={kept === 0 || undecided > 0} onClick={toModel}>
+              {t('datasets.editor.next')}
+            </Button>
+            {kept === 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.noColumns')}</span>}
+            {kept > 0 && undecided > 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.changes.undecided')}</span>}
+          </div>
+        </Card>
+      )}
+
+      {step === 2 && model && (
+        <Card className="flex flex-col gap-4 p-[18px]">
+          <ModelStep model={model} rows={rows} fact={fact} onChange={setModel} problems={foundInModel} checked={modelChecked} />
+          <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
+            <Button size="sm" onClick={() => setStep(1)}>
+              {t('datasets.editor.previous')}
+            </Button>
+            <Button variant="primary" size="sm" onClick={toFinish}>
+              {t('datasets.editor.next')}
+            </Button>
+            {modelChecked && Object.keys(foundInModel).length > 0 && <span className="text-[12.5px] text-danger-fg">{t('datasets.editor.model.fix')}</span>}
+          </div>
+        </Card>
+      )}
+
+      {step === 3 && !result && (
+        <Card className="flex flex-col gap-3 p-[18px]">
+          <h2 className="m-0 text-[17px] font-bold">{t('datasets.editor.summary')}</h2>
+          <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">
+            <dt className="text-fg-muted">{t('datasets.editor.name')}</dt>
+            <dd className="m-0 font-semibold">{form.name.trim()}</dd>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.source')}</dt>
+            <dd className="m-0">
+              {t(`datasets.source.${form.sourceType}`)}
+              {form.sourceType !== 'FILE' && form.connection ? ` · ${form.connection}` : ''}
+            </dd>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.columns')}</dt>
+            <dd className="m-0">{t('datasets.editor.summaryColumns', { count: kept, total: rows.length })}</dd>
+            <dt className="text-fg-muted">{t('datasets.editor.steps.model')}</dt>
+            <dd className="m-0">{t('datasets.editor.summaryModel', { dimensions: model?.dimensions.length ?? 0, measures: model?.measures.length ?? 0 })}</dd>
+          </dl>
+          {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.summaryFile')}</p>}
+          <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
+          {load && (
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
+              <span className="flex-1 text-[13.5px]">{t('datasets.editor.loadProgress', { read: load.rowsRead, loaded: load.rowsLoaded })}</span>
+              <Button size="sm" onClick={() => void api.cancelLoad(stored!.definition.id!).catch(() => undefined)}>
+                {t('datasets.editor.stopLoading')}
+              </Button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
+            <Button size="sm" onClick={() => setStep(2)} disabled={save.isPending}>
+              {t('datasets.editor.previous')}
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => save.mutate({ publish: true })} disabled={save.isPending}>
+              {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
+            </Button>
+            <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending}>
+              {form.sourceType === 'FILE' ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {result && (
+        <Card className="flex flex-col gap-3 p-[18px]" role="status">
+          {result.staged && (
+            <>
+              <p className="m-0 flex items-center gap-2 font-semibold">
+                <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
+                {t('datasets.editor.loaded', { count: result.staged.rows, table: result.staged.table })}
+              </p>
+              <Notes title={t('datasets.editor.warnings')} notes={result.staged.warnings} />
+            </>
+          )}
+          {result.published && (
+            <>
+              <p className="m-0 flex items-center gap-2 font-semibold">
+                <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
+                {t('datasets.editor.published', { name: result.published.catalogName })}
+              </p>
+              <p className="m-0 text-[13px] text-fg-soft">
+                {result.published.analysis ? t('datasets.editor.publishedAnalysis') : t('datasets.editor.publishedReports')}
+              </p>
+              <Notes title={t('datasets.editor.publishedNotes')} notes={result.published.warnings} />
+            </>
+          )}
+          <div className="border-t border-divider pt-4">
+            <Button variant="primary" size="sm" onClick={onDone}>
+              {t('datasets.editor.done')}
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function Notes({ title, notes }: { title: string; notes: string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="m-0 flex items-center gap-2 text-[13px] font-semibold">
+        <AlertTriangle size={15} aria-hidden="true" className="text-warning-fg" />
+        {title}
+      </p>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[13px] text-fg-soft">
+        {notes.map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function FileFields({
+  form,
+  file,
+  onFile,
+  update,
+  problem,
+}: {
+  form: DatasetForm;
+  file: File | null;
+  onFile: (file: File | null) => void;
+  update: (patch: Partial<DatasetForm>) => void;
+  problem?: MessageKey;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Field
+        label={t('datasets.editor.file')}
+        problem={problem}
+        hint={!file && form.filePath ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}` : undefined}
+      >
+        {(props) => (
+          <input
+            {...props}
+            type="file"
+            accept=".csv,.txt,.xlsx,.parquet,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+            className="text-fg file:mr-3 file:h-9 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-surface file:px-3 file:font-semibold file:text-fg"
+          />
+        )}
+      </Field>
+      {/* A Parquet file names its columns itself. */}
+      {form.format !== 'PARQUET' && (
+        <Checkbox label={t('datasets.editor.headerRow')} checked={form.headerRow} onChange={(headerRow) => update({ headerRow })} />
+      )}
+      {form.format === 'CSV' && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('datasets.editor.delimiter')}>
+            {(props) => (
+              <select {...props} value={form.delimiter} onChange={(e) => update({ delimiter: e.target.value })} className={inputClass}>
+                {DELIMITERS.map((d) => (
+                  <option key={d.label} value={d.value}>
+                    {t(d.label)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('datasets.editor.encoding')}>
+            {(props) => (
+              <select {...props} value={form.encoding} onChange={(e) => update({ encoding: e.target.value })} className={inputClass}>
+                {ENCODINGS.map((enc) => (
+                  <option key={enc || 'auto'} value={enc}>
+                    {enc || t('datasets.editor.encodingAuto')}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A workbook's sheet and the row its table starts at; applying them previews again. */
+function WorkbookBar({
+  sheets,
+  sheet,
+  startRow,
+  busy,
+  onApply,
+}: {
+  sheets: string[];
+  sheet: string;
+  startRow: number;
+  busy: boolean;
+  onApply: (sheet: string, startRow: number) => void;
+}) {
+  const [chosen, setChosen] = useState(sheet || sheets[0] || '');
+  const [row, setRow] = useState(String(startRow || 1));
+  const n = Math.max(1, Math.floor(Number(row)) || 1);
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-card bg-divider/40 p-3">
+      <Field label={t('datasets.editor.sheet')}>
+        {(props) => (
+          <select {...props} value={chosen} onChange={(e) => setChosen(e.target.value)} className={cn(inputClass, 'w-auto min-w-[180px]')}>
+            {sheets.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label={t('datasets.editor.startRow')} hint={t('datasets.editor.startRowHint')}>
+        {(props) => <input {...props} type="number" min={1} value={row} onChange={(e) => setRow(e.target.value)} className={cn(inputClass, 'w-28')} />}
+      </Field>
+      <Button size="sm" disabled={busy} onClick={() => onApply(chosen, n)}>
+        {t('datasets.editor.previewAgain')}
+      </Button>
+    </div>
+  );
+}
+
+function ColumnsTable({
+  rows,
+  onChange,
+  profiles,
+  profileState,
+}: {
+  rows: ColumnRow[];
+  onChange: (rows: ColumnRow[]) => void;
+  profiles?: Map<string, ColumnProfile>;
+  profileState: 'loading' | 'error' | 'ready';
+}) {
+  const set = (i: number, patch: Partial<ColumnRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <div className="overflow-x-auto rounded-card border border-border">
+      <table className="w-full border-collapse text-left text-[13.5px]">
+        <thead className="bg-divider/50 text-[12px] font-semibold text-fg-muted uppercase">
+          <tr>
+            <th className="w-16 px-3 py-2">{t('datasets.editor.include')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.column')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.label')}</th>
+            <th className="px-3 py-2">{t('datasets.editor.type')}</th>
+            <th className="w-20 px-3 py-2">{t('datasets.editor.hidden')}</th>
+            <th className="px-3 py-2">{t('datasets.profile.title')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={`${r.table ?? ''}.${r.sourceName}`} className={cn('border-t border-divider', !r.keep && 'text-fg-muted')}>
+              <td className="px-3 py-1.5">
+                <Checkbox aria-label={t('datasets.editor.includeNamed', { name: r.sourceName })} checked={r.keep} onChange={(keep) => set(i, { keep })} />
+              </td>
+              <td className="px-3 py-1.5">
+                <span className="font-mono text-[12.5px]">{r.sourceName}</span>
+                {r.change && <ChangeBadge row={r} />}
+                {r.table && <span className="block text-[11.5px] text-fg-muted">{r.table}</span>}
+              </td>
+              <td className="px-3 py-1.5">
+                <input
+                  aria-label={t('datasets.editor.labelNamed', { name: r.sourceName })}
+                  value={r.label}
+                  placeholder={r.sourceName}
+                  disabled={!r.keep}
+                  onChange={(e) => set(i, { label: e.target.value })}
+                  className="h-8 w-full min-w-[140px] rounded-control border border-border bg-surface px-2 text-fg disabled:opacity-60"
+                />
+              </td>
+              <td className="px-3 py-1.5">
+                <select
+                  aria-label={t('datasets.editor.typeNamed', { name: r.sourceName })}
+                  value={r.type}
+                  disabled={!r.keep}
+                  onChange={(e) => set(i, { type: e.target.value as ColumnType })}
+                  className="h-8 rounded-control border border-border bg-surface px-2 text-fg disabled:opacity-60"
+                >
+                  {COLUMN_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(`datasets.editor.types.${type}`)}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td className="px-3 py-1.5">
+                <Checkbox
+                  aria-label={t('datasets.editor.hiddenNamed', { name: r.sourceName })}
+                  checked={!!r.hidden}
+                  disabled={!r.keep}
+                  onChange={(hidden) => set(i, { hidden })}
+                />
+              </td>
+              <td className="px-3 py-1.5 align-top">
+                <ProfileCell profile={profiles?.get(`${r.table ?? ''}\u0000${r.sourceName}`)} type={r.type} state={profileState} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** What the source changed about a column since the dataset was saved. */
+function ChangeBadge({ row }: { row: ColumnRow }) {
+  const text =
+    row.change === 'new'
+      ? t('datasets.editor.changes.new')
+      : row.change === 'renamed'
+        ? t('datasets.editor.changes.renamed', { name: row.was?.sourceName ?? '' })
+        : t('datasets.editor.changes.retyped', { type: t(`datasets.editor.types.${row.was?.type ?? 'STRING'}`) });
+  return (
+    <span className={cn('ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold', row.change === 'new' ? 'bg-accent-soft text-accent' : 'bg-warning-soft text-warning-fg')}>
+      {text}
+    </span>
+  );
+}
+
+/** The stored columns the source no longer has: for each, the new column it became, or remove it. */
+function SourceChanges({
+  missing,
+  rows,
+  choices,
+  onChoose,
+  onAccept,
+}: {
+  missing: MissingColumn[];
+  rows: ColumnRow[];
+  choices: Record<string, string | null>;
+  onChoose: (m: MissingColumn, target: string | null) => void;
+  onAccept: () => void;
+}) {
+  const REMOVE = '\u0000remove';
+  const pending = missing.some((m) => !(m.column.name in choices) && m.suggestion);
+  return (
+    <section aria-label={t('datasets.editor.changes.title')} className="flex flex-col gap-3 rounded-card border border-warning-border bg-warning-soft/40 p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warning-fg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="m-0 text-[14px] font-bold">{t('datasets.editor.changes.title')}</h2>
+          <p className="m-0 text-[13px] text-fg-soft">{t('datasets.editor.changes.intro', { count: missing.length })}</p>
+        </div>
+        {pending && (
+          <Button size="sm" onClick={onAccept}>
+            {t('datasets.editor.changes.acceptSuggestions')}
+          </Button>
+        )}
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {missing.map((m) => {
+          const table = m.column.table ?? '';
+          // New columns of its table that no other gone column has taken.
+          const options = rows.filter((r) => (r.table ?? '') === table && (isUnclaimed(r) || (r.change === 'renamed' && r.from === m.column.name)));
+          const fresh = (r: ColumnRow) => (r.change === 'renamed' ? r.fresh!.sourceName : r.sourceName);
+          const choice = choices[m.column.name];
+          const value = m.column.name in choices ? (choice ?? REMOVE) : '';
+          const name = m.column.sourceName ?? m.column.name;
+          return (
+            <li key={m.column.name} className="flex flex-wrap items-center gap-3 rounded-control bg-surface px-3 py-2">
+              <div className="flex min-w-[200px] flex-1 flex-col">
+                <span className="font-mono text-[12.5px]">
+                  {t('datasets.editor.changes.gone', { name, type: t(`datasets.editor.types.${m.column.type}`) })}
+                  {m.column.table && <span className="ml-2 font-sans text-[11.5px] text-fg-muted">{m.column.table}</span>}
+                </span>
+                <span className="text-[12px] text-fg-muted">
+                  {m.uses.length === 0
+                    ? t('datasets.editor.changes.unused')
+                    : t('datasets.editor.changes.usedBy', {
+                        list: m.uses.map((u) => t(u.kind === 'dimension' ? 'datasets.editor.changes.dimension' : 'datasets.editor.changes.measure', { name: u.name })).join(', '),
+                      })}
+                </span>
+              </div>
+              <select
+                aria-label={t('datasets.editor.changes.choice', { name })}
+                value={value}
+                onChange={(e) => onChoose(m, e.target.value === REMOVE ? null : e.target.value)}
+                className={cn('h-8 rounded-control border bg-surface px-2 text-fg', value === '' ? 'border-warning-border' : 'border-border')}
+              >
+                {value === '' && <option value="">{t('datasets.editor.changes.choose')}</option>}
+                {options.map((r) => {
+                  const source = fresh(r);
+                  return (
+                    <option key={source} value={source}>
+                      {source === m.suggestion ? t('datasets.editor.changes.suggested', { name: source }) : source}
+                    </option>
+                  );
+                })}
+                <option value={REMOVE}>{t('datasets.editor.changes.remove')}</option>
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function SampleGrid({ sample, table }: { sample: Sample; table?: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="m-0 text-[14px] font-bold">{table ? t('datasets.editor.sampleTitleOf', { table }) : t('datasets.editor.sampleTitle')}</h2>
+      {sample.rows.length === 0 ? (
+        <p className="m-0 text-fg-muted">{t('datasets.editor.noRows')}</p>
+      ) : (
+        <div className="max-h-[360px] overflow-auto rounded-card border border-border">
+          <table className="w-full border-collapse text-left font-mono text-[12.5px]">
+            <thead className="sticky top-0 bg-surface">
+              <tr>
+                {sample.columns.map((c) => (
+                  <th
+                    key={`${c.table ?? ''}.${c.name}`}
+                    className={cn('border-b border-divider px-3 py-2 whitespace-nowrap', (c.type === 'INTEGER' || c.type === 'DECIMAL') && 'text-right')}
+                  >
+                    {c.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sample.rows.slice(0, PREVIEW_ROWS).map((row, i) => (
+                <tr key={i} className="border-t border-divider">
+                  {row.map((v, j) => (
+                    <td key={j} className={cn('px-3 py-1.5 whitespace-nowrap', typeof v === 'number' && 'text-right', v === null && 'text-fg-muted')}>
+                      {v === null ? '—' : String(v)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {(sample.truncated || sample.rows.length > PREVIEW_ROWS) && <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.editor.sampleMore')}</p>}
+    </div>
+  );
+}
+
+function ErrorPanel({ error }: { error: unknown }) {
+  const stale = error instanceof DatasetError && error.code === 'stale-version';
+  const problemList = error instanceof DatasetError ? error.problems : [];
+  return (
+    <div role="alert" className="flex flex-col gap-1.5 rounded-card border border-danger-fg/30 bg-danger-bg px-4 py-3 text-danger-fg">
+      <p className="m-0 font-semibold">{stale ? t('datasets.errors.stale') : describeError(error)}</p>
+      {problemList.length > 1 && (
+        <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-[13px]">
+          {problemList.map((p) => (
+            <li key={`${p.path}:${p.message}`}>
+              {p.path ? <code>{p.path}</code> : null} {p.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+type FieldProps = { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean };
+
+function Field({ label, hint, problem, children }: { label: string; hint?: string; problem?: MessageKey; children: (props: FieldProps) => ReactNode }) {
+  const id = useId();
+  const described = [hint ? `${id}-hint` : '', problem ? `${id}-problem` : ''].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="font-semibold">
+        {label}
+      </label>
+      {children({ id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined })}
+      {hint && (
+        <span id={`${id}-hint`} className="text-[12.5px] text-fg-muted">
+          {hint}
+        </span>
+      )}
+      {problem && (
+        <span id={`${id}-problem`} className="text-[12.5px] text-danger-fg">
+          {t(problem)}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,149 @@
+import { ApiError } from '../http';
+import { parseMailConfig, parseRolePermissions, type AdminSource, type MailConfig } from '../admin';
+import { parsePdiStatus } from '../pdi-status';
+
+/** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
+export const SAMPLE_PDI_STATUS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<serverstatus>
+<statusdesc>Online</statusdesc>
+<memory_free>412090368</memory_free>
+<memory_total>1073741824</memory_total>
+<cpu_cores>8</cpu_cores>
+<cpu_process_time>51230000000</cpu_process_time>
+<uptime>273900000</uptime>
+<thread_count>164</thread_count>
+<load_avg>1.42</load_avg>
+<os_name>Linux</os_name>
+<os_version>6.8.0</os_version>
+<os_arch>amd64</os_arch>
+  <transstatuslist>
+    <transstatus>
+  <transname>Load sales &amp; returns</transname>
+  <id>0b1c7a8e-3f5d-4a21-9c1e-6d2f3b4a5c6d</id>
+  <status_desc>Running</status_desc>
+  <error_desc/>
+  <log_date>2026/11/28 16:02:11.318</log_date>
+  <paused>N</paused>
+  <stepstatuslist>
+  </stepstatuslist>
+  <first_log_line_nr>0</first_log_line_nr>
+  <last_log_line_nr>0</last_log_line_nr>
+  <logging_string><![CDATA[]]></logging_string>
+</transstatus>
+    <transstatus>
+  <transname>Customer dimension</transname>
+  <id>7e2d1f00-1111-4c4c-8888-0a0b0c0d0e0f</id>
+  <status_desc>Finished (with errors)</status_desc>
+  <error_desc>Table "dim_customer" not found</error_desc>
+  <log_date>2026/11/28 15:40:02.004</log_date>
+  <paused>N</paused>
+</transstatus>
+  </transstatuslist>
+  <jobstatuslist>
+    <jobstatus>
+  <jobname>Nightly warehouse</jobname>
+  <id>c3a9e2b1-2222-4d4d-9999-1a2b3c4d5e6f</id>
+  <status_desc>Finished</status_desc>
+  <error_desc/>
+  <log_date>2026/11/28 02:00:05.771</log_date>
+</jobstatus>
+  </jobstatuslist>
+</serverstatus>
+`;
+
+/** The sample install's users and roles. */
+const USERS: Record<string, string[]> = {
+  admin: ['Administrator'],
+  suzy: ['Power User'],
+  pat: ['Business Analyst'],
+  tiffany: ['Report Author'],
+  bob: ['Report Author'],
+};
+const ROLES = ['Administrator', 'Business Analyst', 'Power User', 'Report Author', 'Schedule Power User'];
+
+export function createFixtureAdminSource(): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig } {
+  const users = new Map(Object.entries(structuredClone(USERS)));
+  const roles = new Set(ROLES);
+  const passwords = new Map<string, string>([['admin', 'password']]);
+  const PERMS = [
+    ['org.pentaho.repository.read', 'Read Content'],
+    ['org.pentaho.repository.create', 'Create Content'],
+    ['org.pentaho.repository.execute', 'Execute'],
+    ['org.pentaho.scheduler.manage', 'Schedule Content'],
+    ['org.pentaho.security.publish', 'Publish Content'],
+    ['org.pentaho.security.administerSecurity', 'Administer Security'],
+  ];
+  const grants = new Map<string, string[]>([
+    ['Administrator', PERMS.map(([id]) => id!)],
+    ['Authenticated', ['org.pentaho.repository.read']],
+    ['Business Analyst', ['org.pentaho.security.publish']],
+    ['Power User', ['org.pentaho.repository.read', 'org.pentaho.repository.create', 'org.pentaho.scheduler.manage']],
+  ]);
+  let mail: MailConfig = parseMailConfig({ authenticate: true, smtpPort: 25, smtpProtocol: 'smtp', authMechanism: 'XOAUTH2', clientId: '' });
+  const need = (user: string) => {
+    const r = users.get(user);
+    if (!r) throw new ApiError(404, user, `No user ${user}`);
+    return r;
+  };
+
+  return {
+    passwords,
+    savedMail: () => mail,
+    listUsers: async () => [...users.keys()].sort(),
+    listRoles: async () => [...roles].sort(),
+    rolesOf: async (user) => [...need(user)],
+    membersOf: async (role) => [...users].filter(([, r]) => r.includes(role)).map(([u]) => u).sort(),
+    async createUser(name, password) {
+      if (users.has(name)) throw new ApiError(400, name, 'A user with that name already exists.');
+      users.set(name, []);
+      passwords.set(name, password);
+    },
+    async deleteUsers(names) {
+      names.forEach((n) => users.delete(n));
+    },
+    async setPassword(user, password, administratorPassword) {
+      need(user);
+      if (administratorPassword !== passwords.get('admin')) throw new ApiError(403, user, 'The administrator password is incorrect.');
+      passwords.set(user, password);
+    },
+    async changeOwnPassword(user, oldPassword, newPassword) {
+      if (passwords.get(user) !== oldPassword) throw new ApiError(400, user, 'Your current password is incorrect.');
+      passwords.set(user, newPassword);
+    },
+    async assignRoles(user, add) {
+      const r = need(user);
+      add.forEach((role) => !r.includes(role) && r.push(role));
+    },
+    async removeRoles(user, remove) {
+      users.set(user, need(user).filter((role) => !remove.includes(role)));
+    },
+    async createRole(name) {
+      if (roles.has(name)) throw new ApiError(400, name, 'A role with that name already exists.');
+      roles.add(name);
+    },
+    async getRolePermissions() {
+      return parseRolePermissions(
+        {
+          assignments: [...grants].map(([roleName, logicalRoles]) => ({ roleName, logicalRoles, immutable: roleName === 'Administrator' })),
+          localizedRoleNames: PERMS.map(([roleName, localizedName]) => ({ roleName, localizedName })),
+        },
+        [...roles],
+      );
+    },
+    async setRolePermissions(role, ids) {
+      if (role === 'Administrator') throw new ApiError(403, role, 'The Administrator role cannot be changed.');
+      grants.set(role, [...ids]);
+    },
+    getMailConfig: async () => structuredClone(mail),
+    async setMailConfig(config) {
+      mail = structuredClone(config);
+    },
+    // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
+    testMail: async (config) => config.smtpHost === 'smtp.example.com',
+    getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    async deleteRoles(names) {
+      names.forEach((n) => roles.delete(n));
+      for (const [u, r] of users) users.set(u, r.filter((role) => !names.includes(role)));
+    },
+  };
+}

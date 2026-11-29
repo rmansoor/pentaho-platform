@@ -1,0 +1,773 @@
+import { createContext, createElement, useContext, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
+
+/*
+ * Datasets, from the data-access plugin's v2 API (/pentaho/plugin/data-access/api/v2/datasets; the
+ * OpenAPI document is at /pentaho/plugin/data-access/api/v2/openapi.json):
+ *   GET    /datasets                      -> {datasets: [summary]}
+ *   POST   /datasets                      definition -> 201, definition, ETag
+ *   GET    /datasets/{id}                 -> definition, ETag (the version)
+ *   PUT    /datasets/{id}   If-Match      definition -> definition, ETag
+ *   DELETE /datasets/{id}   If-Match      -> 204
+ *   POST   /datasets/{id}/sample?limit=   -> {columns, rows, truncated}
+ *   POST   /datasets/{id}/stage  If-Match -> {connection, table, rows, columns, warnings}, ETag
+ *   POST   /datasets/{id}/stage?async=true  If-Match -> 202 job; GET .../stage follows it, DELETE .../stage stops it
+ *   POST   /datasets/{id}/publish  If-Match -> {domainId, modelId, catalogName, analysis, warnings}, ETag
+ *   GET    /connections/{name}/tables     -> {tables: [{schema?, name, type, qualifiedName}], truncated}
+ *   GET    /settings/staging              -> {connection?, schema?, saved: {...}, defaults: {...}}
+ *   PUT    /settings/staging  {connection?, schema?} (administrators) -> the same
+ * Errors are {code, message, path?, problems?: [{path, message}]}.
+ *   PUT    /datasets/{id}/file?name= If-Match  the file as the body -> definition, ETag (413 too large, 415 not CSV)
+ *   POST   /datasets/{id}/files?mode=replace|append&name= If-Match  the file as the body -> 202 job (422 when its columns differ)
+ *   GET    /datasets/{id}/refreshes       -> {refreshes: [refresh]}, newest first
+ *   GET|PUT|DELETE /datasets/{id}/schedule  {cron, timeZone} -> schedule (GET: 404 when not scheduled)
+ */
+
+const BASE = `${PLUGIN_ROOT}/data-access/api/v2/datasets`;
+
+export const COLUMN_TYPES = ['STRING', 'INTEGER', 'DECIMAL', 'BOOLEAN', 'DATE', 'TIMESTAMP'] as const;
+export type ColumnType = (typeof COLUMN_TYPES)[number];
+export type SourceType = 'FILE' | 'SQL' | 'TABLES';
+
+export interface FileSource {
+  format?: 'CSV' | 'XLSX' | 'PARQUET';
+  path: string;
+  /** The uploaded file's name on the uploader's computer; set by the server. */
+  originalName?: string;
+  encoding?: string;
+  delimiter?: string;
+  enclosure?: string;
+  headerRow?: boolean;
+  /** XLSX: the sheet to read; the first when not set. */
+  sheet?: string;
+  /** XLSX: the row the table starts at, from 1. */
+  startRow?: number;
+  stagingTable?: string;
+  /** Files appended after this one, loaded after it in order; set by the server. */
+  appended?: Array<{ path: string; originalName?: string }>;
+}
+
+export interface Source {
+  type: SourceType;
+  connection?: string;
+  tables?: string[];
+  sql?: string;
+  file?: FileSource;
+}
+
+export interface Column {
+  name: string;
+  table?: string;
+  sourceName?: string;
+  type: ColumnType;
+  label?: string;
+  description?: string;
+  format?: string;
+  hidden?: boolean;
+}
+
+export const AGGREGATIONS = ['SUM', 'COUNT', 'COUNT_DISTINCT', 'AVERAGE', 'MINIMUM', 'MAXIMUM'] as const;
+export type Aggregation = (typeof AGGREGATIONS)[number];
+
+/** A dimension with one hierarchy: its levels are column names, top level first. */
+export interface Dimension {
+  name: string;
+  levels: string[];
+  /** A time dimension (Year, Quarter, Month…), so analysis tools offer time functions. */
+  time?: boolean;
+}
+
+/** An aggregated column. */
+export interface Measure {
+  name: string;
+  column: string;
+  aggregation?: Aggregation;
+  format?: string;
+}
+
+/** What analysis tools see: dimensions to slice by and measures to total. */
+export interface Model {
+  dimensions: Dimension[];
+  measures: Measure[];
+}
+
+/** A join between two tables of a TABLES source; published sources join every table to one fact table (a star). */
+export interface Relationship {
+  fromTable: string;
+  fromColumn: string;
+  toTable: string;
+  toColumn: string;
+  joinType?: 'INNER' | 'LEFT_OUTER';
+  cardinality?: 'MANY_TO_ONE' | 'ONE_TO_ONE' | 'ONE_TO_MANY';
+}
+
+/** A dataset definition. Fields this console doesn't edit (security, refresh…) are kept as they are. */
+export interface Definition {
+  schemaVersion?: number;
+  id?: string;
+  name: string;
+  description?: string;
+  owner?: string;
+  source?: Source;
+  columns?: Column[];
+  /**
+   * The source's columns the author left out, so an edit can tell them from columns the source added since.
+   * Absent on datasets saved before it was recorded.
+   */
+  excludedColumns?: Array<{ table?: string; sourceName: string }>;
+  model?: Model;
+  /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
+  certification?: Certification;
+  relationships?: Relationship[];
+  /** The names reports use, fixed when the dataset is first published; set by the server. */
+  legacy?: { domainId?: string; modelId?: string; catalogName?: string };
+  [other: string]: unknown;
+}
+
+/** What publishing stored. */
+export interface Published {
+  /** The metadata domain, as Interactive Reports and Report Designer name it. */
+  domainId: string;
+  modelId: string;
+  /** The Mondrian catalog, also the cube's name in Analyzer. */
+  catalogName: string;
+  /** Whether a catalog was published (the model has measures). */
+  analysis: boolean;
+  /** What was published differently from the definition. */
+  warnings: string[];
+}
+
+export interface Stored {
+  definition: Definition;
+  /** The ETag; sent back as If-Match on every change. */
+  version: string;
+}
+
+export interface DatasetSummary {
+  id: string;
+  name: string;
+  description?: string;
+  owner?: string;
+  sourceType?: SourceType;
+  version: string;
+  updated: string;
+  /** Once published: the names reports find it by. */
+  published?: { domainId: string; catalogName: string };
+  /** While certified as trusted: who certified it, when, and why. */
+  certification?: Certification;
+  /** While its latest load has failed (its data is older than it should be); cleared by the next load that succeeds. */
+  warning?: { kind: 'REFRESH_FAILED'; at?: string; trigger?: 'USER' | 'SCHEDULE'; message?: string };
+}
+
+export interface Certification {
+  by?: string;
+  at?: string;
+  note?: string;
+}
+
+/** Something in a column worth a look, as a code the console words (see ColumnProfiler on the server). */
+export interface ProfileProblem {
+  kind: 'ALL_EMPTY' | 'MOSTLY_EMPTY' | 'TYPE_MISMATCH' | 'MOSTLY_NUMBERS' | 'CONSTANT';
+  /** The share (0 to 1) concerned: empty values, or values that don't fit. */
+  share?: number;
+  /** Example values, with the file line each is on (header included). */
+  examples?: Array<{ value?: string; line?: number }>;
+}
+
+export interface ColumnProfile {
+  name: string;
+  table?: string;
+  type: ColumnType;
+  values: number;
+  empty: number;
+  distinct: number;
+  /** More distinct values than were counted: `distinct` is a lower bound. */
+  distinctAtLeast?: boolean;
+  /** Share (0 to 1) of non-empty values that read as `type`. */
+  typeConfidence?: number;
+  min?: string | number;
+  max?: string | number;
+  minLength?: number;
+  maxLength?: number;
+  histogram?: { kind: 'RANGE' | 'TOP'; approximate?: boolean; bins: Array<{ from?: number; to?: number; value?: string; count: number }> };
+  problems: ProfileProblem[];
+}
+
+/** Each column's profile over the source's first rows. */
+export interface DatasetProfile {
+  rows: number;
+  truncated: boolean;
+  /** FILE: types detected from the text (with a confidence); DATABASE: the source's own types. */
+  typesFrom?: 'FILE' | 'DATABASE';
+  columns: ColumnProfile[];
+}
+
+/** The datasets the caller can see (certified first, then by name), and whether they may certify. */
+export interface DatasetList {
+  datasets: DatasetSummary[];
+  canCertify: boolean;
+}
+
+/** Who a dataset is shared with: everyone who can use datasets, or (restricted) only the entries. */
+export interface Sharing {
+  restricted: boolean;
+  entries: SharingEntry[];
+}
+
+export interface SharingEntry {
+  recipient: string;
+  type: 'USER' | 'ROLE';
+  /** READ sees and uses it; WRITE also changes it. */
+  access: 'READ' | 'WRITE';
+}
+
+export interface SourceColumn {
+  name: string;
+  type: ColumnType;
+  sourceType?: string;
+  nullable?: boolean;
+  table?: string;
+}
+
+export interface Sample {
+  columns: SourceColumn[];
+  rows: Array<Array<string | number | boolean | null>>;
+  truncated: boolean;
+  /** An Excel workbook's sheets, so the one to read can be chosen. */
+  sheets?: string[];
+}
+
+export interface StagedTable {
+  connection: string;
+  table: string;
+  rows: number;
+  columns: Array<{ sourceName: string; name: string; type: ColumnType; sqlType: string }>;
+  warnings: string[];
+}
+
+export interface ConnectionTable {
+  schema?: string;
+  name: string;
+  /** TABLE or VIEW. */
+  type: string;
+  /** What a TABLES source lists: "schema.name", or "name" without a schema. */
+  qualifiedName: string;
+}
+
+export interface TableList {
+  tables: ConnectionTable[];
+  truncated: boolean;
+}
+
+export interface StagingSettings {
+  connection?: string;
+  schema?: string;
+}
+
+/** Where uploaded files are loaded: in effect, as saved, and the server's settings.xml defaults. */
+export interface StagingState extends StagingSettings {
+  saved: StagingSettings;
+  defaults: StagingSettings;
+}
+
+export interface LoadJob {
+  id: string;
+  state: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+  rowsRead: number;
+  rowsLoaded: number;
+  table?: StagedTable;
+  /** When it succeeded: the dataset's new version. */
+  version?: string;
+  error?: { code: string; message: string; path?: string };
+}
+
+/** One load of a file dataset, from the console, the API or its schedule. */
+export interface DatasetRefresh {
+  id: string;
+  /** LOAD read the dataset's files again; REPLACE loaded a new file instead; APPEND added one after them. */
+  mode: 'LOAD' | 'REPLACE' | 'APPEND';
+  trigger: 'USER' | 'SCHEDULE';
+  user?: string;
+  /** The new file's name (REPLACE, APPEND). */
+  file?: string;
+  started: string;
+  finished?: string;
+  state: 'SUCCEEDED' | 'FAILED';
+  rows?: number;
+  error?: string;
+  warnings: string[];
+  /** Whether reports were brought up to date (published datasets). */
+  republished?: boolean;
+}
+
+export type RefreshMode = 'REPLACE' | 'APPEND';
+
+/** A file dataset's scheduled reload: a Quartz cron (seconds first, with the year) read in a time zone. */
+export interface DatasetSchedule {
+  cron: string;
+  timeZone?: string;
+  jobId?: string;
+  /** NORMAL, PAUSED, BLOCKED…: the scheduler's. */
+  state?: string;
+  owner?: string;
+  nextRun?: string;
+  lastRun?: string;
+}
+
+export interface Problem {
+  path: string;
+  message: string;
+}
+
+/** An error the datasets API explained: its code, the field at fault and every problem found. */
+export class DatasetError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly path?: string,
+    readonly problems: Problem[] = [],
+  ) {
+    super(message);
+    this.name = 'DatasetError';
+  }
+}
+
+const columnType = z.enum(COLUMN_TYPES);
+const summarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  owner: z.string().optional(),
+  sourceType: z.enum(['FILE', 'SQL', 'TABLES']).optional(),
+  version: z.string(),
+  updated: z.string(),
+  published: z.object({ domainId: z.string(), catalogName: z.string() }).optional(),
+  certification: z.object({ by: z.string().optional(), at: z.string().optional(), note: z.string().optional() }).optional(),
+  warning: z
+    .object({ kind: z.literal('REFRESH_FAILED'), at: z.string().optional(), trigger: z.enum(['USER', 'SCHEDULE']).optional(), message: z.string().optional() })
+    .optional(),
+});
+const sharingSchema = z.object({
+  restricted: z.boolean(),
+  entries: z.array(z.object({ recipient: z.string(), type: z.enum(['USER', 'ROLE']), access: z.enum(['READ', 'WRITE']) })),
+});
+const listSchema = z.object({ datasets: z.array(summarySchema), canCertify: z.boolean().optional() });
+const definitionSchema = z.looseObject({ name: z.string() }) as unknown as z.ZodType<Definition>;
+const sampleSchema = z.object({
+  columns: z.array(
+    z.object({ name: z.string(), type: columnType, sourceType: z.string().optional(), nullable: z.boolean().optional(), table: z.string().optional() }),
+  ),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+  truncated: z.boolean(),
+  sheets: z.array(z.string()).optional(),
+});
+const profileSchema = z.object({
+  rows: z.number(),
+  truncated: z.boolean(),
+  typesFrom: z.enum(['FILE', 'DATABASE']).optional(),
+  columns: z.array(
+    z.object({
+      name: z.string(),
+      table: z.string().optional(),
+      type: columnType,
+      values: z.number(),
+      empty: z.number(),
+      distinct: z.number(),
+      distinctAtLeast: z.boolean().optional(),
+      typeConfidence: z.number().optional(),
+      min: z.union([z.string(), z.number()]).optional(),
+      max: z.union([z.string(), z.number()]).optional(),
+      minLength: z.number().optional(),
+      maxLength: z.number().optional(),
+      histogram: z
+        .object({
+          kind: z.enum(['RANGE', 'TOP']),
+          approximate: z.boolean().optional(),
+          bins: z.array(z.object({ from: z.number().optional(), to: z.number().optional(), value: z.string().optional(), count: z.number() })),
+        })
+        .optional(),
+      problems: z.array(
+        z.object({
+          kind: z.enum(['ALL_EMPTY', 'MOSTLY_EMPTY', 'TYPE_MISMATCH', 'MOSTLY_NUMBERS', 'CONSTANT']),
+          share: z.number().optional(),
+          examples: z.array(z.object({ value: z.string().optional(), line: z.number().optional() })).optional(),
+        }),
+      ),
+    }),
+  ),
+});
+const stagedSchema = z.object({
+  connection: z.string(),
+  table: z.string(),
+  rows: z.number(),
+  columns: z.array(z.object({ sourceName: z.string(), name: z.string(), type: columnType, sqlType: z.string() })),
+  warnings: z.array(z.string()),
+});
+/** An optional string the server may send as null: read as absent. */
+const optionalString = z
+  .string()
+  .nullish()
+  .transform((v) => v ?? undefined);
+const publishedSchema = z.object({
+  domainId: z.string(),
+  modelId: z.string(),
+  catalogName: z.string(),
+  analysis: z.boolean(),
+  warnings: z.array(z.string()),
+});
+const tableListSchema = z.object({
+  tables: z.array(z.object({ schema: optionalString, name: z.string(), type: z.string(), qualifiedName: z.string() })),
+  truncated: z.boolean(),
+});
+const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
+const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const loadJobSchema = z.object({
+  id: z.string(),
+  state: z.enum(['RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']),
+  rowsRead: z.number(),
+  rowsLoaded: z.number(),
+  table: stagedSchema.optional(),
+  version: z.string().optional(),
+  error: z.object({ code: z.string(), message: z.string(), path: z.string().optional() }).optional(),
+});
+const refreshSchema = z.object({
+  id: z.string(),
+  mode: z.enum(['LOAD', 'REPLACE', 'APPEND']),
+  trigger: z.enum(['USER', 'SCHEDULE']),
+  user: optionalString,
+  file: optionalString,
+  started: z.string(),
+  finished: optionalString,
+  state: z.enum(['SUCCEEDED', 'FAILED']),
+  rows: z.number().nullish().transform((v) => v ?? undefined),
+  error: optionalString,
+  warnings: z.array(z.string()).optional().default([]),
+  republished: z.boolean().nullish().transform((v) => v ?? undefined),
+});
+const scheduleSchema = z.object({
+  cron: z.string(),
+  timeZone: optionalString,
+  jobId: optionalString,
+  state: optionalString,
+  owner: optionalString,
+  nextRun: optionalString,
+  lastRun: optionalString,
+});
+const errorSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  path: z.string().optional(),
+  problems: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+});
+
+const enc = encodeURIComponent;
+/** `"3"` or `W/"3"` -> `3`. */
+const versionOf = (response: Response) => (response.headers.get('ETag') ?? '').replace(/^W\//, '').replace(/^"|"$/g, '');
+const ifMatch = (version: string) => `"${version}"`;
+
+/** The response's JSON, or a DatasetError built from its error body. */
+async function read<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
+  const type = response.headers.get('Content-Type') ?? '';
+  const body: unknown = type.includes('json') ? await response.json().catch(() => null) : null;
+  if (!response.ok) {
+    const error = errorSchema.safeParse(body);
+    if (error.success) {
+      throw new DatasetError(response.status, error.data.code, error.data.message, error.data.path, error.data.problems ?? []);
+    }
+    throw new ApiError(response.status, response.url, `${response.status} ${response.statusText}`.trim());
+  }
+  return schema.parse(body);
+}
+
+export interface DatasetSource {
+  list(signal?: AbortSignal): Promise<DatasetList>;
+  /** Certify Datasets permission: certifies the dataset as trusted, as the caller, with an optional note. */
+  certify(id: string, note?: string): Promise<Stored>;
+  /** Certify Datasets permission: withdraws the dataset's certification. */
+  uncertify(id: string): Promise<Stored>;
+  get(id: string, signal?: AbortSignal): Promise<Stored>;
+  create(definition: Definition): Promise<Stored>;
+  update(id: string, definition: Definition, version: string): Promise<Stored>;
+  remove(id: string, version: string): Promise<void>;
+  /** The first rows of the source; for a TABLES source with several tables, of `table` (the first by default). */
+  sample(id: string, limit?: number, table?: string): Promise<Sample>;
+  /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
+  profile(id: string, table?: string): Promise<DatasetProfile>;
+  /** Loads a FILE dataset's file into its staging table; the dataset's version changes. */
+  stage(id: string, version: string): Promise<{ table: StagedTable; version: string }>;
+  /** Starts loading a FILE dataset's file in the background. */
+  startLoad(id: string, version: string): Promise<LoadJob>;
+  /** The dataset's running or last background load. */
+  loadStatus(id: string): Promise<LoadJob>;
+  /** Asks the running background load to stop. */
+  cancelLoad(id: string): Promise<LoadJob>;
+  /** Uploads the dataset's CSV file; the server records it in `source.file` and the version changes. */
+  uploadFile(id: string, version: string, file: File): Promise<Stored>;
+  /**
+   * Publishes the dataset for reporting (its metadata domain and, with measures, its Mondrian catalog).
+   * The version changes on the first publish, when the names reports use are fixed.
+   */
+  publish(id: string, version: string): Promise<{ version: string; published: Published }>;
+  /**
+   * Starts refreshing a file dataset with a new file: REPLACE loads it instead of the dataset's files,
+   * APPEND after them. Refused (422, every difference in `problems`) when its columns differ. Strict:
+   * a value that doesn't fit fails the job and the dataset keeps its data. Follow it with loadStatus.
+   */
+  refreshWithFile(id: string, version: string, file: File, mode: RefreshMode): Promise<LoadJob>;
+  /** The dataset's loads, newest first. */
+  refreshes(id: string, signal?: AbortSignal): Promise<DatasetRefresh[]>;
+  /** The dataset's scheduled reload, or null when it has none. */
+  schedule(id: string, signal?: AbortSignal): Promise<DatasetSchedule | null>;
+  /** Schedules the dataset's reload, replacing its schedule; the caller owns the job. */
+  setSchedule(id: string, schedule: { cron: string; timeZone?: string }): Promise<DatasetSchedule>;
+  /** Stops the dataset's scheduled reloads. */
+  removeSchedule(id: string): Promise<void>;
+  /** Who the dataset is shared with; the version is the sharing's own. */
+  sharing(id: string, signal?: AbortSignal): Promise<{ sharing: Sharing; version: string }>;
+  /** Owner or administrator: replace who the dataset is shared with. */
+  setSharing(id: string, sharing: Sharing, version: string): Promise<{ sharing: Sharing; version: string }>;
+  /**
+   * The Data Source Wizard's sources (metadata domain ids), published datasets' among them: the ones no
+   * dataset published are still to be upgraded.
+   */
+  wizardSources(signal?: AbortSignal): Promise<string[]>;
+  /** Database connection names, for SQL and TABLES sources. */
+  connections(signal?: AbortSignal): Promise<string[]>;
+  /** The tables and views on a connection, for a TABLES source. */
+  tables(connection: string, signal?: AbortSignal): Promise<TableList>;
+  /** Where uploaded files are loaded. */
+  staging(signal?: AbortSignal): Promise<StagingState>;
+  /** Administrators: change where uploaded files are loaded; empty values go back to the server's defaults. */
+  setStaging(settings: StagingSettings): Promise<StagingState>;
+}
+
+export const httpDatasetSource: DatasetSource = {
+  async list(signal) {
+    const body = await getJson(BASE, listSchema, signal);
+    return { datasets: body.datasets, canCertify: body.canCertify ?? false };
+  },
+  async certify(id, note) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/certification`, {
+      body: JSON.stringify(note?.trim() ? { note: note.trim() } : {}),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async uncertify(id) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}/certification`, { accept: 'application/json' });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async get(id, signal) {
+    const response = await getResponse(`${BASE}/${enc(id)}`, signal);
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async create(definition) {
+    const response = await send('POST', BASE, { body: JSON.stringify(definition), contentType: 'application/json', accept: 'application/json' });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async update(id, definition, version) {
+    const response = await send('PUT', `${BASE}/${enc(id)}`, {
+      body: JSON.stringify(definition),
+      contentType: 'application/json',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async remove(id, version) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+    if (!response.ok) await read(response, z.unknown());
+  },
+  async sample(id, limit = 100, table) {
+    const response = await send('POST', `${BASE}/${enc(id)}/sample?limit=${limit}${table ? `&table=${enc(table)}` : ''}`, { accept: 'application/json' });
+    return read(response, sampleSchema);
+  },
+  async profile(id, table) {
+    const response = await send('POST', `${BASE}/${enc(id)}/profile${table ? `?table=${enc(table)}` : ''}`, { accept: 'application/json' });
+    return read(response, profileSchema);
+  },
+  async stage(id, version) {
+    const response = await send('POST', `${BASE}/${enc(id)}/stage`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+    return { table: await read(response, stagedSchema), version: versionOf(response) };
+  },
+  async startLoad(id, version) {
+    const response = await send('POST', `${BASE}/${enc(id)}/stage?async=true`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+    return read(response, loadJobSchema);
+  },
+  async loadStatus(id) {
+    return read(await getResponse(`${BASE}/${enc(id)}/stage`), loadJobSchema);
+  },
+  async cancelLoad(id) {
+    return read(await send('DELETE', `${BASE}/${enc(id)}/stage`, { accept: 'application/json' }), loadJobSchema);
+  },
+  async uploadFile(id, version, file) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/file?name=${enc(file.name)}`, {
+      body: file,
+      contentType: file.type || 'text/csv',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
+  },
+  async publish(id, version) {
+    const response = await send('POST', `${BASE}/${enc(id)}/publish`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+    return { published: await read(response, publishedSchema), version: versionOf(response) };
+  },
+  async refreshWithFile(id, version, file, mode) {
+    const response = await send('POST', `${BASE}/${enc(id)}/files?mode=${mode.toLowerCase()}&name=${enc(file.name)}`, {
+      body: file,
+      contentType: file.type || 'application/octet-stream',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return read(response, loadJobSchema);
+  },
+  async refreshes(id, signal) {
+    return (await read(await getResponse(`${BASE}/${enc(id)}/refreshes`, signal), z.object({ refreshes: z.array(refreshSchema) }))).refreshes;
+  },
+  async schedule(id, signal) {
+    const response = await getResponse(`${BASE}/${enc(id)}/schedule`, signal);
+    if (response.status === 404) {
+      // 404 also means "no such dataset": tell them apart by the message the server sends.
+      const body: unknown = await response.clone().json().catch(() => null);
+      const parsed = errorSchema.safeParse(body);
+      if (parsed.success && /isn't scheduled/.test(parsed.data.message)) return null;
+    }
+    return read(response, scheduleSchema);
+  },
+  async setSchedule(id, schedule) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/schedule`, { body: JSON.stringify(schedule), contentType: 'application/json', accept: 'application/json' });
+    return read(response, scheduleSchema);
+  },
+  async removeSchedule(id) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}/schedule`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
+  },
+  async sharing(id, signal) {
+    const response = await getResponse(`${BASE}/${enc(id)}/acl`, signal);
+    return { sharing: await read(response, sharingSchema), version: versionOf(response) };
+  },
+  async setSharing(id, sharing, version) {
+    const response = await send('PUT', `${BASE}/${enc(id)}/acl`, {
+      body: JSON.stringify(sharing),
+      contentType: 'application/json',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return { sharing: await read(response, sharingSchema), version: versionOf(response) };
+  },
+  async wizardSources(signal) {
+    const body = await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/dsw/ids`, z.object({ Item: z.union([z.string(), z.array(z.string())]).optional() }), signal);
+    return body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
+  },
+  async connections(signal) {
+    const items = z.object({
+      Item: z
+        .union([z.string(), z.array(z.string())])
+        .nullish()
+        .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+    });
+    return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
+  },
+  async staging(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);
+  },
+  async setStaging(settings) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, stagingStateSchema);
+  },
+  async tables(connection, signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/${enc(connection)}/tables`, signal), tableListSchema);
+  },
+};
+
+const Context = createContext<DatasetSource>(httpDatasetSource);
+
+export function DatasetSourceProvider({ source, children }: { source: DatasetSource; children: ReactNode }) {
+  return createElement(Context.Provider, { value: source }, children);
+}
+
+export const datasetKeys = {
+  all: ['datasets'] as const,
+  one: (id: string) => ['datasets', 'one', id] as const,
+  connections: ['datasets', 'connections'] as const,
+  tables: (connection: string) => ['datasets', 'tables', connection] as const,
+  staging: ['datasets', 'staging'] as const,
+  sharing: (id: string) => ['datasets', 'sharing', id] as const,
+  wizardSources: ['datasets', 'wizard-sources'] as const,
+  refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
+  schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  /** A dataset version's profile: a new version (its source changed) is profiled again. */
+  profile: (id: string, version: string, tables: string[]) => ['datasets', 'profile', id, version, ...tables] as const,
+};
+
+export function useDatasetSource() {
+  return useContext(Context);
+}
+
+export function useDatasets() {
+  const source = useContext(Context);
+  // Checked every half minute, so a scheduled refresh that failed shows within a minute.
+  return useQuery({ queryKey: datasetKeys.all, queryFn: ({ signal }) => source.list(signal), refetchInterval: 30_000 });
+}
+
+/** The Data Source Wizard's sources; none when the server can't list them (listing is a convenience here). */
+export function useWizardSources() {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.wizardSources,
+    queryFn: ({ signal }) => source.wizardSources(signal).catch(() => [] as string[]),
+  });
+}
+
+export function useSharing(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.sharing(id ?? ''), queryFn: ({ signal }) => source.sharing(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useRefreshes(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.refreshes(id ?? ''), queryFn: ({ signal }) => source.refreshes(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useDatasetSchedule(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.schedule(id ?? ''), queryFn: ({ signal }) => source.schedule(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useDataset(id: string | undefined) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.one(id ?? ''), queryFn: ({ signal }) => source.get(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useConnectionNames(enabled = true) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.connections, queryFn: ({ signal }) => source.connections(signal), enabled });
+}
+
+export function useConnectionTables(connection: string, enabled = true) {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.tables(connection),
+    queryFn: ({ signal }) => source.tables(connection, signal),
+    enabled: enabled && !!connection,
+    retry: false,
+  });
+}
+
+/** The API's explanation of an error, for display. */
+export function describeError(error: unknown): string {
+  if (error instanceof DatasetError) {
+    const first = error.problems[0];
+    return first && error.problems.length > 1 ? `${error.message} (+${error.problems.length - 1})` : error.message;
+  }
+  return error instanceof Error ? error.message : String(error);
+}

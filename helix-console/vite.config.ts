@@ -1,0 +1,36 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+// Served by pentaho-war at /pentaho/console/. In dev, everything else under /pentaho (REST API,
+// plugins, the login page) is proxied to a Pentaho Server, so signing in at
+// http://localhost:5173/pentaho/Login gives the console a same-origin session, as in production.
+// Point it at another server with HELIX_SERVER=http://localhost:8090.
+const server = process.env.HELIX_SERVER ?? 'http://localhost:8080';
+
+export default defineConfig({
+  base: '/pentaho/console/',
+  plugins: [react(), tailwindcss()],
+  server: {
+    port: 5173,
+    proxy: {
+      '^/pentaho/(?!console(/|$))': { target: server, changeOrigin: false },
+    },
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    // e2e/ holds the Playwright live checks (npm run e2e).
+    exclude: [...configDefaults.exclude, 'e2e/**'],
+    css: false,
+    // Schedule and blockout tests expect wall-clock times in one zone; without this they pass only
+    // on machines set to US Eastern time (CI runs in UTC).
+    env: { TZ: 'America/New_York' },
+  },
+});

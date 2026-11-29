@@ -1,0 +1,57 @@
+name: helix-console
+
+# The Helix React console (helix-console/): typecheck, unit tests and the production build.
+# The same steps the module's Maven build runs (npm ci, build, test), without the rest of the
+# platform build, so it is quick and needs no Pentaho artifact repository.
+
+on:
+  pull_request:
+    paths:
+      - 'helix-console/**'
+      - '.github/workflows/helix-console.yml'
+  # Pull requests are checked above; pushes only to the branch they merge into.
+  push:
+    branches:
+      - helix-rebrand
+    paths:
+      - 'helix-console/**'
+      - '.github/workflows/helix-console.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helix-console-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  console:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: helix-console
+    steps:
+      - uses: actions/checkout@v5
+
+      # Keep in step with helix-console.node.version / helix-console.npm.version in helix-console/pom.xml.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          cache: npm
+          cache-dependency-path: helix-console/package-lock.json
+      - name: Use the npm version the Maven build pins
+        run: npm install -g npm@11.19.0
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npx vite build

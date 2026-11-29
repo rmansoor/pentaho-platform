@@ -1,0 +1,567 @@
+import { describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderApp } from '../../test/render-app';
+import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
+import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
+import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
+import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
+import { DatasetError } from '../../api/datasets';
+
+const open = (path: string, datasets: FixtureDatasetSource = createFixtureDatasetSource()) =>
+  renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets).then(
+    (r) => ({ ...r, datasets }),
+  );
+const items = () => within(screen.getByRole('list', { name: 'Datasets' })).getAllByRole('listitem');
+
+describe('Datasets', () => {
+  it('lists datasets with their source and owner, and searches them', async () => {
+    const user = userEvent.setup();
+    await open('/datasets');
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    expect(items()).toHaveLength(2);
+    expect(items()[0]).toHaveTextContent('Orders');
+    expect(items()[0]).toHaveTextContent('Database tables · Owner: admin');
+    expect(items()[1]).toHaveTextContent('File · Owner: suzy');
+    await user.type(screen.getByRole('searchbox', { name: 'Search datasets' }), 'suzy');
+    expect(items()).toHaveLength(1);
+  });
+
+  it('lists certified datasets first, and warns about one whose last refresh failed', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    const sales = datasets.stored.get('regional-sales')!;
+    sales.definition = { ...sales.definition, certification: { by: 'pat', at: '2026-11-27T10:00:00Z', note: 'Matches the ledger' } };
+    datasets.history.set('orders', [
+      { id: 'r1', mode: 'LOAD', trigger: 'SCHEDULE', started: '2026-11-28T09:00:00Z', finished: '2026-11-28T09:00:05Z', state: 'FAILED', error: 'The file is missing', warnings: [] },
+    ]);
+    await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    // Certified first, though "Orders" comes first by name.
+    expect(items()[0]).toHaveTextContent('Regional sales');
+    expect(items()[0]).toHaveTextContent('Certified');
+    expect(items()[1]).toHaveTextContent('Orders');
+    expect(items()[1]).toHaveTextContent('Refresh failed');
+    expect(within(items()[1]!).getByRole('status')).toHaveTextContent('The scheduled refresh failed');
+    expect(within(items()[1]!).getByRole('status')).toHaveTextContent('The file is missing');
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Certified');
+    expect(items()).toHaveLength(1);
+    expect(items()[0]).toHaveTextContent('Regional sales');
+    await user.selectOptions(screen.getByLabelText('Status'), 'Refresh failed');
+    expect(items()).toHaveLength(1);
+    expect(items()[0]).toHaveTextContent('Orders');
+  });
+
+  it('certifies a dataset only with the permission, with a note, and withdraws it', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await open('/datasets', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Not certified.');
+    expect(dialog).toHaveTextContent('Only people with the Certify Datasets permission can certify datasets.');
+    expect(within(dialog).queryByRole('button', { name: 'Certify' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    datasets.canCertify = true;
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Certify' })).toBeInTheDocument());
+    await user.type(within(dialog).getByLabelText('Note'), 'Checked against finance');
+    await user.click(within(dialog).getByRole('button', { name: 'Certify' }));
+
+    await waitFor(() => expect(datasets.calls).toContain('certify orders'));
+    expect(datasets.stored.get('orders')!.definition.certification).toMatchObject({ note: 'Checked against finance' });
+    await waitFor(() => expect(items()[0]).toHaveTextContent('Certified'));
+
+    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Certified by admin');
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw certification' }));
+    await waitFor(() => expect(datasets.calls).toContain('uncertify orders'));
+    expect(datasets.stored.get('orders')!.definition.certification).toBeUndefined();
+  });
+
+  it('hands a dataset to another owner', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await open('/datasets', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('New owner'), 'suzy');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await waitFor(() => expect(datasets.stored.get('orders')!.definition.owner).toBe('suzy'));
+  });
+
+  it('shows which datasets are published, and filters by source, owner and status', async () => {
+    const user = userEvent.setup();
+    await open('/datasets');
+    await screen.findByRole('list', { name: 'Datasets' });
+    expect(items()[0]).toHaveTextContent('Published');
+    expect(within(items()[0]!).getByText('Published')).toHaveAttribute('title', 'Published as "Orders"');
+    expect(items()[1]).toHaveTextContent('Not published');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Not published');
+    expect(items().map((i) => i.textContent)).toEqual([expect.stringContaining('Regional sales')]);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Any status');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Owner' }), 'admin');
+    expect(items()).toHaveLength(1);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Source' }), 'File');
+    expect(screen.getByText('No datasets match.')).toBeInTheDocument();
+  });
+
+  it('lists the wizard\'s sources no dataset has published, marked as not upgraded', async () => {
+    await open('/datasets');
+    const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
+    // orders.xmi is the published Orders dataset; Inventory is the wizard's own.
+    expect(within(wizard).getAllByRole('listitem').map((i) => i.textContent)).toEqual(['InventoryNot upgraded']);
+  });
+
+  it('shares a dataset with users and roles', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets');
+    await screen.findByRole('list', { name: 'Datasets' });
+    await user.click(screen.getByRole('button', { name: 'Share Regional sales' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Share "Regional sales"' });
+    await user.click(await within(dialog).findByRole('radio', { name: 'Only the users and roles listed' }));
+    expect(within(dialog).getByText('Nobody listed.')).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('combobox', { name: 'Name' }), 'suzy{Enter}');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'User or role' }), 'Role');
+    await user.type(within(dialog).getByRole('combobox', { name: 'Name' }), 'Report Author');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Access' }), 'Can change');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(within(dialog).getAllByRole('listitem').map((i) => i.textContent)).toEqual([
+      expect.stringContaining('suzy User'),
+      expect.stringContaining('Report Author Role'),
+    ]);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(datasets.calls).toContain('share regional-sales');
+    expect(datasets.shares.get('regional-sales')).toEqual({
+      restricted: true,
+      entries: [
+        { recipient: 'suzy', type: 'USER', access: 'READ' },
+        { recipient: 'Report Author', type: 'ROLE', access: 'WRITE' },
+      ],
+    });
+  });
+
+  it('shares with everyone again, listing nobody', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.shares.set('orders', { restricted: true, entries: [{ recipient: 'suzy', type: 'USER', access: 'WRITE' }] });
+    await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+    await user.click(screen.getByRole('button', { name: 'Share Orders' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Share "Orders"' });
+    expect(await within(dialog).findByRole('list', { name: 'Shared with' })).toHaveTextContent('suzy');
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Everyone who can use datasets' }));
+    expect(within(dialog).queryByRole('list', { name: 'Shared with' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(datasets.shares.get('orders')).toEqual({ restricted: false, entries: [] });
+  });
+
+  it('exports a dataset\'s definition as a JSON file', async () => {
+    const user = userEvent.setup();
+    const urls: Blob[] = [];
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (b: Blob | MediaSource) => (urls.push(b as Blob), 'blob:x');
+    URL.revokeObjectURL = () => undefined;
+    const click = HTMLAnchorElement.prototype.click;
+    let downloaded = '';
+    HTMLAnchorElement.prototype.click = function () {
+      downloaded = this.download;
+    };
+    try {
+      await open('/datasets');
+      await screen.findByRole('list', { name: 'Datasets' });
+      await user.click(screen.getByRole('button', { name: 'Export Orders' }));
+      await waitFor(() => expect(downloaded).toBe('orders.dataset.json'));
+      expect(JSON.parse(await urls[0]!.text())).toMatchObject({ id: 'orders', name: 'Orders', source: { type: 'TABLES' } });
+    } finally {
+      URL.createObjectURL = create;
+      HTMLAnchorElement.prototype.click = click;
+    }
+  });
+
+  it('deletes with the version it listed', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets');
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    await user.click(screen.getByRole('button', { name: 'Delete Orders' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete "Orders"?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(items()).toHaveLength(1));
+    expect(datasets.calls).toEqual(['delete orders']);
+  });
+
+  it('creates a dataset from a CSV file: upload, preview, choose columns, model, then load and publish', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets');
+    await user.click(await screen.findByRole('button', { name: 'New dataset' }));
+    await screen.findByRole('heading', { name: 'New dataset', level: 1 });
+
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    expect(screen.getByText('Give the dataset a name')).toBeInTheDocument();
+    expect(screen.getByText('Choose a file')).toBeInTheDocument();
+    expect(datasets.calls).toEqual([]);
+
+    await user.type(screen.getByLabelText('Name'), 'Regional sales 2026');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+
+    await screen.findByRole('region', { name: 'First rows' });
+    // The profile is read alongside, after the sample.
+    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    await waitFor(() => expect(datasets.calls).toContain('profile regional-sales-2026'));
+    expect(datasets.stored.get('regional-sales-2026')!.definition.source).toEqual({
+      type: 'FILE',
+      file: { format: 'CSV', path: 'regional-sales-2026/0000-fixture.csv', originalName: 'Sales 2026.csv', headerRow: true, delimiter: ',' },
+    });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Keep month' }));
+    await user.type(screen.getByRole('textbox', { name: 'Label for revenue' }), 'Revenue (EUR)');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Type of units' }), 'Decimal');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    // The model starts from the suggestion: numbers summed, the rest dimensions.
+    expect(screen.getAllByRole('textbox', { name: /^Name of dimension/ }).map((e) => (e as HTMLInputElement).value)).toEqual(['region']);
+    expect(screen.getByRole('textbox', { name: 'Name of measure 1' })).toHaveValue('units');
+    expect(screen.getByRole('textbox', { name: 'Name of measure 2' })).toHaveValue('Revenue (EUR)');
+    await user.clear(screen.getByRole('textbox', { name: 'Name of dimension 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name of dimension 1' }), 'Region');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Total of units' }), 'Average');
+    await user.type(screen.getByRole('textbox', { name: 'Format of Revenue (EUR)' }), '#,##0.00');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('3 columns kept of 4')).toBeInTheDocument();
+    expect(screen.getByText('1 dimension, 2 measures')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
+    expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
+    expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ')).slice(3)).toEqual([
+      'update regional-sales-2026',
+      'start load regional-sales-2026',
+      'stage regional-sales-2026',
+      'publish regional-sales-2026',
+    ]);
+    const saved = datasets.stored.get('regional-sales-2026')!.definition;
+    expect(saved.columns).toEqual([
+      { name: 'region', sourceName: 'region', type: 'STRING' },
+      { name: 'units', sourceName: 'units', type: 'DECIMAL' },
+      { name: 'revenue', sourceName: 'revenue', type: 'DECIMAL', label: 'Revenue (EUR)' },
+    ]);
+    expect(saved.model).toEqual({
+      dimensions: [{ name: 'Region', levels: ['region'] }],
+      measures: [
+        { name: 'units', column: 'units', aggregation: 'AVERAGE' },
+        { name: 'Revenue (EUR)', column: 'revenue', aggregation: 'SUM', format: '#,##0.00' },
+      ],
+    });
+    expect(saved.source?.file?.stagingTable).toMatch(/^DS_REGIONAL_SALES_2026_/);
+    expect(saved.legacy).toEqual({ domainId: 'regional-sales-2026.xmi', modelId: 'MODEL_1', catalogName: 'Regional sales 2026' });
+
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
+  });
+
+  it('reads an Excel workbook from the chosen sheet and row', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Sales workbook');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PK'], 'Sales 2026.xlsx'));
+    // A workbook has no separator or encoding to choose.
+    expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    // The first sheet is read until another is chosen.
+    expect(screen.getByLabelText('Sheet')).toHaveValue('Notes');
+    expect(screen.getByRole('checkbox', { name: 'Keep Read me first' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Sheet'), 'Sales');
+    await user.clear(screen.getByLabelText('Table starts at row'));
+    await user.type(screen.getByLabelText('Table starts at row'), '3');
+    await user.click(screen.getByRole('button', { name: 'Preview again' }));
+    expect(await screen.findByRole('checkbox', { name: 'Keep region' })).toBeInTheDocument();
+
+    expect(datasets.stored.get('sales-workbook')!.definition.source?.file).toMatchObject({
+      format: 'XLSX',
+      originalName: 'Sales 2026.xlsx',
+      sheet: 'Sales',
+      startRow: 3,
+    });
+    expect(datasets.stored.get('sales-workbook')!.definition.source?.file).not.toHaveProperty('delimiter');
+  });
+
+  it('reads a Parquet file, which names its own columns', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders parquet');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PAR1'], 'orders.parquet'));
+    expect(screen.queryByRole('checkbox', { name: 'The first row holds the column names' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(datasets.stored.get('orders-parquet')!.definition.source?.file).toMatchObject({ format: 'PARQUET', originalName: 'orders.parquet' });
+  });
+
+  it('creates a dataset from a SQL query on a connection, without loading anything', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(screen.getByText('The source has more rows than shown.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
+    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
+    expect(datasets.calls).toContain('profile big-orders');
+    const saved = datasets.stored.get('big-orders')!.definition;
+    expect(saved.source).toEqual({ type: 'SQL', connection: 'SampleData', sql: 'SELECT * FROM ORDERS' });
+    // Order and customer numbers identify rows: dimensions, not totals.
+    expect(saved.model?.measures.map((m) => m.column)).toEqual(['AMOUNT']);
+  });
+
+  it('keeps the model work when the source renames a column, once the author confirms it', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    const orders = datasets.stored.get('orders')!;
+    // Saved when the source called the amount TOTAL; it now calls it AMOUNT, and has ORDERDATE too.
+    orders.definition = {
+      ...orders.definition,
+      columns: [
+        { name: 'ORDERNUMBER', table: 'ORDERS', type: 'INTEGER', label: 'Order' },
+        { name: 'TOTAL', table: 'ORDERS', sourceName: 'TOTAL', type: 'DECIMAL', label: 'Order total', format: '#,##0.00' },
+        { name: 'STATUS', table: 'ORDERS', type: 'STRING', hidden: true },
+      ],
+      excludedColumns: [{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }],
+      model: { dimensions: [{ name: 'Status', levels: ['STATUS'] }], measures: [{ name: 'Sales', column: 'TOTAL', aggregation: 'SUM' }] },
+    };
+    await open('/datasets/orders', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+
+    const changes = await screen.findByRole('region', { name: 'The source changed' });
+    expect(changes).toHaveTextContent('Used by measure "Sales"');
+    expect(within(changes).getByLabelText('What became of TOTAL')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByText('Choose what became of each column that is no longer in the source.')).toBeInTheDocument();
+
+    await user.click(within(changes).getByRole('button', { name: 'Use the suggested renames' }));
+    expect(within(changes).getByLabelText('What became of TOTAL')).toHaveValue('AMOUNT');
+    expect(screen.getByText('Was TOTAL')).toBeInTheDocument();
+    // ORDERDATE is new and offered; CUSTOMERNUMBER was left out before and stays out.
+    expect(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }).closest('tr')).toHaveTextContent('New');
+    expect(screen.getByRole('checkbox', { name: 'Keep CUSTOMERNUMBER' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Hide STATUS from report authors' })).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+
+    await waitFor(() => expect(datasets.calls).toContain('update orders'));
+    await waitFor(() => expect(datasets.stored.get('orders')!.definition.excludedColumns).toEqual([{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }]));
+    const saved = datasets.stored.get('orders')!.definition;
+    expect(saved.columns).toEqual([
+      { name: 'ORDERNUMBER', table: 'ORDERS', sourceName: 'ORDERNUMBER', type: 'INTEGER', label: 'Order' },
+      { name: 'ORDERDATE', table: 'ORDERS', sourceName: 'ORDERDATE', type: 'DATE' },
+      { name: 'STATUS', table: 'ORDERS', sourceName: 'STATUS', type: 'STRING', hidden: true },
+      { name: 'TOTAL', table: 'ORDERS', sourceName: 'AMOUNT', type: 'DECIMAL', label: 'Order total', format: '#,##0.00' },
+    ]);
+    expect(saved.model).toEqual({ dimensions: [{ name: 'Status', levels: ['STATUS'] }], measures: [{ name: 'Sales', column: 'TOTAL', aggregation: 'SUM' }] });
+  });
+
+  it('profiles each column in the columns step and says what to check, with examples', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.profiles.set('orders', {
+      rows: 100000,
+      truncated: false,
+      typesFrom: 'FILE',
+      columns: [
+        {
+          name: 'ORDERDATE',
+          table: 'ORDERS',
+          type: 'DATE',
+          values: 100000,
+          empty: 0,
+          distinct: 365,
+          typeConfidence: 0.88,
+          min: '2026-01-01',
+          max: '2026-12-31',
+          histogram: { kind: 'RANGE', bins: [{ from: 20454, to: 20490, count: 40 }, { from: 20490, to: 20819, count: 60 }] },
+          problems: [{ kind: 'TYPE_MISMATCH', share: 0.12, examples: [{ value: 'N/A', line: 126 }, { value: 'soon', line: 140 }] }],
+        },
+        { name: 'STATUS', table: 'ORDERS', type: 'STRING', values: 100000, empty: 60000, distinct: 4, minLength: 6, maxLength: 9, problems: [{ kind: 'MOSTLY_EMPTY', share: 0.6 }] },
+      ],
+    });
+    await open('/datasets/orders', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    const date = await screen.findByRole('list', { name: 'What to check in ORDERDATE' });
+    expect(date).toHaveTextContent('12% of values don\'t read as Date, such as "N/A" (line 126), "soon" (line 140)');
+    const row = screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }).closest('tr')!;
+    expect(row).toHaveTextContent('0% empty · 365 distinct · 2026-01-01 to 2026-12-31');
+    expect(within(row).getByRole('img', { name: 'Distribution of ORDERDATE' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'What to check in STATUS' })).toHaveTextContent('Mostly empty: 60% of values');
+    expect(datasets.calls).toContain('profile orders');
+
+    // Read as text instead, the dates that didn't parse are no longer a problem.
+    await user.click(screen.getByRole('checkbox', { name: 'Keep ORDERDATE' }));
+    await user.selectOptions(screen.getByLabelText('Type of ORDERDATE'), 'Text');
+    expect(screen.queryByRole('list', { name: 'What to check in ORDERDATE' })).not.toBeInTheDocument();
+  });
+
+  it('says what to fix in the model before going on', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    await user.clear(screen.getByRole('textbox', { name: 'Name of dimension 1' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Name of measure 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name of measure 1' }), 'status');
+    await user.click(screen.getByRole('button', { name: 'Add measure' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Column of 2' }), 'STATUS');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Total of 2' }), 'Sum');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByText('Fix the marked fields to continue.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name of dimension 1' })).toHaveAccessibleDescription('Give it a name');
+    expect(screen.getByRole('textbox', { name: 'Name of dimension 2' })).not.toHaveAccessibleDescription();
+    expect(screen.getByRole('textbox', { name: 'Name of measure 1' })).toHaveAccessibleDescription('Another one has this name');
+    expect(screen.getByRole('textbox', { name: 'Name of measure 2' })).toHaveAccessibleDescription('Give it a name');
+    expect(screen.getByRole('combobox', { name: 'Column of 2' })).toHaveAccessibleDescription('Only numbers can be summed or averaged');
+
+    await user.click(screen.getByRole('button', { name: 'Start from the suggestion' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeInTheDocument();
+    expect(datasets.calls).not.toContain('update big-orders');
+  });
+
+  it('shows what the server refused, and keeps the draft to fix', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.failNextSample = new DatasetError(422, 'validation-failed', 'The source\'s sql must be a query (SELECT, WITH or VALUES)', 'source.sql', [
+      { path: 'source.sql', message: 'must be a query (SELECT, WITH or VALUES)' },
+    ]);
+    await open('/datasets/orders', datasets);
+
+    expect(await screen.findByLabelText('Name')).toHaveValue('Orders');
+    expect(await screen.findByRole('checkbox', { name: 'ORDERS' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('must be a query');
+
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    // Columns chosen before stay chosen; the rest start unticked.
+    expect(screen.getByRole('checkbox', { name: 'Keep ORDERNUMBER' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Keep STATUS' })).not.toBeChecked();
+  });
+
+  it('picks tables from what the connection lists, and falls back to typing when it cannot list them', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Sales');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    expect(screen.getByText('Choose a connection to see its tables.')).toBeInTheDocument();
+
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    expect(within(group).getByText('None selected', { exact: false })).toBeInTheDocument();
+    await user.type(within(group).getByRole('searchbox', { name: 'Filter tables' }), 'order');
+    expect(within(group).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['ORDERDETAILS', 'ORDERS', 'BIG_ORDERSView']);
+    await user.click(within(group).getByRole('checkbox', { name: 'ORDERS' }));
+    await user.click(within(group).getByRole('checkbox', { name: 'ORDERDETAILS' }));
+    expect(within(group).getByText('2 selected', { exact: false })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(datasets.stored.get('sales')!.definition.source).toEqual({ type: 'TABLES', connection: 'SampleData', tables: ['ORDERS', 'ORDERDETAILS'] });
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.selectOptions(screen.getByLabelText('Connection'), 'AgileBI');
+    const typed = await screen.findByRole('textbox', { name: 'Tables' });
+    expect(typed).toHaveValue('ORDERS, ORDERDETAILS');
+    expect(screen.getByText(/Couldn't list this connection's tables: .*connection "AgileBI" is down\. Type their names instead\./)).toBeInTheDocument();
+  });
+
+  it('joins several tables as a star, then models and publishes them', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders by customer');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    await user.click(within(group).getByRole('checkbox', { name: 'ORDERS' }));
+    await user.click(within(group).getByRole('checkbox', { name: 'CUSTOMERS' }));
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    // The join is guessed from the column both tables have.
+    const joins = screen.getByRole('region', { name: 'Joins' });
+    expect(within(joins).getByRole('combobox', { name: 'ORDERS column joined to CUSTOMERS' })).toHaveValue('CUSTOMERNUMBER');
+    expect(within(joins).getByRole('combobox', { name: 'CUSTOMERS column' })).toHaveValue('CUSTOMERNUMBER');
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'CUSTOMERS column' }), '');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(joins).getByRole('combobox', { name: 'CUSTOMERS column' })).toHaveAccessibleDescription('Choose a column');
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'CUSTOMERS column' }), 'CUSTOMERNUMBER');
+    await user.click(within(joins).getByRole('checkbox', { name: 'Keep ORDERS rows without a match in CUSTOMERS' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    // Measures come from the fact table only.
+    expect(screen.getAllByRole('textbox', { name: /^Name of measure/ }).map((e) => (e as HTMLInputElement).value)).toEqual(['AMOUNT']);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText('Published as "Orders by customer"')).toBeInTheDocument();
+
+    const saved = datasets.stored.get('orders-by-customer')!.definition;
+    expect(saved.relationships).toEqual([
+      { fromTable: 'ORDERS', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', joinType: 'LEFT_OUTER', cardinality: 'MANY_TO_ONE' },
+    ]);
+    expect(datasets.calls).toContain('publish orders-by-customer');
+  });
+
+  it('shows a background load\'s progress, and can stop it', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.loadSteps = 50;
+    await open('/datasets/regional-sales', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+
+    expect(await screen.findByText(/Checked 2,000 rows, loaded 1,000…/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Stop loading' }));
+    expect(await screen.findByText("Loading stopped. The columns are saved; the file wasn't loaded.", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(datasets.calls).toContain('cancel load regional-sales');
+    expect(datasets.calls).not.toContain('stage regional-sales');
+    expect(datasets.calls).not.toContain('publish regional-sales');
+    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeEnabled();
+  });
+});
