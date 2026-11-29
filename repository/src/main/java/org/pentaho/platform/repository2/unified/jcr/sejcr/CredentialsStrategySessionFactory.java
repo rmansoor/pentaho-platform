@@ -185,7 +185,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       if ( LOG.isDebugEnabled() ) {
         LOG.debug( "no session holder provider manager set; using the default one" );
       }
-      sessionHolderProvider = new JackRabbitSessionHolderProvider();
+      sessionHolderProvider = defaultSessionHolderProvider( getRepository() );
     } else {
       sessionHolderProvider = sessionHolderProviderManager.getSessionProvider( getRepository() );
     }
@@ -358,6 +358,17 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     Session session = getSessionFactory().getSession( creds );
     session = createSessionProxy( session );
     return addListeners( session );
+  }
+
+  /**
+   * Jackrabbit's session holders run an XA user transaction, which only works on a repository that supports
+   * transactions (Jackrabbit 2 does; Oak does not, CWBA-124): there, use plain session holders.
+   */
+  static org.springframework.extensions.jcr.SessionHolderProvider defaultSessionHolderProvider( Repository repository ) {
+    boolean transactions = repository != null
+      && Boolean.parseBoolean( repository.getDescriptor( Repository.OPTION_TRANSACTIONS_SUPPORTED ) );
+    return transactions ? new JackRabbitSessionHolderProvider()
+      : new org.springframework.extensions.jcr.support.GenericSessionHolderProvider();
   }
 
   /**

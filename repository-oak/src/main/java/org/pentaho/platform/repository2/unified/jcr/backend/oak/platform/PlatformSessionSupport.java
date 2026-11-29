@@ -33,7 +33,7 @@ import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.Pentaho
  * Logical roles are looked up on the session's first decision, not while Oak builds its permission provider, and
  * through the {@link LogicalRoleResolver} (an admin session), so building a session never needs another one.
  */
-public class PlatformSessionSupport implements PentahoSessionSupport {
+public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessionAware {
 
   /** The logical roles bound to a tenant's runtime roles (the role binding DAO). */
   public interface LogicalRoleResolver {
@@ -54,6 +54,20 @@ public class PlatformSessionSupport implements PentahoSessionSupport {
     this.userNames = userNames;
     this.roleNames = roleNames;
     this.logicalRoles = logicalRoles;
+  }
+
+  /** Passes the backend's admin sessions on to the logical role resolver, if it needs them. */
+  @Override
+  public void setAdminSessions( java.util.concurrent.Callable<javax.jcr.Session> adminSessions ) {
+    if ( logicalRoles instanceof AdminSessionAware ) {
+      ( (AdminSessionAware) logicalRoles ).setAdminSessions( adminSessions );
+    }
+  }
+
+  /** For Spring: the rules from jcr/config.yaml. */
+  public PlatformSessionSupport( ITenantedPrincipleNameResolver userNames, ITenantedPrincipleNameResolver roleNames,
+                                 LogicalRoleResolver logicalRoles ) throws java.io.IOException {
+    this( PentahoMagicAces.loadRules(), userNames, roleNames, logicalRoles );
   }
 
   @Override

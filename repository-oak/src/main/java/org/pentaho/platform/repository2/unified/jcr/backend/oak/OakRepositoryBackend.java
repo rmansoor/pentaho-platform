@@ -226,6 +226,13 @@ public class OakRepositoryBackend implements RepositoryBackend {
       throw e;
     }
     nodeStore = store;
+    ensureRootAcl();
+    // session support that needs admin sessions (role bindings for magic ACEs) gets them now
+    if ( sessionSupport instanceof org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.AdminSessionAware
+      && principalSource != null && !preAuthenticationTokens.isEmpty() ) {
+      ( (org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.AdminSessionAware) sessionSupport )
+        .setAdminSessions( this::loginAsAdmin );
+    }
     return repository;
   }
 
@@ -245,6 +252,34 @@ public class OakRepositoryBackend implements RepositoryBackend {
     credentials.setAttribute( PentahoAuthenticationConfiguration.DEFAULT_TOKEN_ATTRIBUTE,
       preAuthenticationTokens.get( 0 ) );
     return repository.login( credentials );
+  }
+
+  /**
+   * The root ACL Jackrabbit 2 gave a new repository (ACLProvider#initRootACL, then PentahoACLProvider#updateRootAcl):
+   * {@code administrators} all, {@code everyone} read and read access control. Without it no session can even read
+   * the root. Only set on a repository whose root has no ACL yet; a migrated one brings its own.
+   */
+  private void ensureRootAcl() throws Exception {
+    javax.jcr.Session system = javax.security.auth.Subject.doAs(
+      org.apache.jackrabbit.oak.spi.security.authentication.SystemSubject.INSTANCE,
+      (java.security.PrivilegedExceptionAction<javax.jcr.Session>) () -> repository.login( null, null ) );
+    try {
+      javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
+      if ( acm.getPolicies( "/" ).length > 0 ) {
+        return;
+      }
+      org.apache.jackrabbit.api.security.JackrabbitAccessControlList acl =
+        org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm, "/" );
+      acl.addEntry( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( "administrators" ),
+        new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_ALL ) }, true );
+      acl.addEntry( org.apache.jackrabbit.oak.spi.security.principal.EveryonePrincipal.getInstance(),
+        new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_READ ),
+          acm.privilegeFromName( javax.jcr.security.Privilege.JCR_READ_ACCESS_CONTROL ) }, true );
+      acm.setPolicy( "/", acl );
+      system.save();
+    } finally {
+      system.logout();
+    }
   }
 
   @Override
