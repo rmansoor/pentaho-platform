@@ -1,7 +1,8 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, getJson, send } from './http';
+import { ApiError, getJson, getText, send } from './http';
+import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
 import { t } from '../i18n';
 
 /*
@@ -125,6 +126,8 @@ export interface AdminSource {
   setMailConfig(config: MailConfig): Promise<void>;
   /** Sends a test email with these (unsaved) settings; true when the server reports success. */
   testMail(config: MailConfig): Promise<boolean>;
+  /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
+  getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
 }
 
 const BASE = '/userroledao';
@@ -166,6 +169,7 @@ export const httpAdminSource: AdminSource = {
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/sendEmailTest', t('common.errors.mailTestFailed', { status: response.status }));
     return mailTestPassed(await response.text());
   },
+  getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
 };
 
 const Context = createContext<AdminSource>(httpAdminSource);
@@ -178,6 +182,7 @@ export const adminKeys = {
   all: ['admin'] as const,
   mail: ['admin', 'mail'] as const,
   permissions: ['admin', 'permissions'] as const,
+  pdiStatus: ['admin', 'pdi-status'] as const,
   users: ['admin', 'users'] as const,
   roles: ['admin', 'roles'] as const,
   rolesOf: (user: string) => ['admin', 'rolesOf', user] as const,
@@ -206,6 +211,12 @@ export function useMembersOf(role: string | null) {
 export function useMailConfig() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.mail, queryFn: ({ signal }) => s.getMailConfig(signal) });
+}
+
+/** Refreshes every 10 seconds while shown, so running work moves on by itself. */
+export function usePdiStatus() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.pdiStatus, queryFn: ({ signal }) => s.getPdiStatus(signal), refetchInterval: 10_000 });
 }
 
 export function useRolePermissions() {

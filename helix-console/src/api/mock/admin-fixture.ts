@@ -1,5 +1,55 @@
 import { ApiError } from '../http';
 import { parseMailConfig, parseRolePermissions, type AdminSource, type MailConfig } from '../admin';
+import { parsePdiStatus } from '../pdi-status';
+
+/** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
+export const SAMPLE_PDI_STATUS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<serverstatus>
+<statusdesc>Online</statusdesc>
+<memory_free>412090368</memory_free>
+<memory_total>1073741824</memory_total>
+<cpu_cores>8</cpu_cores>
+<cpu_process_time>51230000000</cpu_process_time>
+<uptime>273900000</uptime>
+<thread_count>164</thread_count>
+<load_avg>1.42</load_avg>
+<os_name>Linux</os_name>
+<os_version>6.8.0</os_version>
+<os_arch>amd64</os_arch>
+  <transstatuslist>
+    <transstatus>
+  <transname>Load sales &amp; returns</transname>
+  <id>0b1c7a8e-3f5d-4a21-9c1e-6d2f3b4a5c6d</id>
+  <status_desc>Running</status_desc>
+  <error_desc/>
+  <log_date>2026/11/28 16:02:11.318</log_date>
+  <paused>N</paused>
+  <stepstatuslist>
+  </stepstatuslist>
+  <first_log_line_nr>0</first_log_line_nr>
+  <last_log_line_nr>0</last_log_line_nr>
+  <logging_string><![CDATA[]]></logging_string>
+</transstatus>
+    <transstatus>
+  <transname>Customer dimension</transname>
+  <id>7e2d1f00-1111-4c4c-8888-0a0b0c0d0e0f</id>
+  <status_desc>Finished (with errors)</status_desc>
+  <error_desc>Table "dim_customer" not found</error_desc>
+  <log_date>2026/11/28 15:40:02.004</log_date>
+  <paused>N</paused>
+</transstatus>
+  </transstatuslist>
+  <jobstatuslist>
+    <jobstatus>
+  <jobname>Nightly warehouse</jobname>
+  <id>c3a9e2b1-2222-4d4d-9999-1a2b3c4d5e6f</id>
+  <status_desc>Finished</status_desc>
+  <error_desc/>
+  <log_date>2026/11/28 02:00:05.771</log_date>
+</jobstatus>
+  </jobstatuslist>
+</serverstatus>
+`;
 
 /** The sample install's users and roles. */
 const USERS: Record<string, string[]> = {
@@ -90,6 +140,7 @@ export function createFixtureAdminSource(): AdminSource & { passwords: Map<strin
     },
     // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
     testMail: async (config) => config.smtpHost === 'smtp.example.com',
+    getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
     async deleteRoles(names) {
       names.forEach((n) => roles.delete(n));
       for (const [u, r] of users) users.set(u, r.filter((role) => !names.includes(role)));

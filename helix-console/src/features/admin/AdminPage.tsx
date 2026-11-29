@@ -5,13 +5,14 @@ import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
 import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useUsers } from '../../api/admin';
 import { QueryError } from '../files/QueryError';
 import { MailTab } from './MailTab';
+import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { SettingsTab } from './SettingsTab';
 import { t } from '../../i18n';
 
-type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'mail';
+type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail';
 
-/** Administration: users, roles, role permissions, settings and the mail server. */
+/** Administration: users, roles, role permissions, settings, PDI status and the mail server. */
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('users');
   return (
@@ -24,6 +25,7 @@ export function AdminPage() {
           { id: 'roles', label: t('admin.tabs.roles') },
           { id: 'permissions', label: t('admin.tabs.permissions') },
           { id: 'settings', label: t('admin.tabs.settings') },
+          { id: 'pdi', label: t('admin.tabs.pdi') },
           { id: 'mail', label: t('admin.tabs.mail') },
         ]}
         value={tab}
@@ -38,6 +40,8 @@ export function AdminPage() {
             <PermissionsTab />
           ) : current === 'settings' ? (
             <SettingsTab />
+          ) : current === 'pdi' ? (
+            <PdiStatusTab />
           ) : (
             <MailTab />
           )

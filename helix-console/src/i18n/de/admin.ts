@@ -2,7 +2,27 @@ import type { Catalog } from '..';
 
 export const admin: Catalog['admin'] = {
   title: 'Verwaltung',
-  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', mail: 'Mailserver' },
+  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'PDI-Status', mail: 'Mailserver' },
+  pdi: {
+    loading: 'PDI-Status wird geladen…',
+    server: 'PDI auf diesem Server',
+    online: 'Online',
+    memory: 'Arbeitsspeicher',
+    memoryOf: '{used} von {total}',
+    cpu: 'CPU',
+    cores: '{count, plural, one {# Kern} other {# Kerne}}',
+    load: 'Durchschnittliche Last',
+    threads: 'Threads',
+    uptime: 'Läuft seit',
+    os: 'Betriebssystem',
+    runs: 'Transformationen und Jobs',
+    none: 'Keine Transformationen oder Jobs auf diesem Server',
+    noneHint: 'Hier erscheint, was aus Spoon oder von Plugins mit Carte auf diesem Server ausgeführt wird.',
+    openDetails: 'Schritte und Protokoll öffnen',
+    paused: 'Angehalten',
+    kind: { transformation: 'Transformation', job: 'Job' },
+    columns: { name: 'Name', type: 'Typ', status: 'Status', logged: 'Zuletzt protokolliert (Serverzeit)', error: 'Fehler' },
+  },
   users: {
     new: 'Neuer Benutzer',
     list: 'Benutzer',

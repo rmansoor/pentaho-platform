@@ -31,7 +31,7 @@ describe('Permissions', () => {
   it('keeps the tabs in order with Mail server last', async () => {
     await renderApp('/admin');
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'Mail server']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'PDI status', 'Mail server']);
   });
 });
 
