@@ -77,10 +77,37 @@ jobs:
             <mirrors>
               <mirror>
                 <id>github-packages</id>
-                <mirrorOf>*,!central</mirrorOf>
+                <mirrorOf>*,!central,!ci-repository,!github-packages</mirrorOf>
                 <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
               </mirror>
             </mirrors>
+            <!-- Three artifacts the registry refuses (capital letters): .mvn/ci-repository/README.md -->
+            <profiles>
+              <profile>
+                <id>ci-repository</id>
+                <repositories>
+                  <repository>
+                    <id>github-packages</id>
+                    <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
+                    <snapshots><enabled>true</enabled></snapshots>
+                  </repository>
+                  <repository>
+                    <id>ci-repository</id>
+                    <url>file://${env.GITHUB_WORKSPACE}/.mvn/ci-repository</url>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>github-packages</id>
+                    <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
+                    <snapshots><enabled>true</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>ci-repository</activeProfile>
+            </activeProfiles>
           </settings>
           EOF
 
