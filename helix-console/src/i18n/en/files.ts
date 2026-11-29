@@ -49,9 +49,17 @@ export const files = {
   selected: '{count} selected',
   itemCount: '{count, plural, one {# item} other {# items}}',
   itemCountMore: '{count}+ items',
+  filter: {
+    label: 'Filter this folder',
+    placeholder: 'Filter this folder',
+    count: '{shown} of {total} items',
+    none: 'Nothing in this folder matches “{query}”.',
+    clear: 'Clear the filter',
+  },
   paging: {
     showingFirst: 'Showing the first {count} items, by name.',
     loadingAll: 'Loading the rest of the folder to sort it ({count} so far)…',
+    loadingAllFilter: 'Loading the rest of the folder to filter it ({count} so far)…',
     showMore: 'Show more',
     loading: 'Loading…',
   },

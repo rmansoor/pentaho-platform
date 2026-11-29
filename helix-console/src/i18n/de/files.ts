@@ -66,9 +66,17 @@ export const files: Catalog['files'] = {
   selected: '{count} ausgewählt',
   itemCount: '{count, plural, one {# Element} other {# Elemente}}',
   itemCountMore: '{count}+ Elemente',
+  filter: {
+    label: 'Diesen Ordner filtern',
+    placeholder: 'Diesen Ordner filtern',
+    count: '{shown} von {total} Elementen',
+    none: 'Nichts in diesem Ordner passt zu „{query}“.',
+    clear: 'Filter löschen',
+  },
   paging: {
     showingFirst: 'Die ersten {count} Elemente, nach Name.',
     loadingAll: 'Der Rest des Ordners wird zum Sortieren geladen ({count} bisher)…',
+    loadingAllFilter: 'Der Rest des Ordners wird zum Filtern geladen ({count} bisher)…',
     showMore: 'Mehr anzeigen',
     loading: 'Wird geladen…',
   },

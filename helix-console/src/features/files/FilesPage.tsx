@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Share2, Star, Trash2 } from 'lucide-react';
+import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
 import { Button, IconButton, Menu, toast } from '@helix/ui';
 import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
@@ -8,6 +8,7 @@ import { UploadDialog } from './UploadDialog';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
 import type { RepoItem } from '../../api/repo';
 import { FILE_COLUMNS } from './columns';
+import { filterItems } from './filter';
 import { FilesLayout, SelectionCount } from './FilesLayout';
 import { FileTable, FileTableSkeleton, type Selection } from './FileTable';
 import { ancestorsOf, DEFAULT_FOLDER, lastSegment, rootLabel } from './paths';
@@ -36,16 +37,23 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
   const [scheduling, setScheduling] = useState<RepoItem | null>(null);
   const [dropped, setDropped] = useState<File[] | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  // The filter belongs to one folder, like the selection.
+  const [filter, setFilter] = useState<{ path: string; query: string }>({ path, query: '' });
+  const query = filter.path === path ? filter.query : '';
 
   // Selection belongs to one folder; moving to another clears it.
   const current = selection.path === path ? selection : NO_SELECTION;
-  // Pages arrive in name order. Any other order needs the whole folder, or it would be wrong.
-  const needsAll = !(sort.key === DEFAULT_SORT.key && sort.dir === DEFAULT_SORT.dir);
+  // Pages arrive in name order. Any other order, or a filter, needs the whole folder, or it would be wrong.
+  const filtering = query.trim() !== '';
+  const needsAll = filtering || !(sort.key === DEFAULT_SORT.key && sort.dir === DEFAULT_SORT.dir);
   const { hasMore, loadingMore, loadMore } = folder;
   useEffect(() => {
     if (needsAll && hasMore && !loadingMore) loadMore();
   }, [needsAll, hasMore, loadingMore, loadMore]);
-  const items = useMemo(() => (folder.data ? sortItems(folder.data.children, sort, FILE_COLUMNS) : []), [folder.data, sort]);
+  const items = useMemo(
+    () => (folder.data ? sortItems(filterItems(folder.data.children, query), sort, FILE_COLUMNS) : []),
+    [folder.data, sort, query],
+  );
   const selectedItems = items.filter((i) => current.selected.has(i.id));
   const title = rootLabel(path) ?? folder.data?.folder.title ?? lastSegment(path);
 
@@ -92,6 +100,9 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           selected={selectedItems}
           total={folder.data?.children.length}
           more={folder.hasMore}
+          shown={filtering ? items.length : undefined}
+          query={query}
+          onQuery={(next) => setFilter({ path, query: next })}
           refreshing={folder.isFetching && !folder.isPending}
           onRefresh={() => void folder.refetch()}
           onOpen={open}
@@ -109,6 +120,13 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           onRetry={() => void folder.refetch()}
           secondary={{ label: t('files.goToPublic'), onClick: () => onNavigate(DEFAULT_FOLDER) }}
         />
+      ) : items.length === 0 && filtering && !folder.hasMore ? (
+        <div className="px-[18px] py-12 text-center">
+          <p className="m-0 text-fg-muted">{t('files.filter.none', { query: query.trim() })}</p>
+          <Button size="sm" className="mt-3" onClick={() => setFilter({ path, query: '' })}>
+            {t('files.filter.clear')}
+          </Button>
+        </div>
       ) : items.length === 0 && !folder.hasMore ? (
         <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('files.empty')}</p>
       ) : (
@@ -127,7 +145,11 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       {folder.data && folder.hasMore && (
         <div className="flex flex-wrap items-center gap-3 border-t border-divider px-[18px] py-3">
           <span className="text-[13px] text-fg-muted" aria-live="polite">
-            {needsAll ? t('files.paging.loadingAll', { count: items.length }) : t('files.paging.showingFirst', { count: items.length })}
+            {filtering
+              ? t('files.paging.loadingAllFilter', { count: folder.data.children.length })
+              : needsAll
+                ? t('files.paging.loadingAll', { count: items.length })
+                : t('files.paging.showingFirst', { count: items.length })}
           </span>
           {!needsAll && (
             <Button size="sm" onClick={loadMore} aria-disabled={loadingMore}>
@@ -185,6 +207,9 @@ function Toolbar({
   selected,
   total,
   more,
+  shown,
+  query,
+  onQuery,
   refreshing,
   onRefresh,
   onOpen,
@@ -198,6 +223,10 @@ function Toolbar({
   total?: number;
   /** More children on the server than `total`. */
   more?: boolean;
+  /** How many match the filter, while filtering. */
+  shown?: number;
+  query: string;
+  onQuery: (query: string) => void;
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (item: RepoItem) => void;
@@ -227,7 +256,24 @@ function Toolbar({
 
   return (
     <>
-      <SelectionCount selected={selected.length} total={total} more={more} />
+      <SelectionCount selected={selected.length} total={total} more={more} shown={shown} />
+      <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-control border border-border bg-surface px-3 sm:max-w-[280px]">
+        <Search size={15} className="text-fg-muted" aria-hidden="true" />
+        <span className="sr-only">{t('files.filter.label')}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && query) {
+              e.stopPropagation();
+              onQuery('');
+            }
+          }}
+          placeholder={t('files.filter.placeholder')}
+          className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-muted"
+        />
+      </label>
       <div className="flex-1" />
       <IconButton size="sm" variant="ghost" aria-label={t('common.refresh')} title={t('common.refresh')} onClick={onRefresh}>
         <RefreshCw size={16} aria-hidden="true" className={refreshing ? 'animate-spin motion-reduce:animate-none' : undefined} />

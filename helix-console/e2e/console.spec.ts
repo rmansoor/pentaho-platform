@@ -80,6 +80,22 @@ test('Refreshing a console page or opening it from a bookmark works (ConsolePage
   await expect(page.getByRole('grid', { name: 'Files in Reports' })).toBeVisible();
 });
 
+test('Filter this folder narrows the table and clears with Escape', async () => {
+  await go(`/files?path=${encodeURIComponent(REPORTS)}`);
+  const grid = page.getByRole('grid', { name: 'Files in Reports' });
+  await expect(grid).toBeVisible();
+  const all = await grid.getByRole('row').count();
+  const first = (await grid.getByRole('row').nth(1).getByRole('gridcell').first().textContent()) ?? '';
+  const box = page.getByRole('searchbox', { name: 'Filter this folder' });
+  await box.fill(first.trim().split(/\s+/)[0]!.toUpperCase());
+  await expect(grid.getByRole('row').nth(1)).toContainText(first.trim());
+  expect(await grid.getByRole('row').count()).toBeLessThanOrEqual(all);
+  await box.fill('zz-no-such-file-zz');
+  await expect(page.getByText(/Nothing in this folder matches/)).toBeVisible();
+  await box.press('Escape');
+  await expect(grid.getByRole('row')).toHaveCount(all);
+});
+
 test('Download exports a report as a .zip with its manifest', async () => {
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
   const report = grid.getByRole('row').filter({ hasText: /Report|List|Statement|Customers/ }).first();

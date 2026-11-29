@@ -86,14 +86,16 @@ function ViewMenu() {
 }
 
 /** "3 selected" / "12 items" in the toolbar. */
-export function SelectionCount({ selected, total, more }: { selected: number; total?: number; more?: boolean }) {
+export function SelectionCount({ selected, total, more, shown }: { selected: number; total?: number; more?: boolean; shown?: number }) {
   return (
     <span className="font-bold" aria-live="polite">
       {selected > 0
         ? t('files.selected', { count: selected })
         : total === undefined
           ? ''
-          : more
+          : shown !== undefined && !more
+            ? t('files.filter.count', { shown, total })
+            : more
             ? t('files.itemCountMore', { count: total })
             : t('files.itemCount', { count: total })}
     </span>
