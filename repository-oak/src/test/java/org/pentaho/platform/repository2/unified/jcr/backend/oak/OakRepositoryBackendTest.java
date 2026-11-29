@@ -163,6 +163,53 @@ public class OakRepositoryBackendTest {
     assertEquals( 6, read.getNode( "jcr:content" ).getProperty( "jcr:data" ).getBinary().getSize() );
   }
 
+  /**
+   * The backend decides with Pentaho's rules: a non-inheriting ACL cuts off what the root grants. With Oak's own
+   * rules, entries always add up down the tree, so suzy could read /secret.
+   */
+  @Test
+  public void appliesPentahoAccessDecisions() throws Exception {
+    Session admin = admin();
+    admin.getWorkspace().getNamespaceRegistry().registerNamespace( "pho", "http://www.pentaho.org/jcr/2.0" );
+    // as DefaultBackingRepositoryLifecycleManager does at startup
+    ( (org.apache.jackrabbit.api.JackrabbitWorkspace) admin.getWorkspace() ).getPrivilegeManager()
+      .registerPrivilege( "pho:aclManagement", false, new String[ 0 ] );
+    ( (org.apache.jackrabbit.api.JackrabbitSession) admin ).getUserManager().createUser( "suzy", "password" );
+    admin.getRootNode().addNode( "open", "nt:unstructured" );
+    admin.getRootNode().addNode( "secret", "nt:unstructured" );
+    admin.save();
+
+    javax.jcr.security.AccessControlManager acm = admin.getAccessControlManager();
+    acl( acm, "/", null, new String[] { "everyone", "jcr:read" } );
+    acl( acm, "/open", "org.pentaho.jcr:admin:true" );
+    acl( acm, "/secret", "org.pentaho.jcr:admin:false" );
+    admin.save();
+
+    Session suzy = repository.login( new SimpleCredentials( "suzy", "password".toCharArray() ) );
+    sessions.add( suzy );
+    assertTrue( "inherits the root's read", suzy.nodeExists( "/open" ) );
+    assertFalse( "does not inherit: the root's read stops here", suzy.nodeExists( "/secret" ) );
+  }
+
+  /** Replaces the ACL on a path: the Pentaho metadata entry first (if given), then principal/privilege pairs. */
+  private static void acl( javax.jcr.security.AccessControlManager acm, String path, String metadata,
+                           String[]... entries ) throws Exception {
+    org.apache.jackrabbit.api.security.JackrabbitAccessControlList list =
+      org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm, path );
+    for ( javax.jcr.security.AccessControlEntry e : list.getAccessControlEntries() ) {
+      list.removeAccessControlEntry( e );
+    }
+    if ( metadata != null ) {
+      list.addEntry( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( metadata ),
+        new javax.jcr.security.Privilege[] { acm.privilegeFromName( "jcr:retentionManagement" ) }, true );
+    }
+    for ( String[] e : entries ) {
+      list.addEntry( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( e[ 0 ] ),
+        new javax.jcr.security.Privilege[] { acm.privilegeFromName( e[ 1 ] ) }, true );
+    }
+    acm.setPolicy( path, list );
+  }
+
   /** Oak does not support same-name siblings: the second child with the same name is refused. */
   @Test
   public void probeSameNameSiblings() throws Exception {
