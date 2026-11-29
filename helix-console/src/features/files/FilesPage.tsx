@@ -3,7 +3,7 @@ import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Share2, 
 import { Button, IconButton, Menu, toast } from '@helix/ui';
 import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
-import { ScheduleSheet } from '../schedules/ScheduleSheet';
+import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { UploadDialog } from './UploadDialog';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
 import type { RepoItem } from '../../api/repo';

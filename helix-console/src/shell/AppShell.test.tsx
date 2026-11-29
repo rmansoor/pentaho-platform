@@ -32,6 +32,12 @@ describe('AppShell navigation rail', () => {
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
 
+  it('opens at Home from /index.html, the address servers without ConsolePageFilter use', async () => {
+    const router = await renderAt('/index.html');
+    expect(router.state.location.pathname).toMatch(/\/home$/);
+    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+  });
+
   it('collapses to an icon rail and keeps labels for screen readers', async () => {
     const user = userEvent.setup();
     await renderAt('/home');

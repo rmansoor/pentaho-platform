@@ -39,6 +39,18 @@ test.beforeAll(async ({ browser }) => {
   await expect(page.getByRole('navigation').first()).toBeVisible();
 });
 
+test('The console opens at Home, also from /index.html', async () => {
+  await expect(page).toHaveURL(/\/pentaho\/console\/home$/);
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+});
+
+test('Areas outside the first download load when opened', async () => {
+  const chunk = page.waitForResponse((r) => /\/assets\/SchedulesPage-[^/]+\.js$/.test(r.url()));
+  await go('/schedules');
+  expect((await chunk).status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Schedules' })).toBeVisible();
+});
+
 test.afterAll(async () => {
   console.log(`\nRequests that failed (${failedRequests.length}):\n${failedRequests.join('\n') || '  none'}`);
   await page.context().close();

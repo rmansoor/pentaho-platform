@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, ExternalLink, LayoutPanelLeft, Share2, Star } from 'lucide-react';
 import { Button, IconButton } from '@helix/ui';
 import { useOpeners, useRepoSource, useSchedulableExtensions } from '../../api/repo-context';
-import { ScheduleSheet } from '../schedules/ScheduleSheet';
+import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
 import { parsePickList, recordRecent, serializePickList, usePickList, useToggleFavorite } from '../../api/pick-lists';
 import { API_ROOT } from '../../api/http';

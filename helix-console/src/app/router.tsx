@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
   type RouterHistory,
@@ -11,15 +12,18 @@ import { AreaPlaceholder } from '../features/placeholder/AreaPlaceholder';
 import { FilesPage } from '../features/files/FilesPage';
 import { TrashPage } from '../features/files/TrashPage';
 import { HomePage } from '../features/home/HomePage';
-import { SchedulesPage } from '../features/schedules/SchedulesPage';
-import { DataSourcesPage } from '../features/datasources/DataSourcesPage';
-import { DatasetsPage } from '../features/datasets/DatasetsPage';
-import { DatasetEditorPage } from '../features/datasets/DatasetEditorPage';
-import { AdminPage } from '../features/admin/AdminPage';
-import { ViewerPage } from '../features/viewer/ViewerPage';
 import { ContentPage } from '../features/viewer/ContentPage';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
 import { t } from '../i18n';
+
+// Home and Files are in the first download; the other areas load the first time they are opened
+// (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
+const SchedulesPage = lazyRouteComponent(() => import('../features/schedules/SchedulesPage'), 'SchedulesPage');
+const DataSourcesPage = lazyRouteComponent(() => import('../features/datasources/DataSourcesPage'), 'DataSourcesPage');
+const DatasetsPage = lazyRouteComponent(() => import('../features/datasets/DatasetsPage'), 'DatasetsPage');
+const DatasetEditorPage = lazyRouteComponent(() => import('../features/datasets/DatasetEditorPage'), 'DatasetEditorPage');
+const AdminPage = lazyRouteComponent(() => import('../features/admin/AdminPage'), 'AdminPage');
+const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -161,8 +165,18 @@ const contentRoute = createRoute({
   },
 });
 
+// Servers without ConsolePageFilter can only open the console at /console/index.html: start at Home.
+const indexHtmlRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/index.html',
+  beforeLoad: () => {
+    throw redirect({ to: '/home' });
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  indexHtmlRoute,
   homeRoute,
   filesRoute,
   trashRoute,
