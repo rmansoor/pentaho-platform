@@ -1,50 +1,51 @@
 # Access decisions every repository backend must reproduce (AclDecisionMatrixIT, CWBA-120).
-# path user READ WRITE DELETE ACL_MANAGEMENT, then whether getFile returns the file.
-/home                                    admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home                                    pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/home                                    suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/home                                    tiffany  READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/home/suzy                               admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home/suzy                               pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/suzy                               suzy     READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home/suzy                               tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/tiffany                            admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home/tiffany                            pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/tiffany                            suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/tiffany                            tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home/tiffany/private.sample             admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/home/tiffany/private.sample             pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/tiffany/private.sample             suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/home/tiffany/private.sample             tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public                                  admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public                                  pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public                                  suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public                                  tiffany  READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix                           admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix                           pat      READ=Y WRITE=Y DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix                           suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix                           tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/inherit.sample            admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/inherit.sample            pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y
-/public/matrix/inherit.sample            suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix/inherit.sample            tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked                    admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/locked                    pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked                    suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked                    tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked/secret.sample      admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/locked/secret.sample      pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked/secret.sample      suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/locked/secret.sample      tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/own.sample                admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/own.sample                pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix/own.sample                suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/own.sample                tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/sub                       admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/sub                       pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y
-/public/matrix/sub                       suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix/sub                       tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
-/public/matrix/sub/deep.sample           admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y
-/public/matrix/sub/deep.sample           pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y
-/public/matrix/sub/deep.sample           suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y
-/public/matrix/sub/deep.sample           tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N
+# path user READ WRITE DELETE ACL_MANAGEMENT, whether getFile returns the file, then the leaf
+# privileges the session holds on the node (- if it cannot see it).
+/home                                    admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home                                    pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/home                                    suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/home                                    tiffany  READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/home/suzy                               admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home/suzy                               pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/suzy                               suzy     READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home/suzy                               tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/tiffany                            admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home/tiffany                            pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/tiffany                            suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/tiffany                            tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home/tiffany/private.sample             admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/home/tiffany/private.sample             pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/tiffany/private.sample             suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/home/tiffany/private.sample             tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public                                  admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public                                  pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public                                  suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public                                  tiffany  READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public/matrix                           admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix                           pat      READ=Y WRITE=Y DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:addChildNodes,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:versionManagement
+/public/matrix                           suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public/matrix                           tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/inherit.sample            admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/inherit.sample            pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y PRIVS=jcr:addChildNodes,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:versionManagement
+/public/matrix/inherit.sample            suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public/matrix/inherit.sample            tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/locked                    admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/locked                    pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=jcr:addChildNodes,jcr:removeChildNodes
+/public/matrix/locked                    suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/locked                    tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/locked/secret.sample      admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/locked/secret.sample      pat      READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/locked/secret.sample      suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/locked/secret.sample      tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/own.sample                admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/own.sample                pat      READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:addChildNodes,jcr:read,jcr:readAccessControl,jcr:removeChildNodes
+/public/matrix/own.sample                suzy     READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/own.sample                tiffany  READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/sub                       admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/sub                       pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y PRIVS=jcr:addChildNodes,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:versionManagement
+/public/matrix/sub                       suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public/matrix/sub                       tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none
+/public/matrix/sub/deep.sample           admin    READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=Y GET=Y PRIVS=jcr:addChildNodes,jcr:lifecycleManagement,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:namespaceManagement,jcr:nodeTypeDefinitionManagement,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:retentionManagement,jcr:versionManagement,jcr:workspaceManagement,pho:aclManagement,rep:privilegeManagement
+/public/matrix/sub/deep.sample           pat      READ=Y WRITE=Y DELETE=Y ACL_MANAGEMENT=N GET=Y PRIVS=jcr:addChildNodes,jcr:lockManagement,jcr:modifyAccessControl,jcr:modifyProperties,jcr:nodeTypeManagement,jcr:read,jcr:readAccessControl,jcr:removeChildNodes,jcr:removeNode,jcr:versionManagement
+/public/matrix/sub/deep.sample           suzy     READ=Y WRITE=N DELETE=N ACL_MANAGEMENT=N GET=Y PRIVS=jcr:read,jcr:readAccessControl
+/public/matrix/sub/deep.sample           tiffany  READ=N WRITE=N DELETE=N ACL_MANAGEMENT=N GET=N PRIVS=none

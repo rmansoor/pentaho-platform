@@ -63,6 +63,9 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
 
   static final String GOLDEN = "acl-decision-matrix.txt";
 
+  /** The raw input behind the table: stored ACLs and session principals, for engine-level tests (repository-oak). */
+  static final String FIXTURE = "acl-decision-fixture.txt";
+
   private static final String USERNAME_PAT_ROLE = "editors";
 
   private static final RepositoryFilePermission[] PERMISSIONS = { RepositoryFilePermission.READ,
@@ -109,9 +112,17 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
 
     List<String> paths = buildTree( acme );
 
+    List<String> fixture = new ArrayList<>();
     Map<String, String> decisions = new TreeMap<>();
     for ( Map.Entry<String, String[]> u : users.entrySet() ) {
       login( u.getKey(), acme, u.getValue() );
+      fixture.add( sessionPrincipals( u.getKey() ) );
+      fixture.add( "LOGICAL " + u.getKey() + " "
+        + String.join( ",", new java.util.TreeSet<>( roleBindingDao.getBoundLogicalRoleNames( Arrays.asList(
+          u.getValue() ) ) ) ) );
+      if ( fixture.stream().noneMatch( l -> l.startsWith( "TENANT " ) ) ) {
+        fixture.add( "TENANT " + pathConversionHelper.relToAbs( "/" ) );
+      }
       for ( String path : paths ) {
         StringBuilder row = new StringBuilder();
         for ( RepositoryFilePermission p : PERMISSIONS ) {
@@ -119,10 +130,131 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
             .append( ' ' );
         }
         row.append( "GET=" ).append( repo.getFile( path ) != null ? 'Y' : 'N' );
+        row.append( " PRIVS=" ).append( privileges( path ) );
         decisions.put( String.format( "%-40s %-8s", path, u.getKey() ), row.toString() );
       }
     }
+    if ( Boolean.getBoolean( "acl.matrix.write" ) ) {
+      // absolute paths depend on the session's tenant: convert while an acme user is logged in
+      Map<String, String> absolute = new LinkedHashMap<>();
+      for ( String rel : paths ) {
+        absolute.put( rel, pathConversionHelper.relToAbs( rel ) );
+      }
+      loginAsRepositoryAdmin();
+      fixture.addAll( storedAcls( absolute ) );
+      writeFixture( fixture );
+    }
     compareWithGolden( decisions );
+  }
+
+  /**
+   * The session's privileges on the node, as sorted leaf names: what the permissions above are made of, and what
+   * decides operations that need a single privilege (adding a child needs only jcr:addChildNodes on the folder).
+   * "-" if the session cannot see the node.
+   */
+  private String privileges( String relPath ) {
+    return (String) jcrTemplate.execute( session -> {
+      try {
+        java.util.Set<String> leaves = new java.util.TreeSet<>();
+        for ( javax.jcr.security.Privilege p : session.getAccessControlManager().getPrivileges(
+          org.pentaho.platform.repository2.unified.jcr.JcrStringHelper.pathEncode(
+            pathConversionHelper.relToAbs( relPath ) ) ) ) {
+          addLeaves( p, leaves );
+        }
+        return leaves.isEmpty() ? "none" : String.join( ",", leaves );
+      } catch ( javax.jcr.PathNotFoundException e ) {
+        return "-";
+      }
+    } );
+  }
+
+  private static void addLeaves( javax.jcr.security.Privilege p, java.util.Set<String> leaves ) {
+    if ( p.isAggregate() ) {
+      for ( javax.jcr.security.Privilege child : p.getDeclaredAggregatePrivileges() ) {
+        addLeaves( child, leaves );
+      }
+    } else {
+      leaves.add( p.getName() );
+    }
+  }
+
+  /** USER line: the user, the user principal of their JCR session, then its other principals (roles, everyone). */
+  private String sessionPrincipals( String user ) {
+    return (String) jcrTemplate.execute( session -> {
+      String userPrincipal = null;
+      List<String> groups = new ArrayList<>();
+      for ( java.security.Principal pr : unwrap( session ).getSubject().getPrincipals() ) {
+        if ( userPrincipal == null && pr.getName().equals( session.getUserID() ) ) {
+          userPrincipal = pr.getName();
+        } else {
+          groups.add( pr.getName() );
+        }
+      }
+      java.util.Collections.sort( groups );
+      return "USER " + user + " " + userPrincipal + " " + String.join( ",", groups );
+    } );
+  }
+
+  private static org.apache.jackrabbit.core.SessionImpl unwrap( javax.jcr.Session session ) {
+    if ( session instanceof org.apache.jackrabbit.core.SessionImpl ) {
+      return (org.apache.jackrabbit.core.SessionImpl) session;
+    }
+    return ( (org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory
+      .LogoutSuppressingInvocationHandler) java.lang.reflect.Proxy.getInvocationHandler( session ) ).getSession();
+  }
+
+  /** MAP, ACL/ACE and OWNER lines for each checked path and all its ancestors, read as the repository admin. */
+  private List<String> storedAcls( Map<String, String> paths ) {
+    return (List<String>) testJcrTemplate.execute( session -> {
+      List<String> lines = new ArrayList<>();
+      java.util.Set<String> done = new java.util.TreeSet<>();
+      java.util.Set<String> owners = new java.util.TreeSet<>();
+      for ( Map.Entry<String, String> path : paths.entrySet() ) {
+        String abs = path.getValue();
+        lines.add( "MAP " + path.getKey() + " " + abs );
+        for ( String p = abs; ; p = p.lastIndexOf( '/' ) <= 0 ? "/" : p.substring( 0, p.lastIndexOf( '/' ) ) ) {
+          if ( done.add( p ) ) {
+            javax.jcr.Node node = session.getNode( p );
+            if ( node.hasNode( "rep:policy" ) ) {
+              lines.add( "ACL " + p );
+              javax.jcr.NodeIterator aces = node.getNode( "rep:policy" ).getNodes();
+              while ( aces.hasNext() ) {
+                javax.jcr.Node ace = aces.nextNode();
+                List<String> privs = new ArrayList<>();
+                for ( javax.jcr.Value v : ace.getProperty( "rep:privileges" ).getValues() ) {
+                  privs.add( v.getString() );
+                }
+                String principal = ace.getProperty( "rep:principalName" ).getString();
+                lines.add( "ACE " + ( ace.isNodeType( "rep:DenyACE" ) ? "deny" : "allow" ) + " " + principal + " "
+                  + String.join( ",", privs ) );
+                if ( principal.startsWith( "org.pentaho.jcr:" ) ) {
+                  owners.add( org.pentaho.platform.repository.RepositoryFilenameUtils.unescape(
+                    principal.split( ":" )[ 1 ] ) );
+                }
+              }
+            }
+          }
+          if ( "/".equals( p ) ) {
+            break;
+          }
+        }
+      }
+      org.apache.jackrabbit.api.security.principal.PrincipalManager pm =
+        unwrap( session ).getPrincipalManager();
+      for ( String owner : owners ) {
+        lines.add( "OWNER " + owner + " " + pm.hasPrincipal( owner ) );
+      }
+      return lines;
+    } );
+  }
+
+  private static void writeFixture( List<String> fixture ) throws Exception {
+    List<String> lines = new ArrayList<>();
+    lines.add( "# Input behind acl-decision-matrix.txt (AclDecisionMatrixIT, CWBA-120): session principals," );
+    lines.add( "# stored ACLs (metadata entry first) of every checked node and its ancestors, and whether owners exist." );
+    lines.addAll( fixture );
+    Files.write( new File( "src/it/resources/" + FIXTURE ).toPath(), lines, StandardCharsets.UTF_8 );
+    System.out.println( "ACL-MATRIX wrote " + fixture.size() + " fixture lines" );
   }
 
   /**
@@ -202,7 +334,8 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
       File golden = new File( "src/it/resources/" + GOLDEN );
       List<String> lines = new ArrayList<>();
       lines.add( "# Access decisions every repository backend must reproduce (AclDecisionMatrixIT, CWBA-120)." );
-      lines.add( "# path user READ WRITE DELETE ACL_MANAGEMENT, then whether getFile returns the file." );
+      lines.add( "# path user READ WRITE DELETE ACL_MANAGEMENT, whether getFile returns the file, then the leaf" );
+      lines.add( "# privileges the session holds on the node (- if it cannot see it)." );
       lines.addAll( actual );
       Files.write( golden.toPath(), lines, StandardCharsets.UTF_8 );
       System.out.println( "ACL-MATRIX wrote " + actual.size() + " rows to " + golden.getAbsolutePath() );
