@@ -217,7 +217,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     DocumentNodeStore store = builder.build();
     try {
-      repository = new Jcr( new Oak( store ) ).with( securityProvider() ).createRepository();
+      // Pentaho's own password hashes are kept as given (CWBA-121)
+      repository = new Jcr( new Oak( store ).with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
+        new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoPasswordHashHook() ) ) )
+        .with( securityProvider() ).createRepository();
     } catch ( RuntimeException | Error e ) {
       store.dispose();
       throw e;

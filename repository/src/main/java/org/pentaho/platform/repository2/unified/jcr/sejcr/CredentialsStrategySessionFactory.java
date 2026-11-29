@@ -660,6 +660,11 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       return (SessionImpl) target;
     }
 
+    /** The session behind the proxy, whatever the repository engine (getSession() is Jackrabbit 2 only). */
+    public Session getTargetSession() {
+      return target;
+    }
+
     @Override protected void finalize() throws Throwable {
       if ( target.isLive() ) {
         //        target.logout();
