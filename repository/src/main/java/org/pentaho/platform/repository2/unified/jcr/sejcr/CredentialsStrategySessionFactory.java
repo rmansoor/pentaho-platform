@@ -206,7 +206,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
         ValueFactory vFac = session.getValueFactory();
         List<NodeTypeDefinition> ntds = new ArrayList<NodeTypeDefinition>();
         for ( NodeTypeDefinitionProvider nodeTypeDefinitionProvider : nodeTypeDefinitionProviders ) {
-          ntds.add( nodeTypeDefinitionProvider.getNodeTypeDefinition( ntMgr, vFac ) );
+          ntds.add( nodeTypeDefinitionProvider.getNodeTypeDefinition( ntMgr, vFac, session.getRepository() ) );
         }
         ntMgr.registerNodeTypes( ntds.toArray( new NodeTypeDefinition[ 0 ] ), true );
       } catch ( RepositoryException ex ) {

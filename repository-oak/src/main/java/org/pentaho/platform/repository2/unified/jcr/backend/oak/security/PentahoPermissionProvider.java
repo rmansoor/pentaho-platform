@@ -52,6 +52,11 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   static final String POLICY = "rep:policy";
 
+  /** Version storage: decided by the versioned node's ACL, as Jackrabbit 2 did (PentahoEntryCollector#getVersionable). */
+  static final String VERSION_STORE = "/jcr:system/jcr:versionStorage";
+
+  private String workspaceName = "default";
+
   /**
    * Readable by every session, as with Oak's default provider (its {@code readPaths}): node types, namespaces and
    * privileges, which JCR clients need to work at all.
@@ -102,6 +107,13 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     refresh();
   }
 
+  /** The workspace whose versionable paths Oak records on version histories. */
+  void setWorkspaceName( String workspaceName ) {
+    if ( workspaceName != null ) {
+      this.workspaceName = workspaceName;
+    }
+  }
+
   @Override
   public void refresh() {
     readOnly = rootProvider.createReadOnlyRoot( sessionRoot );
@@ -139,7 +151,11 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   @Override
   public TreePermission getTreePermission( Tree tree, TreePermission parentPermission ) {
-    return new PathPermission( tree.getPath() );
+    String path = tree.getPath();
+    if ( isInVersionStore( path ) ) {
+      return new PathPermission( path, versionableOf( tree ) );
+    }
+    return new PathPermission( path, null );
   }
 
   @Override
@@ -181,12 +197,55 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   /** A node inside a rep:policy tree is decided by the node the policy is on. */
   String decidingPath( String path ) {
+    if ( isInVersionStore( path ) ) {
+      String versionable = versionableOf( readOnly.getTree( path ) );
+      return versionable == null ? path : decidingPath( versionable );
+    }
     int policy = path.indexOf( "/" + POLICY );
     if ( policy >= 0 && ( path.length() == policy + POLICY.length() + 1
       || path.charAt( policy + POLICY.length() + 1 ) == '/' ) ) {
       return policy == 0 ? PathUtils.ROOT_PATH : path.substring( 0, policy );
     }
     return path;
+  }
+
+  static boolean isInVersionStore( String path ) {
+    return path.startsWith( VERSION_STORE + "/" );
+  }
+
+  /**
+   * The versioned node a tree in version storage belongs to: the nearest version history up from it records the
+   * versionable's path for this workspace (rep:VersionablePaths), or at least its identifier. Null for the folders
+   * above version histories.
+   */
+  String versionableOf( Tree tree ) {
+    for ( Tree t = tree; t != null && t.exists() && !t.isRoot(); t = t.getParent() ) {
+      PropertyState type = t.getProperty( "jcr:primaryType" );
+      if ( type != null && "nt:versionHistory".equals( type.getValue( Type.NAME ) ) ) {
+        return versionableOf( t.getProperty( workspaceName ), t.getProperty( "jcr:versionableUuid" ) );
+      }
+    }
+    return null;
+  }
+
+  /** The same, for a version history's node state (Oak walks child permissions with node states). */
+  String versionableOf( NodeState history ) {
+    PropertyState type = history.getProperty( "jcr:primaryType" );
+    if ( type == null || !"nt:versionHistory".equals( type.getValue( Type.NAME ) ) ) {
+      return null;
+    }
+    return versionableOf( history.getProperty( workspaceName ), history.getProperty( "jcr:versionableUuid" ) );
+  }
+
+  private String versionableOf( PropertyState path, PropertyState uuid ) {
+    if ( path != null ) {
+      return path.getValue( Type.STRING );
+    }
+    if ( uuid != null ) {
+      return new org.apache.jackrabbit.oak.plugins.identifier.IdentifierManager( readOnly ).getPath(
+        uuid.getValue( Type.STRING ) );
+    }
+    return null;
   }
 
   // -------------------------------------------------------------------------------------- input to evaluator
@@ -238,13 +297,25 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   private final class PathPermission implements TreePermission {
     private final String path;
 
-    PathPermission( String path ) {
+    /** In version storage: the versioned node that decides, once known (null otherwise). */
+    private final String versionable;
+
+    PathPermission( String path, String versionable ) {
       this.path = path;
+      this.versionable = versionable;
+    }
+
+    private String decides() {
+      return versionable != null ? versionable : path;
     }
 
     @Override
     public TreePermission getChildPermission( String childName, NodeState childState ) {
-      return new PathPermission( PathUtils.concat( path, childName ) );
+      String child = PathUtils.concat( path, childName );
+      if ( versionable != null ) {
+        return new PathPermission( child, versionable );
+      }
+      return new PathPermission( child, isInVersionStore( child ) ? versionableOf( childState ) : null );
     }
 
     @Override
@@ -275,7 +346,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
     @Override
     public boolean isGranted( long permissions ) {
-      return Permissions.includes( permissions( path ), permissions );
+      return Permissions.includes( permissions( decides() ), permissions );
     }
 
     @Override
@@ -293,7 +364,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     }
 
     private boolean isAcContent() {
-      return !path.equals( decidingPath( path ) );
+      return versionable == null && !isInVersionStore( path ) && !path.equals( decidingPath( path ) );
     }
   }
 

@@ -116,7 +116,10 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
     Map<String, String> decisions = new TreeMap<>();
     for ( Map.Entry<String, String[]> u : users.entrySet() ) {
       login( u.getKey(), acme, u.getValue() );
-      fixture.add( sessionPrincipals( u.getKey() ) );
+      // the fixture (Jackrabbit 2 specific: it reads the session's subject) is only needed when recording
+      if ( Boolean.getBoolean( "acl.matrix.write" ) ) {
+        fixture.add( sessionPrincipals( u.getKey() ) );
+      }
       fixture.add( "LOGICAL " + u.getKey() + " "
         + String.join( ",", new java.util.TreeSet<>( roleBindingDao.getBoundLogicalRoleNames( Arrays.asList(
           u.getValue() ) ) ) ) );

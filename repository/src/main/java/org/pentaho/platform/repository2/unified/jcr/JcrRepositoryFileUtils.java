@@ -943,7 +943,14 @@ public class JcrRepositoryFileUtils {
       } else {
         cal.setTime( new Date() );
       }
-      ( (VersionManagerImpl) session.getWorkspace().getVersionManager() ).checkin( versionableNode.getPath(), cal );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      if ( versionManager instanceof VersionManagerImpl ) {
+        // Jackrabbit 2 can date the version (imports and restores keep the original date)
+        ( (VersionManagerImpl) versionManager ).checkin( versionableNode.getPath(), cal );
+      } else {
+        // standard JCR (Oak): the version is dated at checkin; a requested date is not kept (CWBA-122)
+        versionManager.checkin( versionableNode.getPath() );
+      }
 
       // if we're not versioning, delete only the previous version to
       // prevent the number of versions from increasing. We still need a versioned node
