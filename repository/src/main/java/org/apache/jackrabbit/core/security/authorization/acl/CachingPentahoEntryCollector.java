@@ -19,16 +19,20 @@ import org.apache.jackrabbit.core.NodeImpl;
 import org.apache.jackrabbit.core.SessionImpl;
 import org.apache.jackrabbit.core.cache.GrowingLRUMap;
 import org.apache.jackrabbit.core.id.NodeId;
+import org.apache.jackrabbit.core.observation.SynchronousEventListener;
 import org.apache.jackrabbit.core.security.authorization.AccessControlModifications;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.ILogoutListener;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.security.policy.rolebased.AbstractJcrBackedRoleBindingDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.jcr.RepositoryException;
+import javax.jcr.observation.Event;
+import javax.jcr.observation.EventIterator;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +82,45 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
     } );
 
     cacheManager = PentahoSystem.getCacheManager( null ); // not session instanced
+
+    systemSession.getWorkspace().getObservationManager().addEventListener( roleBindingListener,
+        Event.NODE_ADDED | Event.NODE_REMOVED | Event.PROPERTY_ADDED | Event.PROPERTY_CHANGED
+            | Event.PROPERTY_REMOVED, "/", true, null, null, false );
+  }
+
+  /**
+   * Cached entries include magic ACEs, granted by the logical roles bound to the user's runtime roles. Clears the cache
+   * when a binding changes (<code>{tenant}/.authz/roleBased/runtimeRoles/*</code>), or taking a logical role away
+   * would not apply to open sessions. Synchronous, so the cache is cleared before the change's save returns.
+   */
+  private final SynchronousEventListener roleBindingListener = new SynchronousEventListener() {
+    @Override public void onEvent( EventIterator events ) {
+      while ( events.hasNext() ) {
+        try {
+          if ( events.nextEvent().getPath().contains( RUNTIME_ROLES_PATH ) ) {
+            log.debug( "Role bindings changed, clearing the cache" );
+            clearAllCaches();
+            return;
+          }
+        } catch ( RepositoryException e ) {
+          log.warn( "Cannot read a repository event's path, clearing the cache", e );
+          clearAllCaches();
+          return;
+        }
+      }
+    }
+  };
+
+  private static final String RUNTIME_ROLES_PATH = "/" + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_AUTHZ + "/"
+      + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_ROLEBASED + "/"
+      + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_RUNTIMEROLES + "/";
+
+  private void clearAllCaches() {
+    performAgainstAllInCache( new CacheCallable() {
+      @Override public void call( EntryCache cache ) {
+        cache.clear();
+      }
+    } );
   }
 
   private void flushCachesOfSession( IPentahoSession iPentahoSession ) {
@@ -96,7 +139,7 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
     IPentahoSession session = PentahoSessionHolder.getSession();
     EntryCache cache = (EntryCache) cacheManager.getFromSessionCache( session, ENTRY_COLLECTOR );
     if ( cache == null ) {
-      cache = new EntryCache();
+      cache = new EntryCache( rootID );
       cacheManager.putInSessionCache( session, ENTRY_COLLECTOR, cache );
     }
 
@@ -116,6 +159,11 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
   @Override
   protected void close() {
     super.close();
+    try {
+      systemSession.getWorkspace().getObservationManager().removeEventListener( roleBindingListener );
+    } catch ( RepositoryException e ) {
+      log.debug( "Cannot remove the role binding listener", e );
+    }
 
     performAgainstAllInCache( new CacheCallable() {
       @Override public void call( EntryCache cache ) {
@@ -170,12 +218,13 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
    * @throws RepositoryException If an error occurs.
    */
   private Entries internalUpdateCache( NodeImpl node ) throws RepositoryException {
+    // Note the generation before reading: if an ACL change clears the cache while we read, what we read may predate
+    // the change and must not be cached, or it would grant revoked access until logout.
+    EntryCache cache = getCache();
+    long generation = cache.generation();
     Entries entries = super.getEntries( node );
-    if ( ( isRootId( node.getNodeId() ) && getCache().specialCasesRoot() ) || !entries.isEmpty() ) {
-      // adjust the 'nextId' to point to the next access controlled
-      // ancestor node instead of the parent and remember the entries.
-      // entries.setNextId(getNextID(node));
-      getCache().put( node.getNodeId(), entries );
+    if ( ( isRootId( node.getNodeId() ) && cache.specialCasesRoot() ) || !entries.isEmpty() ) {
+      cache.put( node.getNodeId(), entries, generation );
     } // else: not access controlled -> ignore.
     return entries;
   }
@@ -333,23 +382,18 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
           }
         } );
         break; // no need for further processing.
-      } else if ( ( type & POLICY_REMOVED ) == POLICY_REMOVED ) {
-
-        // clear the entry and change the entries having a nextID
-        // pointing to this node.
+      } else if ( ( type & ( POLICY_REMOVED | POLICY_MODIFIED ) ) != 0 ) {
+        // Clear everything, not just this node's entry: a node's cached entries are its effective ACEs, which it
+        // may inherit from this node (getEntries walks up to the nearest non-inheriting ACL and caches the result
+        // under the node that was checked, with no nextId to follow). Removing only this node's entry left
+        // descendants granting access that had just been revoked, until the session ended.
+        log.debug( "Policy removed or modified, clearing the cache" );
         performAgainstAllInCache( new CacheCallable() {
           @Override public void call( EntryCache cache ) {
-            cache.remove( nodeId, true );
+            cache.clear();
           }
         } );
-
-      } else if ( ( type & POLICY_MODIFIED ) == POLICY_MODIFIED ) {
-        // simply clear the cache entry -> reload upon next access.
-        performAgainstAllInCache( new CacheCallable() {
-          @Override public void call( EntryCache cache ) {
-            cache.remove( nodeId, false );
-          }
-        } );
+        break; // no need for further processing.
 
       } else if ( ( type & MOVE ) == MOVE ) {
         // some sort of move operation that may affect the cache
@@ -411,14 +455,18 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
    * key while the value consists of {@Entries} objects that not only provide the ACEs defined for that node but also
    * the ID of the next access controlled parent node.
    */
-  private class EntryCache {
+  static class EntryCache {
 
+    private final NodeId rootID;
     private final Map<NodeId, Entries> cache;
     private Entries rootEntries;
     private boolean specialCaseRoot = true;
+    /** Bumped by {@link #clear()}; guarded by {@code cache}. */
+    private long generation;
 
     @SuppressWarnings( "unchecked" )
-    public EntryCache() {
+    EntryCache( NodeId rootID ) {
+      this.rootID = rootID;
       int maxsize = 5000;
       String propname = "org.apache.jackrabbit.core.security.authorization.acl.CachingEntryCollector.maxsize";
       try {
@@ -441,19 +489,27 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
       return specialCaseRoot;
     }
 
+    private boolean isRootId( NodeId id ) {
+      return rootID.equals( id );
+    }
+
+    /** The generation to pass to {@link #put(NodeId, Entries, long)}, read before the entries are read. */
+    public long generation() {
+      synchronized ( cache ) {
+        return generation;
+      }
+    }
+
     public boolean containsKey( NodeId id ) {
-      if ( specialCaseRoot && isRootId( id ) ) {
-        return rootEntries != null;
-      } else {
-        synchronized ( cache ) {
-          return cache.containsKey( id );
-        }
+      synchronized ( cache ) {
+        return specialCaseRoot && isRootId( id ) ? rootEntries != null : cache.containsKey( id );
       }
     }
 
     public void clear() {
-      rootEntries = null;
       synchronized ( cache ) {
+        generation++;
+        rootEntries = null;
         cache.clear();
       }
     }
@@ -461,12 +517,8 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
     public Entries get( NodeId id ) {
       Entries result;
 
-      if ( specialCaseRoot && isRootId( id ) ) {
-        result = rootEntries;
-      } else {
-        synchronized ( cache ) {
-          result = cache.get( id );
-        }
+      synchronized ( cache ) {
+        result = specialCaseRoot && isRootId( id ) ? rootEntries : cache.get( id );
       }
 
       if ( result != null ) {
@@ -478,18 +530,25 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
       return result;
     }
 
-    public void put( NodeId id, Entries entries ) {
-      log.debug( "Updating cache for nodeId {}", id );
-
+    /**
+     * Caches {@code entries} unless the cache was cleared since {@code readGeneration} (see {@link #generation()}):
+     * entries read before an ACL change are stale.
+     */
+    public void put( NodeId id, Entries entries, long readGeneration ) {
       // fail early on potential cache corruption
       if ( id.equals( entries.getNextId() ) ) {
         throw new IllegalArgumentException( "Trying to update cache entry for " + id + " with a circular reference" );
       }
 
-      if ( specialCaseRoot && isRootId( id ) ) {
-        rootEntries = entries;
-      } else {
-        synchronized ( cache ) {
+      synchronized ( cache ) {
+        if ( readGeneration != generation ) {
+          log.debug( "ACLs changed while reading entries for nodeId {}, not caching them", id );
+          return;
+        }
+        log.debug( "Updating cache for nodeId {}", id );
+        if ( specialCaseRoot && isRootId( id ) ) {
+          rootEntries = entries;
+        } else {
           cache.put( id, entries );
         }
       }
