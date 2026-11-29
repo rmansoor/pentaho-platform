@@ -72,6 +72,14 @@ test('Files lists a folder through the paged /children call, and the tree asks f
   await expect(page.getByRole('button', { name: 'View' })).toBeVisible();
 });
 
+test('Refreshing a console page or opening it from a bookmark works (ConsolePageFilter)', async () => {
+  const response = await page.goto(`/pentaho/console/files?path=${encodeURIComponent(REPORTS)}`);
+  expect(response?.status(), 'deep link to /console/files').toBe(200);
+  await expect(page.getByRole('grid', { name: 'Files in Reports' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('grid', { name: 'Files in Reports' })).toBeVisible();
+});
+
 test('Download exports a report as a .zip with its manifest', async () => {
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
   const report = grid.getByRole('row').filter({ hasText: /Report|List|Statement|Customers/ }).first();
