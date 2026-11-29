@@ -369,8 +369,22 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
    */
   public Session createSessionProxy( Session session ) {
     return (Session) Proxy
-        .newProxyInstance( this.getClass().getClassLoader(), new Class[] { Session.class, XASession.class },
+        .newProxyInstance( this.getClass().getClassLoader(), proxyInterfaces( session ),
             new LogoutSuppressingInvocationHandler( session ) );
+  }
+
+  /**
+   * The interfaces the proxy offers: Session, plus XASession when the real session is one. Jackrabbit 2's sessions
+   * are (so its proxies are unchanged); Oak's are not (CWBA-124), and claiming XASession for them would only fail
+   * later, when a transaction manager asked for the XA resource.
+   */
+  static Class<?>[] proxyInterfaces( Session session ) {
+    java.util.List<Class<?>> interfaces = new java.util.ArrayList<>();
+    interfaces.add( Session.class );
+    if ( session instanceof XASession ) {
+      interfaces.add( XASession.class );
+    }
+    return interfaces.toArray( new Class<?>[ 0 ] );
   }
 
 

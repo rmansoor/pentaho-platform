@@ -153,6 +153,8 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), acl == null
         ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl );
     session.save();
+    // committed on Oak; if a later step fails, remove the folder again (CWBA-124)
+    JcrRollback.removeOnRollback( folderNode.getIdentifier() );
     if ( folder.isVersioned() ) {
       JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, pentahoJcrConstants, folderNode,
           versionMessage );
@@ -215,6 +217,8 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         // we must create the acl during checkout
         aclDao.createAcl( fileNode.getIdentifier(), acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl );
         session.save();
+        // committed on Oak; if a later step fails, remove the file again (CWBA-124)
+        JcrRollback.removeOnRollback( fileNode.getIdentifier() );
         if ( file.isVersioned() ) {
           JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, pentahoJcrConstants, fileNode,
               versionMessage, file.getCreatedDate(), false );
@@ -951,10 +955,16 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
           finalEncodedDestAbsPath = JcrStringHelper.pathEncode( cleanDestAbsPath );
         }
         try {
+          // workspace operations commit at once; register how to undo them if a later step fails (CWBA-124)
+          final String undoSrc = finalEncodedSrcAbsPath;
+          final String undoDest = finalEncodedDestAbsPath;
           if ( copy ) {
             session.getWorkspace().copy( finalEncodedSrcAbsPath, finalEncodedDestAbsPath );
+            JcrRollback.removePathOnRollback( undoDest );
           } else {
             session.getWorkspace().move( finalEncodedSrcAbsPath, finalEncodedDestAbsPath );
+            JcrRollback.onRollback( "move " + undoDest + " back to " + undoSrc,
+              s -> s.getWorkspace().move( undoDest, undoSrc ) );
           }
         } catch ( ItemExistsException iae ) {
           throw new UnifiedRepositoryException( ( file.isFolder() ? "Folder " : "File " ) + "with path ["
@@ -1021,7 +1031,15 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
       @Override
       public Object doInJcr( final Session session ) throws RepositoryException, IOException {
         Node fileNode = session.getNodeByIdentifier( fileId.toString() );
-        session.getWorkspace().getVersionManager().restore( fileNode.getPath(), versionId.toString(), true );
+        final String path = fileNode.getPath();
+        javax.jcr.version.VersionManager versions = session.getWorkspace().getVersionManager();
+        // restore commits at once; if the surrounding transaction fails, go back to the version it replaced (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          final String previous = versions.getBaseVersion( path ).getName();
+          JcrRollback.onRollback( "restore " + path + " to " + previous,
+            s -> s.getWorkspace().getVersionManager().restore( path, previous, true ) );
+        }
+        versions.restore( path, versionId.toString(), true );
         return null;
       }
     } );
