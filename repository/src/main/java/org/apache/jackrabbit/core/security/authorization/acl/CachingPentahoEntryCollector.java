@@ -19,16 +19,20 @@ import org.apache.jackrabbit.core.NodeImpl;
 import org.apache.jackrabbit.core.SessionImpl;
 import org.apache.jackrabbit.core.cache.GrowingLRUMap;
 import org.apache.jackrabbit.core.id.NodeId;
+import org.apache.jackrabbit.core.observation.SynchronousEventListener;
 import org.apache.jackrabbit.core.security.authorization.AccessControlModifications;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.ILogoutListener;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.security.policy.rolebased.AbstractJcrBackedRoleBindingDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.jcr.RepositoryException;
+import javax.jcr.observation.Event;
+import javax.jcr.observation.EventIterator;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +82,45 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
     } );
 
     cacheManager = PentahoSystem.getCacheManager( null ); // not session instanced
+
+    systemSession.getWorkspace().getObservationManager().addEventListener( roleBindingListener,
+        Event.NODE_ADDED | Event.NODE_REMOVED | Event.PROPERTY_ADDED | Event.PROPERTY_CHANGED
+            | Event.PROPERTY_REMOVED, "/", true, null, null, false );
+  }
+
+  /**
+   * Cached entries include magic ACEs, granted by the logical roles bound to the user's runtime roles. Clears the cache
+   * when a binding changes (<code>{tenant}/.authz/roleBased/runtimeRoles/*</code>), or taking a logical role away
+   * would not apply to open sessions. Synchronous, so the cache is cleared before the change's save returns.
+   */
+  private final SynchronousEventListener roleBindingListener = new SynchronousEventListener() {
+    @Override public void onEvent( EventIterator events ) {
+      while ( events.hasNext() ) {
+        try {
+          if ( events.nextEvent().getPath().contains( RUNTIME_ROLES_PATH ) ) {
+            log.debug( "Role bindings changed, clearing the cache" );
+            clearAllCaches();
+            return;
+          }
+        } catch ( RepositoryException e ) {
+          log.warn( "Cannot read a repository event's path, clearing the cache", e );
+          clearAllCaches();
+          return;
+        }
+      }
+    }
+  };
+
+  private static final String RUNTIME_ROLES_PATH = "/" + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_AUTHZ + "/"
+      + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_ROLEBASED + "/"
+      + AbstractJcrBackedRoleBindingDao.FOLDER_NAME_RUNTIMEROLES + "/";
+
+  private void clearAllCaches() {
+    performAgainstAllInCache( new CacheCallable() {
+      @Override public void call( EntryCache cache ) {
+        cache.clear();
+      }
+    } );
   }
 
   private void flushCachesOfSession( IPentahoSession iPentahoSession ) {
@@ -116,6 +159,11 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
   @Override
   protected void close() {
     super.close();
+    try {
+      systemSession.getWorkspace().getObservationManager().removeEventListener( roleBindingListener );
+    } catch ( RepositoryException e ) {
+      log.debug( "Cannot remove the role binding listener", e );
+    }
 
     performAgainstAllInCache( new CacheCallable() {
       @Override public void call( EntryCache cache ) {

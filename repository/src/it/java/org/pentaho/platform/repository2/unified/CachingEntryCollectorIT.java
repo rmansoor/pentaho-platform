@@ -20,6 +20,8 @@ import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,6 +50,7 @@ import org.pentaho.platform.engine.core.system.SimpleMapCacheManager;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
+import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ContextConfiguration;
@@ -151,6 +154,46 @@ public class CachingEntryCollectorIT extends DefaultUnifiedRepositoryBase {
     PentahoSessionHolder.setSession( suzySession );
     SecurityContextHolder.getContext().setAuthentication( suzyAuth );
     assertNull( "file still readable in the session that read it before access was revoked",
+      repo.getFile( filePath ) );
+  }
+
+  /**
+   * Taking a logical role away from a runtime role must apply to sessions that are already open. Logical roles grant
+   * "magic" ACEs (administerSecurity gives full access to the tenant), which the entry cache stores with the rest of a
+   * node's entries, so a binding change has to clear it just as an ACL change does.
+   */
+  @Test
+  public void testRemovedRoleBindingAppliesToOpenSession() throws Exception {
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+      tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+        ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+    userRoleDao.createUser( tenantAcme, USERNAME_TIFFANY, PASSWORD, "", null );
+    userRoleDao.createUser( tenantAcme, USERNAME_PAT, PASSWORD, "", null );
+    userRoleDao.createRole( tenantAcme, "auditors", "", new String[] { USERNAME_PAT } );
+    roleBindingDao.setRoleBindings( tenantAcme, "auditors", Arrays.asList( AdministerSecurityAction.NAME ) );
+
+    // a file only tiffany can read, through her home folder's ACL
+    login( USERNAME_TIFFANY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
+    final String filePath =
+      createSampleFile( ClientRepositoryPaths.getUserHomeFolderPath( USERNAME_TIFFANY ), "private.sample", "x", true,
+        1 ).getPath();
+
+    // pat can read it only through the auditors role's administerSecurity binding, and stays logged in
+    login( USERNAME_PAT, tenantAcme, new String[] { tenantAuthenticatedRoleName, "auditors" } );
+    IPentahoSession patSession = PentahoSessionHolder.getSession();
+    Authentication patAuth = SecurityContextHolder.getContext().getAuthentication();
+    assertNotNull( "administerSecurity did not grant access, so this test proves nothing", repo.getFile( filePath ) );
+
+    // the admin takes administerSecurity away from auditors
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+    roleBindingDao.setRoleBindings( tenantAcme, "auditors", Collections.<String>emptyList() );
+
+    PentahoSessionHolder.setSession( patSession );
+    SecurityContextHolder.getContext().setAuthentication( patAuth );
+    assertNull( "file still readable in a session opened before the role binding was removed",
       repo.getFile( filePath ) );
   }
 
