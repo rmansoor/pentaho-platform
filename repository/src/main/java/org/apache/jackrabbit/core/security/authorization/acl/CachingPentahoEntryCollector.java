@@ -333,23 +333,18 @@ public class CachingPentahoEntryCollector extends PentahoEntryCollector {
           }
         } );
         break; // no need for further processing.
-      } else if ( ( type & POLICY_REMOVED ) == POLICY_REMOVED ) {
-
-        // clear the entry and change the entries having a nextID
-        // pointing to this node.
+      } else if ( ( type & ( POLICY_REMOVED | POLICY_MODIFIED ) ) != 0 ) {
+        // Clear everything, not just this node's entry: a node's cached entries are its effective ACEs, which it
+        // may inherit from this node (getEntries walks up to the nearest non-inheriting ACL and caches the result
+        // under the node that was checked, with no nextId to follow). Removing only this node's entry left
+        // descendants granting access that had just been revoked, until the session ended.
+        log.debug( "Policy removed or modified, clearing the cache" );
         performAgainstAllInCache( new CacheCallable() {
           @Override public void call( EntryCache cache ) {
-            cache.remove( nodeId, true );
+            cache.clear();
           }
         } );
-
-      } else if ( ( type & POLICY_MODIFIED ) == POLICY_MODIFIED ) {
-        // simply clear the cache entry -> reload upon next access.
-        performAgainstAllInCache( new CacheCallable() {
-          @Override public void call( EntryCache cache ) {
-            cache.remove( nodeId, false );
-          }
-        } );
+        break; // no need for further processing.
 
       } else if ( ( type & MOVE ) == MOVE ) {
         // some sort of move operation that may affect the cache

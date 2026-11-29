@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  For CachingEntryCollectorIT: a repository of its own, so it starts with the caching ACL entry collector on
+  (system.cachingEntryCollector=true, as shipped) instead of reusing the cached context the other ITs share.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+  <bean id="jcrRepository" class="org.springframework.extensions.jcr.jackrabbit.RepositoryFactoryBean">
+    <property name="configuration" value="classpath:/jackrabbit-test-repo.xml"/>
+    <property name="homeDir" value="file:/tmp/repository-future/jackrabbit-test-caching-acl"/>
+  </bean>
+
+</beans>
