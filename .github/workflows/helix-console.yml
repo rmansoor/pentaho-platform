@@ -9,9 +9,10 @@ on:
     paths:
       - 'helix-console/**'
       - '.github/workflows/helix-console.yml'
+  # Pull requests are checked above; pushes only to the branch they merge into.
   push:
     branches:
-      - 'helix/**'
+      - helix-rebrand
     paths:
       - 'helix-console/**'
       - '.github/workflows/helix-console.yml'

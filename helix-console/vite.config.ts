@@ -26,5 +26,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Schedule and blockout tests expect wall-clock times in one zone; without this they pass only
+    // on machines set to US Eastern time (CI runs in UTC).
+    env: { TZ: 'America/New_York' },
   },
 });
