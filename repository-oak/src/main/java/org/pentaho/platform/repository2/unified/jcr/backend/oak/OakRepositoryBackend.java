@@ -226,6 +226,24 @@ public class OakRepositoryBackend implements RepositoryBackend {
     return repository;
   }
 
+  /**
+   * Logs in as Pentaho's repository admin, the way Pentaho does (pre-authentication token): full access, and Oak's own
+   * permission provider. For platform code that must read the repository while a user's session is being set up
+   * (role bindings for magic ACEs, CWBA-121). Needs the Pentaho login (principal source and tokens).
+   */
+  public javax.jcr.Session loginAsAdmin() throws javax.jcr.RepositoryException {
+    if ( repository == null ) {
+      throw new IllegalStateException( "The Oak repository is not started" );
+    }
+    if ( principalSource == null || preAuthenticationTokens.isEmpty() ) {
+      throw new IllegalStateException( "The Pentaho login is not configured" );
+    }
+    javax.jcr.SimpleCredentials credentials = new javax.jcr.SimpleCredentials( adminId, new char[ 0 ] );
+    credentials.setAttribute( PentahoAuthenticationConfiguration.DEFAULT_TOKEN_ATTRIBUTE,
+      preAuthenticationTokens.get( 0 ) );
+    return repository.login( credentials );
+  }
+
   @Override
   public synchronized void stop() {
     try {
