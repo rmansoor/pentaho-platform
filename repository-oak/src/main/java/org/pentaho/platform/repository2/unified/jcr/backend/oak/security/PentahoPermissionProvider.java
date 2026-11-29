@@ -1,0 +1,309 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.repository2.unified.jcr.backend.oak.security;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.apache.jackrabbit.oak.api.PropertyState;
+import org.apache.jackrabbit.oak.api.Root;
+import org.apache.jackrabbit.oak.api.Tree;
+import org.apache.jackrabbit.oak.api.Type;
+import org.apache.jackrabbit.oak.commons.PathUtils;
+import org.apache.jackrabbit.oak.plugins.tree.RootProvider;
+import org.apache.jackrabbit.oak.plugins.tree.TreeLocation;
+import org.apache.jackrabbit.oak.spi.security.Context;
+import org.apache.jackrabbit.oak.spi.security.authorization.permission.PermissionProvider;
+import org.apache.jackrabbit.oak.spi.security.authorization.permission.Permissions;
+import org.apache.jackrabbit.oak.spi.security.authorization.permission.RepositoryPermission;
+import org.apache.jackrabbit.oak.spi.security.authorization.permission.TreePermission;
+import org.apache.jackrabbit.oak.spi.security.principal.PrincipalProvider;
+import org.apache.jackrabbit.oak.spi.security.privilege.PrivilegeBits;
+import org.apache.jackrabbit.oak.spi.security.privilege.PrivilegeBitsProvider;
+import org.apache.jackrabbit.oak.spi.state.NodeState;
+
+/**
+ * Oak's permission provider for a Pentaho session (CWBA-120): every decision comes from
+ * {@link PentahoAccessEvaluator}, fed with the ACLs Pentaho stores ({@code rep:policy} trees, metadata entry first).
+ * Permissions are derived from the privileges as Oak itself derives them
+ * ({@link PrivilegeBits#calculatePermissions}), so e.g. removing a node needs {@code jcr:removeNode} on it and
+ * {@code jcr:removeChildNodes} on its parent.
+ * <p>
+ * Access control content (a {@code rep:policy} tree and its entries) is decided by the node the policy is on.
+ * Repository-level operations (namespace and node type registration) are not allowed: Pentaho does them with the
+ * admin session, which does not get this provider.
+ */
+public final class PentahoPermissionProvider implements PermissionProvider {
+
+  static final String POLICY = "rep:policy";
+
+  /**
+   * Readable by every session, as with Oak's default provider (its {@code readPaths}): node types, namespaces and
+   * privileges, which JCR clients need to work at all.
+   */
+  static final List<String> READ_PATHS = Collections.unmodifiableList( new ArrayList<>( java.util.Arrays.asList(
+    "/jcr:system/jcr:nodeTypes", "/jcr:system/rep:namespaces", "/jcr:system/rep:privileges" ) ) );
+
+  private final Root sessionRoot;
+
+  private final RootProvider rootProvider;
+
+  private final Context acContext;
+
+  private final PrincipalProvider principals;
+
+  private final PentahoSessionSupport support;
+
+  private final String user;
+
+  private final Set<String> groups;
+
+  private Root readOnly;
+
+  private PrivilegeBitsProvider bitsProvider;
+
+  private PentahoAccessEvaluator evaluator;
+
+  private final Map<String, PrivilegeBits> bitsCache = new HashMap<>();
+
+  /**
+   * @param sessionRoot  the session's root (ACLs are read through a read-only copy that bypasses permissions)
+   * @param rootProvider creates that read-only copy
+   * @param acContext    recognises access control content
+   * @param principals   resolves principal names (is the owner still known?)
+   * @param user         the session's user principal name
+   * @param groups       the session's group principal names
+   */
+  public PentahoPermissionProvider( Root sessionRoot, RootProvider rootProvider, Context acContext,
+                                    PrincipalProvider principals, PentahoSessionSupport support, String user,
+                                    Set<String> groups ) {
+    this.sessionRoot = sessionRoot;
+    this.rootProvider = rootProvider;
+    this.acContext = acContext;
+    this.principals = principals;
+    this.support = support == null ? PentahoSessionSupport.NONE : support;
+    this.user = user;
+    this.groups = groups;
+    refresh();
+  }
+
+  @Override
+  public void refresh() {
+    readOnly = rootProvider.createReadOnlyRoot( sessionRoot );
+    bitsProvider = new PrivilegeBitsProvider( readOnly );
+    bitsCache.clear();
+    evaluator = new PentahoAccessEvaluator( this::acl, this::expand,
+      name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ),
+      support.magicAces( user, groups ) );
+  }
+
+  // ---------------------------------------------------------------------------------------------- privileges
+
+  @Override
+  public Set<String> getPrivileges( Tree tree ) {
+    if ( tree == null ) {
+      return Collections.emptySet();
+    }
+    return bitsProvider.getPrivilegeNames( bits( decidingPath( tree.getPath() ) ) );
+  }
+
+  @Override
+  public boolean hasPrivileges( Tree tree, String... privilegeNames ) {
+    if ( tree == null ) {
+      return false;
+    }
+    return bits( decidingPath( tree.getPath() ) ).includes( bitsProvider.getBits( privilegeNames ) );
+  }
+
+  @Override
+  public RepositoryPermission getRepositoryPermission() {
+    return RepositoryPermission.EMPTY;
+  }
+
+  // --------------------------------------------------------------------------------------------- permissions
+
+  @Override
+  public TreePermission getTreePermission( Tree tree, TreePermission parentPermission ) {
+    return new PathPermission( tree.getPath() );
+  }
+
+  @Override
+  public boolean isGranted( Tree tree, PropertyState property, long permissions ) {
+    return Permissions.includes( permissions( tree.getPath() ), permissions );
+  }
+
+  @Override
+  public boolean isGranted( String oakPath, String jcrActions ) {
+    TreeLocation location = TreeLocation.create( readOnly, oakPath );
+    boolean isAc = acContext.definesLocation( location );
+    long required = Permissions.getPermissions( jcrActions, location, isAc );
+    // decide on the nearest existing node, as Oak's default provider does
+    TreeLocation l = location;
+    while ( l.getTree() == null && !PathUtils.denotesRoot( l.getPath() ) ) {
+      l = l.getParent();
+    }
+    Tree tree = l.getTree();
+    return tree != null && Permissions.includes( permissions( tree.getPath() ), required );
+  }
+
+  /** The permissions on a node: from its privileges and its parent's, as Oak computes them. */
+  long permissions( String path ) {
+    String deciding = decidingPath( path );
+    PrivilegeBits parent = PathUtils.denotesRoot( deciding ) ? PrivilegeBits.EMPTY
+      : bits( decidingPath( PathUtils.getParentPath( deciding ) ) );
+    return PrivilegeBits.calculatePermissions( bits( deciding ), parent, true );
+  }
+
+  private PrivilegeBits bits( String path ) {
+    PrivilegeBits b = bitsCache.get( path );
+    if ( b == null ) {
+      b = bitsProvider.getBits( evaluator.privileges( path, user, groups ) );
+      bitsCache.put( path, b );
+    }
+    return b;
+  }
+
+  /** A node inside a rep:policy tree is decided by the node the policy is on. */
+  String decidingPath( String path ) {
+    int policy = path.indexOf( "/" + POLICY );
+    if ( policy >= 0 && ( path.length() == policy + POLICY.length() + 1
+      || path.charAt( policy + POLICY.length() + 1 ) == '/' ) ) {
+      return policy == 0 ? PathUtils.ROOT_PATH : path.substring( 0, policy );
+    }
+    return path;
+  }
+
+  // -------------------------------------------------------------------------------------- input to evaluator
+
+  /** The ACL stored on a node, metadata entry first, or null if the node has none. */
+  private PentahoAcl acl( String path ) {
+    Tree node = readOnly.getTree( path );
+    if ( !node.exists() || !node.hasChild( POLICY ) ) {
+      return PathUtils.denotesRoot( path ) ? new PentahoAcl( null, false, Collections.emptyList() ) : null;
+    }
+    List<PentahoAce> stored = new ArrayList<>();
+    for ( Tree ace : node.getChild( POLICY ).getChildren() ) {
+      PropertyState type = ace.getProperty( "jcr:primaryType" );
+      PropertyState principal = ace.getProperty( "rep:principalName" );
+      PropertyState privileges = ace.getProperty( "rep:privileges" );
+      if ( type == null || principal == null || privileges == null ) {
+        continue;
+      }
+      String typeName = type.getValue( Type.NAME );
+      if ( !"rep:GrantACE".equals( typeName ) && !"rep:DenyACE".equals( typeName ) ) {
+        continue;
+      }
+      Set<String> names = new LinkedHashSet<>();
+      for ( String n : privileges.getValue( Type.NAMES ) ) {
+        names.add( n );
+      }
+      stored.add( new PentahoAce( principal.getValue( Type.STRING ), "rep:GrantACE".equals( typeName ), names ) );
+    }
+    return PentahoAcl.fromStoredEntries( stored );
+  }
+
+  /** Leaf privileges; names Oak does not know are left out, so they cannot grant anything. */
+  private Set<String> expand( Set<String> names ) {
+    Set<String> leaves = new LinkedHashSet<>();
+    for ( String n : names ) {
+      if ( bitsProvider.getBits( n ).isEmpty() ) {
+        continue;
+      }
+      for ( String leaf : bitsProvider.getAggregatedPrivilegeNames( n ) ) {
+        leaves.add( leaf );
+      }
+    }
+    return leaves;
+  }
+
+  // ------------------------------------------------------------------------------------------ tree permission
+
+  /** Oak walks the tree with these; each decides by path through the provider. */
+  private final class PathPermission implements TreePermission {
+    private final String path;
+
+    PathPermission( String path ) {
+      this.path = path;
+    }
+
+    @Override
+    public TreePermission getChildPermission( String childName, NodeState childState ) {
+      return new PathPermission( PathUtils.concat( path, childName ) );
+    }
+
+    @Override
+    public boolean canRead() {
+      if ( isReadPath() ) {
+        return true;
+      }
+      return isGranted( isAcContent() ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_NODE );
+    }
+
+    @Override
+    public boolean canRead( PropertyState property ) {
+      if ( isReadPath() ) {
+        return true;
+      }
+      return isGranted( isAcContent() ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_PROPERTY );
+    }
+
+    @Override
+    public boolean canReadAll() {
+      return false;
+    }
+
+    @Override
+    public boolean canReadProperties() {
+      return false;
+    }
+
+    @Override
+    public boolean isGranted( long permissions ) {
+      return Permissions.includes( permissions( path ), permissions );
+    }
+
+    @Override
+    public boolean isGranted( long permissions, PropertyState property ) {
+      return isGranted( permissions );
+    }
+
+    private boolean isReadPath() {
+      for ( String readPath : READ_PATHS ) {
+        if ( path.equals( readPath ) || PathUtils.isAncestor( readPath, path ) ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    private boolean isAcContent() {
+      return !path.equals( decidingPath( path ) );
+    }
+  }
+
+  @Override
+  public String toString() {
+    return "PentahoPermissionProvider[" + user + ", groups=" + groups + "]";
+  }
+
+  /** For tests: the evaluator's entries for a path. */
+  List<PentahoAce> entries( String path ) {
+    return evaluator.entries( path );
+  }
+
+}
