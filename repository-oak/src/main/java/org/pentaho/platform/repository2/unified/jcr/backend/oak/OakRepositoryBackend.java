@@ -12,6 +12,9 @@
 
 package org.pentaho.platform.repository2.unified.jcr.backend.oak;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.jcr.Repository;
 import javax.sql.DataSource;
 
@@ -34,6 +37,10 @@ import org.apache.jackrabbit.oak.spi.xml.ImportBehavior;
 import org.apache.jackrabbit.oak.spi.xml.ProtectedItemImporter;
 import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoAuthorizationConfiguration;
 import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.PentahoAuthenticationConfiguration;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.PentahoPrincipalConfiguration;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.PentahoPrincipalProvider;
+import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.PentahoPrincipalSource;
 import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
 
 /**
@@ -62,6 +69,15 @@ public class OakRepositoryBackend implements RepositoryBackend {
   private String groupsPath = JACKRABBIT2_GROUPS_PATH;
 
   private PentahoSessionSupport sessionSupport = PentahoSessionSupport.NONE;
+
+  /** repository.xml's adminId: the repository admin Pentaho logs in as. */
+  public static final String DEFAULT_ADMIN_ID = "pentahoRepoAdmin";
+
+  private PentahoPrincipalSource principalSource;
+
+  private List<String> preAuthenticationTokens = new ArrayList<>();
+
+  private String adminId = DEFAULT_ADMIN_ID;
 
   private DataSource dataSource;
 
@@ -131,20 +147,57 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
+   * @param principalSource Pentaho's users and roles (Spring Security on a server); with tokens, turns on Pentaho's
+   *                        pre-authenticated login (CWBA-121)
+   */
+  public void setPrincipalSource( PentahoPrincipalSource principalSource ) {
+    this.principalSource = principalSource;
+  }
+
+  /**
+   * @param tokens comma-separated pre-authentication tokens, as repository.xml's preAuthenticationTokens
+   */
+  public void setPreAuthenticationTokens( String tokens ) {
+    preAuthenticationTokens = new ArrayList<>();
+    if ( tokens != null ) {
+      for ( String t : tokens.split( "," ) ) {
+        if ( !t.trim().isEmpty() ) {
+          preAuthenticationTokens.add( t.trim() );
+        }
+      }
+    }
+  }
+
+  /**
+   * @param adminId the user id Pentaho's repository admin logs in with; {@value #DEFAULT_ADMIN_ID} by default
+   */
+  public void setAdminId( String adminId ) {
+    this.adminId = adminId == null || adminId.trim().isEmpty() ? DEFAULT_ADMIN_ID : adminId.trim();
+  }
+
+  /**
    * Oak's security with Pentaho's access decisions (CWBA-120), and users and groups where Pentaho keeps them.
    * {@code importBehavior=besteffort}: Pentaho's ACL metadata entry uses a principal name no principal has.
    */
   SecurityProvider securityProvider() {
     PentahoAuthorizationConfiguration authorization = new PentahoAuthorizationConfiguration();
     authorization.setSessionSupport( sessionSupport );
+    AuthenticationConfigurationImpl authentication = new AuthenticationConfigurationImpl();
+    PrincipalConfigurationImpl principals = new PrincipalConfigurationImpl();
+    if ( principalSource != null && !preAuthenticationTokens.isEmpty() ) {
+      // Pentaho's sessions: pre-authenticated, with Pentaho's users and roles (CWBA-121)
+      PentahoPrincipalProvider pentaho = new PentahoPrincipalProvider( principalSource, adminId );
+      authentication = new PentahoAuthenticationConfiguration( preAuthenticationTokens, pentaho );
+      principals = new PentahoPrincipalConfiguration( pentaho );
+    }
     return SecurityProviderBuilder.newBuilder().with(
-      new AuthenticationConfigurationImpl(), ConfigurationParameters.EMPTY,
+      authentication, ConfigurationParameters.EMPTY,
       new PrivilegeConfigurationImpl(), ConfigurationParameters.EMPTY,
       new UserConfigurationImpl(), ConfigurationParameters.of( UserConstants.PARAM_USER_PATH, usersPath,
         UserConstants.PARAM_GROUP_PATH, groupsPath ),
       authorization, ConfigurationParameters.of( ProtectedItemImporter.PARAM_IMPORT_BEHAVIOR,
         ImportBehavior.NAME_BESTEFFORT ),
-      new PrincipalConfigurationImpl(), ConfigurationParameters.EMPTY,
+      principals, ConfigurationParameters.EMPTY,
       new TokenConfigurationImpl(), ConfigurationParameters.EMPTY ).build();
   }
 

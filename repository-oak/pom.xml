@@ -51,6 +51,14 @@
     </dependency>
 
     <dependency>
+      <!-- compile only: Oak's SPI classes we extend carry @ProviderType -->
+      <groupId>org.osgi</groupId>
+      <artifactId>org.osgi.annotation.versioning</artifactId>
+      <version>1.1.2</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
       <!-- migration probe only (CWBA-126 builds the real tool) -->
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-upgrade</artifactId>

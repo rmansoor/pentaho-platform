@@ -1,0 +1,112 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.jcr.Credentials;
+import javax.jcr.SimpleCredentials;
+import javax.security.auth.Subject;
+import javax.security.auth.callback.CallbackHandler;
+import javax.security.auth.callback.UnsupportedCallbackException;
+import javax.security.auth.login.AppConfigurationEntry;
+import javax.security.auth.login.Configuration;
+
+import org.apache.jackrabbit.oak.api.ContentRepository;
+import org.apache.jackrabbit.oak.security.authentication.AuthenticationConfigurationImpl;
+import org.apache.jackrabbit.oak.spi.security.authentication.JaasLoginContext;
+import org.apache.jackrabbit.oak.spi.security.authentication.LoginContextProvider;
+import org.apache.jackrabbit.oak.spi.security.authentication.callback.CredentialsCallback;
+
+/**
+ * Oak's authentication with Pentaho's login (CWBA-121). Credentials carrying the pre-authentication token attribute
+ * ({@code pre_authentication_token}, PentahoSessionCredentialsStrategy) go to {@link PentahoPreAuthLoginModule},
+ * through a JAAS configuration of their own (the JVM-wide one, which Tomcat also uses, is not touched). Any other
+ * credentials use Oak's own login, so Oak's admin and system logins keep working.
+ */
+public class PentahoAuthenticationConfiguration extends AuthenticationConfigurationImpl {
+
+  /** PentahoSessionCredentialsStrategy.ATTR_PRE_AUTHENTICATION_TOKEN. */
+  public static final String DEFAULT_TOKEN_ATTRIBUTE = "pre_authentication_token";
+
+  static final String APP_NAME = "pentaho.oak";
+
+  private final Collection<String> tokens;
+
+  private final String tokenAttribute;
+
+  private final PentahoPrincipalProvider principals;
+
+  /**
+   * @param tokens     the accepted pre-authentication tokens (repository.xml's preAuthenticationTokens)
+   * @param principals the Pentaho users and roles, and the admin id
+   */
+  public PentahoAuthenticationConfiguration( Collection<String> tokens, PentahoPrincipalProvider principals ) {
+    this( tokens, DEFAULT_TOKEN_ATTRIBUTE, principals );
+  }
+
+  public PentahoAuthenticationConfiguration( Collection<String> tokens, String tokenAttribute,
+                                             PentahoPrincipalProvider principals ) {
+    if ( tokens == null || tokens.isEmpty() ) {
+      throw new IllegalArgumentException( "At least one pre-authentication token is needed" );
+    }
+    this.tokens = new ArrayList<>( tokens );
+    this.tokenAttribute = tokenAttribute;
+    this.principals = principals;
+  }
+
+  @Override
+  public LoginContextProvider getLoginContextProvider( ContentRepository contentRepository ) {
+    LoginContextProvider oak = super.getLoginContextProvider( contentRepository );
+    Configuration pentaho = new Configuration() {
+      @Override
+      public AppConfigurationEntry[] getAppConfigurationEntry( String name ) {
+        Map<String, Object> options = new HashMap<>();
+        options.put( PentahoPreAuthLoginModule.OPTION_TOKENS, tokens );
+        options.put( PentahoPreAuthLoginModule.OPTION_TOKEN_ATTRIBUTE, tokenAttribute );
+        options.put( PentahoPreAuthLoginModule.OPTION_PRINCIPALS, principals );
+        return new AppConfigurationEntry[] { new AppConfigurationEntry( PentahoPreAuthLoginModule.class.getName(),
+          AppConfigurationEntry.LoginModuleControlFlag.REQUIRED, options ) };
+      }
+    };
+    return ( credentials, workspaceName ) -> {
+      if ( !isPentaho( credentials ) ) {
+        return oak.getLoginContext( credentials, workspaceName );
+      }
+      CallbackHandler handler = callbacks -> {
+        for ( javax.security.auth.callback.Callback c : callbacks ) {
+          if ( c instanceof CredentialsCallback ) {
+            ( (CredentialsCallback) c ).setCredentials( credentials );
+          } else {
+            throw new UnsupportedCallbackException( c );
+          }
+        }
+      };
+      return new JaasLoginContext( APP_NAME, new Subject(), handler, pentaho );
+    };
+  }
+
+  private boolean isPentaho( Credentials credentials ) {
+    return credentials instanceof SimpleCredentials
+      && ( (SimpleCredentials) credentials ).getAttribute( tokenAttribute ) != null;
+  }
+
+  /** For the principal configuration: the same provider the logins use. */
+  public PentahoPrincipalProvider getPentahoPrincipals() {
+    return principals;
+  }
+
+}
