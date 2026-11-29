@@ -130,6 +130,7 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
             .append( ' ' );
         }
         row.append( "GET=" ).append( repo.getFile( path ) != null ? 'Y' : 'N' );
+        row.append( " OPS=" ).append( operations( path ) );
         row.append( " PRIVS=" ).append( privileges( path ) );
         decisions.put( String.format( "%-40s %-8s", path, u.getKey() ), row.toString() );
       }
@@ -145,6 +146,25 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
       writeFixture( fixture );
     }
     compareWithGolden( decisions );
+  }
+
+  /**
+   * What JCR lets the session do here (Session.hasPermission, which applies the engine's own rules, parent folder
+   * included, and changes nothing): read the node, set a property on it, add a child to it, remove it.
+   */
+  private String operations( String relPath ) {
+    return (String) jcrTemplate.execute( session -> {
+      String abs = org.pentaho.platform.repository2.unified.jcr.JcrStringHelper.pathEncode(
+        pathConversionHelper.relToAbs( relPath ) );
+      return "read:" + yn( session.hasPermission( abs, javax.jcr.Session.ACTION_READ ) )
+        + ",set_property:" + yn( session.hasPermission( abs + "/opsProbe", javax.jcr.Session.ACTION_SET_PROPERTY ) )
+        + ",add_node:" + yn( session.hasPermission( abs + "/opsProbe", javax.jcr.Session.ACTION_ADD_NODE ) )
+        + ",remove:" + yn( session.hasPermission( abs, javax.jcr.Session.ACTION_REMOVE ) );
+    } );
+  }
+
+  private static char yn( boolean b ) {
+    return b ? 'Y' : 'N';
   }
 
   /**
@@ -334,8 +354,8 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
       File golden = new File( "src/it/resources/" + GOLDEN );
       List<String> lines = new ArrayList<>();
       lines.add( "# Access decisions every repository backend must reproduce (AclDecisionMatrixIT, CWBA-120)." );
-      lines.add( "# path user READ WRITE DELETE ACL_MANAGEMENT, whether getFile returns the file, then the leaf" );
-      lines.add( "# privileges the session holds on the node (- if it cannot see it)." );
+      lines.add( "# path user READ WRITE DELETE ACL_MANAGEMENT, whether getFile returns the file, what JCR allows" );
+      lines.add( "# (read, set a property, add a child, remove), then the leaf privileges held (- if not visible)." );
       lines.addAll( actual );
       Files.write( golden.toPath(), lines, StandardCharsets.UTF_8 );
       System.out.println( "ACL-MATRIX wrote " + actual.size() + " rows to " + golden.getAbsolutePath() );
