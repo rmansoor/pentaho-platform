@@ -885,18 +885,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>com.sun</groupId>
-      <artifactId>jai_codec</artifactId>
-      <version>${jai_codec.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.sun</groupId>
-      <artifactId>jai_core</artifactId>
-      <version>${jai_core.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
       <groupId>jakarta.servlet.jsp.jstl</groupId>
       <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
       <version>${jakarta.servlet.jsp.jstl-api.version}</version>
@@ -1488,18 +1476,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>ascsapjco3wrp</groupId>
-      <artifactId>ascsapjco3wrp</artifactId>
-      <version>${ascsapjco3wrp.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
       <groupId>jcifs</groupId>
       <artifactId>jcifs</artifactId>
       <version>${jcifs.version}</version>
@@ -1627,18 +1603,6 @@
       <groupId>org.firebirdsql.jdbc</groupId>
       <artifactId>jaybird</artifactId>
       <version>${jaybird.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>com.sap</groupId>
-      <artifactId>sapdbc</artifactId>
-      <version>${sapdbc.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
