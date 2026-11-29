@@ -64,9 +64,11 @@ public class PentahoAuthorizationConfiguration extends AuthorizationConfiguratio
       }
     }
     PrincipalConfiguration principalConfig = getSecurityProvider().getConfiguration( PrincipalConfiguration.class );
-    return new PentahoPermissionProvider( root, getRootProvider(), getContext(),
+    PentahoPermissionProvider provider = new PentahoPermissionProvider( root, getRootProvider(), getContext(),
       principalConfig.getPrincipalProvider( root, NamePathMapper.DEFAULT ), sessionSupport,
       user == null ? "" : user, groups );
+    provider.setWorkspaceName( workspaceName );
+    return provider;
   }
 
   static boolean isAdministrative( Set<Principal> principals ) {

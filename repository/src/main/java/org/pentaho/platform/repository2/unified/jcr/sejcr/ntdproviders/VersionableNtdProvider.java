@@ -36,14 +36,32 @@ import static org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.No
 
 public class VersionableNtdProvider implements NodeTypeDefinitionProvider {
 
-  @SuppressWarnings( "unchecked" )
   @Override
   public NodeTypeDefinition getNodeTypeDefinition( final NodeTypeManager ntMgr, final ValueFactory vFac )
     throws RepositoryException {
+    return getNodeTypeDefinition( ntMgr, vFac, true );
+  }
+
+  /**
+   * Simple versioning where the repository supports it (Jackrabbit 2, as always); full versioning where it does not
+   * (Oak defines mix:simpleVersionable but only versions mix:versionable nodes, CWBA-124).
+   */
+  @Override
+  public NodeTypeDefinition getNodeTypeDefinition( final NodeTypeManager ntMgr, final ValueFactory vFac,
+                                                   final javax.jcr.Repository repository ) throws RepositoryException {
+    boolean simple = repository == null || repository.getDescriptor(
+      javax.jcr.Repository.OPTION_SIMPLE_VERSIONING_SUPPORTED ) == null || Boolean.parseBoolean(
+      repository.getDescriptor( javax.jcr.Repository.OPTION_SIMPLE_VERSIONING_SUPPORTED ) );
+    return getNodeTypeDefinition( ntMgr, vFac, simple );
+  }
+
+  @SuppressWarnings( "unchecked" )
+  private NodeTypeDefinition getNodeTypeDefinition( final NodeTypeManager ntMgr, final ValueFactory vFac,
+                                                    final boolean simpleVersioning ) throws RepositoryException {
     NodeTypeTemplate t = ntMgr.createNodeTypeTemplate();
     t.setName( PHO_MIX + "pentahoVersionable" ); //$NON-NLS-1$
     t.setMixin( true );
-    t.setDeclaredSuperTypeNames( new String[] { MIX + "simpleVersionable" } ); //$NON-NLS-1$
+    t.setDeclaredSuperTypeNames( new String[] { MIX + ( simpleVersioning ? "simpleVersionable" : "versionable" ) } );
     t.getPropertyDefinitionTemplates().add( getAuthorProperty( ntMgr, vFac ) );
     t.getPropertyDefinitionTemplates().add( getMessageProperty( ntMgr, vFac ) );
     t.getPropertyDefinitionTemplates().add( getAclOnlyChangeProperty( ntMgr, vFac ) );

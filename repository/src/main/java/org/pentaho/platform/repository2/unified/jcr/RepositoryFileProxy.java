@@ -100,9 +100,17 @@ public class RepositoryFileProxy extends RepositoryFile {
     return logger;
   }
 
+  /** The session the constants resolve names through: they are rebuilt once it is closed. */
+  private Session constantsSession;
+
   private PentahoJcrConstants getPentahoJcrConstants() {
-    if ( constants == null ) {
-      this.executeOperation( session -> constants = new PentahoJcrConstants( session ) );
+    // a closed Oak session cannot map namespaces any more (Jackrabbit 2's could), and the proxy outlives the
+    // session it was made in (CWBA-124)
+    if ( constants == null || constantsSession == null || !constantsSession.isLive() ) {
+      this.executeOperation( session -> {
+        constants = new PentahoJcrConstants( session );
+        constantsSession = session;
+      } );
     }
     return constants;
   }

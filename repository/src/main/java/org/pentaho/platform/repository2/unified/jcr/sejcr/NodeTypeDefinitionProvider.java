@@ -23,4 +23,13 @@ public interface NodeTypeDefinitionProvider {
 
   NodeTypeDefinition getNodeTypeDefinition( NodeTypeManager ntMgr, ValueFactory vFac ) throws RepositoryException;
 
+  /**
+   * The definition for this repository, for types whose definition depends on what the engine supports (CWBA-124).
+   * The default ignores the repository.
+   */
+  default NodeTypeDefinition getNodeTypeDefinition( NodeTypeManager ntMgr, ValueFactory vFac,
+                                                    javax.jcr.Repository repository ) throws RepositoryException {
+    return getNodeTypeDefinition( ntMgr, vFac );
+  }
+
 }
