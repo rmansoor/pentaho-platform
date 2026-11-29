@@ -153,8 +153,7 @@ public class SolutionBrowserPanel extends HorizontalPanel {
             builder.setHeader( "If-Modified-Since", "01 Jan 1970 00:00:00 GMT" );
             builder.sendRequest( "" + solutionTree.isShowHiddenFiles(), EmptyRequestCallback.getInstance() );
 
-            RepositoryFileTreeManager.getInstance().fetchRepositoryFileTree( true, null, null,
-                solutionTree.isShowHiddenFiles() );
+            RepositoryFileTreeManager.getInstance().refreshIfInUse( solutionTree.isShowHiddenFiles() );
           } catch ( RequestException e ) {
             // showError(e);
           }
@@ -804,6 +803,8 @@ public class SolutionBrowserPanel extends HorizontalPanel {
   public void setNavigatorShowing( final boolean showSolutionBrowser ) {
     this.showSolutionBrowser = showSolutionBrowser;
     if ( showSolutionBrowser ) {
+      // the navigator's tree is fetched the first time it is shown
+      solutionTree.activate();
       solutionNavigatorPanel.setVisible( true ); //$NON-NLS-1$
       navigatorAndContentSplit.setWidgetSize( solutionNavigatorPanel, defaultSplitPosition );
 

@@ -58,6 +58,10 @@ public class SolutionTree extends Tree implements IRepositoryFileTreeListener, U
   private boolean showHiddenFiles = false;
   private boolean isAdministrator = false;
   private boolean createRootNode = false;
+  // set once the navigator has been shown; until then the tree is not fetched
+  private boolean active = false;
+  private boolean settingsLoaded = false;
+  private boolean listening = false;
   private boolean useDescriptionsForTooltip = false;
   public RepositoryFileTree repositoryFileTree;
   public List<RepositoryFile> trashItems;
@@ -173,7 +177,25 @@ public class SolutionTree extends Tree implements IRepositoryFileTreeListener, U
         }
       }
     }
-    RepositoryFileTreeManager.getInstance().addRepositoryFileTreeListener( this, null, null, showHiddenFiles );
+    settingsLoaded = true;
+    loadTreeIfNeeded();
+  }
+
+  /**
+   * Called when the navigator is shown. The tree holds the whole repository, so it is fetched only once someone can
+   * see it, and not on every console load while the navigator is hidden (its default).
+   */
+  public void activate() {
+    active = true;
+    loadTreeIfNeeded();
+  }
+
+  private void loadTreeIfNeeded() {
+    // Wait for user settings too: they say whether hidden files are part of the request
+    if ( active && settingsLoaded && !listening ) {
+      listening = true;
+      RepositoryFileTreeManager.getInstance().addRepositoryFileTreeListener( this, null, null, showHiddenFiles );
+    }
   }
 
   public void onBrowserEvent( Event event ) {

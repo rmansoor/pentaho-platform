@@ -95,6 +95,24 @@ public class RepositoryFileTreeManager {
     }
   }
 
+  /**
+   * True once anything has asked for the tree: a listener such as the classic navigator, an in-flight fetch, or a
+   * cached result from an open-file dialog.
+   */
+  public boolean isTreeInUse() {
+    return fileTree != null || fetching || !listeners.isEmpty();
+  }
+
+  /**
+   * Reloads the tree only if it is in use. Callers that just want the console to pick up a repository change (a save,
+   * delete or import) use this, so they do not fetch the whole repository when nothing is showing the tree.
+   */
+  public void refreshIfInUse( Boolean showHidden ) {
+    if ( isTreeInUse() ) {
+      fetchRepositoryFileTree( true, null, null, showHidden );
+    }
+  }
+
   public void fetchRepositoryFileTree( final AsyncCallback<RepositoryFileTree> callback, final boolean forceReload,
       Integer depth, String filter, Boolean showHidden ) {
     if ( forceReload || fileTree == null ) {
