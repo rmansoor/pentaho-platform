@@ -12,7 +12,6 @@
 
 package org.pentaho.platform.repository2.unified;
 
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -75,7 +74,9 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
 
   @Test
   public void benchmarkTreeCalls() throws Exception {
-    assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    if ( !Boolean.getBoolean( "repo.bench" ) ) {
+      return; // opt-in with -Drepo.bench=true (this runner reports an assumption as a failure)
+    }
     if ( Boolean.getBoolean( "repo.bench.skipTree" ) ) {
       return; // an assumption here is reported as a failure by this runner
     }
@@ -160,7 +161,9 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
    */
   @Test
   public void benchmarkIndexQueries() throws Exception {
-    assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    if ( !Boolean.getBoolean( "repo.bench" ) ) {
+      return; // opt-in with -Drepo.bench=true (this runner reports an assumption as a failure)
+    }
     final int folders = Integer.getInteger( "repo.bench.folders", 10 );
     final int subfolders = Integer.getInteger( "repo.bench.subfolders", 10 );
     final int files = Integer.getInteger( "repo.bench.files", 20 );

@@ -12,7 +12,6 @@
 
 package org.pentaho.platform.security.userroledao.jackrabbit;
 
-import static org.junit.Assume.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -73,7 +72,9 @@ public class HierarchyCacheBenchmarkIT {
 
   @Test
   public void benchmarkHierarchyCache() throws Exception {
-    assumeTrue( "set -Drepo.bench=true to run", Boolean.getBoolean( "repo.bench" ) );
+    if ( !Boolean.getBoolean( "repo.bench" ) ) {
+      return; // opt-in with -Drepo.bench=true (this runner reports an assumption as a failure)
+    }
     final int nodes = Integer.getInteger( "repo.bench.nodes", 100_000 );
     final int users = Integer.getInteger( "repo.bench.users", 1000 );
     final int runs = Integer.getInteger( "repo.bench.runs", 7 );
