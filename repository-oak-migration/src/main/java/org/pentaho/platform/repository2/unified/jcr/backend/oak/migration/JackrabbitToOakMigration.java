@@ -63,6 +63,7 @@ public class JackrabbitToOakMigration {
 
   /** Only the pre-flight checks. */
   public MigrationReport check() throws Exception {
+    source.requireNotInUse();
     MigrationReport report = new MigrationReport();
     File work = Files.createTempDirectory( "jr2-to-oak" ).toFile();
     try {
@@ -74,6 +75,7 @@ public class JackrabbitToOakMigration {
   }
 
   public MigrationReport run() throws Exception {
+    source.requireNotInUse();
     MigrationReport report = new MigrationReport();
     File work = Files.createTempDirectory( "jr2-to-oak" ).toFile();
     try {
@@ -87,10 +89,10 @@ public class JackrabbitToOakMigration {
       DocumentNodeStore store = RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder()
         .setRDBConnection( target, new RDBOptions().tablePrefix( tablePrefix ) ).build();
       try {
-        if ( store.getRoot().hasChildNode( "jcr:system" ) && store.getRoot().getChildNode( "jcr:system" )
-          .hasChildNode( "jcr:versionStorage" ) ) {
-          report.add( Level.ERROR, "copy", "the target already holds a repository (use empty tables or another "
-            + "table prefix)", null );
+        // any content: a repository, or what a failed earlier run left (see the README on cleaning up)
+        if ( store.getRoot().getChildNodeCount( 1 ) > 0 ) {
+          report.add( Level.ERROR, "copy", "the target is not empty (a repository, or a failed earlier run: use empty "
+            + "tables, another table prefix or an empty directory)", null );
           return report;
         }
         long t0 = System.currentTimeMillis();

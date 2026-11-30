@@ -215,6 +215,33 @@ public class JackrabbitToOakMigrationTest {
     }
   }
 
+  /** Review of #14: a source in use (the server running) is refused before anything is opened. */
+  @Test
+  public void aRepositoryInUseIsRefused() throws Exception {
+    buildSource( false );
+    RepositoryImpl running = RepositoryImpl.create( RepositoryConfig.create( configFile.getPath(), home.getPath() ) );
+    try {
+      migration().check();
+      org.junit.Assert.fail( "a repository in use must be refused" );
+    } catch ( IllegalStateException expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "is in use" ) );
+    } finally {
+      running.shutdown();
+    }
+    assertFalse( "refused, so nothing was opened or copied", migration().check().hasErrors() );
+  }
+
+  /** Review of #14: any content in the target refuses the copy (a repository, or a failed earlier run). */
+  @Test
+  public void aTargetWithContentIsRefused() throws Exception {
+    buildSource( false );
+    assertFalse( migration().run().hasErrors() );
+    MigrationReport again = migration().run();
+    assertTrue( again.hasErrors() );
+    assertNotNull( again.get( "copy", "the target is not empty (a repository, or a failed earlier run: use empty "
+      + "tables, another table prefix or an empty directory)" ) );
+  }
+
   @Test
   public void sameNameSiblingsStopTheMigrationBeforeTheCopy() throws Exception {
     buildSource( true );

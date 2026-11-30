@@ -37,6 +37,12 @@ the report (nothing is copied when the pre-flight finds errors).
 
 The target database must be one Oak supports: H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2 (not HSQLDB).
 
+## If a run fails
+
+The source is only read; nothing to undo there. The target may be partly filled: the tool refuses a target that is
+not empty, so clean it before running again (drop the `oak_` tables, or use another `--table-prefix`; for a file
+store, empty the directory). Run with the server stopped: the tool refuses a repository whose lock is held.
+
 ## Then
 
 Point `jdbc/jackrabbit` (`META-INF/context.xml`) at the target database, set `backend=oak` in
