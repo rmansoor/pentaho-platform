@@ -25,6 +25,21 @@
     <jface.version>3.31.0</jface.version>
   </properties>
   <dependencies>
+    <!-- the Oak repository backend (CWBA-124); used when repository.spring.properties says backend=oak -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-oak</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <!-- Oak 2.6.0 needs its own release of the Jackrabbit API; jackrabbit-core 2.22.2 (Jackrabbit 2) runs on it
+           as well (repository-oak's tests run both) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-jackrabbit-api</artifactId>
+      <version>2.6.0</version>
+      <scope>compile</scope>
+    </dependency>
     <!-- region - Fasterxml jackson providers are required to be in the main classloader for serialization of POJOs
          in the Publish Model step. -->
     <dependency>

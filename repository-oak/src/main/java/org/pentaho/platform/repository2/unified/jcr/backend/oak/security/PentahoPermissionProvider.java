@@ -89,6 +89,12 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   /** The session's tenant root folder, or null (see PentahoSessionSupport#tenantRootFolder). */
   private final String tenantRoot;
 
+  /** The session's magic ACEs. */
+  private final PentahoAccessEvaluator.MagicAceSource magicAces;
+
+  /** What the cached decisions were made for (MagicAceSource#version). */
+  private Object magicAcesVersion;
+
   /**
    * @param sessionRoot  the session's root (ACLs are read through a read-only copy that bypasses permissions)
    * @param rootProvider creates that read-only copy
@@ -108,6 +114,8 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     this.user = user;
     this.groups = groups;
     this.tenantRoot = this.support.tenantRootFolder( user );
+    // once per session: resolving them may read the role bindings (PlatformSessionSupport)
+    this.magicAces = this.support.magicAces( user, groups );
     refresh();
   }
 
@@ -123,15 +131,16 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     readOnly = rootProvider.createReadOnlyRoot( sessionRoot );
     bitsProvider = new PrivilegeBitsProvider( readOnly );
     bitsCache.clear();
+    magicAcesVersion = magicAces.version();
     evaluator = new PentahoAccessEvaluator( this::acl, this::expand,
-      name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ),
-      support.magicAces( user, groups ) );
+      name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ), magicAces );
   }
 
   // ---------------------------------------------------------------------------------------------- privileges
 
   @Override
   public Set<String> getPrivileges( Tree tree ) {
+    checkMagicAces();
     if ( tree == null ) {
       return Collections.emptySet();
     }
@@ -140,6 +149,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   @Override
   public boolean hasPrivileges( Tree tree, String... privilegeNames ) {
+    checkMagicAces();
     if ( tree == null ) {
       return false;
     }
@@ -178,7 +188,16 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   }
 
   /** The permissions on a node: from its privileges and its parent's, as Oak computes them. */
+  /** Starts over if the magic ACEs now depend on something else (another authentication on this thread). */
+  private void checkMagicAces() {
+    Object version = magicAces.version();
+    if ( version != magicAcesVersion ) {
+      refresh();
+    }
+  }
+
   long permissions( String path ) {
+    checkMagicAces();
     String deciding = decidingPath( path );
     PrivilegeBits parent = PathUtils.denotesRoot( deciding ) ? PrivilegeBits.EMPTY
       : bits( decidingPath( PathUtils.getParentPath( deciding ) ) );

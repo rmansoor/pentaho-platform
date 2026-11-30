@@ -116,4 +116,37 @@ public class SpringSecurityPrincipalSourceTest {
     assertEquals( new LinkedHashSet<>( Arrays.asList( "Authenticated_/pentaho/acme", "Report Author_/pentaho/acme" ) ),
       source( false ).roles( SUZY ) );
   }
+
+  /**
+   * While the platform starts, code runs as the single-tenant admin (SecurityHelper#runAsSystem) before the Spring
+   * Security services can be looked up: that authenticated user, and its authorities, are still known.
+   */
+  @Test
+  public void theSystemUserIsKnownBeforeTheServicesAre() {
+    users = null;
+    roles = null;
+    User admin = new User( "admin", "", Arrays.asList( new SimpleGrantedAuthority( "Administrator" ) ) );
+    SecurityContextHolder.getContext().setAuthentication(
+      new UsernamePasswordAuthenticationToken( admin, null, admin.getAuthorities() ) );
+    sessionTenant = "/pentaho/tenant0";
+    SpringSecurityPrincipalSource source = source( false );
+    assertEquals( Kind.USER, source.kind( "admin-/pentaho/tenant0" ) );
+    assertEquals( new LinkedHashSet<>( Arrays.asList( "Administrator_/pentaho/tenant0" ) ),
+      source.roles( "admin-/pentaho/tenant0" ) );
+  }
+
+  /** A Pentaho session without a tenant (runAsSystem's) is in the default tenant, as JcrTenantUtils#getTenant. */
+  @Test
+  public void aSessionWithoutATenantIsInTheDefaultTenant() {
+    org.pentaho.platform.engine.core.system.PentahoSessionHolder.setSession(
+      new org.pentaho.platform.engine.core.system.StandaloneSession( "admin" ) );
+    try {
+      SpringSecurityPrincipalSource source = new SpringSecurityPrincipalSource( users, roles,
+        new DefaultTenantedPrincipleNameResolver(),
+        new DefaultTenantedPrincipleNameResolver( DefaultTenantedPrincipleNameResolver.ALTERNATE_DELIMETER ), false );
+      assertEquals( "/pentaho/tenant0", source.currentTenantId() );
+    } finally {
+      org.pentaho.platform.engine.core.system.PentahoSessionHolder.removeSession();
+    }
+  }
 }

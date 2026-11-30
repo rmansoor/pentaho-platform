@@ -75,6 +75,16 @@ public final class PentahoAccessEvaluator {
      * @param owner the owner of the node being decided on, or null
      */
     List<PentahoAce> magicAces( String path, String owner );
+
+    /**
+     * What the entries currently depend on (compared by identity), or null if nothing changes them: decisions made
+     * for another value are stale. Jackrabbit 2 took magic ACEs from the thread's current Spring Security
+     * authentication (PentahoEntryCollector#getRuntimeRoleNames), which can change while a session is in use
+     * (SecurityHelper#runAsSystem with a session already bound to the thread).
+     */
+    default Object version() {
+      return null;
+    }
   }
 
   private final AclSource acls;

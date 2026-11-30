@@ -143,16 +143,32 @@ public class SpringSecurityPrincipalSource implements PentahoPrincipalSource {
     return tenant != null && sessionTenant != null && sessionTenant.equals( tenant.getId() );
   }
 
-  /** The tenant of the current Pentaho session, if any (overridable for tests). */
+  /**
+   * The tenant of the current Pentaho session; without one, the default tenant, as JcrTenantUtils#getTenant (system
+   * sessions, SecurityHelper#runAsSystem, have none). Overridable for tests.
+   */
   protected String currentTenantId() {
     org.pentaho.platform.api.engine.IPentahoSession session =
       org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
     Object id = session == null ? null
       : session.getAttribute( org.pentaho.platform.api.engine.IPentahoSession.TENANT_ID_KEY );
-    return id == null ? null : id.toString();
+    if ( id != null ) {
+      return id.toString();
+    }
+    if ( session == null ) {
+      return null;
+    }
+    ITenant defaultTenant = org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils.getDefaultTenant();
+    return defaultTenant == null ? null : defaultTenant.getId();
   }
 
   private UserDetails userDetails( String name ) {
+    // the user Spring Security already authenticated needs no lookup (SpringSecurityPrincipalProvider did the same);
+    // while the platform starts, before the user details service can be looked up, it is the only one known
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if ( auth != null && auth.getPrincipal() instanceof UserDetails && isUser( auth, name ) ) {
+      return (UserDetails) auth.getPrincipal();
+    }
     if ( userDetailsService() == null ) {
       return null;
     }

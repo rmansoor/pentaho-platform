@@ -54,14 +54,15 @@ public class PlatformSessionSupportTest {
   }
 
   @Test
-  public void magicAcesUseTheBoundLogicalRolesLookedUpOnFirstUse() throws Exception {
+  public void magicAcesUseTheBoundLogicalRolesLookedUpWhenTheSessionIsSetUp() throws Exception {
     PentahoAccessEvaluator.MagicAceSource magic = support().magicAces( ADMIN,
       new LinkedHashSet<>( Arrays.asList( "Administrator_/pentaho/acme", "everyone" ) ) );
-    assertTrue( "nothing looked up while the session is set up", lookups.isEmpty() );
-
-    List<PentahoAce> aces = magic.magicAces( "/pentaho/acme/home/suzy", null );
+    // before any decision, as Jackrabbit 2 did: platform code asking the role binding DAO afterwards finds them
+    // cached (CWBA-124)
     assertEquals( "runtime roles, without their tenant and without everyone",
       Arrays.asList( Arrays.asList( "Administrator" ) ), lookups );
+
+    List<PentahoAce> aces = magic.magicAces( "/pentaho/acme/home/suzy", null );
     assertEquals( 1, aces.size() );
     assertEquals( ADMIN, aces.get( 0 ).getPrincipal() );
     assertEquals( Collections.singleton( "jcr:all" ), aces.get( 0 ).getPrivileges() );
@@ -75,5 +76,33 @@ public class PlatformSessionSupportTest {
     PentahoAccessEvaluator.MagicAceSource magic = support().magicAces( "suzy-/pentaho/acme",
       new LinkedHashSet<>( Arrays.asList( "Authenticated_/pentaho/acme", "everyone" ) ) );
     assertTrue( magic.magicAces( "/pentaho/acme/home/tiffany", null ).isEmpty() );
+  }
+
+  /**
+   * As PentahoEntryCollector#getRuntimeRoleNames: the thread's Spring Security authorities decide, also for a session
+   * set up under another authentication (SecurityHelper#runAsSystem reusing a session bound to the thread).
+   */
+  @Test
+  public void magicAcesFollowTheThreadsAuthentication() throws Exception {
+    org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+      new org.springframework.security.authentication.UsernamePasswordAuthenticationToken( "admin", null,
+        Arrays.asList( new org.springframework.security.core.authority.SimpleGrantedAuthority( "Admin" ) ) ) );
+    try {
+      PentahoAccessEvaluator.MagicAceSource magic = support().magicAces( ADMIN,
+        new LinkedHashSet<>( Arrays.asList( "Admin_/pentaho/acme", "everyone" ) ) );
+      Object before = magic.version();
+      assertTrue( "Admin is bound to nothing", magic.magicAces( "/pentaho/acme/home/suzy", null ).isEmpty() );
+
+      org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+        new org.springframework.security.authentication.UsernamePasswordAuthenticationToken( "admin", null,
+          Arrays.asList( new org.springframework.security.core.authority.SimpleGrantedAuthority( "Authenticated" ),
+            new org.springframework.security.core.authority.SimpleGrantedAuthority( "Administrator" ) ) ) );
+      assertTrue( "another authentication: decisions made before are stale", magic.version() != before );
+      List<PentahoAce> aces = magic.magicAces( "/pentaho/acme/home/suzy", null );
+      assertEquals( Collections.singleton( "jcr:all" ), aces.get( 0 ).getPrivileges() );
+      assertEquals( Arrays.asList( "Authenticated", "Administrator" ), lookups.get( lookups.size() - 1 ) );
+    } finally {
+      org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
   }
 }

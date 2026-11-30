@@ -617,8 +617,21 @@
   </bean>
 
   <!--
-    The repository, started by the backend named in "backend" (CWBA-118): jackrabbit2 is the only one so far.
-    It is shut down when the Spring application context closes.
+    Backend selection (CWBA-124): "backend" in repository.spring.properties. The beans in this file are Jackrabbit 2's;
+    another backend's jar ships a Spring file whose beans replace them, loaded here when that backend is selected.
+  -->
+  <bean class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader">
+    <property name="backend" value="${repository.backend:jackrabbit2}"/>
+    <property name="configurations">
+      <map>
+        <entry key="oak" value="classpath:repository-oak.spring.xml"/>
+      </map>
+    </property>
+  </bean>
+
+  <!--
+    The repository, started by the backend named in "backend" (CWBA-118). For "oak", repository-oak.spring.xml
+    replaces this bean. It is shut down when the Spring application context closes.
   -->
   <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
     <property name="backend" value="${repository.backend:jackrabbit2}"/>

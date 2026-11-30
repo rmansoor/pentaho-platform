@@ -13,7 +13,7 @@
   <name>Pentaho Platform Repository - Oak backend</name>
   <description>
     A Jackrabbit Oak backend for the repository (CWBA-115). Kept apart from pentaho-platform-repository so that
-    Oak's dependencies cannot change the Jackrabbit 2 backend. Not shipped yet.
+    Oak's dependencies cannot change the Jackrabbit 2 backend. In the WAR; selected with backend=oak (CWBA-124).
   </description>
 
   <properties>
