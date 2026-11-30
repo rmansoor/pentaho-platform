@@ -156,7 +156,8 @@ public class PentahoAccessEvaluatorMatrixTest {
       }
       actual.append( " GET=" ).append( readable ? 'Y' : 'N' );
       java.util.TreeSet<String> sorted = new java.util.TreeSet<>( held );
-      actual.append( " PRIVS=" ).append( sorted.isEmpty() ? "none" : String.join( ",", sorted ) );
+      // not visible: "-", as the IT records it on every engine
+      actual.append( " PRIVS=" ).append( !readable ? "-" : sorted.isEmpty() ? "none" : String.join( ",", sorted ) );
       if ( !actual.toString().equals( row ) ) {
         diffs.add( "  expected " + row + "\n  actual   " + actual + "\n  entries  "
           + evaluator.entries( absolute.get( rel ) ) );

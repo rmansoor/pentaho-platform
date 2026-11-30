@@ -39,4 +39,14 @@ public interface PentahoSessionSupport {
 
   /** The principal name a stored owner name stands for in this user's session (JcrTenantUtils.getTenantedUser). */
   String ownerPrincipal( String owner, String userPrincipal );
+
+  /**
+   * The root folder of this user's tenant (ServerRepositoryPaths#getTenantRootFolderPath), or null for no tenant.
+   * Jackrabbit 2 let a node's own entries count as rights on its parent only for nodes below it
+   * (PentahoCompiledPermissionsImpl#isBelowRootFolder): so a tenant admin cannot remove the tenant's root folder.
+   * Null (the default) does not limit that rule.
+   */
+  default String tenantRootFolder( String userPrincipal ) {
+    return null;
+  }
 }

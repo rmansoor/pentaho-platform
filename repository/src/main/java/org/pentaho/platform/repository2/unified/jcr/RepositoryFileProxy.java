@@ -631,7 +631,10 @@ public class RepositoryFileProxy extends RepositoryFile {
 
   @Override
   public String toString() {
-    return super.toString(); // To change body of overridden methods use File | Settings | File Templates.
+    // the file's fields only: the JCR node and session may belong to a session that is closed by now, and Oak's
+    // nodes cannot describe themselves then (CWBA-124)
+    return org.apache.commons.lang3.builder.ReflectionToStringBuilder.toStringExclude( this, "node", "constants",
+      "constantsSession" );
   }
 
   private void executeOperation( final SessionOperation op ) {

@@ -139,8 +139,13 @@ public class SimpleJcrTestUtils {
         for ( int i = 0; i < privs.length; i++ ) {
           privs[i] = session.getAccessControlManager().privilegeFromName( privNames[i] );
         }
-        Privilege[] privileges = session.getAccessControlManager().getPrivileges( absPath );
-        return session.getAccessControlManager().hasPrivileges( absPath, privs );
+        try {
+          return session.getAccessControlManager().hasPrivileges( absPath, privs );
+        } catch ( javax.jcr.PathNotFoundException e ) {
+          // a node the session cannot see: no privileges (as JcrRepositoryFileAclDao#hasAccess decides; Oak reports
+          // such a path as missing, Jackrabbit 2 answered)
+          return false;
+        }
       }
     } );
 
