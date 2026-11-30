@@ -10,11 +10,13 @@
   - session holders: plain ones (Jackrabbit's run XA user transactions)
   - user role DAOs: kept in Oak's user manager (OakUserRoleDaoConfigurer)
 
-  Not shipped yet: the assembly does not contain repository-oak, and selecting this file is part of CWBA-124.
+  Selected with backend=oak in repository.spring.properties (RepositoryBackendSpringLoader loads this file). Lazy, as
+  repository.spring.xml is: nothing starts before PentahoSystem is up.
 -->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd"
+       default-lazy-init="true">
 
   <bean id="oakDataSource" class="org.springframework.jndi.JndiObjectFactoryBean">
     <property name="jndiName" value="java:comp/env/jdbc/jackrabbit"/>

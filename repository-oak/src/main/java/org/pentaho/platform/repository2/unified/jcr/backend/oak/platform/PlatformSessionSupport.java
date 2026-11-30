@@ -30,8 +30,11 @@ import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.Pentaho
  * (as PentahoEntryCollector did with the role binding DAO);</li>
  * <li>owner names: qualified with the user's tenant when stored without one (JcrTenantUtils.getTenantedUser).</li>
  * </ul>
- * Logical roles are looked up on the session's first decision, not while Oak builds its permission provider, and
- * through the {@link LogicalRoleResolver} (an admin session), so building a session never needs another one.
+ * Logical roles are looked up through the {@link LogicalRoleResolver} (an admin session), for the runtime roles of the
+ * thread's Spring Security authentication, as Jackrabbit 2 did (PentahoEntryCollector#getRuntimeRoleNames), or the
+ * session's own roles without one; again when the authentication changes. They are first looked up when the session
+ * is set up, before any decision, as on Jackrabbit 2: that also fills the role binding DAO's cache before platform code
+ * asks it with the user's own session (ActionRoleBindingAuthorizationRule), which a user may not read (CWBA-124).
  */
 public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessionAware {
 
@@ -76,25 +79,61 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
     if ( tenant == null || tenant.getRootFolderAbsolutePath() == null ) {
       return PentahoAccessEvaluator.MagicAceSource.NONE;
     }
-    return new PentahoAccessEvaluator.MagicAceSource() {
+    final List<String> sessionRoles = new ArrayList<>();
+    for ( String group : groups ) {
+      if ( !EveryonePrincipal.NAME.equals( group ) ) {
+        sessionRoles.add( roleNames.getPrincipleName( group ) );
+      }
+    }
+    PentahoAccessEvaluator.MagicAceSource source = new PentahoAccessEvaluator.MagicAceSource() {
+      private Object resolvedFor;
+
       private PentahoMagicAces resolved;
 
       @Override
-      public List<org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoAce> magicAces(
-        String path, String owner ) {
-        if ( resolved == null ) {
-          List<String> runtimeRoles = new ArrayList<>();
-          for ( String group : groups ) {
-            if ( !EveryonePrincipal.NAME.equals( group ) ) {
-              runtimeRoles.add( roleNames.getPrincipleName( group ) );
-            }
-          }
+      public synchronized List<org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoAce>
+        magicAces( String path, String owner ) {
+        Object current = version();
+        if ( resolved == null || current != resolvedFor ) {
           resolved = new PentahoMagicAces( rules, tenant.getRootFolderAbsolutePath(), userPrincipal,
-            logicalRoles.boundLogicalRoles( tenant, runtimeRoles ) );
+            logicalRoles.boundLogicalRoles( tenant, runtimeRoles( sessionRoles ) ) );
+          resolvedFor = current;
         }
         return resolved.magicAces( path, owner );
       }
+
+      @Override
+      public Object version() {
+        return currentAuthentication();
+      }
     };
+    // looked up now, before any decision, as Jackrabbit 2 did (see the class comment)
+    source.magicAces( tenant.getRootFolderAbsolutePath(), null );
+    return source;
+  }
+
+  /** The thread's Spring Security authentication, if it has authorities (overridable for tests). */
+  protected Object currentAuthentication() {
+    org.springframework.security.core.Authentication auth =
+      org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+    return auth == null || auth.getAuthorities() == null || auth.getAuthorities().isEmpty() ? null : auth;
+  }
+
+  /**
+   * The runtime roles magic ACEs are decided for: the thread's Spring Security authorities, as Jackrabbit 2 took them
+   * (PentahoEntryCollector#getRuntimeRoleNames), or the session's own roles when the thread has no authentication.
+   */
+  List<String> runtimeRoles( List<String> sessionRoles ) {
+    Object current = currentAuthentication();
+    if ( current == null ) {
+      return sessionRoles;
+    }
+    List<String> roles = new ArrayList<>();
+    for ( org.springframework.security.core.GrantedAuthority a
+      : ( (org.springframework.security.core.Authentication) current ).getAuthorities() ) {
+      roles.add( roleNames.getPrincipleName( a.getAuthority() ) );
+    }
+    return roles;
   }
 
   @Override

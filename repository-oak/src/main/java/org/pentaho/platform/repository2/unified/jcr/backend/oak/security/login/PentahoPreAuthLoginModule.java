@@ -46,6 +46,9 @@ public class PentahoPreAuthLoginModule extends AbstractLoginModule {
 
   public static final String OPTION_PRINCIPALS = "pentaho.principalProvider";
 
+  /** Optional: the platform's session support, asked for the session's magic ACEs once logged in (CWBA-124). */
+  public static final String OPTION_SESSION_SUPPORT = "pentaho.sessionSupport";
+
   private String userId;
 
   private Set<Principal> principals;
@@ -76,6 +79,41 @@ public class PentahoPreAuthLoginModule extends AbstractLoginModule {
     return true;
   }
 
+  /**
+   * Looks up the session's logical roles now, as Jackrabbit 2 did when a session logged in (its access manager decided
+   * on the root at once). Oak builds a session's permissions only at its first decision; until then, platform code that
+   * asks the role binding DAO with the session itself (ActionRoleBindingAuthorizationRule) finds nothing cached and
+   * reads the tenant's bindings, which the user may not be allowed to read. Never fails the login.
+   */
+  private void warmSessionSupport() {
+    Object support = options.get( OPTION_SESSION_SUPPORT );
+    if ( !( support instanceof org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport ) ) {
+      return;
+    }
+    String user = null;
+    Set<String> groups = new LinkedHashSet<>();
+    for ( Principal p : principals ) {
+      if ( p instanceof org.apache.jackrabbit.oak.spi.security.principal.AdminPrincipal ) {
+        return;
+      }
+      if ( p instanceof org.apache.jackrabbit.api.security.principal.GroupPrincipal
+        || p instanceof org.apache.jackrabbit.oak.spi.security.principal.EveryonePrincipal ) {
+        groups.add( p.getName() );
+      } else if ( user == null ) {
+        user = p.getName();
+      }
+    }
+    if ( user == null ) {
+      return;
+    }
+    try {
+      ( (org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport) support )
+        .magicAces( user, groups );
+    } catch ( RuntimeException e ) {
+      // the session's own decisions look them up again
+    }
+  }
+
   /** Compared in constant time, so the token cannot be guessed from response times. */
   private boolean accepted( String token ) {
     byte[] given = token.getBytes( StandardCharsets.UTF_8 );
@@ -92,6 +130,7 @@ public class PentahoPreAuthLoginModule extends AbstractLoginModule {
       return false;
     }
     subject.getPrincipals().addAll( principals );
+    warmSessionSupport();
     setAuthInfo( new AuthInfoImpl( userId, Collections.emptyMap(), principals ), subject );
     return true;
   }

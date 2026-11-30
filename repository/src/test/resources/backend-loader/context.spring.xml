@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd"
+       default-lazy-init="true">
+  <!-- as repository.spring.properties is read by Pentaho's placeholder configurer -->
+  <bean class="org.springframework.context.support.PropertySourcesPlaceholderConfigurer">
+    <property name="properties">
+      <props>
+        <prop key="repository.backend">other</prop>
+      </props>
+    </property>
+  </bean>
+  <bean id="storage" class="java.lang.String">
+    <constructor-arg value="jackrabbit2"/>
+  </bean>
+  <bean class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader">
+    <property name="backend" value="${repository.backend:jackrabbit2}"/>
+    <property name="configurations">
+      <map>
+        <entry key="other" value="classpath:backend-loader/other-backend.spring.xml"/>
+      </map>
+    </property>
+  </bean>
+</beans>

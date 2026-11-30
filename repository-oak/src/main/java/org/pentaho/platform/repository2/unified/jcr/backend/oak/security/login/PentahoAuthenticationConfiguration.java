@@ -50,6 +50,15 @@ public class PentahoAuthenticationConfiguration extends AuthenticationConfigurat
 
   private final PentahoPrincipalProvider principals;
 
+  private volatile org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport
+    sessionSupport;
+
+  /** @param sessionSupport asked for each Pentaho session's magic ACEs when it logs in (CWBA-124); optional */
+  public void setSessionSupport(
+    org.pentaho.platform.repository2.unified.jcr.backend.oak.security.PentahoSessionSupport sessionSupport ) {
+    this.sessionSupport = sessionSupport;
+  }
+
   /**
    * @param tokens     the accepted pre-authentication tokens (repository.xml's preAuthenticationTokens)
    * @param principals the Pentaho users and roles, and the admin id
@@ -78,6 +87,9 @@ public class PentahoAuthenticationConfiguration extends AuthenticationConfigurat
         options.put( PentahoPreAuthLoginModule.OPTION_TOKENS, tokens );
         options.put( PentahoPreAuthLoginModule.OPTION_TOKEN_ATTRIBUTE, tokenAttribute );
         options.put( PentahoPreAuthLoginModule.OPTION_PRINCIPALS, principals );
+        if ( sessionSupport != null ) {
+          options.put( PentahoPreAuthLoginModule.OPTION_SESSION_SUPPORT, sessionSupport );
+        }
         return new AppConfigurationEntry[] { new AppConfigurationEntry( PentahoPreAuthLoginModule.class.getName(),
           AppConfigurationEntry.LoginModuleControlFlag.REQUIRED, options ) };
       }

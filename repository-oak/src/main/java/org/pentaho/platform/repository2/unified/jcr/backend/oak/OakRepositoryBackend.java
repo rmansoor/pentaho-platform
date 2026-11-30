@@ -187,7 +187,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
     if ( principalSource != null && !preAuthenticationTokens.isEmpty() ) {
       // Pentaho's sessions: pre-authenticated, with Pentaho's users and roles (CWBA-121)
       PentahoPrincipalProvider pentaho = new PentahoPrincipalProvider( principalSource, adminId );
-      authentication = new PentahoAuthenticationConfiguration( preAuthenticationTokens, pentaho );
+      PentahoAuthenticationConfiguration pentahoAuthentication =
+        new PentahoAuthenticationConfiguration( preAuthenticationTokens, pentaho );
+      pentahoAuthentication.setSessionSupport( sessionSupport );
+      authentication = pentahoAuthentication;
       principals = new PentahoPrincipalConfiguration( pentaho );
     }
     return SecurityProviderBuilder.newBuilder().with(
