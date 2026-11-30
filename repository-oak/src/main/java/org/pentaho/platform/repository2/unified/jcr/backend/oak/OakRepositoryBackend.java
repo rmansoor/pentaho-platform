@@ -44,13 +44,16 @@ import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.P
 import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
 
 /**
- * The Jackrabbit Oak backend (CWBA-119): a {@link DocumentNodeStore} on a relational database, with documents and
- * binaries both stored through the given {@link DataSource} (PostgreSQL, Oracle, SQL Server, MySQL, DB2; H2 and Derby
- * for tests).
- * <p>
- * Access decisions follow Pentaho's ACL rules ({@link PentahoAuthorizationConfiguration}, CWBA-120). Magic ACEs and
- * tenant-qualified owners need a {@link PentahoSessionSupport} from the Spring Security login bridge (CWBA-121), which
- * does not exist yet: do not select this backend on a server with real data.
+ * The Jackrabbit Oak backend (CWBA-119), on one of two stores:
+ * <ul>
+ * <li>{@code document} (default): a {@link DocumentNodeStore} on a relational database, documents and binaries both
+ * through the given {@link DataSource} (PostgreSQL, Oracle, SQL Server, MySQL, DB2, H2; not HSQLDB). Several servers
+ * can share it (clusterId);</li>
+ * <li>{@code segment}: Oak's file store (TarMK) in a directory, for one server without an external database, as the
+ * bundled server (CWBA-178).</li>
+ * </ul>
+ * Access decisions follow Pentaho's ACL rules ({@link PentahoAuthorizationConfiguration}, CWBA-120), with magic ACEs
+ * and tenant-qualified owners from a {@link PentahoSessionSupport} (CWBA-121).
  */
 public class OakRepositoryBackend implements RepositoryBackend {
 
@@ -89,7 +92,14 @@ public class OakRepositoryBackend implements RepositoryBackend {
 
   private int clusterId;
 
-  private DocumentNodeStore nodeStore;
+  private org.apache.jackrabbit.oak.spi.state.NodeStore nodeStore;
+
+  /** Releases the store (DocumentNodeStore#dispose, FileStore#close). */
+  private Runnable storeDisposer;
+
+  private boolean segmentStore;
+
+  private org.springframework.core.io.Resource segmentDirectory;
 
   private Repository repository;
 
@@ -122,6 +132,19 @@ public class OakRepositoryBackend implements RepositoryBackend {
    */
   public void setAllowEmptyOverJackrabbit2( String allow ) {
     this.allowEmptyOverJackrabbit2 = allow != null && "true".equalsIgnoreCase( allow.trim() );
+  }
+
+  /**
+   * @param store "segment" for Oak's file store in {@link #setSegmentDirectory}; anything else (an unresolved
+   *              placeholder included) the document store on {@link #setDataSource}
+   */
+  public void setStore( String store ) {
+    this.segmentStore = store != null && "segment".equalsIgnoreCase( store.trim() );
+  }
+
+  /** @param segmentDirectory where the segment store keeps its files (created if missing) */
+  public void setSegmentDirectory( org.springframework.core.io.Resource segmentDirectory ) {
+    this.segmentDirectory = segmentDirectory;
   }
 
   public void setTablePrefix( String tablePrefix ) {
@@ -232,17 +255,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     if ( nodeStore != null ) {
       throw new IllegalStateException( "The Oak repository is already started" );
     }
-    if ( dataSource == null ) {
-      throw new IllegalStateException( "The Oak backend needs a dataSource" );
-    }
-    requireSupportedDatabase();
-    RDBOptions options = new RDBOptions().tablePrefix( tablePrefix );
-    RDBDocumentNodeStoreBuilder builder =
-      RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder().setRDBConnection( dataSource, options );
-    if ( clusterId > 0 ) {
-      builder.setClusterId( clusterId );
-    }
-    DocumentNodeStore store = builder.build();
+    org.apache.jackrabbit.oak.spi.state.NodeStore store = openStore();
     try {
       refuseEmptyOverJackrabbit2( store );
       // Pentaho's own password hashes are kept as given (CWBA-121)
@@ -255,7 +268,8 @@ public class OakRepositoryBackend implements RepositoryBackend {
           new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoIntendedValuesHook() ) )
         .with( securityProvider() ).createRepository();
     } catch ( Exception | Error e ) {
-      store.dispose();
+      storeDisposer.run();
+      storeDisposer = null;
       throw e;
     }
     nodeStore = store;
@@ -269,6 +283,41 @@ public class OakRepositoryBackend implements RepositoryBackend {
         .setAdminSessions( this::loginAsAdmin );
     }
     return repository;
+  }
+
+  /** Opens the configured store and sets {@link #storeDisposer}. */
+  private org.apache.jackrabbit.oak.spi.state.NodeStore openStore() throws Exception {
+    if ( segmentStore ) {
+      if ( segmentDirectory == null ) {
+        throw new IllegalStateException( "The Oak segment store needs a segmentDirectory" );
+      }
+      java.io.File dir = segmentDirectory.getFile();
+      if ( !dir.isDirectory() && !dir.mkdirs() ) {
+        throw new IllegalStateException( "Cannot create the Oak segment store directory " + dir );
+      }
+      org.apache.jackrabbit.oak.segment.file.FileStore fileStore =
+        org.apache.jackrabbit.oak.segment.file.FileStoreBuilder.fileStoreBuilder( dir ).build();
+      storeDisposer = fileStore::close;
+      try {
+        return org.apache.jackrabbit.oak.segment.SegmentNodeStoreBuilders.builder( fileStore ).build();
+      } catch ( RuntimeException | Error e ) {
+        fileStore.close();
+        throw e;
+      }
+    }
+    if ( dataSource == null ) {
+      throw new IllegalStateException( "The Oak backend needs a dataSource" );
+    }
+    requireSupportedDatabase();
+    RDBOptions options = new RDBOptions().tablePrefix( tablePrefix );
+    RDBDocumentNodeStoreBuilder builder =
+      RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder().setRDBConnection( dataSource, options );
+    if ( clusterId > 0 ) {
+      builder.setClusterId( clusterId );
+    }
+    DocumentNodeStore store = builder.build();
+    storeDisposer = store::dispose;
+    return store;
   }
 
   /**
@@ -320,6 +369,9 @@ public class OakRepositoryBackend implements RepositoryBackend {
       if ( found != null && found.length > 0 ) {
         return "workspaces in " + jackrabbit2Home.getFile().getAbsolutePath();
       }
+    }
+    if ( dataSource == null ) {
+      return null;
     }
     // Jackrabbit 2's bundle persistence keeps <prefix>BUNDLE with <prefix>REFS (default_, version_, security_), in the
     // repository's own schema; a lone *_BUNDLE table, or one in another schema of a shared database, is not it
@@ -484,9 +536,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
       repository = null;
       if ( nodeStore != null ) {
         try {
-          nodeStore.dispose();
+          storeDisposer.run();
         } finally {
           nodeStore = null;
+          storeDisposer = null;
         }
       }
     }

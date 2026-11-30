@@ -109,6 +109,19 @@
       <artifactId>oak-store-document</artifactId>
       <version>${oak.version}</version>
     </dependency>
+    <dependency>
+      <!-- SegmentNodeStore (TarMK): the file-based store, for a server without an external database (CWBA-178) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-segment-tar</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <!-- oak-segment-tar declares Dropwizard Metrics "provided" but needs it at runtime (com.codahale.metrics);
+           the version Oak 2.6.0 is built with (oak-parent) -->
+      <groupId>io.dropwizard.metrics</groupId>
+      <artifactId>metrics-core</artifactId>
+      <version>3.2.6</version>
+    </dependency>
 
     <dependency>
       <!-- compile only: Oak's SPI classes we extend carry @ProviderType -->

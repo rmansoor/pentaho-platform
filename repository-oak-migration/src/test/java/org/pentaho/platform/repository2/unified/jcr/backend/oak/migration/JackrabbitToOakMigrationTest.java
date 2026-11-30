@@ -242,6 +242,35 @@ public class JackrabbitToOakMigrationTest {
       + "tables, another table prefix or an empty directory)" ) );
   }
 
+  /** CWBA-178: into Oak's file store, as the bundled server uses it (oak.store=segment). */
+  @Test
+  public void movesARepositoryIntoTheSegmentStore() throws Exception {
+    buildSource( false );
+    File segment = new File( home, "oak" );
+    SourceConfig source = new SourceConfig( configFile, home, null, null, null, null, "admin" );
+    MigrationReport report = new JackrabbitToOakMigration( source, segment, new PrintStream( log ) ).run();
+    report.print( new PrintStream( log ) );
+    String out = log.toString( StandardCharsets.UTF_8.name() );
+    assertFalse( out, report.hasErrors() );
+    assertEquals( out, 2, report.getCount( "versioned nodes linked to their history" ) );
+
+    OakRepositoryBackend oak = new OakRepositoryBackend();
+    oak.setStore( "segment" );
+    oak.setSegmentDirectory( new org.springframework.core.io.FileSystemResource( segment ) );
+    oak.start();
+    try {
+      Session s = oak.loginAsSystem();
+      VersionManager vm = s.getWorkspace().getVersionManager();
+      vm.checkout( "/pentaho/report.prpt" );
+      s.getNode( "/pentaho/report.prpt" ).setProperty( "rev", 3 );
+      s.save();
+      assertEquals( "1.2", vm.checkin( "/pentaho/report.prpt" ).getName() );
+      s.logout();
+    } finally {
+      oak.stop();
+    }
+  }
+
   @Test
   public void sameNameSiblingsStopTheMigrationBeforeTheCopy() throws Exception {
     buildSource( true );
