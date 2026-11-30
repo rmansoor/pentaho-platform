@@ -259,6 +259,73 @@ public class OakRepositoryBackendTest {
     System.out.println( "OAK-PROBE lock token hand-over to another session: unlock succeeded" );
   }
 
+  /**
+   * CWBA-122: DefaultLockHelper's owner info (owner, date, message) recorded as the lock owner, as on Jackrabbit 2; the
+   * lock is still held by its token, not by the owner name.
+   */
+  @Test
+  public void lockKeepsIntendedOwnerInfo() throws Exception {
+    Session owner = admin();
+    Node file = owner.getRootNode().addNode( "lockedInfo", "nt:unstructured" );
+    file.addMixin( "mix:lockable" );
+    owner.save();
+    final String ownerInfo = "suzy-/pentaho/acme:1332272120111:a message";
+    LockManager ownerLocks = owner.getWorkspace().getLockManager();
+    Lock lock = org.pentaho.platform.repository2.unified.jcr.JcrIntendedValues.withLockOwner( ownerInfo,
+      () -> ownerLocks.lock( "/lockedInfo", true, false, Long.MAX_VALUE, ownerInfo ) );
+    assertEquals( ownerInfo, lock.getLockOwner() );
+    assertEquals( ownerInfo, owner.getNode( "/lockedInfo" ).getProperty( "jcr:lockOwner" ).getString() );
+    String token = lock.getLockToken();
+    owner.logout();
+
+    Session other = admin();
+    LockManager otherLocks = other.getWorkspace().getLockManager();
+    otherLocks.addLockToken( token );
+    otherLocks.unlock( "/lockedInfo" );
+    assertFalse( otherLocks.isLocked( "/lockedInfo" ) );
+  }
+
+  /** CWBA-122: a checkin dated as asked (imports keep the original date), as VersionManagerImpl#checkin(path, date). */
+  @Test
+  public void checkinKeepsIntendedDate() throws Exception {
+    Session s = admin();
+    Node file = s.getRootNode().addNode( "dated", "nt:unstructured" );
+    file.addMixin( "mix:versionable" );
+    s.save();
+    final Calendar created = Calendar.getInstance();
+    created.clear();
+    created.set( 2000, Calendar.JULY, 4, 15, 8, 56 );
+    javax.jcr.version.VersionManager versions = s.getWorkspace().getVersionManager();
+    javax.jcr.version.Version v = org.pentaho.platform.repository2.unified.jcr.JcrIntendedValues.withVersionCreated(
+      created, () -> versions.checkin( "/dated" ) );
+    assertEquals( created.getTimeInMillis(), v.getCreated().getTimeInMillis() );
+
+    versions.checkout( "/dated" );
+    javax.jcr.version.Version undated = versions.checkin( "/dated" );
+    assertTrue( "without an intended date the version is dated now",
+      undated.getCreated().getTimeInMillis() > created.getTimeInMillis() );
+  }
+
+  /** CWBA-122: the trash lookup (DefaultDeleteHelper#getDeletedFiles) uses an index instead of traversing. */
+  @Test
+  public void trashLookupUsesIndex() throws Exception {
+    Session s = admin();
+    registerPentahoSchema( s );
+    Node trash = s.getRootNode().addNode( "trash", "nt:unstructured" );
+    trash.addNode( "f1", "nt:unstructured" ).setProperty( "pho:origParentFolderPath", "/home/suzy" );
+    trash.addNode( "f2", "nt:unstructured" ).setProperty( "pho:origParentFolderPath", "/home/tiffany" );
+    s.save();
+    String query = "SELECT * FROM [nt:base] AS selector WHERE ISDESCENDANTNODE(selector, [/trash])"
+      + " AND selector.[pho:origParentFolderPath] = '/home/suzy'";
+    javax.jcr.query.QueryManager qm = s.getWorkspace().getQueryManager();
+    String plan = qm.createQuery( "explain " + query, javax.jcr.query.Query.JCR_SQL2 ).execute().getRows().nextRow()
+      .getValue( "plan" ).getString();
+    assertTrue( plan, plan.contains( PentahoIndexInitializer.TRASH_INDEX ) );
+    javax.jcr.NodeIterator found = qm.createQuery( query, javax.jcr.query.Query.JCR_SQL2 ).execute().getNodes();
+    assertEquals( "/trash/f1", found.nextNode().getPath() );
+    assertFalse( found.hasNext() );
+  }
+
   /** A lock with a short timeout: does Oak expire it? */
   @Test
   public void probeLockTimeoutHint() throws Exception {
