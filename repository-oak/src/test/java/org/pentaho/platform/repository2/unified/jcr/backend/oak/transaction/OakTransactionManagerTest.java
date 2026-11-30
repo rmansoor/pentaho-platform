@@ -64,7 +64,7 @@ public class OakTransactionManagerTest {
     SessionFactory sessions = new SessionFactory() {
       @Override
       public Session getSession() throws RepositoryException {
-        return repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+        return org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( repository );
       }
 
       @Override
@@ -86,7 +86,7 @@ public class OakTransactionManagerTest {
   }
 
   private boolean exists( String path ) throws Exception {
-    Session s = repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    Session s = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( repository );
     try {
       return s.nodeExists( path );
     } finally {

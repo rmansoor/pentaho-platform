@@ -104,7 +104,7 @@ public class PentahoAuthorizationOakTest {
       new TokenConfigurationImpl(), ConfigurationParameters.EMPTY ).build();
     Repository repository = new Jcr( new Oak() ).with( security ).createRepository();
 
-    Session admin = repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    Session admin = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( repository );
     try {
       recreate( admin, f );
       List<String> diffs = new ArrayList<>();

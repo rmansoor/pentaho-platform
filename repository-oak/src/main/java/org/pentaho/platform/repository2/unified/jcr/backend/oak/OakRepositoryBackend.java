@@ -196,8 +196,11 @@ public class OakRepositoryBackend implements RepositoryBackend {
     return SecurityProviderBuilder.newBuilder().with(
       authentication, ConfigurationParameters.EMPTY,
       new PrivilegeConfigurationImpl(), ConfigurationParameters.EMPTY,
-      new UserConfigurationImpl(), ConfigurationParameters.of( UserConstants.PARAM_USER_PATH, usersPath,
-        UserConstants.PARAM_GROUP_PATH, groupsPath ),
+      // Oak's own admin user gets no password: Pentaho never logs in as it (its repository admin is adminId, through
+      // the Pentaho login), so a well-known one (admin/admin) would only be a way in
+      new UserConfigurationImpl(), ConfigurationParameters.of( java.util.Map.of(
+        UserConstants.PARAM_USER_PATH, usersPath, UserConstants.PARAM_GROUP_PATH, groupsPath,
+        UserConstants.PARAM_OMIT_ADMIN_PW, Boolean.TRUE ) ),
       authorization, ConfigurationParameters.of( ProtectedItemImporter.PARAM_IMPORT_BEHAVIOR,
         ImportBehavior.NAME_BESTEFFORT ),
       principals, ConfigurationParameters.EMPTY,
@@ -212,6 +215,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     if ( dataSource == null ) {
       throw new IllegalStateException( "The Oak backend needs a dataSource" );
     }
+    requireSupportedDatabase();
     RDBOptions options = new RDBOptions().tablePrefix( tablePrefix );
     RDBDocumentNodeStoreBuilder builder =
       RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder().setRDBConnection( dataSource, options );
@@ -235,6 +239,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     nodeStore = store;
     ensureRootAcl();
+    removeOakAdminPassword();
     // session support that needs admin sessions (role bindings for magic ACEs) gets them now
     if ( sessionSupport instanceof org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.AdminSessionAware
       && principalSource != null && !preAuthenticationTokens.isEmpty() ) {
@@ -267,10 +272,70 @@ public class OakRepositoryBackend implements RepositoryBackend {
    * {@code administrators} all, {@code everyone} read and read access control. Without it no session can even read
    * the root. Only set on a repository whose root has no ACL yet; a migrated one brings its own.
    */
+  /**
+   * Oak's RDB store does not know HSQLDB (the bundled server's default for jdbc/jackrabbit): it falls back to default
+   * settings and then fails with "Unable to write format version". Say what is wrong instead.
+   */
+  private void requireSupportedDatabase() throws java.sql.SQLException {
+    String product;
+    try ( java.sql.Connection connection = dataSource.getConnection() ) {
+      product = connection.getMetaData().getDatabaseProductName();
+    }
+    if ( product != null && product.toUpperCase( java.util.Locale.ROOT ).contains( "HSQL" ) ) {
+      throw new IllegalStateException( "The Oak repository cannot be stored in " + product + " (jdbc/jackrabbit). Use "
+        + "H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, or backend=jackrabbit2 in repository.spring.properties" );
+    }
+  }
+
+  /**
+   * A session with Oak's system subject: full access, no user. For maintenance (tools, tests); Pentaho's own sessions
+   * go through the Pentaho login.
+   */
+  public javax.jcr.Session loginAsSystem() throws javax.jcr.RepositoryException {
+    if ( repository == null ) {
+      throw new IllegalStateException( "The Oak repository is not started" );
+    }
+    try {
+      return javax.security.auth.Subject.doAs( org.apache.jackrabbit.oak.spi.security.authentication.SystemSubject
+        .INSTANCE, (java.security.PrivilegedExceptionAction<javax.jcr.Session>) () -> repository.login( null, null ) );
+    } catch ( java.security.PrivilegedActionException e ) {
+      throw e.getException() instanceof javax.jcr.RepositoryException
+        ? (javax.jcr.RepositoryException) e.getException() : new javax.jcr.RepositoryException( e.getException() );
+    }
+  }
+
+  /**
+   * Repositories made before Oak's admin user went without a password (or by another tool) keep admin/admin: remove
+   * it. rep:password is protected, so this edits the node store directly.
+   */
+  private void removeOakAdminPassword() throws Exception {
+    String path;
+    javax.jcr.Session system = loginAsSystem();
+    try {
+      org.apache.jackrabbit.api.security.user.Authorizable admin =
+        ( (org.apache.jackrabbit.api.JackrabbitSession) system ).getUserManager()
+          .getAuthorizable( UserConstants.DEFAULT_ADMIN_ID );
+      if ( admin == null || admin.isGroup() ) {
+        return;
+      }
+      path = admin.getPath();
+    } finally {
+      system.logout();
+    }
+    org.apache.jackrabbit.oak.spi.state.NodeBuilder root = nodeStore.getRoot().builder();
+    org.apache.jackrabbit.oak.spi.state.NodeBuilder user = root;
+    for ( String name : org.apache.jackrabbit.oak.commons.PathUtils.elements( path ) ) {
+      user = user.getChildNode( name );
+    }
+    if ( user.exists() && user.hasProperty( UserConstants.REP_PASSWORD ) ) {
+      user.removeProperty( UserConstants.REP_PASSWORD );
+      nodeStore.merge( root, org.apache.jackrabbit.oak.spi.commit.EmptyHook.INSTANCE,
+        org.apache.jackrabbit.oak.spi.commit.CommitInfo.EMPTY );
+    }
+  }
+
   private void ensureRootAcl() throws Exception {
-    javax.jcr.Session system = javax.security.auth.Subject.doAs(
-      org.apache.jackrabbit.oak.spi.security.authentication.SystemSubject.INSTANCE,
-      (java.security.PrivilegedExceptionAction<javax.jcr.Session>) () -> repository.login( null, null ) );
+    javax.jcr.Session system = loginAsSystem();
     try {
       javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
       if ( acm.getPolicies( "/" ).length > 0 ) {
