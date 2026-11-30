@@ -371,14 +371,36 @@ public class OakRepositoryBackendTest {
     }
   }
 
+  private static void createJackrabbit2Tables( JdbcDataSource ds, String schema ) throws Exception {
+    try ( java.sql.Connection c = ds.getConnection() ) {
+      String prefix = schema == null ? "" : schema + ".";
+      if ( schema != null ) {
+        c.createStatement().execute( "CREATE SCHEMA " + schema );
+      }
+      c.createStatement().execute( "CREATE TABLE " + prefix + "default_BUNDLE ( NODE_ID BINARY(16), BUNDLE_DATA BLOB )" );
+      c.createStatement().execute( "CREATE TABLE " + prefix + "default_REFS ( NODE_ID BINARY(16), REFS_DATA BLOB )" );
+    }
+  }
+
   /** CWBA-179: Jackrabbit 2's tables in the same database (jdbc/jackrabbit) and Oak's store is empty: refused. */
   @Test
   public void emptyOakOverJackrabbit2TablesIsRefused() throws Exception {
     JdbcDataSource ds = freshDatabase();
-    try ( java.sql.Connection c = ds.getConnection() ) {
-      c.createStatement().execute( "CREATE TABLE default_BUNDLE ( NODE_ID BINARY(16), BUNDLE_DATA BLOB )" );
-    }
+    createJackrabbit2Tables( ds, null );
     expectRefused( freshBackend( ds ) );
+  }
+
+  /** Review of #16: a lone *_BUNDLE table, or Jackrabbit 2's tables in another schema, do not block Oak. */
+  @Test
+  public void unrelatedBundleTablesDoNotBlockOak() throws Exception {
+    JdbcDataSource ds = freshDatabase();
+    try ( java.sql.Connection c = ds.getConnection() ) {
+      c.createStatement().execute( "CREATE TABLE PRODUCT_BUNDLE ( ID INT )" );
+    }
+    createJackrabbit2Tables( ds, "OTHER_APP" );
+    OakRepositoryBackend b = freshBackend( ds );
+    b.start();
+    b.stop();
   }
 
   /** CWBA-179: an Oak repository that exists (migrated, or started before) starts, Jackrabbit 2 data or not. */
@@ -388,9 +410,7 @@ public class OakRepositoryBackendTest {
     OakRepositoryBackend b = freshBackend( ds );
     b.start();
     b.stop();
-    try ( java.sql.Connection c = ds.getConnection() ) {
-      c.createStatement().execute( "CREATE TABLE default_BUNDLE ( NODE_ID BINARY(16), BUNDLE_DATA BLOB )" );
-    }
+    createJackrabbit2Tables( ds, null );
     b = freshBackend( ds );
     b.start();
     b.stop();

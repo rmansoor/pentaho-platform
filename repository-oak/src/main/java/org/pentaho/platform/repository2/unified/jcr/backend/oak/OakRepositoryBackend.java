@@ -321,17 +321,35 @@ public class OakRepositoryBackend implements RepositoryBackend {
         return "workspaces in " + jackrabbit2Home.getFile().getAbsolutePath();
       }
     }
+    // Jackrabbit 2's bundle persistence keeps <prefix>BUNDLE with <prefix>REFS (default_, version_, security_), in the
+    // repository's own schema; a lone *_BUNDLE table, or one in another schema of a shared database, is not it
+    java.util.Set<String> names = new java.util.HashSet<>();
     try ( java.sql.Connection connection = dataSource.getConnection();
-          java.sql.ResultSet tables = connection.getMetaData().getTables( null, null, "%", new String[] { "TABLE" } ) ) {
+          java.sql.ResultSet tables = connection.getMetaData().getTables( connection.getCatalog(),
+            schemaOf( connection ), "%", new String[] { "TABLE" } ) ) {
       while ( tables.next() ) {
         String name = tables.getString( "TABLE_NAME" );
-        // Jackrabbit 2's bundle persistence: <workspace>_BUNDLE (default_BUNDLE, version_BUNDLE); Oak's tables differ
-        if ( name != null && name.toUpperCase( java.util.Locale.ROOT ).endsWith( "_BUNDLE" ) ) {
-          return "table " + name;
+        if ( name != null ) {
+          names.add( name.toUpperCase( java.util.Locale.ROOT ) );
         }
       }
     }
+    for ( String name : names ) {
+      if ( name.endsWith( "BUNDLE" ) && names.contains( name.substring( 0, name.length() - "BUNDLE".length() )
+        + "REFS" ) ) {
+        return "table " + name;
+      }
+    }
     return null;
+  }
+
+  /** The connection's schema, or null where the driver has none (then the catalog limits the search). */
+  private static String schemaOf( java.sql.Connection connection ) {
+    try {
+      return connection.getSchema();
+    } catch ( java.sql.SQLException | AbstractMethodError e ) {
+      return null;
+    }
   }
 
   /**
