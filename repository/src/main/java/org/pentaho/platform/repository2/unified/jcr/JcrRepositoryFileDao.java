@@ -682,6 +682,11 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         JcrRepositoryFileUtils.checkoutNearestVersionableFileIfNecessary( session, pentahoJcrConstants, parentFolderId );
         deleteHelper.deleteFile( session, pentahoJcrConstants, fileId );
         session.save();
+        // in the trash at once on Oak; if a later step fails, take it out again (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          JcrRollback.onRollback( "undelete " + fileId,
+            s -> deleteHelper.undeleteFile( s, new PentahoJcrConstants( s ), fileId ) );
+        }
         JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants, parentFolderId,
             versionMessage );
         return null;
@@ -853,6 +858,11 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
             origParentFolderId );
         deleteHelper.undeleteFile( session, pentahoJcrConstants, fileId );
         session.save();
+        // out of the trash at once on Oak; if a later step fails, put it back (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          JcrRollback.onRollback( "delete " + fileId,
+            s -> deleteHelper.deleteFile( s, new PentahoJcrConstants( s ), fileId ) );
+        }
         JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants,
             origParentFolderId, versionMessage );
         return null;
