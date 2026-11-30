@@ -327,6 +327,75 @@ public class OakRepositoryBackendTest {
     assertFalse( found.hasNext() );
   }
 
+  private OakRepositoryBackend freshBackend( JdbcDataSource ds ) {
+    OakRepositoryBackend b = new OakRepositoryBackend();
+    b.setDataSource( ds );
+    b.setTablePrefix( "oak_" );
+    return b;
+  }
+
+  private static JdbcDataSource freshDatabase() {
+    JdbcDataSource ds = new JdbcDataSource();
+    ds.setURL( "jdbc:h2:mem:oak-guard-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
+    return ds;
+  }
+
+  private static void expectRefused( OakRepositoryBackend b ) throws Exception {
+    try {
+      b.start();
+      b.stop();
+      fail( "an empty Oak repository over Jackrabbit 2 data must be refused" );
+    } catch ( IllegalStateException expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "migration tool" ) );
+    }
+  }
+
+  /** CWBA-179: Jackrabbit 2's home holds a repository and Oak's store is empty: refused, unless allowed. */
+  @Test
+  public void emptyOakOverAJackrabbit2HomeIsRefused() throws Exception {
+    java.io.File home = java.nio.file.Files.createTempDirectory( "jr2-home" ).toFile();
+    try {
+      java.io.File ws = new java.io.File( home, "workspaces/default" );
+      assertTrue( ws.mkdirs() );
+      assertTrue( new java.io.File( ws, "workspace.xml" ).createNewFile() );
+      JdbcDataSource ds = freshDatabase();
+      OakRepositoryBackend b = freshBackend( ds );
+      b.setJackrabbit2Home( new org.springframework.core.io.FileSystemResource( home ) );
+      expectRefused( b );
+
+      b.setAllowEmptyOverJackrabbit2( "true" );
+      b.start();
+      b.stop();
+    } finally {
+      org.apache.commons.io.FileUtils.deleteDirectory( home );
+    }
+  }
+
+  /** CWBA-179: Jackrabbit 2's tables in the same database (jdbc/jackrabbit) and Oak's store is empty: refused. */
+  @Test
+  public void emptyOakOverJackrabbit2TablesIsRefused() throws Exception {
+    JdbcDataSource ds = freshDatabase();
+    try ( java.sql.Connection c = ds.getConnection() ) {
+      c.createStatement().execute( "CREATE TABLE default_BUNDLE ( NODE_ID BINARY(16), BUNDLE_DATA BLOB )" );
+    }
+    expectRefused( freshBackend( ds ) );
+  }
+
+  /** CWBA-179: an Oak repository that exists (migrated, or started before) starts, Jackrabbit 2 data or not. */
+  @Test
+  public void anExistingOakRepositoryStartsBesideJackrabbit2Data() throws Exception {
+    JdbcDataSource ds = freshDatabase();
+    OakRepositoryBackend b = freshBackend( ds );
+    b.start();
+    b.stop();
+    try ( java.sql.Connection c = ds.getConnection() ) {
+      c.createStatement().execute( "CREATE TABLE default_BUNDLE ( NODE_ID BINARY(16), BUNDLE_DATA BLOB )" );
+    }
+    b = freshBackend( ds );
+    b.start();
+    b.stop();
+  }
+
   /** CWBA-124: HSQLDB (the bundled server's default) is refused with a message that says so. */
   @Test
   public void hsqldbIsRefusedClearly() throws Exception {

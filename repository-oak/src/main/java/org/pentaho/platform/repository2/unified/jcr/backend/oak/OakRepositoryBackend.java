@@ -83,6 +83,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
 
   private String tablePrefix = "";
 
+  private org.springframework.core.io.Resource jackrabbit2Home;
+
+  private boolean allowEmptyOverJackrabbit2;
+
   private int clusterId;
 
   private DocumentNodeStore nodeStore;
@@ -104,6 +108,22 @@ public class OakRepositoryBackend implements RepositoryBackend {
   /**
    * @param tablePrefix prepended to Oak's table names, so the repository can share a schema; empty by default
    */
+  /**
+   * @param jackrabbit2Home the Jackrabbit 2 repository home (jackrabbit/repository): if it holds a repository, a new,
+   *                        empty Oak repository is refused (CWBA-179)
+   */
+  public void setJackrabbit2Home( org.springframework.core.io.Resource jackrabbit2Home ) {
+    this.jackrabbit2Home = jackrabbit2Home;
+  }
+
+  /**
+   * @param allow "true" to start an empty Oak repository even where Jackrabbit 2 data is found (a deliberate fresh
+   *              start); anything else, an unresolved placeholder included, keeps the guard on
+   */
+  public void setAllowEmptyOverJackrabbit2( String allow ) {
+    this.allowEmptyOverJackrabbit2 = allow != null && "true".equalsIgnoreCase( allow.trim() );
+  }
+
   public void setTablePrefix( String tablePrefix ) {
     this.tablePrefix = tablePrefix == null ? "" : tablePrefix.trim();
   }
@@ -224,6 +244,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     DocumentNodeStore store = builder.build();
     try {
+      refuseEmptyOverJackrabbit2( store );
       // Pentaho's own password hashes are kept as given (CWBA-121)
       repository = new Jcr( new Oak( store ).with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
         new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoPasswordHashHook() ) ) )
@@ -233,7 +254,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
         .with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
           new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoIntendedValuesHook() ) )
         .with( securityProvider() ).createRepository();
-    } catch ( RuntimeException | Error e ) {
+    } catch ( Exception | Error e ) {
       store.dispose();
       throw e;
     }
@@ -273,6 +294,46 @@ public class OakRepositoryBackend implements RepositoryBackend {
    * {@code administrators} all, {@code everyone} read and read access control. Without it no session can even read
    * the root. Only set on a repository whose root has no ACL yet; a migrated one brings its own.
    */
+  /**
+   * CWBA-179: an install upgraded to backend=oak whose content is still in Jackrabbit 2 would otherwise come up with a
+   * new, empty Oak repository, which looks like data loss. Refused when the Oak store holds no repository yet and
+   * Jackrabbit 2 data is found: a repository in the Jackrabbit 2 home, or Jackrabbit 2's tables in the database.
+   */
+  void refuseEmptyOverJackrabbit2( org.apache.jackrabbit.oak.spi.state.NodeStore store ) throws Exception {
+    if ( allowEmptyOverJackrabbit2 || store.getRoot().hasChildNode( "jcr:system" ) ) {
+      return;
+    }
+    String found = jackrabbit2Data();
+    if ( found != null ) {
+      throw new IllegalStateException( "The Oak repository is empty, but a Jackrabbit 2 repository exists (" + found
+        + "). Move its content with the migration tool (repository-oak-migration), or keep backend=jackrabbit2 in "
+        + "repository.spring.properties. To start an empty Oak repository anyway, set "
+        + "oak.allowEmptyOverJackrabbit2=true there." );
+    }
+  }
+
+  /** Where Jackrabbit 2 data was found, or null. */
+  String jackrabbit2Data() throws Exception {
+    if ( jackrabbit2Home != null && jackrabbit2Home.exists() ) {
+      java.io.File workspaces = new java.io.File( jackrabbit2Home.getFile(), "workspaces" );
+      java.io.File[] found = workspaces.listFiles( f -> new java.io.File( f, "workspace.xml" ).isFile() );
+      if ( found != null && found.length > 0 ) {
+        return "workspaces in " + jackrabbit2Home.getFile().getAbsolutePath();
+      }
+    }
+    try ( java.sql.Connection connection = dataSource.getConnection();
+          java.sql.ResultSet tables = connection.getMetaData().getTables( null, null, "%", new String[] { "TABLE" } ) ) {
+      while ( tables.next() ) {
+        String name = tables.getString( "TABLE_NAME" );
+        // Jackrabbit 2's bundle persistence: <workspace>_BUNDLE (default_BUNDLE, version_BUNDLE); Oak's tables differ
+        if ( name != null && name.toUpperCase( java.util.Locale.ROOT ).endsWith( "_BUNDLE" ) ) {
+          return "table " + name;
+        }
+      }
+    }
+    return null;
+  }
+
   /**
    * Oak's RDB store does not know HSQLDB (the bundled server's default for jdbc/jackrabbit): it falls back to default
    * settings and then fails with "Unable to write format version". Say what is wrong instead.
