@@ -220,6 +220,11 @@ public class OakRepositoryBackend implements RepositoryBackend {
       // Pentaho's own password hashes are kept as given (CWBA-121)
       repository = new Jcr( new Oak( store ).with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
         new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoPasswordHashHook() ) ) )
+        // indexes for Pentaho's queries (CWBA-122); after Oak's initial content, which makes /oak:index
+        .with( new PentahoIndexInitializer() )
+        // lock owner info and checkin dates, as Jackrabbit 2 kept them (CWBA-122); after Oak's version hook
+        .with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
+          new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoIntendedValuesHook() ) )
         .with( securityProvider() ).createRepository();
     } catch ( RuntimeException | Error e ) {
       store.dispose();

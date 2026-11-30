@@ -228,7 +228,10 @@ public class DefaultLockHelper implements ILockHelper {
             .getInstance().getTime(), message );
     Node fileNode = session.getNodeByIdentifier( fileId.toString() );
     Assert.isTrue( fileNode.isNodeType( pentahoJcrConstants.getMIX_LOCKABLE() ), "The specified file node must be lockable" );
-    Lock lock = lockManager.lock( fileNode.getPath(), isDeep, isSessionScoped, timeoutHint, ownerInfo );
+    final String path = fileNode.getPath();
+    // Oak ignores ownerInfo; JcrIntendedValues has its backend record it (CWBA-122)
+    Lock lock = JcrIntendedValues.withLockOwner( ownerInfo,
+        () -> lockManager.lock( path, isDeep, isSessionScoped, timeoutHint, ownerInfo ) );
     addLockToken( session, pentahoJcrConstants, lock );
   }
 
