@@ -205,9 +205,24 @@ public class DefaultLockHelper implements ILockHelper {
     lockManager.addLockToken( lockToken );
     // get the lock again so that it has a non-null lockToken
     lock = lockManager.getLock( fileNode.getPath() );
+    // the stored token is removed before unlocking; if unlocking then fails, store it again so the lock can still be
+    // released (on Oak the removal is saved at once, CWBA-124)
+    final String path = fileNode.getPath();
+    if ( JcrRollback.isActive() ) {
+      JcrRollback.onRollback( "keep the lock token of " + path, s -> {
+        LockManager locks = s.getWorkspace().getLockManager();
+        if ( locks.isLocked( path ) && locks.getLock( path ).getLockToken() != null ) {
+          PentahoJcrConstants constants = new PentahoJcrConstants( s );
+          Lock held = locks.getLock( path );
+          if ( !getOrCreateLockTokensNode( s, constants, held ).hasNode( held.getNode().getIdentifier() ) ) {
+            addLockToken( s, constants, held );
+          }
+        }
+      } );
+    }
     // don't need lock token anymore
     removeLockToken( session, pentahoJcrConstants, lock );
-    lockManager.unlock( fileNode.getPath() );
+    lockManager.unlock( path );
   }
 
   /**
@@ -232,6 +247,16 @@ public class DefaultLockHelper implements ILockHelper {
     // Oak ignores ownerInfo; JcrIntendedValues has its backend record it (CWBA-122)
     Lock lock = JcrIntendedValues.withLockOwner( ownerInfo,
         () -> lockManager.lock( path, isDeep, isSessionScoped, timeoutHint, ownerInfo ) );
+    // the lock is in place at once on Oak; if storing its token or a later step fails, unlock again (CWBA-124)
+    if ( JcrRollback.isActive() ) {
+      JcrRollback.onRollback( "unlock " + path, s -> {
+        LockManager locks = s.getWorkspace().getLockManager();
+        if ( locks.isLocked( path ) && locks.getLock( path ).getLockToken() != null ) {
+          removeLockToken( s, new PentahoJcrConstants( s ), locks.getLock( path ) );
+          locks.unlock( path );
+        }
+      } );
+    }
     addLockToken( session, pentahoJcrConstants, lock );
   }
 
