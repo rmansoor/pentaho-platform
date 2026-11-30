@@ -41,7 +41,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * first, saving after each, to undo what they had already committed.</li>
  * </ul>
  * Undo is best effort: a failing action is logged and the rest still run. Nested PROPAGATION_REQUIRED calls join the
- * transaction and its log.
+ * transaction and its log. PROPAGATION_REQUIRES_NEW and NOT_SUPPORTED suspend it: its session and log are set aside
+ * and come back when the inner work is done (the lifecycle managers use REQUIRES_NEW). A session bound to the thread
+ * outside any transaction is used by the transaction, and left bound and open afterwards.
+ * <p>
+ * Isolation differs from Jackrabbit 2's XA: other sessions see an operation's saved steps before it ends, and a crash
+ * in the middle leaves it half done (the undo runs in the process). See the Oak upgrade notes.
  */
 public class OakTransactionManager extends AbstractPlatformTransactionManager implements ResourceTransactionManager {
 
@@ -89,6 +94,12 @@ public class OakTransactionManager extends AbstractPlatformTransactionManager im
   @Override
   protected void doBegin( Object transaction, TransactionDefinition definition ) {
     Transaction tx = (Transaction) transaction;
+    if ( tx.holder != null ) {
+      // a session bound outside a transaction: the transaction uses it and leaves it as it was
+      tx.newHolder = false;
+      JcrRollback.bind();
+      return;
+    }
     try {
       Session session = sessionFactory.getSession();
       tx.holder = new SessionHolder( session );
@@ -99,6 +110,33 @@ public class OakTransactionManager extends AbstractPlatformTransactionManager im
     } catch ( RepositoryException e ) {
       throw new TransactionSystemException( "Could not open a repository session for the transaction", e );
     }
+  }
+
+  /** What a suspended transaction set aside: its session and its undo log. */
+  private static final class Suspended {
+    final Object holder;
+    final JcrRollback.Log log;
+
+    Suspended( Object holder, JcrRollback.Log log ) {
+      this.holder = holder;
+      this.log = log;
+    }
+  }
+
+  @Override
+  protected Object doSuspend( Object transaction ) {
+    ( (Transaction) transaction ).holder = null;
+    Object holder = TransactionSynchronizationManager.unbindResourceIfPossible( sessionFactory );
+    return new Suspended( holder, JcrRollback.unbind() );
+  }
+
+  @Override
+  protected void doResume( Object transaction, Object suspendedResources ) {
+    Suspended suspended = (Suspended) suspendedResources;
+    if ( suspended.holder != null ) {
+      TransactionSynchronizationManager.bindResource( sessionFactory, suspended.holder );
+    }
+    JcrRollback.rebind( suspended.log );
   }
 
   @Override

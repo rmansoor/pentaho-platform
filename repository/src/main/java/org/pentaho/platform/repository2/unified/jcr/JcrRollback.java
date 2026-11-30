@@ -131,6 +131,13 @@ public final class JcrRollback {
     return log;
   }
 
+  /** For transaction managers: resume recording into a log set aside by {@link #unbind} (a suspended transaction). */
+  public static void rebind( Log log ) {
+    if ( log != null ) {
+      TransactionSynchronizationManager.bindResource( JcrRollback.class, log );
+    }
+  }
+
   /** For transaction managers: stop recording; returns the log, or null if none was bound. */
   public static Log unbind() {
     return (Log) TransactionSynchronizationManager.unbindResourceIfPossible( JcrRollback.class );
