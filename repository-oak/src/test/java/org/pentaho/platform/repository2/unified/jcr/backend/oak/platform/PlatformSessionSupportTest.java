@@ -43,7 +43,12 @@ public class PlatformSessionSupportTest {
         return runtimeRoles.contains( "Administrator" )
           ? new HashSet<>( Arrays.asList( "org.pentaho.security.administerSecurity" ) )
           : Collections.emptySet();
-      } );
+      } ) {
+      @Override
+      protected String currentTenantId() {
+        return "/pentaho/acme";
+      }
+    };
   }
 
   @Test
@@ -101,6 +106,25 @@ public class PlatformSessionSupportTest {
       List<PentahoAce> aces = magic.magicAces( "/pentaho/acme/home/suzy", null );
       assertEquals( Collections.singleton( "jcr:all" ), aces.get( 0 ).getPrivileges() );
       assertEquals( Arrays.asList( "Authenticated", "Administrator" ), lookups.get( lookups.size() - 1 ) );
+    } finally {
+      org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+  }
+
+  /**
+   * Security review: another user's authentication on the thread does not give this session that user's roles
+   * (Jackrabbit 2 gave magic ACEs to the current Pentaho user's principal only).
+   */
+  @Test
+  public void anotherUsersAuthenticationDoesNotLendItsRoles() throws Exception {
+    org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+      new org.springframework.security.authentication.UsernamePasswordAuthenticationToken( "tiffany", null,
+        Arrays.asList( new org.springframework.security.core.authority.SimpleGrantedAuthority( "Administrator" ) ) ) );
+    try {
+      PentahoAccessEvaluator.MagicAceSource magic = support().magicAces( "suzy-/pentaho/acme",
+        new LinkedHashSet<>( Arrays.asList( "Authenticated_/pentaho/acme", "everyone" ) ) );
+      assertTrue( "suzy's session keeps suzy's roles", magic.magicAces( "/pentaho/acme/home/tiffany", null ).isEmpty() );
+      assertEquals( Arrays.asList( "Authenticated" ), lookups.get( lookups.size() - 1 ) );
     } finally {
       org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }

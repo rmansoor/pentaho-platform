@@ -239,6 +239,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     nodeStore = store;
     ensureRootAcl();
+    ensureUserStoreAcl();
     removeOakAdminPassword();
     // session support that needs admin sessions (role bindings for magic ACEs) gets them now
     if ( sessionSupport instanceof org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.AdminSessionAware
@@ -331,6 +332,34 @@ public class OakRepositoryBackend implements RepositoryBackend {
       user.removeProperty( UserConstants.REP_PASSWORD );
       nodeStore.merge( root, org.apache.jackrabbit.oak.spi.commit.EmptyHook.INSTANCE,
         org.apache.jackrabbit.oak.spi.commit.CommitInfo.EMPTY );
+    }
+  }
+
+  /**
+   * Users and groups (password hashes included) are readable by administrators only (security review, CWBA-120).
+   * Without an ACL of its own, /rep:security inherits the root's, which lets everyone read. Pentaho reads users with
+   * the admin session (JcrUserRoleDao on adminJcrTemplate) and resolves principals through Spring Security, so no
+   * Pentaho session needs to read them. Only set where the folder has no ACL yet.
+   */
+  private void ensureUserStoreAcl() throws Exception {
+    javax.jcr.Session system = loginAsSystem();
+    try {
+      if ( !system.nodeExists( "/rep:security" ) ) {
+        return;
+      }
+      javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
+      if ( acm.getPolicies( "/rep:security" ).length > 0 ) {
+        return;
+      }
+      org.apache.jackrabbit.api.security.JackrabbitAccessControlList acl =
+        org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm,
+          "/rep:security" );
+      acl.addEntry( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( "administrators" ),
+        new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_ALL ) }, true );
+      acm.setPolicy( "/rep:security", acl );
+      system.save();
+    } finally {
+      system.logout();
     }
   }
 

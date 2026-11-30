@@ -96,7 +96,12 @@ public class PentahoAuthenticationConfiguration extends AuthenticationConfigurat
     };
     return ( credentials, workspaceName ) -> {
       if ( !isPentaho( credentials ) ) {
-        return oak.getLoginContext( credentials, workspaceName );
+        // only Oak's pre-authenticated system logins (no credentials, a system subject): Pentaho logs in with a token
+        // and never as a guest, as one of Oak's own users or with an Oak login token (security review, CWBA-120)
+        if ( credentials != null ) {
+          throw new javax.security.auth.login.LoginException( "Only Pentaho's pre-authenticated logins are accepted" );
+        }
+        return oak.getLoginContext( null, workspaceName );
       }
       CallbackHandler handler = callbacks -> {
         for ( javax.security.auth.callback.Callback c : callbacks ) {

@@ -159,6 +159,67 @@ public class PentahoLoginTest {
     expectLoginFailure( () -> repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ) );
   }
 
+  /** Security review: password hashes and other users are for administrators only, as are users in general. */
+  @Test
+  public void usersAreReadableByAdministratorsOnly() throws Exception {
+    Session system = backend.loginAsSystem();
+    String path = ( (org.apache.jackrabbit.api.JackrabbitSession) system ).getUserManager()
+      .createUser( "tiffany-/pentaho/acme", "secret" ).getPath();
+    system.save();
+    system.logout();
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( suzy.nodeExists( "/rep:security" ) );
+      assertFalse( suzy.nodeExists( path ) );
+      assertFalse( suzy.propertyExists( path + "/rep:password" ) );
+    } finally {
+      suzy.logout();
+    }
+    Session admin = pentahoLogin( OakRepositoryBackend.DEFAULT_ADMIN_ID, TOKEN );
+    try {
+      assertTrue( admin.propertyExists( path + "/rep:password" ) );
+    } finally {
+      admin.logout();
+    }
+  }
+
+  /** Security review: no guest (anonymous) sessions, no logins as Oak's own users or with Oak login tokens. */
+  @Test
+  public void onlyPentahoLoginsAreAccepted() throws Exception {
+    expectLoginFailure( () -> repository.login( new javax.jcr.GuestCredentials() ) );
+    expectLoginFailure( () -> repository.login( new SimpleCredentials( "anonymous", new char[ 0 ] ) ) );
+    expectLoginFailure( () -> repository.login( new javax.jcr.SimpleCredentials( "admin", "admin".toCharArray() ) ) );
+    // Oak's own system sessions still work (maintenance, the backend itself)
+    backend.loginAsSystem().logout();
+  }
+
+  /**
+   * Security review: Oak's permission store (every ACL's principals and paths) and indexes (identifiers and properties
+   * to paths) are not readable by Pentaho sessions; what JCR clients need from /jcr:system still is.
+   */
+  @Test
+  public void oaksInternalContentIsHidden() throws Exception {
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( suzy.nodeExists( "/jcr:system/rep:permissionStore" ) );
+      assertFalse( suzy.nodeExists( "/oak:index" ) );
+      assertFalse( suzy.nodeExists( "/oak:index/uuid" ) );
+      assertTrue( suzy.nodeExists( "/jcr:system/jcr:nodeTypes" ) );
+      assertTrue( suzy.nodeExists( "/jcr:system/rep:namespaces" ) );
+      assertTrue( "queries still work", suzy.getWorkspace().getQueryManager().createQuery(
+        "SELECT * FROM [nt:unstructured] WHERE ISDESCENDANTNODE([/shared]) OR ISSAMENODE([/shared])",
+        javax.jcr.query.Query.JCR_SQL2 ).execute().getNodes().hasNext() );
+    } finally {
+      suzy.logout();
+    }
+    Session admin = pentahoLogin( OakRepositoryBackend.DEFAULT_ADMIN_ID, TOKEN );
+    try {
+      assertTrue( admin.nodeExists( "/oak:index" ) );
+    } finally {
+      admin.logout();
+    }
+  }
+
   private interface Login {
     Session run() throws Exception;
   }

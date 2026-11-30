@@ -64,6 +64,24 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   static final List<String> READ_PATHS = Collections.unmodifiableList( new ArrayList<>( java.util.Arrays.asList(
     "/jcr:system/jcr:nodeTypes", "/jcr:system/rep:namespaces", "/jcr:system/rep:privileges" ) ) );
 
+  /**
+   * Oak's own content, which Jackrabbit 2 had no counterpart of, is not for Pentaho sessions: the permission store
+   * lists every ACL's principals and paths, and the indexes map identifiers and properties to paths. Pentaho's root
+   * ACL lets everyone read (as on Jackrabbit 2), which these would otherwise inherit (security review, CWBA-120).
+   * Oak's query engine reads indexes without session permissions, so queries still work.
+   */
+  static final List<String> DENIED_PATHS = Collections.unmodifiableList( new ArrayList<>( java.util.Arrays.asList(
+    "/oak:index", "/jcr:system/rep:permissionStore" ) ) );
+
+  static boolean isDenied( String path ) {
+    for ( String denied : DENIED_PATHS ) {
+      if ( path.equals( denied ) || PathUtils.isAncestor( denied, path ) ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private final Root sessionRoot;
 
   private final RootProvider rootProvider;
@@ -141,7 +159,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   @Override
   public Set<String> getPrivileges( Tree tree ) {
     checkMagicAces();
-    if ( tree == null ) {
+    if ( tree == null || isDenied( tree.getPath() ) ) {
       return Collections.emptySet();
     }
     return bitsProvider.getPrivilegeNames( bits( decidingPath( tree.getPath() ) ) );
@@ -150,7 +168,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   @Override
   public boolean hasPrivileges( Tree tree, String... privilegeNames ) {
     checkMagicAces();
-    if ( tree == null ) {
+    if ( tree == null || isDenied( tree.getPath() ) ) {
       return false;
     }
     return bits( decidingPath( tree.getPath() ) ).includes( bitsProvider.getBits( privilegeNames ) );
@@ -198,6 +216,9 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   long permissions( String path ) {
     checkMagicAces();
+    if ( isDenied( path ) ) {
+      return Permissions.NO_PERMISSION;
+    }
     String deciding = decidingPath( path );
     PrivilegeBits parent = PathUtils.denotesRoot( deciding ) ? PrivilegeBits.EMPTY
       : bits( decidingPath( PathUtils.getParentPath( deciding ) ) );
