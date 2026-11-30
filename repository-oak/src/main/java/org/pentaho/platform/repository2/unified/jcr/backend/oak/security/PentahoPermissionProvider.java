@@ -86,6 +86,9 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   private final Map<String, PrivilegeBits> bitsCache = new HashMap<>();
 
+  /** The session's tenant root folder, or null (see PentahoSessionSupport#tenantRootFolder). */
+  private final String tenantRoot;
+
   /**
    * @param sessionRoot  the session's root (ACLs are read through a read-only copy that bypasses permissions)
    * @param rootProvider creates that read-only copy
@@ -104,6 +107,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     this.support = support == null ? PentahoSessionSupport.NONE : support;
     this.user = user;
     this.groups = groups;
+    this.tenantRoot = this.support.tenantRootFolder( user );
     refresh();
   }
 
@@ -179,11 +183,20 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     PrivilegeBits parent = PathUtils.denotesRoot( deciding ) ? PrivilegeBits.EMPTY
       : bits( decidingPath( PathUtils.getParentPath( deciding ) ) );
     // Jackrabbit 2: on a Pentaho node that does not inherit, its own entries count as parent rights too
-    Set<String> local = evaluator.localPrivilegesOfNonInheritingNode( deciding, user, groups );
+    Set<String> local = isBelowTenantRoot( deciding )
+      ? evaluator.localPrivilegesOfNonInheritingNode( deciding, user, groups ) : Collections.<String>emptySet();
     if ( !local.isEmpty() ) {
       parent = PrivilegeBits.getInstance( parent ).add( bitsProvider.getBits( local ) ).unmodifiable();
     }
     return PrivilegeBits.calculatePermissions( bits( deciding ), parent, true );
+  }
+
+  /** Jackrabbit 2's isBelowRootFolder: strictly below the session's tenant root folder (no tenant: no limit). */
+  private boolean isBelowTenantRoot( String path ) {
+    if ( tenantRoot == null ) {
+      return true;
+    }
+    return path.startsWith( tenantRoot + "/" );
   }
 
   private PrivilegeBits bits( String path ) {

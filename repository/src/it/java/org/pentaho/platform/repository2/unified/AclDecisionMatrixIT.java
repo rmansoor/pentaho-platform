@@ -172,23 +172,56 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
 
   /**
    * The session's privileges on the node, as sorted leaf names: what the permissions above are made of, and what
-   * decides operations that need a single privilege (adding a child needs only jcr:addChildNodes on the folder).
-   * "-" if the session cannot see the node.
+   * decides operations that need a single privilege (adding a child needs only jcr:addChildNodes on the folder),
+   * in Jackrabbit 2's terms. "-" if the session cannot see the node.
    */
   private String privileges( String relPath ) {
     return (String) jcrTemplate.execute( session -> {
+      String abs = org.pentaho.platform.repository2.unified.jcr.JcrStringHelper.pathEncode(
+        pathConversionHelper.relToAbs( relPath ) );
+      // a node the session cannot see: "-" on every engine (Oak reports it as missing; Jackrabbit 2 still answered,
+      // and what it allows there is in OPS)
+      if ( !session.nodeExists( abs ) ) {
+        return "-";
+      }
       try {
         java.util.Set<String> leaves = new java.util.TreeSet<>();
-        for ( javax.jcr.security.Privilege p : session.getAccessControlManager().getPrivileges(
-          org.pentaho.platform.repository2.unified.jcr.JcrStringHelper.pathEncode(
-            pathConversionHelper.relToAbs( relPath ) ) ) ) {
+        for ( javax.jcr.security.Privilege p : session.getAccessControlManager().getPrivileges( abs ) ) {
           addLeaves( p, leaves );
         }
-        return leaves.isEmpty() ? "none" : String.join( ",", leaves );
+        java.util.Set<String> jr2 = inJackrabbit2Terms( leaves );
+        return jr2.isEmpty() ? "none" : String.join( ",", jr2 );
       } catch ( javax.jcr.PathNotFoundException e ) {
         return "-";
       }
     } );
+  }
+
+  /** Jackrabbit 2's leaf privileges (pho:aclManagement is part of jcr:all there). */
+  private static final java.util.Set<String> JR2_LEAVES = new java.util.TreeSet<>( Arrays.asList( "jcr:read",
+    "jcr:modifyProperties", "jcr:addChildNodes", "jcr:removeNode", "jcr:removeChildNodes", "jcr:readAccessControl",
+    "jcr:modifyAccessControl", "jcr:lockManagement", "jcr:versionManagement", "jcr:nodeTypeManagement",
+    "jcr:retentionManagement", "jcr:lifecycleManagement", "jcr:workspaceManagement",
+    "jcr:nodeTypeDefinitionManagement", "jcr:namespaceManagement", "rep:privilegeManagement", "pho:aclManagement" ) );
+
+  /**
+   * Privileges in Jackrabbit 2's terms, so one table serves every engine: Oak splits jcr:read and
+   * jcr:modifyProperties into rep:* parts and has privileges of its own in jcr:all. A no-op on Jackrabbit 2.
+   */
+  static java.util.Set<String> inJackrabbit2Terms( java.util.Set<String> leaves ) {
+    java.util.Set<String> jr2 = new java.util.TreeSet<>();
+    if ( leaves.contains( "rep:readNodes" ) && leaves.contains( "rep:readProperties" ) ) {
+      jr2.add( "jcr:read" );
+    }
+    if ( leaves.containsAll( Arrays.asList( "rep:addProperties", "rep:alterProperties", "rep:removeProperties" ) ) ) {
+      jr2.add( "jcr:modifyProperties" );
+    }
+    for ( String leaf : leaves ) {
+      if ( JR2_LEAVES.contains( leaf ) ) {
+        jr2.add( leaf );
+      }
+    }
+    return jr2;
   }
 
   private static void addLeaves( javax.jcr.security.Privilege p, java.util.Set<String> leaves ) {

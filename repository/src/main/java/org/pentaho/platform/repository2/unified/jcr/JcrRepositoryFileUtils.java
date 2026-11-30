@@ -868,7 +868,18 @@ public class JcrRepositoryFileUtils {
     Node versionableNode = findNearestVersionableNode( session, pentahoJcrConstants, node );
 
     if ( versionableNode != null ) {
-      session.getWorkspace().getVersionManager().checkout( versionableNode.getPath() );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      final String path = versionableNode.getPath();
+      // a checkout commits at once on Oak: if a later step fails, go back to the checked-in version (CWBA-124)
+      if ( JcrRollback.isActive() && !versionManager.isCheckedOut( path ) ) {
+        final String baseVersion = versionManager.getBaseVersion( path ).getName();
+        JcrRollback.onRollback( "undo checkout of " + path, s -> {
+          if ( s.nodeExists( path ) && s.getWorkspace().getVersionManager().isCheckedOut( path ) ) {
+            s.getWorkspace().getVersionManager().restore( path, baseVersion, true );
+          }
+        } );
+      }
+      versionManager.checkout( path );
     }
   }
 
@@ -1032,14 +1043,37 @@ public class JcrRepositoryFileUtils {
     // about N
     Version version = versionHistory.getRootVersion();
     Version[] successors = version.getSuccessors();
-    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    List<Version> versions = new ArrayList<Version>();
+    boolean branched = false;
     while ( successors != null && successors.length > 0 ) {
-      version = successors[0]; // branching not supported
-      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, version );
+      branched |= successors.length > 1;
+      version = successors[0];
+      versions.add( version );
+      successors = version.getSuccessors();
+    }
+    if ( branched && fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
+      // a restore on full versioning (Oak, CWBA-124) checks the restored content in as a branch; list every version
+      // in the order they were made, as the linear history of Jackrabbit 2's simple versioning does
+      versions.clear();
+      javax.jcr.version.VersionIterator all = versionHistory.getAllVersions();
+      while ( all.hasNext() ) {
+        Version v = all.nextVersion();
+        if ( !v.isSame( versionHistory.getRootVersion() ) ) {
+          versions.add( v );
+        }
+      }
+      final java.util.Map<Version, Long> created = new java.util.IdentityHashMap<Version, Long>();
+      for ( Version v : versions ) {
+        created.put( v, v.getCreated().getTimeInMillis() );
+      }
+      versions.sort( java.util.Comparator.comparing( created::get ) );
+    }
+    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    for ( Version v : versions ) {
+      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, v );
       if ( !sum.isAclOnlyChange() || ( includeAclOnlyChanges && sum.isAclOnlyChange() ) ) {
         versionSummaries.add( sum );
       }
-      successors = version.getSuccessors();
     }
     return versionSummaries;
   }

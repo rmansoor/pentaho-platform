@@ -121,6 +121,14 @@ public abstract class AbstractRepositoryTenantManager implements ITenantManager 
   }
 
   public void deleteTenant( Session jcrSession, final ITenant tenant ) throws RepositoryException {
+    // check before deleting users and roles: without XA transactions (Oak, CWBA-124) they would not come back when
+    // removing the folder is then refused
+    RepositoryFile rootFolder = getTenantRootFolder( jcrSession, tenant );
+    if ( rootFolder != null && !jcrSession.hasPermission(
+        jcrSession.getNodeByIdentifier( rootFolder.getId().toString() ).getPath(), Session.ACTION_REMOVE ) ) {
+      throw new org.springframework.security.access.AccessDeniedException( "Not allowed to delete tenant "
+          + tenant.getRootFolderAbsolutePath() );
+    }
     deleteUserRole( jcrSession, tenant, getChildTenants( jcrSession, tenant ) );
     repositoryFileDao.permanentlyDeleteFile( getTenantRootFolder( jcrSession, tenant ).getId(), "tenant delete" );
   }

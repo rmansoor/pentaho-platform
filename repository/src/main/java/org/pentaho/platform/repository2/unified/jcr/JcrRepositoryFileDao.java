@@ -150,8 +150,10 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     String path = JcrRepositoryFileUtils.getAbsolutePath( session, pentahoJcrConstants, folderNode );
     RepositoryFile tmpFolder = new RepositoryFile.Builder( folder ).path( path ).build();
     // we must create the acl during checkout
-    JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), acl == null
-        ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl );
+    RepositoryFileAcl folderAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl;
+    boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session );
+    JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), aclLast
+        ? JcrRepositoryFileAclUtils.interimAcl( session ) : folderAcl );
     session.save();
     // committed on Oak; if a later step fails, remove the folder again (CWBA-124)
     JcrRollback.removeOnRollback( folderNode.getIdentifier() );
@@ -168,6 +170,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
                 .getInstance()
                 .getString(
                     "JcrRepositoryFileDao.USER_0001_VER_COMMENT_ADD_FOLDER", folder.getName(), ( parentFolderId == null ? "root" : parentFolderId.toString() ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
+    if ( aclLast ) {
+      JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), folderAcl );
+    }
     return JcrRepositoryFileUtils.nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper,
         folderNode );
   }
@@ -215,7 +220,10 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         String path = JcrRepositoryFileUtils.getAbsolutePath( session, pentahoJcrConstants, fileNode );
         RepositoryFile tmpFile = new RepositoryFile.Builder( file ).path( path ).build();
         // we must create the acl during checkout
-        aclDao.createAcl( fileNode.getIdentifier(), acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl );
+        RepositoryFileAcl fileAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl;
+        boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session );
+        aclDao.createAcl( fileNode.getIdentifier(), aclLast ? JcrRepositoryFileAclUtils.interimAcl( session )
+            : fileAcl );
         session.save();
         // committed on Oak; if a later step fails, remove the file again (CWBA-124)
         JcrRollback.removeOnRollback( fileNode.getIdentifier() );
@@ -233,6 +241,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
                     .getInstance()
                     .getString(
                         "JcrRepositoryFileDao.USER_0002_VER_COMMENT_ADD_FILE", file.getName(), ( parentFolderId == null ? "root" : parentFolderId.toString() ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
+        if ( aclLast ) {
+          aclDao.createAcl( fileNode.getIdentifier(), fileAcl );
+        }
         return JcrRepositoryFileUtils.nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper,
             fileNode );
       }
@@ -1040,6 +1051,13 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
             s -> s.getWorkspace().getVersionManager().restore( path, previous, true ) );
         }
         versions.restore( path, versionId.toString(), true );
+        if ( fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
+          // Jackrabbit 2's simple versioning records a restore as a new version; full versioning (Oak) only moves the
+          // base version back, so check the restored content in as the new version
+          versions.checkout( path );
+          JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, new PentahoJcrConstants( session ),
+              session.getNode( path ), versionMessage );
+        }
         return null;
       }
     } );

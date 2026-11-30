@@ -98,6 +98,12 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
   }
 
   @Override
+  public String tenantRootFolder( String userPrincipal ) {
+    ITenant tenant = userNames.getTenant( userPrincipal );
+    return tenant == null ? null : tenant.getRootFolderAbsolutePath();
+  }
+
+  @Override
   public String ownerPrincipal( String owner, String userPrincipal ) {
     if ( owner == null || userNames.isValid( owner ) ) {
       return owner;
