@@ -57,7 +57,7 @@ import org.junit.Test;
 @SuppressWarnings( "nls" )
 public class OakUpgradeProbeTest {
 
-  private static final String JR2_CONFIG = "<?xml version=\"1.0\"?>\n"
+  static final String JR2_CONFIG = "<?xml version=\"1.0\"?>\n"
     + "<!DOCTYPE Repository PUBLIC \"-//The Apache Software Foundation//DTD Jackrabbit 2.0//EN\""
     + " \"http://jackrabbit.apache.org/dtd/repository-2.0.dtd\">\n"
     + "<Repository>\n"
@@ -214,7 +214,7 @@ public class OakUpgradeProbeTest {
   }
 
   private static void inspectTarget( Repository oak ) throws Exception {
-    Session s = oak.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    Session s = OakTestSessions.system( oak );
     try {
       List<String> names = new ArrayList<>();
       NodeIterator children = s.getNode( "/content" ).getNodes();

@@ -155,9 +155,8 @@ public class PentahoLoginTest {
   public void withoutTokenOakLoginApplies() throws Exception {
     // a Pentaho user is not an Oak user: no token, no trust
     expectLoginFailure( () -> repository.login( new SimpleCredentials( SUZY, "ingnored".toCharArray() ) ) );
-    // Oak's own admin still logs in with its password
-    Session oakAdmin = repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
-    oakAdmin.logout();
+    // Oak's own admin has no password (CWBA-124): the well-known admin/admin is no way in
+    expectLoginFailure( () -> repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ) );
   }
 
   private interface Login {

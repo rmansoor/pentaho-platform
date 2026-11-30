@@ -4,7 +4,8 @@
   Jackrabbit 2 specific and adds the Oak ones.
 
   - jcrRepository: the Oak backend (CWBA-119) with Pentaho's access decisions (CWBA-120) and login (CWBA-121), on the
-    database behind java:comp/env/jdbc/jackrabbit (Oak's tables are prefixed oak_)
+    database behind java:comp/env/jdbc/jackrabbit (Oak's tables are prefixed oak_). Oak's RDB store supports H2,
+    PostgreSQL, MySQL, Oracle, SQL Server and DB2, not HSQLDB (the bundled server's default)
   - jcrTransactionManager / jcrAdminTransactionManager: "save as you go, plus cleanup" (CWBA-124) in place of
     Jackrabbit's XA transactions, which Oak does not have
   - session holders: plain ones (Jackrabbit's run XA user transactions)

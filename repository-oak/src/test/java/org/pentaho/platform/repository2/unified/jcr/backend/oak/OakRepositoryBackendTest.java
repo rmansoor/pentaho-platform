@@ -85,7 +85,7 @@ public class OakRepositoryBackendTest {
   }
 
   private Session admin() throws Exception {
-    Session s = repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    Session s = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( repository );
     sessions.add( s );
     return s;
   }
@@ -126,7 +126,7 @@ public class OakRepositoryBackendTest {
     factory.setBackend( "oak" );
     factory.afterPropertiesSet();
     try {
-      Session s = factory.getObject().login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+      Session s = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( factory.getObject() );
       assertNotNull( s.getRootNode() );
       s.logout();
     } finally {
@@ -247,7 +247,8 @@ public class OakRepositoryBackendTest {
     assertNotNull( "open-scoped locks must hand out a token", token );
     // Oak ignores ownerInfo and reports the session's user: DefaultLockHelper loses the lock date and message
     // it packs into ownerInfo (CWBA-122)
-    assertEquals( "admin", lock.getLockOwner() );
+    assertEquals( "the session's user id, not ownerInfo", owner.getUserID() == null ? "" : owner.getUserID(),
+      lock.getLockOwner() );
     owner.logout();
 
     Session other = admin();
@@ -324,6 +325,55 @@ public class OakRepositoryBackendTest {
     javax.jcr.NodeIterator found = qm.createQuery( query, javax.jcr.query.Query.JCR_SQL2 ).execute().getNodes();
     assertEquals( "/trash/f1", found.nextNode().getPath() );
     assertFalse( found.hasNext() );
+  }
+
+  /** CWBA-124: HSQLDB (the bundled server's default) is refused with a message that says so. */
+  @Test
+  public void hsqldbIsRefusedClearly() throws Exception {
+    org.hsqldb.jdbc.JDBCDataSource hsqldb = new org.hsqldb.jdbc.JDBCDataSource();
+    hsqldb.setURL( "jdbc:hsqldb:mem:oak-" + UUID.randomUUID() );
+    hsqldb.setUser( "SA" );
+    hsqldb.setPassword( "" );
+    OakRepositoryBackend other = new OakRepositoryBackend();
+    other.setDataSource( hsqldb );
+    try {
+      other.start();
+      other.stop();
+      fail( "HSQLDB must be refused" );
+    } catch ( IllegalStateException expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "H2, PostgreSQL" ) );
+    }
+  }
+
+  /** CWBA-124: Oak's own admin user has no password, so admin/admin does not log in. */
+  @Test
+  public void oaksAdminUserHasNoPassword() throws Exception {
+    try {
+      repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ).logout();
+      fail( "admin/admin must not log in" );
+    } catch ( javax.jcr.LoginException expected ) {
+      // no password
+    }
+  }
+
+  /** CWBA-124: a repository whose admin user still has a password (made before, or by another tool) loses it. */
+  @Test
+  public void anExistingAdminPasswordIsRemovedOnStart() throws Exception {
+    Session s = backend.loginAsSystem();
+    ( (org.apache.jackrabbit.api.security.user.User) ( (org.apache.jackrabbit.api.JackrabbitSession) s )
+      .getUserManager().getAuthorizable( "admin" ) ).changePassword( "admin" );
+    s.save();
+    repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ).logout();
+    s.logout();
+
+    backend.stop();
+    repository = backend.start();
+    try {
+      repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ).logout();
+      fail( "the password must be gone after a restart" );
+    } catch ( javax.jcr.LoginException expected ) {
+      // removed
+    }
   }
 
   /** A lock with a short timeout: does Oak expire it? */

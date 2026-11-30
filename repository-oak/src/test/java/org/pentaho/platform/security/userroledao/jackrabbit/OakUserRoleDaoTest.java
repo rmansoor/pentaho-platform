@@ -73,7 +73,7 @@ public class OakUserRoleDaoTest {
     ds.setURL( "jdbc:h2:mem:oak-dao-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
     backend = new OakRepositoryBackend();
     backend.setDataSource( ds );
-    admin = backend.start().login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    admin = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( backend.start() );
 
     ITenantedPrincipleNameResolver users = new DefaultTenantedPrincipleNameResolver();
     ITenantedPrincipleNameResolver roles =
@@ -172,7 +172,7 @@ public class OakUserRoleDaoTest {
     dao.setPassword( admin, TENANT, "george", newHash );
     dao.setUserDescription( admin, TENANT, "george", "new" );
 
-    Session fresh = admin.getRepository().login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+    Session fresh = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( admin.getRepository() );
     try {
       User george = (User) ( (JackrabbitSession) fresh ).getUserManager().getAuthorizable( "george-/pentaho/tenant0" );
       assertEquals( "new", george.getProperty( "description" )[ 0 ].getString() );
