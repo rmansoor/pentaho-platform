@@ -85,6 +85,33 @@ public class SourceConfig {
     return adminId;
   }
 
+  /**
+   * Refuses a repository that is in use (the server running): Jackrabbit 2 holds a file lock on .lock in its home while
+   * open. The tool opens the repository with this same home, so Jackrabbit's own lock check applies too; this says
+   * what is wrong before anything is opened.
+   */
+  public void requireNotInUse() throws java.io.IOException {
+    java.io.File lock = new java.io.File( home, ".lock" );
+    if ( !lock.exists() ) {
+      return;
+    }
+    try ( java.io.RandomAccessFile file = new java.io.RandomAccessFile( lock, "rw" );
+          java.nio.channels.FileChannel channel = file.getChannel() ) {
+      java.nio.channels.FileLock held = channel.tryLock();
+      if ( held == null ) {
+        throw inUse();
+      }
+      held.release();
+    } catch ( java.nio.channels.OverlappingFileLockException e ) {
+      throw inUse();
+    }
+  }
+
+  private IllegalStateException inUse() {
+    return new IllegalStateException( "The Jackrabbit 2 repository in " + home.getAbsolutePath() + " is in use: stop "
+      + "the server (and anything else using the repository) before migrating" );
+  }
+
   /** Writes the offline configuration under workDir and returns it. */
   public RepositoryConfig write( File workDir ) throws Exception {
     File workspaces = new File( workDir, "workspaces" );
