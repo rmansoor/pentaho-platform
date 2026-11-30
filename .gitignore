@@ -33,3 +33,4 @@ dumpTestAdminCreate.zip
 repository/src/test/resources/solution/system/data/hibernate.log
 repository/src/test/resources/solution/system/data/hibernate.properties
 helix-fork/phase0/helix-cecandidate-build.log
+.ci-settings.xml
