@@ -36,6 +36,7 @@ import org.springframework.extensions.jcr.JcrTemplate;
 import org.springframework.extensions.jcr.SessionFactory;
 import org.springframework.extensions.jcr.SessionHolder;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * "Save as you go, plus cleanup" on Oak (CWBA-124), through the same Spring JCR template and transaction template
@@ -220,6 +221,72 @@ public class OakTransactionManagerTest {
       throw new AssertionError( "never run" );
     } );
     assertFalse( JcrRollback.isActive() );
+  }
+
+  /** PROPAGATION_REQUIRES_NEW inside a transaction: its own session and undo log; the outer one comes back after. */
+  @Test
+  public void requiresNewSuspendsTheOuterTransaction() throws Exception {
+    TransactionTemplate requiresNew = new TransactionTemplate( tx.getTransactionManager() );
+    requiresNew.setPropagationBehavior( org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW );
+    expectFailure( () -> tx.execute( status -> {
+      jcr.execute( s -> {
+        Node n = s.getRootNode().addNode( "outer", "nt:unstructured" );
+        s.save();
+        JcrRollback.removeOnRollback( n.getIdentifier() );
+        s.getRootNode().addNode( "outerUnsaved", "nt:unstructured" );
+        return null;
+      } );
+      requiresNew.execute( inner -> jcr.execute( s -> {
+        assertFalse( "the inner transaction has its own session", s.nodeExists( "/outerUnsaved" ) );
+        Node n = s.getRootNode().addNode( "inner", "nt:unstructured" );
+        s.save();
+        JcrRollback.removeOnRollback( n.getIdentifier() );
+        return null;
+      } ) );
+      assertTrue( "resumed: the outer session again", (Boolean) jcr.execute( s -> s.nodeExists( "/outerUnsaved" ) ) );
+      throw fail( "the outer transaction fails after the inner one committed" );
+    } ) );
+    assertFalse( "the outer step is undone", exists( "/outer" ) );
+    assertTrue( "the inner transaction committed on its own", exists( "/inner" ) );
+  }
+
+  /** PROPAGATION_NOT_SUPPORTED inside a transaction runs outside it, then the transaction resumes. */
+  @Test
+  public void notSupportedRunsOutsideTheTransaction() throws Exception {
+    TransactionTemplate notSupported = new TransactionTemplate( tx.getTransactionManager() );
+    notSupported.setPropagationBehavior(
+      org.springframework.transaction.TransactionDefinition.PROPAGATION_NOT_SUPPORTED );
+    tx.execute( status -> {
+      notSupported.execute( inner -> {
+        assertFalse( "no undo log outside the transaction", JcrRollback.isActive() );
+        return null;
+      } );
+      assertTrue( "resumed", JcrRollback.isActive() );
+      return null;
+    } );
+  }
+
+  /** A session bound outside a transaction (no undo log): the transaction uses it and leaves it bound and open. */
+  @Test
+  public void aSessionBoundOutsideATransactionIsUsedNotReplaced() throws Exception {
+    Object factory = ( (OakTransactionManager) tx.getTransactionManager() ).getResourceFactory();
+    Session bound = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( repository );
+    TransactionSynchronizationManager.bindResource( factory, new SessionHolder( bound ) );
+    try {
+      bound.getRootNode().addNode( "boundUnsaved", "nt:unstructured" );
+      tx.execute( status -> {
+        assertTrue( "the bound session", (Boolean) jcr.execute( s -> s.nodeExists( "/boundUnsaved" ) ) );
+        jcr.execute( s -> s.getRootNode().addNode( "viaBound", "nt:unstructured" ) );
+        return null;
+      } );
+      assertTrue( "committed", exists( "/viaBound" ) );
+      assertTrue( "still bound", TransactionSynchronizationManager.hasResource( factory ) );
+      assertTrue( "still open", bound.isLive() );
+      assertFalse( "no undo log left behind", JcrRollback.isActive() );
+    } finally {
+      TransactionSynchronizationManager.unbindResourceIfPossible( factory );
+      bound.logout();
+    }
   }
 
   private interface Body {
