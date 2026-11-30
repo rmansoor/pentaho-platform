@@ -183,12 +183,42 @@ public class PentahoLoginTest {
     }
   }
 
+  /** Review of #15: the user store's ACL is enforced on every start, whatever it held (e.g. after a migration). */
+  @Test
+  public void theUserStoreAclIsEnforcedOnEveryStart() throws Exception {
+    Session system = backend.loginAsSystem();
+    javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
+    org.apache.jackrabbit.api.security.JackrabbitAccessControlList acl =
+      org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm,
+        "/rep:security" );
+    acl.addEntry( org.apache.jackrabbit.oak.spi.security.principal.EveryonePrincipal.getInstance(),
+      new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_READ ) }, true );
+    acm.setPolicy( "/rep:security", acl );
+    system.save();
+    system.logout();
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    assertTrue( "everyone may read before the restart", suzy.nodeExists( "/rep:security" ) );
+    suzy.logout();
+
+    backend.stop();
+    repository = backend.start();
+    suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( "administrators only again", suzy.nodeExists( "/rep:security" ) );
+    } finally {
+      suzy.logout();
+    }
+  }
+
   /** Security review: no guest (anonymous) sessions, no logins as Oak's own users or with Oak login tokens. */
   @Test
   public void onlyPentahoLoginsAreAccepted() throws Exception {
     expectLoginFailure( () -> repository.login( new javax.jcr.GuestCredentials() ) );
     expectLoginFailure( () -> repository.login( new SimpleCredentials( "anonymous", new char[ 0 ] ) ) );
     expectLoginFailure( () -> repository.login( new javax.jcr.SimpleCredentials( "admin", "admin".toCharArray() ) ) );
+    // no credentials outside a system login: no anonymous session through Oak's guest login module (review of #15)
+    expectLoginFailure( () -> repository.login() );
+    expectLoginFailure( () -> repository.login( (javax.jcr.Credentials) null, null ) );
     // Oak's own system sessions still work (maintenance, the backend itself)
     backend.loginAsSystem().logout();
   }

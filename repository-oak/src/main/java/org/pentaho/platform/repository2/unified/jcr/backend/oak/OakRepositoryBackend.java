@@ -339,7 +339,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
    * Users and groups (password hashes included) are readable by administrators only (security review, CWBA-120).
    * Without an ACL of its own, /rep:security inherits the root's, which lets everyone read. Pentaho reads users with
    * the admin session (JcrUserRoleDao on adminJcrTemplate) and resolves principals through Spring Security, so no
-   * Pentaho session needs to read them. Only set where the folder has no ACL yet.
+   * Pentaho session needs to read them. Enforced on every start, whatever ACL the folder had (review of #15).
    */
   private void ensureUserStoreAcl() throws Exception {
     javax.jcr.Session system = loginAsSystem();
@@ -348,14 +348,23 @@ public class OakRepositoryBackend implements RepositoryBackend {
         return;
       }
       javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
-      if ( acm.getPolicies( "/rep:security" ).length > 0 ) {
-        return;
-      }
       org.apache.jackrabbit.api.security.JackrabbitAccessControlList acl =
         org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm,
           "/rep:security" );
+      javax.jcr.security.Privilege all = acm.privilegeFromName( javax.jcr.security.Privilege.JCR_ALL );
+      javax.jcr.security.AccessControlEntry[] entries = acl.getAccessControlEntries();
+      if ( entries.length == 1 && "administrators".equals( entries[ 0 ].getPrincipal().getName() )
+        && entries[ 0 ] instanceof org.apache.jackrabbit.api.security.JackrabbitAccessControlEntry
+        && ( (org.apache.jackrabbit.api.security.JackrabbitAccessControlEntry) entries[ 0 ] ).isAllow()
+        && java.util.Arrays.asList( entries[ 0 ].getPrivileges() ).contains( all ) ) {
+        return;
+      }
+      // whatever it holds (a migrated repository's, an older default): exactly administrators, all
+      for ( javax.jcr.security.AccessControlEntry entry : entries ) {
+        acl.removeAccessControlEntry( entry );
+      }
       acl.addEntry( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( "administrators" ),
-        new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_ALL ) }, true );
+        new javax.jcr.security.Privilege[] { all }, true );
       acm.setPolicy( "/rep:security", acl );
       system.save();
     } finally {
