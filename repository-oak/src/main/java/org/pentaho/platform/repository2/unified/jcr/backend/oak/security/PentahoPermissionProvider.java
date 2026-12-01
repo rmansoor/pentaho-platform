@@ -104,6 +104,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   private final Map<String, PrivilegeBits> bitsCache = new HashMap<>();
 
+  /**
+   * Decisions and stored ACLs per path, for the snapshot (readOnly) they were read from: cleared on refresh, like
+   * bitsCache. Without them every read check (each node and each property) re-read the ACLs of the node and its
+   * ancestors (CWBA-125).
+   */
+  private final Map<String, Long> permissionsCache = new HashMap<>();
+
+  private final Map<String, java.util.Optional<PentahoAcl>> aclCache = new HashMap<>();
+
   /** The session's tenant root folder, or null (see PentahoSessionSupport#tenantRootFolder). */
   private final String tenantRoot;
 
@@ -149,6 +158,8 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     readOnly = rootProvider.createReadOnlyRoot( sessionRoot );
     bitsProvider = new PrivilegeBitsProvider( readOnly );
     bitsCache.clear();
+    permissionsCache.clear();
+    aclCache.clear();
     magicAcesVersion = magicAces.version();
     evaluator = new PentahoAccessEvaluator( this::acl, this::expand,
       name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ), magicAces );
@@ -216,6 +227,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   long permissions( String path ) {
     checkMagicAces();
+    Long cached = permissionsCache.get( path );
+    if ( cached == null ) {
+      cached = computePermissions( path );
+      permissionsCache.put( path, cached );
+    }
+    return cached;
+  }
+
+  private long computePermissions( String path ) {
     if ( isDenied( path ) ) {
       return Permissions.NO_PERMISSION;
     }
@@ -305,6 +325,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   /** The ACL stored on a node, metadata entry first, or null if the node has none. */
   private PentahoAcl acl( String path ) {
+    java.util.Optional<PentahoAcl> cached = aclCache.get( path );
+    if ( cached == null ) {
+      cached = java.util.Optional.ofNullable( readAcl( path ) );
+      aclCache.put( path, cached );
+    }
+    return cached.orElse( null );
+  }
+
+  private PentahoAcl readAcl( String path ) {
     Tree node = readOnly.getTree( path );
     if ( !node.exists() || !node.hasChild( POLICY ) ) {
       return PathUtils.denotesRoot( path ) ? new PentahoAcl( null, false, Collections.emptyList() ) : null;
@@ -392,9 +421,10 @@ public final class PentahoPermissionProvider implements PermissionProvider {
       return false;
     }
 
+    /** Every property of the node: they are decided by the node (canRead(property) ignores the property). */
     @Override
     public boolean canReadProperties() {
-      return false;
+      return canRead( null );
     }
 
     @Override
