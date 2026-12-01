@@ -26,3 +26,23 @@ backup. Either stop the server and copy the directory, or take an online backup 
 (`oak-run backup <store> <backup-dir>`, the oak-run version matching Oak 2.6). The document store is backed up with the
 database, as Jackrabbit 2's tables were.
 
+## Stores and garbage collection (CWBA-178, CWBA-123)
+
+- `oak.store=document` (default): the `jdbc/jackrabbit` database (H2, PostgreSQL, MySQL, Oracle, SQL Server, DB2; not
+  HSQLDB). `oak.store=segment`: Oak's file store in `jackrabbit/oak`, one server, no database.
+- Neither store reclaims space by itself. The backend collects garbage every `oak.gc.intervalHours` (default 24; 0
+  turns it off), keeping `oak.gc.maxRevisionAgeHours` of history (default 24):
+  - document store: revision GC (old revisions, deleted documents), journal GC, blob GC (binaries no longer used);
+  - segment store: compaction and cleanup. Oak keeps two generations, so removed content is reclaimed from the second
+    run on, and reclaimed tar files are deleted shortly after (at the latest when the server stops).
+- On a cluster sharing one document store, run garbage collection on one server only (`oak.gc.intervalHours=0` on the
+  others).
+- `OakRepositoryBackend#collectGarbage()` runs it on demand.
+
+## Queries and indexes (CWBA-123)
+
+Oak indexes only what is declared. Pentaho's own queries are all served by indexes: the trash lookup by
+`pentahoTrashOrigParentFolderPath`, users and groups by Oak's built-in indexes. The repository ITs run with
+traversing queries failing (`-Doak.failTraversal=true`) to keep it that way. There is no full-text (Lucene) index:
+Pentaho does not use full-text search, and Oak's Lucene module would clash with Jackrabbit 2's Lucene 3.6 in one WAR.
+

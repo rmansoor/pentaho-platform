@@ -97,6 +97,31 @@ public class OakRepositoryBackend implements RepositoryBackend {
   /** Releases the store (DocumentNodeStore#dispose, FileStore#close). */
   private Runnable storeDisposer;
 
+  /** The segment store's files, for compaction (null on the document store). */
+  private org.apache.jackrabbit.oak.segment.file.FileStore fileStore;
+
+  /** Garbage collection (CWBA-123): every gcIntervalHours (0: never), keeping gcMaxRevisionAgeHours of history. */
+  private long gcIntervalHours = 24;
+
+  private long gcMaxRevisionAgeHours = 24;
+
+  private boolean failTraversingQueries;
+
+  /**
+   * @param fail "true" to make queries that no index serves fail instead of walking the repository (CWBA-123): to find
+   *             unindexed queries in tests; off by default
+   */
+  public void setFailTraversingQueries( String fail ) {
+    this.failTraversingQueries = fail != null && "true".equalsIgnoreCase( fail.trim() );
+  }
+
+  /** Tar file size of the segment store in MB (0: Oak's default, 256); small values only for tests. */
+  int segmentMaxFileSizeMb;
+
+  private java.util.concurrent.ScheduledExecutorService gcScheduler;
+
+  private final Object gcLock = new Object();
+
   private boolean segmentStore;
 
   private org.springframework.core.io.Resource segmentDirectory;
@@ -140,6 +165,29 @@ public class OakRepositoryBackend implements RepositoryBackend {
    */
   public void setStore( String store ) {
     this.segmentStore = store != null && "segment".equalsIgnoreCase( store.trim() );
+  }
+
+  /**
+   * @param hours how often garbage collection runs (revision, journal and blob GC on the document store, compaction on
+   *              the segment store); 0 turns the schedule off. Default 24; an unresolved placeholder keeps it. On a
+   *              cluster sharing a document store, run it on one server only (0 on the others).
+   */
+  public void setGcIntervalHours( String hours ) {
+    this.gcIntervalHours = hoursOr( hours, 24 );
+  }
+
+  /** @param hours how much history garbage collection keeps (old revisions, removed binaries); default 24 */
+  public void setGcMaxRevisionAgeHours( String hours ) {
+    this.gcMaxRevisionAgeHours = Math.max( 1, hoursOr( hours, 24 ) );
+  }
+
+  private static long hoursOr( String hours, long fallback ) {
+    try {
+      long h = Long.parseLong( hours == null ? "" : hours.trim() );
+      return h < 0 ? fallback : h;
+    } catch ( NumberFormatException e ) {
+      return fallback;
+    }
   }
 
   /** @param segmentDirectory where the segment store keeps its files (created if missing) */
@@ -266,13 +314,16 @@ public class OakRepositoryBackend implements RepositoryBackend {
         // lock owner info and checkin dates, as Jackrabbit 2 kept them (CWBA-122); after Oak's version hook
         .with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
           new org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PentahoIntendedValuesHook() ) )
+        .with( queryLimits() )
         .with( securityProvider() ).createRepository();
     } catch ( Exception | Error e ) {
       storeDisposer.run();
       storeDisposer = null;
+      fileStore = null;
       throw e;
     }
     nodeStore = store;
+    scheduleGarbageCollection();
     ensureRootAcl();
     ensureUserStoreAcl();
     removeOakAdminPassword();
@@ -283,6 +334,21 @@ public class OakRepositoryBackend implements RepositoryBackend {
         .setAdminSessions( this::loginAsAdmin );
     }
     return repository;
+  }
+
+  private org.apache.jackrabbit.oak.segment.file.FileStoreBuilder segmentStoreBuilder( java.io.File dir ) {
+    org.apache.jackrabbit.oak.segment.file.FileStoreBuilder builder =
+      org.apache.jackrabbit.oak.segment.file.FileStoreBuilder.fileStoreBuilder( dir )
+        // compaction runs when asked (schedule or collectGarbage), not only when Oak estimates enough gain
+        .withGCOptions( org.apache.jackrabbit.oak.segment.compaction.SegmentGCOptions.defaultGCOptions()
+          .setEstimationDisabled( true ) );
+    return segmentMaxFileSizeMb > 0 ? builder.withMaxFileSize( segmentMaxFileSizeMb ) : builder;
+  }
+
+  private org.apache.jackrabbit.oak.spi.query.QueryLimits queryLimits() {
+    org.apache.jackrabbit.oak.query.QueryEngineSettings settings = new org.apache.jackrabbit.oak.query.QueryEngineSettings();
+    settings.setFailTraversal( failTraversingQueries );
+    return settings;
   }
 
   /** Opens the configured store and sets {@link #storeDisposer}. */
@@ -296,8 +362,9 @@ public class OakRepositoryBackend implements RepositoryBackend {
         throw new IllegalStateException( "Cannot create the Oak segment store directory " + dir );
       }
       org.apache.jackrabbit.oak.segment.file.FileStore fileStore =
-        org.apache.jackrabbit.oak.segment.file.FileStoreBuilder.fileStoreBuilder( dir ).build();
+        segmentStoreBuilder( dir ).build();
       storeDisposer = fileStore::close;
+      this.fileStore = fileStore;
       try {
         return org.apache.jackrabbit.oak.segment.SegmentNodeStoreBuilders.builder( fileStore ).build();
       } catch ( RuntimeException | Error e ) {
@@ -526,8 +593,105 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
   }
 
+  /**
+   * Garbage collection now (CWBA-123); also what the schedule runs. On the document store: revision GC (old revisions
+   * and deleted documents), journal GC and blob GC (binaries no longer referenced), keeping gcMaxRevisionAgeHours of
+   * history. On the segment store: full compaction and cleanup of the tar files; Oak keeps two generations, so removed
+   * content is reclaimed from the second run on.
+   *
+   * @return what was done, for the log
+   */
+  public String collectGarbage() throws Exception {
+    return collectGarbage( java.util.concurrent.TimeUnit.HOURS.toSeconds( gcMaxRevisionAgeHours ) );
+  }
+
+  /** {@link #collectGarbage()} keeping the given history (tests use short ones). */
+  String collectGarbage( long maxAgeSeconds ) throws Exception {
+    synchronized ( gcLock ) {
+      org.apache.jackrabbit.oak.spi.state.NodeStore store = nodeStore;
+      if ( store == null ) {
+        throw new IllegalStateException( "The Oak repository is not started" );
+      }
+      long started = System.currentTimeMillis();
+      if ( fileStore != null ) {
+        long before = fileStore.size();
+        // compaction, then removal of what older generations no longer need (fullGC would also estimate first)
+        boolean compacted = fileStore.compactFull();
+        fileStore.cleanup();
+        return "segment store " + ( compacted ? "compacted" : "not compacted (cancelled or failed)" ) + ": " + before
+          + " -> " + fileStore.size() + " bytes in " + ( System.currentTimeMillis() - started ) + " ms";
+      }
+      DocumentNodeStore documents = (DocumentNodeStore) store;
+      // write out pending last-revision updates first, so recent deletions are seen as such
+      documents.runBackgroundOperations();
+      org.apache.jackrabbit.oak.plugins.document.VersionGarbageCollector.VersionGCStats revisions =
+        documents.getVersionGarbageCollector().gc( maxAgeSeconds, java.util.concurrent.TimeUnit.SECONDS );
+      int journal = new org.apache.jackrabbit.oak.plugins.document.JournalGarbageCollector( documents,
+        java.util.concurrent.TimeUnit.SECONDS.toMillis( maxAgeSeconds ) ).gc();
+      org.apache.jackrabbit.oak.plugins.blob.MarkSweepGarbageCollector blobs = documents.createBlobGarbageCollector(
+        maxAgeSeconds, org.apache.jackrabbit.oak.spi.cluster.ClusterRepositoryInfo.getOrCreateId( documents ),
+        new org.apache.jackrabbit.oak.spi.whiteboard.DefaultWhiteboard(),
+        org.apache.jackrabbit.oak.stats.StatisticsProvider.NOOP );
+      String blobOutcome = "not available for this blob store";
+      if ( blobs != null ) {
+        try {
+          blobs.collectGarbage( false );
+          blobOutcome = "done";
+        } catch ( java.io.IOException e ) {
+          // Oak sweeps only after marking at least one binary in use: a repository without any skips it
+          if ( e.getMessage() == null || !e.getMessage().contains( "Marked references not available" ) ) {
+            throw e;
+          }
+          blobOutcome = "skipped (no binaries in use)";
+        }
+      }
+      return "document store: revision GC " + gcCount( revisions, "deletedDocGCCount" ) + " deleted, "
+        + gcCount( revisions, "splitDocGCCount" ) + " split; journal entries removed: " + journal + "; blob GC "
+        + blobOutcome + "; " + ( System.currentTimeMillis() - started ) + " ms";
+    }
+  }
+
+  /** A count from Oak's revision GC statistics (its fields are not public; its toString lists them). */
+  static String gcCount( Object stats, String name ) {
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile( name + "=(\\d+)" ).matcher( String.valueOf( stats ) );
+    return m.find() ? m.group( 1 ) : "?";
+  }
+
+  private void scheduleGarbageCollection() {
+    if ( gcIntervalHours <= 0 ) {
+      return;
+    }
+    gcScheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor( r -> {
+      Thread t = new Thread( r, "oak-repository-gc" );
+      t.setDaemon( true );
+      return t;
+    } );
+    gcScheduler.scheduleWithFixedDelay( () -> {
+      try {
+        gcLog.info( "Oak repository garbage collection: " + collectGarbage() );
+      } catch ( Exception | Error e ) {
+        gcLog.warn( "Oak repository garbage collection failed", e );
+      }
+    }, gcIntervalHours, gcIntervalHours, java.util.concurrent.TimeUnit.HOURS );
+  }
+
+  private static final org.apache.commons.logging.Log gcLog =
+    org.apache.commons.logging.LogFactory.getLog( OakRepositoryBackend.class );
+
   @Override
   public synchronized void stop() {
+    if ( gcScheduler != null ) {
+      gcScheduler.shutdownNow();
+      if ( fileStore != null ) {
+        fileStore.cancelGC();
+      }
+      try {
+        gcScheduler.awaitTermination( 30, java.util.concurrent.TimeUnit.SECONDS );
+      } catch ( InterruptedException e ) {
+        Thread.currentThread().interrupt();
+      }
+      gcScheduler = null;
+    }
     try {
       if ( repository instanceof JackrabbitRepository ) {
         ( (JackrabbitRepository) repository ).shutdown();
@@ -540,6 +704,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
         } finally {
           nodeStore = null;
           storeDisposer = null;
+          fileStore = null;
         }
       }
     }

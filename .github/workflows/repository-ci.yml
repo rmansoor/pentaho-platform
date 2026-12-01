@@ -95,7 +95,7 @@ jobs:
         if: steps.oak.outputs.present == 'true'
         run: >
           mvn $MAVEN_ARGS -pl repository-oak test -Poak-its -Doak.store=${{ matrix.store }}
-          -Dtest="$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+          -Doak.failTraversal=true -Dtest="$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
