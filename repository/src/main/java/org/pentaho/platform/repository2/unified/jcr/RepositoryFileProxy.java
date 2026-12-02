@@ -57,6 +57,12 @@ public class RepositoryFileProxy extends RepositoryFile {
   private Map<String, Properties> localeMap;
   private String description;
   private String title;
+  /**
+   * Title and description were looked up (found or not). Without it a file with no title of its own (the name is the
+   * fallback) was looked up again on every call, and sorting a folder's children calls it for every comparison
+   * (CWBA-125: a third of a whole-tree listing).
+   */
+  private boolean titleAndDescriptionLoaded;
   private IPentahoLocale pentahoLocale;
   private long fileSize = -1;
   private Date lastModifiedDate;
@@ -236,7 +242,7 @@ public class RepositoryFileProxy extends RepositoryFile {
   }
 
   private void getTitleAndDescription() {
-    if ( title == null ) {
+    if ( !titleAndDescriptionLoaded ) {
       this.executeOperation( session -> {
         try {
           if ( JcrRepositoryFileUtils.isPentahoHierarchyNode( session, getPentahoJcrConstants(), node ) ) {
@@ -273,6 +279,7 @@ public class RepositoryFileProxy extends RepositoryFile {
             }
 
           }
+          titleAndDescriptionLoaded = true;
         } catch ( InvalidItemStateException | ItemNotFoundException | PathNotFoundException e ) {
           getLogger()
             .warn( Messages.getInstance().getString( INVALID_ITEM_STATE_EXCEPTION_MESSAGE, "getTitleAndDescription" ) );
