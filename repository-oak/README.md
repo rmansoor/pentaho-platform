@@ -30,13 +30,16 @@ database, as Jackrabbit 2's tables were.
 
 - `oak.store=document` (default): the `jdbc/jackrabbit` database (H2, PostgreSQL, MySQL, Oracle, SQL Server, DB2; not
   HSQLDB). `oak.store=segment`: Oak's file store in `jackrabbit/oak`, one server, no database.
-- Neither store reclaims space by itself. The backend collects garbage every `oak.gc.intervalHours` (default 24; 0
-  turns it off), keeping `oak.gc.maxRevisionAgeHours` of history (default 24):
+- Neither store reclaims space by itself. The backend collects garbage every `oak.gc.intervalHours`, the first run 60-90
+  minutes after start, keeping `oak.gc.maxRevisionAgeHours` of history (default 24):
   - document store: revision GC (old revisions, deleted documents), journal GC, blob GC (binaries no longer used);
-  - segment store: compaction and cleanup. Oak keeps two generations, so removed content is reclaimed from the second
-    run on, and reclaimed tar files are deleted shortly after (at the latest when the server stops).
-- On a cluster sharing one document store, run garbage collection on one server only (`oak.gc.intervalHours=0` on the
-  others).
+  - segment store: compaction and cleanup, of the tail daily and of everything every seventh run. Oak keeps two
+    generations, so removed content is reclaimed from the second run on, and reclaimed tar files are deleted shortly
+    after (at the latest when the server stops).
+- Unset, the interval is 24 hours on a single server and off on a cluster node (`oak.clusterId` set): Oak's revision and
+  blob GC are meant to run on one node of a shared document store, so set `oak.gc.intervalHours` on that one node. 0
+  turns it off.
+- Stopping the server cancels a running collection before the store closes.
 - `OakRepositoryBackend#collectGarbage()` runs it on demand.
 
 ## Queries and indexes (CWBA-123)
