@@ -1,0 +1,132 @@
+# Repository CI for the Jackrabbit Oak work (CWBA-115): the repository module on Jackrabbit 2, and, where the branch has
+# them, the Oak backend (repository-oak, on both of its stores) and the migration tool (repository-oak-migration).
+#
+# Dependencies as in pentaho-server-ce.yml (.github/ci-maven-settings.sh): Maven Central, and Pentaho's 11.1 artifacts
+# from rmansoor's GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
+#
+# Excluded everywhere: DefaultUnifiedRepositoryJaxwsWebServiceIT, which fails on Jackrabbit 2 as well
+# (ServerSOAPFault; pre-existing, unrelated to Oak).
+name: Repository CI
+
+# Pull requests build their branch; a push builds only the base branch (helix-rebrand), so a stacked branch with a
+# pull request is not built twice (review of #18). Any other branch: run it by hand (workflow_dispatch).
+on:
+  push:
+    branches: [ 'helix-rebrand' ]
+  pull_request:
+    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
+             'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # read by the Maven settings (~/.m2/settings.xml) in every Maven step
+  PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+  MAVEN_ARGS: -B -ntp
+  MAVEN_OPTS: -Xmx3g
+  # every IT except the JAX-WS one (a pattern of exclusions alone selects nothing)
+  IT_TESTS: '*IT,!DefaultUnifiedRepositoryJaxwsWebServiceIT'
+
+jobs:
+  jackrabbit2:
+    name: Jackrabbit 2 (repository, extensions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven settings
+        run: bash .github/ci-maven-settings.sh
+      - name: Build
+        run: mvn $MAVEN_ARGS -pl api,repository,extensions -am install -DskipTests
+      - name: Repository unit tests and ITs (Jackrabbit 2)
+        run: mvn $MAVEN_ARGS -pl api,repository verify -DrunITs -DfailIfNoTests=false -Dit.test="$IT_TESTS"
+      - name: Extensions unit tests
+        run: mvn $MAVEN_ARGS -pl extensions test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: jackrabbit2-reports
+          path: |
+            repository/target/surefire-reports
+            repository/target/failsafe-reports
+            extensions/target/surefire-reports
+
+  oak:
+    name: Oak (${{ matrix.store }} store)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [ document, segment ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Has the Oak backend
+        id: oak
+        run: echo "present=$([ -f repository-oak/pom.xml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.oak.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven settings
+        if: steps.oak.outputs.present == 'true'
+        run: bash .github/ci-maven-settings.sh
+      - name: Build
+        if: steps.oak.outputs.present == 'true'
+        run: mvn $MAVEN_ARGS -pl repository-oak -am install -DskipTests
+      # the unit tests start their own stores (both kinds), so once is enough; the segment leg only adds its ITs
+      - name: Oak unit tests
+        if: steps.oak.outputs.present == 'true' && matrix.store == 'document'
+        run: mvn $MAVEN_ARGS -pl repository-oak test
+      - name: Repository ITs on Oak (${{ matrix.store }})
+        if: steps.oak.outputs.present == 'true'
+        run: >
+          mvn $MAVEN_ARGS -pl repository-oak test -Poak-its -Doak.store=${{ matrix.store }}
+          -Dtest="$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: oak-${{ matrix.store }}-reports
+          path: repository-oak/target/surefire-reports
+
+  migration:
+    name: Jackrabbit 2 to Oak migration tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Has the migration tool
+        id: mig
+        run: echo "present=$([ -f repository-oak-migration/pom.xml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.mig.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Maven settings
+        if: steps.mig.outputs.present == 'true'
+        run: bash .github/ci-maven-settings.sh
+      - name: Build and test
+        if: steps.mig.outputs.present == 'true'
+        run: |
+          mvn $MAVEN_ARGS -pl repository-oak-migration -am install -DskipTests
+          mvn $MAVEN_ARGS -pl repository-oak-migration test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: migration-reports
+          path: repository-oak-migration/target/surefire-reports
