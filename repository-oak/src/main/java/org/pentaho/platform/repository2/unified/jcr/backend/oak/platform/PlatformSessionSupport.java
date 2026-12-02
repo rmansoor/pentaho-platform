@@ -135,8 +135,8 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
   List<String> runtimeRoles( List<String> sessionRoles, String userPrincipal ) {
     Object current = currentAuthentication();
     if ( current == null
-      || userPrincipal != null && !isSessionUser( (org.springframework.security.core.Authentication) current,
-      userPrincipal ) ) {
+      || ( userPrincipal != null && !isSessionUser( (org.springframework.security.core.Authentication) current,
+      userPrincipal ) ) ) {
       return sessionRoles;
     }
     List<String> roles = new ArrayList<>();

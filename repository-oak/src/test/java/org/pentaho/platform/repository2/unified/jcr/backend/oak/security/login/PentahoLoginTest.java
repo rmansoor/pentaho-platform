@@ -224,6 +224,35 @@ public class PentahoLoginTest {
   }
 
   /**
+   * Review of #15: a JAAS configuration with Oak's guest login module (Oak's documented default chain) must not open
+   * an anonymous session for a credential-less login; only Oak's system subject may log in without credentials.
+   */
+  @Test
+  public void aGuestLoginModuleInTheJaasConfigurationOpensNoAnonymousSession() throws Exception {
+    javax.security.auth.login.Configuration previous = javax.security.auth.login.Configuration.getConfiguration();
+    javax.security.auth.login.Configuration.setConfiguration(
+      org.apache.jackrabbit.oak.spi.security.authentication.ConfigurationUtil.getDefaultConfiguration(
+        org.apache.jackrabbit.oak.spi.security.ConfigurationParameters.EMPTY ) );
+    try {
+      expectLoginFailure( () -> repository.login() );
+      // a subject that is not the system one does not count either
+      javax.security.auth.Subject someone = new javax.security.auth.Subject();
+      someone.getPrincipals().add( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( "someone" ) );
+      expectLoginFailure( () -> {
+        try {
+          return javax.security.auth.Subject.doAs( someone,
+            (java.security.PrivilegedExceptionAction<javax.jcr.Session>) () -> repository.login() );
+        } catch ( java.security.PrivilegedActionException e ) {
+          throw e.getException();
+        }
+      } );
+      backend.loginAsSystem().logout();
+    } finally {
+      javax.security.auth.login.Configuration.setConfiguration( previous );
+    }
+  }
+
+  /**
    * Security review: Oak's permission store (every ACL's principals and paths) and indexes (identifiers and properties
    * to paths) are not readable by Pentaho sessions; what JCR clients need from /jcr:system still is.
    */

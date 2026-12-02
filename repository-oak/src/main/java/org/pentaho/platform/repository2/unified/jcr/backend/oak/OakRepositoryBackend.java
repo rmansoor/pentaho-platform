@@ -336,7 +336,9 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
-   * Users and groups (password hashes included) are readable by administrators only (security review, CWBA-120).
+   * Users and groups (password hashes included) are closed to every Pentaho session (security review, CWBA-120): the
+   * one entry names "administrators", a group Oak does not have here, so in effect only the admin and system sessions
+   * (which bypass ACLs) read them.
    * Without an ACL of its own, /rep:security inherits the root's, which lets everyone read. Pentaho reads users with
    * the admin session (JcrUserRoleDao on adminJcrTemplate) and resolves principals through Spring Security, so no
    * Pentaho session needs to read them. Enforced on every start, whatever ACL the folder had (review of #15).
