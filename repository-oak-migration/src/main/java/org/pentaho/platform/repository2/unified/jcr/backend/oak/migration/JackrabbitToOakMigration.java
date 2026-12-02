@@ -37,7 +37,8 @@ import org.pentaho.platform.repository2.unified.jcr.backend.oak.migration.Migrat
  * Moves a Pentaho repository from Jackrabbit 2 to Oak (CWBA-126), with the server stopped:
  * <ol>
  * <li>pre-flight checks on the source ({@link Preflight}); stops on errors;</li>
- * <li>the copy, with oak-upgrade, into the target database (Oak's tables, {@code oak_} by default);</li>
+ * <li>the copy, with oak-upgrade, into the target: a database (Oak's tables, {@code oak_} by default) or a directory
+ * (Oak's file store);</li>
  * <li>repairs for what oak-upgrade leaves ({@link Repairs});</li>
  * <li>verification of the copy against the source ({@link Verifier}).</li>
  * </ol>
@@ -54,11 +55,63 @@ public class JackrabbitToOakMigration {
 
   private final PrintStream log;
 
+  /** Oak's file store (segment, TarMK) to copy into instead of a database, or null (CWBA-178). */
+  private final File targetSegment;
+
+  /** Into Oak's document store on a database. */
   public JackrabbitToOakMigration( SourceConfig source, DataSource target, String tablePrefix, PrintStream log ) {
     this.source = source;
     this.target = target;
     this.tablePrefix = tablePrefix;
+    this.targetSegment = null;
     this.log = log;
+  }
+
+  /** Into Oak's file store (segment, TarMK) in a directory, as the bundled server uses it (oak.store=segment). */
+  public JackrabbitToOakMigration( SourceConfig source, File targetSegment, PrintStream log ) {
+    this.source = source;
+    this.target = null;
+    this.tablePrefix = "";
+    this.targetSegment = targetSegment;
+    this.log = log;
+  }
+
+  /** The target's node store, and how to release it. */
+  private static final class TargetStore {
+    final org.apache.jackrabbit.oak.spi.state.NodeStore store;
+    final Runnable close;
+
+    TargetStore( org.apache.jackrabbit.oak.spi.state.NodeStore store, Runnable close ) {
+      this.store = store;
+      this.close = close;
+    }
+  }
+
+  private TargetStore openTarget() throws Exception {
+    if ( targetSegment != null ) {
+      if ( !targetSegment.isDirectory() && !targetSegment.mkdirs() ) {
+        throw new IllegalStateException( "Cannot create " + targetSegment );
+      }
+      org.apache.jackrabbit.oak.segment.file.FileStore files =
+        org.apache.jackrabbit.oak.segment.file.FileStoreBuilder.fileStoreBuilder( targetSegment ).build();
+      return new TargetStore( org.apache.jackrabbit.oak.segment.SegmentNodeStoreBuilders.builder( files ).build(),
+        files::close );
+    }
+    DocumentNodeStore store = RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder()
+      .setRDBConnection( target, new RDBOptions().tablePrefix( tablePrefix ) ).build();
+    return new TargetStore( store, store::dispose );
+  }
+
+  private OakRepositoryBackend targetBackend() {
+    OakRepositoryBackend oak = new OakRepositoryBackend();
+    if ( targetSegment != null ) {
+      oak.setStore( "segment" );
+      oak.setSegmentDirectory( new org.springframework.core.io.FileSystemResource( targetSegment ) );
+    } else {
+      oak.setDataSource( target );
+      oak.setTablePrefix( tablePrefix );
+    }
+    return oak;
   }
 
   /** Only the pre-flight checks. */
@@ -86,8 +139,8 @@ public class JackrabbitToOakMigration {
         return report;
       }
       log.println( "2/4 copy (oak-upgrade)" );
-      DocumentNodeStore store = RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder()
-        .setRDBConnection( target, new RDBOptions().tablePrefix( tablePrefix ) ).build();
+      TargetStore opened = openTarget();
+      org.apache.jackrabbit.oak.spi.state.NodeStore store = opened.store;
       try {
         // any content: a repository, or what a failed earlier run left (see the README on cleaning up)
         if ( store.getRoot().getChildNodeCount( 1 ) > 0 ) {
@@ -101,11 +154,9 @@ public class JackrabbitToOakMigration {
         log.println( "3/4 repairs" );
         new Repairs( report ).run( store );
       } finally {
-        store.dispose();
+        opened.close.run();
       }
-      OakRepositoryBackend oak = new OakRepositoryBackend();
-      oak.setDataSource( target );
-      oak.setTablePrefix( tablePrefix );
+      OakRepositoryBackend oak = targetBackend();
       try {
         javax.jcr.Repository repository = oak.start();
         Session system = oak.loginAsSystem();
@@ -173,7 +224,9 @@ public class JackrabbitToOakMigration {
 
   /**
    * Command line. Required: --source-config (jackrabbit/repository.xml), --source-home (the repository home),
-   * --target-url (JDBC). For a source configured with jdbc/jackrabbit (JNDI): --source-url and --source-driver.
+   * and one target: --target-url (JDBC, Oak's document store) or --target-segment (a directory, Oak's file store, as
+   * the bundled server uses with oak.store=segment). For a source configured with jdbc/jackrabbit (JNDI):
+   * --source-url and --source-driver.
    * Optional: --source-user, --source-password, --target-user, --target-password, --table-prefix (oak_), --admin-id
    * (pentahoRepoAdmin), --check (pre-flight only).
    */
@@ -186,11 +239,15 @@ public class JackrabbitToOakMigration {
         opts.put( args[ i ].substring( 2 ), args[ ++i ] );
       }
     }
-    for ( String required : new String[] { "source-config", "source-home", "target-url" } ) {
-      if ( !opts.containsKey( required ) && !( "target-url".equals( required ) && opts.containsKey( "check" ) ) ) {
+    for ( String required : new String[] { "source-config", "source-home" } ) {
+      if ( !opts.containsKey( required ) ) {
         System.err.println( "Missing --" + required + "; see JackrabbitToOakMigration#main" );
         System.exit( 2 );
       }
+    }
+    if ( !opts.containsKey( "check" ) && opts.containsKey( "target-url" ) == opts.containsKey( "target-segment" ) ) {
+      System.err.println( "Give one target: --target-url (database) or --target-segment (directory)" );
+      System.exit( 2 );
     }
     SourceConfig source = new SourceConfig( new File( opts.get( "source-config" ) ), new File( opts.get(
       "source-home" ) ), opts.get( "source-driver" ), opts.get( "source-url" ), opts.get( "source-user" ),
@@ -202,8 +259,9 @@ public class JackrabbitToOakMigration {
       target.setUsername( opts.get( "target-user" ) );
       target.setPassword( opts.get( "target-password" ) );
     }
-    JackrabbitToOakMigration migration =
-      new JackrabbitToOakMigration( source, target, opts.getOrDefault( "table-prefix", "oak_" ), System.out );
+    JackrabbitToOakMigration migration = opts.containsKey( "target-segment" )
+      ? new JackrabbitToOakMigration( source, new File( opts.get( "target-segment" ) ), System.out )
+      : new JackrabbitToOakMigration( source, target, opts.getOrDefault( "table-prefix", "oak_" ), System.out );
     MigrationReport report = opts.containsKey( "check" ) ? migration.check() : migration.run();
     report.print( System.out );
     if ( target != null ) {

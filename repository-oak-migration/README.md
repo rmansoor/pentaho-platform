@@ -8,7 +8,8 @@ server **stopped**, on a **backup** of the repository (its database and `pentaho
 1. **Pre-flight** (read only): same-name siblings (Oak has none: an error), ACL entries for principals not stored in
    the repository (LDAP/JDBC users and roles look the same: a warning), string values over 1 MB, users in Jackrabbit's
    security workspace (not copied; Pentaho keeps its users in the default workspace).
-2. **Copy** with `oak-upgrade` into the target database (tables prefixed `oak_`). The target must be empty.
+2. **Copy** with `oak-upgrade` into the target: a database (tables prefixed `oak_`) or a directory (Oak's file
+   store). The target must be empty.
 3. **Repairs**: user folders `oak-upgrade` leaves untyped; files versioned through `pho_mix:pentahoVersionable`
    (Jackrabbit 2 simple versioning) are linked to their copied history and the mixin moved to `mix:versionable`, so
    Oak can keep versioning them.
@@ -31,6 +32,12 @@ java -cp <repository-oak-migration and its dependencies> \
   [--table-prefix oak_] [--admin-id pentahoRepoAdmin] [--check]
 ```
 
+Or into Oak's file store (one server, no database: `oak.store=segment`), instead of `--target-url`:
+
+```
+  --target-segment pentaho-solutions/system/jackrabbit/oak
+```
+
 `--source-driver`/`--source-url` are the database behind `jdbc/jackrabbit` (the configuration reaches it through
 JNDI, which the tool does not have). `--check` runs the pre-flight only. Exit code 0: done and verified; 1: errors in
 the report (nothing is copied when the pre-flight finds errors).
@@ -45,5 +52,6 @@ store, empty the directory). Run with the server stopped: the tool refuses a rep
 
 ## Then
 
-Point `jdbc/jackrabbit` (`META-INF/context.xml`) at the target database, set `backend=oak` in
-`pentaho-solutions/system/repository.spring.properties`, and start the server.
+Set `backend=oak` in `pentaho-solutions/system/repository.spring.properties`, and either point `jdbc/jackrabbit`
+(`META-INF/context.xml`) at the target database, or set `oak.store=segment` for the file store (its default directory
+is `pentaho-solutions/system/jackrabbit/oak`). Then start the server.

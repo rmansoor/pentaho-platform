@@ -3,9 +3,10 @@
   Pentaho's repository on Jackrabbit Oak (CWBA-115). Load after repository.spring.xml: it replaces the beans that are
   Jackrabbit 2 specific and adds the Oak ones.
 
-  - jcrRepository: the Oak backend (CWBA-119) with Pentaho's access decisions (CWBA-120) and login (CWBA-121), on the
-    database behind java:comp/env/jdbc/jackrabbit (Oak's tables are prefixed oak_). Oak's RDB store supports H2,
-    PostgreSQL, MySQL, Oracle, SQL Server and DB2, not HSQLDB (the bundled server's default)
+  - jcrRepository: the Oak backend (CWBA-119) with Pentaho's access decisions (CWBA-120) and login (CWBA-121), on
+    oak.store (repository.spring.properties): "document", the database behind java:comp/env/jdbc/jackrabbit (Oak's
+    tables are prefixed oak_; H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, not HSQLDB), or "segment", Oak's file
+    store in jackrabbit/oak (one server, no database: CWBA-178)
   - jcrTransactionManager / jcrAdminTransactionManager: "save as you go, plus cleanup" (CWBA-124) in place of
     Jackrabbit's XA transactions, which Oak does not have
   - session holders: plain ones (Jackrabbit's run XA user transactions)
@@ -52,6 +53,9 @@
     <property name="backends">
       <list>
         <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend">
+          <!-- document: on jdbc/jackrabbit (external database, clusters); segment: files in jackrabbit/oak (CWBA-178) -->
+          <property name="store" value="${repository.oak.store:document}"/>
+          <property name="segmentDirectory" value="/jackrabbit/oak"/>
           <property name="dataSource" ref="oakDataSource"/>
           <property name="tablePrefix" value="oak_"/>
           <property name="principalSource" ref="oakPrincipalSource"/>
