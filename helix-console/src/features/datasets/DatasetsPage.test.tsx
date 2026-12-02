@@ -619,6 +619,53 @@ describe('Datasets', () => {
     expect(datasets.calls).toContain('publish orders-by-customer');
   });
 
+  it('joins a snowflake: suggestions from the database, a diagram, and a circular join named before publishing', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders by sales rep');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    for (const table of ['ORDERS', 'CUSTOMERS', 'EMPLOYEES']) await user.click(within(group).getByRole('checkbox', { name: table }));
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    const joins = screen.getByRole('region', { name: 'Joins' });
+
+    // No column in common with what is already joined: the guess leaves the employees' join to choose.
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveValue('ORDERS');
+    await user.click(within(joins).getByRole('button', { name: 'Suggest joins' }));
+    const suggested = await within(joins).findByRole('list', { name: 'Suggested joins' });
+    expect(suggested).toHaveTextContent("CUSTOMERS.SALESREPEMPLOYEENUMBER → EMPLOYEES.EMPLOYEENUMBERNamed like EMPLOYEES's key");
+    await user.click(within(suggested).getByRole('button', { name: 'Use the join of EMPLOYEES' }));
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveValue('CUSTOMERS');
+    expect(within(joins).getByRole('combobox', { name: 'CUSTOMERS column joined to EMPLOYEES' })).toHaveValue('SALESREPEMPLOYEENUMBER');
+
+    // The diagram: the fact table, then each table one step further than the one it is looked up from.
+    const diagram = within(joins).getByRole('list', { name: 'Join diagram' });
+    expect(within(diagram).getByRole('button', { name: 'ORDERS, the fact table' })).toBeDisabled();
+    const employees = within(diagram).getByRole('button', { name: /^EMPLOYEES: edit its join\. CUSTOMERS\.SALESREPEMPLOYEENUMBER to EMPLOYEES\.EMPLOYEENUMBER/ });
+    await user.click(employees);
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveFocus();
+
+    // Customers looked up from employees too: round in a circle, named before publishing.
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' }), 'EMPLOYEES');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' })).toHaveAccessibleDescription(
+      'These tables join in a circle: CUSTOMERS \u2192 EMPLOYEES \u2192 CUSTOMERS. Look one of them up from the fact table instead',
+    );
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' }), 'ORDERS');
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'ORDERS column joined to CUSTOMERS' }), 'CUSTOMERNUMBER');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText('Published as "Orders by sales rep"')).toBeInTheDocument();
+
+    expect(datasets.stored.get('orders-by-sales-rep')!.definition.relationships).toEqual([
+      { fromTable: 'ORDERS', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', joinType: 'INNER', cardinality: 'MANY_TO_ONE' },
+      { fromTable: 'CUSTOMERS', fromColumn: 'SALESREPEMPLOYEENUMBER', toTable: 'EMPLOYEES', toColumn: 'EMPLOYEENUMBER', joinType: 'INNER', cardinality: 'MANY_TO_ONE' },
+    ]);
+  });
+
   it('shows a background load\'s progress, and can stop it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

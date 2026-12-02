@@ -1,4 +1,4 @@
-import type { MessageKey } from '../../i18n';
+import { t, type MessageKey } from '../../i18n';
 import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, Sample, SourceType } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
@@ -432,7 +432,7 @@ export type ModelProblems = Partial<Record<string, MessageKey>>;
  * What must be fixed before saving, by field: `dimensions.0.name`, `dimensions.0.levels`,
  * `measures.1.column`… Names are required and unique among dimensions and among measures.
  */
-export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string): ModelProblems {
+export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string, joins: JoinRow[] = []): ModelProblems {
   const p: ModelProblems = {};
   const types = new Map(rows.map((r) => [r.name, r.type]));
   const tables = new Map(rows.map((r) => [r.name, r.table]));
@@ -444,8 +444,8 @@ export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string
     if (!dims[i]) p[`dimensions.${i}.name`] = 'datasets.editor.problems.modelName';
     else if (seenAt(i)) p[`dimensions.${i}.name`] = 'datasets.editor.problems.duplicateName';
     if (!d.levels.some(Boolean)) p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levels';
-    else if (fact && new Set(d.levels.filter(Boolean).map((l) => tables.get(l))).size > 1) {
-      p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levelsOneTable';
+    else if (fact && !oneBranch(d.levels.filter(Boolean).map((l) => tables.get(l) ?? ''), joins, fact)) {
+      p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levelsOneBranch';
     }
   });
   const measures = model.measures.map((m) => m.name.trim());
@@ -462,6 +462,20 @@ export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string
   return p;
 }
 
+/**
+ * Whether a dimension's level tables are one table, or tables joined one after another from the fact table (a
+ * snowflake's branch); the fact table itself only alone.
+ */
+function oneBranch(tables: string[], joins: JoinRow[], fact: string): boolean {
+  const distinct = [...new Set(tables)];
+  if (distinct.length <= 1) return true;
+  if (distinct.includes(fact)) return false;
+  const chains = distinct.map((t) => chainTo(t, joins, fact));
+  if (chains.some((c) => c === null)) return false;
+  const longest = chains.reduce((a, b) => (b!.length > a!.length ? b : a))!;
+  return distinct.every((t) => longest.includes(t));
+}
+
 /** The model as the definition stores it. */
 export function modelFrom(form: ModelForm): Model {
   return {
@@ -476,77 +490,121 @@ export function modelFrom(form: ModelForm): Model {
 }
 
 // ------------------------------------------------------------------------------------------------
-// Joins between several tables: a star, every other table joined to the fact table.
+// Joins between several tables (CWBA-73): a star or a snowflake. Each table but the fact table is looked up from one
+// other table (the fact table, or a table reached from it), so every table is reached by exactly one chain of joins.
 
 export interface JoinRow {
+  /** The table this one is looked up from (the many side). */
   fromTable: string;
   fromColumn: string;
+  /** The table looked up (the one side); one row per table but the fact table. */
   toTable: string;
   toColumn: string;
-  /** Keep fact rows that have no match (a left outer join). */
+  /** Keep rows that have no match (a left outer join). */
   outer: boolean;
 }
 
 /** The columns of each table, from the sample. */
 export const tableColumns = (sample: Sample, table: string) => sample.columns.filter((c) => c.table === table).map((c) => c.name);
 
+const keyish = (c: string) => /(id|number|code|key|no)$/i.test(c);
+
 /**
- * A first guess: the first table is the fact table, joined to each other table on a column both have
- * (preferring ones that look like keys: …ID, …NUMBER, …CODE, …KEY).
+ * A first guess: the first table is the fact table. Each other table, in order, is looked up from a table already
+ * placed (the fact table first) on a column both have, preferring ones that look like keys: …ID, …NUMBER, …CODE, …KEY.
  */
 export function suggestJoins(tables: string[], sample: Sample): JoinRow[] {
   const [fact, ...others] = tables;
   if (!fact) return [];
-  const factColumns = tableColumns(sample, fact);
-  const keyish = (c: string) => /(id|number|code|key|no)$/i.test(c);
+  const placed = [fact];
   return others.map((t) => {
-    const shared = tableColumns(sample, t).filter((c) => factColumns.includes(c));
-    const column = shared.find(keyish) ?? shared[0] ?? '';
-    return { fromTable: fact, fromColumn: column, toTable: t, toColumn: column, outer: false };
+    const mine = tableColumns(sample, t);
+    const shared = (from: string) => tableColumns(sample, from).filter((c) => mine.includes(c));
+    const from = placed.find((x) => shared(x).some(keyish)) ?? placed.find((x) => shared(x).length > 0) ?? fact;
+    const column = shared(from).find(keyish) ?? shared(from)[0] ?? '';
+    placed.push(t);
+    return { fromTable: from, fromColumn: column, toTable: t, toColumn: column, outer: false };
   });
 }
 
-/**
- * One join per table other than the fact table: the stored ones (read from the many side) where they
- * start at the fact table, else the guess. The fact table is the stored one, else the first table.
- */
-export function joinRowsFrom(relationships: Relationship[] | undefined, tables: string[], sample: Sample): JoinRow[] {
-  const stored: JoinRow[] = (relationships ?? []).map((r) =>
+/** Stored relationships from their many side. */
+const fromManySide = (relationships: Relationship[] | undefined): JoinRow[] =>
+  (relationships ?? []).map((r) =>
     r.cardinality === 'ONE_TO_MANY'
       ? { fromTable: r.toTable, fromColumn: r.toColumn, toTable: r.fromTable, toColumn: r.fromColumn, outer: r.joinType === 'LEFT_OUTER' }
       : { fromTable: r.fromTable, fromColumn: r.fromColumn, toTable: r.toTable, toColumn: r.toColumn, outer: r.joinType === 'LEFT_OUTER' },
   );
-  const fact = stored[0] && tables.includes(stored[0].fromTable) ? stored[0].fromTable : tables[0];
+
+/**
+ * One join per table but the fact table: the stored ones (read from the many side), else the guess. The fact table is
+ * the one the stored joins start from and never look up, else the first table.
+ */
+export function joinRowsFrom(relationships: Relationship[] | undefined, tables: string[], sample: Sample): JoinRow[] {
+  const stored = fromManySide(relationships).filter((j) => tables.includes(j.fromTable) && tables.includes(j.toTable));
+  const looked = new Set(stored.map((j) => j.toTable));
+  const fact = stored.map((j) => j.fromTable).find((t) => !looked.has(t)) ?? tables[0];
   return fact ? joinsWithFact(fact, tables, sample, stored) : [];
 }
 
-/** The joins with `fact` as the fact table: kept where they already start there, guessed for the rest. */
+/** The joins with `fact` as the fact table: each other table keeps its join where it has one, else gets the guess. */
 export function joinsWithFact(fact: string, tables: string[], sample: Sample, current: JoinRow[] = []): JoinRow[] {
   return suggestJoins([fact, ...tables.filter((t) => t !== fact)], sample).map(
-    (guess) => current.find((j) => j.fromTable === fact && j.toTable === guess.toTable) ?? guess,
+    (guess) => current.find((j) => j.toTable === guess.toTable && j.fromTable !== j.toTable && tables.includes(j.fromTable)) ?? guess,
   );
 }
 
-/** The fact table: where the joins start. */
-export const factTable = (joins: JoinRow[]) => joins[0]?.fromTable || undefined;
+/** The fact table: the one table nothing looks up (with the tables), else where the first join starts. */
+export function factTable(joins: JoinRow[], tables?: string[]): string | undefined {
+  const looked = new Set(joins.map((j) => j.toTable));
+  return tables?.find((t) => !looked.has(t)) ?? joins.map((j) => j.fromTable).find((t) => !looked.has(t)) ?? (joins[0]?.fromTable || undefined);
+}
 
-export type JoinProblems = Partial<Record<string, MessageKey>>;
+/** The tables from the fact table to `table`, by the table each is looked up from; null when they go round in a circle. */
+export function chainTo(table: string, joins: JoinRow[], fact: string | undefined): string[] | null {
+  const chain = [table];
+  for (let t = table; t !== fact; ) {
+    const j = joins.find((x) => x.toTable === t);
+    if (!j) return chain;
+    if (chain.includes(j.fromTable)) return null;
+    chain.unshift(j.fromTable);
+    t = j.fromTable;
+  }
+  return chain;
+}
 
-/** What stops the joins forming a star: `joins.0.fromColumn`…, or `joins` for a table left out. */
+/** A problem with a field: a message, with the values it names. */
+export type FieldProblem = MessageKey | { key: MessageKey; values: Record<string, string> };
+export type JoinProblems = Partial<Record<string, FieldProblem>>;
+
+/**
+ * What stops the joins forming one tree from the fact table, by field: `joins.0.fromColumn`…, `joins.0.fromTable` for
+ * a table looked up from itself or round in a circle (naming the tables), `joins` for a table left out.
+ */
 export function joinProblems(joins: JoinRow[], tables: string[]): JoinProblems {
   const p: JoinProblems = {};
-  const fact = factTable(joins);
+  const fact = factTable(joins, tables);
   const seen = new Set<string>();
+  const short = (t: string) => t.slice(t.lastIndexOf('.') + 1);
   joins.forEach((j, i) => {
     if (!j.fromColumn) p[`joins.${i}.fromColumn`] = 'datasets.editor.problems.joinColumn';
     if (!j.toColumn) p[`joins.${i}.toColumn`] = 'datasets.editor.problems.joinColumn';
-    if (j.fromTable !== fact) p[`joins.${i}.fromTable`] = 'datasets.editor.problems.joinFact';
-    else if (!j.toTable || j.toTable === fact || seen.has(j.toTable)) p[`joins.${i}.toTable`] = 'datasets.editor.problems.joinOnce';
+    if (!j.toTable || j.toTable === fact || seen.has(j.toTable)) p[`joins.${i}.toTable`] = 'datasets.editor.problems.joinOnce';
+    else if (!tables.includes(j.fromTable) || j.fromTable === j.toTable) p[`joins.${i}.fromTable`] = 'datasets.editor.problems.joinFrom';
+    else if (chainTo(j.toTable, joins, fact) === null) {
+      // Round in a circle: name the tables, from this one back to it.
+      const loop = [j.toTable];
+      for (let t = j.fromTable; !loop.includes(t); t = joins.find((x) => x.toTable === t)?.fromTable ?? t) loop.push(t);
+      loop.push(loop[0]!);
+      p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinCircular', values: { tables: loop.map(short).join(' \u2192 ') } };
+    }
     seen.add(j.toTable);
   });
   if (tables.some((t) => t !== fact && !seen.has(t))) p.joins = 'datasets.editor.problems.joinMissing';
   return p;
 }
+
+/** The text of a problem. */
+export const problemText = (p: FieldProblem) => (typeof p === 'string' ? t(p) : t(p.key, p.values));
 
 /** The joins as the definition stores them. */
 export const relationshipsFrom = (joins: JoinRow[]): Relationship[] =>

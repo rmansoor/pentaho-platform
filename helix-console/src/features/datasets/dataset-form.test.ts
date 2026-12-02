@@ -7,7 +7,9 @@ import {
   excludedFrom,
   factTable,
   formFrom,
+  chainTo,
   joinProblems,
+  problemText,
   joinRowsFrom,
   joinsWithFact,
   keepKeptColumns,
@@ -21,6 +23,7 @@ import {
   suggestJoins,
   suggestModel,
   type ColumnRow,
+  type JoinRow,
 } from './dataset-form';
 import type { Definition, Sample } from '../../api/datasets';
 
@@ -348,20 +351,30 @@ describe('dataset form', () => {
       const joins = joinsWithFact('CUSTOMERS', tables, star, suggestJoins(tables, star));
       expect(joins.map((j) => `${j.fromTable}.${j.fromColumn} = ${j.toTable}.${j.toColumn}`)).toEqual([
         'CUSTOMERS.CUSTOMERNUMBER = ORDERS.CUSTOMERNUMBER',
-        'CUSTOMERS. = PRODUCTS.', // no column in common: left to choose
+        'ORDERS. = PRODUCTS.', // kept: still looked up from ORDERS, now through it (a snowflake)
       ]);
+      expect(factTable(joins, tables)).toBe('CUSTOMERS');
     });
 
-    it('wants a column on each side, and every table joined to the fact table once', () => {
+    it('wants a column on each side, and every table joined once', () => {
       const joins = suggestJoins(tables, star);
       expect(joinProblems(joins, tables)).toEqual({
         'joins.1.fromColumn': 'datasets.editor.problems.joinColumn',
         'joins.1.toColumn': 'datasets.editor.problems.joinColumn',
       });
       expect(joinProblems(joins.slice(0, 1), tables)).toEqual({ joins: 'datasets.editor.problems.joinMissing' });
-      expect(joinProblems([joins[0]!, { ...joins[0]!, fromTable: 'CUSTOMERS', toTable: 'PRODUCTS' }], tables)).toMatchObject({
-        'joins.1.fromTable': 'datasets.editor.problems.joinFact',
-      });
+    });
+
+    it('takes a table looked up from another one (a snowflake), and names the tables of a circular join', () => {
+      const row = (from: string, to: string): JoinRow => ({ fromTable: from, fromColumn: 'K', toTable: to, toColumn: 'K', outer: false });
+      // Products through customers: one chain of joins each.
+      expect(joinProblems([row('ORDERS', 'CUSTOMERS'), row('CUSTOMERS', 'PRODUCTS')], tables)).toEqual({});
+      expect(chainTo('PRODUCTS', [row('ORDERS', 'CUSTOMERS'), row('CUSTOMERS', 'PRODUCTS')], 'ORDERS')).toEqual(['ORDERS', 'CUSTOMERS', 'PRODUCTS']);
+      // Customers and products look each other up: round in a circle, so ORDERS is the fact table and reaches neither.
+      const circle = joinProblems([row('PRODUCTS', 'CUSTOMERS'), row('CUSTOMERS', 'PRODUCTS')], tables);
+      expect(circle['joins.0.fromTable']).toEqual({ key: 'datasets.editor.problems.joinCircular', values: { tables: 'CUSTOMERS \u2192 PRODUCTS \u2192 CUSTOMERS' } });
+      expect(problemText(circle['joins.0.fromTable']!)).toContain('CUSTOMERS \u2192 PRODUCTS \u2192 CUSTOMERS');
+      expect(joinProblems([row('PRODUCTS', 'PRODUCTS')], ['ORDERS', 'PRODUCTS'])['joins.0.fromTable']).toBe('datasets.editor.problems.joinFrom');
     });
 
     it('takes measures from the fact table, and each dimension from one table', () => {
@@ -384,9 +397,26 @@ describe('dataset form', () => {
           'ORDERS',
         ),
       ).toEqual({
-        'dimensions.0.levels': 'datasets.editor.problems.levelsOneTable',
+        'dimensions.0.levels': 'datasets.editor.problems.levelsOneBranch',
         'measures.0.column': 'datasets.editor.problems.measureFact',
       });
+    });
+
+    it('lets a dimension read tables joined one after another, not two branches', () => {
+      const rows: ColumnRow[] = [
+        { name: 'units', table: 'ORDERS', sourceName: 'QTY', type: 'INTEGER', label: '', keep: true },
+        { name: 'customer', table: 'CUSTOMERS', sourceName: 'NAME', type: 'STRING', label: '', keep: true },
+        { name: 'rep', table: 'EMPLOYEES', sourceName: 'LASTNAME', type: 'STRING', label: '', keep: true },
+        { name: 'line', table: 'PRODUCTS', sourceName: 'PRODUCTLINE', type: 'STRING', label: '', keep: true },
+      ];
+      const row = (from: string, to: string): JoinRow => ({ fromTable: from, fromColumn: 'K', toTable: to, toColumn: 'K', outer: false });
+      const joins = [row('ORDERS', 'CUSTOMERS'), row('CUSTOMERS', 'EMPLOYEES'), row('ORDERS', 'PRODUCTS')];
+      const model = (levels: string[]) => ({
+        dimensions: [{ name: 'D', levels, time: false }],
+        measures: [{ name: 'Units', column: 'units', aggregation: 'SUM' as const, format: '' }],
+      });
+      expect(modelProblems(model(['customer', 'rep']), rows, 'ORDERS', joins)).toEqual({});
+      expect(modelProblems(model(['rep', 'line']), rows, 'ORDERS', joins)).toEqual({ 'dimensions.0.levels': 'datasets.editor.problems.levelsOneBranch' });
     });
 
     it('stores joins only for several tables', () => {

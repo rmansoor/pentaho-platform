@@ -138,6 +138,16 @@ export interface Definition {
   [other: string]: unknown;
 }
 
+/** A join the dataset's tables could use, from its many side: fromTable.fromColumn looks up toTable.toColumn (CWBA-73). */
+export interface JoinSuggestion {
+  fromTable: string;
+  fromColumn: string;
+  toTable: string;
+  toColumn: string;
+  /** FOREIGN_KEY: the database declares it. NAME: the column is named like the other table's primary key. */
+  reason: 'FOREIGN_KEY' | 'NAME';
+}
+
 /** What made a Data Source Wizard source: an uploaded CSV file, a SQL query, or joined database tables. */
 export type WizardKind = 'CSV' | 'SQL' | 'MULTI_TABLE';
 
@@ -601,6 +611,8 @@ export interface DatasetSource {
   sharing(id: string, signal?: AbortSignal): Promise<{ sharing: Sharing; version: string }>;
   /** Owner or administrator: replace who the dataset is shared with. */
   setSharing(id: string, sharing: Sharing, version: string): Promise<{ sharing: Sharing; version: string }>;
+  /** Joins the dataset's tables could use: the database's foreign keys, then key-like names; not those it has. */
+  suggestJoins(id: string, signal?: AbortSignal): Promise<JoinSuggestion[]>;
   /** The Data Source Wizard's sources still on the server, and whether each can be upgraded. */
   wizardSources(signal?: AbortSignal): Promise<WizardSource[]>;
   /** A wizard source opened read-only: the dataset upgrading would make; nothing is stored. */
@@ -749,6 +761,14 @@ export const httpDatasetSource: DatasetSource = {
     const body = await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/dsw/ids`, z.object({ Item: z.union([z.string(), z.array(z.string())]).optional() }), signal);
     const ids = body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
     return ids.map((domainId) => ({ domainId, name: domainId.replace(/\.xmi$/, ''), status: 'LISTED' as const }));
+  },
+  async suggestJoins(id, signal) {
+    const schema = z.object({
+      suggestions: z.array(
+        z.object({ fromTable: z.string(), fromColumn: z.string(), toTable: z.string(), toColumn: z.string(), reason: z.enum(['FOREIGN_KEY', 'NAME']) }),
+      ),
+    });
+    return (await read(await getResponse(`${BASE}/${enc(id)}/relationships/suggestions`, signal), schema)).suggestions;
   },
   async wizardSource(domainId, signal) {
     return read(await getResponse(`${BASE}/wizard-sources/${enc(domainId)}`, signal), wizardPreviewSchema);

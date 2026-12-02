@@ -13,6 +13,7 @@ import {
   type StagingState,
   type StagedTable,
   type Stored,
+  type JoinSuggestion,
   type WizardPreview,
   type WizardSource,
 } from '../datasets';
@@ -40,6 +41,17 @@ const OTHER_TABLES: Record<string, Sample['columns']> = {
     { name: 'CUSTOMERNUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: false, table: 'CUSTOMERS' },
     { name: 'CUSTOMERNAME', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'CUSTOMERS' },
     { name: 'COUNTRY', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'CUSTOMERS' },
+    { name: 'SALESREPEMPLOYEENUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: true, table: 'CUSTOMERS' },
+  ],
+  // A snowflake: customers' sales reps, and the reps' offices.
+  EMPLOYEES: [
+    { name: 'EMPLOYEENUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: false, table: 'EMPLOYEES' },
+    { name: 'LASTNAME', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'EMPLOYEES' },
+    { name: 'OFFICECODE', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'EMPLOYEES' },
+  ],
+  OFFICES: [
+    { name: 'OFFICECODE', type: 'STRING', sourceType: 'VARCHAR', nullable: false, table: 'OFFICES' },
+    { name: 'CITY', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'OFFICES' },
   ],
   PRODUCTS: [
     { name: 'PRODUCTCODE', type: 'STRING', sourceType: 'VARCHAR', nullable: false, table: 'PRODUCTS' },
@@ -543,6 +555,27 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       await wait();
       return structuredClone(source.wizard);
     },
+    async suggestJoins(id) {
+      await wait();
+      const d = find(id).definition;
+      const tables = d.source?.type === 'TABLES' ? (d.source.tables ?? []) : [];
+      // Like a database declaring foreign keys: a key-like column two tables share, looked up from the first listed.
+      const out: JoinSuggestion[] = [];
+      const columns = (t: string) => (OTHER_TABLES[t] ?? ORDERS.columns).map((c) => c.name);
+      tables.forEach((from, i) =>
+        tables.slice(i + 1).forEach((to) =>
+          columns(from)
+            .filter((c) => /(id|number|code|key)$/i.test(c) && columns(to).includes(c))
+            .forEach((c) => out.push({ fromTable: from, fromColumn: c, toTable: to, toColumn: c, reason: 'FOREIGN_KEY' })),
+        ),
+      );
+      // A sales rep's number names the employees' key.
+      if (tables.includes('CUSTOMERS') && tables.includes('EMPLOYEES')) {
+        out.push({ fromTable: 'CUSTOMERS', fromColumn: 'SALESREPEMPLOYEENUMBER', toTable: 'EMPLOYEES', toColumn: 'EMPLOYEENUMBER', reason: 'NAME' });
+      }
+      const have = new Set((d.relationships ?? []).map((r) => `${r.fromTable}.${r.fromColumn}>${r.toTable}.${r.toColumn}`));
+      return out.filter((s) => !have.has(`${s.fromTable}.${s.fromColumn}>${s.toTable}.${s.toColumn}`));
+    },
     async wizardSource(domainId) {
       await wait();
       const w = source.wizard.find((x) => x.domainId === domainId);
@@ -591,7 +624,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       await wait();
       if (connection !== 'SampleData') throw new DatasetError(422, 'source-failed', `The database refused the request: connection "${connection}" is down`);
       const t = (name: string, type = 'TABLE') => ({ schema: 'PUBLIC', name, type, qualifiedName: name });
-      return { tables: [t('CUSTOMERS'), t('EMPLOYEES'), t('ORDERDETAILS'), t('ORDERS'), t('PRODUCTS'), t('BIG_ORDERS', 'VIEW')], truncated: false };
+      return { tables: [t('CUSTOMERS'), t('EMPLOYEES'), t('OFFICES'), t('ORDERDETAILS'), t('ORDERS'), t('PRODUCTS'), t('BIG_ORDERS', 'VIEW')], truncated: false };
     },
   };
   return source;

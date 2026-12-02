@@ -235,9 +235,9 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     }
   };
   const multiTable = joins.length > 0;
-  const fact = multiTable ? factTable(joins) : undefined;
+  const fact = multiTable ? factTable(joins, tableList(form.tables)) : undefined;
   const foundInJoins = multiTable ? joinProblems(joins, tableList(form.tables)) : {};
-  const foundInModel = model ? modelProblems(model, rows, fact) : {};
+  const foundInModel = model ? modelProblems(model, rows, fact, joins) : {};
   const toModel = () => {
     setJoinsChecked(true);
     if (Object.keys(foundInJoins).length > 0) return;
@@ -399,7 +399,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           <p className="m-0 text-fg-soft">{t('datasets.editor.columnsIntro')}</p>
           <ColumnsTable rows={rows} onChange={setRows} profiles={profile.data} profileState={profileState} />
           {multiTable && (
-            <JoinsEditor tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
+            <JoinsEditor datasetId={stored?.definition.id} tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
           <section aria-label={t('datasets.editor.sampleTitle')} className="flex flex-col gap-3">
             {grids.map((g) => (
