@@ -71,6 +71,13 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
     XmlBeanDefinitionReader reader = new XmlBeanDefinitionReader( (BeanDefinitionRegistry) beanFactory );
     reader.setBeanClassLoader( beanFactory.getBeanClassLoader() );
     reader.loadBeanDefinitions( location );
+    // the placeholder configurers have run already: resolve the new definitions' placeholders too (re-resolving the
+    // others changes nothing)
+    for ( org.springframework.beans.factory.config.PlaceholderConfigurerSupport placeholders : beanFactory
+      .getBeansOfType( org.springframework.beans.factory.config.PlaceholderConfigurerSupport.class, true, false )
+      .values() ) {
+      placeholders.postProcessBeanFactory( beanFactory );
+    }
   }
 
   @Override

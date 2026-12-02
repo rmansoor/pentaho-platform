@@ -58,6 +58,9 @@
           <property name="preAuthenticationTokens" ref="jcrPreAuthenticationToken"/>
           <property name="adminId" ref="repositoryAdminUsername"/>
           <property name="sessionSupport" ref="oakSessionSupport"/>
+          <!-- refuse an empty Oak repository where Jackrabbit 2 data is found (CWBA-179) -->
+          <property name="jackrabbit2Home" value="/jackrabbit/repository"/>
+          <property name="allowEmptyOverJackrabbit2" value="${repository.oak.allowEmptyOverJackrabbit2:false}"/>
         </bean>
       </list>
     </property>
