@@ -225,7 +225,8 @@ public class OakRepositoryBackend implements RepositoryBackend {
    * What the document store does when renewing its cluster lease comes late (a long pause: suspended VM, sleep, a
    * very long GC). STRICT, Oak's own default, refuses all further access until restart; LENIENT (the default here)
    * still renews it and stops only if another cluster node has taken over this one's cluster id meanwhile; DISABLED
-   * never checks (tests only). CWBA-125: a benchmark host asleep for a few minutes left STRICT unusable.
+   * never checks (tests only). CWBA-125: a benchmark host asleep for a few minutes left STRICT unusable. A cluster on
+   * shared storage that would rather stop than risk two nodes writing as one should choose STRICT.
    */
   private org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode leaseCheckMode =
     org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT;
@@ -237,6 +238,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
         mode == null ? "" : mode.trim().toUpperCase( java.util.Locale.ROOT ) );
     } catch ( IllegalArgumentException e ) {
       leaseCheckMode = org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT;
+      // an unset property (an unresolved placeholder) is expected; anything else is a mistake worth seeing
+      if ( mode != null && !mode.trim().isEmpty() && !mode.trim().startsWith( "${" ) ) {
+        gcLog.warn( "oak.leaseCheckMode \"" + mode + "\" is not STRICT, LENIENT or DISABLED: using LENIENT" );
+      }
     }
   }
 
@@ -428,6 +433,9 @@ public class OakRepositoryBackend implements RepositoryBackend {
       builder.setClusterId( clusterId );
     }
     builder.setLeaseCheckMode( leaseCheckMode );
+    // not Oak's own default (STRICT): say which one is in effect (review of #20)
+    gcLog.info( "Oak document store: lease check " + leaseCheckMode + ( clusterId > 0 ? ", cluster id " + clusterId
+      : "" ) );
     DocumentNodeStore store = builder.build();
     storeDisposer = store::dispose;
     return store;
