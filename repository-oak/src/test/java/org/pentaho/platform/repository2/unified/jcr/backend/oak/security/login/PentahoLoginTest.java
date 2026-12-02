@@ -159,6 +159,126 @@ public class PentahoLoginTest {
     expectLoginFailure( () -> repository.login( new SimpleCredentials( "admin", "admin".toCharArray() ) ) );
   }
 
+  /** Security review: password hashes and other users are for administrators only, as are users in general. */
+  @Test
+  public void usersAreReadableByAdministratorsOnly() throws Exception {
+    Session system = backend.loginAsSystem();
+    String path = ( (org.apache.jackrabbit.api.JackrabbitSession) system ).getUserManager()
+      .createUser( "tiffany-/pentaho/acme", "secret" ).getPath();
+    system.save();
+    system.logout();
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( suzy.nodeExists( "/rep:security" ) );
+      assertFalse( suzy.nodeExists( path ) );
+      assertFalse( suzy.propertyExists( path + "/rep:password" ) );
+    } finally {
+      suzy.logout();
+    }
+    Session admin = pentahoLogin( OakRepositoryBackend.DEFAULT_ADMIN_ID, TOKEN );
+    try {
+      assertTrue( admin.propertyExists( path + "/rep:password" ) );
+    } finally {
+      admin.logout();
+    }
+  }
+
+  /** Review of #15: the user store's ACL is enforced on every start, whatever it held (e.g. after a migration). */
+  @Test
+  public void theUserStoreAclIsEnforcedOnEveryStart() throws Exception {
+    Session system = backend.loginAsSystem();
+    javax.jcr.security.AccessControlManager acm = system.getAccessControlManager();
+    org.apache.jackrabbit.api.security.JackrabbitAccessControlList acl =
+      org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils.getAccessControlList( acm,
+        "/rep:security" );
+    acl.addEntry( org.apache.jackrabbit.oak.spi.security.principal.EveryonePrincipal.getInstance(),
+      new javax.jcr.security.Privilege[] { acm.privilegeFromName( javax.jcr.security.Privilege.JCR_READ ) }, true );
+    acm.setPolicy( "/rep:security", acl );
+    system.save();
+    system.logout();
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    assertTrue( "everyone may read before the restart", suzy.nodeExists( "/rep:security" ) );
+    suzy.logout();
+
+    backend.stop();
+    repository = backend.start();
+    suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( "administrators only again", suzy.nodeExists( "/rep:security" ) );
+    } finally {
+      suzy.logout();
+    }
+  }
+
+  /** Security review: no guest (anonymous) sessions, no logins as Oak's own users or with Oak login tokens. */
+  @Test
+  public void onlyPentahoLoginsAreAccepted() throws Exception {
+    expectLoginFailure( () -> repository.login( new javax.jcr.GuestCredentials() ) );
+    expectLoginFailure( () -> repository.login( new SimpleCredentials( "anonymous", new char[ 0 ] ) ) );
+    expectLoginFailure( () -> repository.login( new javax.jcr.SimpleCredentials( "admin", "admin".toCharArray() ) ) );
+    // no credentials outside a system login: no anonymous session through Oak's guest login module (review of #15)
+    expectLoginFailure( () -> repository.login() );
+    expectLoginFailure( () -> repository.login( (javax.jcr.Credentials) null, null ) );
+    // Oak's own system sessions still work (maintenance, the backend itself)
+    backend.loginAsSystem().logout();
+  }
+
+  /**
+   * Review of #15: a JAAS configuration with Oak's guest login module (Oak's documented default chain) must not open
+   * an anonymous session for a credential-less login; only Oak's system subject may log in without credentials.
+   */
+  @Test
+  public void aGuestLoginModuleInTheJaasConfigurationOpensNoAnonymousSession() throws Exception {
+    javax.security.auth.login.Configuration previous = javax.security.auth.login.Configuration.getConfiguration();
+    javax.security.auth.login.Configuration.setConfiguration(
+      org.apache.jackrabbit.oak.spi.security.authentication.ConfigurationUtil.getDefaultConfiguration(
+        org.apache.jackrabbit.oak.spi.security.ConfigurationParameters.EMPTY ) );
+    try {
+      expectLoginFailure( () -> repository.login() );
+      // a subject that is not the system one does not count either
+      javax.security.auth.Subject someone = new javax.security.auth.Subject();
+      someone.getPrincipals().add( new org.apache.jackrabbit.oak.spi.security.principal.PrincipalImpl( "someone" ) );
+      expectLoginFailure( () -> {
+        try {
+          return javax.security.auth.Subject.doAs( someone,
+            (java.security.PrivilegedExceptionAction<javax.jcr.Session>) () -> repository.login() );
+        } catch ( java.security.PrivilegedActionException e ) {
+          throw e.getException();
+        }
+      } );
+      backend.loginAsSystem().logout();
+    } finally {
+      javax.security.auth.login.Configuration.setConfiguration( previous );
+    }
+  }
+
+  /**
+   * Security review: Oak's permission store (every ACL's principals and paths) and indexes (identifiers and properties
+   * to paths) are not readable by Pentaho sessions; what JCR clients need from /jcr:system still is.
+   */
+  @Test
+  public void oaksInternalContentIsHidden() throws Exception {
+    Session suzy = pentahoLogin( SUZY, TOKEN );
+    try {
+      assertFalse( suzy.nodeExists( "/jcr:system/rep:permissionStore" ) );
+      assertFalse( suzy.nodeExists( "/oak:index" ) );
+      assertFalse( suzy.nodeExists( "/oak:index/uuid" ) );
+      assertTrue( suzy.nodeExists( "/jcr:system/jcr:nodeTypes" ) );
+      assertTrue( suzy.nodeExists( "/jcr:system/rep:namespaces" ) );
+      assertTrue( "queries still work", suzy.getWorkspace().getQueryManager().createQuery(
+        "SELECT * FROM [nt:unstructured] WHERE ISDESCENDANTNODE([/shared]) OR ISSAMENODE([/shared])",
+        javax.jcr.query.Query.JCR_SQL2 ).execute().getNodes().hasNext() );
+    } finally {
+      suzy.logout();
+    }
+    Session admin = pentahoLogin( OakRepositoryBackend.DEFAULT_ADMIN_ID, TOKEN );
+    try {
+      assertTrue( admin.nodeExists( "/oak:index" ) );
+    } finally {
+      admin.logout();
+    }
+  }
+
   private interface Login {
     Session run() throws Exception;
   }

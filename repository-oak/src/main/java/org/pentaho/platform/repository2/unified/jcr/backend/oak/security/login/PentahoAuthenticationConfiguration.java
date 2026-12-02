@@ -96,7 +96,14 @@ public class PentahoAuthenticationConfiguration extends AuthenticationConfigurat
     };
     return ( credentials, workspaceName ) -> {
       if ( !isPentaho( credentials ) ) {
-        return oak.getLoginContext( credentials, workspaceName );
+        // only Oak's pre-authenticated system logins (no credentials, a system subject): Pentaho logs in with a token
+        // and never as a guest, as one of Oak's own users or with an Oak login token (security review, CWBA-120)
+        // the system subject is checked here, not left to the JAAS configuration Oak finds: a configuration with Oak's
+        // guest login module would turn a credential-less login into an anonymous session (review of #15)
+        if ( credentials != null || !isSystemSubject() ) {
+          throw new javax.security.auth.login.LoginException( "Only Pentaho's pre-authenticated logins are accepted" );
+        }
+        return oak.getLoginContext( null, workspaceName );
       }
       CallbackHandler handler = callbacks -> {
         for ( javax.security.auth.callback.Callback c : callbacks ) {
@@ -121,4 +128,13 @@ public class PentahoAuthenticationConfiguration extends AuthenticationConfigurat
     return principals;
   }
 
+
+  /** The calling code runs as Oak's system subject (Subject.doAs with a SystemPrincipal). */
+  @SuppressWarnings( "removal" )
+  static boolean isSystemSubject() {
+    javax.security.auth.Subject subject =
+      javax.security.auth.Subject.getSubject( java.security.AccessController.getContext() );
+    return subject != null && !subject.getPrincipals(
+      org.apache.jackrabbit.oak.spi.security.principal.SystemPrincipal.class ).isEmpty();
+  }
 }

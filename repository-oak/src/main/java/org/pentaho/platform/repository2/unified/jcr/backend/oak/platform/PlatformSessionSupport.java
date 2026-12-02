@@ -96,7 +96,7 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
         Object current = version();
         if ( resolved == null || current != resolvedFor ) {
           resolved = new PentahoMagicAces( rules, tenant.getRootFolderAbsolutePath(), userPrincipal,
-            logicalRoles.boundLogicalRoles( tenant, runtimeRoles( sessionRoles ) ) );
+            logicalRoles.boundLogicalRoles( tenant, runtimeRoles( sessionRoles, userPrincipal ) ) );
           resolvedFor = current;
         }
         return resolved.magicAces( path, owner );
@@ -124,8 +124,19 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
    * (PentahoEntryCollector#getRuntimeRoleNames), or the session's own roles when the thread has no authentication.
    */
   List<String> runtimeRoles( List<String> sessionRoles ) {
+    return runtimeRoles( sessionRoles, null );
+  }
+
+  /**
+   * As {@link #runtimeRoles(List)}, but the thread's authentication only counts if it is the session's own user:
+   * Jackrabbit 2 gave magic ACEs to the current Pentaho user's principal, which another user's session does not have,
+   * so a session must never decide with someone else's roles (security review, CWBA-120).
+   */
+  List<String> runtimeRoles( List<String> sessionRoles, String userPrincipal ) {
     Object current = currentAuthentication();
-    if ( current == null ) {
+    if ( current == null
+      || ( userPrincipal != null && !isSessionUser( (org.springframework.security.core.Authentication) current,
+      userPrincipal ) ) ) {
       return sessionRoles;
     }
     List<String> roles = new ArrayList<>();
@@ -134,6 +145,36 @@ public class PlatformSessionSupport implements PentahoSessionSupport, AdminSessi
       roles.add( roleNames.getPrincipleName( a.getAuthority() ) );
     }
     return roles;
+  }
+
+  /** The authentication is the session's user: the same name, or the bare name in the user's tenant. */
+  boolean isSessionUser( org.springframework.security.core.Authentication auth, String userPrincipal ) {
+    String name = auth.getName();
+    if ( name == null ) {
+      return false;
+    }
+    if ( name.equals( userPrincipal ) ) {
+      return true;
+    }
+    if ( userNames.isValid( name ) || !name.equals( userNames.getPrincipleName( userPrincipal ) ) ) {
+      return false;
+    }
+    ITenant tenant = userNames.getTenant( userPrincipal );
+    String sessionTenant = currentTenantId();
+    return tenant != null && tenant.getId() != null && tenant.getId().equals( sessionTenant );
+  }
+
+  /** The current Pentaho session's tenant, or the default tenant (overridable for tests). */
+  protected String currentTenantId() {
+    org.pentaho.platform.api.engine.IPentahoSession session =
+      org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
+    Object id = session == null ? null
+      : session.getAttribute( org.pentaho.platform.api.engine.IPentahoSession.TENANT_ID_KEY );
+    if ( id != null ) {
+      return id.toString();
+    }
+    ITenant defaultTenant = org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils.getDefaultTenant();
+    return defaultTenant == null ? null : defaultTenant.getId();
   }
 
   @Override
