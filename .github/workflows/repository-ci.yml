@@ -8,12 +8,14 @@
 # (ServerSOAPFault; pre-existing, unrelated to Oak).
 name: Repository CI
 
+# Pull requests build their branch; a push builds only the base branch (helix-rebrand), so a stacked branch with a
+# pull request is not built twice (review of #18). Any other branch: run it by hand (workflow_dispatch).
 on:
   push:
-    branches: [ 'oak/**' ]
+    branches: [ 'helix-rebrand' ]
   pull_request:
     paths: [ 'api/**', 'core/**', 'repository/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
-             'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh' ]
+             'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh' ]
   workflow_dispatch:
 
 concurrency:
@@ -85,6 +87,7 @@ jobs:
       - name: Build
         if: steps.oak.outputs.present == 'true'
         run: mvn $MAVEN_ARGS -pl repository-oak -am install -DskipTests
+      # the unit tests start their own stores (both kinds), so once is enough; the segment leg only adds its ITs
       - name: Oak unit tests
         if: steps.oak.outputs.present == 'true' && matrix.store == 'document'
         run: mvn $MAVEN_ARGS -pl repository-oak test
