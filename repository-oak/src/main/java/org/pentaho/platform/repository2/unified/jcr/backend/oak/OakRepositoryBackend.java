@@ -222,6 +222,29 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
+   * What the document store does when renewing its cluster lease comes late (a long pause: suspended VM, sleep, a
+   * very long GC). STRICT, Oak's own default, refuses all further access until restart; LENIENT (the default here)
+   * still renews it and stops only if another cluster node has taken over this one's cluster id meanwhile; DISABLED
+   * never checks (tests only). CWBA-125: a benchmark host asleep for a few minutes left STRICT unusable.
+   */
+  private org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode leaseCheckMode =
+    org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT;
+
+  /** @param mode STRICT, LENIENT or DISABLED; anything else (an unresolved placeholder) keeps LENIENT */
+  public void setLeaseCheckMode( String mode ) {
+    try {
+      leaseCheckMode = org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.valueOf(
+        mode == null ? "" : mode.trim().toUpperCase( java.util.Locale.ROOT ) );
+    } catch ( IllegalArgumentException e ) {
+      leaseCheckMode = org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT;
+    }
+  }
+
+  org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode getLeaseCheckMode() {
+    return leaseCheckMode;
+  }
+
+  /**
    * @param clusterId this server's cluster node id; 0 (the default) lets Oak pick a free one
    */
   public void setClusterId( int clusterId ) {
@@ -404,6 +427,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     if ( clusterId > 0 ) {
       builder.setClusterId( clusterId );
     }
+    builder.setLeaseCheckMode( leaseCheckMode );
     DocumentNodeStore store = builder.build();
     storeDisposer = store::dispose;
     return store;
