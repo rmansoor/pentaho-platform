@@ -28,8 +28,11 @@
     </constructor-arg>
   </bean>
 
-  <bean id="oakDataSource" class="org.h2.jdbcx.JdbcDataSource">
-    <property name="URL" value="jdbc:h2:mem:oak-context;DB_CLOSE_DELAY=-1"/>
+  <!-- -Doak.jdbcUrl=jdbc:postgresql://... (-Doak.jdbcUser, -Doak.jdbcPassword): another database (CWBA-125) -->
+  <bean id="oakDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
+    <property name="url" value="#{systemProperties['oak.jdbcUrl'] ?: 'jdbc:h2:mem:oak-context;DB_CLOSE_DELAY=-1'}"/>
+    <property name="username" value="#{systemProperties['oak.jdbcUser'] ?: ''}"/>
+    <property name="password" value="#{systemProperties['oak.jdbcPassword'] ?: ''}"/>
   </bean>
 
   <!-- the Oak backend on the store named by -Doak.store (document by default, or segment: CWBA-178) -->

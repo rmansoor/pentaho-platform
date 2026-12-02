@@ -83,4 +83,28 @@ public class RepositoryFileProxyTest {
     assertFalse( repoFileProxySpy.isSchedulable() );
   }
 
+  /**
+   * CWBA-125: a file without a title of its own is looked up once, not on every call (sorting a folder's children
+   * calls getTitle for every comparison).
+   */
+  @Test
+  public void aMissingTitleIsLookedUpOnce() throws Exception {
+    when( sessionMock.getNamespacePrefix( org.mockito.ArgumentMatchers.anyString() ) ).thenReturn( "pho" );
+    when( nodeMock.isNodeType( org.mockito.ArgumentMatchers.anyString() ) ).thenReturn( false );
+    when( nodeMock.getName() ).thenReturn( "report.prpt" );
+    when( nodeMock.getPath() ).thenReturn( "/public/report.prpt" );
+    org.junit.Assert.assertEquals( "report.prpt", repoFileProxy.getTitle() );
+    long lookups = isNodeTypeCalls();
+    org.junit.Assert.assertTrue( "looked up once", lookups > 0 );
+    repoFileProxy.getTitle();
+    repoFileProxy.getTitle();
+    repoFileProxy.getDescription();
+    org.junit.Assert.assertEquals( "not looked up again", lookups, isNodeTypeCalls() );
+  }
+
+  private long isNodeTypeCalls() {
+    return org.mockito.Mockito.mockingDetails( nodeMock ).getInvocations().stream()
+      .filter( inv -> "isNodeType".equals( inv.getMethod().getName() ) ).count();
+  }
+
 }

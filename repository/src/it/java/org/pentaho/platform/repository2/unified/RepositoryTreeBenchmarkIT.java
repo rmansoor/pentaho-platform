@@ -99,10 +99,12 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
 
     long start = System.nanoTime();
     RepositoryFile leaf = null;
+    final List<RepositoryFile> leaves = new ArrayList<>();
     for ( int f = 0; f < folders; f++ ) {
       RepositoryFile top = folder( home, "dept-" + f );
       for ( int s = 0; s < subfolders; s++ ) {
         leaf = folder( top, "team-" + s );
+        leaves.add( leaf );
         for ( int i = 0; i < files; i++ ) {
           // a mix of report types, so the "*.prpt" filter matches a share of the files
           file( leaf, "report-" + i + ( i % 4 == 0 ? ".prpt" : ".xanalyzer" ) );
@@ -151,6 +153,51 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
       }
       return n;
     } );
+
+    // reads right after a write (review of #20): on Oak a save refreshes the session, which empties its per-snapshot
+    // access caches, so these show reads without the benefit of a warm cache
+    final RepositoryFile saved = repo.getChildren(
+      new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ).get( 0 );
+    time( "children of one leaf folder + REST DTOs, after a write", objects, runs, () -> save( saved ), () -> {
+      int n = 0;
+      for ( RepositoryFile child : repo.getChildren(
+        new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ) ) {
+        if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
+          n++;
+        }
+      }
+      return n;
+    } );
+    time( "tree depth=1 (browse perspective), after a write", objects, runs, () -> save( saved ),
+      () -> count( repo.getTree( new RepositoryRequest( homePath, false, 1, null ) ) ) );
+    // the browse-and-save pattern of the user console: open a folder (children as REST DTOs), open a file (read its
+    // content), save it; twenty times, across different folders
+    time( "browse and save: 20 x (children as REST DTOs, read a file, save it)", objects, runs, () -> {
+      int n = 0;
+      for ( int i = 0; i < 20; i++ ) {
+        RepositoryFile folder = leaves.get( ( i * 7 ) % leaves.size() );
+        List<RepositoryFile> children =
+          repo.getChildren( new RepositoryRequest( folder.getId().toString(), false, 1, null ) );
+        for ( RepositoryFile child : children ) {
+          if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
+            n++;
+          }
+        }
+        RepositoryFile file = children.get( i % children.size() );
+        repo.getDataForRead( file.getId(), SimpleRepositoryFileData.class ).getInputStream();
+        save( file );
+      }
+      return n;
+    } );
+  }
+
+  /** A save of new content to an existing file (a write: on Oak a commit, which refreshes the session). */
+  private int save( RepositoryFile file ) {
+    SimpleRepositoryFileData content = new SimpleRepositoryFileData(
+      new ByteArrayInputStream( Long.toString( System.nanoTime() ).getBytes( StandardCharsets.UTF_8 ) ), "UTF-8",
+      "text/plain" );
+    repo.updateFile( file, content, null );
+    return 0;
   }
 
   /**

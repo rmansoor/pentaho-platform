@@ -73,13 +73,22 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   static final List<String> DENIED_PATHS = Collections.unmodifiableList( new ArrayList<>( java.util.Arrays.asList(
     "/oak:index", "/jcr:system/rep:permissionStore" ) ) );
 
-  static boolean isDenied( String path ) {
-    for ( String denied : DENIED_PATHS ) {
-      if ( path.equals( denied ) || PathUtils.isAncestor( denied, path ) ) {
+  /** At or below one of READ_PATHS (plain string checks: Oak hands the provider valid, absolute paths). */
+  static boolean isReadPath( String path ) {
+    return isAtOrBelow( path, READ_PATHS );
+  }
+
+  private static boolean isAtOrBelow( String path, List<String> roots ) {
+    for ( String root : roots ) {
+      if ( path.startsWith( root ) && ( path.length() == root.length() || path.charAt( root.length() ) == '/' ) ) {
         return true;
       }
     }
     return false;
+  }
+
+  static boolean isDenied( String path ) {
+    return isAtOrBelow( path, DENIED_PATHS );
   }
 
   private final Root sessionRoot;
@@ -102,7 +111,32 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   private PentahoAccessEvaluator evaluator;
 
-  private final Map<String, PrivilegeBits> bitsCache = new HashMap<>();
+  /**
+   * Most paths any of the per-snapshot caches below keeps; beyond it the least recently used go (review of #20). A
+   * request session is refreshed long before this; a long-lived session walking a large repository (an export, the
+   * migration's verification) would otherwise keep an entry per node until its next refresh.
+   */
+  static final int CACHE_LIMIT = 50_000;
+
+  static <V> Map<String, V> boundedCache() {
+    return new java.util.LinkedHashMap<String, V>( 1024, 0.75f, true ) {
+      @Override
+      protected boolean removeEldestEntry( Map.Entry<String, V> eldest ) {
+        return size() > CACHE_LIMIT;
+      }
+    };
+  }
+
+  private final Map<String, PrivilegeBits> bitsCache = boundedCache();
+
+  /**
+   * Decisions and stored ACLs per path, for the snapshot (readOnly) they were read from: cleared on refresh, like
+   * bitsCache. Without them every read check (each node and each property) re-read the ACLs of the node and its
+   * ancestors (CWBA-125).
+   */
+  private final Map<String, Long> permissionsCache = boundedCache();
+
+  private final Map<String, java.util.Optional<PentahoAcl>> aclCache = boundedCache();
 
   /** The session's tenant root folder, or null (see PentahoSessionSupport#tenantRootFolder). */
   private final String tenantRoot;
@@ -149,6 +183,8 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     readOnly = rootProvider.createReadOnlyRoot( sessionRoot );
     bitsProvider = new PrivilegeBitsProvider( readOnly );
     bitsCache.clear();
+    permissionsCache.clear();
+    aclCache.clear();
     magicAcesVersion = magicAces.version();
     evaluator = new PentahoAccessEvaluator( this::acl, this::expand,
       name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ), magicAces );
@@ -216,6 +252,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   long permissions( String path ) {
     checkMagicAces();
+    Long cached = permissionsCache.get( path );
+    if ( cached == null ) {
+      cached = computePermissions( path );
+      permissionsCache.put( path, cached );
+    }
+    return cached;
+  }
+
+  private long computePermissions( String path ) {
     if ( isDenied( path ) ) {
       return Permissions.NO_PERMISSION;
     }
@@ -305,6 +350,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   /** The ACL stored on a node, metadata entry first, or null if the node has none. */
   private PentahoAcl acl( String path ) {
+    java.util.Optional<PentahoAcl> cached = aclCache.get( path );
+    if ( cached == null ) {
+      cached = java.util.Optional.ofNullable( readAcl( path ) );
+      aclCache.put( path, cached );
+    }
+    return cached.orElse( null );
+  }
+
+  private PentahoAcl readAcl( String path ) {
     Tree node = readOnly.getTree( path );
     if ( !node.exists() || !node.hasChild( POLICY ) ) {
       return PathUtils.denotesRoot( path ) ? new PentahoAcl( null, false, Collections.emptyList() ) : null;
@@ -353,9 +407,16 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     /** In version storage: the versioned node that decides, once known (null otherwise). */
     private final String versionable;
 
+    /** Worked out once: Oak asks canRead for the node and for each of its properties (CWBA-125 profiling). */
+    private final boolean readPath;
+
+    private final boolean acContent;
+
     PathPermission( String path, String versionable ) {
       this.path = path;
       this.versionable = versionable;
+      this.readPath = isReadPath( path );
+      this.acContent = versionable == null && !isInVersionStore( path ) && !path.equals( decidingPath( path ) );
     }
 
     private String decides() {
@@ -373,18 +434,18 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
     @Override
     public boolean canRead() {
-      if ( isReadPath() ) {
+      if ( readPath ) {
         return true;
       }
-      return isGranted( isAcContent() ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_NODE );
+      return isGranted( acContent ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_NODE );
     }
 
     @Override
     public boolean canRead( PropertyState property ) {
-      if ( isReadPath() ) {
+      if ( readPath ) {
         return true;
       }
-      return isGranted( isAcContent() ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_PROPERTY );
+      return isGranted( acContent ? Permissions.READ_ACCESS_CONTROL : Permissions.READ_PROPERTY );
     }
 
     @Override
@@ -392,9 +453,10 @@ public final class PentahoPermissionProvider implements PermissionProvider {
       return false;
     }
 
+    /** Every property of the node: they are decided by the node (canRead(property) ignores the property). */
     @Override
     public boolean canReadProperties() {
-      return false;
+      return canRead( null );
     }
 
     @Override
@@ -407,18 +469,7 @@ public final class PentahoPermissionProvider implements PermissionProvider {
       return isGranted( permissions );
     }
 
-    private boolean isReadPath() {
-      for ( String readPath : READ_PATHS ) {
-        if ( path.equals( readPath ) || PathUtils.isAncestor( readPath, path ) ) {
-          return true;
-        }
-      }
-      return false;
-    }
 
-    private boolean isAcContent() {
-      return versionable == null && !isInVersionStore( path ) && !path.equals( decidingPath( path ) );
-    }
   }
 
   @Override

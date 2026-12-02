@@ -995,6 +995,15 @@ public class JcrRepositoryFileUtils {
   /**
    * Returns the nearest versionable node (possibly the node itself) or {@code null} if the root is reached.
    */
+  /**
+   * Whether a check-in may follow a write at this node: it, or a node above it, is versionable (the check-ins after
+   * creating a node look for exactly that node).
+   */
+  public static boolean hasNearestVersionableNode( final Session session,
+      final PentahoJcrConstants pentahoJcrConstants, final Node node ) throws RepositoryException {
+    return findNearestVersionableNode( session, pentahoJcrConstants, node ) != null;
+  }
+
   private static Node findNearestVersionableNode( final Session session, final PentahoJcrConstants pentahoJcrConstants,
       final Node node ) throws RepositoryException {
     Node currentNode = node;

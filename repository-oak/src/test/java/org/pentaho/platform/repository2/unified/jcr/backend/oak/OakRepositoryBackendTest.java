@@ -495,4 +495,18 @@ public class OakRepositoryBackendTest {
     }
     ntMgr.registerNodeTypes( ntds.toArray( new NodeTypeDefinition[ 0 ] ), true );
   }
+
+  /** CWBA-125: a late lease renewal must not lock a single server out of its own repository. */
+  @Test
+  public void theLeaseCheckIsLenientUnlessConfigured() {
+    OakRepositoryBackend backend = new OakRepositoryBackend();
+    org.junit.Assert.assertEquals( org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT,
+      backend.getLeaseCheckMode() );
+    backend.setLeaseCheckMode( "strict" );
+    org.junit.Assert.assertEquals( org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.STRICT,
+      backend.getLeaseCheckMode() );
+    backend.setLeaseCheckMode( "${repository.oak.leaseCheckMode:LENIENT}" );
+    org.junit.Assert.assertEquals( org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT,
+      backend.getLeaseCheckMode() );
+  }
 }

@@ -151,7 +151,10 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     RepositoryFile tmpFolder = new RepositoryFile.Builder( folder ).path( path ).build();
     // we must create the acl during checkout
     RepositoryFileAcl folderAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl;
-    boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session );
+    // on Oak the requested ACL comes last only if a check-in follows that needs the creator's access (CWBA-124); with
+    // nothing versionable it goes into the one save (CWBA-125: one commit instead of two)
+    boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session )
+      && JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, folderNode );
     JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), aclLast
         ? JcrRepositoryFileAclUtils.interimAcl( session ) : folderAcl );
     session.save();
@@ -221,7 +224,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         RepositoryFile tmpFile = new RepositoryFile.Builder( file ).path( path ).build();
         // we must create the acl during checkout
         RepositoryFileAcl fileAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl;
-        boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session );
+        // as for folders: the requested ACL last only if a check-in follows (CWBA-124, CWBA-125)
+        boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session )
+          && JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, fileNode );
         aclDao.createAcl( fileNode.getIdentifier(), aclLast ? JcrRepositoryFileAclUtils.interimAcl( session )
             : fileAcl );
         session.save();
