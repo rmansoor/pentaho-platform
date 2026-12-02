@@ -13,6 +13,8 @@ import {
   type StagingState,
   type StagedTable,
   type Stored,
+  type WizardPreview,
+  type WizardSource,
 } from '../datasets';
 
 /** Rows the fixture's sources return when sampled. */
@@ -80,6 +82,60 @@ const SAMPLE_DATASETS: Definition[] = [
   },
 ];
 
+/** The old wizard's sources: one ready to upgrade, one whose joins can't be published yet, one that can't be read. */
+const WIZARD_SOURCES: WizardSource[] = [
+  { domainId: 'Inventory.xmi', name: 'Inventory', kind: 'CSV', status: 'READY' },
+  { domainId: 'Shipments.xmi', name: 'Shipments', kind: 'MULTI_TABLE', status: 'READY' },
+  { domainId: 'Legacy_Sales.xmi', name: 'Legacy sales', kind: 'SQL', status: 'UNREADABLE', reason: "the wizard's saved state can't be read (it was changed by hand)" },
+];
+
+const WIZARD_PREVIEWS: Record<string, Omit<WizardPreview, 'datasetId'>> = {
+  'Inventory.xmi': {
+    domainId: 'Inventory.xmi',
+    name: 'Inventory',
+    kind: 'CSV',
+    definition: {
+      schemaVersion: 1,
+      name: 'Inventory',
+      description: 'Stock on hand by product',
+      source: { type: 'FILE', connection: 'Hibernate', file: { format: 'CSV', path: 'inventory.csv', originalName: 'inventory.csv', headerRow: true, stagingTable: 'inventory' } },
+      // The fixture's file sample, so the editor opens it as it is.
+      columns: [
+        { name: 'region', type: 'STRING', label: 'Region' },
+        { name: 'month', type: 'DATE', label: 'Month' },
+        { name: 'units', type: 'INTEGER', label: 'Units in stock' },
+        { name: 'revenue', type: 'DECIMAL', label: 'Stock value', hidden: true },
+      ],
+      model: { dimensions: [{ name: 'Region', levels: ['region'] }], measures: [{ name: 'Units in stock', column: 'units', aggregation: 'SUM' }] },
+      legacy: { domainId: 'Inventory.xmi', modelId: 'MODEL_1', catalogName: 'Inventory', cubeName: 'Inventory', upgradedFrom: 'CSV' },
+    },
+    notes: ['Calculated field "Value" isn\'t carried over: a dataset has no calculated fields yet'],
+    publish: { differences: [] },
+  },
+  'Shipments.xmi': {
+    domainId: 'Shipments.xmi',
+    name: 'Shipments',
+    kind: 'MULTI_TABLE',
+    definition: {
+      schemaVersion: 1,
+      name: 'Shipments',
+      source: { type: 'TABLES', connection: 'SampleData', tables: ['ORDERS', 'ORDERDETAILS', 'PRODUCTS'] },
+      columns: [
+        { name: 'ORDERNUMBER', table: 'ORDERS', type: 'INTEGER' },
+        { name: 'QUANTITYORDERED', table: 'ORDERDETAILS', type: 'INTEGER' },
+        { name: 'PRODUCTNAME', table: 'PRODUCTS', type: 'STRING' },
+      ],
+      legacy: { domainId: 'Shipments.xmi', modelId: 'MODEL_1', catalogName: 'Shipments', upgradedFrom: 'MULTI_TABLE' },
+    },
+    notes: [],
+    publish: {
+      unpublishable: 'relationships[1] must start at the fact table "ORDERS": every other table joins the fact table directly (a star)',
+      differences: [],
+    },
+  },
+  'Legacy_Sales.xmi': { domainId: 'Legacy_Sales.xmi', name: 'Legacy sales', kind: 'SQL', unreadable: WIZARD_SOURCES[2]!.reason, notes: [] },
+};
+
 const slug = (name: string) =>
   name
     .toLowerCase()
@@ -97,8 +153,8 @@ export type FixtureDatasetSource = DatasetSource & {
   loadSteps: number;
   /** Who each dataset is shared with, by id. */
   shares: Map<string, Sharing>;
-  /** The Data Source Wizard's domain ids (published datasets' among them). */
-  wizard: string[];
+  /** The Data Source Wizard's sources still on the server. */
+  wizard: WizardSource[];
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
   /** Profiles to answer with, by dataset id; others are worked out from the sample. */
@@ -163,7 +219,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     stored,
     loadSteps: 0,
     shares: new Map(),
-    wizard: ['orders.xmi', 'Inventory.xmi'],
+    wizard: structuredClone(WIZARD_SOURCES),
     history: new Map(),
     schedules: new Map(),
     canCertify: false,
@@ -194,8 +250,12 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
             sourceType: s.definition.source?.type,
             version: s.version,
             updated: s.updated,
-            ...(s.definition.legacy?.domainId
+            // Like the server: an upgraded dataset holds the wizard source's names, but only owns them once published.
+            ...(s.definition.legacy?.domainId && (!s.definition.legacy.upgradedFrom || s.definition.legacy.publishedAt)
               ? { published: { domainId: s.definition.legacy.domainId, catalogName: s.definition.legacy.catalogName ?? s.definition.name } }
+              : {}),
+            ...(s.definition.legacy?.upgradedFrom && s.definition.legacy.domainId
+              ? { upgraded: { from: s.definition.legacy.upgradedFrom, domainId: s.definition.legacy.domainId, at: s.definition.legacy.upgradedAt } }
               : {}),
             ...(s.definition.certification ? { certification: s.definition.certification } : {}),
             ...((last) => (last?.state === 'FAILED' ? { warning: { kind: 'REFRESH_FAILED' as const, at: last.finished, trigger: last.trigger, message: last.error } } : {}))(
@@ -454,6 +514,11 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (!d.legacy?.domainId) {
         d.legacy = { domainId: `${id}.xmi`, modelId: 'MODEL_1', catalogName: d.name };
         next = put(d).version;
+      } else if (d.legacy.upgradedFrom && !d.legacy.publishedAt) {
+        // First published over the wizard source: from now on the names are the dataset's own.
+        d.legacy = { ...d.legacy, publishedAt: '2026-12-01T13:00:00Z' };
+        source.wizard = source.wizard.filter((w) => w.domainId !== d.legacy!.domainId);
+        next = put(d).version;
       }
       return { version: next, published: { domainId: d.legacy.domainId!, modelId: d.legacy.modelId!, catalogName: d.legacy.catalogName!, analysis, warnings } };
     },
@@ -475,7 +540,37 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return source.sharing(id);
     },
     async wizardSources() {
-      return [...source.wizard];
+      await wait();
+      return structuredClone(source.wizard);
+    },
+    async wizardSource(domainId) {
+      await wait();
+      const w = source.wizard.find((x) => x.domainId === domainId);
+      const p = WIZARD_PREVIEWS[domainId];
+      if (!w || !p) throw new DatasetError(404, 'not-found', `No Data Source Wizard source with id "${domainId}"`);
+      return { ...structuredClone(p), ...(w.datasetId ? { datasetId: w.datasetId } : {}) };
+    },
+    async upgradeWizardSource(domainId) {
+      await wait();
+      const w = source.wizard.find((x) => x.domainId === domainId);
+      const p = WIZARD_PREVIEWS[domainId];
+      if (!w || !p) throw new DatasetError(404, 'not-found', `No Data Source Wizard source with id "${domainId}"`);
+      if (w.datasetId) return { ...(await source.get(w.datasetId)), created: false };
+      if (!p.definition) {
+        throw new DatasetError(422, 'validation-failed', `"${p.name}" can't be upgraded: ${p.unreadable}. It is left as it is.`);
+      }
+      let id = slug(p.definition.name);
+      for (let n = 2; stored.has(id); n++) id = `${slug(p.definition.name)}-${n}`;
+      source.calls.push(`upgrade ${domainId}`);
+      const d = structuredClone(p.definition);
+      d.legacy = { ...d.legacy, upgradedAt: '2026-12-01T12:00:00Z' };
+      const created = put({ ...d, id, owner: 'admin' });
+      w.status = 'UPGRADED';
+      w.datasetId = id;
+      return { ...created, created: true };
+    },
+    wizardOriginalUrl(id) {
+      return `/fixture/datasets/${id}/wizard-original`;
     },
     async staging() {
       return structuredClone(staging);

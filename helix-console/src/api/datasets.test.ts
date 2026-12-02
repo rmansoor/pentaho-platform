@@ -51,6 +51,39 @@ describe('the datasets API client', () => {
     expect((await httpDatasetSource.tables('SampleData')).tables[0]).toEqual({ name: 'ORDERS', type: 'TABLE', qualifiedName: 'ORDERS' });
   });
 
+  it('lists the wizard sources, opens one read-only and upgrades it', async () => {
+    const calls = serve(
+      json({ sources: [{ domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', status: 'READY' }, { domainId: 'Old.xmi', kind: 'CSV', status: 'UNREADABLE', reason: 'damaged' }] }),
+      json({ domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', definition: { name: 'Sales' }, notes: ['n'], publish: { differences: [] } }),
+      json({ name: 'Sales', id: 'sales' }, 201, '"1"'),
+      json({ name: 'Sales', id: 'sales' }, 200, '"1"'),
+    );
+    expect(await httpDatasetSource.wizardSources()).toEqual([
+      { domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', status: 'READY' },
+      { domainId: 'Old.xmi', kind: 'CSV', status: 'UNREADABLE', reason: 'damaged' },
+    ]);
+    expect((await httpDatasetSource.wizardSource('Sales.xmi')).notes).toEqual(['n']);
+    expect(await httpDatasetSource.upgradeWizardSource('Sales.xmi')).toEqual({ definition: { name: 'Sales', id: 'sales' }, version: '1', created: true });
+    expect((await httpDatasetSource.upgradeWizardSource('Sales.xmi')).created).toBe(false);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'GET /pentaho/plugin/data-access/api/v2/datasets/wizard-sources',
+      'GET /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi',
+      'POST /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi/upgrade',
+      'POST /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi/upgrade',
+    ]);
+    expect(httpDatasetSource.wizardOriginalUrl('sales')).toBe('/pentaho/plugin/data-access/api/v2/datasets/sales/wizard-original');
+  });
+
+  it('only lists the wizard sources of a server that can\'t upgrade them', async () => {
+    // Before CWBA-64 "wizard-sources" reads as a dataset id.
+    const calls = serve(json({ code: 'not-found', message: 'No dataset with id "wizard-sources"' }, 404), json({ Item: ['Sales.xmi', 'Old.xmi'] }));
+    expect(await httpDatasetSource.wizardSources()).toEqual([
+      { domainId: 'Sales.xmi', name: 'Sales', status: 'LISTED' },
+      { domainId: 'Old.xmi', name: 'Old', status: 'LISTED' },
+    ]);
+    expect(calls[1]!.url).toBe('/pentaho/plugin/data-access/api/datasource/dsw/ids');
+  });
+
   it('publishes with the version and returns what was published', async () => {
     const calls = serve(json({ domainId: 'sales.xmi', modelId: 'MODEL_1', catalogName: 'Sales', analysis: true, warnings: [] }, 200, '"4"'));
     const result = await httpDatasetSource.publish('sales', '3');

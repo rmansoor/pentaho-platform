@@ -121,9 +121,55 @@ export interface Definition {
   /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
   certification?: Certification;
   relationships?: Relationship[];
-  /** The names reports use, fixed when the dataset is first published; set by the server. */
-  legacy?: { domainId?: string; modelId?: string; catalogName?: string };
+  /**
+   * The names reports use, fixed when the dataset is first published; set by the server. A dataset upgraded from a
+   * Data Source Wizard source holds the source's names from the start, and also what it was upgraded from.
+   */
+  legacy?: {
+    domainId?: string;
+    modelId?: string;
+    catalogName?: string;
+    cubeName?: string;
+    upgradedFrom?: WizardKind;
+    upgradedAt?: string;
+    publishedAt?: string;
+    [other: string]: unknown;
+  };
   [other: string]: unknown;
+}
+
+/** What made a Data Source Wizard source: an uploaded CSV file, a SQL query, or joined database tables. */
+export type WizardKind = 'CSV' | 'SQL' | 'MULTI_TABLE';
+
+/** A source made with the old Data Source Wizard. */
+export interface WizardSource {
+  /** Its metadata domain id ("Sales.xmi"). */
+  domainId: string;
+  name?: string;
+  /** Absent when the server can only list the sources (it can't upgrade them). */
+  kind?: WizardKind;
+  /** LISTED: the server can't upgrade sources. */
+  status: 'READY' | 'UPGRADED' | 'UNREADABLE' | 'LISTED';
+  /** Why it can't be read; it is left as it is. */
+  reason?: string;
+  /** The dataset it was upgraded to. */
+  datasetId?: string;
+}
+
+/** A wizard source opened read-only: what upgrading it would make, and what publishing that would change. */
+export interface WizardPreview {
+  domainId: string;
+  name?: string;
+  kind: WizardKind;
+  datasetId?: string;
+  /** Why the source can't be read; then there is no definition. */
+  unreadable?: string;
+  /** The dataset upgrading would store. */
+  definition?: Definition;
+  /** What isn't carried over. */
+  notes: string[];
+  /** What publishing the upgraded dataset would change for saved reports. */
+  publish?: { unpublishable?: string; differences: string[] };
 }
 
 /** What publishing stored. */
@@ -159,6 +205,8 @@ export interface DatasetSummary {
   certification?: Certification;
   /** While its latest load has failed (its data is older than it should be); cleared by the next load that succeeds. */
   warning?: { kind: 'REFRESH_FAILED'; at?: string; trigger?: 'USER' | 'SCHEDULE'; message?: string };
+  /** Upgraded from a Data Source Wizard source (its domain id), and when. */
+  upgraded?: { from: WizardKind; domainId: string; at?: string };
 }
 
 export interface Certification {
@@ -349,7 +397,31 @@ const summarySchema = z.object({
   warning: z
     .object({ kind: z.literal('REFRESH_FAILED'), at: z.string().optional(), trigger: z.enum(['USER', 'SCHEDULE']).optional(), message: z.string().optional() })
     .optional(),
+  upgraded: z.object({ from: z.enum(['CSV', 'SQL', 'MULTI_TABLE']), domainId: z.string(), at: z.string().optional() }).optional(),
 });
+const wizardKind = z.enum(['CSV', 'SQL', 'MULTI_TABLE']);
+const wizardSourcesSchema = z.object({
+  sources: z.array(
+    z.object({
+      domainId: z.string(),
+      name: z.string().optional(),
+      kind: wizardKind,
+      status: z.enum(['READY', 'UPGRADED', 'UNREADABLE']),
+      reason: z.string().optional(),
+      datasetId: z.string().optional(),
+    }),
+  ),
+});
+const wizardPreviewSchema = z.object({
+  domainId: z.string(),
+  name: z.string().optional(),
+  kind: wizardKind,
+  datasetId: z.string().optional(),
+  unreadable: z.string().optional(),
+  definition: z.looseObject({ name: z.string() }).optional(),
+  notes: z.array(z.string()),
+  publish: z.object({ unpublishable: z.string().optional(), differences: z.array(z.string()) }).optional(),
+}) as unknown as z.ZodType<WizardPreview>;
 const sharingSchema = z.object({
   restricted: z.boolean(),
   entries: z.array(z.object({ recipient: z.string(), type: z.enum(['USER', 'ROLE']), access: z.enum(['READ', 'WRITE']) })),
@@ -529,11 +601,17 @@ export interface DatasetSource {
   sharing(id: string, signal?: AbortSignal): Promise<{ sharing: Sharing; version: string }>;
   /** Owner or administrator: replace who the dataset is shared with. */
   setSharing(id: string, sharing: Sharing, version: string): Promise<{ sharing: Sharing; version: string }>;
+  /** The Data Source Wizard's sources still on the server, and whether each can be upgraded. */
+  wizardSources(signal?: AbortSignal): Promise<WizardSource[]>;
+  /** A wizard source opened read-only: the dataset upgrading would make; nothing is stored. */
+  wizardSource(domainId: string, signal?: AbortSignal): Promise<WizardPreview>;
   /**
-   * The Data Source Wizard's sources (metadata domain ids), published datasets' among them: the ones no
-   * dataset published are still to be upgraded.
+   * Upgrades a wizard source to a dataset the caller owns, or returns the dataset it was upgraded to. The source is
+   * left as it is: reports keep running on it until the dataset is published.
    */
-  wizardSources(signal?: AbortSignal): Promise<string[]>;
+  upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
+  /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
+  wizardOriginalUrl(id: string): string;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -661,8 +739,26 @@ export const httpDatasetSource: DatasetSource = {
     return { sharing: await read(response, sharingSchema), version: versionOf(response) };
   },
   async wizardSources(signal) {
+    try {
+      return (await read(await getResponse(`${BASE}/wizard-sources`, signal), wizardSourcesSchema)).sources;
+    } catch (e) {
+      // Before CWBA-64 the path reads as a dataset id: "No dataset with id wizard-sources".
+      if (!((e instanceof DatasetError || e instanceof ApiError) && e.status === 404)) throw e;
+    }
+    // A server without upgrades (before CWBA-64) can only list them.
     const body = await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/dsw/ids`, z.object({ Item: z.union([z.string(), z.array(z.string())]).optional() }), signal);
-    return body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
+    const ids = body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
+    return ids.map((domainId) => ({ domainId, name: domainId.replace(/\.xmi$/, ''), status: 'LISTED' as const }));
+  },
+  async wizardSource(domainId, signal) {
+    return read(await getResponse(`${BASE}/wizard-sources/${enc(domainId)}`, signal), wizardPreviewSchema);
+  },
+  async upgradeWizardSource(domainId) {
+    const response = await send('POST', `${BASE}/wizard-sources/${enc(domainId)}/upgrade`, { accept: 'application/json' });
+    return { definition: await read(response, definitionSchema), version: versionOf(response), created: response.status === 201 };
+  },
+  wizardOriginalUrl(id) {
+    return `${BASE}/${enc(id)}/wizard-original`;
   },
   async connections(signal) {
     const items = z.object({
@@ -703,6 +799,7 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
+  wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */
@@ -724,7 +821,18 @@ export function useWizardSources() {
   const source = useContext(Context);
   return useQuery({
     queryKey: datasetKeys.wizardSources,
-    queryFn: ({ signal }) => source.wizardSources(signal).catch(() => [] as string[]),
+    queryFn: ({ signal }) => source.wizardSources(signal).catch(() => [] as WizardSource[]),
+  });
+}
+
+/** A wizard source opened read-only (null: none open). */
+export function useWizardPreview(domainId: string | null) {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.wizardSource(domainId ?? ''),
+    queryFn: ({ signal }) => source.wizardSource(domainId!, signal),
+    enabled: !!domainId,
+    staleTime: 0,
   });
 }
 

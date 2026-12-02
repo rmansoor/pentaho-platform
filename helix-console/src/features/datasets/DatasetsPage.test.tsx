@@ -115,11 +115,85 @@ describe('Datasets', () => {
     expect(screen.getByText('No datasets match.')).toBeInTheDocument();
   });
 
-  it('lists the wizard\'s sources no dataset has published, marked as not upgraded', async () => {
+  it('lists the wizard\'s sources with whether each can be upgraded', async () => {
+    const user = userEvent.setup();
     await open('/datasets');
     const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
-    // orders.xmi is the published Orders dataset; Inventory is the wizard's own.
-    expect(within(wizard).getAllByRole('listitem').map((i) => i.textContent)).toEqual(['InventoryNot upgraded']);
+    const rows = within(wizard).getAllByRole('listitem');
+    expect(rows.map((i) => i.textContent)).toEqual([
+      expect.stringContaining('InventoryReady to upgradeUploaded CSV file · Inventory.xmi'),
+      expect.stringContaining('ShipmentsReady to upgradeJoined database tables'),
+      expect.stringContaining("Legacy salesCan't be readSQL query · Legacy_Sales.xmithe wizard's saved state can't be read"),
+    ]);
+    // A source that can't be read opens to say why; it can't be upgraded.
+    await user.click(within(rows[2]!).getByRole('button', { name: 'Review Legacy sales' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Legacy sales"' });
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent("This source can't be upgraded");
+    expect(within(sheet).queryByRole('button', { name: 'Upgrade to a dataset' })).not.toBeInTheDocument();
+  });
+
+  it('reviews a wizard source read-only, upgrades it, and shows the dataset as upgraded but not yet published', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets');
+    const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
+    await user.click(within(wizard).getByRole('button', { name: 'Review Inventory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Inventory"' });
+    expect(await within(sheet).findByText('The dataset it becomes')).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('The uploaded file inventory.csv, as loaded');
+    expect(sheet).toHaveTextContent('4 (1 hidden from reports)');
+    expect(sheet).toHaveTextContent('1 dimension, 1 measure');
+    expect(within(sheet).getByRole('list', { name: "What isn't carried over" })).toHaveTextContent('Calculated field "Value"');
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Saved reports keep working');
+    expect(datasets.calls).toEqual([]);
+
+    await user.click(within(sheet).getByRole('button', { name: 'Upgrade to a dataset' }));
+    await waitFor(() => expect(datasets.calls).toEqual(['upgrade Inventory.xmi']));
+    expect(await screen.findByText('Upgraded "Inventory" to a dataset. Publish it when it is ready.')).toBeInTheDocument();
+    // It opens in the editor.
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets\/inventory$/));
+    expect(datasets.stored.get('inventory')!.definition.legacy).toMatchObject({ domainId: 'Inventory.xmi', upgradedFrom: 'CSV' });
+  });
+
+  it('marks an upgraded dataset, offers its original files, and lists its source as upgraded', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await datasets.upgradeWizardSource('Inventory.xmi');
+    const { router } = await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+    const row = items().find((i) => i.textContent!.startsWith('Inventory'))!;
+    // Not published: until then reports keep running on the wizard source.
+    expect(row).toHaveTextContent('InventoryNot publishedUpgraded');
+    expect(within(row).getByRole('link', { name: 'Download the wizard source Inventory was upgraded from' })).toHaveAttribute(
+      'href',
+      '/fixture/datasets/inventory/wizard-original',
+    );
+    const wizard = screen.getByRole('list', { name: 'From the Data Source Wizard' });
+    expect(within(wizard).getAllByRole('listitem')[0]).toHaveTextContent('InventoryUpgraded');
+    await user.click(within(wizard).getByRole('button', { name: 'Open the dataset Inventory was upgraded to' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets\/inventory$/));
+  });
+
+  it('says before the first publish that an upgraded dataset replaces its wizard source', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await datasets.upgradeWizardSource('Inventory.xmi');
+    await open('/datasets/inventory', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('note')).toHaveTextContent('upgraded from the Data Source Wizard source Inventory.xmi. Publishing it replaces that source');
+  });
+
+  it('says when an upgraded source can\'t be published yet', async () => {
+    const user = userEvent.setup();
+    await open('/datasets');
+    const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
+    await user.click(within(wizard).getByRole('button', { name: 'Review Shipments' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Shipments"' });
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent("It can't be published yet");
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('every other table joins the fact table directly');
+    expect(within(sheet).getByRole('button', { name: 'Upgrade to a dataset' })).toBeEnabled();
   });
 
   it('shares a dataset with users and roles', async () => {

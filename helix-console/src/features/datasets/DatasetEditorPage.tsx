@@ -452,6 +452,12 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </dl>
           {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.summaryFile')}</p>}
           <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
+          {stored?.definition.legacy?.upgradedFrom && !stored.definition.legacy.publishedAt && (
+            // CWBA-64: the first publish replaces the wizard source reports run on today.
+            <p role="note" className="m-0 rounded-control bg-accent-soft px-3 py-2 text-[13px] text-fg">
+              {t('datasets.editor.publishReplacesWizard', { domainId: stored.definition.legacy.domainId ?? '' })}
+            </p>
+          )}
           {load && (
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
               <span className="flex-1 text-[13.5px]">{t('datasets.editor.loadProgress', { read: load.rowsRead, loaded: load.rowsLoaded })}</span>
