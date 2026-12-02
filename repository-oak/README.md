@@ -17,3 +17,12 @@ committed, and a failure rolled everything back. Oak has no XA, so on Oak:
   next start.
 - **Nesting:** `REQUIRED` joins the current operation; `REQUIRES_NEW` and `NOT_SUPPORTED` suspend it (own session, own
   cleanup log), as on Jackrabbit 2.
+
+## Backups of the segment store (CWBA-178)
+
+With `oak.store=segment` the whole repository is the `jackrabbit/oak` directory. Oak appends to its tar files while the
+server runs (and compacts them, from CWBA-123 on), so a file copy taken while the server runs is not a consistent
+backup. Either stop the server and copy the directory, or take an online backup with Oak's `FileStoreBackup`
+(`oak-run backup <store> <backup-dir>`, the oak-run version matching Oak 2.6). The document store is backed up with the
+database, as Jackrabbit 2's tables were.
+
