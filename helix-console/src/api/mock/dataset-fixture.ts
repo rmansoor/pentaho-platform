@@ -325,8 +325,10 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (d.source?.type === 'FILE') return structuredClone(FILE_SAMPLE);
       // Like the server: one table at a time, the first unless `table` says which.
       const which = table ?? d.source?.tables?.[0];
-      const other = which ? OTHER_TABLES[which] : undefined;
-      return other ? { columns: structuredClone(other), rows: [], truncated: false } : structuredClone(ORDERS);
+      // An alias reads its table, its columns named for the alias (CWBA-187).
+      const real = which ? (d.source?.aliases?.[which] ?? which) : undefined;
+      const other = real ? OTHER_TABLES[real] : undefined;
+      return other ? { columns: other.map((c) => ({ ...c, table: which })), rows: [], truncated: false } : structuredClone(ORDERS);
     },
     async profile(id, table) {
       await wait();

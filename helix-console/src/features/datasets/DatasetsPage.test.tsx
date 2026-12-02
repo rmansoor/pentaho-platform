@@ -666,6 +666,39 @@ describe('Datasets', () => {
     ]);
   });
 
+  it('uses a table again under another name, which joins as a table of its own', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders by rep and manager');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    for (const table of ['ORDERS', 'CUSTOMERS', 'EMPLOYEES']) await user.click(within(group).getByRole('checkbox', { name: table }));
+
+    await user.selectOptions(within(group).getByRole('combobox', { name: 'Table' }), 'EMPLOYEES');
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), '2nd');
+    await user.click(within(group).getByRole('button', { name: 'Add' }));
+    expect(within(group).getByRole('textbox', { name: 'New name' })).toHaveAccessibleDescription(
+      'Use letters, digits and underscores, not starting with a digit',
+    );
+    await user.clear(within(group).getByRole('textbox', { name: 'New name' }));
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), 'MANAGER{Enter}');
+    expect(within(group).getByRole('list', { name: 'Use a table again under another name' })).toHaveTextContent('MANAGERanother name for EMPLOYEES');
+    // Another name, removed again.
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), 'SPARE{Enter}');
+    await user.click(within(group).getByRole('button', { name: 'Remove SPARE' }));
+    expect(within(group).getByRole('list', { name: 'Use a table again under another name' })).not.toHaveTextContent('SPARE');
+
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    const joins = screen.getByRole('region', { name: 'Joins' });
+    // The manager is a table of its own: looked up from the sales rep's row.
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table MANAGER is looked up from' }), 'EMPLOYEES');
+    expect(within(joins).getByRole('combobox', { name: 'MANAGER column' })).toBeInTheDocument();
+    const saved = datasets.stored.get('orders-by-rep-and-manager')!.definition;
+    expect(saved.source).toMatchObject({ tables: ['ORDERS', 'CUSTOMERS', 'EMPLOYEES', 'MANAGER'], aliases: { MANAGER: 'EMPLOYEES' } });
+  });
+
   it('shows a background load\'s progress, and can stop it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

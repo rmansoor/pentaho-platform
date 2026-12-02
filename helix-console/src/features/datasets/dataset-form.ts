@@ -19,8 +19,10 @@ export interface DatasetForm {
   sourceType: SourceType;
   connection: string;
   sql: string;
-  /** Comma-separated table names. */
+  /** Comma-separated table names, aliases among them. */
   tables: string;
+  /** Tables used again under another name: alias -> table (CWBA-187). */
+  aliases: Record<string, string>;
   /** The uploaded file's stored name, once uploaded or when editing. */
   filePath: string;
   /** The uploaded file's own name, for display. */
@@ -73,6 +75,7 @@ export const emptyForm = (): DatasetForm => ({
   connection: '',
   sql: '',
   tables: '',
+  aliases: {},
   filePath: '',
   fileName: '',
   headerRow: true,
@@ -93,6 +96,7 @@ export function formFrom(d: Definition): DatasetForm {
     connection: s?.type === 'FILE' ? '' : (s?.connection ?? ''),
     sql: s?.sql ?? '',
     tables: (s?.tables ?? []).join(', '),
+    aliases: { ...(s?.aliases ?? {}) },
     filePath: s?.file?.path ?? '',
     fileName: s?.file?.originalName ?? s?.file?.path ?? '',
     headerRow: s?.file?.headerRow ?? true,
@@ -154,7 +158,9 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
   } else if (form.sourceType === 'SQL') {
     source = { type: 'SQL', connection: form.connection, sql: form.sql.trim() };
   } else {
-    source = { type: 'TABLES', connection: form.connection, tables: tableList(form.tables) };
+    const tables = tableList(form.tables);
+    const aliases = Object.fromEntries(Object.entries(form.aliases).filter(([alias]) => tables.includes(alias)));
+    source = { type: 'TABLES', connection: form.connection, tables, ...(Object.keys(aliases).length ? { aliases } : {}) };
   }
   const description = form.description.trim();
   const { description: _old, ...rest } = base ?? { name: '' };

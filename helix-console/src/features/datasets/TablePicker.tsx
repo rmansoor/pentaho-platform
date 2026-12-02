@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Checkbox, cn } from '@helix/ui';
+import { Button, Checkbox, cn } from '@helix/ui';
 import { describeError, useConnectionTables } from '../../api/datasets';
 import { tableList } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
@@ -10,22 +10,30 @@ const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-s
 /**
  * The tables of a TABLES source, picked from what the connection lists. `value` is the form's
  * comma-separated list, in the order chosen. If the connection can't be listed, names are typed.
+ * A chosen table can be used again under another name (an alias, CWBA-187), such as a date table as
+ * both ORDER_DATE and SHIP_DATE; the aliases join the list.
  */
 export function TablePicker({
   connection,
   value,
   onChange,
+  aliases = {},
+  onAliasesChange,
   problem,
 }: {
   connection: string;
   value: string;
   onChange: (value: string) => void;
+  aliases?: Record<string, string>;
+  onAliasesChange?: (aliases: Record<string, string>, value: string) => void;
   problem?: MessageKey;
 }) {
   const id = useId();
   const listing = useConnectionTables(connection);
   const [filter, setFilter] = useState('');
-  const chosen = useMemo(() => tableList(value), [value]);
+  const all = useMemo(() => tableList(value), [value]);
+  // The real tables; aliases are listed apart.
+  const chosen = useMemo(() => all.filter((n) => !(n in aliases)), [all, aliases]);
   const listed = listing.data?.tables;
 
   const visible = useMemo(() => {
@@ -36,7 +44,14 @@ export function TablePicker({
     return [...extra, ...(listed ?? [])].filter((tb) => !q || tb.qualifiedName.toLowerCase().includes(q));
   }, [listed, chosen, filter]);
 
-  const toggle = (name: string, on: boolean) => onChange((on ? [...chosen, name] : chosen.filter((n) => n !== name)).join(', '));
+  const toggle = (name: string, on: boolean) => {
+    if (on) return onChange([...all, name].join(', '));
+    // A table left out takes its aliases with it.
+    const gone = new Set([name, ...Object.keys(aliases).filter((a) => aliases[a] === name)]);
+    const next = all.filter((n) => !gone.has(n)).join(', ');
+    if (onAliasesChange && gone.size > 1) onAliasesChange(Object.fromEntries(Object.entries(aliases).filter(([a]) => !gone.has(a))), next);
+    else onChange(next);
+  };
 
   const problemLine = problem && (
     <span id={`${id}-problem`} className="text-[12.5px] text-danger-fg">
@@ -115,7 +130,99 @@ export function TablePicker({
         </div>
       )}
       {listing.data?.truncated && <span className="text-[12.5px] text-fg-muted">{t('datasets.editor.tablesTruncated')}</span>}
+      {onAliasesChange && chosen.length > 0 && <Aliases tables={chosen} all={all} aliases={aliases} onChange={onAliasesChange} />}
       {problemLine}
     </fieldset>
+  );
+}
+
+/** Tables used again under another name: each alias, and a way to add one (CWBA-187). */
+function Aliases({
+  tables,
+  all,
+  aliases,
+  onChange,
+}: {
+  tables: string[];
+  all: string[];
+  aliases: Record<string, string>;
+  onChange: (aliases: Record<string, string>, value: string) => void;
+}) {
+  const id = useId();
+  const [table, setTable] = useState(tables[0] ?? '');
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState<MessageKey | null>(null);
+  const of = tables.includes(table) ? table : (tables[0] ?? '');
+  const add = () => {
+    const n = name.trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) return setProblem('datasets.editor.aliases.invalidName');
+    if (all.some((x) => x.toLowerCase() === n.toLowerCase())) return setProblem('datasets.editor.aliases.takenName');
+    setProblem(null);
+    setName('');
+    onChange({ ...aliases, [n]: of }, [...all, n].join(', '));
+  };
+  const remove = (a: string) => {
+    const { [a]: _gone, ...rest } = aliases;
+    onChange(rest, all.filter((x) => x !== a).join(', '));
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-card border border-border p-3">
+      <div>
+        <p id={`${id}-title`} className="m-0 font-semibold">
+          {t('datasets.editor.aliases.title')}
+        </p>
+        <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.editor.aliases.hint')}</p>
+      </div>
+      {Object.keys(aliases).length > 0 && (
+        <ul aria-labelledby={`${id}-title`} className="m-0 flex list-none flex-col gap-1 p-0">
+          {Object.entries(aliases).map(([a, real]) => (
+            <li key={a} className="flex items-center gap-2 text-[13px]">
+              <span className="font-mono">{a}</span>
+              <span className="text-fg-muted">{t('datasets.editor.aliases.as', { table: real })}</span>
+              <Button size="sm" variant="ghost" aria-label={t('datasets.editor.aliases.removeNamed', { name: a })} onClick={() => remove(a)}>
+                {t('datasets.editor.aliases.remove')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-[13px]">
+          <span>{t('datasets.editor.aliases.table')}</span>
+          <select value={of} onChange={(e) => setTable(e.target.value)} className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg">
+            {tables.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-[13px]">
+          <span>{t('datasets.editor.aliases.name')}</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                add();
+              }
+            }}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? `${id}-problem` : undefined}
+            placeholder="SHIP_DATE"
+            className="h-9 w-44 rounded-control border border-border-strong bg-surface px-2 font-mono text-fg"
+          />
+        </label>
+        <Button size="sm" onClick={add} disabled={!name.trim()}>
+          {t('datasets.editor.aliases.add')}
+        </Button>
+      </div>
+      {problem && (
+        <span id={`${id}-problem`} className="text-[12.5px] text-danger-fg">
+          {t(problem)}
+        </span>
+      )}
+    </div>
   );
 }

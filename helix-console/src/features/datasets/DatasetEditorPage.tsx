@@ -365,6 +365,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
                   connection={form.connection}
                   value={form.tables}
                   onChange={(tables) => update({ tables })}
+                  aliases={form.aliases}
+                  onAliasesChange={(aliases, tables) => update({ aliases, tables })}
                   problem={checked ? found.tables : undefined}
                 />
               )}

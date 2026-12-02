@@ -53,6 +53,8 @@ export interface Source {
   type: SourceType;
   connection?: string;
   tables?: string[];
+  /** A table used more than once under other names (CWBA-187): alias -> table. Each alias is listed in tables. */
+  aliases?: Record<string, string>;
   sql?: string;
   file?: FileSource;
 }

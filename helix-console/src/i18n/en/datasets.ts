@@ -277,6 +277,18 @@ export const datasets = {
     noRows: 'The source has no rows.',
     next: 'Next',
     previous: 'Back',
+    aliases: {
+      title: 'Use a table again under another name',
+      hint: 'For a table in several roles, such as a date table as both the order date and the ship date: each name joins and becomes a dimension of its own.',
+      table: 'Table',
+      name: 'New name',
+      add: 'Add',
+      as: 'another name for {table}',
+      remove: 'Remove',
+      removeNamed: 'Remove {name}',
+      invalidName: 'Use letters, digits and underscores, not starting with a digit',
+      takenName: 'Another table already has this name',
+    },
     joins: {
       title: 'Joins',
       hint: 'How the tables fit together. The fact table holds what is totalled; every other table is looked up from it, or from a table that is (a snowflake).',

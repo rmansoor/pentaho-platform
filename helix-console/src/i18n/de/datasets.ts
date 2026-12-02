@@ -280,6 +280,18 @@ export const datasets: Catalog['datasets'] = {
     noRows: 'Die Quelle enthält keine Zeilen.',
     next: 'Weiter',
     previous: 'Zurück',
+    aliases: {
+      title: 'Tabelle unter weiterem Namen verwenden',
+      hint: 'Für eine Tabelle in mehreren Rollen, etwa eine Datumstabelle als Bestell- und als Versanddatum: Jeder Name wird verknüpft und zu einer eigenen Dimension.',
+      table: 'Tabelle',
+      name: 'Neuer Name',
+      add: 'Hinzufügen',
+      as: 'weiterer Name für {table}',
+      remove: 'Entfernen',
+      removeNamed: '{name} entfernen',
+      invalidName: 'Buchstaben, Ziffern und Unterstriche, nicht mit einer Ziffer beginnend',
+      takenName: 'Eine andere Tabelle hat bereits diesen Namen',
+    },
     joins: {
       title: 'Verknüpfungen',
       hint: 'Wie die Tabellen zusammengehören. Die Faktentabelle enthält, was summiert wird; jede andere Tabelle wird von ihr aus nachgeschlagen oder von einer Tabelle, die es wird (eine Schneeflocke).',
