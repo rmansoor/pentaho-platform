@@ -170,4 +170,61 @@ public class GarbageCollectionTest {
       }
     }
   }
+
+  /** Review of #19: GC is on by default on a single server, off by default on a cluster node, explicit wins. */
+  @Test
+  public void theDefaultScheduleDependsOnClustering() {
+    OakRepositoryBackend single = new OakRepositoryBackend();
+    single.setGcIntervalHours( "" );
+    org.junit.Assert.assertEquals( 24, single.effectiveGcIntervalHours() );
+
+    OakRepositoryBackend node = new OakRepositoryBackend();
+    node.setClusterId( 2 );
+    node.setGcIntervalHours( "${repository.oak.gc.intervalHours}" );
+    org.junit.Assert.assertEquals( "off on a cluster node unless configured", 0, node.effectiveGcIntervalHours() );
+    node.setGcIntervalHours( "12" );
+    org.junit.Assert.assertEquals( "the one node it is configured on", 12, node.effectiveGcIntervalHours() );
+
+    single.setGcIntervalHours( "0" );
+    org.junit.Assert.assertEquals( 0, single.effectiveGcIntervalHours() );
+  }
+
+  /** Review of #19: the first run comes about an hour after start, not a whole interval. */
+  @Test
+  public void theFirstRunIsAboutAnHourAfterStart() {
+    long delay = new OakRepositoryBackend().gcInitialDelayMinutes;
+    assertTrue( "60 to 90 minutes: " + delay, delay >= 60 && delay <= 90 );
+  }
+
+  /** Review of #19: the daily scheduled run compacts the tail of the segment store and still reclaims space. */
+  @Test
+  public void tailCompactionWorksOnTheSegmentStore() throws Exception {
+    File dir = Files.createTempDirectory( "oak-gc-tail" ).toFile();
+    OakRepositoryBackend backend = new OakRepositoryBackend();
+    backend.setStore( "segment" );
+    backend.setSegmentDirectory( new FileSystemResource( dir ) );
+    backend.setGcIntervalHours( "0" );
+    backend.segmentMaxFileSizeMb = 1;
+    backend.start();
+    try {
+      Session s = backend.loginAsSystem();
+      addBinary( s, "kept", 64 * 1024 );
+      s.logout();
+      backend.collectGarbage( 1, true );
+      s = backend.loginAsSystem();
+      addBinary( s, "big", 3 * 1024 * 1024 );
+      s.getNode( "/big" ).remove();
+      s.save();
+      s.logout();
+      String done = backend.collectGarbage( 1, false );
+      assertTrue( done, done.startsWith( "segment store tail compacted" ) );
+      s = backend.loginAsSystem();
+      assertTrue( s.nodeExists( "/kept" ) );
+      assertFalse( s.nodeExists( "/big" ) );
+      s.logout();
+    } finally {
+      backend.stop();
+      FileUtils.deleteDirectory( dir );
+    }
+  }
 }

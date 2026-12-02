@@ -57,6 +57,9 @@ import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
  */
 public class OakRepositoryBackend implements RepositoryBackend {
 
+  private static final org.apache.commons.logging.Log gcLog =
+    org.apache.commons.logging.LogFactory.getLog( OakRepositoryBackend.class );
+
   public static final String NAME = "oak";
 
   /**
@@ -100,8 +103,18 @@ public class OakRepositoryBackend implements RepositoryBackend {
   /** The segment store's files, for compaction (null on the document store). */
   private org.apache.jackrabbit.oak.segment.file.FileStore fileStore;
 
-  /** Garbage collection (CWBA-123): every gcIntervalHours (0: never), keeping gcMaxRevisionAgeHours of history. */
-  private long gcIntervalHours = 24;
+  /**
+   * Garbage collection (CWBA-123): every gcIntervalHours (0: never), keeping gcMaxRevisionAgeHours of history. Null
+   * when not configured: then 24 on a single server and off on a cluster node (clusterId set), since Oak's revision
+   * and blob GC are meant to run on one node of a shared document store (review of #19).
+   */
+  private Long gcIntervalHours;
+
+  /** Minutes from start to the first scheduled run: about an hour, so a server restarted nightly still collects. */
+  long gcInitialDelayMinutes = 60 + new java.util.Random().nextInt( 31 );
+
+  /** Scheduled runs so far: the segment store compacts its tail daily and fully every seventh run. */
+  private int scheduledRuns;
 
   private long gcMaxRevisionAgeHours = 24;
 
@@ -173,7 +186,16 @@ public class OakRepositoryBackend implements RepositoryBackend {
    *              cluster sharing a document store, run it on one server only (0 on the others).
    */
   public void setGcIntervalHours( String hours ) {
-    this.gcIntervalHours = hoursOr( hours, 24 );
+    long h = hoursOr( hours, -1 );
+    this.gcIntervalHours = h < 0 ? null : h;
+  }
+
+  /** The interval in effect: as configured, else 24 hours on a single server and none on a cluster node. */
+  long effectiveGcIntervalHours() {
+    if ( gcIntervalHours != null ) {
+      return gcIntervalHours;
+    }
+    return clusterId > 0 ? 0 : 24;
   }
 
   /** @param hours how much history garbage collection keeps (old revisions, removed binaries); default 24 */
@@ -602,11 +624,19 @@ public class OakRepositoryBackend implements RepositoryBackend {
    * @return what was done, for the log
    */
   public String collectGarbage() throws Exception {
-    return collectGarbage( java.util.concurrent.TimeUnit.HOURS.toSeconds( gcMaxRevisionAgeHours ) );
+    return collectGarbage( java.util.concurrent.TimeUnit.HOURS.toSeconds( gcMaxRevisionAgeHours ), true );
   }
 
   /** {@link #collectGarbage()} keeping the given history (tests use short ones). */
   String collectGarbage( long maxAgeSeconds ) throws Exception {
+    return collectGarbage( maxAgeSeconds, true );
+  }
+
+  /**
+   * @param fullCompaction on the segment store: rewrite everything (a manual run, the weekly scheduled one), or only
+   *                       what changed since the last compaction (the daily scheduled one: far less IO, review of #19)
+   */
+  String collectGarbage( long maxAgeSeconds, boolean fullCompaction ) throws Exception {
     synchronized ( gcLock ) {
       org.apache.jackrabbit.oak.spi.state.NodeStore store = nodeStore;
       if ( store == null ) {
@@ -616,9 +646,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
       if ( fileStore != null ) {
         long before = fileStore.size();
         // compaction, then removal of what older generations no longer need (fullGC would also estimate first)
-        boolean compacted = fileStore.compactFull();
+        boolean compacted = fullCompaction ? fileStore.compactFull() : fileStore.compactTail();
         fileStore.cleanup();
-        return "segment store " + ( compacted ? "compacted" : "not compacted (cancelled or failed)" ) + ": " + before
+        return "segment store " + ( fullCompaction ? "full" : "tail" ) + " "
+          + ( compacted ? "compacted" : "not compacted (cancelled or failed)" ) + ": " + before
           + " -> " + fileStore.size() + " bytes in " + ( System.currentTimeMillis() - started ) + " ms";
       }
       DocumentNodeStore documents = (DocumentNodeStore) store;
@@ -638,7 +669,8 @@ public class OakRepositoryBackend implements RepositoryBackend {
           blobs.collectGarbage( false );
           blobOutcome = "done";
         } catch ( java.io.IOException e ) {
-          // Oak sweeps only after marking at least one binary in use: a repository without any skips it
+          // Oak sweeps only after marking at least one binary in use: a repository without any skips it. The message is
+          // Oak 2.6's (MarkSweepGarbageCollector); after an Oak upgrade this check may need its new wording
           if ( e.getMessage() == null || !e.getMessage().contains( "Marked references not available" ) ) {
             throw e;
           }
@@ -651,16 +683,23 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
   }
 
-  /** A count from Oak's revision GC statistics (its fields are not public; its toString lists them). */
+  /**
+   * A count from Oak's revision GC statistics (its fields are not public; its toString lists them). Tied to Oak 2.6's
+   * VersionGCStats#toString: after an Oak upgrade it may show "?", which only affects the log line.
+   */
   static String gcCount( Object stats, String name ) {
     java.util.regex.Matcher m = java.util.regex.Pattern.compile( name + "=(\\d+)" ).matcher( String.valueOf( stats ) );
     return m.find() ? m.group( 1 ) : "?";
   }
 
   private void scheduleGarbageCollection() {
-    if ( gcIntervalHours <= 0 ) {
+    long interval = effectiveGcIntervalHours();
+    if ( interval <= 0 ) {
+      gcLog.info( "Oak repository garbage collection is not scheduled"
+        + ( gcIntervalHours == null ? " (a cluster node: set oak.gc.intervalHours on one node)" : "" ) );
       return;
     }
+    scheduledRuns = 0;
     gcScheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor( r -> {
       Thread t = new Thread( r, "oak-repository-gc" );
       t.setDaemon( true );
@@ -668,25 +707,32 @@ public class OakRepositoryBackend implements RepositoryBackend {
     } );
     gcScheduler.scheduleWithFixedDelay( () -> {
       try {
-        gcLog.info( "Oak repository garbage collection: " + collectGarbage() );
+        boolean full = scheduledRuns++ % 7 == 6;
+        gcLog.info( "Oak repository garbage collection: " + collectGarbage(
+          java.util.concurrent.TimeUnit.HOURS.toSeconds( gcMaxRevisionAgeHours ), full ) );
       } catch ( Exception | Error e ) {
         gcLog.warn( "Oak repository garbage collection failed", e );
       }
-    }, gcIntervalHours, gcIntervalHours, java.util.concurrent.TimeUnit.HOURS );
+    }, gcInitialDelayMinutes, java.util.concurrent.TimeUnit.HOURS.toMinutes( interval ),
+      java.util.concurrent.TimeUnit.MINUTES );
+    gcLog.info( "Oak repository garbage collection every " + interval + " h, first in " + gcInitialDelayMinutes
+      + " min" );
   }
-
-  private static final org.apache.commons.logging.Log gcLog =
-    org.apache.commons.logging.LogFactory.getLog( OakRepositoryBackend.class );
 
   @Override
   public synchronized void stop() {
     if ( gcScheduler != null ) {
       gcScheduler.shutdownNow();
+      // revision and blob GC do not stop on an interrupt: cancel them, so the store is not closed under a running GC
       if ( fileStore != null ) {
         fileStore.cancelGC();
+      } else if ( nodeStore instanceof DocumentNodeStore ) {
+        ( (DocumentNodeStore) nodeStore ).getVersionGarbageCollector().cancel();
       }
       try {
-        gcScheduler.awaitTermination( 30, java.util.concurrent.TimeUnit.SECONDS );
+        if ( !gcScheduler.awaitTermination( 30, java.util.concurrent.TimeUnit.SECONDS ) ) {
+          gcLog.warn( "Oak repository garbage collection did not stop within 30 s; closing the store anyway" );
+        }
       } catch ( InterruptedException e ) {
         Thread.currentThread().interrupt();
       }

@@ -57,7 +57,10 @@
           <property name="store" value="${repository.oak.store:document}"/>
           <property name="segmentDirectory" value="/jackrabbit/oak"/>
           <!-- garbage collection (CWBA-123): how often, and how much history it keeps -->
-          <property name="gcIntervalHours" value="${repository.oak.gc.intervalHours:24}"/>
+          <!-- cluster node id: 0 lets Oak pick one; set it on every node of a cluster sharing a document store -->
+          <property name="clusterId" value="${repository.oak.clusterId:0}"/>
+          <!-- empty: 24 h on a single server, off on a cluster node (clusterId set) -->
+          <property name="gcIntervalHours" value="${repository.oak.gc.intervalHours:}"/>
           <property name="gcMaxRevisionAgeHours" value="${repository.oak.gc.maxRevisionAgeHours:24}"/>
           <property name="dataSource" ref="oakDataSource"/>
           <property name="tablePrefix" value="oak_"/>
