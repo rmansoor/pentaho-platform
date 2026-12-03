@@ -49,3 +49,15 @@ Oak indexes only what is declared. Pentaho's own queries are all served by index
 traversing queries failing (`-Doak.failTraversal=true`) to keep it that way. There is no full-text (Lucene) index:
 Pentaho does not use full-text search, and Oak's Lucene module would clash with Jackrabbit 2's Lucene 3.6 in one WAR.
 
+
+## The trash folder type (CWBA-125)
+
+On Oak, each user's `.trash` folder is a `pho_nt:pentahoTrashFolder`: a subtype of the internal folder without ordered children (Oak does not inherit orderability; Jackrabbit 2 would).
+Oak stores an orderable folder's child order as one list of every child's name on the folder, and rewrites it with
+each child added. With `pho_nt:pentahoInternalFolder` (ordered, as on Jackrabbit 2), every deletion into a large trash
+rewrote the whole list: at 25,000 deleted files, 7 MB per deletion. Deleted files are sorted when listed, so the
+stored order was never used.
+
+The Oak backend registers the type at start (not in the Spring list of node types, so Jackrabbit 2 stays as it is). A
+trash made as an internal folder, by an earlier preview or by the migration tool, is converted by the user's next
+deletion. Other internal folders keep their order: file content stored as data nodes can depend on it.

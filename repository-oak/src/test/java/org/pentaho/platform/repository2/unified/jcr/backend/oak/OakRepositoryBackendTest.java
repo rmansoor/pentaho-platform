@@ -496,6 +496,52 @@ public class OakRepositoryBackendTest {
     ntMgr.registerNodeTypes( ntds.toArray( new NodeTypeDefinition[ 0 ] ), true );
   }
 
+  /**
+   * CWBA-125: the trash folder has no ordered children. Oak keeps an orderable folder's child order as one hidden list
+   * on the folder, rewritten with every child added, so each deletion into a large trash wrote the whole list.
+   */
+  @Test
+  public void theTrashFolderTypeHasNoChildOrder() throws Exception {
+    Session s = admin();
+    registerPentahoSchema( s );
+    javax.jcr.nodetype.NodeType trashType = s.getWorkspace().getNodeTypeManager().getNodeType(
+      "pho_nt:pentahoTrashFolder" );
+    org.junit.Assert.assertFalse( trashType.hasOrderableChildNodes() );
+    org.junit.Assert.assertTrue( trashType.isNodeType( "pho_nt:pentahoInternalFolder" ) );
+    org.junit.Assert.assertTrue( s.getWorkspace().getNodeTypeManager().getNodeType( "pho_nt:pentahoInternalFolder" )
+      .hasOrderableChildNodes() );
+
+    // a trash made before the type (or copied by the migration tool) is an ordered internal folder
+    Node trash = s.getRootNode().addNode( "home", "pho_nt:pentahoFolder" ).addNode( ".trash",
+      "pho_nt:pentahoInternalFolder" );
+    trash.addNode( "pho:f1", "pho_nt:pentahoInternalFolder" );
+    trash.addNode( "pho:f2", "pho_nt:pentahoInternalFolder" );
+    s.save();
+    org.junit.Assert.assertTrue( trashState().hasProperty( ":childOrder" ) );
+
+    // what DefaultDeleteHelper does on the next deletion
+    trash.setPrimaryType( "pho_nt:pentahoTrashFolder" );
+    trash.addNode( "pho:f3", "pho_nt:pentahoInternalFolder" );
+    s.save();
+    org.junit.Assert.assertFalse( trashState().hasProperty( ":childOrder" ) );
+    assertEquals( 3, admin().getNode( "/home/.trash" ).getNodes().getSize() );
+    assertEquals( "pho_nt:pentahoTrashFolder", admin().getNode( "/home/.trash" ).getPrimaryNodeType().getName() );
+
+    // registered once: a restart finds the type and keeps it
+    tearDown();
+    sessions.clear();
+    backend = new OakRepositoryBackend();
+    backend.setDataSource( dataSource );
+    backend.setTablePrefix( "pho_" );
+    repository = backend.start();
+    org.junit.Assert.assertFalse( admin().getWorkspace().getNodeTypeManager().getNodeType( "pho_nt:pentahoTrashFolder" )
+      .hasOrderableChildNodes() );
+  }
+
+  private org.apache.jackrabbit.oak.spi.state.NodeState trashState() {
+    return backend.nodeStore().getRoot().getChildNode( "home" ).getChildNode( ".trash" );
+  }
+
   /** CWBA-125: a late lease renewal must not lock a single server out of its own repository. */
   @Test
   public void theLeaseCheckIsLenientUnlessConfigured() {
