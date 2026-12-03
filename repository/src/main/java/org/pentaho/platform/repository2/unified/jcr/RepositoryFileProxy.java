@@ -57,6 +57,12 @@ public class RepositoryFileProxy extends RepositoryFile {
   private Map<String, Properties> localeMap;
   private String description;
   private String title;
+  /**
+   * Title and description were looked up (found or not). Without it a file with no title of its own (the name is the
+   * fallback) was looked up again on every call, and sorting a folder's children calls it for every comparison
+   * (CWBA-125: a third of a whole-tree listing).
+   */
+  private boolean titleAndDescriptionLoaded;
   private IPentahoLocale pentahoLocale;
   private long fileSize = -1;
   private Date lastModifiedDate;
@@ -100,9 +106,17 @@ public class RepositoryFileProxy extends RepositoryFile {
     return logger;
   }
 
+  /** The session the constants resolve names through: they are rebuilt once it is closed. */
+  private Session constantsSession;
+
   private PentahoJcrConstants getPentahoJcrConstants() {
-    if ( constants == null ) {
-      this.executeOperation( session -> constants = new PentahoJcrConstants( session ) );
+    // a closed Oak session cannot map namespaces any more (Jackrabbit 2's could), and the proxy outlives the
+    // session it was made in (CWBA-124)
+    if ( constants == null || constantsSession == null || !constantsSession.isLive() ) {
+      this.executeOperation( session -> {
+        constants = new PentahoJcrConstants( session );
+        constantsSession = session;
+      } );
     }
     return constants;
   }
@@ -228,7 +242,7 @@ public class RepositoryFileProxy extends RepositoryFile {
   }
 
   private void getTitleAndDescription() {
-    if ( title == null ) {
+    if ( !titleAndDescriptionLoaded ) {
       this.executeOperation( session -> {
         try {
           if ( JcrRepositoryFileUtils.isPentahoHierarchyNode( session, getPentahoJcrConstants(), node ) ) {
@@ -265,6 +279,7 @@ public class RepositoryFileProxy extends RepositoryFile {
             }
 
           }
+          titleAndDescriptionLoaded = true;
         } catch ( InvalidItemStateException | ItemNotFoundException | PathNotFoundException e ) {
           getLogger()
             .warn( Messages.getInstance().getString( INVALID_ITEM_STATE_EXCEPTION_MESSAGE, "getTitleAndDescription" ) );
@@ -623,7 +638,10 @@ public class RepositoryFileProxy extends RepositoryFile {
 
   @Override
   public String toString() {
-    return super.toString(); // To change body of overridden methods use File | Settings | File Templates.
+    // the file's fields only: the JCR node and session may belong to a session that is closed by now, and Oak's
+    // nodes cannot describe themselves then (CWBA-124)
+    return org.apache.commons.lang3.builder.ReflectionToStringBuilder.toStringExclude( this, "node", "constants",
+      "constantsSession" );
   }
 
   private void executeOperation( final SessionOperation op ) {

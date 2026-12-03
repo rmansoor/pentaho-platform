@@ -276,6 +276,8 @@
       <modules>
         <module>core</module>
         <module>repository</module>
+        <module>repository-oak</module>
+        <module>repository-oak-migration</module>
         <module>helix-security-web</module>
         <!-- optional SSRF/CSRF/CORS enforcement plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-security-web-plugin</module>

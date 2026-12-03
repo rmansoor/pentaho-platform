@@ -486,7 +486,8 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     Node parent = fileNode.getParent();
 
 
-    purgeHistory( fileNode, session, pentahoJcrConstants );
+    List<String[]> stillReferenced = new ArrayList<>();
+    purgeHistory( fileNode, session, pentahoJcrConstants, stillReferenced );
 
     if ( fileNode.getPath().startsWith( trashFolder ) ) {
       // Remove the file and then the wrapper folder
@@ -495,10 +496,24 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     } else {
       fileNode.remove();
     }
+
+    // versions the removed nodes still referenced (their base versions: Oak checks references into version storage,
+    // Jackrabbit 2 did not) can go once the removal is saved
+    if ( !stillReferenced.isEmpty() ) {
+      session.save();
+      for ( String[] historyAndVersion : stillReferenced ) {
+        try {
+          ( (VersionHistory) session.getNodeByIdentifier( historyAndVersion[ 0 ] ) ).removeVersion(
+              historyAndVersion[ 1 ] );
+        } catch ( RepositoryException e ) {
+          logger.debug( "Version " + historyAndVersion[ 1 ] + " of a deleted file is kept", e );
+        }
+      }
+    }
   }
 
-  private void purgeHistory( Node fileNode, Session session, PentahoJcrConstants pentahoJcrConstants )
-      throws RepositoryException {
+  private void purgeHistory( Node fileNode, Session session, PentahoJcrConstants pentahoJcrConstants,
+                             List<String[]> stillReferenced ) throws RepositoryException {
     // Delete all previous versions of this node
     VersionManager versionManager = session.getWorkspace().getVersionManager();
     if ( JcrRepositoryFileUtils.isPentahoFolder( pentahoJcrConstants, fileNode ) ) {
@@ -506,7 +521,7 @@ public class DefaultDeleteHelper implements IDeleteHelper {
       NodeIterator nodes = fileNode.getNodes();
       while ( nodes.hasNext() ) {
         Node next = (Node) nodes.next();
-        purgeHistory( next, session, pentahoJcrConstants );
+        purgeHistory( next, session, pentahoJcrConstants, stillReferenced );
       }
     } else if ( JcrRepositoryFileUtils.isPentahoFile( pentahoJcrConstants, fileNode )
         && fileNode.isNodeType( pentahoJcrConstants.getPHO_MIX_VERSIONABLE() ) ) {
@@ -518,7 +533,11 @@ public class DefaultDeleteHelper implements IDeleteHelper {
         String name = next.getName();
         // Root version cannot be deleted, the remove below will take care of that.
         if ( !JCR_ROOT_VERSION.equals( name ) ) {
-          versionHistory.removeVersion( name );
+          try {
+            versionHistory.removeVersion( name );
+          } catch ( javax.jcr.ReferentialIntegrityException e ) {
+            stillReferenced.add( new String[] { versionHistory.getIdentifier(), name } );
+          }
         }
       }
     }

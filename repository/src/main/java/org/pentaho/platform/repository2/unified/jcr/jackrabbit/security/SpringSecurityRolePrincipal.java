@@ -77,7 +77,9 @@ public class SpringSecurityRolePrincipal implements Principal {
     if ( obj == null ) {
       return false;
     }
-    if ( getClass() != obj.getClass() ) {
+    // instanceof, not the exact class: the Oak backend's role principal extends this one (CWBA-124), and ACL code
+    // compares a stored entry's principal with a new SpringSecurityRolePrincipal (JcrRepositoryFileAclDao)
+    if ( !( obj instanceof SpringSecurityRolePrincipal ) ) {
       return false;
     }
     SpringSecurityRolePrincipal other = (SpringSecurityRolePrincipal) obj;

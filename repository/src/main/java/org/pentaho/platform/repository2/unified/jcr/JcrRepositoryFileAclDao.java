@@ -358,7 +358,18 @@ public class JcrRepositoryFileAclDao implements IRepositoryFileAclDao {
     return (RepositoryFileAcl) jcrTemplate.execute( new JcrCallback() {
       public Object doInJcr( final Session session ) throws RepositoryException, IOException {
         PentahoJcrConstants pentahoJcrConstants = new PentahoJcrConstants( session );
+        if ( JcrRollback.isActive() ) {
+          JcrRollback.onRollback( "restore the ACL of " + acl.getId(), JcrRepositoryFileAclUtils.restoreAclOnRollback(
+              session, session.getNodeByIdentifier( acl.getId().toString() ).getPath() ) );
+        }
         JcrRepositoryFileUtils.checkoutNearestVersionableFileIfNecessary( session, pentahoJcrConstants, acl.getId() );
+        if ( JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session ) ) {
+          // the ACL applies at its save here (Oak, CWBA-124): record the ACL-only version first, so a user who takes
+          // away their own write access can still finish; the ACL is not part of the version either way
+          JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants, acl.getId(),
+              null, null, true );
+          return internalUpdateAcl( session, pentahoJcrConstants, acl.getId(), acl );
+        }
         RepositoryFileAcl updatedAcl = internalUpdateAcl( session, pentahoJcrConstants, acl.getId(), acl );
         JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants, acl.getId(),
             null, null, true );

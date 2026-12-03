@@ -868,7 +868,18 @@ public class JcrRepositoryFileUtils {
     Node versionableNode = findNearestVersionableNode( session, pentahoJcrConstants, node );
 
     if ( versionableNode != null ) {
-      session.getWorkspace().getVersionManager().checkout( versionableNode.getPath() );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      final String path = versionableNode.getPath();
+      // a checkout commits at once on Oak: if a later step fails, go back to the checked-in version (CWBA-124)
+      if ( JcrRollback.isActive() && !versionManager.isCheckedOut( path ) ) {
+        final String baseVersion = versionManager.getBaseVersion( path ).getName();
+        JcrRollback.onRollback( "undo checkout of " + path, s -> {
+          if ( s.nodeExists( path ) && s.getWorkspace().getVersionManager().isCheckedOut( path ) ) {
+            s.getWorkspace().getVersionManager().restore( path, baseVersion, true );
+          }
+        } );
+      }
+      versionManager.checkout( path );
     }
   }
 
@@ -943,7 +954,15 @@ public class JcrRepositoryFileUtils {
       } else {
         cal.setTime( new Date() );
       }
-      ( (VersionManagerImpl) session.getWorkspace().getVersionManager() ).checkin( versionableNode.getPath(), cal );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      if ( versionManager instanceof VersionManagerImpl ) {
+        // Jackrabbit 2 can date the version (imports and restores keep the original date)
+        ( (VersionManagerImpl) versionManager ).checkin( versionableNode.getPath(), cal );
+      } else {
+        // standard JCR (Oak) dates the version itself; JcrIntendedValues has the backend use this date (CWBA-122)
+        final String versionablePath = versionableNode.getPath();
+        JcrIntendedValues.withVersionCreated( cal, () -> versionManager.checkin( versionablePath ) );
+      }
 
       // if we're not versioning, delete only the previous version to
       // prevent the number of versions from increasing. We still need a versioned node
@@ -976,6 +995,15 @@ public class JcrRepositoryFileUtils {
   /**
    * Returns the nearest versionable node (possibly the node itself) or {@code null} if the root is reached.
    */
+  /**
+   * Whether a check-in may follow a write at this node: it, or a node above it, is versionable (the check-ins after
+   * creating a node look for exactly that node).
+   */
+  public static boolean hasNearestVersionableNode( final Session session,
+      final PentahoJcrConstants pentahoJcrConstants, final Node node ) throws RepositoryException {
+    return findNearestVersionableNode( session, pentahoJcrConstants, node ) != null;
+  }
+
   private static Node findNearestVersionableNode( final Session session, final PentahoJcrConstants pentahoJcrConstants,
       final Node node ) throws RepositoryException {
     Node currentNode = node;
@@ -1025,14 +1053,37 @@ public class JcrRepositoryFileUtils {
     // about N
     Version version = versionHistory.getRootVersion();
     Version[] successors = version.getSuccessors();
-    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    List<Version> versions = new ArrayList<Version>();
+    boolean branched = false;
     while ( successors != null && successors.length > 0 ) {
-      version = successors[0]; // branching not supported
-      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, version );
+      branched |= successors.length > 1;
+      version = successors[0];
+      versions.add( version );
+      successors = version.getSuccessors();
+    }
+    if ( branched && fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
+      // a restore on full versioning (Oak, CWBA-124) checks the restored content in as a branch; list every version
+      // in the order they were made, as the linear history of Jackrabbit 2's simple versioning does
+      versions.clear();
+      javax.jcr.version.VersionIterator all = versionHistory.getAllVersions();
+      while ( all.hasNext() ) {
+        Version v = all.nextVersion();
+        if ( !v.isSame( versionHistory.getRootVersion() ) ) {
+          versions.add( v );
+        }
+      }
+      final java.util.Map<Version, Long> created = new java.util.IdentityHashMap<Version, Long>();
+      for ( Version v : versions ) {
+        created.put( v, v.getCreated().getTimeInMillis() );
+      }
+      versions.sort( java.util.Comparator.comparing( created::get ) );
+    }
+    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    for ( Version v : versions ) {
+      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, v );
       if ( !sum.isAclOnlyChange() || ( includeAclOnlyChanges && sum.isAclOnlyChange() ) ) {
         versionSummaries.add( sum );
       }
-      successors = version.getSuccessors();
     }
     return versionSummaries;
   }

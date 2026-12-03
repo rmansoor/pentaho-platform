@@ -134,8 +134,11 @@ public class CachingEntryCollectorIT extends DefaultUnifiedRepositoryBase {
     IPentahoSession suzySession = PentahoSessionHolder.getSession();
     Authentication suzyAuth = SecurityContextHolder.getContext().getAuthentication();
     assertNotNull( repo.getFile( filePath ) );
-    assertNotNull( "the caching entry collector is not in use",
-      CACHE_MANAGER.getFromSessionCache( suzySession, CachingPentahoEntryCollector.ENTRY_COLLECTOR ) );
+    if ( isJackrabbit2() ) {
+      // Oak (-Poak-its) has no entry cache: there the test checks that the revoke applies to the open session
+      assertNotNull( "the caching entry collector is not in use",
+        CACHE_MANAGER.getFromSessionCache( suzySession, CachingPentahoEntryCollector.ENTRY_COLLECTOR ) );
+    }
 
     // tiffany takes the share back
     login( USERNAME_TIFFANY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
@@ -232,5 +235,10 @@ public class CachingEntryCollectorIT extends DefaultUnifiedRepositoryBase {
     @Override public Object getFromRegionCache( String region, Object key ) {
       return SESSION.equals( region ) ? sessionRegion.get( key ) : super.getFromRegionCache( region, key );
     }
+  }
+
+  private boolean isJackrabbit2() {
+    return !"Apache Jackrabbit Oak".equals( testJcrTemplate.execute(
+      session -> session.getRepository().getDescriptor( javax.jcr.Repository.REP_NAME_DESC ) ) );
   }
 }

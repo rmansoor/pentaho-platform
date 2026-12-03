@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pentaho's repository on Oak in tests (CWBA-124): load after repository.spring.xml and repository-oak.spring.xml.
+  The test security and lifecycle beans of the Jackrabbit 2 ITs (repository-test-override.spring.xml), an in-memory H2
+  database instead of JNDI, and users and roles from the test user role DAO instead of Spring Security.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:sec="http://www.springframework.org/schema/security"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/security http://www.springframework.org/schema/security/spring-security.xsd">
+
+  <sec:authentication-manager alias="authenticationManager">
+    <sec:authentication-provider>
+      <sec:user-service id="userDetailsService">
+        <sec:user password="password" name="admin" authorities="Authenticated, Administrator"/>
+        <sec:user password="password" name="suzy" authorities="Authenticated"/>
+      </sec:user-service>
+    </sec:authentication-provider>
+  </sec:authentication-manager>
+
+  <bean id="backingRepositoryLifecycleManager"
+        class="org.pentaho.platform.repository2.unified.lifecycle.DelegatingBackingRepositoryLifecycleManager">
+    <constructor-arg>
+      <list>
+        <ref bean="defaultBackingRepositoryLifecycleManager"/>
+      </list>
+    </constructor-arg>
+  </bean>
+
+  <!-- -Doak.jdbcUrl=jdbc:postgresql://... (-Doak.jdbcUser, -Doak.jdbcPassword): another database (CWBA-125) -->
+  <bean id="oakDataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
+    <property name="url" value="#{systemProperties['oak.jdbcUrl'] ?: 'jdbc:h2:mem:oak-context;DB_CLOSE_DELAY=-1'}"/>
+    <property name="username" value="#{systemProperties['oak.jdbcUser'] ?: ''}"/>
+    <property name="password" value="#{systemProperties['oak.jdbcPassword'] ?: ''}"/>
+  </bean>
+
+  <!-- the Oak backend on the store named by -Doak.store (document by default, or segment: CWBA-178) -->
+  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+    <property name="backend" value="oak"/>
+    <property name="backends">
+      <list>
+        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend">
+          <property name="store" value="#{systemProperties['oak.store'] ?: 'document'}"/>
+          <!-- -Doak.failTraversal=true: queries no index serves fail (find unindexed queries, CWBA-123) -->
+          <property name="failTraversingQueries" value="#{systemProperties['oak.failTraversal'] ?: 'false'}"/>
+          <property name="segmentDirectory"
+                    value="file:#{T(java.nio.file.Files).createTempDirectory('oak-segment-it').toString()}"/>
+          <property name="dataSource" ref="oakDataSource"/>
+          <property name="tablePrefix" value="oak_"/>
+          <property name="principalSource" ref="oakPrincipalSource"/>
+          <property name="preAuthenticationTokens" ref="jcrPreAuthenticationToken"/>
+          <property name="adminId" ref="repositoryAdminUsername"/>
+          <property name="sessionSupport" ref="oakSessionSupport"/>
+        </bean>
+      </list>
+    </property>
+  </bean>
+
+  <bean id="oakPrincipalSource" class="org.pentaho.platform.repository2.unified.oak.UserRoleDaoPrincipalSource">
+    <constructor-arg ref="userRoleDao"/>
+    <constructor-arg ref="tenantedRoleNameUtils"/>
+  </bean>
+</beans>

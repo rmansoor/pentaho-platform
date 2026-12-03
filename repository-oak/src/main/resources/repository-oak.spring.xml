@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pentaho's repository on Jackrabbit Oak (CWBA-115). Load after repository.spring.xml: it replaces the beans that are
+  Jackrabbit 2 specific and adds the Oak ones.
+
+  - jcrRepository: the Oak backend (CWBA-119) with Pentaho's access decisions (CWBA-120) and login (CWBA-121), on
+    oak.store (repository.spring.properties): "document", the database behind java:comp/env/jdbc/jackrabbit (Oak's
+    tables are prefixed oak_; H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, not HSQLDB), or "segment", Oak's file
+    store in jackrabbit/oak (one server, no database: CWBA-178)
+  - jcrTransactionManager / jcrAdminTransactionManager: "save as you go, plus cleanup" (CWBA-124) in place of
+    Jackrabbit's XA transactions, which Oak does not have
+  - session holders: plain ones (Jackrabbit's run XA user transactions)
+  - user role DAOs: kept in Oak's user manager (OakUserRoleDaoConfigurer)
+
+  Selected with backend=oak in repository.spring.properties (RepositoryBackendSpringLoader loads this file). Lazy, as
+  repository.spring.xml is: nothing starts before PentahoSystem is up.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd"
+       default-lazy-init="true">
+
+  <bean id="oakDataSource" class="org.springframework.jndi.JndiObjectFactoryBean">
+    <property name="jndiName" value="java:comp/env/jdbc/jackrabbit"/>
+  </bean>
+
+  <!-- Pentaho's users and roles, from Spring Security (looked up when first needed) -->
+  <bean id="oakPrincipalSource"
+        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.SpringSecurityPrincipalSource">
+    <constructor-arg ref="tenantedUserNameUtils"/>
+    <constructor-arg ref="tenantedRoleNameUtils"/>
+    <constructor-arg value="false"/>
+  </bean>
+
+  <!-- magic ACEs and owner names per session; role bindings read with an admin session -->
+  <bean id="oakSessionSupport"
+        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PlatformSessionSupport">
+    <constructor-arg ref="tenantedUserNameUtils"/>
+    <constructor-arg ref="tenantedRoleNameUtils"/>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.RoleBindingLogicalRoleResolver">
+        <constructor-arg>
+          <bean class="org.springframework.beans.factory.config.ObjectFactoryCreatingFactoryBean">
+            <property name="targetBeanName" value="roleAuthorizationPolicyRoleBindingDaoTarget"/>
+          </bean>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
+  </bean>
+
+  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+    <property name="backend" value="oak"/>
+    <property name="backends">
+      <list>
+        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend">
+          <!-- document: on jdbc/jackrabbit (external database, clusters); segment: files in jackrabbit/oak (CWBA-178) -->
+          <property name="store" value="${repository.oak.store:document}"/>
+          <property name="segmentDirectory" value="/jackrabbit/oak"/>
+          <!-- garbage collection (CWBA-123): how often, and how much history it keeps -->
+          <property name="leaseCheckMode" value="${repository.oak.leaseCheckMode:LENIENT}"/>
+          <!-- cluster node id: 0 lets Oak pick one; set it on every node of a cluster sharing a document store -->
+          <property name="clusterId" value="${repository.oak.clusterId:0}"/>
+          <!-- empty: 24 h on a single server, off on a cluster node (clusterId set) -->
+          <property name="gcIntervalHours" value="${repository.oak.gc.intervalHours:}"/>
+          <property name="gcMaxRevisionAgeHours" value="${repository.oak.gc.maxRevisionAgeHours:24}"/>
+          <property name="dataSource" ref="oakDataSource"/>
+          <property name="tablePrefix" value="oak_"/>
+          <property name="principalSource" ref="oakPrincipalSource"/>
+          <property name="preAuthenticationTokens" ref="jcrPreAuthenticationToken"/>
+          <property name="adminId" ref="repositoryAdminUsername"/>
+          <property name="sessionSupport" ref="oakSessionSupport"/>
+          <!-- refuse an empty Oak repository where Jackrabbit 2 data is found (CWBA-179) -->
+          <property name="jackrabbit2Home" value="/jackrabbit/repository"/>
+          <property name="allowEmptyOverJackrabbit2" value="${repository.oak.allowEmptyOverJackrabbit2:false}"/>
+        </bean>
+      </list>
+    </property>
+  </bean>
+
+  <bean id="jcrTransactionManager" primary="true"
+        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager">
+    <property name="sessionFactory" ref="jcrSessionFactory"/>
+  </bean>
+
+  <bean id="jcrAdminTransactionManager"
+        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager">
+    <property name="sessionFactory" ref="jcrAdminSessionFactory"/>
+  </bean>
+
+  <bean id="jcrAdminSessionHolderProvider" class="org.springframework.extensions.jcr.support.GenericSessionHolderProvider"/>
+
+  <bean id="jcrAdminSessionHolderProviderMgr"
+        class="org.pentaho.platform.repository2.unified.jcr.sejcr.JackrabbitListSessionHolderProviderManager">
+    <property name="providers">
+      <list>
+        <bean class="org.springframework.extensions.jcr.support.GenericSessionHolderProvider"/>
+      </list>
+    </property>
+  </bean>
+
+  <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.OakUserRoleDaoConfigurer"/>
+
+</beans>

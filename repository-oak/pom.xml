@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-ce-parent</artifactId>
+    <version>11.1.0.0-SNAPSHOT</version>
+  </parent>
+  <groupId>pentaho</groupId>
+  <artifactId>pentaho-platform-repository-oak</artifactId>
+  <version>11.1.0.0-SNAPSHOT</version>
+  <name>Pentaho Platform Repository - Oak backend</name>
+  <description>
+    A Jackrabbit Oak backend for the repository (CWBA-115). Kept apart from pentaho-platform-repository so that
+    Oak's dependencies cannot change the Jackrabbit 2 backend. In the WAR; selected with backend=oak (CWBA-124).
+  </description>
+
+  <properties>
+    <oak.version>2.6.0</oak.version>
+    <oak.h2.version>2.2.224</oak.h2.version>
+  </properties>
+
+  <profiles>
+    <profile>
+      <!--
+        The repository module's ITs, unchanged, on Oak (CWBA-124): mvn -pl repository-oak test -Poak-its
+        They pick up this module's repository-test-override.spring.xml (Oak) instead of the repository module's
+        (Jackrabbit 2); only the decision matrix files come along from there.
+      -->
+      <id>oak-its</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.0</version>
+            <executions>
+              <execution>
+                <id>repository-its</id>
+                <phase>generate-test-sources</phase>
+                <goals>
+                  <goal>add-test-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>../repository/src/it/java</source>
+                  </sources>
+                </configuration>
+              </execution>
+              <execution>
+                <id>repository-it-resources</id>
+                <phase>generate-test-resources</phase>
+                <goals>
+                  <goal>add-test-resource</goal>
+                </goals>
+                <configuration>
+                  <resources>
+                    <resource>
+                      <directory>../repository/src/it/resources</directory>
+                      <includes>
+                        <include>acl-decision-*.txt</include>
+                      </includes>
+                    </resource>
+                  </resources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <includes>
+                <include>**/*IT.java</include>
+              </includes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <!-- jackrabbit-core 2.22.2 brings 1.82.0; Oak 2.6.0 is built against its own release of the API -->
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>oak-jackrabbit-api</artifactId>
+        <version>${oak.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-jcr</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <!-- DocumentNodeStore, including the RDB document store -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-store-document</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <!-- SegmentNodeStore (TarMK): the file-based store, for a server without an external database (CWBA-178) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-segment-tar</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <!-- oak-segment-tar declares Dropwizard Metrics "provided" but needs it at runtime (com.codahale.metrics);
+           the version Oak 2.6.0 is built with (oak-parent) -->
+      <groupId>io.dropwizard.metrics</groupId>
+      <artifactId>metrics-core</artifactId>
+      <version>3.2.6</version>
+    </dependency>
+
+    <dependency>
+      <!-- compile only: Oak's SPI classes we extend carry @ProviderType -->
+      <groupId>org.osgi</groupId>
+      <artifactId>org.osgi.annotation.versioning</artifactId>
+      <version>1.1.2</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <!-- migration probe only (CWBA-126 builds the real tool) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-upgrade</artifactId>
+      <version>${oak.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <!-- cloud stores, MongoDB and a second logging binding: not needed to copy into an RDB store -->
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud-azure</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-remote</artifactId></exclusion>
+        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-azure</artifactId></exclusion>
+        <exclusion><groupId>org.mongodb</groupId><artifactId>mongodb-driver-sync</artifactId></exclusion>
+        <exclusion><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId></exclusion>
+        <!-- Jackrabbit 2's search index needs the Lucene 3.6 the repository module already brings -->
+        <exclusion><groupId>org.apache.lucene</groupId><artifactId>lucene-core</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>${oak.h2.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- the repository's own IT harness (DefaultUnifiedRepositoryBase) and what it needs, to run Pentaho's Spring
+         context on Oak (CWBA-124) -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository</artifactId>
+      <version>${project.version}</version>
+      <classifier>tests</classifier>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-core</artifactId>
+      <version>${project.version}</version>
+      <classifier>tests</classifier>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>pentaho-kettle</groupId>
+      <artifactId>kettle-core</artifactId>
+      <version>${project.version}</version>
+      <classifier>tests</classifier>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-test</artifactId>
+      <version>6.2.19</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-config</artifactId>
+      <version>6.5.11</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.aspectj</groupId>
+      <artifactId>aspectjweaver</artifactId>
+      <version>1.9.25.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>simple-jndi</artifactId>
+      <version>1.0.14</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.hsqldb</groupId>
+      <artifactId>hsqldb</artifactId>
+      <version>2.7.4</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>osgi.core</artifactId>
+      <version>8.0.0</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.hamcrest</groupId>
+      <artifactId>hamcrest</artifactId>
+      <version>2.2</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

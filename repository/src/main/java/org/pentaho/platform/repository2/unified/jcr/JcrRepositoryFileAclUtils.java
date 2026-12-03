@@ -167,6 +167,66 @@ public class JcrRepositoryFileAclUtils {
     return internalUpdateAcl( session, pentahoJcrConstants, fileId, acl );
   }
 
+  /**
+   * Whether an ACL written with this session restricts the session's own later steps of the same operation. On
+   * Jackrabbit 2 an operation runs in one XA transaction and access is decided on committed content, so a new node's
+   * ACL takes effect when the operation commits; on Oak (no transactions, CWBA-124) it does at the next save.
+   */
+  public static boolean aclTakesEffectAtSave( final Session session ) {
+    return !Boolean.parseBoolean( session.getRepository().getDescriptor(
+        javax.jcr.Repository.OPTION_TRANSACTIONS_SUPPORTED ) );
+  }
+
+  /**
+   * The ACL a new node gets until the operation creating it is done, where {@link #aclTakesEffectAtSave}: owned by
+   * the session's user and inheriting nothing, so the node is no more visible than its final ACL may make it, and
+   * the creator can still finish (versioning) before the requested ACL is applied.
+   */
+  public static RepositoryFileAcl interimAcl( final Session session ) {
+    return new RepositoryFileAcl.Builder( session.getUserID() ).entriesInheriting( false ).build();
+  }
+
+  /**
+   * An undo for an ACL change about to be made (CWBA-124): puts back the node's current entries (metadata entry
+   * included) or, if it has no ACL, removes the one that will be set. Jackrabbit 2 rolled ACL changes back with its
+   * transaction; on Oak they are saved at once.
+   */
+  public static JcrRollback.Action restoreAclOnRollback( final Session session, final String absPath )
+    throws RepositoryException {
+    final List<Object[]> entries = new ArrayList<Object[]>();
+    boolean hadAcl = false;
+    for ( AccessControlPolicy policy : session.getAccessControlManager().getPolicies( absPath ) ) {
+      if ( policy instanceof AccessControlList ) {
+        hadAcl = true;
+        for ( AccessControlEntry ace : ( (AccessControlList) policy ).getAccessControlEntries() ) {
+          boolean allow = !( ace instanceof org.apache.jackrabbit.api.security.JackrabbitAccessControlEntry )
+            || ( (org.apache.jackrabbit.api.security.JackrabbitAccessControlEntry) ace ).isAllow();
+          entries.add( new Object[] { ace.getPrincipal(), ace.getPrivileges(), allow } );
+        }
+      }
+    }
+    final boolean restore = hadAcl;
+    return s -> {
+      if ( !s.nodeExists( absPath ) ) {
+        return;
+      }
+      AccessControlManager acMgr = s.getAccessControlManager();
+      AccessControlList acList = getAccessControlList( acMgr, absPath );
+      if ( !restore ) {
+        acMgr.removePolicy( absPath, acList );
+        return;
+      }
+      for ( AccessControlEntry ace : acList.getAccessControlEntries() ) {
+        acList.removeAccessControlEntry( ace );
+      }
+      for ( Object[] e : entries ) {
+        ( (org.apache.jackrabbit.api.security.JackrabbitAccessControlList) acList ).addEntry( (Principal) e[ 0 ],
+            (Privilege[]) e[ 1 ], (Boolean) e[ 2 ] );
+      }
+      acMgr.setPolicy( absPath, acList );
+    };
+  }
+
   public static void
   addPermission( final Session session, final PentahoJcrConstants pentahoJcrConstants,
                    final Serializable fileId,
