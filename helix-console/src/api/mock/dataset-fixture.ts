@@ -347,6 +347,25 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (d.source?.type === 'FILE' && !stored.source?.connection) {
         throw new DatasetError(422, 'validation-failed', 'Load the file first', 'source.connection');
       }
+      // Like the server, each expression may only read names it knows, said with where (CWBA-74).
+      const problems: Array<{ path: string; message: string }> = [];
+      const unknownAt = (expression: string, known: (n: string) => boolean) => {
+        for (const m of expression.matchAll(/\[([^\]]+)\]/g)) if (!known(m[1]!.trim())) return { at: m.index! + 1, name: m[1]!.trim() };
+        return null;
+      };
+      const plainColumns = new Set((d.columns ?? []).filter((c) => !c.expression).map((c) => c.name));
+      (d.columns ?? []).forEach((c, i) => {
+        const bad = c.expression ? unknownAt(c.expression, (n) => plainColumns.has(n)) : null;
+        if (bad) problems.push({ path: `columns[${i}].expression`, message: `at ${bad.at}: [${bad.name}] is not a column of this dataset` });
+      });
+      const plainMeasures = new Set((d.model?.measures ?? []).filter((m) => !m.expression).map((m) => m.name));
+      (d.model?.measures ?? []).forEach((m, i) => {
+        const bad = m.expression ? unknownAt(m.expression, (n) => plainMeasures.has(n)) : null;
+        if (bad) problems.push({ path: `model.measures[${i}].expression`, message: `at ${bad.at}: [${bad.name}] is not a measure of the model` });
+      });
+      if (problems.length) {
+        throw new DatasetError(422, 'validation-failed', `The dataset can't be previewed: ${problems[0]!.path}: ${problems[0]!.message}`, problems[0]!.path, problems);
+      }
       // Like the server, over the fixture's rows: a file's, else the orders' (other tables have no rows here).
       const sample = d.source?.type === 'FILE' ? FILE_SAMPLE : ORDERS;
       const measuresByName = new Map((d.model?.measures ?? []).map((m) => [m.name, m]));
@@ -373,17 +392,25 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       const measureAt = measures.map((name, k) => {
         const m = measuresByName.get(name);
         if (!m) throw new DatasetError(400, 'invalid-request', `"${name}" is not a measure of the model`, `measures[${k}]`);
-        const { i } = index(m.column, `measures[${k}]`);
+        if (m.expression) {
+          // Worked out from two measures' totals, [A] / [B]; anything else is left empty here.
+          const ratio = /^\[([^\]]+)\]\s*\/\s*\[([^\]]+)\]$/.exec(m.expression.trim());
+          cols.push({ name, label: name, role: 'MEASURE', type: 'DECIMAL', ...(m.format ? { format: m.format } : {}) });
+          return { i: -1, aggregation: 'SUM', ratio: ratio ? [ratio[1]!, ratio[2]!] : undefined };
+        }
+        const { i } = index(m.column ?? '', `measures[${k}]`);
         const aggregation = m.aggregation ?? 'SUM';
         const counted = aggregation === 'COUNT' || aggregation === 'COUNT_DISTINCT';
         cols.push({ name, label: name, role: 'MEASURE', type: counted ? 'INTEGER' : 'DECIMAL', aggregation, ...(m.format ? { format: m.format } : {}) });
-        return { i, aggregation };
+        return { i, aggregation, ratio: undefined as [string, string] | undefined };
       });
-      const groups = new Map<string, { key: ModelPreview['rows'][number]; values: Array<Array<string | number | boolean | null>> }>();
+      type Row = (typeof sample.rows)[number];
+      const groups = new Map<string, { key: ModelPreview['rows'][number]; values: Array<Array<string | number | boolean | null>>; raw: Row[] }>();
       for (const row of sample.rows) {
         const key = fieldAt.map((i) => (i < 0 ? null : (row[i] ?? null)));
         const k = JSON.stringify(key);
-        if (!groups.has(k)) groups.set(k, { key, values: measureAt.map(() => []) });
+        if (!groups.has(k)) groups.set(k, { key, values: measureAt.map(() => []), raw: [] });
+        groups.get(k)!.raw.push(row);
         measureAt.forEach(({ i }, n) => groups.get(k)!.values[n]!.push(i < 0 ? null : (row[i] ?? null)));
       }
       const total = (values: Array<string | number | boolean | null>, aggregation: string): number | null => {
@@ -397,7 +424,20 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         return Math.round(nums.reduce((a, b) => a + b, 0) * 100) / 100;
       };
       const rows = [...groups.values()]
-        .map((g) => (measureAt.length ? [...g.key, ...measureAt.map((m, n) => total(g.values[n]!, m.aggregation))] : g.key))
+        .map((g) => {
+          // A measure's total over a group's rows, for a calculated measure reading it.
+          const totalOf = (name: string) => {
+            const m = measuresByName.get(name);
+            const at = m && !m.expression ? sample.columns.findIndex((c) => c.name === ((d.columns ?? []).find((x) => x.name === m.column)?.sourceName ?? m.column)) : -1;
+            return at < 0 ? null : total(g.raw.map((r) => r[at] ?? null), m!.aggregation ?? 'SUM');
+          };
+          const value = (m: (typeof measureAt)[number], n: number) => {
+            if (!m.ratio) return total(g.values[n]!, m.aggregation);
+            const [a, b] = [totalOf(m.ratio[0]!), totalOf(m.ratio[1]!)];
+            return a === null || !b ? null : a / b;
+          };
+          return measureAt.length ? [...g.key, ...measureAt.map(value)] : g.key;
+        })
         .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
       const limit = request.limit ?? 100;
       return { columns: cols, rows: rows.slice(0, limit), truncated: rows.length > limit, millis: 12 };
@@ -587,7 +627,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (kept.size === 0) throw new DatasetError(422, 'validation-failed', 'The dataset can\'t be published: keep at least one column', 'columns');
       const model = d.model ?? { dimensions: [], measures: [] };
       model.measures.forEach((m, i) => {
-        if (!kept.has(m.column)) {
+        if (m.expression) return;
+        if (!kept.has(m.column ?? '')) {
           throw new DatasetError(422, 'validation-failed', `The model can't be published: names "${m.column}"`, `model.measures[${i}].column`);
         }
       });

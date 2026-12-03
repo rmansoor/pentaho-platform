@@ -69,6 +69,10 @@ export interface Column {
   description?: string;
   format?: string;
   hidden?: boolean;
+  /** A calculated column (CWBA-74): worked out on each row from other columns of one table, such as [Quantity] * [Price]. */
+  expression?: string;
+  /** Other names people use for the column. */
+  synonyms?: string[];
 }
 
 export const AGGREGATIONS = ['SUM', 'COUNT', 'COUNT_DISTINCT', 'AVERAGE', 'MINIMUM', 'MAXIMUM'] as const;
@@ -85,9 +89,14 @@ export interface Dimension {
 /** An aggregated column. */
 export interface Measure {
   name: string;
-  column: string;
+  /** The column totalled; absent for a calculated measure. */
+  column?: string;
   aggregation?: Aggregation;
   format?: string;
+  /** A calculated measure (CWBA-74): worked out from the other measures' totals, such as [Profit] / [Sales]. */
+  expression?: string;
+  description?: string;
+  synonyms?: string[];
 }
 
 /** What analysis tools see: dimensions to slice by and measures to total. */

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calcColumnsFrom,
+  calcProblems,
+  calcRows,
+  columnsFromCalcs,
+  expressionProblems,
+  measureRow,
   aliasNamed,
   aliasNameProblem,
   columnRowsFrom,
@@ -229,8 +235,8 @@ describe('dataset form', () => {
       expect(suggestModel(rows)).toEqual({
         dimensions: [{ name: 'region', levels: ['region'], time: false }],
         measures: [
-          { name: 'units', column: 'units', aggregation: 'SUM', format: '' },
-          { name: 'Revenue', column: 'revenue', aggregation: 'SUM', format: '' },
+          { name: 'units', column: 'units', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' },
+          { name: 'Revenue', column: 'revenue', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' },
         ],
       });
     });
@@ -241,7 +247,7 @@ describe('dataset form', () => {
       const stored = { dimensions: [{ name: 'Where', levels: ['region'], time: true }], measures: [{ name: 'Avg', column: 'revenue', aggregation: 'AVERAGE' as const, format: '0.0' }] };
       expect(modelFormFrom(stored, rows)).toEqual({
         dimensions: [{ name: 'Where', levels: ['region'], time: true }],
-        measures: [{ name: 'Avg', column: 'revenue', aggregation: 'AVERAGE', format: '0.0' }],
+        measures: [{ name: 'Avg', column: 'revenue', aggregation: 'AVERAGE', format: '0.0', calculated: false, expression: '', description: '', synonyms: '' }],
       });
       expect(modelFrom(modelFormFrom(stored, rows))).toEqual(stored);
     });
@@ -254,8 +260,8 @@ describe('dataset form', () => {
           { name: 'New', levels: [''], time: false },
         ],
         measures: [
-          { name: 'N', column: 'note', aggregation: 'COUNT' as const, format: '' },
-          { name: 'U', column: 'units', aggregation: 'SUM' as const, format: '' },
+          { name: 'N', column: 'note', aggregation: 'COUNT' as const, format: '', calculated: false, expression: '', description: '', synonyms: '' },
+          { name: 'U', column: 'units', aggregation: 'SUM' as const, format: '', calculated: false, expression: '', description: '', synonyms: '' },
         ],
       };
       expect(keepKeptColumns(model, rows)).toEqual({
@@ -263,7 +269,7 @@ describe('dataset form', () => {
           { name: 'Where', levels: ['region'], time: false },
           { name: 'New', levels: [''], time: false },
         ],
-        measures: [{ name: 'U', column: 'units', aggregation: 'SUM', format: '' }],
+        measures: [{ name: 'U', column: 'units', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' }],
       });
     });
 
@@ -278,10 +284,10 @@ describe('dataset form', () => {
               { name: 'region ', levels: ['units'], time: false },
             ],
             measures: [
-              { name: 'Count', column: 'region', aggregation: 'COUNT', format: '' },
-              { name: 'Sum', column: 'region', aggregation: 'SUM', format: '' },
-              { name: 'count', column: '', aggregation: 'SUM', format: '' },
-              { name: 'REGION', column: 'units', aggregation: 'SUM', format: '' },
+              { name: 'Count', column: 'region', aggregation: 'COUNT', format: '', calculated: false, expression: '', description: '', synonyms: '' },
+              { name: 'Sum', column: 'region', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' },
+              { name: 'count', column: '', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' },
+              { name: 'REGION', column: 'units', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' },
             ],
           },
           rows,
@@ -429,7 +435,7 @@ describe('dataset form', () => {
         modelProblems(
           {
             dimensions: [{ name: 'Mixed', levels: ['country', 'status'], time: false }],
-            measures: [{ name: 'Customers', column: 'customerNo', aggregation: 'SUM', format: '' }],
+            measures: [{ name: 'Customers', column: 'customerNo', aggregation: 'SUM', format: '', calculated: false, expression: '', description: '', synonyms: '' }],
           },
           rows,
           'ORDERS',
@@ -451,7 +457,7 @@ describe('dataset form', () => {
       const joins = [row('ORDERS', 'CUSTOMERS'), row('CUSTOMERS', 'EMPLOYEES'), row('ORDERS', 'PRODUCTS')];
       const model = (levels: string[]) => ({
         dimensions: [{ name: 'D', levels, time: false }],
-        measures: [{ name: 'Units', column: 'units', aggregation: 'SUM' as const, format: '' }],
+        measures: [{ name: 'Units', column: 'units', aggregation: 'SUM' as const, format: '', calculated: false, expression: '', description: '', synonyms: '' }],
       });
       expect(modelProblems(model(['customer', 'rep']), rows, 'ORDERS', joins)).toEqual({});
       expect(modelProblems(model(['rep', 'line']), rows, 'ORDERS', joins)).toEqual({ 'dimensions.0.levels': 'datasets.editor.problems.levelsOneBranch' });
@@ -462,6 +468,71 @@ describe('dataset form', () => {
       const several = { ...emptyForm(), name: 'S', sourceType: 'TABLES' as const, connection: 'c', tables: 'ORDERS, CUSTOMERS' };
       expect(definitionFrom(several, undefined, [], undefined, joins).relationships).toEqual(joins);
       expect(definitionFrom({ ...several, tables: 'ORDERS' }, undefined, [], undefined, joins).relationships).toEqual([]);
+    });
+  });
+
+  describe('calculations (CWBA-74)', () => {
+    const rows: ColumnRow[] = [
+      { name: 'QTY', table: 'ORDERFACT', sourceName: 'QTY', type: 'INTEGER', label: '', keep: true },
+      { name: 'PRICE', table: 'ORDERFACT', sourceName: 'PRICE', type: 'DECIMAL', label: '', keep: true },
+    ];
+
+    it('keeps calculated columns apart, and stores them without a source column', () => {
+      const stored = [
+        { name: 'QTY', sourceName: 'QTY', type: 'INTEGER' as const },
+        { name: 'LINE', expression: '[QTY] * [PRICE]', type: 'DECIMAL' as const, label: 'Line value', synonyms: ['line total'] },
+      ];
+      const calcs = calcColumnsFrom(stored);
+      expect(calcs).toEqual([
+        { name: 'LINE', label: 'Line value', expression: '[QTY] * [PRICE]', type: 'DECIMAL', description: '', synonyms: 'line total', format: '' },
+      ]);
+      expect(columnsFromCalcs([{ ...calcs[0]!, synonyms: 'line total, extended price ,', description: ' Qty times price ' }])).toEqual([
+        { name: 'LINE', expression: '[QTY] * [PRICE]', type: 'DECIMAL', label: 'Line value', description: 'Qty times price', synonyms: ['line total', 'extended price'] },
+      ]);
+      // Offered to the model on the table of the columns it reads.
+      expect(calcRows(calcs, rows)).toEqual([
+        { name: 'LINE', sourceName: '', type: 'DECIMAL', label: 'Line value', keep: true, expression: '[QTY] * [PRICE]', table: 'ORDERFACT' },
+      ]);
+    });
+
+    it('says what to fix in a calculated column, and places the server\'s word at its field', () => {
+      const blank = { name: 'qty', label: '', expression: ' ', type: 'DECIMAL' as const, description: '', synonyms: '', format: '' };
+      expect(calcProblems([blank, { ...blank, name: '2x', expression: '[QTY]' }], rows)).toEqual({
+        'calcs.0.name': 'datasets.editor.problems.duplicateName',
+        'calcs.0.expression': 'datasets.editor.calcs.expressionEmpty',
+        'calcs.1.name': 'datasets.editor.calcs.invalidName',
+      });
+      // Two source columns come first in the definition, then the calculated ones.
+      expect(
+        expressionProblems(
+          [
+            { path: 'columns[3].expression', message: 'at 9: [PRISE] is not a column of this dataset' },
+            { path: 'columns[0].type', message: 'is required' },
+            { path: 'model.measures[1].expression', message: 'at 1: [Sale] is not a measure of the model' },
+          ],
+          2,
+        ),
+      ).toEqual({ 'calcs.1.expression': 'at 9: [PRISE] is not a column of this dataset', 'measures.1.expression': 'at 1: [Sale] is not a measure of the model' });
+    });
+
+    it('stores a calculated measure by its expression, with its description and other names', () => {
+      const form = {
+        dimensions: [],
+        measures: [
+          measureRow('Sales', 'PRICE', 'SUM', '#,##0.00'),
+          { ...measureRow('Average price', '', 'SUM', '#,##0.00'), calculated: true, expression: ' [Sales] / [Quantity] ', description: 'Per unit', synonyms: 'unit price' },
+        ],
+      };
+      expect(modelFrom(form).measures).toEqual([
+        { name: 'Sales', column: 'PRICE', aggregation: 'SUM', format: '#,##0.00' },
+        { name: 'Average price', expression: '[Sales] / [Quantity]', format: '#,##0.00', description: 'Per unit', synonyms: ['unit price'] },
+      ]);
+      expect(modelFormFrom(modelFrom(form), rows).measures[1]).toEqual(form.measures[1] && { ...form.measures[1], expression: '[Sales] / [Quantity]' });
+      // Not dropped for naming no kept column: it names none.
+      expect(keepKeptColumns(form, rows).measures).toHaveLength(2);
+      expect(modelProblems({ dimensions: [], measures: [{ ...form.measures[1]!, expression: '' }] }, rows)).toEqual({
+        'measures.0.expression': 'datasets.editor.calcs.expressionEmpty',
+      });
     });
   });
 });

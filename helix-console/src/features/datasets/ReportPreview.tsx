@@ -33,6 +33,7 @@ export function ReportPreview({
   rows,
   model,
   blocked,
+  onError,
 }: {
   datasetId: string;
   /** The editor's unsaved definition. */
@@ -42,6 +43,8 @@ export function ReportPreview({
   model?: ModelForm;
   /** Why there is nothing to preview yet (an incomplete model, a file not loaded); shown instead. */
   blocked?: string;
+  /** Told what the server refused (null once a preview works), so the editor can mark the field (CWBA-74). */
+  onError?: (error: unknown) => void;
 }) {
   const api = useDatasetSource();
   const formId = useId();
@@ -66,6 +69,10 @@ export function ReportPreview({
     staleTime: 30_000,
   });
   const settling = key !== JSON.stringify(request);
+  const failed = preview.isError ? preview.error : null;
+  useEffect(() => {
+    if (!preview.isFetching) onError?.(failed);
+  }, [failed, preview.isFetching, onError]);
   const data = preview.data;
   const byLabel = new Map(rows.map((r) => [r.name, columnLabel(r)]));
 

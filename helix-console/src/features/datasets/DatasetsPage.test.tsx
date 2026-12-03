@@ -458,6 +458,57 @@ describe('Datasets', () => {
     expect(datasets.calls).not.toContain('update big-orders');
   });
 
+  it('adds a calculated column and a calculated measure, flagged at their fields until the server can read them (CWBA-74)', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    // A calculated column with a misspelt name: the server says where.
+    const calcs = screen.getByRole('region', { name: 'Calculated columns' });
+    await user.click(within(calcs).getByRole('button', { name: 'Add a calculated column' }));
+    await user.type(within(calcs).getByRole('textbox', { name: 'Name of calculated column 1' }), 'DOUBLED');
+    const expression = within(calcs).getByRole('textbox', { name: 'Expression of DOUBLED' });
+    await user.type(expression, '[[AMONT] * 2');
+    await waitFor(() => expect(expression).toHaveAccessibleDescription('at 1: [AMONT] is not a column of this dataset'), { timeout: 3000 });
+    await user.clear(expression);
+    await user.type(expression, '[[AMOUNT] * 2');
+    await waitFor(() => expect(expression).not.toHaveAccessibleDescription(), { timeout: 3000 });
+    await user.type(within(calcs).getByRole('textbox', { name: 'Other names for DOUBLED' }), 'twice the amount, x2');
+
+    // The model offers it, and takes a measure worked out from the others.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(screen.getByRole('combobox', { name: 'Level 1 of ORDERNUMBER' })).getByRole('option', { name: 'DOUBLED' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a calculated measure' }));
+    const measures = screen.getAllByRole('textbox', { name: /^Name of measure / });
+    await user.type(measures[measures.length - 1]!, 'Share');
+    const share = screen.getByRole('textbox', { name: 'Expression of Share' });
+    await user.type(share, '[[AMOUNT] / [[AMOUNTX]');
+    await waitFor(() => expect(share).toHaveAccessibleDescription('at 12: [AMOUNTX] is not a measure of the model'), { timeout: 3000 });
+    await user.clear(share);
+    await user.type(share, '[[AMOUNT] / [[AMOUNT]');
+    const pane = screen.getByRole('region', { name: 'What reports will see' });
+    expect(await within(pane).findByRole('columnheader', { name: 'Share' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Describe Share' }));
+    await user.type(screen.getByRole('textbox', { name: 'Description of Share' }), 'Always one');
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
+    const saved = datasets.stored.get('big-orders')!.definition;
+    expect(saved.columns?.find((c) => c.name === 'DOUBLED')).toEqual({
+      name: 'DOUBLED',
+      expression: '[AMOUNT] * 2',
+      type: 'DECIMAL',
+      synonyms: ['twice the amount', 'x2'],
+    });
+    expect(saved.model?.measures.find((m) => m.name === 'Share')).toEqual({ name: 'Share', expression: '[AMOUNT] / [AMOUNT]', description: 'Always one' });
+  });
+
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

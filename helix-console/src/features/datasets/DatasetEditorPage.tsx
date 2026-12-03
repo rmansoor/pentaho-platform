@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
 import { Button, Card, Checkbox, cn, toast } from '@helix/ui';
@@ -25,7 +25,14 @@ import { ModelStep } from './ModelStep';
 import { JoinsEditor } from './JoinsEditor';
 import { ProfileCell } from './ProfileCell';
 import { ReportPreview } from './ReportPreview';
+import { CalculatedColumns } from './CalculatedColumns';
 import {
+  calcColumnsFrom,
+  calcProblems,
+  calcRows,
+  columnsFromCalcs,
+  expressionProblems,
+  synonymsFrom,
   columnsFrom,
   definitionFrom,
   DELIMITERS,
@@ -49,6 +56,7 @@ import {
   tableList,
   type ColumnRow,
   type DatasetForm,
+  type CalcColumn,
   type JoinRow,
   type MissingColumn,
   type ModelForm,
@@ -92,6 +100,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const [joins, setJoins] = useState<JoinRow[]>([]);
   const [joinsChecked, setJoinsChecked] = useState(false);
   const [model, setModel] = useState<ModelForm | null>(null);
+  // Calculated columns (CWBA-74), apart from the source's columns; and what the server last said about expressions.
+  const [calcs, setCalcs] = useState<CalcColumn[]>(() => calcColumnsFrom(initial?.definition.columns));
+  const [calcsChecked, setCalcsChecked] = useState(false);
+  const [previewError, setPreviewError] = useState<unknown>(null);
   const [modelChecked, setModelChecked] = useState(false);
   const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
   const [load, setLoad] = useState<LoadJob | null>(null);
@@ -135,7 +147,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     onSuccess: ({ next, sample, grids }) => {
       setSample(sample);
       setGrids(grids);
-      const reconciled = reconcileColumns(sample, next.definition.columns, next.definition.model, form.sourceType !== 'FILE', next.definition.excludedColumns);
+      const sourceColumns = next.definition.columns?.filter((c) => !c.expression);
+      const reconciled = reconcileColumns(sample, sourceColumns, next.definition.model, form.sourceType !== 'FILE', next.definition.excludedColumns);
       setRows(reconciled.rows);
       setMissing(reconciled.missing);
       setChoices({});
@@ -150,7 +163,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
       const id = stored!.definition.id!;
       const definition = {
-        ...definitionFrom(form, stored!.definition, columnsFrom(rows), model ? modelFrom(model) : undefined, relationshipsFrom(joins)),
+        ...definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins)),
         excludedColumns: excludedFrom(rows),
       };
       let next = await api.update(id, definition, stored!.version);
@@ -238,11 +251,16 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const multiTable = joins.length > 0;
   const fact = multiTable ? factTable(joins, tableList(form.tables)) : undefined;
   const foundInJoins = multiTable ? joinProblems(joins, tableList(form.tables)) : {};
-  const foundInModel = model ? modelProblems(model, rows, fact, joins) : {};
+  // The source's columns, then the calculated ones, as the model sees them.
+  const allRows = [...rows, ...calcRows(calcs, rows)];
+  const foundInModel = model ? modelProblems(model, allRows, fact, joins) : {};
+  const foundInCalcs = calcProblems(calcs, rows);
+  const fromServer = previewError instanceof DatasetError ? expressionProblems(previewError.problems, columnsFrom(rows).length) : {};
   const toModel = () => {
     setJoinsChecked(true);
-    if (Object.keys(foundInJoins).length > 0) return;
-    setModel((m) => (m ? keepKeptColumns(m, rows) : modelFormFrom(stored?.definition.model, rows, fact)));
+    setCalcsChecked(true);
+    if (Object.keys(foundInJoins).length > 0 || Object.keys(foundInCalcs).length > 0) return;
+    setModel((m) => (m ? keepKeptColumns(m, allRows) : modelFormFrom(stored?.definition.model, allRows, fact)));
     setStep(2);
   };
   const toFinish = () => {
@@ -252,7 +270,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const title = initial ? t('datasets.editor.editTitle', { name: initial.definition.name }) : t('datasets.editor.newTitle');
   // The draft as it stands, for the preview of what reports will see (CWBA-67): without a model on the columns step.
   const draft = (withModel: boolean) => {
-    const { model: _stored, ...d } = definitionFrom(form, stored?.definition, columnsFrom(rows), undefined, relationshipsFrom(joins));
+    const { model: _stored, ...d } = definitionFrom(form, stored?.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], undefined, relationshipsFrom(joins));
     return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), excludedColumns: excludedFrom(rows) };
   };
   const draftFileUnloaded = form.sourceType === 'FILE' && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
@@ -419,7 +437,16 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           {multiTable && (
             <JoinsEditor datasetId={stored?.definition.id} tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
-          {stored && <ReportPreview datasetId={stored.definition.id!} definition={draft(false)} rows={rows} blocked={previewBlocked} />}
+          <CalculatedColumns calcs={calcs} onChange={setCalcs} problems={foundInCalcs} serverProblems={fromServer} checked={calcsChecked} />
+          {stored && (
+            <ReportPreview
+              datasetId={stored.definition.id!}
+              definition={draft(false)}
+              rows={allRows}
+              blocked={previewBlocked ?? (Object.keys(foundInCalcs).length > 0 ? t('datasets.editor.reportPreview.fixCalcs') : undefined)}
+              onError={setPreviewError}
+            />
+          )}
           <section aria-label={t('datasets.editor.sampleTitle')} className="flex flex-col gap-3">
             {grids.map((g) => (
               <SampleGrid key={g.table ?? ''} sample={g.sample} table={g.table} />
@@ -440,13 +467,14 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
 
       {step === 2 && model && (
         <Card className="flex flex-col gap-4 p-[18px]">
-          <ModelStep model={model} rows={rows} fact={fact} onChange={setModel} problems={foundInModel} checked={modelChecked} />
+          <ModelStep model={model} rows={allRows} fact={fact} onChange={setModel} problems={foundInModel} serverProblems={fromServer} checked={modelChecked} />
           {stored && (
             <ReportPreview
               datasetId={stored.definition.id!}
               definition={draft(true)}
-              rows={rows}
+              rows={allRows}
               model={model}
+              onError={setPreviewError}
               blocked={previewBlocked ?? (Object.keys(foundInModel).length > 0 ? t('datasets.editor.reportPreview.fixModel') : undefined)}
             />
           )}
@@ -675,6 +703,9 @@ function ColumnsTable({
   profileState: 'loading' | 'error' | 'ready';
 }) {
   const set = (i: number, patch: Partial<ColumnRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  // Columns whose description, other names and format are open for editing (CWBA-74).
+  const [describing, setDescribing] = useState<string[]>([]);
+  const detailControl = 'h-8 rounded-control border border-border bg-surface px-2 text-fg';
   return (
     <div className="overflow-x-auto rounded-card border border-border">
       <table className="w-full border-collapse text-left text-[13.5px]">
@@ -686,11 +717,16 @@ function ColumnsTable({
             <th className="px-3 py-2">{t('datasets.editor.type')}</th>
             <th className="w-20 px-3 py-2">{t('datasets.editor.hidden')}</th>
             <th className="px-3 py-2">{t('datasets.profile.title')}</th>
+            <th className="w-24 px-3 py-2" />
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={`${r.table ?? ''}.${r.sourceName}`} className={cn('border-t border-divider', !r.keep && 'text-fg-muted')}>
+          {rows.map((r, i) => {
+            const key = `${r.table ?? ''}.${r.sourceName}`;
+            const open = describing.includes(key);
+            return (
+            <Fragment key={key}>
+            <tr className={cn('border-t border-divider', !r.keep && 'text-fg-muted')}>
               <td className="px-3 py-1.5">
                 <Checkbox aria-label={t('datasets.editor.includeNamed', { name: r.sourceName })} checked={r.keep} onChange={(keep) => set(i, { keep })} />
               </td>
@@ -735,8 +771,53 @@ function ColumnsTable({
               <td className="px-3 py-1.5 align-top">
                 <ProfileCell profile={profiles?.get(`${r.table ?? ''}\u0000${r.sourceName}`)} type={r.type} state={profileState} />
               </td>
+              <td className="px-3 py-1.5">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-label={t('datasets.editor.field.detailsNamed', { name: r.sourceName })}
+                  disabled={!r.keep}
+                  onClick={() => setDescribing((d) => (open ? d.filter((x) => x !== key) : [...d, key]))}
+                  className="h-8 rounded-control px-2 text-[12.5px] font-semibold text-fg-soft hover:bg-divider disabled:opacity-60"
+                >
+                  {t('datasets.editor.field.details')}
+                </button>
+              </td>
             </tr>
-          ))}
+            {open && r.keep && (
+              <tr className="align-top">
+                <td />
+                <td colSpan={6} className="px-3 pb-2">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      aria-label={t('datasets.editor.field.descriptionNamed', { name: r.sourceName })}
+                      value={r.description ?? ''}
+                      placeholder={t('datasets.editor.description')}
+                      onChange={(e) => set(i, { description: e.target.value || undefined })}
+                      className={cn(detailControl, 'min-w-[220px] flex-1')}
+                    />
+                    <input
+                      aria-label={t('datasets.editor.field.synonymsNamed', { name: r.sourceName })}
+                      value={(r.synonyms ?? []).join(', ')}
+                      placeholder={t('datasets.editor.field.synonymsHint')}
+                      onChange={(e) => set(i, { synonyms: e.target.value.split(',').map((x) => x.trimStart()) })}
+                      onBlur={(e) => set(i, { synonyms: synonymsFrom(e.target.value) })}
+                      className={cn(detailControl, 'min-w-[220px] flex-1')}
+                    />
+                    <input
+                      aria-label={t('datasets.editor.field.formatNamed', { name: r.sourceName })}
+                      value={r.format ?? ''}
+                      placeholder={r.type === 'DATE' ? 'yyyy-MM-dd' : '#,##0.00'}
+                      onChange={(e) => set(i, { format: e.target.value || undefined })}
+                      className={cn(detailControl, 'w-28 font-mono text-[12.5px]')}
+                    />
+                  </div>
+                </td>
+              </tr>
+            )}
+            </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

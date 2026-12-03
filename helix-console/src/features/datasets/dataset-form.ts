@@ -54,9 +54,12 @@ export interface ColumnRow {
   keep: boolean;
   /** In the dataset but not shown to report authors (still usable in joins and security). */
   hidden?: boolean;
-  /** Kept as stored; the columns step doesn't edit them. */
+  /** What the column means, its display format and other names people use (CWBA-74). */
   description?: string;
   format?: string;
+  synonyms?: string[];
+  /** For a calculated column offered to the model: its expression (it has no source column). */
+  expression?: string;
   /** What the source changed since the dataset was saved: a column it added, retyped, or renamed (confirmed by the author). */
   change?: 'new' | 'retyped' | 'renamed';
   /** Before the change: the column's source name (renamed) and type (retyped). */
@@ -235,6 +238,7 @@ function rowFromStored(before: Column, c: Sample['columns'][number], databaseTyp
     ...(before.hidden ? { hidden: true } : {}),
     ...(before.description ? { description: before.description } : {}),
     ...(before.format ? { format: before.format } : {}),
+    ...(before.synonyms?.length ? { synonyms: [...before.synonyms] } : {}),
     ...(retyped ? { change: 'retyped' as const, was: { type: before.type } } : {}),
   };
 }
@@ -361,8 +365,99 @@ export function columnsFrom(rows: ColumnRow[]): Column[] {
       ...(r.label.trim() ? { label: r.label.trim() } : {}),
       ...(r.description ? { description: r.description } : {}),
       ...(r.format ? { format: r.format } : {}),
+      ...(r.synonyms?.some((x) => x.trim()) ? { synonyms: r.synonyms.map((x) => x.trim()).filter(Boolean) } : {}),
       ...(r.hidden ? { hidden: true } : {}),
     }));
+}
+
+// ------------------------------------------------------------------------------------------------
+// Calculations (CWBA-74)
+
+/** A calculated column: worked out on each row from other columns, as the server checks and translates it. */
+export interface CalcColumn {
+  name: string;
+  label: string;
+  expression: string;
+  type: ColumnType;
+  description: string;
+  /** Other names, comma separated as typed. */
+  synonyms: string;
+  format: string;
+}
+
+/** "a, b ,, c" -> ["a", "b", "c"]. */
+export const synonymsFrom = (text: string) =>
+  text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** The names an expression reads: what is in square brackets. */
+export const referencesOf = (expression: string) => [...expression.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
+
+/** The stored calculated columns, for editing. */
+export const calcColumnsFrom = (columns: Column[] = []): CalcColumn[] =>
+  columns
+    .filter((c) => c.expression)
+    .map((c) => ({
+      name: c.name,
+      label: c.label ?? '',
+      expression: c.expression!,
+      type: c.type,
+      description: c.description ?? '',
+      synonyms: (c.synonyms ?? []).join(', '),
+      format: c.format ?? '',
+    }));
+
+/** The calculated columns as the definition stores them; the server places each on the table it reads. */
+export const columnsFromCalcs = (calcs: CalcColumn[]): Column[] =>
+  calcs.map((c) => ({
+    name: c.name.trim(),
+    expression: c.expression.trim(),
+    type: c.type,
+    ...(c.label.trim() ? { label: c.label.trim() } : {}),
+    ...(c.description.trim() ? { description: c.description.trim() } : {}),
+    ...(synonymsFrom(c.synonyms).length ? { synonyms: synonymsFrom(c.synonyms) } : {}),
+    ...(c.format.trim() ? { format: c.format.trim() } : {}),
+  }));
+
+/** The calculated columns as columns the model can use: on the table of the columns they read. */
+export const calcRows = (calcs: CalcColumn[], rows: ColumnRow[]): ColumnRow[] =>
+  calcs
+    .filter((c) => c.name.trim())
+    .map((c) => {
+      const table = rows.find((r) => referencesOf(c.expression).includes(r.name))?.table;
+      return { name: c.name.trim(), sourceName: '', type: c.type, label: c.label, keep: true, expression: c.expression, ...(table ? { table } : {}) };
+    });
+
+/** What to fix in the calculated columns before going on, by field: `calcs.0.name`, `calcs.0.expression`. */
+export function calcProblems(calcs: CalcColumn[], rows: ColumnRow[]): Partial<Record<string, MessageKey>> {
+  const p: Partial<Record<string, MessageKey>> = {};
+  const taken = new Set(rows.map((r) => r.name.toLowerCase()));
+  calcs.forEach((c, i) => {
+    const name = c.name.trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) p[`calcs.${i}.name`] = 'datasets.editor.calcs.invalidName';
+    else if (taken.has(name.toLowerCase())) p[`calcs.${i}.name`] = 'datasets.editor.problems.duplicateName';
+    taken.add(name.toLowerCase());
+    if (!c.expression.trim()) p[`calcs.${i}.expression`] = 'datasets.editor.calcs.expressionEmpty';
+  });
+  return p;
+}
+
+/**
+ * The server's expression problems (from a preview), by field: `calcs.N.expression` for the Nth calculated column,
+ * `measures.N.expression` for the Nth measure. `sourceColumns` is how many source columns come before the calculated
+ * ones in the definition.
+ */
+export function expressionProblems(problems: Array<{ path: string; message: string }>, sourceColumns: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of problems) {
+    const column = /^columns\[(\d+)\]\.expression$/.exec(p.path);
+    if (column && Number(column[1]) >= sourceColumns) out[`calcs.${Number(column[1]) - sourceColumns}.expression`] = p.message;
+    const measure = /^model\.measures\[(\d+)\]\.expression$/.exec(p.path);
+    if (measure) out[`measures.${measure[1]}.expression`] = p.message;
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -380,7 +475,25 @@ export interface MeasureRow {
   column: string;
   aggregation: Aggregation;
   format: string;
+  /** Worked out from the other measures' totals by `expression`, rather than totalling a column. */
+  calculated: boolean;
+  expression: string;
+  description: string;
+  /** Other names, comma separated as typed. */
+  synonyms: string;
 }
+
+/** A measure totalling a column, with nothing else said about it. */
+export const measureRow = (name: string, column: string, aggregation: Aggregation, format = ''): MeasureRow => ({
+  name,
+  column,
+  aggregation,
+  format,
+  calculated: false,
+  expression: '',
+  description: '',
+  synonyms: '',
+});
 
 export interface ModelForm {
   dimensions: DimensionRow[];
@@ -403,7 +516,7 @@ export function suggestModel(rows: ColumnRow[], fact?: string): ModelForm {
   const measure = (r: ColumnRow) => isNumeric(r.type) && !identifies(r) && (!fact || r.table === fact);
   return {
     dimensions: kept.filter((r) => !measure(r)).map((r) => ({ name: columnLabel(r), levels: [r.name], time: false })),
-    measures: kept.filter(measure).map((r) => ({ name: columnLabel(r), column: r.name, aggregation: 'SUM', format: '' })),
+    measures: kept.filter(measure).map((r) => measureRow(columnLabel(r), r.name, 'SUM')),
   };
 }
 
@@ -413,7 +526,13 @@ export function modelFormFrom(model: Model | undefined, rows: ColumnRow[], fact?
   return keepKeptColumns(
     {
       dimensions: model.dimensions.map((d) => ({ name: d.name, levels: [...d.levels], time: !!d.time })),
-      measures: model.measures.map((m) => ({ name: m.name, column: m.column, aggregation: m.aggregation ?? 'SUM', format: m.format ?? '' })),
+      measures: model.measures.map((m) => ({
+        ...measureRow(m.name, m.column ?? '', m.aggregation ?? 'SUM', m.format ?? ''),
+        calculated: !!m.expression,
+        expression: m.expression ?? '',
+        description: m.description ?? '',
+        synonyms: (m.synonyms ?? []).join(', '),
+      })),
     },
     rows,
   );
@@ -428,7 +547,7 @@ export function keepKeptColumns(model: ModelForm, rows: ColumnRow[]): ModelForm 
       // Gone only when every column it named is gone; one still being filled in stays.
       return d.levels.some(Boolean) && !levels.some(Boolean) ? [] : [{ ...d, levels }];
     }),
-    measures: model.measures.filter((m) => !m.column || kept.has(m.column)),
+    measures: model.measures.filter((m) => m.calculated || !m.column || kept.has(m.column)),
   };
 }
 
@@ -458,6 +577,11 @@ export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string
   model.measures.forEach((m, i) => {
     if (!measures[i]) p[`measures.${i}.name`] = 'datasets.editor.problems.modelName';
     else if (seenAt(dims.length + i)) p[`measures.${i}.name`] = 'datasets.editor.problems.duplicateName';
+    if (m.calculated) {
+      // The server checks what it reads (CWBA-74); here only that there is something to read.
+      if (!m.expression.trim()) p[`measures.${i}.expression`] = 'datasets.editor.calcs.expressionEmpty';
+      return;
+    }
     if (!m.column) p[`measures.${i}.column`] = 'datasets.editor.problems.measureColumn';
     else if ((m.aggregation === 'SUM' || m.aggregation === 'AVERAGE') && !isNumeric(types.get(m.column) ?? 'STRING')) {
       p[`measures.${i}.column`] = 'datasets.editor.problems.numericAggregation';
@@ -488,9 +612,11 @@ export function modelFrom(form: ModelForm): Model {
     dimensions: form.dimensions.map((d) => ({ name: d.name.trim(), levels: d.levels.filter(Boolean), ...(d.time ? { time: true } : {}) })),
     measures: form.measures.map((m) => ({
       name: m.name.trim(),
-      column: m.column,
-      aggregation: m.aggregation,
+      // A calculated measure is worked out from the other measures: no column or aggregation of its own (CWBA-74).
+      ...(m.calculated ? { expression: m.expression.trim() } : { column: m.column, aggregation: m.aggregation }),
       ...(m.format.trim() ? { format: m.format.trim() } : {}),
+      ...(m.description.trim() ? { description: m.description.trim() } : {}),
+      ...(synonymsFrom(m.synonyms).length ? { synonyms: synonymsFrom(m.synonyms) } : {}),
     })),
   };
 }
