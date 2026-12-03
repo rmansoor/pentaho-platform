@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatasetError, httpDatasetSource } from './datasets';
 import { resetCsrfCache } from './http';
 
-type Call = { url: string; method: string; headers: Record<string, string>; body?: BodyInit | null };
+type Call = { url: string; method: string; headers: Record<string, string>; body?: BodyInit | null; signal?: AbortSignal | null };
 
 /** Answers each request with the next response; the CSRF token request gets 204 without a token. */
 function serve(...responses: Response[]) {
@@ -11,7 +11,7 @@ function serve(...responses: Response[]) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
       if (url.includes('/csrf/token')) return new Response(null, { status: 204 });
-      calls.push({ url, method: init.method ?? 'GET', headers: (init.headers ?? {}) as Record<string, string>, body: init.body });
+      calls.push({ url, method: init.method ?? 'GET', headers: (init.headers ?? {}) as Record<string, string>, body: init.body, signal: init.signal });
       return responses.shift()!;
     }),
   );
@@ -82,6 +82,17 @@ describe('the datasets API client', () => {
       { domainId: 'Old.xmi', name: 'Old', status: 'LISTED' },
     ]);
     expect(calls[1]!.url).toBe('/pentaho/plugin/data-access/api/datasource/dsw/ids');
+  });
+
+  it('previews with the draft, and can be aborted when a newer preview replaces it', async () => {
+    const preview = { columns: [{ name: 'STATUS', label: 'Status', role: 'FIELD', type: 'STRING' }], rows: [['Shipped']], truncated: false, millis: 9 };
+    const calls = serve(json(preview));
+    const abort = new AbortController();
+    const got = await httpDatasetSource.previewModel('orders', { fields: ['STATUS'], measures: [], definition: { name: 'Orders' } }, abort.signal);
+    expect(got.rows).toEqual([['Shipped']]);
+    expect(calls[0]).toMatchObject({ method: 'POST', url: '/pentaho/plugin/data-access/api/v2/datasets/orders/preview' });
+    expect(JSON.parse(String(calls[0]!.body))).toEqual({ fields: ['STATUS'], measures: [], definition: { name: 'Orders' } });
+    expect(calls[0]!.signal).toBe(abort.signal);
   });
 
   it('publishes with the version and returns what was published', async () => {

@@ -58,7 +58,8 @@ export function ReportPreview({
   const key = useDebounced(JSON.stringify(request), PREVIEW_DEBOUNCE_MS);
   const preview = useQuery({
     queryKey: datasetKeys.preview(datasetId, key),
-    queryFn: () => api.previewModel(datasetId, JSON.parse(key) as PreviewRequest),
+    // React Query aborts the signal when the key changes, so a superseded preview stops waiting.
+    queryFn: ({ signal }) => api.previewModel(datasetId, JSON.parse(key) as PreviewRequest, signal),
     enabled: !blocked && !nothingChosen,
     placeholderData: keepPreviousData,
     retry: false,

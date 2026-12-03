@@ -724,9 +724,14 @@ export const httpDatasetSource: DatasetSource = {
     const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     if (!response.ok) await read(response, z.unknown());
   },
-  async previewModel(id, request) {
-    // A newer request replaces an older one's result in the query cache; send() can't be aborted.
-    const response = await send('POST', `${BASE}/${enc(id)}/preview`, { body: JSON.stringify(request), contentType: 'application/json', accept: 'application/json' });
+  async previewModel(id, request, signal) {
+    // Aborted when a newer preview replaces it; the server also stops the caller's previous preview query.
+    const response = await send('POST', `${BASE}/${enc(id)}/preview`, {
+      body: JSON.stringify(request),
+      contentType: 'application/json',
+      accept: 'application/json',
+      signal,
+    });
     return read(response, previewSchema);
   },
   async sample(id, limit = 100, table) {
