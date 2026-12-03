@@ -26,9 +26,13 @@ import { JoinsEditor } from './JoinsEditor';
 import { ProfileCell } from './ProfileCell';
 import { ReportPreview } from './ReportPreview';
 import { CalculatedColumns } from './CalculatedColumns';
+import { RowSecurityEditor } from './RowSecurityEditor';
 import {
   calcColumnsFrom,
   calcProblems,
+  ruleProblems,
+  ruleRowsFrom,
+  securityFrom,
   calcRows,
   columnsFromCalcs,
   expressionProblems,
@@ -57,6 +61,7 @@ import {
   type ColumnRow,
   type DatasetForm,
   type CalcColumn,
+  type RuleRow,
   type JoinRow,
   type MissingColumn,
   type ModelForm,
@@ -104,6 +109,9 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const [calcs, setCalcs] = useState<CalcColumn[]>(() => calcColumnsFrom(initial?.definition.columns));
   const [calcsChecked, setCalcsChecked] = useState(false);
   const [previewError, setPreviewError] = useState<unknown>(null);
+  // Who sees which rows (CWBA-75).
+  const [rules, setRules] = useState<RuleRow[]>(() => ruleRowsFrom(initial?.definition.security?.rules));
+  const [rulesChecked, setRulesChecked] = useState(false);
   const [modelChecked, setModelChecked] = useState(false);
   const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
   const [load, setLoad] = useState<LoadJob | null>(null);
@@ -162,10 +170,9 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const save = useMutation({
     mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
       const id = stored!.definition.id!;
-      const definition = {
-        ...definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins)),
-        excludedColumns: excludedFrom(rows),
-      };
+      const { security: _stored, ...base } = definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins));
+      const security = securityFrom(rules);
+      const definition = { ...base, ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
       let next = await api.update(id, definition, stored!.version);
       setStored(next);
       let staged: StagedTable | undefined;
@@ -263,15 +270,18 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     setModel((m) => (m ? keepKeptColumns(m, allRows) : modelFormFrom(stored?.definition.model, allRows, fact)));
     setStep(2);
   };
+  const foundInRules = ruleProblems(rules, allRows);
   const toFinish = () => {
     setModelChecked(true);
-    if (Object.keys(foundInModel).length === 0) setStep(3);
+    setRulesChecked(true);
+    if (Object.keys(foundInModel).length === 0 && Object.keys(foundInRules).length === 0) setStep(3);
   };
   const title = initial ? t('datasets.editor.editTitle', { name: initial.definition.name }) : t('datasets.editor.newTitle');
   // The draft as it stands, for the preview of what reports will see (CWBA-67): without a model on the columns step.
   const draft = (withModel: boolean) => {
-    const { model: _stored, ...d } = definitionFrom(form, stored?.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], undefined, relationshipsFrom(joins));
-    return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), excludedColumns: excludedFrom(rows) };
+    const { model: _stored, security: _rules, ...d } = definitionFrom(form, stored?.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], undefined, relationshipsFrom(joins));
+    const security = securityFrom(rules);
+    return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
   };
   const draftFileUnloaded = form.sourceType === 'FILE' && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
   const previewBlocked = draftFileUnloaded
@@ -468,14 +478,19 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       {step === 2 && model && (
         <Card className="flex flex-col gap-4 p-[18px]">
           <ModelStep model={model} rows={allRows} fact={fact} onChange={setModel} problems={foundInModel} serverProblems={fromServer} checked={modelChecked} />
+          <RowSecurityEditor rules={rules} rows={allRows} onChange={setRules} problems={foundInRules} checked={rulesChecked} />
           {stored && (
             <ReportPreview
               datasetId={stored.definition.id!}
               definition={draft(true)}
               rows={allRows}
               model={model}
+              asRole={rules.length > 0}
               onError={setPreviewError}
-              blocked={previewBlocked ?? (Object.keys(foundInModel).length > 0 ? t('datasets.editor.reportPreview.fixModel') : undefined)}
+              blocked={
+                previewBlocked ??
+                (Object.keys(foundInModel).length > 0 || Object.keys(foundInRules).length > 0 ? t('datasets.editor.reportPreview.fixModel') : undefined)
+              }
             />
           )}
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">

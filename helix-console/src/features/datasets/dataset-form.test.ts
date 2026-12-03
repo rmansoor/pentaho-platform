@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ruleProblems,
+  ruleRowsFrom,
+  securityFrom,
   calcColumnsFrom,
   calcProblems,
   calcRows,
@@ -532,6 +535,41 @@ describe('dataset form', () => {
       expect(keepKeptColumns(form, rows).measures).toHaveLength(2);
       expect(modelProblems({ dimensions: [], measures: [{ ...form.measures[1]!, expression: '' }] }, rows)).toEqual({
         'measures.0.expression': 'datasets.editor.calcs.expressionEmpty',
+      });
+    });
+  });
+
+  describe('row security (CWBA-75)', () => {
+    const rows: ColumnRow[] = [
+      { name: 'TERRITORY', sourceName: 'TERRITORY', type: 'STRING', label: '', keep: true },
+      { name: 'DOUBLED', sourceName: '', type: 'DECIMAL', label: '', keep: true, expression: '[X] * 2' },
+    ];
+
+    it('reads and stores rules by role, user and attribute', () => {
+      const stored = [
+        { role: 'EMEA', column: 'TERRITORY', values: ['EMEA', 'APAC'] },
+        { user: 'boss', allRows: true },
+        { column: 'TERRITORY', attribute: 'region' },
+      ];
+      const form = ruleRowsFrom(stored);
+      expect(form.map((r) => `${r.who}:${r.name}:${r.rows}:${r.values}:${r.attribute}`)).toEqual([
+        'ROLE:EMEA:VALUES:EMEA, APAC:',
+        'USER:boss:ALL::',
+        'EVERYONE::ATTRIBUTE::region',
+      ]);
+      expect(securityFrom(form)).toEqual({ rules: stored });
+      expect(securityFrom([])).toBeUndefined();
+    });
+
+    it('says what each rule needs', () => {
+      const rule = { who: 'ROLE' as const, name: '', rows: 'VALUES' as const, column: 'DOUBLED', values: ' , ', attribute: '' };
+      expect(ruleProblems([rule, { ...rule, who: 'EVERYONE', name: '', column: 'TERRITORY', values: 'EMEA' }, { ...rule, name: 'x', rows: 'ATTRIBUTE', column: 'TERRITORY', attribute: '1x' }], rows)).toEqual({
+        'rules.0.name': 'datasets.editor.security.nameNeeded',
+        // A calculated column can't be matched by a rule.
+        'rules.0.column': 'datasets.editor.security.columnNeeded',
+        'rules.0.values': 'datasets.editor.security.valuesNeeded',
+        'rules.1.name': 'datasets.editor.security.everyoneByAttribute',
+        'rules.2.attribute': 'datasets.editor.security.attributeNeeded',
       });
     });
   });

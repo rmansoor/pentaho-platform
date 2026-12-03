@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '../../i18n';
-import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, Sample, SourceType } from '../../api/datasets';
+import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, RowRule, Sample, SourceType } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
 export const DELIMITERS = [
@@ -792,3 +792,57 @@ export const relationshipsFrom = (joins: JoinRow[]): Relationship[] =>
     joinType: j.outer ? 'LEFT_OUTER' : 'INNER',
     cardinality: 'MANY_TO_ONE',
   }));
+
+// ------------------------------------------------------------------------------------------------
+// Row security (CWBA-75)
+
+/** A row rule as the editor holds it. */
+export interface RuleRow {
+  /** Whom it grants rows: a role, a user, or (for a rule by user attribute) everyone. */
+  who: 'ROLE' | 'USER' | 'EVERYONE';
+  name: string;
+  /** Which rows: those whose column is one of the values, or equals the user's attribute, or all. */
+  rows: 'VALUES' | 'ATTRIBUTE' | 'ALL';
+  column: string;
+  /** Comma separated, as typed. */
+  values: string;
+  attribute: string;
+}
+
+export const ruleRowsFrom = (rules: RowRule[] = []): RuleRow[] =>
+  rules.map((r) => ({
+    who: r.role ? 'ROLE' : r.user ? 'USER' : 'EVERYONE',
+    name: r.role ?? r.user ?? '',
+    rows: r.allRows ? 'ALL' : r.attribute ? 'ATTRIBUTE' : 'VALUES',
+    column: r.column ?? '',
+    values: (r.values ?? []).join(', '),
+    attribute: r.attribute ?? '',
+  }));
+
+/** The rules as the definition stores them; undefined when there are none. */
+export function securityFrom(rows: RuleRow[]): Definition['security'] {
+  if (rows.length === 0) return undefined;
+  return {
+    rules: rows.map((r) => ({
+      ...(r.who === 'ROLE' ? { role: r.name.trim() } : r.who === 'USER' ? { user: r.name.trim() } : {}),
+      ...(r.rows === 'ALL'
+        ? { allRows: true }
+        : { column: r.column, ...(r.rows === 'ATTRIBUTE' ? { attribute: r.attribute.trim() } : { values: synonymsFrom(r.values) }) }),
+    })),
+  };
+}
+
+/** What to fix in the rules, by field: `rules.0.name`, `rules.0.column`, `rules.0.values`, `rules.0.attribute`. */
+export function ruleProblems(rules: RuleRow[], rows: ColumnRow[]): Partial<Record<string, MessageKey>> {
+  const p: Partial<Record<string, MessageKey>> = {};
+  const columns = new Set(rows.filter((r) => !r.expression).map((r) => r.name));
+  rules.forEach((r, i) => {
+    if (r.who !== 'EVERYONE' && !r.name.trim()) p[`rules.${i}.name`] = 'datasets.editor.security.nameNeeded';
+    if (r.who === 'EVERYONE' && r.rows !== 'ATTRIBUTE') p[`rules.${i}.name`] = 'datasets.editor.security.everyoneByAttribute';
+    if (r.rows === 'ALL') return;
+    if (!columns.has(r.column)) p[`rules.${i}.column`] = 'datasets.editor.security.columnNeeded';
+    if (r.rows === 'VALUES' && synonymsFrom(r.values).length === 0) p[`rules.${i}.values`] = 'datasets.editor.security.valuesNeeded';
+    if (r.rows === 'ATTRIBUTE' && !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(r.attribute.trim())) p[`rules.${i}.attribute`] = 'datasets.editor.security.attributeNeeded';
+  });
+  return p;
+}

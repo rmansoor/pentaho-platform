@@ -34,6 +34,7 @@ export function ReportPreview({
   model,
   blocked,
   onError,
+  asRole: offerAsRole = false,
 }: {
   datasetId: string;
   /** The editor's unsaved definition. */
@@ -45,6 +46,8 @@ export function ReportPreview({
   blocked?: string;
   /** Told what the server refused (null once a preview works), so the editor can mark the field (CWBA-74). */
   onError?: (error: unknown) => void;
+  /** Offer "Preview as role" (the dataset has row rules; the server allows it to administrators). */
+  asRole?: boolean;
 }) {
   const api = useDatasetSource();
   const formId = useId();
@@ -52,11 +55,13 @@ export function ReportPreview({
   // What the author picked: a level to group by ('' for the overall total) and the measures they untick.
   const [by, setBy] = useState<string | undefined>(undefined);
   const [off, setOff] = useState<string[]>([]);
+  const [role, setRole] = useState('');
   const groupBy = by === undefined || (by !== '' && !levels.some((l) => l.level === by)) ? (levels[0]?.level ?? '') : by;
   const measures = (model?.measures ?? []).map((m) => m.name.trim()).filter(Boolean);
   const request: PreviewRequest = model
     ? { definition, fields: groupBy ? [groupBy] : [], measures: measures.filter((m) => !off.includes(m)), limit: PREVIEW_LIMIT }
     : { definition, fields: rows.filter((r) => r.keep && !r.hidden).slice(0, ROW_FIELDS).map((r) => r.name), measures: [], limit: PREVIEW_LIMIT };
+  if (offerAsRole && role.trim()) request.asRole = role.trim();
   const nothingChosen = (request.fields?.length ?? 0) + (request.measures?.length ?? 0) === 0;
   const key = useDebounced(JSON.stringify(request), PREVIEW_DEBOUNCE_MS);
   const preview = useQuery({
@@ -98,6 +103,17 @@ export function ReportPreview({
 
       {model && (
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          {offerAsRole && (
+            <label className="flex flex-col gap-1 text-[13px] font-semibold" title={t('datasets.editor.security.asRoleHint')}>
+              {t('datasets.editor.security.asRole')}
+              <input
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                placeholder={t('datasets.editor.security.asRoleHint')}
+                className="h-9 w-56 rounded-control border border-border-strong bg-surface px-2 font-normal text-fg"
+              />
+            </label>
+          )}
           <label className="flex flex-col gap-1 text-[13px] font-semibold">
             {t('datasets.editor.reportPreview.groupBy')}
             <select value={groupBy} onChange={(e) => setBy(e.target.value)} className="h-9 rounded-control border border-border-strong bg-surface px-2 font-normal text-fg">

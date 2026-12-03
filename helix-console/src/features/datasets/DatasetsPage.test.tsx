@@ -509,6 +509,38 @@ describe('Datasets', () => {
     expect(saved.model?.measures.find((m) => m.name === 'Share')).toEqual({ name: 'Share', expression: '[AMOUNT] / [AMOUNT]', description: 'Always one' });
   });
 
+  it('says who sees which rows, and previews them as a role (CWBA-75)', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const security = screen.getByRole('region', { name: 'Who sees which rows' });
+    await user.click(within(security).getByRole('button', { name: 'Add a rule' }));
+    // Nothing named yet: said before going on.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(security).getByRole('textbox', { name: 'Role or user of rule 1' })).toHaveAccessibleDescription('Name the role or user');
+    await user.type(within(security).getByRole('textbox', { name: 'Role or user of rule 1' }), 'Shipping');
+    await user.selectOptions(within(security).getByRole('combobox', { name: 'Column of rule 1' }), 'STATUS');
+    await user.type(within(security).getByRole('textbox', { name: 'Values of rule 1' }), 'Shipped');
+
+    // As a member of the role: only shipped orders.
+    const pane = screen.getByRole('region', { name: 'What reports will see' });
+    await user.selectOptions(within(pane).getByLabelText('By'), 'STATUS');
+    await user.type(within(pane).getByLabelText('Preview as role'), 'Shipping');
+    await waitFor(() => expect(within(pane).getAllByRole('row').slice(1).map((r) => r.textContent?.split(/\d/)[0])).toEqual(['Shipped']), { timeout: 3000 });
+    expect(datasets.calls.some((c) => c.startsWith('preview big-orders STATUS|'))).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
+  });
+
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

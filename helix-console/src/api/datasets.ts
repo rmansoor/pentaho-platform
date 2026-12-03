@@ -115,7 +115,20 @@ export interface Relationship {
   cardinality?: 'MANY_TO_ONE' | 'ONE_TO_ONE' | 'ONE_TO_MANY';
 }
 
-/** A dataset definition. Fields this console doesn't edit (security, refresh…) are kept as they are. */
+/**
+ * A row rule (CWBA-75): a role or user sees rows whose column is one of `values`, or equals their session attribute
+ * `attribute` (such a rule may name no role or user: it applies to everyone); with `allRows`, every row.
+ */
+export interface RowRule {
+  role?: string;
+  user?: string;
+  column?: string;
+  values?: string[];
+  attribute?: string;
+  allRows?: boolean;
+}
+
+/** A dataset definition. Fields this console doesn't edit (refresh…) are kept as they are. */
 export interface Definition {
   schemaVersion?: number;
   id?: string;
@@ -130,6 +143,8 @@ export interface Definition {
    */
   excludedColumns?: Array<{ table?: string; sourceName: string }>;
   model?: Model;
+  /** Who sees which rows (CWBA-75): reports only; a dataset with rules isn't offered to Analyzer. */
+  security?: { rules: RowRule[] };
   /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
   certification?: Certification;
   relationships?: Relationship[];
@@ -336,6 +351,8 @@ export interface PreviewRequest {
   /** Model measures to total. */
   measures?: string[];
   limit?: number;
+  /** Administrators: the rows a member of this role would see (CWBA-75). */
+  asRole?: string;
 }
 
 export interface StagedTable {

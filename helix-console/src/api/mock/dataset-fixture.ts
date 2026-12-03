@@ -405,8 +405,19 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         return { i, aggregation, ratio: undefined as [string, string] | undefined };
       });
       type Row = (typeof sample.rows)[number];
+      // Row security (CWBA-75): the fixture's user is admin (role Administrator), or the role previewed as.
+      const rules = d.security?.rules ?? [];
+      const grants = rules.filter((r) => (request.asRole ? r.role === request.asRole : r.user === 'admin' || r.role === 'Administrator'));
+      const granted = (row: Row) =>
+        rules.length === 0 ||
+        grants.some((r) => {
+          if (r.allRows) return true;
+          const c = (d.columns ?? []).find((x) => x.name === r.column);
+          const at = c ? sample.columns.findIndex((x) => x.name === (c.sourceName ?? c.name)) : -1;
+          return at >= 0 && (r.values ?? []).includes(String(row[at]));
+        });
       const groups = new Map<string, { key: ModelPreview['rows'][number]; values: Array<Array<string | number | boolean | null>>; raw: Row[] }>();
-      for (const row of sample.rows) {
+      for (const row of sample.rows.filter(granted)) {
         const key = fieldAt.map((i) => (i < 0 ? null : (row[i] ?? null)));
         const k = JSON.stringify(key);
         if (!groups.has(k)) groups.set(k, { key, values: measureAt.map(() => []), raw: [] });
