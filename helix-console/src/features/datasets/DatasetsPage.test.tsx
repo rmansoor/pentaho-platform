@@ -541,6 +541,40 @@ describe('Datasets', () => {
     await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
   });
 
+  it('lists the published versions, compares them, and publishes an earlier one again (CWBA-76)', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    let { version } = await datasets.publish('orders', datasets.stored.get('orders')!.version, 'First cut');
+    const d = datasets.stored.get('orders')!.definition;
+    ({ version } = await datasets.update('orders', { ...d, description: 'Orders by status' }, version));
+    await datasets.publish('orders', version);
+    await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    await user.click(screen.getByRole('button', { name: 'Versions of Orders' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Versions of Orders' });
+    const versions = await within(sheet).findByRole('list', { name: 'Published versions' });
+    expect(within(versions).getAllByRole('listitem').map((i) => i.getAttribute('aria-label'))).toEqual(['Version 2', 'Version 1']);
+    expect(within(versions).getByRole('listitem', { name: 'Version 2' })).toHaveTextContent('Published now');
+    expect(within(versions).getByRole('listitem', { name: 'Version 1' })).toHaveTextContent('First cut');
+    // The latest version against the dataset now: nothing unpublished.
+    expect(await within(sheet).findByText('No changes.')).toBeInTheDocument();
+
+    await user.selectOptions(within(sheet).getByLabelText('From'), '1');
+    await user.selectOptions(within(sheet).getByLabelText('To'), '2');
+    expect(await within(sheet).findByRole('list', { name: 'Changes' })).toHaveTextContent('Description changed');
+
+    await user.click(within(within(versions).getByRole('listitem', { name: 'Version 1' })).getByRole('button', { name: 'Restore' }));
+    const confirm = within(sheet).getByRole('group', { name: 'Restore version 1' });
+    await user.type(within(confirm).getByRole('textbox', { name: 'Why' }), 'Description was wrong');
+    await user.click(within(confirm).getByRole('button', { name: 'Restore version 1' }));
+    expect(await screen.findByText('Version 1 of Orders is published again')).toBeInTheDocument();
+    expect(datasets.calls).toContain('restore orders 1');
+    expect(datasets.stored.get('orders')!.definition.description).toBe('Steel Wheels orders');
+    await waitFor(() => expect(within(within(sheet).getByRole('list', { name: 'Published versions' })).getAllByRole('listitem')).toHaveLength(3));
+    expect(within(sheet).getByRole('listitem', { name: 'Version 3' })).toHaveTextContent('Description was wrong (restored version 1)');
+  });
+
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

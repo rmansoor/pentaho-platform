@@ -355,6 +355,29 @@ export interface PreviewRequest {
   asRole?: string;
 }
 
+/** A published version of a dataset (CWBA-76). */
+export interface DatasetVersion {
+  number: number;
+  author: string;
+  at: string;
+  note?: string;
+  /** The version this one published again. */
+  restoredFrom?: number;
+  definition?: Definition;
+}
+
+/** One change between two versions. */
+export interface DatasetChange {
+  section: 'name' | 'description' | 'source' | 'columns' | 'dimensions' | 'measures' | 'relationships' | 'security';
+  kind: 'ADDED' | 'REMOVED' | 'CHANGED';
+  /** The column, dimension, measure, relationship or rule. */
+  name?: string;
+  /** For a changed item, its properties that differ. */
+  fields?: string[];
+  before?: unknown;
+  after?: unknown;
+}
+
 export interface StagedTable {
   connection: string;
   table: string;
@@ -503,6 +526,23 @@ const sampleSchema = z.object({
   rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
   truncated: z.boolean(),
   sheets: z.array(z.string()).optional(),
+});
+const versionsSchema = z.object({
+  versions: z.array(
+    z.object({ number: z.number(), author: z.string(), at: z.string(), note: z.string().optional(), restoredFrom: z.number().optional() }),
+  ),
+});
+const changesSchema = z.object({
+  changes: z.array(
+    z.object({
+      section: z.enum(['name', 'description', 'source', 'columns', 'dimensions', 'measures', 'relationships', 'security']),
+      kind: z.enum(['ADDED', 'REMOVED', 'CHANGED']),
+      name: z.string().optional(),
+      fields: z.array(z.string()).optional(),
+      before: z.unknown().optional(),
+      after: z.unknown().optional(),
+    }),
+  ),
 });
 const previewSchema = z.object({
   columns: z.array(
@@ -670,7 +710,13 @@ export interface DatasetSource {
    * Publishes the dataset for reporting (its metadata domain and, with measures, its Mondrian catalog).
    * The version changes on the first publish, when the names reports use are fixed.
    */
-  publish(id: string, version: string): Promise<{ version: string; published: Published }>;
+  publish(id: string, version: string, note?: string): Promise<{ version: string; published: Published }>;
+  /** Each publish of the dataset, newest first (CWBA-76). */
+  versions(id: string, signal?: AbortSignal): Promise<DatasetVersion[]>;
+  /** What changed from version `from` to version `to`, or to the dataset as it is now. */
+  diffVersions(id: string, from: number, to?: number, signal?: AbortSignal): Promise<DatasetChange[]>;
+  /** Publishes version `number` again, as the next version; the dataset's version changes. */
+  restoreVersion(id: string, number: number, version: string, note?: string): Promise<{ version: string; published: Published }>;
   /**
    * Starts refreshing a file dataset with a new file: REPLACE loads it instead of the dataset's files,
    * APPEND after them. Refused (422, every difference in `problems`) when its columns differ. Strict:
@@ -791,8 +837,27 @@ export const httpDatasetSource: DatasetSource = {
     });
     return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
-  async publish(id, version) {
-    const response = await send('POST', `${BASE}/${enc(id)}/publish`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+  async publish(id, version, note) {
+    const response = await send('POST', `${BASE}/${enc(id)}/publish`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+      ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
+    });
+    return { published: await read(response, publishedSchema), version: versionOf(response) };
+  },
+  async versions(id, signal) {
+    return (await read(await getResponse(`${BASE}/${enc(id)}/versions`, signal), versionsSchema)).versions;
+  },
+  async diffVersions(id, from, to, signal) {
+    const path = `${BASE}/${enc(id)}/versions/${from}/diff${to ? `?to=${to}` : ''}`;
+    return (await read(await getResponse(path, signal), changesSchema)).changes;
+  },
+  async restoreVersion(id, number, version, note) {
+    const response = await send('POST', `${BASE}/${enc(id)}/versions/${number}/restore`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+      ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
+    });
     return { published: await read(response, publishedSchema), version: versionOf(response) };
   },
   async refreshWithFile(id, version, file, mode) {
@@ -910,6 +975,8 @@ export const datasetKeys = {
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  versions: (id: string) => ['datasets', 'versions', id] as const,
+  diff: (id: string, from: number, to?: number) => ['datasets', 'diff', id, from, to ?? 'now'] as const,
   /** A model preview, by the request it answers (draft included). */
   preview: (id: string, request: string) => ['datasets', 'preview', id, request] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */
@@ -949,6 +1016,11 @@ export function useWizardPreview(domainId: string | null) {
 export function useSharing(id: string | null) {
   const source = useContext(Context);
   return useQuery({ queryKey: datasetKeys.sharing(id ?? ''), queryFn: ({ signal }) => source.sharing(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
+export function useDatasetVersions(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.versions(id ?? ''), queryFn: ({ signal }) => source.versions(id!, signal), enabled: !!id, staleTime: 0 });
 }
 
 export function useRefreshes(id: string | null) {

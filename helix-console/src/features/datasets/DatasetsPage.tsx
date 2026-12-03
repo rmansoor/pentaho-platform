@@ -24,6 +24,7 @@ import {
 import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
+import { VersionsSheet } from './VersionsSheet';
 import { ShareDialog } from './ShareDialog';
 import { TrustDialog } from './TrustDialog';
 import { WizardUpgradeSheet } from './WizardUpgradeSheet';
@@ -52,6 +53,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [deleting, setDeleting] = useState<DatasetSummary | null>(null);
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
+  const [versioning, setVersioning] = useState<DatasetSummary | null>(null);
   const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
   const [reviewing, setReviewing] = useState<WizardSource | null>(null);
   // Certified first, then by name, as the server lists them; searching and filtering keep that order.
@@ -243,6 +245,15 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.editNamed', { name: d.name })} title={t('common.edit')} onClick={() => onEdit(d.id)}>
                     <Pencil size={16} aria-hidden="true" />
                   </IconButton>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('datasets.versions.action', { name: d.name })}
+                    title={t('datasets.versions.action', { name: d.name })}
+                    onClick={() => setVersioning(d)}
+                  >
+                    <History size={16} aria-hidden="true" />
+                  </IconButton>
                   {d.sourceType === 'FILE' && (
                     <IconButton
                       size="sm"
@@ -346,6 +357,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       )}
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
       <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
+      <VersionsSheet dataset={versioning} onClose={() => setVersioning(null)} />
       <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
       <WizardUpgradeSheet
         source={reviewing}

@@ -15,6 +15,8 @@ import {
   type Stored,
   type JoinSuggestion,
   type ModelPreview,
+  type DatasetChange,
+  type DatasetVersion,
   type PreviewColumn,
   type WizardPreview,
   type WizardSource,
@@ -179,11 +181,41 @@ export type FixtureDatasetSource = DatasetSource & {
   schedules: Map<string, DatasetSchedule>;
   /** When set, the next model preview fails with this error. */
   failNextPreview?: DatasetError;
+  /** Each dataset's published versions, oldest first (CWBA-76). */
+  versionsOf: Map<string, DatasetVersion[]>;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
 const MISMATCH = /-bad\./i;
 const MISFIT = /-misfit\./i;
+
+/** What changed between two definitions, as the server lists it (CWBA-76). */
+function diffDefinitions(a: Definition, b: Definition): DatasetChange[] {
+  const out: DatasetChange[] = [];
+  for (const k of ['name', 'description'] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push({ section: k, kind: 'CHANGED', before: a[k], after: b[k] });
+  if (JSON.stringify(a.source) !== JSON.stringify(b.source)) out.push({ section: 'source', kind: 'CHANGED', before: a.source, after: b.source });
+  const items = <T extends object>(section: DatasetChange['section'], before: T[] = [], after: T[] = [], key: (x: T) => string) => {
+    const was = new Map(before.map((x) => [key(x), x]));
+    const now = new Map(after.map((x) => [key(x), x]));
+    for (const [k, x] of was) {
+      const y = now.get(k);
+      if (!y) out.push({ section, kind: 'REMOVED', name: k, before: x });
+      else if (JSON.stringify(x) !== JSON.stringify(y)) {
+        const fields = [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
+          (f) => JSON.stringify((x as Record<string, unknown>)[f]) !== JSON.stringify((y as Record<string, unknown>)[f]),
+        );
+        out.push({ section, kind: 'CHANGED', name: k, fields, before: x, after: y });
+      }
+    }
+    for (const [k, y] of now) if (!was.has(k)) out.push({ section, kind: 'ADDED', name: k, after: y });
+  };
+  items('columns', a.columns, b.columns, (c) => c.name);
+  items('dimensions', a.model?.dimensions, b.model?.dimensions, (d) => d.name);
+  items('measures', a.model?.measures, b.model?.measures, (m) => m.name);
+  items('relationships', a.relationships, b.relationships, (r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`);
+  items('security', a.security?.rules, b.security?.rules, (r) => JSON.stringify(r));
+  return out;
+}
 
 export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASETS, { delayMs = 0 } = {}): FixtureDatasetSource {
   const stored = new Map<string, Stored & { updated: string }>();
@@ -240,6 +272,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     schedules: new Map(),
     canCertify: false,
     profiles: new Map(),
+    versionsOf: new Map(),
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -626,7 +659,37 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       };
       return put(d);
     },
-    async publish(id, version) {
+    async versions(id) {
+      await wait();
+      find(id);
+      return [...(source.versionsOf.get(id) ?? [])].reverse().map(({ definition: _d, ...v }) => v);
+    },
+    async diffVersions(id, from, to) {
+      await wait();
+      const list = source.versionsOf.get(id) ?? [];
+      const at = (n: number) => {
+        const v = list.find((x) => x.number === n);
+        if (!v) throw new DatasetError(404, 'not-found', `Dataset "${id}" has no version ${n}`);
+        return v.definition!;
+      };
+      return diffDefinitions(at(from), to ? at(to) : find(id).definition);
+    },
+    async restoreVersion(id, number, version, note) {
+      await wait();
+      check(id, version);
+      const old = (source.versionsOf.get(id) ?? []).find((v) => v.number === number)?.definition;
+      if (!old) throw new DatasetError(404, 'not-found', `Dataset "${id}" has no version ${number}`);
+      source.calls.push(`restore ${id} ${number}`);
+      const d = structuredClone(find(id).definition);
+      const { name, description, columns, excludedColumns, model, relationships, security } = structuredClone(old);
+      Object.assign(d, { name, description, columns, excludedColumns, model, relationships, security });
+      const saved = put(d);
+      const out = await source.publish(id, saved.version, note?.trim() || `Restored version ${number}`);
+      const list = source.versionsOf.get(id)!;
+      list[list.length - 1]!.restoredFrom = number;
+      return out;
+    },
+    async publish(id, version, note) {
       await wait();
       check(id, version);
       source.calls.push(`publish ${id}`);
@@ -658,6 +721,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         source.wizard = source.wizard.filter((w) => w.domainId !== d.legacy!.domainId);
         next = put(d).version;
       }
+      // Each publish is the next version (CWBA-76).
+      const list = source.versionsOf.get(id) ?? [];
+      list.push({
+        number: (list[list.length - 1]?.number ?? 0) + 1,
+        author: 'admin',
+        at: new Date(Date.UTC(2026, 11, 3, 9, list.length)).toISOString(),
+        ...(note?.trim() ? { note: note.trim() } : {}),
+        definition: structuredClone(find(id).definition),
+      });
+      source.versionsOf.set(id, list);
       return { version: next, published: { domainId: d.legacy.domainId!, modelId: d.legacy.modelId!, catalogName: d.legacy.catalogName!, analysis, warnings } };
     },
     async sharing(id) {

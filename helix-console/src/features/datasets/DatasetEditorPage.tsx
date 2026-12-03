@@ -112,6 +112,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   // Who sees which rows (CWBA-75).
   const [rules, setRules] = useState<RuleRow[]>(() => ruleRowsFrom(initial?.definition.security?.rules));
   const [rulesChecked, setRulesChecked] = useState(false);
+  // Why this publish was made, kept with its version (CWBA-76).
+  const [versionNote, setVersionNote] = useState('');
   const [modelChecked, setModelChecked] = useState(false);
   const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
   const [load, setLoad] = useState<LoadJob | null>(null);
@@ -195,7 +197,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
         staged = job.table;
       }
       if (!publish) return { staged };
-      const { published, version } = await api.publish(id, next.version);
+      const { published, version } = await api.publish(id, next.version, versionNote);
       setStored({ ...next, version });
       return { staged, published };
     },
@@ -523,6 +525,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </dl>
           {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.summaryFile')}</p>}
           <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
+          <label className="flex flex-col gap-1 text-[13px] font-semibold">
+            {t('datasets.editor.versionNote')}
+            <input value={versionNote} onChange={(e) => setVersionNote(e.target.value)} className={cn(inputClass, 'font-normal')} />
+          </label>
           {stored?.definition.legacy?.upgradedFrom && !stored.definition.legacy.publishedAt && (
             // CWBA-64: the first publish replaces the wizard source reports run on today.
             <p role="note" className="m-0 rounded-control bg-accent-soft px-3 py-2 text-[13px] text-fg">
