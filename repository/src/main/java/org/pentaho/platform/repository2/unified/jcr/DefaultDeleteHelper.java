@@ -168,6 +168,7 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     final String prefix = session.getNamespacePrefix( PentahoJcrConstants.PHO_NS ) + ":";
     final String folderName = fileId.toString(); //$NON-NLS-1$
     Node trashInternalFolderNode = getOrCreateTrashInternalFolderNode( session, pentahoJcrConstants );
+    dropTrashChildOrder( session, pentahoJcrConstants, trashInternalFolderNode );
     if ( NodeHelper.hasNode( trashInternalFolderNode, prefix, folderName ) ) {
       return NodeHelper.getNode( trashInternalFolderNode, prefix, folderName );
     } else {
@@ -216,8 +217,32 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     if ( userHomeFolderNode.hasNode( FOLDER_NAME_TRASH ) ) {
       return userHomeFolderNode.getNode( FOLDER_NAME_TRASH );
     } else {
-      return userHomeFolderNode.addNode( FOLDER_NAME_TRASH, pentahoJcrConstants.getPHO_NT_INTERNALFOLDER() );
+      return userHomeFolderNode.addNode( FOLDER_NAME_TRASH, trashFolderType( session, pentahoJcrConstants ) );
     }
+  }
+
+  /**
+   * A trash made as an internal folder (before the trash folder type, or by the migration tool) goes without ordered
+   * children from its next deletion on, saved with that deletion: on Oak, setting the type drops the stored child order
+   * (CWBA-125). Nothing happens where the type is not registered (Jackrabbit 2).
+   */
+  private void dropTrashChildOrder( final Session session, final PentahoJcrConstants pentahoJcrConstants,
+                                    final Node trash ) throws RepositoryException {
+    String trashType = trashFolderType( session, pentahoJcrConstants );
+    if ( !trashType.equals( pentahoJcrConstants.getPHO_NT_INTERNALFOLDER() ) && !trash.isNodeType( trashType ) ) {
+      trash.setPrimaryType( trashType );
+    }
+  }
+
+  /**
+   * The trash folder's type: pho_nt:pentahoTrashFolder (no ordered children) where the engine registers it, which Oak
+   * does, otherwise an internal folder, as on Jackrabbit 2 (CWBA-125).
+   */
+  static String trashFolderType( final Session session, final PentahoJcrConstants pentahoJcrConstants )
+    throws RepositoryException {
+    String trashType = pentahoJcrConstants.getPHO_NT_TRASHFOLDER();
+    return session.getWorkspace().getNodeTypeManager().hasNodeType( trashType ) ? trashType
+      : pentahoJcrConstants.getPHO_NT_INTERNALFOLDER();
   }
 
   /**

@@ -376,6 +376,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     scheduleGarbageCollection();
     ensureRootAcl();
     ensureUserStoreAcl();
+    ensureTrashFolderType();
     removeOakAdminPassword();
     // session support that needs admin sessions (role bindings for magic ACEs) gets them now
     if ( sessionSupport instanceof org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.AdminSessionAware
@@ -540,6 +541,11 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
   }
 
+  /** The node store, for tests that look below JCR (hidden properties). */
+  org.apache.jackrabbit.oak.spi.state.NodeStore nodeStore() {
+    return nodeStore;
+  }
+
   /**
    * A session with Oak's system subject: full access, no user. For maintenance (tools, tests); Pentaho's own sessions
    * go through the Pentaho login.
@@ -621,6 +627,38 @@ public class OakRepositoryBackend implements RepositoryBackend {
         new javax.jcr.security.Privilege[] { all }, true );
       acm.setPolicy( "/rep:security", acl );
       system.save();
+    } finally {
+      system.logout();
+    }
+  }
+
+  /**
+   * Registers pho_nt:pentahoTrashFolder, the trash folder without ordered children (CWBA-125): Oak stores a folder's
+   * child order as one list on the folder, which each deletion rewrote. Here rather than in the Spring list of node
+   * types, so that Jackrabbit 2 (and every configuration that lists the types) stays as it is. The pho_nt namespace may
+   * not be registered yet on a new repository; the session factory skips namespaces that exist.
+   */
+  private void ensureTrashFolderType() throws Exception {
+    javax.jcr.Session system = loginAsSystem();
+    try {
+      javax.jcr.NamespaceRegistry namespaces = system.getWorkspace().getNamespaceRegistry();
+      if ( !java.util.Arrays.asList( namespaces.getURIs() ).contains(
+        org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants.PHO_NT_NS ) ) {
+        namespaces.registerNamespace( "pho_nt", //$NON-NLS-1$
+          org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants.PHO_NT_NS );
+      }
+      javax.jcr.nodetype.NodeTypeManager types = system.getWorkspace().getNodeTypeManager();
+      if ( types.hasNodeType( "pho_nt:" + org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders //$NON-NLS-1$
+        .TrashFolderNtdProvider.NAME ) ) {
+        return;
+      }
+      // with its supertype, which a new repository does not have yet; the session factory registers that one again,
+      // unchanged
+      types.registerNodeTypes( new javax.jcr.nodetype.NodeTypeDefinition[] {
+        new org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.InternalFolderNtdProvider()
+          .getNodeTypeDefinition( types, system.getValueFactory() ),
+        new org.pentaho.platform.repository2.unified.jcr.sejcr.ntdproviders.TrashFolderNtdProvider()
+          .getNodeTypeDefinition( types, system.getValueFactory() ) }, true );
     } finally {
       system.logout();
     }

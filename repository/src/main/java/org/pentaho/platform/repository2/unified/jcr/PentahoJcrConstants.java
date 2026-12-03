@@ -51,6 +51,8 @@ public class PentahoJcrConstants extends JcrConstants {
 
   private static final String PHO_NT_INTERNALFOLDER = "pentahoInternalFolder"; //$NON-NLS-1$
 
+  private static final String PHO_NT_TRASHFOLDER = "pentahoTrashFolder"; //$NON-NLS-1$
+
   private static final String PHO_NT_LOCKTOKENSTORAGE = "pentahoLockTokenStorage"; //$NON-NLS-1$
 
   private static final String PHO_NT_LOCALIZEDSTRING = "localizedString"; //$NON-NLS-1$
@@ -133,6 +135,11 @@ public class PentahoJcrConstants extends JcrConstants {
 
   public String getPHO_NT_INTERNALFOLDER() {
     return resolveName( PHO_NT_NS, PHO_NT_INTERNALFOLDER );
+  }
+
+  /** A user's trash folder where the engine registers this type (Oak, CWBA-125); see TrashFolderNtdProvider. */
+  public String getPHO_NT_TRASHFOLDER() {
+    return resolveName( PHO_NT_NS, PHO_NT_TRASHFOLDER );
   }
 
   public String getPHO_NT_LOCKTOKENSTORAGE() {

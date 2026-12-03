@@ -77,6 +77,7 @@ import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -86,6 +87,8 @@ public class DefaultDeleteHelperTest {
   private IPathConversionHelper pathConversionHelper;
   private DefaultDeleteHelper defaultDeleteHelper;
   private Session session;
+
+  private javax.jcr.nodetype.NodeTypeManager nodeTypeManager;
   private PentahoJcrConstants pentahoJcrConstants;
   private MicroPlatform mp;
   private static final String SOLUTION_PATH = "src/test/resources/solution";
@@ -102,6 +105,11 @@ public class DefaultDeleteHelperTest {
     when( session.getRootNode() ).thenReturn( rootNode );
 
     when( session.getNamespacePrefix( anyString() ) ).thenReturn( "prefix:" );
+    // the trash folder type is not registered, as on Jackrabbit 2 (CWBA-125)
+    nodeTypeManager = mock( javax.jcr.nodetype.NodeTypeManager.class );
+    final Workspace trashWorkspace = mock( Workspace.class );
+    when( trashWorkspace.getNodeTypeManager() ).thenReturn( nodeTypeManager );
+    when( session.getWorkspace() ).thenReturn( trashWorkspace );
 
     pentahoJcrConstants = new PentahoJcrConstants( session );
     pathConversionHelper = mock( IPathConversionHelper.class );
@@ -166,6 +174,61 @@ public class DefaultDeleteHelperTest {
     } catch ( Exception e ) {
       fail();
     }
+  }
+
+  /** CWBA-125: where the trash folder type is registered (Oak), a new trash is made with it. */
+  @Test
+  public void aNewTrashUsesTheTrashFolderTypeWhereRegistered() throws Exception {
+    when( nodeTypeManager.hasNodeType( pentahoJcrConstants.getPHO_NT_TRASHFOLDER() ) ).thenReturn( true );
+    final Node nodeTrash = trashBelowHome( false );
+    defaultDeleteHelper.deleteFile( session, pentahoJcrConstants, "testFileID" );
+    verify( homeNode ).addNode( nullable( String.class ), eq( pentahoJcrConstants.getPHO_NT_TRASHFOLDER() ) );
+    verify( nodeTrash, never() ).setPrimaryType( anyString() );
+  }
+
+  /** CWBA-125: an existing trash made as an internal folder is converted by the next deletion. */
+  @Test
+  public void anOrderedTrashIsConvertedWhereTheTypeIsRegistered() throws Exception {
+    when( nodeTypeManager.hasNodeType( pentahoJcrConstants.getPHO_NT_TRASHFOLDER() ) ).thenReturn( true );
+    final Node nodeTrash = trashBelowHome( true );
+    defaultDeleteHelper.deleteFile( session, pentahoJcrConstants, "testFileID" );
+    verify( nodeTrash ).setPrimaryType( pentahoJcrConstants.getPHO_NT_TRASHFOLDER() );
+  }
+
+  /** CWBA-125: without the type (Jackrabbit 2) the trash is an internal folder, as before. */
+  @Test
+  public void withoutTheTypeTheTrashStaysAnInternalFolder() throws Exception {
+    final Node existing = trashBelowHome( true );
+    defaultDeleteHelper.deleteFile( session, pentahoJcrConstants, "testFileID" );
+    verify( existing, never() ).setPrimaryType( anyString() );
+
+    trashBelowHome( false );
+    defaultDeleteHelper.deleteFile( session, pentahoJcrConstants, "testFileID" );
+    verify( homeNode ).addNode( nullable( String.class ), eq( pentahoJcrConstants.getPHO_NT_INTERNALFOLDER() ) );
+  }
+
+  private Node homeNode;
+
+  /** A home folder with (or without) a trash that is an internal folder, and a file to delete. */
+  private Node trashBelowHome( final boolean exists ) throws Exception {
+    final Node nodeDeletedFile = mock( Node.class );
+    final Node nodeTrash = mock( Node.class );
+    when( nodeTrash.hasNode( nullable( String.class ) ) ).thenReturn( true );
+    when( nodeTrash.getNode( nullable( String.class ) ) ).thenReturn( nodeDeletedFile );
+    // a trash made now has the type it was made with; an existing one is an internal folder
+    when( nodeTrash.isNodeType( pentahoJcrConstants.getPHO_NT_TRASHFOLDER() ) ).thenReturn( !exists );
+    homeNode = mock( Node.class );
+    when( homeNode.hasNode( nullable( String.class ) ) ).thenReturn( exists );
+    when( homeNode.getNode( nullable( String.class ) ) ).thenReturn( nodeTrash );
+    when( homeNode.addNode( nullable( String.class ), nullable( String.class ) ) ).thenReturn( nodeTrash );
+    final Node nodeDeletedParent = mock( Node.class );
+    when( nodeDeletedParent.getPath() ).thenReturn( "parentPath" );
+    final Node nodeToRemove = mock( Node.class );
+    when( nodeToRemove.getPath() ).thenReturn( "nodePath" );
+    when( nodeToRemove.getParent() ).thenReturn( nodeDeletedParent );
+    when( session.getNodeByIdentifier( "testFileID" ) ).thenReturn( nodeToRemove );
+    when( session.getItem( nullable( String.class ) ) ).thenReturn( homeNode );
+    return nodeTrash;
   }
 
   @Test
