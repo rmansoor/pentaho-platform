@@ -12,6 +12,7 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   PUT    /datasets/{id}   If-Match      definition -> definition, ETag
  *   DELETE /datasets/{id}   If-Match      -> 204
  *   POST   /datasets/{id}/sample?limit=   -> {columns, rows, truncated}
+ *   POST   /datasets/{id}/preview  {definition?, fields?, measures?, limit?} -> {columns, rows, truncated, millis}
  *   POST   /datasets/{id}/stage  If-Match -> {connection, table, rows, columns, warnings}, ETag
  *   POST   /datasets/{id}/stage?async=true  If-Match -> 202 job; GET .../stage follows it, DELETE .../stage stops it
  *   POST   /datasets/{id}/publish  If-Match -> {domainId, modelId, catalogName, analysis, warnings}, ETag
@@ -53,6 +54,8 @@ export interface Source {
   type: SourceType;
   connection?: string;
   tables?: string[];
+  /** A table used more than once under other names (CWBA-187): alias -> table. Each alias is listed in tables. */
+  aliases?: Record<string, string>;
   sql?: string;
   file?: FileSource;
 }
@@ -66,6 +69,10 @@ export interface Column {
   description?: string;
   format?: string;
   hidden?: boolean;
+  /** A calculated column (CWBA-74): worked out on each row from other columns of one table, such as [Quantity] * [Price]. */
+  expression?: string;
+  /** Other names people use for the column. */
+  synonyms?: string[];
 }
 
 export const AGGREGATIONS = ['SUM', 'COUNT', 'COUNT_DISTINCT', 'AVERAGE', 'MINIMUM', 'MAXIMUM'] as const;
@@ -82,9 +89,14 @@ export interface Dimension {
 /** An aggregated column. */
 export interface Measure {
   name: string;
-  column: string;
+  /** The column totalled; absent for a calculated measure. */
+  column?: string;
   aggregation?: Aggregation;
   format?: string;
+  /** A calculated measure (CWBA-74): worked out from the other measures' totals, such as [Profit] / [Sales]. */
+  expression?: string;
+  description?: string;
+  synonyms?: string[];
 }
 
 /** What analysis tools see: dimensions to slice by and measures to total. */
@@ -103,7 +115,20 @@ export interface Relationship {
   cardinality?: 'MANY_TO_ONE' | 'ONE_TO_ONE' | 'ONE_TO_MANY';
 }
 
-/** A dataset definition. Fields this console doesn't edit (security, refresh…) are kept as they are. */
+/**
+ * A row rule (CWBA-75): a role or user sees rows whose column is one of `values`, or equals their session attribute
+ * `attribute` (such a rule may name no role or user: it applies to everyone); with `allRows`, every row.
+ */
+export interface RowRule {
+  role?: string;
+  user?: string;
+  column?: string;
+  values?: string[];
+  attribute?: string;
+  allRows?: boolean;
+}
+
+/** A dataset definition. Fields this console doesn't edit (refresh…) are kept as they are. */
 export interface Definition {
   schemaVersion?: number;
   id?: string;
@@ -118,12 +143,70 @@ export interface Definition {
    */
   excludedColumns?: Array<{ table?: string; sourceName: string }>;
   model?: Model;
+  /** Who sees which rows (CWBA-75): reports only; a dataset with rules isn't offered to Analyzer. */
+  security?: { rules: RowRule[] };
   /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
   certification?: Certification;
   relationships?: Relationship[];
-  /** The names reports use, fixed when the dataset is first published; set by the server. */
-  legacy?: { domainId?: string; modelId?: string; catalogName?: string };
+  /**
+   * The names reports use, fixed when the dataset is first published; set by the server. A dataset upgraded from a
+   * Data Source Wizard source holds the source's names from the start, and also what it was upgraded from.
+   */
+  legacy?: {
+    domainId?: string;
+    modelId?: string;
+    catalogName?: string;
+    cubeName?: string;
+    upgradedFrom?: WizardKind;
+    upgradedAt?: string;
+    publishedAt?: string;
+    [other: string]: unknown;
+  };
   [other: string]: unknown;
+}
+
+/** A join the dataset's tables could use, from its many side: fromTable.fromColumn looks up toTable.toColumn (CWBA-73). */
+export interface JoinSuggestion {
+  fromTable: string;
+  fromColumn: string;
+  toTable: string;
+  toColumn: string;
+  /** FOREIGN_KEY: the database declares it. NAME: the column is named like the other table's primary key. */
+  reason: 'FOREIGN_KEY' | 'NAME';
+}
+
+/** What made a Data Source Wizard source: an uploaded CSV file, a SQL query, or joined database tables. */
+export type WizardKind = 'CSV' | 'SQL' | 'MULTI_TABLE';
+
+/** A source made with the old Data Source Wizard. */
+export interface WizardSource {
+  /** Its metadata domain id ("Sales.xmi"). */
+  domainId: string;
+  name?: string;
+  /** Absent when the server can only list the sources (it can't upgrade them). */
+  kind?: WizardKind;
+  /** LISTED: the server can't upgrade sources. */
+  status: 'READY' | 'UPGRADED' | 'UNREADABLE' | 'LISTED';
+  /** Why it can't be read; it is left as it is. */
+  reason?: string;
+  /** The dataset it was upgraded to. */
+  datasetId?: string;
+}
+
+/** A wizard source opened read-only: what upgrading it would make, and what publishing that would change. */
+export interface WizardPreview {
+  domainId: string;
+  name?: string;
+  kind: WizardKind;
+  datasetId?: string;
+  /** Why the source can't be read; then there is no definition. */
+  unreadable?: string;
+  /** The dataset upgrading would store. */
+  definition?: Definition;
+  /** What isn't carried over. */
+  notes: string[];
+  /** What publishing the upgraded dataset would change for saved reports. */
+  publish?: { unpublishable?: string; differences: string[] };
 }
 
 /** What publishing stored. */
@@ -159,6 +242,8 @@ export interface DatasetSummary {
   certification?: Certification;
   /** While its latest load has failed (its data is older than it should be); cleared by the next load that succeeds. */
   warning?: { kind: 'REFRESH_FAILED'; at?: string; trigger?: 'USER' | 'SCHEDULE'; message?: string };
+  /** Upgraded from a Data Source Wizard source (its domain id), and when. */
+  upgraded?: { from: WizardKind; domainId: string; at?: string };
 }
 
 export interface Certification {
@@ -237,6 +322,37 @@ export interface Sample {
   truncated: boolean;
   /** An Excel workbook's sheets, so the one to read can be chosen. */
   sheets?: string[];
+}
+
+/** A column of a model preview: a definition column grouped by (FIELD) or a model measure (MEASURE). */
+export interface PreviewColumn {
+  name: string;
+  label: string;
+  role: 'FIELD' | 'MEASURE';
+  type: ColumnType;
+  aggregation?: Aggregation;
+  format?: string;
+}
+
+/** What reports will see (CWBA-67): a small query on the model publishing would generate. */
+export interface ModelPreview {
+  columns: PreviewColumn[];
+  rows: Array<Array<string | number | boolean | null>>;
+  truncated: boolean;
+  /** How long the preview took on the server. */
+  millis: number;
+}
+
+export interface PreviewRequest {
+  /** The editor's unsaved definition, previewed instead of the stored one. */
+  definition?: Definition;
+  /** Columns to group by. */
+  fields?: string[];
+  /** Model measures to total. */
+  measures?: string[];
+  limit?: number;
+  /** Administrators: the rows a member of this role would see (CWBA-75). */
+  asRole?: string;
 }
 
 export interface StagedTable {
@@ -349,7 +465,31 @@ const summarySchema = z.object({
   warning: z
     .object({ kind: z.literal('REFRESH_FAILED'), at: z.string().optional(), trigger: z.enum(['USER', 'SCHEDULE']).optional(), message: z.string().optional() })
     .optional(),
+  upgraded: z.object({ from: z.enum(['CSV', 'SQL', 'MULTI_TABLE']), domainId: z.string(), at: z.string().optional() }).optional(),
 });
+const wizardKind = z.enum(['CSV', 'SQL', 'MULTI_TABLE']);
+const wizardSourcesSchema = z.object({
+  sources: z.array(
+    z.object({
+      domainId: z.string(),
+      name: z.string().optional(),
+      kind: wizardKind,
+      status: z.enum(['READY', 'UPGRADED', 'UNREADABLE']),
+      reason: z.string().optional(),
+      datasetId: z.string().optional(),
+    }),
+  ),
+});
+const wizardPreviewSchema = z.object({
+  domainId: z.string(),
+  name: z.string().optional(),
+  kind: wizardKind,
+  datasetId: z.string().optional(),
+  unreadable: z.string().optional(),
+  definition: z.looseObject({ name: z.string() }).optional(),
+  notes: z.array(z.string()),
+  publish: z.object({ unpublishable: z.string().optional(), differences: z.array(z.string()) }).optional(),
+}) as unknown as z.ZodType<WizardPreview>;
 const sharingSchema = z.object({
   restricted: z.boolean(),
   entries: z.array(z.object({ recipient: z.string(), type: z.enum(['USER', 'ROLE']), access: z.enum(['READ', 'WRITE']) })),
@@ -363,6 +503,21 @@ const sampleSchema = z.object({
   rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
   truncated: z.boolean(),
   sheets: z.array(z.string()).optional(),
+});
+const previewSchema = z.object({
+  columns: z.array(
+    z.object({
+      name: z.string(),
+      label: z.string(),
+      role: z.enum(['FIELD', 'MEASURE']),
+      type: columnType,
+      aggregation: z.enum(AGGREGATIONS).optional(),
+      format: z.string().optional(),
+    }),
+  ),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+  truncated: z.boolean(),
+  millis: z.number(),
 });
 const profileSchema = z.object({
   rows: z.number(),
@@ -496,6 +651,11 @@ export interface DatasetSource {
   sample(id: string, limit?: number, table?: string): Promise<Sample>;
   /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
   profile(id: string, table?: string): Promise<DatasetProfile>;
+  /**
+   * What reports will see: fields grouped by and measures totalled through the model publishing would generate. With
+   * `definition`, the editor's unsaved definition is previewed; nothing is stored. The server stops it after 15 seconds.
+   */
+  previewModel(id: string, request: PreviewRequest, signal?: AbortSignal): Promise<ModelPreview>;
   /** Loads a FILE dataset's file into its staging table; the dataset's version changes. */
   stage(id: string, version: string): Promise<{ table: StagedTable; version: string }>;
   /** Starts loading a FILE dataset's file in the background. */
@@ -529,11 +689,19 @@ export interface DatasetSource {
   sharing(id: string, signal?: AbortSignal): Promise<{ sharing: Sharing; version: string }>;
   /** Owner or administrator: replace who the dataset is shared with. */
   setSharing(id: string, sharing: Sharing, version: string): Promise<{ sharing: Sharing; version: string }>;
+  /** Joins the dataset's tables could use: the database's foreign keys, then key-like names; not those it has. */
+  suggestJoins(id: string, signal?: AbortSignal): Promise<JoinSuggestion[]>;
+  /** The Data Source Wizard's sources still on the server, and whether each can be upgraded. */
+  wizardSources(signal?: AbortSignal): Promise<WizardSource[]>;
+  /** A wizard source opened read-only: the dataset upgrading would make; nothing is stored. */
+  wizardSource(domainId: string, signal?: AbortSignal): Promise<WizardPreview>;
   /**
-   * The Data Source Wizard's sources (metadata domain ids), published datasets' among them: the ones no
-   * dataset published are still to be upgraded.
+   * Upgrades a wizard source to a dataset the caller owns, or returns the dataset it was upgraded to. The source is
+   * left as it is: reports keep running on it until the dataset is published.
    */
-  wizardSources(signal?: AbortSignal): Promise<string[]>;
+  upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
+  /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
+  wizardOriginalUrl(id: string): string;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -581,6 +749,16 @@ export const httpDatasetSource: DatasetSource = {
   async remove(id, version) {
     const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     if (!response.ok) await read(response, z.unknown());
+  },
+  async previewModel(id, request, signal) {
+    // Aborted when a newer preview replaces it; the server also stops the caller's previous preview query.
+    const response = await send('POST', `${BASE}/${enc(id)}/preview`, {
+      body: JSON.stringify(request),
+      contentType: 'application/json',
+      accept: 'application/json',
+      signal,
+    });
+    return read(response, previewSchema);
   },
   async sample(id, limit = 100, table) {
     const response = await send('POST', `${BASE}/${enc(id)}/sample?limit=${limit}${table ? `&table=${enc(table)}` : ''}`, { accept: 'application/json' });
@@ -661,8 +839,34 @@ export const httpDatasetSource: DatasetSource = {
     return { sharing: await read(response, sharingSchema), version: versionOf(response) };
   },
   async wizardSources(signal) {
+    try {
+      return (await read(await getResponse(`${BASE}/wizard-sources`, signal), wizardSourcesSchema)).sources;
+    } catch (e) {
+      // Before CWBA-64 the path reads as a dataset id: "No dataset with id wizard-sources".
+      if (!((e instanceof DatasetError || e instanceof ApiError) && e.status === 404)) throw e;
+    }
+    // A server without upgrades (before CWBA-64) can only list them.
     const body = await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/dsw/ids`, z.object({ Item: z.union([z.string(), z.array(z.string())]).optional() }), signal);
-    return body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
+    const ids = body.Item === undefined ? [] : Array.isArray(body.Item) ? body.Item : [body.Item];
+    return ids.map((domainId) => ({ domainId, name: domainId.replace(/\.xmi$/, ''), status: 'LISTED' as const }));
+  },
+  async suggestJoins(id, signal) {
+    const schema = z.object({
+      suggestions: z.array(
+        z.object({ fromTable: z.string(), fromColumn: z.string(), toTable: z.string(), toColumn: z.string(), reason: z.enum(['FOREIGN_KEY', 'NAME']) }),
+      ),
+    });
+    return (await read(await getResponse(`${BASE}/${enc(id)}/relationships/suggestions`, signal), schema)).suggestions;
+  },
+  async wizardSource(domainId, signal) {
+    return read(await getResponse(`${BASE}/wizard-sources/${enc(domainId)}`, signal), wizardPreviewSchema);
+  },
+  async upgradeWizardSource(domainId) {
+    const response = await send('POST', `${BASE}/wizard-sources/${enc(domainId)}/upgrade`, { accept: 'application/json' });
+    return { definition: await read(response, definitionSchema), version: versionOf(response), created: response.status === 201 };
+  },
+  wizardOriginalUrl(id) {
+    return `${BASE}/${enc(id)}/wizard-original`;
   },
   async connections(signal) {
     const items = z.object({
@@ -703,8 +907,11 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
+  wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  /** A model preview, by the request it answers (draft included). */
+  preview: (id: string, request: string) => ['datasets', 'preview', id, request] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */
   profile: (id: string, version: string, tables: string[]) => ['datasets', 'profile', id, version, ...tables] as const,
 };
@@ -724,7 +931,18 @@ export function useWizardSources() {
   const source = useContext(Context);
   return useQuery({
     queryKey: datasetKeys.wizardSources,
-    queryFn: ({ signal }) => source.wizardSources(signal).catch(() => [] as string[]),
+    queryFn: ({ signal }) => source.wizardSources(signal).catch(() => [] as WizardSource[]),
+  });
+}
+
+/** A wizard source opened read-only (null: none open). */
+export function useWizardPreview(domainId: string | null) {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.wizardSource(domainId ?? ''),
+    queryFn: ({ signal }) => source.wizardSource(domainId!, signal),
+    enabled: !!domainId,
+    staleTime: 0,
   });
 }
 

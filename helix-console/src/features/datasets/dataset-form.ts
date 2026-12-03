@@ -1,5 +1,5 @@
-import type { MessageKey } from '../../i18n';
-import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, Sample, SourceType } from '../../api/datasets';
+import { t, type MessageKey } from '../../i18n';
+import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, RowRule, Sample, SourceType } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
 export const DELIMITERS = [
@@ -19,8 +19,10 @@ export interface DatasetForm {
   sourceType: SourceType;
   connection: string;
   sql: string;
-  /** Comma-separated table names. */
+  /** Comma-separated table names, aliases among them. */
   tables: string;
+  /** Tables used again under another name: alias -> table (CWBA-187). */
+  aliases: Record<string, string>;
   /** The uploaded file's stored name, once uploaded or when editing. */
   filePath: string;
   /** The uploaded file's own name, for display. */
@@ -52,9 +54,12 @@ export interface ColumnRow {
   keep: boolean;
   /** In the dataset but not shown to report authors (still usable in joins and security). */
   hidden?: boolean;
-  /** Kept as stored; the columns step doesn't edit them. */
+  /** What the column means, its display format and other names people use (CWBA-74). */
   description?: string;
   format?: string;
+  synonyms?: string[];
+  /** For a calculated column offered to the model: its expression (it has no source column). */
+  expression?: string;
   /** What the source changed since the dataset was saved: a column it added, retyped, or renamed (confirmed by the author). */
   change?: 'new' | 'retyped' | 'renamed';
   /** Before the change: the column's source name (renamed) and type (retyped). */
@@ -73,6 +78,7 @@ export const emptyForm = (): DatasetForm => ({
   connection: '',
   sql: '',
   tables: '',
+  aliases: {},
   filePath: '',
   fileName: '',
   headerRow: true,
@@ -93,6 +99,7 @@ export function formFrom(d: Definition): DatasetForm {
     connection: s?.type === 'FILE' ? '' : (s?.connection ?? ''),
     sql: s?.sql ?? '',
     tables: (s?.tables ?? []).join(', '),
+    aliases: { ...(s?.aliases ?? {}) },
     filePath: s?.file?.path ?? '',
     fileName: s?.file?.originalName ?? s?.file?.path ?? '',
     headerRow: s?.file?.headerRow ?? true,
@@ -154,7 +161,9 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
   } else if (form.sourceType === 'SQL') {
     source = { type: 'SQL', connection: form.connection, sql: form.sql.trim() };
   } else {
-    source = { type: 'TABLES', connection: form.connection, tables: tableList(form.tables) };
+    const tables = tableList(form.tables);
+    const aliases = Object.fromEntries(Object.entries(form.aliases).filter(([alias]) => tables.includes(alias)));
+    source = { type: 'TABLES', connection: form.connection, tables, ...(Object.keys(aliases).length ? { aliases } : {}) };
   }
   const description = form.description.trim();
   const { description: _old, ...rest } = base ?? { name: '' };
@@ -229,6 +238,7 @@ function rowFromStored(before: Column, c: Sample['columns'][number], databaseTyp
     ...(before.hidden ? { hidden: true } : {}),
     ...(before.description ? { description: before.description } : {}),
     ...(before.format ? { format: before.format } : {}),
+    ...(before.synonyms?.length ? { synonyms: [...before.synonyms] } : {}),
     ...(retyped ? { change: 'retyped' as const, was: { type: before.type } } : {}),
   };
 }
@@ -355,8 +365,99 @@ export function columnsFrom(rows: ColumnRow[]): Column[] {
       ...(r.label.trim() ? { label: r.label.trim() } : {}),
       ...(r.description ? { description: r.description } : {}),
       ...(r.format ? { format: r.format } : {}),
+      ...(r.synonyms?.some((x) => x.trim()) ? { synonyms: r.synonyms.map((x) => x.trim()).filter(Boolean) } : {}),
       ...(r.hidden ? { hidden: true } : {}),
     }));
+}
+
+// ------------------------------------------------------------------------------------------------
+// Calculations (CWBA-74)
+
+/** A calculated column: worked out on each row from other columns, as the server checks and translates it. */
+export interface CalcColumn {
+  name: string;
+  label: string;
+  expression: string;
+  type: ColumnType;
+  description: string;
+  /** Other names, comma separated as typed. */
+  synonyms: string;
+  format: string;
+}
+
+/** "a, b ,, c" -> ["a", "b", "c"]. */
+export const synonymsFrom = (text: string) =>
+  text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** The names an expression reads: what is in square brackets. */
+export const referencesOf = (expression: string) => [...expression.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!.trim());
+
+/** The stored calculated columns, for editing. */
+export const calcColumnsFrom = (columns: Column[] = []): CalcColumn[] =>
+  columns
+    .filter((c) => c.expression)
+    .map((c) => ({
+      name: c.name,
+      label: c.label ?? '',
+      expression: c.expression!,
+      type: c.type,
+      description: c.description ?? '',
+      synonyms: (c.synonyms ?? []).join(', '),
+      format: c.format ?? '',
+    }));
+
+/** The calculated columns as the definition stores them; the server places each on the table it reads. */
+export const columnsFromCalcs = (calcs: CalcColumn[]): Column[] =>
+  calcs.map((c) => ({
+    name: c.name.trim(),
+    expression: c.expression.trim(),
+    type: c.type,
+    ...(c.label.trim() ? { label: c.label.trim() } : {}),
+    ...(c.description.trim() ? { description: c.description.trim() } : {}),
+    ...(synonymsFrom(c.synonyms).length ? { synonyms: synonymsFrom(c.synonyms) } : {}),
+    ...(c.format.trim() ? { format: c.format.trim() } : {}),
+  }));
+
+/** The calculated columns as columns the model can use: on the table of the columns they read. */
+export const calcRows = (calcs: CalcColumn[], rows: ColumnRow[]): ColumnRow[] =>
+  calcs
+    .filter((c) => c.name.trim())
+    .map((c) => {
+      const table = rows.find((r) => referencesOf(c.expression).includes(r.name))?.table;
+      return { name: c.name.trim(), sourceName: '', type: c.type, label: c.label, keep: true, expression: c.expression, ...(table ? { table } : {}) };
+    });
+
+/** What to fix in the calculated columns before going on, by field: `calcs.0.name`, `calcs.0.expression`. */
+export function calcProblems(calcs: CalcColumn[], rows: ColumnRow[]): Partial<Record<string, MessageKey>> {
+  const p: Partial<Record<string, MessageKey>> = {};
+  const taken = new Set(rows.map((r) => r.name.toLowerCase()));
+  calcs.forEach((c, i) => {
+    const name = c.name.trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) p[`calcs.${i}.name`] = 'datasets.editor.calcs.invalidName';
+    else if (taken.has(name.toLowerCase())) p[`calcs.${i}.name`] = 'datasets.editor.problems.duplicateName';
+    taken.add(name.toLowerCase());
+    if (!c.expression.trim()) p[`calcs.${i}.expression`] = 'datasets.editor.calcs.expressionEmpty';
+  });
+  return p;
+}
+
+/**
+ * The server's expression problems (from a preview), by field: `calcs.N.expression` for the Nth calculated column,
+ * `measures.N.expression` for the Nth measure. `sourceColumns` is how many source columns come before the calculated
+ * ones in the definition.
+ */
+export function expressionProblems(problems: Array<{ path: string; message: string }>, sourceColumns: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of problems) {
+    const column = /^columns\[(\d+)\]\.expression$/.exec(p.path);
+    if (column && Number(column[1]) >= sourceColumns) out[`calcs.${Number(column[1]) - sourceColumns}.expression`] = p.message;
+    const measure = /^model\.measures\[(\d+)\]\.expression$/.exec(p.path);
+    if (measure) out[`measures.${measure[1]}.expression`] = p.message;
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -374,7 +475,25 @@ export interface MeasureRow {
   column: string;
   aggregation: Aggregation;
   format: string;
+  /** Worked out from the other measures' totals by `expression`, rather than totalling a column. */
+  calculated: boolean;
+  expression: string;
+  description: string;
+  /** Other names, comma separated as typed. */
+  synonyms: string;
 }
+
+/** A measure totalling a column, with nothing else said about it. */
+export const measureRow = (name: string, column: string, aggregation: Aggregation, format = ''): MeasureRow => ({
+  name,
+  column,
+  aggregation,
+  format,
+  calculated: false,
+  expression: '',
+  description: '',
+  synonyms: '',
+});
 
 export interface ModelForm {
   dimensions: DimensionRow[];
@@ -397,7 +516,7 @@ export function suggestModel(rows: ColumnRow[], fact?: string): ModelForm {
   const measure = (r: ColumnRow) => isNumeric(r.type) && !identifies(r) && (!fact || r.table === fact);
   return {
     dimensions: kept.filter((r) => !measure(r)).map((r) => ({ name: columnLabel(r), levels: [r.name], time: false })),
-    measures: kept.filter(measure).map((r) => ({ name: columnLabel(r), column: r.name, aggregation: 'SUM', format: '' })),
+    measures: kept.filter(measure).map((r) => measureRow(columnLabel(r), r.name, 'SUM')),
   };
 }
 
@@ -407,7 +526,13 @@ export function modelFormFrom(model: Model | undefined, rows: ColumnRow[], fact?
   return keepKeptColumns(
     {
       dimensions: model.dimensions.map((d) => ({ name: d.name, levels: [...d.levels], time: !!d.time })),
-      measures: model.measures.map((m) => ({ name: m.name, column: m.column, aggregation: m.aggregation ?? 'SUM', format: m.format ?? '' })),
+      measures: model.measures.map((m) => ({
+        ...measureRow(m.name, m.column ?? '', m.aggregation ?? 'SUM', m.format ?? ''),
+        calculated: !!m.expression,
+        expression: m.expression ?? '',
+        description: m.description ?? '',
+        synonyms: (m.synonyms ?? []).join(', '),
+      })),
     },
     rows,
   );
@@ -422,7 +547,7 @@ export function keepKeptColumns(model: ModelForm, rows: ColumnRow[]): ModelForm 
       // Gone only when every column it named is gone; one still being filled in stays.
       return d.levels.some(Boolean) && !levels.some(Boolean) ? [] : [{ ...d, levels }];
     }),
-    measures: model.measures.filter((m) => !m.column || kept.has(m.column)),
+    measures: model.measures.filter((m) => m.calculated || !m.column || kept.has(m.column)),
   };
 }
 
@@ -432,7 +557,7 @@ export type ModelProblems = Partial<Record<string, MessageKey>>;
  * What must be fixed before saving, by field: `dimensions.0.name`, `dimensions.0.levels`,
  * `measures.1.column`… Names are required and unique among dimensions and among measures.
  */
-export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string): ModelProblems {
+export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string, joins: JoinRow[] = []): ModelProblems {
   const p: ModelProblems = {};
   const types = new Map(rows.map((r) => [r.name, r.type]));
   const tables = new Map(rows.map((r) => [r.name, r.table]));
@@ -444,14 +569,19 @@ export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string
     if (!dims[i]) p[`dimensions.${i}.name`] = 'datasets.editor.problems.modelName';
     else if (seenAt(i)) p[`dimensions.${i}.name`] = 'datasets.editor.problems.duplicateName';
     if (!d.levels.some(Boolean)) p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levels';
-    else if (fact && new Set(d.levels.filter(Boolean).map((l) => tables.get(l))).size > 1) {
-      p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levelsOneTable';
+    else if (fact && !oneBranch(d.levels.filter(Boolean).map((l) => tables.get(l) ?? ''), joins, fact)) {
+      p[`dimensions.${i}.levels`] = 'datasets.editor.problems.levelsOneBranch';
     }
   });
   const measures = model.measures.map((m) => m.name.trim());
   model.measures.forEach((m, i) => {
     if (!measures[i]) p[`measures.${i}.name`] = 'datasets.editor.problems.modelName';
     else if (seenAt(dims.length + i)) p[`measures.${i}.name`] = 'datasets.editor.problems.duplicateName';
+    if (m.calculated) {
+      // The server checks what it reads (CWBA-74); here only that there is something to read.
+      if (!m.expression.trim()) p[`measures.${i}.expression`] = 'datasets.editor.calcs.expressionEmpty';
+      return;
+    }
     if (!m.column) p[`measures.${i}.column`] = 'datasets.editor.problems.measureColumn';
     else if ((m.aggregation === 'SUM' || m.aggregation === 'AVERAGE') && !isNumeric(types.get(m.column) ?? 'STRING')) {
       p[`measures.${i}.column`] = 'datasets.editor.problems.numericAggregation';
@@ -462,91 +592,195 @@ export function modelProblems(model: ModelForm, rows: ColumnRow[], fact?: string
   return p;
 }
 
+/**
+ * Whether a dimension's level tables are one table, or tables joined one after another from the fact table (a
+ * snowflake's branch); the fact table itself only alone.
+ */
+function oneBranch(tables: string[], joins: JoinRow[], fact: string): boolean {
+  const distinct = [...new Set(tables)];
+  if (distinct.length <= 1) return true;
+  if (distinct.includes(fact)) return false;
+  const chains = distinct.map((t) => chainTo(t, joins, fact));
+  if (chains.some((c) => c === null)) return false;
+  const longest = chains.reduce((a, b) => (b!.length > a!.length ? b : a))!;
+  return distinct.every((t) => longest.includes(t));
+}
+
 /** The model as the definition stores it. */
 export function modelFrom(form: ModelForm): Model {
   return {
     dimensions: form.dimensions.map((d) => ({ name: d.name.trim(), levels: d.levels.filter(Boolean), ...(d.time ? { time: true } : {}) })),
     measures: form.measures.map((m) => ({
       name: m.name.trim(),
-      column: m.column,
-      aggregation: m.aggregation,
+      // A calculated measure is worked out from the other measures: no column or aggregation of its own (CWBA-74).
+      ...(m.calculated ? { expression: m.expression.trim() } : { column: m.column, aggregation: m.aggregation }),
       ...(m.format.trim() ? { format: m.format.trim() } : {}),
+      ...(m.description.trim() ? { description: m.description.trim() } : {}),
+      ...(synonymsFrom(m.synonyms).length ? { synonyms: synonymsFrom(m.synonyms) } : {}),
     })),
   };
 }
 
 // ------------------------------------------------------------------------------------------------
-// Joins between several tables: a star, every other table joined to the fact table.
+// Joins between several tables (CWBA-73): a star or a snowflake. Each table but the fact table is looked up from one
+// other table (the fact table, or a table reached from it), so every table is reached by exactly one chain of joins.
 
 export interface JoinRow {
+  /** The table this one is looked up from (the many side). */
   fromTable: string;
   fromColumn: string;
+  /** The table looked up (the one side); one row per table but the fact table. */
   toTable: string;
   toColumn: string;
-  /** Keep fact rows that have no match (a left outer join). */
+  /** Keep rows that have no match (a left outer join). */
   outer: boolean;
 }
 
 /** The columns of each table, from the sample. */
 export const tableColumns = (sample: Sample, table: string) => sample.columns.filter((c) => c.table === table).map((c) => c.name);
 
+const keyish = (c: string) => /(id|number|code|key|no)$/i.test(c);
+
 /**
- * A first guess: the first table is the fact table, joined to each other table on a column both have
- * (preferring ones that look like keys: …ID, …NUMBER, …CODE, …KEY).
+ * A first guess: the first table is the fact table. Each other table, in order, is looked up from a table already
+ * placed (the fact table first) on a column both have, preferring ones that look like keys: …ID, …NUMBER, …CODE, …KEY.
  */
 export function suggestJoins(tables: string[], sample: Sample): JoinRow[] {
   const [fact, ...others] = tables;
   if (!fact) return [];
-  const factColumns = tableColumns(sample, fact);
-  const keyish = (c: string) => /(id|number|code|key|no)$/i.test(c);
+  const placed = [fact];
   return others.map((t) => {
-    const shared = tableColumns(sample, t).filter((c) => factColumns.includes(c));
-    const column = shared.find(keyish) ?? shared[0] ?? '';
-    return { fromTable: fact, fromColumn: column, toTable: t, toColumn: column, outer: false };
+    const mine = tableColumns(sample, t);
+    const shared = (from: string) => tableColumns(sample, from).filter((c) => mine.includes(c));
+    const from = placed.find((x) => shared(x).some(keyish)) ?? placed.find((x) => shared(x).length > 0) ?? fact;
+    const column = shared(from).find(keyish) ?? shared(from)[0] ?? '';
+    placed.push(t);
+    return { fromTable: from, fromColumn: column, toTable: t, toColumn: column, outer: false };
   });
 }
 
-/**
- * One join per table other than the fact table: the stored ones (read from the many side) where they
- * start at the fact table, else the guess. The fact table is the stored one, else the first table.
- */
-export function joinRowsFrom(relationships: Relationship[] | undefined, tables: string[], sample: Sample): JoinRow[] {
-  const stored: JoinRow[] = (relationships ?? []).map((r) =>
+/** Stored relationships from their many side. */
+const fromManySide = (relationships: Relationship[] | undefined): JoinRow[] =>
+  (relationships ?? []).map((r) =>
     r.cardinality === 'ONE_TO_MANY'
       ? { fromTable: r.toTable, fromColumn: r.toColumn, toTable: r.fromTable, toColumn: r.fromColumn, outer: r.joinType === 'LEFT_OUTER' }
       : { fromTable: r.fromTable, fromColumn: r.fromColumn, toTable: r.toTable, toColumn: r.toColumn, outer: r.joinType === 'LEFT_OUTER' },
   );
-  const fact = stored[0] && tables.includes(stored[0].fromTable) ? stored[0].fromTable : tables[0];
+
+/**
+ * One join per table but the fact table: the stored ones (read from the many side), else the guess. The fact table is
+ * the one the stored joins start from and never look up, else the first table.
+ */
+export function joinRowsFrom(relationships: Relationship[] | undefined, tables: string[], sample: Sample): JoinRow[] {
+  const stored = fromManySide(relationships).filter((j) => tables.includes(j.fromTable) && tables.includes(j.toTable));
+  const looked = new Set(stored.map((j) => j.toTable));
+  const fact = stored.map((j) => j.fromTable).find((t) => !looked.has(t)) ?? tables[0];
   return fact ? joinsWithFact(fact, tables, sample, stored) : [];
 }
 
-/** The joins with `fact` as the fact table: kept where they already start there, guessed for the rest. */
+/** The joins with `fact` as the fact table: each other table keeps its join where it has one, else gets the guess. */
 export function joinsWithFact(fact: string, tables: string[], sample: Sample, current: JoinRow[] = []): JoinRow[] {
   return suggestJoins([fact, ...tables.filter((t) => t !== fact)], sample).map(
-    (guess) => current.find((j) => j.fromTable === fact && j.toTable === guess.toTable) ?? guess,
+    (guess) => current.find((j) => j.toTable === guess.toTable && j.fromTable !== j.toTable && tables.includes(j.fromTable)) ?? guess,
   );
 }
 
-/** The fact table: where the joins start. */
-export const factTable = (joins: JoinRow[]) => joins[0]?.fromTable || undefined;
+/** The fact table: the one table nothing looks up (with the tables), else where the first join starts. */
+export function factTable(joins: JoinRow[], tables?: string[]): string | undefined {
+  const looked = new Set(joins.map((j) => j.toTable));
+  const starts = new Set(joins.map((j) => j.fromTable).filter(Boolean));
+  // A table nothing looks up but some join starts from; a table with no join yet only when there is none (CWBA-191).
+  return (
+    tables?.find((t) => !looked.has(t) && starts.has(t)) ??
+    tables?.find((t) => !looked.has(t)) ??
+    joins.map((j) => j.fromTable).find((t) => !looked.has(t)) ??
+    (joins[0]?.fromTable || undefined)
+  );
+}
 
-export type JoinProblems = Partial<Record<string, MessageKey>>;
+/** The tables from the fact table to `table`, by the table each is looked up from; null when they go round in a circle. */
+export function chainTo(table: string, joins: JoinRow[], fact: string | undefined): string[] | null {
+  const chain = [table];
+  for (let t = table; t !== fact; ) {
+    const j = joins.find((x) => x.toTable === t);
+    if (!j) return chain;
+    if (chain.includes(j.fromTable)) return null;
+    chain.unshift(j.fromTable);
+    t = j.fromTable;
+  }
+  return chain;
+}
 
-/** What stops the joins forming a star: `joins.0.fromColumn`…, or `joins` for a table left out. */
+/** Words SQL reserves: the server refuses them as table aliases (CWBA-193). */
+const SQL_RESERVED = new Set(
+  (
+    'ALL ALTER AND ANY ARRAY AS ASC BETWEEN BIGINT BINARY BOOLEAN BOTH BY CALL CASE CAST CHAR CHARACTER CHECK COLUMN CONSTRAINT ' +
+    'CREATE CROSS CUBE CURRENT CURRENT_DATE CURRENT_TIME CURRENT_TIMESTAMP CURRENT_USER DATE DAY DEC DECIMAL DEFAULT DELETE ' +
+    'DESC DISTINCT DOUBLE DROP ELSE END EXCEPT EXISTS FALSE FETCH FILTER FLOAT FOR FOREIGN FROM FULL FUNCTION GRANT GROUP ' +
+    'GROUPING HAVING HOUR IF IN INNER INSERT INT INTEGER INTERSECT INTERVAL INTO IS JOIN KEY LEADING LEFT LIKE LIMIT LOCAL ' +
+    'MERGE MINUS MINUTE MONTH NATURAL NOT NULL NUMERIC OF OFFSET ON OR ORDER OUTER OVER PARTITION PRIMARY RANGE REFERENCES ' +
+    'RIGHT ROLLUP ROW ROWNUM ROWS SECOND SELECT SET SMALLINT SOME TABLE THEN TIME TIMESTAMP TO TOP TRAILING TRUE UNION UNIQUE ' +
+    'UNKNOWN UPDATE USER USING VALUE VALUES VARCHAR WHEN WHERE WINDOW WITH YEAR'
+  ).split(' '),
+);
+const bare = (t: string) => t.slice(t.lastIndexOf('.') + 1).toLowerCase();
+
+/**
+ * Why `name` can't be a new alias, or null (CWBA-192): a plain name, not a word SQL reserves, and not the name of a
+ * table or alias already chosen, with or without its schema, in any case.
+ */
+export function aliasNameProblem(name: string, chosen: string[]): MessageKey | null {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return 'datasets.editor.aliases.invalidName';
+  if (SQL_RESERVED.has(name.toUpperCase())) return 'datasets.editor.aliases.reservedName';
+  if (chosen.some((x) => x.toLowerCase() === name.toLowerCase() || bare(x) === name.toLowerCase())) return 'datasets.editor.aliases.takenName';
+  return null;
+}
+
+/** The alias a real table would be confused with when chosen: one named like it, with or without its schema. */
+export function aliasNamed(table: string, aliases: Record<string, string>): string | undefined {
+  return Object.keys(aliases).find((a) => a.toLowerCase() === table.toLowerCase() || a.toLowerCase() === bare(table));
+}
+
+/** A problem with a field: a message, with the values it names. */
+export type FieldProblem = MessageKey | { key: MessageKey; values: Record<string, string> };
+export type JoinProblems = Partial<Record<string, FieldProblem>>;
+
+/**
+ * What stops the joins forming one tree from the fact table, by field: `joins.0.fromColumn`…, `joins.0.fromTable` for
+ * a table looked up from itself or round in a circle (naming the tables), `joins` for a table left out.
+ */
 export function joinProblems(joins: JoinRow[], tables: string[]): JoinProblems {
   const p: JoinProblems = {};
-  const fact = factTable(joins);
+  const fact = factTable(joins, tables);
   const seen = new Set<string>();
+  const short = (t: string) => t.slice(t.lastIndexOf('.') + 1);
   joins.forEach((j, i) => {
     if (!j.fromColumn) p[`joins.${i}.fromColumn`] = 'datasets.editor.problems.joinColumn';
     if (!j.toColumn) p[`joins.${i}.toColumn`] = 'datasets.editor.problems.joinColumn';
-    if (j.fromTable !== fact) p[`joins.${i}.fromTable`] = 'datasets.editor.problems.joinFact';
-    else if (!j.toTable || j.toTable === fact || seen.has(j.toTable)) p[`joins.${i}.toTable`] = 'datasets.editor.problems.joinOnce';
+    if (!j.toTable || j.toTable === fact || seen.has(j.toTable)) p[`joins.${i}.toTable`] = 'datasets.editor.problems.joinOnce';
+    else if (!tables.includes(j.fromTable) || j.fromTable === j.toTable) p[`joins.${i}.fromTable`] = 'datasets.editor.problems.joinFrom';
+    else if (chainTo(j.toTable, joins, fact) === null) {
+      // Walk back from this table (each looked up from one other) until a table repeats (CWBA-190).
+      const path = [j.toTable];
+      for (let t = j.fromTable; !path.includes(t); t = joins.find((x) => x.toTable === t)?.fromTable ?? t) path.push(t);
+      const repeated = joins.find((x) => x.toTable === path[path.length - 1])?.fromTable ?? path[path.length - 1]!;
+      if (repeated === j.toTable) {
+        // In the circle: name it as the joins read, from this table round to it again.
+        const loop = [j.toTable, ...path.slice(1).reverse(), j.toTable];
+        p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinCircular', values: { tables: loop.map(short).join(' \u2192 ') } };
+      } else {
+        // Hangs off a circle: it can't be reached from the fact table, but it isn't part of the circle.
+        p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinAfterCircle', values: { table: short(repeated) } };
+      }
+    }
     seen.add(j.toTable);
   });
   if (tables.some((t) => t !== fact && !seen.has(t))) p.joins = 'datasets.editor.problems.joinMissing';
   return p;
 }
+
+/** The text of a problem. */
+export const problemText = (p: FieldProblem) => (typeof p === 'string' ? t(p) : t(p.key, p.values));
 
 /** The joins as the definition stores them. */
 export const relationshipsFrom = (joins: JoinRow[]): Relationship[] =>
@@ -558,3 +792,57 @@ export const relationshipsFrom = (joins: JoinRow[]): Relationship[] =>
     joinType: j.outer ? 'LEFT_OUTER' : 'INNER',
     cardinality: 'MANY_TO_ONE',
   }));
+
+// ------------------------------------------------------------------------------------------------
+// Row security (CWBA-75)
+
+/** A row rule as the editor holds it. */
+export interface RuleRow {
+  /** Whom it grants rows: a role, a user, or (for a rule by user attribute) everyone. */
+  who: 'ROLE' | 'USER' | 'EVERYONE';
+  name: string;
+  /** Which rows: those whose column is one of the values, or equals the user's attribute, or all. */
+  rows: 'VALUES' | 'ATTRIBUTE' | 'ALL';
+  column: string;
+  /** Comma separated, as typed. */
+  values: string;
+  attribute: string;
+}
+
+export const ruleRowsFrom = (rules: RowRule[] = []): RuleRow[] =>
+  rules.map((r) => ({
+    who: r.role ? 'ROLE' : r.user ? 'USER' : 'EVERYONE',
+    name: r.role ?? r.user ?? '',
+    rows: r.allRows ? 'ALL' : r.attribute ? 'ATTRIBUTE' : 'VALUES',
+    column: r.column ?? '',
+    values: (r.values ?? []).join(', '),
+    attribute: r.attribute ?? '',
+  }));
+
+/** The rules as the definition stores them; undefined when there are none. */
+export function securityFrom(rows: RuleRow[]): Definition['security'] {
+  if (rows.length === 0) return undefined;
+  return {
+    rules: rows.map((r) => ({
+      ...(r.who === 'ROLE' ? { role: r.name.trim() } : r.who === 'USER' ? { user: r.name.trim() } : {}),
+      ...(r.rows === 'ALL'
+        ? { allRows: true }
+        : { column: r.column, ...(r.rows === 'ATTRIBUTE' ? { attribute: r.attribute.trim() } : { values: synonymsFrom(r.values) }) }),
+    })),
+  };
+}
+
+/** What to fix in the rules, by field: `rules.0.name`, `rules.0.column`, `rules.0.values`, `rules.0.attribute`. */
+export function ruleProblems(rules: RuleRow[], rows: ColumnRow[]): Partial<Record<string, MessageKey>> {
+  const p: Partial<Record<string, MessageKey>> = {};
+  const columns = new Set(rows.filter((r) => !r.expression).map((r) => r.name));
+  rules.forEach((r, i) => {
+    if (r.who !== 'EVERYONE' && !r.name.trim()) p[`rules.${i}.name`] = 'datasets.editor.security.nameNeeded';
+    if (r.who === 'EVERYONE' && r.rows !== 'ATTRIBUTE') p[`rules.${i}.name`] = 'datasets.editor.security.everyoneByAttribute';
+    if (r.rows === 'ALL') return;
+    if (!columns.has(r.column)) p[`rules.${i}.column`] = 'datasets.editor.security.columnNeeded';
+    if (r.rows === 'VALUES' && synonymsFrom(r.values).length === 0) p[`rules.${i}.values`] = 'datasets.editor.security.valuesNeeded';
+    if (r.rows === 'ATTRIBUTE' && !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(r.attribute.trim())) p[`rules.${i}.attribute`] = 'datasets.editor.security.attributeNeeded';
+  });
+  return p;
+}

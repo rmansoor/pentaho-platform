@@ -159,6 +159,8 @@ export interface SendOptions {
   headers?: Record<string, string>;
   /** Called with 0..1 as the body is sent; the request then goes through XMLHttpRequest. */
   onUploadProgress?: (fraction: number) => void;
+  /** Aborts the request (not with onUploadProgress); the promise then rejects with an AbortError. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -169,7 +171,7 @@ export interface SendOptions {
 export async function send(
   method: 'PUT' | 'POST' | 'DELETE',
   path: string,
-  { body, contentType = 'text/plain', accept, headers, onUploadProgress }: SendOptions = {},
+  { body, contentType = 'text/plain', accept, headers, onUploadProgress, signal }: SendOptions = {},
 ): Promise<Response> {
   const url = resolve(path);
   const attempt = async (refresh: boolean) => {
@@ -179,7 +181,7 @@ export async function send(
       ...headers,
       ...(await csrfHeaders(url, refresh)),
     };
-    return onUploadProgress ? xhrFetch(url, method, body, all, onUploadProgress) : doFetch(url, { method, body, headers: all });
+    return onUploadProgress ? xhrFetch(url, method, body, all, onUploadProgress) : doFetch(url, { method, body, headers: all, signal });
   };
   let response = await attempt(false);
   // A stale or missing token is rejected with 403; refetch it once.

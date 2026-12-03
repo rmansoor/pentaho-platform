@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatasetError, httpDatasetSource } from './datasets';
 import { resetCsrfCache } from './http';
 
-type Call = { url: string; method: string; headers: Record<string, string>; body?: BodyInit | null };
+type Call = { url: string; method: string; headers: Record<string, string>; body?: BodyInit | null; signal?: AbortSignal | null };
 
 /** Answers each request with the next response; the CSRF token request gets 204 without a token. */
 function serve(...responses: Response[]) {
@@ -11,7 +11,7 @@ function serve(...responses: Response[]) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
       if (url.includes('/csrf/token')) return new Response(null, { status: 204 });
-      calls.push({ url, method: init.method ?? 'GET', headers: (init.headers ?? {}) as Record<string, string>, body: init.body });
+      calls.push({ url, method: init.method ?? 'GET', headers: (init.headers ?? {}) as Record<string, string>, body: init.body, signal: init.signal });
       return responses.shift()!;
     }),
   );
@@ -49,6 +49,50 @@ describe('the datasets API client', () => {
     );
     expect(await httpDatasetSource.staging()).toEqual({ connection: 'Hibernate', saved: {}, defaults: { connection: 'Hibernate' } });
     expect((await httpDatasetSource.tables('SampleData')).tables[0]).toEqual({ name: 'ORDERS', type: 'TABLE', qualifiedName: 'ORDERS' });
+  });
+
+  it('lists the wizard sources, opens one read-only and upgrades it', async () => {
+    const calls = serve(
+      json({ sources: [{ domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', status: 'READY' }, { domainId: 'Old.xmi', kind: 'CSV', status: 'UNREADABLE', reason: 'damaged' }] }),
+      json({ domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', definition: { name: 'Sales' }, notes: ['n'], publish: { differences: [] } }),
+      json({ name: 'Sales', id: 'sales' }, 201, '"1"'),
+      json({ name: 'Sales', id: 'sales' }, 200, '"1"'),
+    );
+    expect(await httpDatasetSource.wizardSources()).toEqual([
+      { domainId: 'Sales.xmi', name: 'Sales', kind: 'SQL', status: 'READY' },
+      { domainId: 'Old.xmi', kind: 'CSV', status: 'UNREADABLE', reason: 'damaged' },
+    ]);
+    expect((await httpDatasetSource.wizardSource('Sales.xmi')).notes).toEqual(['n']);
+    expect(await httpDatasetSource.upgradeWizardSource('Sales.xmi')).toEqual({ definition: { name: 'Sales', id: 'sales' }, version: '1', created: true });
+    expect((await httpDatasetSource.upgradeWizardSource('Sales.xmi')).created).toBe(false);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'GET /pentaho/plugin/data-access/api/v2/datasets/wizard-sources',
+      'GET /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi',
+      'POST /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi/upgrade',
+      'POST /pentaho/plugin/data-access/api/v2/datasets/wizard-sources/Sales.xmi/upgrade',
+    ]);
+    expect(httpDatasetSource.wizardOriginalUrl('sales')).toBe('/pentaho/plugin/data-access/api/v2/datasets/sales/wizard-original');
+  });
+
+  it('only lists the wizard sources of a server that can\'t upgrade them', async () => {
+    // Before CWBA-64 "wizard-sources" reads as a dataset id.
+    const calls = serve(json({ code: 'not-found', message: 'No dataset with id "wizard-sources"' }, 404), json({ Item: ['Sales.xmi', 'Old.xmi'] }));
+    expect(await httpDatasetSource.wizardSources()).toEqual([
+      { domainId: 'Sales.xmi', name: 'Sales', status: 'LISTED' },
+      { domainId: 'Old.xmi', name: 'Old', status: 'LISTED' },
+    ]);
+    expect(calls[1]!.url).toBe('/pentaho/plugin/data-access/api/datasource/dsw/ids');
+  });
+
+  it('previews with the draft, and can be aborted when a newer preview replaces it', async () => {
+    const preview = { columns: [{ name: 'STATUS', label: 'Status', role: 'FIELD', type: 'STRING' }], rows: [['Shipped']], truncated: false, millis: 9 };
+    const calls = serve(json(preview));
+    const abort = new AbortController();
+    const got = await httpDatasetSource.previewModel('orders', { fields: ['STATUS'], measures: [], definition: { name: 'Orders' } }, abort.signal);
+    expect(got.rows).toEqual([['Shipped']]);
+    expect(calls[0]).toMatchObject({ method: 'POST', url: '/pentaho/plugin/data-access/api/v2/datasets/orders/preview' });
+    expect(JSON.parse(String(calls[0]!.body))).toEqual({ fields: ['STATUS'], measures: [], definition: { name: 'Orders' } });
+    expect(calls[0]!.signal).toBe(abort.signal);
   });
 
   it('publishes with the version and returns what was published', async () => {

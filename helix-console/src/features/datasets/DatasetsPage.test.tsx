@@ -115,11 +115,85 @@ describe('Datasets', () => {
     expect(screen.getByText('No datasets match.')).toBeInTheDocument();
   });
 
-  it('lists the wizard\'s sources no dataset has published, marked as not upgraded', async () => {
+  it('lists the wizard\'s sources with whether each can be upgraded', async () => {
+    const user = userEvent.setup();
     await open('/datasets');
     const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
-    // orders.xmi is the published Orders dataset; Inventory is the wizard's own.
-    expect(within(wizard).getAllByRole('listitem').map((i) => i.textContent)).toEqual(['InventoryNot upgraded']);
+    const rows = within(wizard).getAllByRole('listitem');
+    expect(rows.map((i) => i.textContent)).toEqual([
+      expect.stringContaining('InventoryReady to upgradeUploaded CSV file · Inventory.xmi'),
+      expect.stringContaining('ShipmentsReady to upgradeJoined database tables'),
+      expect.stringContaining("Legacy salesCan't be readSQL query · Legacy_Sales.xmithe wizard's saved state can't be read"),
+    ]);
+    // A source that can't be read opens to say why; it can't be upgraded.
+    await user.click(within(rows[2]!).getByRole('button', { name: 'Review Legacy sales' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Legacy sales"' });
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent("This source can't be upgraded");
+    expect(within(sheet).queryByRole('button', { name: 'Upgrade to a dataset' })).not.toBeInTheDocument();
+  });
+
+  it('reviews a wizard source read-only, upgrades it, and shows the dataset as upgraded but not yet published', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets');
+    const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
+    await user.click(within(wizard).getByRole('button', { name: 'Review Inventory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Inventory"' });
+    expect(await within(sheet).findByText('The dataset it becomes')).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('The uploaded file inventory.csv, as loaded');
+    expect(sheet).toHaveTextContent('4 (1 hidden from reports)');
+    expect(sheet).toHaveTextContent('1 dimension, 1 measure');
+    expect(within(sheet).getByRole('list', { name: "What isn't carried over" })).toHaveTextContent('Calculated field "Value"');
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Saved reports keep working');
+    expect(datasets.calls).toEqual([]);
+
+    await user.click(within(sheet).getByRole('button', { name: 'Upgrade to a dataset' }));
+    await waitFor(() => expect(datasets.calls).toEqual(['upgrade Inventory.xmi']));
+    expect(await screen.findByText('Upgraded "Inventory" to a dataset. Publish it when it is ready.')).toBeInTheDocument();
+    // It opens in the editor.
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets\/inventory$/));
+    expect(datasets.stored.get('inventory')!.definition.legacy).toMatchObject({ domainId: 'Inventory.xmi', upgradedFrom: 'CSV' });
+  });
+
+  it('marks an upgraded dataset, offers its original files, and lists its source as upgraded', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await datasets.upgradeWizardSource('Inventory.xmi');
+    const { router } = await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+    const row = items().find((i) => i.textContent!.startsWith('Inventory'))!;
+    // Not published: until then reports keep running on the wizard source.
+    expect(row).toHaveTextContent('InventoryNot publishedUpgraded');
+    expect(within(row).getByRole('link', { name: 'Download the wizard source Inventory was upgraded from' })).toHaveAttribute(
+      'href',
+      '/fixture/datasets/inventory/wizard-original',
+    );
+    const wizard = screen.getByRole('list', { name: 'From the Data Source Wizard' });
+    expect(within(wizard).getAllByRole('listitem')[0]).toHaveTextContent('InventoryUpgraded');
+    await user.click(within(wizard).getByRole('button', { name: 'Open the dataset Inventory was upgraded to' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets\/inventory$/));
+  });
+
+  it('says before the first publish that an upgraded dataset replaces its wizard source', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await datasets.upgradeWizardSource('Inventory.xmi');
+    await open('/datasets/inventory', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('note')).toHaveTextContent('upgraded from the Data Source Wizard source Inventory.xmi. Publishing it replaces that source');
+  });
+
+  it('says when an upgraded source can\'t be published yet', async () => {
+    const user = userEvent.setup();
+    await open('/datasets');
+    const wizard = await screen.findByRole('list', { name: 'From the Data Source Wizard' });
+    await user.click(within(wizard).getByRole('button', { name: 'Review Shipments' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Upgrade "Shipments"' });
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent("It can't be published yet");
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('every other table joins the fact table directly');
+    expect(within(sheet).getByRole('button', { name: 'Upgrade to a dataset' })).toBeEnabled();
   });
 
   it('shares a dataset with users and roles', async () => {
@@ -222,8 +296,11 @@ describe('Datasets', () => {
 
     await screen.findByRole('region', { name: 'First rows' });
     // The profile is read alongside, after the sample.
-    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
     await waitFor(() => expect(datasets.calls).toContain('profile regional-sales-2026'));
+    // Reports read the loaded table: nothing to preview before the file is loaded.
+    expect(within(screen.getByRole('region', { name: 'What reports will see' })).getByText(/Load the file to see what reports will show/)).toBeInTheDocument();
+    expect(datasets.calls.some((c) => c.startsWith('preview '))).toBe(false);
     expect(datasets.stored.get('regional-sales-2026')!.definition.source).toEqual({
       type: 'FILE',
       file: { format: 'CSV', path: 'regional-sales-2026/0000-fixture.csv', originalName: 'Sales 2026.csv', headerRow: true, delimiter: ',' },
@@ -250,7 +327,7 @@ describe('Datasets', () => {
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
-    expect(datasets.calls.filter((c) => !c.startsWith('profile ')).slice(3)).toEqual([
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',
       'stage regional-sales-2026',
@@ -332,12 +409,136 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
-    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
     expect(datasets.calls).toContain('profile big-orders');
     const saved = datasets.stored.get('big-orders')!.definition;
     expect(saved.source).toEqual({ type: 'SQL', connection: 'SampleData', sql: 'SELECT * FROM ORDERS' });
     // Order and customer numbers identify rows: dimensions, not totals.
     expect(saved.model?.measures.map((m) => m.column)).toEqual(['AMOUNT']);
+  });
+
+  it('previews what reports will see, following the draft as the columns and the model change', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+
+    // The columns step: the kept columns' rows, named as reports will show them.
+    const rowsPane = await screen.findByRole('region', { name: 'What reports will see' });
+    expect(await within(rowsPane).findByRole('cell', { name: 'On Hold' })).toBeInTheDocument();
+    await user.clear(screen.getByRole('textbox', { name: 'Label for STATUS' }));
+    await user.type(screen.getByRole('textbox', { name: 'Label for STATUS' }), 'Order status');
+    expect(await within(rowsPane).findByRole('columnheader', { name: 'Order status' })).toBeInTheDocument();
+    // Previewed from the unsaved draft, once the typing settled.
+    expect(datasets.calls).toContain('preview big-orders ORDERNUMBER,ORDERDATE,STATUS,AMOUNT,CUSTOMERNUMBER| draft');
+    expect(datasets.calls).not.toContain('update big-orders');
+
+    // The model step: the measures totalled by a level, re-queried as the model changes.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const modelPane = screen.getByRole('region', { name: 'What reports will see' });
+    await user.selectOptions(within(modelPane).getByLabelText('By'), 'STATUS');
+    const shipped = await within(modelPane).findByRole('row', { name: /^Shipped/ });
+    expect(shipped).toHaveTextContent('20,772.84');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Total of AMOUNT' }), 'Count');
+    await waitFor(() => expect(within(modelPane).getByRole('row', { name: /^Shipped/ })).toHaveTextContent(/^Shipped2$/));
+    expect(within(modelPane).getByRole('columnheader', { name: /\(Count\)/ })).toBeInTheDocument();
+
+    // Nothing picked: nothing to ask for.
+    await user.click(within(modelPane).getByRole('checkbox', { name: 'AMOUNT' }));
+    await user.selectOptions(within(modelPane).getByLabelText('By'), '');
+    expect(within(modelPane).getByText('Choose a level or a measure to preview.')).toBeInTheDocument();
+
+    // What the server refused is said in the pane.
+    datasets.failNextPreview = new DatasetError(422, 'source-failed', 'The preview took longer than 15 seconds');
+    await user.click(within(modelPane).getByRole('checkbox', { name: 'AMOUNT' }));
+    expect(await within(modelPane).findByRole('alert')).toHaveTextContent('The preview took longer than 15 seconds');
+    expect(datasets.calls).not.toContain('update big-orders');
+  });
+
+  it('adds a calculated column and a calculated measure, flagged at their fields until the server can read them (CWBA-74)', async () => {
+    const user = userEvent.setup();
+    const { datasets, router } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+
+    // A calculated column with a misspelt name: the server says where.
+    const calcs = screen.getByRole('region', { name: 'Calculated columns' });
+    await user.click(within(calcs).getByRole('button', { name: 'Add a calculated column' }));
+    await user.type(within(calcs).getByRole('textbox', { name: 'Name of calculated column 1' }), 'DOUBLED');
+    const expression = within(calcs).getByRole('textbox', { name: 'Expression of DOUBLED' });
+    await user.type(expression, '[[AMONT] * 2');
+    await waitFor(() => expect(expression).toHaveAccessibleDescription('at 1: [AMONT] is not a column of this dataset'), { timeout: 3000 });
+    await user.clear(expression);
+    await user.type(expression, '[[AMOUNT] * 2');
+    await waitFor(() => expect(expression).not.toHaveAccessibleDescription(), { timeout: 3000 });
+    await user.type(within(calcs).getByRole('textbox', { name: 'Other names for DOUBLED' }), 'twice the amount, x2');
+
+    // The model offers it, and takes a measure worked out from the others.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(screen.getByRole('combobox', { name: 'Level 1 of ORDERNUMBER' })).getByRole('option', { name: 'DOUBLED' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a calculated measure' }));
+    const measures = screen.getAllByRole('textbox', { name: /^Name of measure / });
+    await user.type(measures[measures.length - 1]!, 'Share');
+    const share = screen.getByRole('textbox', { name: 'Expression of Share' });
+    await user.type(share, '[[AMOUNT] / [[AMOUNTX]');
+    await waitFor(() => expect(share).toHaveAccessibleDescription('at 12: [AMOUNTX] is not a measure of the model'), { timeout: 3000 });
+    await user.clear(share);
+    await user.type(share, '[[AMOUNT] / [[AMOUNT]');
+    const pane = screen.getByRole('region', { name: 'What reports will see' });
+    expect(await within(pane).findByRole('columnheader', { name: 'Share' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Describe Share' }));
+    await user.type(screen.getByRole('textbox', { name: 'Description of Share' }), 'Always one');
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
+    const saved = datasets.stored.get('big-orders')!.definition;
+    expect(saved.columns?.find((c) => c.name === 'DOUBLED')).toEqual({
+      name: 'DOUBLED',
+      expression: '[AMOUNT] * 2',
+      type: 'DECIMAL',
+      synonyms: ['twice the amount', 'x2'],
+    });
+    expect(saved.model?.measures.find((m) => m.name === 'Share')).toEqual({ name: 'Share', expression: '[AMOUNT] / [AMOUNT]', description: 'Always one' });
+  });
+
+  it('says who sees which rows, and previews them as a role (CWBA-75)', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const security = screen.getByRole('region', { name: 'Who sees which rows' });
+    await user.click(within(security).getByRole('button', { name: 'Add a rule' }));
+    // Nothing named yet: said before going on.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(security).getByRole('textbox', { name: 'Role or user of rule 1' })).toHaveAccessibleDescription('Name the role or user');
+    await user.type(within(security).getByRole('textbox', { name: 'Role or user of rule 1' }), 'Shipping');
+    await user.selectOptions(within(security).getByRole('combobox', { name: 'Column of rule 1' }), 'STATUS');
+    await user.type(within(security).getByRole('textbox', { name: 'Values of rule 1' }), 'Shipped');
+
+    // As a member of the role: only shipped orders.
+    const pane = screen.getByRole('region', { name: 'What reports will see' });
+    await user.selectOptions(within(pane).getByLabelText('By'), 'STATUS');
+    await user.type(within(pane).getByLabelText('Preview as role'), 'Shipping');
+    await waitFor(() => expect(within(pane).getAllByRole('row').slice(1).map((r) => r.textContent?.split(/\d/)[0])).toEqual(['Shipped']), { timeout: 3000 });
+    expect(datasets.calls.some((c) => c.startsWith('preview big-orders STATUS|'))).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
   });
 
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
@@ -543,6 +744,114 @@ describe('Datasets', () => {
       { fromTable: 'ORDERS', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', joinType: 'LEFT_OUTER', cardinality: 'MANY_TO_ONE' },
     ]);
     expect(datasets.calls).toContain('publish orders-by-customer');
+  });
+
+  it('joins a snowflake: suggestions from the database, a diagram, and a circular join named before publishing', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders by sales rep');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    for (const table of ['ORDERS', 'CUSTOMERS', 'EMPLOYEES']) await user.click(within(group).getByRole('checkbox', { name: table }));
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    const joins = screen.getByRole('region', { name: 'Joins' });
+
+    // No column in common with what is already joined: the guess leaves the employees' join to choose.
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveValue('ORDERS');
+    await user.click(within(joins).getByRole('button', { name: 'Suggest joins' }));
+    const suggested = await within(joins).findByRole('list', { name: 'Suggested joins' });
+    expect(suggested).toHaveTextContent("CUSTOMERS.SALESREPEMPLOYEENUMBER → EMPLOYEES.EMPLOYEENUMBERNamed like EMPLOYEES's key");
+    await user.click(within(suggested).getByRole('button', { name: 'Use the join of EMPLOYEES' }));
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveValue('CUSTOMERS');
+    expect(within(joins).getByRole('combobox', { name: 'CUSTOMERS column joined to EMPLOYEES' })).toHaveValue('SALESREPEMPLOYEENUMBER');
+
+    // The diagram: the fact table, then each table one step further than the one it is looked up from.
+    const diagram = within(joins).getByRole('list', { name: 'Join diagram' });
+    expect(within(diagram).getByRole('button', { name: 'ORDERS, the fact table' })).toBeDisabled();
+    const employees = within(diagram).getByRole('button', { name: /^EMPLOYEES: edit its join\. CUSTOMERS\.SALESREPEMPLOYEENUMBER to EMPLOYEES\.EMPLOYEENUMBER/ });
+    await user.click(employees);
+    expect(within(joins).getByRole('combobox', { name: 'Table EMPLOYEES is looked up from' })).toHaveFocus();
+
+    // Customers looked up from employees too: round in a circle, named before publishing.
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' }), 'EMPLOYEES');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' })).toHaveAccessibleDescription(
+      'These tables join in a circle: CUSTOMERS \u2192 EMPLOYEES \u2192 CUSTOMERS. Look one of them up from the fact table instead',
+    );
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table CUSTOMERS is looked up from' }), 'ORDERS');
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'ORDERS column joined to CUSTOMERS' }), 'CUSTOMERNUMBER');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText('Published as "Orders by sales rep"')).toBeInTheDocument();
+
+    expect(datasets.stored.get('orders-by-sales-rep')!.definition.relationships).toEqual([
+      { fromTable: 'ORDERS', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', joinType: 'INNER', cardinality: 'MANY_TO_ONE' },
+      { fromTable: 'CUSTOMERS', fromColumn: 'SALESREPEMPLOYEENUMBER', toTable: 'EMPLOYEES', toColumn: 'EMPLOYEENUMBER', joinType: 'INNER', cardinality: 'MANY_TO_ONE' },
+    ]);
+  });
+
+  it('uses a table again under another name, which joins as a table of its own', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Orders by rep and manager');
+    await user.click(screen.getByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    for (const table of ['ORDERS', 'CUSTOMERS', 'EMPLOYEES']) await user.click(within(group).getByRole('checkbox', { name: table }));
+
+    await user.selectOptions(within(group).getByRole('combobox', { name: 'Table' }), 'EMPLOYEES');
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), '2nd');
+    await user.click(within(group).getByRole('button', { name: 'Add' }));
+    expect(within(group).getByRole('textbox', { name: 'New name' })).toHaveAccessibleDescription(
+      'Use letters, digits and underscores, not starting with a digit',
+    );
+    await user.clear(within(group).getByRole('textbox', { name: 'New name' }));
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), 'MANAGER{Enter}');
+    expect(within(group).getByRole('list', { name: 'Use a table again under another name' })).toHaveTextContent('MANAGERanother name for EMPLOYEES');
+    // Another name, removed again.
+    await user.type(within(group).getByRole('textbox', { name: 'New name' }), 'SPARE{Enter}');
+    await user.click(within(group).getByRole('button', { name: 'Remove SPARE' }));
+    expect(within(group).getByRole('list', { name: 'Use a table again under another name' })).not.toHaveTextContent('SPARE');
+
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    const joins = screen.getByRole('region', { name: 'Joins' });
+    // The manager is a table of its own: looked up from the sales rep's row.
+    await user.selectOptions(within(joins).getByRole('combobox', { name: 'Table MANAGER is looked up from' }), 'EMPLOYEES');
+    expect(within(joins).getByRole('combobox', { name: 'MANAGER column' })).toBeInTheDocument();
+    const saved = datasets.stored.get('orders-by-rep-and-manager')!.definition;
+    expect(saved.source).toMatchObject({ tables: ['ORDERS', 'CUSTOMERS', 'EMPLOYEES', 'MANAGER'], aliases: { MANAGER: 'EMPLOYEES' } });
+  });
+
+  it('refuses an alias named like a chosen table or a word SQL reserves, and a table named like an alias (CWBA-192)', async () => {
+    const user = userEvent.setup();
+    await open('/datasets/new');
+    await user.click(await screen.findByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    await user.click(within(group).getByRole('checkbox', { name: 'ORDERS' }));
+
+    const name = screen.getByRole('textbox', { name: 'New name' });
+    await user.type(name, 'orders');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(name).toHaveAccessibleDescription('Another table already has this name');
+    await user.clear(name);
+    await user.type(name, 'order');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(name).toHaveAccessibleDescription('SQL reserves this word; choose another name, such as ORDER_DATE rather than ORDER');
+
+    // An alias named like a table that isn't chosen yet: that table can't then be chosen too.
+    await user.clear(name);
+    await user.type(name, 'CUSTOMERS');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByText('another name for ORDERS')).toBeInTheDocument();
+    await user.click(within(group).getByRole('checkbox', { name: 'CUSTOMERS' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('CUSTOMERS is already another name for a table here; remove that name first');
+    expect(within(group).getByRole('checkbox', { name: 'CUSTOMERS' })).not.toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'ORDERS' })).toBeChecked();
   });
 
   it('shows a background load\'s progress, and can stop it', async () => {

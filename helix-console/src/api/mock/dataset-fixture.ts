@@ -13,6 +13,11 @@ import {
   type StagingState,
   type StagedTable,
   type Stored,
+  type JoinSuggestion,
+  type ModelPreview,
+  type PreviewColumn,
+  type WizardPreview,
+  type WizardSource,
 } from '../datasets';
 
 /** Rows the fixture's sources return when sampled. */
@@ -38,6 +43,17 @@ const OTHER_TABLES: Record<string, Sample['columns']> = {
     { name: 'CUSTOMERNUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: false, table: 'CUSTOMERS' },
     { name: 'CUSTOMERNAME', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'CUSTOMERS' },
     { name: 'COUNTRY', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'CUSTOMERS' },
+    { name: 'SALESREPEMPLOYEENUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: true, table: 'CUSTOMERS' },
+  ],
+  // A snowflake: customers' sales reps, and the reps' offices.
+  EMPLOYEES: [
+    { name: 'EMPLOYEENUMBER', type: 'INTEGER', sourceType: 'INTEGER', nullable: false, table: 'EMPLOYEES' },
+    { name: 'LASTNAME', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'EMPLOYEES' },
+    { name: 'OFFICECODE', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'EMPLOYEES' },
+  ],
+  OFFICES: [
+    { name: 'OFFICECODE', type: 'STRING', sourceType: 'VARCHAR', nullable: false, table: 'OFFICES' },
+    { name: 'CITY', type: 'STRING', sourceType: 'VARCHAR', nullable: true, table: 'OFFICES' },
   ],
   PRODUCTS: [
     { name: 'PRODUCTCODE', type: 'STRING', sourceType: 'VARCHAR', nullable: false, table: 'PRODUCTS' },
@@ -80,6 +96,60 @@ const SAMPLE_DATASETS: Definition[] = [
   },
 ];
 
+/** The old wizard's sources: one ready to upgrade, one whose joins can't be published yet, one that can't be read. */
+const WIZARD_SOURCES: WizardSource[] = [
+  { domainId: 'Inventory.xmi', name: 'Inventory', kind: 'CSV', status: 'READY' },
+  { domainId: 'Shipments.xmi', name: 'Shipments', kind: 'MULTI_TABLE', status: 'READY' },
+  { domainId: 'Legacy_Sales.xmi', name: 'Legacy sales', kind: 'SQL', status: 'UNREADABLE', reason: "the wizard's saved state can't be read (it was changed by hand)" },
+];
+
+const WIZARD_PREVIEWS: Record<string, Omit<WizardPreview, 'datasetId'>> = {
+  'Inventory.xmi': {
+    domainId: 'Inventory.xmi',
+    name: 'Inventory',
+    kind: 'CSV',
+    definition: {
+      schemaVersion: 1,
+      name: 'Inventory',
+      description: 'Stock on hand by product',
+      source: { type: 'FILE', connection: 'Hibernate', file: { format: 'CSV', path: 'inventory.csv', originalName: 'inventory.csv', headerRow: true, stagingTable: 'inventory' } },
+      // The fixture's file sample, so the editor opens it as it is.
+      columns: [
+        { name: 'region', type: 'STRING', label: 'Region' },
+        { name: 'month', type: 'DATE', label: 'Month' },
+        { name: 'units', type: 'INTEGER', label: 'Units in stock' },
+        { name: 'revenue', type: 'DECIMAL', label: 'Stock value', hidden: true },
+      ],
+      model: { dimensions: [{ name: 'Region', levels: ['region'] }], measures: [{ name: 'Units in stock', column: 'units', aggregation: 'SUM' }] },
+      legacy: { domainId: 'Inventory.xmi', modelId: 'MODEL_1', catalogName: 'Inventory', cubeName: 'Inventory', upgradedFrom: 'CSV' },
+    },
+    notes: ['Calculated field "Value" isn\'t carried over: a dataset has no calculated fields yet'],
+    publish: { differences: [] },
+  },
+  'Shipments.xmi': {
+    domainId: 'Shipments.xmi',
+    name: 'Shipments',
+    kind: 'MULTI_TABLE',
+    definition: {
+      schemaVersion: 1,
+      name: 'Shipments',
+      source: { type: 'TABLES', connection: 'SampleData', tables: ['ORDERS', 'ORDERDETAILS', 'PRODUCTS'] },
+      columns: [
+        { name: 'ORDERNUMBER', table: 'ORDERS', type: 'INTEGER' },
+        { name: 'QUANTITYORDERED', table: 'ORDERDETAILS', type: 'INTEGER' },
+        { name: 'PRODUCTNAME', table: 'PRODUCTS', type: 'STRING' },
+      ],
+      legacy: { domainId: 'Shipments.xmi', modelId: 'MODEL_1', catalogName: 'Shipments', upgradedFrom: 'MULTI_TABLE' },
+    },
+    notes: [],
+    publish: {
+      unpublishable: 'relationships[1] must start at the fact table "ORDERS": every other table joins the fact table directly (a star)',
+      differences: [],
+    },
+  },
+  'Legacy_Sales.xmi': { domainId: 'Legacy_Sales.xmi', name: 'Legacy sales', kind: 'SQL', unreadable: WIZARD_SOURCES[2]!.reason, notes: [] },
+};
+
 const slug = (name: string) =>
   name
     .toLowerCase()
@@ -97,8 +167,8 @@ export type FixtureDatasetSource = DatasetSource & {
   loadSteps: number;
   /** Who each dataset is shared with, by id. */
   shares: Map<string, Sharing>;
-  /** The Data Source Wizard's domain ids (published datasets' among them). */
-  wizard: string[];
+  /** The Data Source Wizard's sources still on the server. */
+  wizard: WizardSource[];
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
   /** Profiles to answer with, by dataset id; others are worked out from the sample. */
@@ -107,6 +177,8 @@ export type FixtureDatasetSource = DatasetSource & {
   canCertify: boolean;
   /** Each dataset's scheduled reload. */
   schedules: Map<string, DatasetSchedule>;
+  /** When set, the next model preview fails with this error. */
+  failNextPreview?: DatasetError;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -163,7 +235,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     stored,
     loadSteps: 0,
     shares: new Map(),
-    wizard: ['orders.xmi', 'Inventory.xmi'],
+    wizard: structuredClone(WIZARD_SOURCES),
     history: new Map(),
     schedules: new Map(),
     canCertify: false,
@@ -194,8 +266,12 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
             sourceType: s.definition.source?.type,
             version: s.version,
             updated: s.updated,
-            ...(s.definition.legacy?.domainId
+            // Like the server: an upgraded dataset holds the wizard source's names, but only owns them once published.
+            ...(s.definition.legacy?.domainId && (!s.definition.legacy.upgradedFrom || s.definition.legacy.publishedAt)
               ? { published: { domainId: s.definition.legacy.domainId, catalogName: s.definition.legacy.catalogName ?? s.definition.name } }
+              : {}),
+            ...(s.definition.legacy?.upgradedFrom && s.definition.legacy.domainId
+              ? { upgraded: { from: s.definition.legacy.upgradedFrom, domainId: s.definition.legacy.domainId, at: s.definition.legacy.upgradedAt } }
               : {}),
             ...(s.definition.certification ? { certification: s.definition.certification } : {}),
             ...((last) => (last?.state === 'FAILED' ? { warning: { kind: 'REFRESH_FAILED' as const, at: last.finished, trigger: last.trigger, message: last.error } } : {}))(
@@ -253,8 +329,129 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (d.source?.type === 'FILE') return structuredClone(FILE_SAMPLE);
       // Like the server: one table at a time, the first unless `table` says which.
       const which = table ?? d.source?.tables?.[0];
-      const other = which ? OTHER_TABLES[which] : undefined;
-      return other ? { columns: structuredClone(other), rows: [], truncated: false } : structuredClone(ORDERS);
+      // An alias reads its table, its columns named for the alias (CWBA-187).
+      const real = which ? (d.source?.aliases?.[which] ?? which) : undefined;
+      const other = real ? OTHER_TABLES[real] : undefined;
+      return other ? { columns: other.map((c) => ({ ...c, table: which })), rows: [], truncated: false } : structuredClone(ORDERS);
+    },
+    async previewModel(id, request) {
+      await wait();
+      const stored = find(id).definition;
+      const d = request.definition ?? stored;
+      source.calls.push(`preview ${id} ${(request.fields ?? []).join(',')}|${(request.measures ?? []).join(',')}${request.definition ? ' draft' : ''}`);
+      if (source.failNextPreview) {
+        const e = source.failNextPreview;
+        source.failNextPreview = undefined;
+        throw e;
+      }
+      if (d.source?.type === 'FILE' && !stored.source?.connection) {
+        throw new DatasetError(422, 'validation-failed', 'Load the file first', 'source.connection');
+      }
+      // Like the server, each expression may only read names it knows, said with where (CWBA-74).
+      const problems: Array<{ path: string; message: string }> = [];
+      const unknownAt = (expression: string, known: (n: string) => boolean) => {
+        for (const m of expression.matchAll(/\[([^\]]+)\]/g)) if (!known(m[1]!.trim())) return { at: m.index! + 1, name: m[1]!.trim() };
+        return null;
+      };
+      const plainColumns = new Set((d.columns ?? []).filter((c) => !c.expression).map((c) => c.name));
+      (d.columns ?? []).forEach((c, i) => {
+        const bad = c.expression ? unknownAt(c.expression, (n) => plainColumns.has(n)) : null;
+        if (bad) problems.push({ path: `columns[${i}].expression`, message: `at ${bad.at}: [${bad.name}] is not a column of this dataset` });
+      });
+      const plainMeasures = new Set((d.model?.measures ?? []).filter((m) => !m.expression).map((m) => m.name));
+      (d.model?.measures ?? []).forEach((m, i) => {
+        const bad = m.expression ? unknownAt(m.expression, (n) => plainMeasures.has(n)) : null;
+        if (bad) problems.push({ path: `model.measures[${i}].expression`, message: `at ${bad.at}: [${bad.name}] is not a measure of the model` });
+      });
+      if (problems.length) {
+        throw new DatasetError(422, 'validation-failed', `The dataset can't be previewed: ${problems[0]!.path}: ${problems[0]!.message}`, problems[0]!.path, problems);
+      }
+      // Like the server, over the fixture's rows: a file's, else the orders' (other tables have no rows here).
+      const sample = d.source?.type === 'FILE' ? FILE_SAMPLE : ORDERS;
+      const measuresByName = new Map((d.model?.measures ?? []).map((m) => [m.name, m]));
+      let fields = request.fields;
+      let measures = request.measures;
+      if (!fields && !measures) {
+        measures = (d.model?.measures ?? []).map((m) => m.name);
+        const first = d.model?.dimensions?.[0]?.levels?.[0];
+        fields = measures.length ? (first ? [first] : []) : (d.columns ?? []).filter((c) => !c.hidden).slice(0, 8).map((c) => c.name);
+      }
+      fields ??= [];
+      measures ??= [];
+      const index = (column: string, path: string) => {
+        const c = (d.columns ?? []).find((x) => x.name === column);
+        if (!c) throw new DatasetError(400, 'invalid-request', `"${column}" is not a column the dataset keeps`, path);
+        return { c, i: sample.columns.findIndex((s) => s.name === (c.sourceName ?? c.name)) };
+      };
+      const cols: PreviewColumn[] = [];
+      const fieldAt = fields.map((f, k) => {
+        const { c, i } = index(f, `fields[${k}]`);
+        cols.push({ name: f, label: c.label?.trim() || f, role: 'FIELD', type: c.type, ...(c.format ? { format: c.format } : {}) });
+        return i;
+      });
+      const measureAt = measures.map((name, k) => {
+        const m = measuresByName.get(name);
+        if (!m) throw new DatasetError(400, 'invalid-request', `"${name}" is not a measure of the model`, `measures[${k}]`);
+        if (m.expression) {
+          // Worked out from two measures' totals, [A] / [B]; anything else is left empty here.
+          const ratio = /^\[([^\]]+)\]\s*\/\s*\[([^\]]+)\]$/.exec(m.expression.trim());
+          cols.push({ name, label: name, role: 'MEASURE', type: 'DECIMAL', ...(m.format ? { format: m.format } : {}) });
+          return { i: -1, aggregation: 'SUM', ratio: ratio ? [ratio[1]!, ratio[2]!] : undefined };
+        }
+        const { i } = index(m.column ?? '', `measures[${k}]`);
+        const aggregation = m.aggregation ?? 'SUM';
+        const counted = aggregation === 'COUNT' || aggregation === 'COUNT_DISTINCT';
+        cols.push({ name, label: name, role: 'MEASURE', type: counted ? 'INTEGER' : 'DECIMAL', aggregation, ...(m.format ? { format: m.format } : {}) });
+        return { i, aggregation, ratio: undefined as [string, string] | undefined };
+      });
+      type Row = (typeof sample.rows)[number];
+      // Row security (CWBA-75): the fixture's user is admin (role Administrator), or the role previewed as.
+      const rules = d.security?.rules ?? [];
+      const grants = rules.filter((r) => (request.asRole ? r.role === request.asRole : r.user === 'admin' || r.role === 'Administrator'));
+      const granted = (row: Row) =>
+        rules.length === 0 ||
+        grants.some((r) => {
+          if (r.allRows) return true;
+          const c = (d.columns ?? []).find((x) => x.name === r.column);
+          const at = c ? sample.columns.findIndex((x) => x.name === (c.sourceName ?? c.name)) : -1;
+          return at >= 0 && (r.values ?? []).includes(String(row[at]));
+        });
+      const groups = new Map<string, { key: ModelPreview['rows'][number]; values: Array<Array<string | number | boolean | null>>; raw: Row[] }>();
+      for (const row of sample.rows.filter(granted)) {
+        const key = fieldAt.map((i) => (i < 0 ? null : (row[i] ?? null)));
+        const k = JSON.stringify(key);
+        if (!groups.has(k)) groups.set(k, { key, values: measureAt.map(() => []), raw: [] });
+        groups.get(k)!.raw.push(row);
+        measureAt.forEach(({ i }, n) => groups.get(k)!.values[n]!.push(i < 0 ? null : (row[i] ?? null)));
+      }
+      const total = (values: Array<string | number | boolean | null>, aggregation: string): number | null => {
+        const nums = values.filter((v): v is number => typeof v === 'number');
+        if (aggregation === 'COUNT') return values.filter((v) => v !== null).length;
+        if (aggregation === 'COUNT_DISTINCT') return new Set(values.filter((v) => v !== null)).size;
+        if (!nums.length) return null;
+        if (aggregation === 'AVERAGE') return nums.reduce((a, b) => a + b, 0) / nums.length;
+        if (aggregation === 'MINIMUM') return Math.min(...nums);
+        if (aggregation === 'MAXIMUM') return Math.max(...nums);
+        return Math.round(nums.reduce((a, b) => a + b, 0) * 100) / 100;
+      };
+      const rows = [...groups.values()]
+        .map((g) => {
+          // A measure's total over a group's rows, for a calculated measure reading it.
+          const totalOf = (name: string) => {
+            const m = measuresByName.get(name);
+            const at = m && !m.expression ? sample.columns.findIndex((c) => c.name === ((d.columns ?? []).find((x) => x.name === m.column)?.sourceName ?? m.column)) : -1;
+            return at < 0 ? null : total(g.raw.map((r) => r[at] ?? null), m!.aggregation ?? 'SUM');
+          };
+          const value = (m: (typeof measureAt)[number], n: number) => {
+            if (!m.ratio) return total(g.values[n]!, m.aggregation);
+            const [a, b] = [totalOf(m.ratio[0]!), totalOf(m.ratio[1]!)];
+            return a === null || !b ? null : a / b;
+          };
+          return measureAt.length ? [...g.key, ...measureAt.map(value)] : g.key;
+        })
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      const limit = request.limit ?? 100;
+      return { columns: cols, rows: rows.slice(0, limit), truncated: rows.length > limit, millis: 12 };
     },
     async profile(id, table) {
       await wait();
@@ -441,7 +638,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (kept.size === 0) throw new DatasetError(422, 'validation-failed', 'The dataset can\'t be published: keep at least one column', 'columns');
       const model = d.model ?? { dimensions: [], measures: [] };
       model.measures.forEach((m, i) => {
-        if (!kept.has(m.column)) {
+        if (m.expression) return;
+        if (!kept.has(m.column ?? '')) {
           throw new DatasetError(422, 'validation-failed', `The model can't be published: names "${m.column}"`, `model.measures[${i}].column`);
         }
       });
@@ -453,6 +651,11 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       let next = version;
       if (!d.legacy?.domainId) {
         d.legacy = { domainId: `${id}.xmi`, modelId: 'MODEL_1', catalogName: d.name };
+        next = put(d).version;
+      } else if (d.legacy.upgradedFrom && !d.legacy.publishedAt) {
+        // First published over the wizard source: from now on the names are the dataset's own.
+        d.legacy = { ...d.legacy, publishedAt: '2026-12-01T13:00:00Z' };
+        source.wizard = source.wizard.filter((w) => w.domainId !== d.legacy!.domainId);
         next = put(d).version;
       }
       return { version: next, published: { domainId: d.legacy.domainId!, modelId: d.legacy.modelId!, catalogName: d.legacy.catalogName!, analysis, warnings } };
@@ -475,7 +678,58 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return source.sharing(id);
     },
     async wizardSources() {
-      return [...source.wizard];
+      await wait();
+      return structuredClone(source.wizard);
+    },
+    async suggestJoins(id) {
+      await wait();
+      const d = find(id).definition;
+      const tables = d.source?.type === 'TABLES' ? (d.source.tables ?? []) : [];
+      // Like a database declaring foreign keys: a key-like column two tables share, looked up from the first listed.
+      const out: JoinSuggestion[] = [];
+      const columns = (t: string) => (OTHER_TABLES[t] ?? ORDERS.columns).map((c) => c.name);
+      tables.forEach((from, i) =>
+        tables.slice(i + 1).forEach((to) =>
+          columns(from)
+            .filter((c) => /(id|number|code|key)$/i.test(c) && columns(to).includes(c))
+            .forEach((c) => out.push({ fromTable: from, fromColumn: c, toTable: to, toColumn: c, reason: 'FOREIGN_KEY' })),
+        ),
+      );
+      // A sales rep's number names the employees' key.
+      if (tables.includes('CUSTOMERS') && tables.includes('EMPLOYEES')) {
+        out.push({ fromTable: 'CUSTOMERS', fromColumn: 'SALESREPEMPLOYEENUMBER', toTable: 'EMPLOYEES', toColumn: 'EMPLOYEENUMBER', reason: 'NAME' });
+      }
+      const have = new Set((d.relationships ?? []).map((r) => `${r.fromTable}.${r.fromColumn}>${r.toTable}.${r.toColumn}`));
+      return out.filter((s) => !have.has(`${s.fromTable}.${s.fromColumn}>${s.toTable}.${s.toColumn}`));
+    },
+    async wizardSource(domainId) {
+      await wait();
+      const w = source.wizard.find((x) => x.domainId === domainId);
+      const p = WIZARD_PREVIEWS[domainId];
+      if (!w || !p) throw new DatasetError(404, 'not-found', `No Data Source Wizard source with id "${domainId}"`);
+      return { ...structuredClone(p), ...(w.datasetId ? { datasetId: w.datasetId } : {}) };
+    },
+    async upgradeWizardSource(domainId) {
+      await wait();
+      const w = source.wizard.find((x) => x.domainId === domainId);
+      const p = WIZARD_PREVIEWS[domainId];
+      if (!w || !p) throw new DatasetError(404, 'not-found', `No Data Source Wizard source with id "${domainId}"`);
+      if (w.datasetId) return { ...(await source.get(w.datasetId)), created: false };
+      if (!p.definition) {
+        throw new DatasetError(422, 'validation-failed', `"${p.name}" can't be upgraded: ${p.unreadable}. It is left as it is.`);
+      }
+      let id = slug(p.definition.name);
+      for (let n = 2; stored.has(id); n++) id = `${slug(p.definition.name)}-${n}`;
+      source.calls.push(`upgrade ${domainId}`);
+      const d = structuredClone(p.definition);
+      d.legacy = { ...d.legacy, upgradedAt: '2026-12-01T12:00:00Z' };
+      const created = put({ ...d, id, owner: 'admin' });
+      w.status = 'UPGRADED';
+      w.datasetId = id;
+      return { ...created, created: true };
+    },
+    wizardOriginalUrl(id) {
+      return `/fixture/datasets/${id}/wizard-original`;
     },
     async staging() {
       return structuredClone(staging);
@@ -496,7 +750,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       await wait();
       if (connection !== 'SampleData') throw new DatasetError(422, 'source-failed', `The database refused the request: connection "${connection}" is down`);
       const t = (name: string, type = 'TABLE') => ({ schema: 'PUBLIC', name, type, qualifiedName: name });
-      return { tables: [t('CUSTOMERS'), t('EMPLOYEES'), t('ORDERDETAILS'), t('ORDERS'), t('PRODUCTS'), t('BIG_ORDERS', 'VIEW')], truncated: false };
+      return { tables: [t('CUSTOMERS'), t('EMPLOYEES'), t('OFFICES'), t('ORDERDETAILS'), t('ORDERS'), t('PRODUCTS'), t('BIG_ORDERS', 'VIEW')], truncated: false };
     },
   };
   return source;

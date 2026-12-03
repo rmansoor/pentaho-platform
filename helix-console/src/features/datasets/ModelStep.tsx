@@ -1,8 +1,8 @@
-import { useId } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Plus, Sparkles, X } from 'lucide-react';
 import { Button, Checkbox, cn } from '@helix/ui';
 import { AGGREGATIONS, type Aggregation } from '../../api/datasets';
-import { columnLabel, isNumeric, suggestModel, type ColumnRow, type ModelForm, type ModelProblems } from './dataset-form';
+import { columnLabel, isNumeric, measureRow, suggestModel, type ColumnRow, type ModelForm, type ModelProblems } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
 const controlClass = 'h-8 rounded-control border border-border bg-surface px-2 text-fg aria-[invalid=true]:border-danger-fg';
@@ -17,6 +17,7 @@ export function ModelStep({
   fact,
   onChange,
   problems,
+  serverProblems = {},
   checked,
 }: {
   model: ModelForm;
@@ -25,9 +26,13 @@ export function ModelStep({
   fact?: string;
   onChange: (model: ModelForm) => void;
   problems: ModelProblems;
+  /** What the server said about a calculated measure's expression, by `measures.N.expression` (CWBA-74). */
+  serverProblems?: Record<string, string>;
   checked: boolean;
 }) {
   const kept = rows.filter((r) => r.keep);
+  // Measures whose description and other names are open for editing.
+  const [describing, setDescribing] = useState<number[]>([]);
   const problem = (key: string) => (checked ? problems[key] : undefined);
   const setDimension = (i: number, patch: Partial<ModelForm['dimensions'][number]>) =>
     onChange({ ...model, dimensions: model.dimensions.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
@@ -133,8 +138,12 @@ export function ModelStep({
               <tbody>
                 {model.measures.map((m, i) => {
                   const label = m.name.trim() || String(i + 1);
+                  const open = describing.includes(i);
+                  const expressionProblem =
+                    serverProblems[`measures.${i}.expression`] ?? (problem(`measures.${i}.expression`) ? t(problem(`measures.${i}.expression`)!) : undefined);
                   return (
-                    <tr key={i} className="border-t border-divider align-top">
+                    <Fragment key={i}>
+                    <tr className="border-t border-divider align-top">
                       <td className="px-3 py-1.5">
                         <Labelled problem={problem(`measures.${i}.name`)}>
                           {(props) => (
@@ -148,6 +157,25 @@ export function ModelStep({
                           )}
                         </Labelled>
                       </td>
+                      {m.calculated ? (
+                        <td colSpan={2} className="px-3 py-1.5">
+                          <TextLabelled problem={expressionProblem}>
+                            {(props) => (
+                              <input
+                                {...props}
+                                aria-label={t('datasets.editor.model.expressionNamed', { name: label })}
+                                value={m.expression}
+                                spellCheck={false}
+                                placeholder="[Profit] / [Sales]"
+                                title={t('datasets.editor.model.calculatedHint')}
+                                onChange={(e) => setMeasure(i, { expression: e.target.value })}
+                                className={cn(controlClass, 'w-full min-w-[220px] font-mono text-[12.5px]')}
+                              />
+                            )}
+                          </TextLabelled>
+                        </td>
+                      ) : (
+                      <>
                       <td className="px-3 py-1.5">
                         <Labelled problem={problem(`measures.${i}.column`)}>
                           {(props) => (
@@ -176,6 +204,8 @@ export function ModelStep({
                           ))}
                         </select>
                       </td>
+                      </>
+                      )}
                       <td className="px-3 py-1.5">
                         <input
                           aria-label={t('datasets.editor.model.formatNamed', { name: label })}
@@ -186,9 +216,49 @@ export function ModelStep({
                         />
                       </td>
                       <td className="px-3 py-1.5">
-                        <IconButton label={t('datasets.editor.model.removeMeasure', { name: label })} onClick={() => onChange({ ...model, measures: model.measures.filter((_, j) => j !== i) })} />
+                        <span className="flex items-center">
+                          <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-label={t('datasets.editor.field.detailsNamed', { name: label })}
+                            onClick={() => setDescribing((d) => (open ? d.filter((x) => x !== i) : [...d, i]))}
+                            className="h-8 rounded-control px-2 text-[12.5px] font-semibold text-fg-soft hover:bg-divider"
+                          >
+                            {t('datasets.editor.field.details')}
+                          </button>
+                          <IconButton
+                            label={t('datasets.editor.model.removeMeasure', { name: label })}
+                            onClick={() => {
+                              setDescribing([]);
+                              onChange({ ...model, measures: model.measures.filter((_, j) => j !== i) });
+                            }}
+                          />
+                        </span>
                       </td>
                     </tr>
+                    {open && (
+                      <tr className="align-top">
+                        <td colSpan={5} className="px-3 pb-2">
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              aria-label={t('datasets.editor.field.descriptionNamed', { name: label })}
+                              value={m.description}
+                              placeholder={t('datasets.editor.description')}
+                              onChange={(e) => setMeasure(i, { description: e.target.value })}
+                              className={cn(controlClass, 'min-w-[220px] flex-1')}
+                            />
+                            <input
+                              aria-label={t('datasets.editor.field.synonymsNamed', { name: label })}
+                              value={m.synonyms}
+                              placeholder={t('datasets.editor.field.synonymsHint')}
+                              onChange={(e) => setMeasure(i, { synonyms: e.target.value })}
+                              className={cn(controlClass, 'min-w-[220px] flex-1')}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -200,11 +270,19 @@ export function ModelStep({
             size="sm"
             onClick={() => {
               const first = kept.find((r) => isNumeric(r.type) && (!fact || r.table === fact));
-              onChange({ ...model, measures: [...model.measures, { name: '', column: first?.name ?? '', aggregation: first ? 'SUM' : 'COUNT', format: '' }] });
+              onChange({ ...model, measures: [...model.measures, measureRow('', first?.name ?? '', first ? 'SUM' : 'COUNT')] });
             }}
           >
             <Plus size={14} aria-hidden="true" />
             {t('datasets.editor.model.addMeasure')}
+          </Button>{' '}
+          <Button
+            size="sm"
+            disabled={!model.measures.some((m) => !m.calculated)}
+            onClick={() => onChange({ ...model, measures: [...model.measures, { ...measureRow('', '', 'SUM'), calculated: true }] })}
+          >
+            <Plus size={14} aria-hidden="true" />
+            {t('datasets.editor.model.addCalculated')}
           </Button>
         </div>
       </Section>
@@ -238,6 +316,21 @@ function Labelled({ problem, children }: { problem?: MessageKey; children: (prop
       {problem && (
         <span id={id} className="text-[12px] text-danger-fg">
           {t(problem)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** As Labelled, for a problem whose text is already written (the server's). */
+function TextLabelled({ problem, children }: { problem?: string; children: (props: ControlProps) => React.ReactNode }) {
+  const id = useId();
+  return (
+    <span className="flex flex-col gap-1">
+      {children(problem ? { 'aria-describedby': id, 'aria-invalid': true } : {})}
+      {problem && (
+        <span id={id} className="text-[12px] text-danger-fg">
+          {problem}
         </span>
       )}
     </span>

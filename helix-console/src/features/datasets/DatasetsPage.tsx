@@ -2,13 +2,16 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Archive,
   BadgeCheck,
   Code2,
   Database,
   Download,
   FileSpreadsheet,
   FileUp,
+  History,
   Pencil,
+  ScanSearch,
   Plus,
   RefreshCw,
   Search,
@@ -19,10 +22,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
-import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType } from '../../api/datasets';
+import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
 import { ShareDialog } from './ShareDialog';
 import { TrustDialog } from './TrustDialog';
+import { WizardUpgradeSheet } from './WizardUpgradeSheet';
 import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
@@ -33,7 +37,8 @@ const selectClass = 'h-9 rounded-control border border-border bg-surface px-2.5 
 
 /**
  * Datasets: what each one reads, who owns it, when it changed and whether it is published; filter,
- * create, edit, share, export and delete. The Data Source Wizard's sources not yet upgraded are listed too.
+ * create, edit, share, export and delete. The Data Source Wizard's sources still on the server are listed too, to review and
+ * upgrade to datasets (CWBA-64).
  */
 export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdit: (id: string) => void }) {
   const datasets = useDatasets();
@@ -48,6 +53,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
   const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
+  const [reviewing, setReviewing] = useState<WizardSource | null>(null);
   // Certified first, then by name, as the server lists them; searching and filtering keep that order.
   const all = datasets.data?.datasets;
   const canCertify = datasets.data?.canCertify ?? false;
@@ -90,11 +96,13 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
           (status === 'certified' ? !!d.certification : status === 'warning' ? !!d.warning : (status === 'published') === !!d.published)),
     );
   }, [all, query, type, owner, status]);
-  // The wizard's sources a dataset hasn't published: still to be upgraded.
+  // The wizard's sources a dataset hasn't published over (the server lists only those; an older one lists them all).
   const legacy = useMemo(() => {
     const ours = new Set((all ?? []).map((d) => d.published?.domainId).filter(Boolean));
     const q = query.trim().toLowerCase();
-    return (wizard.data ?? []).filter((id) => !ours.has(id) && (!q || id.toLowerCase().includes(q)));
+    return (wizard.data ?? []).filter(
+      (w) => !ours.has(w.domainId) && (!q || [w.name, w.domainId].some((v) => (v ?? '').toLowerCase().includes(q))),
+    );
   }, [wizard.data, all, query]);
   const filtering = !!(type || owner || status);
 
@@ -200,6 +208,19 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                           {t('datasets.certified')}
                         </span>
                       )}
+                      {d.upgraded && (
+                        <span
+                          title={t('datasets.wizard.badgeTitle', {
+                            kind: t(`datasets.wizard.kind.${d.upgraded.from}`),
+                            domainId: d.upgraded.domainId,
+                            date: (d.upgraded.at && formatDateTime(new Date(d.upgraded.at))) || '',
+                          })}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-divider px-2 py-px text-[11.5px] font-semibold text-fg-soft"
+                        >
+                          <History size={13} aria-hidden="true" />
+                          {t('datasets.wizard.badge')}
+                        </span>
+                      )}
                       {d.warning && (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2 py-px text-[11.5px] font-semibold text-warning-fg">
                           <AlertTriangle size={13} aria-hidden="true" />
@@ -248,6 +269,17 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                   <IconButton size="sm" variant="ghost" aria-label={t('datasets.exportNamed', { name: d.name })} title={t('datasets.exportNamed', { name: d.name })} onClick={() => void exportDefinition(d)}>
                     <Download size={16} aria-hidden="true" />
                   </IconButton>
+                  {d.upgraded && (
+                    <a
+                      href={api.wizardOriginalUrl(d.id)}
+                      download
+                      aria-label={t('datasets.wizard.downloadOriginal', { name: d.name })}
+                      title={t('datasets.wizard.downloadOriginal', { name: d.name })}
+                      className="grid size-8 shrink-0 place-items-center rounded-control text-fg-soft hover:bg-divider"
+                    >
+                      <Archive size={16} aria-hidden="true" />
+                    </a>
+                  )}
                   <IconButton
                     size="sm"
                     variant="ghost"
@@ -272,21 +304,57 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
             <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.wizard.intro')}</p>
           </div>
           <ul aria-label={t('datasets.wizard.title')} className="m-0 list-none p-0">
-            {legacy.map((id) => (
-              <li key={id} className="flex items-center gap-3 border-t border-divider px-[18px] py-2.5 first:border-t-0">
-                <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-divider text-fg-muted">
-                  <Database size={16} />
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{id.replace(/\.xmi$/, '')}</span>
-                <span className="shrink-0 rounded-full bg-warning-bg px-2 py-px text-[11.5px] font-semibold text-warning-fg">{t('datasets.wizard.notUpgraded')}</span>
-              </li>
-            ))}
+            {legacy.map((w) => {
+              const name = w.name ?? w.domainId.replace(/\.xmi$/, '');
+              const chip =
+                w.status === 'READY'
+                  ? { text: t('datasets.wizard.ready'), cls: 'bg-accent-soft text-accent' }
+                  : w.status === 'UPGRADED'
+                    ? { text: t('datasets.wizard.upgradedChip'), cls: 'bg-success-bg text-success-fg' }
+                    : w.status === 'UNREADABLE'
+                      ? { text: t('datasets.wizard.unreadable'), cls: 'bg-danger-bg text-danger-fg' }
+                      : { text: t('datasets.wizard.notUpgraded'), cls: 'bg-warning-bg text-warning-fg' };
+              return (
+                <li key={w.domainId} className="flex items-center gap-3 border-t border-divider px-[18px] py-2.5 first:border-t-0">
+                  <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-divider text-fg-muted">
+                    <Database size={16} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-semibold">{name}</span>
+                      <span className={cn('shrink-0 rounded-full px-2 py-px text-[11.5px] font-semibold', chip.cls)}>{chip.text}</span>
+                    </span>
+                    <span className="truncate text-[12.5px] text-fg-muted">{[w.kind && t(`datasets.wizard.kind.${w.kind}`), w.domainId].filter(Boolean).join(' · ')}</span>
+                    {w.reason && <span className="truncate text-[12.5px] text-danger-fg">{w.reason}</span>}
+                  </span>
+                  {w.status === 'UPGRADED' && w.datasetId ? (
+                    <Button size="sm" aria-label={t('datasets.wizard.openDatasetNamed', { name })} onClick={() => onEdit(w.datasetId!)}>
+                      {t('datasets.wizard.openDataset')}
+                    </Button>
+                  ) : (
+                    w.status !== 'LISTED' && (
+                      <Button size="sm" icon={<ScanSearch size={15} aria-hidden="true" />} aria-label={t('datasets.wizard.review', { name })} onClick={() => setReviewing(w)}>
+                        {t('datasets.wizard.reviewShort')}
+                      </Button>
+                    )
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
       <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
       <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
+      <WizardUpgradeSheet
+        source={reviewing}
+        onClose={() => setReviewing(null)}
+        onUpgraded={(id) => {
+          setReviewing(null);
+          onEdit(id);
+        }}
+      />
       <Dialog
         open={deleting !== null}
         onClose={() => !remove.isPending && setDeleting(null)}
