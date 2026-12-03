@@ -14,6 +14,8 @@ import {
   type StagedTable,
   type Stored,
   type JoinSuggestion,
+  type ModelPreview,
+  type PreviewColumn,
   type WizardPreview,
   type WizardSource,
 } from '../datasets';
@@ -175,6 +177,8 @@ export type FixtureDatasetSource = DatasetSource & {
   canCertify: boolean;
   /** Each dataset's scheduled reload. */
   schedules: Map<string, DatasetSchedule>;
+  /** When set, the next model preview fails with this error. */
+  failNextPreview?: DatasetError;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -329,6 +333,74 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       const real = which ? (d.source?.aliases?.[which] ?? which) : undefined;
       const other = real ? OTHER_TABLES[real] : undefined;
       return other ? { columns: other.map((c) => ({ ...c, table: which })), rows: [], truncated: false } : structuredClone(ORDERS);
+    },
+    async previewModel(id, request) {
+      await wait();
+      const stored = find(id).definition;
+      const d = request.definition ?? stored;
+      source.calls.push(`preview ${id} ${(request.fields ?? []).join(',')}|${(request.measures ?? []).join(',')}${request.definition ? ' draft' : ''}`);
+      if (source.failNextPreview) {
+        const e = source.failNextPreview;
+        source.failNextPreview = undefined;
+        throw e;
+      }
+      if (d.source?.type === 'FILE' && !stored.source?.connection) {
+        throw new DatasetError(422, 'validation-failed', 'Load the file first', 'source.connection');
+      }
+      // Like the server, over the fixture's rows: a file's, else the orders' (other tables have no rows here).
+      const sample = d.source?.type === 'FILE' ? FILE_SAMPLE : ORDERS;
+      const measuresByName = new Map((d.model?.measures ?? []).map((m) => [m.name, m]));
+      let fields = request.fields;
+      let measures = request.measures;
+      if (!fields && !measures) {
+        measures = (d.model?.measures ?? []).map((m) => m.name);
+        const first = d.model?.dimensions?.[0]?.levels?.[0];
+        fields = measures.length ? (first ? [first] : []) : (d.columns ?? []).filter((c) => !c.hidden).slice(0, 8).map((c) => c.name);
+      }
+      fields ??= [];
+      measures ??= [];
+      const index = (column: string, path: string) => {
+        const c = (d.columns ?? []).find((x) => x.name === column);
+        if (!c) throw new DatasetError(400, 'invalid-request', `"${column}" is not a column the dataset keeps`, path);
+        return { c, i: sample.columns.findIndex((s) => s.name === (c.sourceName ?? c.name)) };
+      };
+      const cols: PreviewColumn[] = [];
+      const fieldAt = fields.map((f, k) => {
+        const { c, i } = index(f, `fields[${k}]`);
+        cols.push({ name: f, label: c.label?.trim() || f, role: 'FIELD', type: c.type, ...(c.format ? { format: c.format } : {}) });
+        return i;
+      });
+      const measureAt = measures.map((name, k) => {
+        const m = measuresByName.get(name);
+        if (!m) throw new DatasetError(400, 'invalid-request', `"${name}" is not a measure of the model`, `measures[${k}]`);
+        const { i } = index(m.column, `measures[${k}]`);
+        const aggregation = m.aggregation ?? 'SUM';
+        const counted = aggregation === 'COUNT' || aggregation === 'COUNT_DISTINCT';
+        cols.push({ name, label: name, role: 'MEASURE', type: counted ? 'INTEGER' : 'DECIMAL', aggregation, ...(m.format ? { format: m.format } : {}) });
+        return { i, aggregation };
+      });
+      const groups = new Map<string, { key: ModelPreview['rows'][number]; values: Array<Array<string | number | boolean | null>> }>();
+      for (const row of sample.rows) {
+        const key = fieldAt.map((i) => (i < 0 ? null : (row[i] ?? null)));
+        const k = JSON.stringify(key);
+        if (!groups.has(k)) groups.set(k, { key, values: measureAt.map(() => []) });
+        measureAt.forEach(({ i }, n) => groups.get(k)!.values[n]!.push(i < 0 ? null : (row[i] ?? null)));
+      }
+      const total = (values: Array<string | number | boolean | null>, aggregation: string): number | null => {
+        const nums = values.filter((v): v is number => typeof v === 'number');
+        if (aggregation === 'COUNT') return values.filter((v) => v !== null).length;
+        if (aggregation === 'COUNT_DISTINCT') return new Set(values.filter((v) => v !== null)).size;
+        if (!nums.length) return null;
+        if (aggregation === 'AVERAGE') return nums.reduce((a, b) => a + b, 0) / nums.length;
+        if (aggregation === 'MINIMUM') return Math.min(...nums);
+        if (aggregation === 'MAXIMUM') return Math.max(...nums);
+        return Math.round(nums.reduce((a, b) => a + b, 0) * 100) / 100;
+      };
+      const rows = [...groups.values()]
+        .map((g) => (measureAt.length ? [...g.key, ...measureAt.map((m, n) => total(g.values[n]!, m.aggregation))] : g.key))
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      const limit = request.limit ?? 100;
+      return { columns: cols, rows: rows.slice(0, limit), truncated: rows.length > limit, millis: 12 };
     },
     async profile(id, table) {
       await wait();

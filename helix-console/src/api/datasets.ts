@@ -12,6 +12,7 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   PUT    /datasets/{id}   If-Match      definition -> definition, ETag
  *   DELETE /datasets/{id}   If-Match      -> 204
  *   POST   /datasets/{id}/sample?limit=   -> {columns, rows, truncated}
+ *   POST   /datasets/{id}/preview  {definition?, fields?, measures?, limit?} -> {columns, rows, truncated, millis}
  *   POST   /datasets/{id}/stage  If-Match -> {connection, table, rows, columns, warnings}, ETag
  *   POST   /datasets/{id}/stage?async=true  If-Match -> 202 job; GET .../stage follows it, DELETE .../stage stops it
  *   POST   /datasets/{id}/publish  If-Match -> {domainId, modelId, catalogName, analysis, warnings}, ETag
@@ -299,6 +300,35 @@ export interface Sample {
   sheets?: string[];
 }
 
+/** A column of a model preview: a definition column grouped by (FIELD) or a model measure (MEASURE). */
+export interface PreviewColumn {
+  name: string;
+  label: string;
+  role: 'FIELD' | 'MEASURE';
+  type: ColumnType;
+  aggregation?: Aggregation;
+  format?: string;
+}
+
+/** What reports will see (CWBA-67): a small query on the model publishing would generate. */
+export interface ModelPreview {
+  columns: PreviewColumn[];
+  rows: Array<Array<string | number | boolean | null>>;
+  truncated: boolean;
+  /** How long the preview took on the server. */
+  millis: number;
+}
+
+export interface PreviewRequest {
+  /** The editor's unsaved definition, previewed instead of the stored one. */
+  definition?: Definition;
+  /** Columns to group by. */
+  fields?: string[];
+  /** Model measures to total. */
+  measures?: string[];
+  limit?: number;
+}
+
 export interface StagedTable {
   connection: string;
   table: string;
@@ -448,6 +478,21 @@ const sampleSchema = z.object({
   truncated: z.boolean(),
   sheets: z.array(z.string()).optional(),
 });
+const previewSchema = z.object({
+  columns: z.array(
+    z.object({
+      name: z.string(),
+      label: z.string(),
+      role: z.enum(['FIELD', 'MEASURE']),
+      type: columnType,
+      aggregation: z.enum(AGGREGATIONS).optional(),
+      format: z.string().optional(),
+    }),
+  ),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+  truncated: z.boolean(),
+  millis: z.number(),
+});
 const profileSchema = z.object({
   rows: z.number(),
   truncated: z.boolean(),
@@ -580,6 +625,11 @@ export interface DatasetSource {
   sample(id: string, limit?: number, table?: string): Promise<Sample>;
   /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
   profile(id: string, table?: string): Promise<DatasetProfile>;
+  /**
+   * What reports will see: fields grouped by and measures totalled through the model publishing would generate. With
+   * `definition`, the editor's unsaved definition is previewed; nothing is stored. The server stops it after 15 seconds.
+   */
+  previewModel(id: string, request: PreviewRequest, signal?: AbortSignal): Promise<ModelPreview>;
   /** Loads a FILE dataset's file into its staging table; the dataset's version changes. */
   stage(id: string, version: string): Promise<{ table: StagedTable; version: string }>;
   /** Starts loading a FILE dataset's file in the background. */
@@ -673,6 +723,11 @@ export const httpDatasetSource: DatasetSource = {
   async remove(id, version) {
     const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     if (!response.ok) await read(response, z.unknown());
+  },
+  async previewModel(id, request) {
+    // A newer request replaces an older one's result in the query cache; send() can't be aborted.
+    const response = await send('POST', `${BASE}/${enc(id)}/preview`, { body: JSON.stringify(request), contentType: 'application/json', accept: 'application/json' });
+    return read(response, previewSchema);
   },
   async sample(id, limit = 100, table) {
     const response = await send('POST', `${BASE}/${enc(id)}/sample?limit=${limit}${table ? `&table=${enc(table)}` : ''}`, { accept: 'application/json' });
@@ -824,6 +879,8 @@ export const datasetKeys = {
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  /** A model preview, by the request it answers (draft included). */
+  preview: (id: string, request: string) => ['datasets', 'preview', id, request] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */
   profile: (id: string, version: string, tables: string[]) => ['datasets', 'profile', id, version, ...tables] as const,
 };

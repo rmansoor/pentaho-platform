@@ -24,6 +24,7 @@ import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
 import { JoinsEditor } from './JoinsEditor';
 import { ProfileCell } from './ProfileCell';
+import { ReportPreview } from './ReportPreview';
 import {
   columnsFrom,
   definitionFrom,
@@ -249,6 +250,21 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     if (Object.keys(foundInModel).length === 0) setStep(3);
   };
   const title = initial ? t('datasets.editor.editTitle', { name: initial.definition.name }) : t('datasets.editor.newTitle');
+  // The draft as it stands, for the preview of what reports will see (CWBA-67): without a model on the columns step.
+  const draft = (withModel: boolean) => {
+    const { model: _stored, ...d } = definitionFrom(form, stored?.definition, columnsFrom(rows), undefined, relationshipsFrom(joins));
+    return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), excludedColumns: excludedFrom(rows) };
+  };
+  const draftFileUnloaded = form.sourceType === 'FILE' && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
+  const previewBlocked = draftFileUnloaded
+    ? t('datasets.editor.reportPreview.loadFirst')
+    : kept === 0
+      ? t('datasets.editor.noColumns')
+      : undecided > 0
+        ? t('datasets.editor.reportPreview.chooseMissing')
+        : Object.keys(foundInJoins).length > 0
+          ? t('datasets.editor.reportPreview.fixJoins')
+          : undefined;
 
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -403,6 +419,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           {multiTable && (
             <JoinsEditor datasetId={stored?.definition.id} tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
+          {stored && <ReportPreview datasetId={stored.definition.id!} definition={draft(false)} rows={rows} blocked={previewBlocked} />}
           <section aria-label={t('datasets.editor.sampleTitle')} className="flex flex-col gap-3">
             {grids.map((g) => (
               <SampleGrid key={g.table ?? ''} sample={g.sample} table={g.table} />
@@ -424,6 +441,15 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       {step === 2 && model && (
         <Card className="flex flex-col gap-4 p-[18px]">
           <ModelStep model={model} rows={rows} fact={fact} onChange={setModel} problems={foundInModel} checked={modelChecked} />
+          {stored && (
+            <ReportPreview
+              datasetId={stored.definition.id!}
+              definition={draft(true)}
+              rows={rows}
+              model={model}
+              blocked={previewBlocked ?? (Object.keys(foundInModel).length > 0 ? t('datasets.editor.reportPreview.fixModel') : undefined)}
+            />
+          )}
           <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
             <Button size="sm" onClick={() => setStep(1)}>
               {t('datasets.editor.previous')}

@@ -296,8 +296,11 @@ describe('Datasets', () => {
 
     await screen.findByRole('region', { name: 'First rows' });
     // The profile is read alongside, after the sample.
-    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
     await waitFor(() => expect(datasets.calls).toContain('profile regional-sales-2026'));
+    // Reports read the loaded table: nothing to preview before the file is loaded.
+    expect(within(screen.getByRole('region', { name: 'What reports will see' })).getByText(/Load the file to see what reports will show/)).toBeInTheDocument();
+    expect(datasets.calls.some((c) => c.startsWith('preview '))).toBe(false);
     expect(datasets.stored.get('regional-sales-2026')!.definition.source).toEqual({
       type: 'FILE',
       file: { format: 'CSV', path: 'regional-sales-2026/0000-fixture.csv', originalName: 'Sales 2026.csv', headerRow: true, delimiter: ',' },
@@ -324,7 +327,7 @@ describe('Datasets', () => {
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
-    expect(datasets.calls.filter((c) => !c.startsWith('profile ')).slice(3)).toEqual([
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',
       'stage regional-sales-2026',
@@ -406,12 +409,53 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
-    expect(datasets.calls.filter((c) => !c.startsWith('profile '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
     expect(datasets.calls).toContain('profile big-orders');
     const saved = datasets.stored.get('big-orders')!.definition;
     expect(saved.source).toEqual({ type: 'SQL', connection: 'SampleData', sql: 'SELECT * FROM ORDERS' });
     // Order and customer numbers identify rows: dimensions, not totals.
     expect(saved.model?.measures.map((m) => m.column)).toEqual(['AMOUNT']);
+  });
+
+  it('previews what reports will see, following the draft as the columns and the model change', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets/new');
+    await user.type(await screen.findByLabelText('Name'), 'Big orders');
+    await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+
+    // The columns step: the kept columns' rows, named as reports will show them.
+    const rowsPane = await screen.findByRole('region', { name: 'What reports will see' });
+    expect(await within(rowsPane).findByRole('cell', { name: 'On Hold' })).toBeInTheDocument();
+    await user.clear(screen.getByRole('textbox', { name: 'Label for STATUS' }));
+    await user.type(screen.getByRole('textbox', { name: 'Label for STATUS' }), 'Order status');
+    expect(await within(rowsPane).findByRole('columnheader', { name: 'Order status' })).toBeInTheDocument();
+    // Previewed from the unsaved draft, once the typing settled.
+    expect(datasets.calls).toContain('preview big-orders ORDERNUMBER,ORDERDATE,STATUS,AMOUNT,CUSTOMERNUMBER| draft');
+    expect(datasets.calls).not.toContain('update big-orders');
+
+    // The model step: the measures totalled by a level, re-queried as the model changes.
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const modelPane = screen.getByRole('region', { name: 'What reports will see' });
+    await user.selectOptions(within(modelPane).getByLabelText('By'), 'STATUS');
+    const shipped = await within(modelPane).findByRole('row', { name: /^Shipped/ });
+    expect(shipped).toHaveTextContent('20,772.84');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Total of AMOUNT' }), 'Count');
+    await waitFor(() => expect(within(modelPane).getByRole('row', { name: /^Shipped/ })).toHaveTextContent(/^Shipped2$/));
+    expect(within(modelPane).getByRole('columnheader', { name: /\(Count\)/ })).toBeInTheDocument();
+
+    // Nothing picked: nothing to ask for.
+    await user.click(within(modelPane).getByRole('checkbox', { name: 'AMOUNT' }));
+    await user.selectOptions(within(modelPane).getByLabelText('By'), '');
+    expect(within(modelPane).getByText('Choose a level or a measure to preview.')).toBeInTheDocument();
+
+    // What the server refused is said in the pane.
+    datasets.failNextPreview = new DatasetError(422, 'source-failed', 'The preview took longer than 15 seconds');
+    await user.click(within(modelPane).getByRole('checkbox', { name: 'AMOUNT' }));
+    expect(await within(modelPane).findByRole('alert')).toHaveTextContent('The preview took longer than 15 seconds');
+    expect(datasets.calls).not.toContain('update big-orders');
   });
 
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
