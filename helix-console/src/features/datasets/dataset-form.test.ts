@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aliasNamed,
+  aliasNameProblem,
   columnRowsFrom,
   columnsFrom,
   definitionFrom,
@@ -375,6 +377,42 @@ describe('dataset form', () => {
       expect(circle['joins.0.fromTable']).toEqual({ key: 'datasets.editor.problems.joinCircular', values: { tables: 'CUSTOMERS \u2192 PRODUCTS \u2192 CUSTOMERS' } });
       expect(problemText(circle['joins.0.fromTable']!)).toContain('CUSTOMERS \u2192 PRODUCTS \u2192 CUSTOMERS');
       expect(joinProblems([row('PRODUCTS', 'PRODUCTS')], ['ORDERS', 'PRODUCTS'])['joins.0.fromTable']).toBe('datasets.editor.problems.joinFrom');
+    });
+
+    it('names only the tables in a circle, and says a table hanging off it is out of reach (CWBA-190)', () => {
+      const row = (from: string, to: string): JoinRow => ({ fromTable: from, fromColumn: 'K', toTable: to, toColumn: 'K', outer: false });
+      // A and C look each other up; B is looked up from A, so it hangs off the circle without being part of it.
+      const p = joinProblems([row('A', 'C'), row('C', 'A'), row('A', 'B')], ['F', 'A', 'B', 'C']);
+      expect(p['joins.0.fromTable']).toEqual({ key: 'datasets.editor.problems.joinCircular', values: { tables: 'C \u2192 A \u2192 C' } });
+      expect(p['joins.1.fromTable']).toEqual({ key: 'datasets.editor.problems.joinCircular', values: { tables: 'A \u2192 C \u2192 A' } });
+      expect(p['joins.2.fromTable']).toEqual({ key: 'datasets.editor.problems.joinAfterCircle', values: { table: 'A' } });
+      expect(problemText(p['joins.2.fromTable']!)).not.toContain('\u2192');
+      // Three tables round in a circle read as the joins do.
+      const three = joinProblems([row('F', 'X'), row('A', 'B'), row('B', 'C'), row('C', 'A')], ['F', 'X', 'A', 'B', 'C']);
+      expect(three['joins.1.fromTable']).toEqual({ key: 'datasets.editor.problems.joinCircular', values: { tables: 'B \u2192 C \u2192 A \u2192 B' } });
+    });
+
+    it('takes as the fact table one that joins start from, before a table with no join yet (CWBA-191)', () => {
+      const row = (from: string, to: string): JoinRow => ({ fromTable: from, fromColumn: 'K', toTable: to, toColumn: 'K', outer: false });
+      expect(factTable([row('FACT', 'DIM_A')], ['DIM_X', 'FACT', 'DIM_A'])).toBe('FACT');
+      // No joins at all: the first table.
+      expect(factTable([], ['DIM_X', 'FACT'])).toBe('DIM_X');
+      // The table with no join is the one left out, not every join.
+      expect(joinProblems([row('FACT', 'DIM_A')], ['DIM_X', 'FACT', 'DIM_A'])).toEqual({ joins: 'datasets.editor.problems.joinMissing' });
+    });
+
+    it('checks a new alias against the tables chosen, with or without their schema, and SQL\'s words (CWBA-192)', () => {
+      const chosen = ['PUBLIC.ORDERS', 'DIM_TIME', 'ORDER_DATE'];
+      expect(aliasNameProblem('SHIP_DATE', chosen)).toBeNull();
+      expect(aliasNameProblem('orders', chosen)).toBe('datasets.editor.aliases.takenName');
+      expect(aliasNameProblem('public.orders', chosen)).toBe('datasets.editor.aliases.invalidName');
+      expect(aliasNameProblem('Order_Date', chosen)).toBe('datasets.editor.aliases.takenName');
+      expect(aliasNameProblem('order', chosen)).toBe('datasets.editor.aliases.reservedName');
+      expect(aliasNameProblem('2DATE', chosen)).toBe('datasets.editor.aliases.invalidName');
+      // A real table named like an alias already chosen, with or without its schema.
+      expect(aliasNamed('PUBLIC.SHIP_DATE', { SHIP_DATE: 'DIM_TIME' })).toBe('SHIP_DATE');
+      expect(aliasNamed('ship_date', { SHIP_DATE: 'DIM_TIME' })).toBe('SHIP_DATE');
+      expect(aliasNamed('ORDERS', { SHIP_DATE: 'DIM_TIME' })).toBeUndefined();
     });
 
     it('takes measures from the fact table, and each dimension from one table', () => {

@@ -743,6 +743,34 @@ describe('Datasets', () => {
     expect(saved.source).toMatchObject({ tables: ['ORDERS', 'CUSTOMERS', 'EMPLOYEES', 'MANAGER'], aliases: { MANAGER: 'EMPLOYEES' } });
   });
 
+  it('refuses an alias named like a chosen table or a word SQL reserves, and a table named like an alias (CWBA-192)', async () => {
+    const user = userEvent.setup();
+    await open('/datasets/new');
+    await user.click(await screen.findByRole('radio', { name: 'Database tables' }));
+    await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+    const group = await screen.findByRole('group', { name: 'Tables' });
+    await user.click(within(group).getByRole('checkbox', { name: 'ORDERS' }));
+
+    const name = screen.getByRole('textbox', { name: 'New name' });
+    await user.type(name, 'orders');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(name).toHaveAccessibleDescription('Another table already has this name');
+    await user.clear(name);
+    await user.type(name, 'order');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(name).toHaveAccessibleDescription('SQL reserves this word; choose another name, such as ORDER_DATE rather than ORDER');
+
+    // An alias named like a table that isn't chosen yet: that table can't then be chosen too.
+    await user.clear(name);
+    await user.type(name, 'CUSTOMERS');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByText('another name for ORDERS')).toBeInTheDocument();
+    await user.click(within(group).getByRole('checkbox', { name: 'CUSTOMERS' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('CUSTOMERS is already another name for a table here; remove that name first');
+    expect(within(group).getByRole('checkbox', { name: 'CUSTOMERS' })).not.toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'ORDERS' })).toBeChecked();
+  });
+
   it('shows a background load\'s progress, and can stop it', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

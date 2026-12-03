@@ -562,7 +562,14 @@ export function joinsWithFact(fact: string, tables: string[], sample: Sample, cu
 /** The fact table: the one table nothing looks up (with the tables), else where the first join starts. */
 export function factTable(joins: JoinRow[], tables?: string[]): string | undefined {
   const looked = new Set(joins.map((j) => j.toTable));
-  return tables?.find((t) => !looked.has(t)) ?? joins.map((j) => j.fromTable).find((t) => !looked.has(t)) ?? (joins[0]?.fromTable || undefined);
+  const starts = new Set(joins.map((j) => j.fromTable).filter(Boolean));
+  // A table nothing looks up but some join starts from; a table with no join yet only when there is none (CWBA-191).
+  return (
+    tables?.find((t) => !looked.has(t) && starts.has(t)) ??
+    tables?.find((t) => !looked.has(t)) ??
+    joins.map((j) => j.fromTable).find((t) => !looked.has(t)) ??
+    (joins[0]?.fromTable || undefined)
+  );
 }
 
 /** The tables from the fact table to `table`, by the table each is looked up from; null when they go round in a circle. */
@@ -576,6 +583,36 @@ export function chainTo(table: string, joins: JoinRow[], fact: string | undefine
     t = j.fromTable;
   }
   return chain;
+}
+
+/** Words SQL reserves: the server refuses them as table aliases (CWBA-193). */
+const SQL_RESERVED = new Set(
+  (
+    'ALL ALTER AND ANY ARRAY AS ASC BETWEEN BIGINT BINARY BOOLEAN BOTH BY CALL CASE CAST CHAR CHARACTER CHECK COLUMN CONSTRAINT ' +
+    'CREATE CROSS CUBE CURRENT CURRENT_DATE CURRENT_TIME CURRENT_TIMESTAMP CURRENT_USER DATE DAY DEC DECIMAL DEFAULT DELETE ' +
+    'DESC DISTINCT DOUBLE DROP ELSE END EXCEPT EXISTS FALSE FETCH FILTER FLOAT FOR FOREIGN FROM FULL FUNCTION GRANT GROUP ' +
+    'GROUPING HAVING HOUR IF IN INNER INSERT INT INTEGER INTERSECT INTERVAL INTO IS JOIN KEY LEADING LEFT LIKE LIMIT LOCAL ' +
+    'MERGE MINUS MINUTE MONTH NATURAL NOT NULL NUMERIC OF OFFSET ON OR ORDER OUTER OVER PARTITION PRIMARY RANGE REFERENCES ' +
+    'RIGHT ROLLUP ROW ROWNUM ROWS SECOND SELECT SET SMALLINT SOME TABLE THEN TIME TIMESTAMP TO TOP TRAILING TRUE UNION UNIQUE ' +
+    'UNKNOWN UPDATE USER USING VALUE VALUES VARCHAR WHEN WHERE WINDOW WITH YEAR'
+  ).split(' '),
+);
+const bare = (t: string) => t.slice(t.lastIndexOf('.') + 1).toLowerCase();
+
+/**
+ * Why `name` can't be a new alias, or null (CWBA-192): a plain name, not a word SQL reserves, and not the name of a
+ * table or alias already chosen, with or without its schema, in any case.
+ */
+export function aliasNameProblem(name: string, chosen: string[]): MessageKey | null {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return 'datasets.editor.aliases.invalidName';
+  if (SQL_RESERVED.has(name.toUpperCase())) return 'datasets.editor.aliases.reservedName';
+  if (chosen.some((x) => x.toLowerCase() === name.toLowerCase() || bare(x) === name.toLowerCase())) return 'datasets.editor.aliases.takenName';
+  return null;
+}
+
+/** The alias a real table would be confused with when chosen: one named like it, with or without its schema. */
+export function aliasNamed(table: string, aliases: Record<string, string>): string | undefined {
+  return Object.keys(aliases).find((a) => a.toLowerCase() === table.toLowerCase() || a.toLowerCase() === bare(table));
 }
 
 /** A problem with a field: a message, with the values it names. */
@@ -597,11 +634,18 @@ export function joinProblems(joins: JoinRow[], tables: string[]): JoinProblems {
     if (!j.toTable || j.toTable === fact || seen.has(j.toTable)) p[`joins.${i}.toTable`] = 'datasets.editor.problems.joinOnce';
     else if (!tables.includes(j.fromTable) || j.fromTable === j.toTable) p[`joins.${i}.fromTable`] = 'datasets.editor.problems.joinFrom';
     else if (chainTo(j.toTable, joins, fact) === null) {
-      // Round in a circle: name the tables, from this one back to it.
-      const loop = [j.toTable];
-      for (let t = j.fromTable; !loop.includes(t); t = joins.find((x) => x.toTable === t)?.fromTable ?? t) loop.push(t);
-      loop.push(loop[0]!);
-      p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinCircular', values: { tables: loop.map(short).join(' \u2192 ') } };
+      // Walk back from this table (each looked up from one other) until a table repeats (CWBA-190).
+      const path = [j.toTable];
+      for (let t = j.fromTable; !path.includes(t); t = joins.find((x) => x.toTable === t)?.fromTable ?? t) path.push(t);
+      const repeated = joins.find((x) => x.toTable === path[path.length - 1])?.fromTable ?? path[path.length - 1]!;
+      if (repeated === j.toTable) {
+        // In the circle: name it as the joins read, from this table round to it again.
+        const loop = [j.toTable, ...path.slice(1).reverse(), j.toTable];
+        p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinCircular', values: { tables: loop.map(short).join(' \u2192 ') } };
+      } else {
+        // Hangs off a circle: it can't be reached from the fact table, but it isn't part of the circle.
+        p[`joins.${i}.fromTable`] = { key: 'datasets.editor.problems.joinAfterCircle', values: { table: short(repeated) } };
+      }
     }
     seen.add(j.toTable);
   });

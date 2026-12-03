@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Checkbox, cn } from '@helix/ui';
 import { describeError, useConnectionTables } from '../../api/datasets';
-import { tableList } from './dataset-form';
+import { aliasNamed, aliasNameProblem, tableList } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
@@ -44,8 +44,15 @@ export function TablePicker({
     return [...extra, ...(listed ?? [])].filter((tb) => !q || tb.qualifiedName.toLowerCase().includes(q));
   }, [listed, chosen, filter]);
 
+  // A real table named like an alias already chosen can't be chosen too (CWBA-192): say which alias is in the way.
+  const [clash, setClash] = useState<string | null>(null);
   const toggle = (name: string, on: boolean) => {
-    if (on) return onChange([...all, name].join(', '));
+    setClash(null);
+    if (on) {
+      const alias = aliasNamed(name, aliases);
+      if (alias) return setClash(alias);
+      return onChange([...all, name].join(', '));
+    }
     // A table left out takes its aliases with it.
     const gone = new Set([name, ...Object.keys(aliases).filter((a) => aliases[a] === name)]);
     const next = all.filter((n) => !gone.has(n)).join(', ');
@@ -130,6 +137,11 @@ export function TablePicker({
         </div>
       )}
       {listing.data?.truncated && <span className="text-[12.5px] text-fg-muted">{t('datasets.editor.tablesTruncated')}</span>}
+      {clash && (
+        <span role="alert" className="text-[12.5px] text-danger-fg">
+          {t('datasets.editor.aliases.aliasTaken', { name: clash })}
+        </span>
+      )}
       {onAliasesChange && chosen.length > 0 && <Aliases tables={chosen} all={all} aliases={aliases} onChange={onAliasesChange} />}
       {problemLine}
     </fieldset>
@@ -155,8 +167,8 @@ function Aliases({
   const of = tables.includes(table) ? table : (tables[0] ?? '');
   const add = () => {
     const n = name.trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) return setProblem('datasets.editor.aliases.invalidName');
-    if (all.some((x) => x.toLowerCase() === n.toLowerCase())) return setProblem('datasets.editor.aliases.takenName');
+    const why = aliasNameProblem(n, all);
+    if (why) return setProblem(why);
     setProblem(null);
     setName('');
     onChange({ ...aliases, [n]: of }, [...all, n].join(', '));

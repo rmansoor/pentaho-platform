@@ -38,10 +38,13 @@ export function JoinsEditor({
   const fact = factTable(joins, tables) ?? tables[0] ?? '';
   const set = (i: number, patch: Partial<JoinRow>) => onChange(joins.map((j, k) => (k === i ? { ...j, ...patch } : j)));
   const problem = (key: string) => (checked ? problems[key] : undefined);
-  const [suggestions, setSuggestions] = useState<JoinSuggestion[] | null>(null);
+  // Suggestions are for the tables they were asked for: once the tables change they are dropped (CWBA-195).
+  const tablesKey = tables.join('\u0000');
+  const [suggested, setSuggested] = useState<{ tables: string; list: JoinSuggestion[] } | null>(null);
+  const suggestions = suggested?.tables === tablesKey ? suggested.list.filter((s) => tables.includes(s.fromTable) && tables.includes(s.toTable)) : null;
   const suggest = useMutation({
     mutationFn: () => api.suggestJoins(datasetId!),
-    onSuccess: setSuggestions,
+    onSuccess: (list) => setSuggested({ tables: tablesKey, list }),
     onError: (e: Error) => toast(t('datasets.editor.joins.suggestFailed', { message: describeError(e) }), { tone: 'danger' }),
   });
   const use = (s: JoinSuggestion) => {
@@ -69,10 +72,12 @@ export function JoinsEditor({
             ))}
           </select>
         </label>
-        {datasetId && (
+        {datasetId ? (
           <Button size="sm" icon={<Sparkles size={15} aria-hidden="true" />} disabled={suggest.isPending} onClick={() => suggest.mutate()}>
             {suggest.isPending ? t('datasets.editor.joins.suggesting') : t('datasets.editor.joins.suggest')}
           </Button>
+        ) : (
+          <span className="text-[12.5px] text-fg-muted">{t('datasets.editor.joins.suggestAfterSave')}</span>
         )}
       </div>
       {suggestions && (
