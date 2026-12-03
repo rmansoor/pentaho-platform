@@ -118,10 +118,10 @@ public final class PentahoPermissionProvider implements PermissionProvider {
    */
   static final int CACHE_LIMIT = 50_000;
 
-  static <V> Map<String, V> boundedCache() {
-    return new java.util.LinkedHashMap<String, V>( 1024, 0.75f, true ) {
+  static <K, V> Map<K, V> boundedCache() {
+    return new java.util.LinkedHashMap<K, V>( 1024, 0.75f, true ) {
       @Override
-      protected boolean removeEldestEntry( Map.Entry<String, V> eldest ) {
+      protected boolean removeEldestEntry( Map.Entry<K, V> eldest ) {
         return size() > CACHE_LIMIT;
       }
     };
@@ -137,6 +137,16 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   private final Map<String, Long> permissionsCache = boundedCache();
 
   private final Map<String, java.util.Optional<PentahoAcl>> aclCache = boundedCache();
+
+  /**
+   * Privilege bits by entry list. The evaluator hands nodes that inherit from the same ACL, with the same owner, one
+   * shared list, so a tree walk evaluates it once per folder and owner rather than once per file (CWBA-125). Keyed by
+   * identity: comparing the lists would cost about as much as evaluating them.
+   */
+  private final Map<List<PentahoAce>, PrivilegeBits> bitsByEntries = new java.util.IdentityHashMap<>();
+
+  /** Leaf privileges by privilege names (see #expand). */
+  private final Map<Set<String>, Set<String>> expandCache = boundedCache();
 
   /** The session's tenant root folder, or null (see PentahoSessionSupport#tenantRootFolder). */
   private final String tenantRoot;
@@ -185,6 +195,8 @@ public final class PentahoPermissionProvider implements PermissionProvider {
     bitsCache.clear();
     permissionsCache.clear();
     aclCache.clear();
+    bitsByEntries.clear();
+    expandCache.clear();
     magicAcesVersion = magicAces.version();
     evaluator = new PentahoAccessEvaluator( this::acl, this::expand,
       name -> principals.getPrincipal( name ) != null, owner -> support.ownerPrincipal( owner, user ), magicAces );
@@ -287,7 +299,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   private PrivilegeBits bits( String path ) {
     PrivilegeBits b = bitsCache.get( path );
     if ( b == null ) {
-      b = bitsProvider.getBits( evaluator.privileges( path, user, groups ) );
+      List<PentahoAce> entries = evaluator.entries( path );
+      b = bitsByEntries.get( entries );
+      if ( b == null ) {
+        b = bitsProvider.getBits( PentahoAccessEvaluator.evaluate( entries, user, groups ) );
+        if ( bitsByEntries.size() >= CACHE_LIMIT ) {
+          bitsByEntries.clear();
+        }
+        bitsByEntries.put( entries, b );
+      }
       bitsCache.put( path, b );
     }
     return b;
@@ -386,6 +406,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
 
   /** Leaf privileges; names Oak does not know are left out, so they cannot grant anything. */
   private Set<String> expand( Set<String> names ) {
+    Set<String> cached = expandCache.get( names );
+    if ( cached == null ) {
+      cached = Collections.unmodifiableSet( computeExpand( names ) );
+      expandCache.put( java.util.Set.copyOf( names ), cached );
+    }
+    return cached;
+  }
+
+  private Set<String> computeExpand( Set<String> names ) {
     Set<String> leaves = new LinkedHashSet<>();
     for ( String n : names ) {
       if ( bitsProvider.getBits( n ).isEmpty() ) {

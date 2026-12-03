@@ -60,6 +60,8 @@
           <property name="leaseCheckMode" value="${repository.oak.leaseCheckMode:LENIENT}"/>
           <!-- cluster node id: 0 lets Oak pick one; set it on every node of a cluster sharing a document store -->
           <property name="clusterId" value="${repository.oak.clusterId:0}"/>
+          <!-- document store cache in MB (CWBA-125); empty: Oak's default, 256 MB -->
+          <property name="cacheSizeMb" value="${repository.oak.cacheSizeMb:}"/>
           <!-- empty: 24 h on a single server, off on a cluster node (clusterId set) -->
           <property name="gcIntervalHours" value="${repository.oak.gc.intervalHours:}"/>
           <property name="gcMaxRevisionAgeHours" value="${repository.oak.gc.maxRevisionAgeHours:24}"/>

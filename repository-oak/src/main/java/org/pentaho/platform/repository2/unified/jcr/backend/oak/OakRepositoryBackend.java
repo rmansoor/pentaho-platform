@@ -250,6 +250,32 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
+   * The document store's in-memory cache, in MB; 0 keeps Oak's default (256 MB). CWBA-125: a walk over a repository
+   * larger than the cache keeps evicting and re-reading documents, so a server with heap to spare and a large
+   * repository should raise it (about a quarter of the heap is a reasonable ceiling).
+   */
+  private int cacheSizeMb;
+
+  /** @param mb the cache size in MB; empty or an unresolved placeholder keeps Oak's default */
+  public void setCacheSizeMb( String mb ) {
+    String v = mb == null ? "" : mb.trim();
+    if ( v.isEmpty() || v.startsWith( "${" ) ) {
+      cacheSizeMb = 0;
+      return;
+    }
+    try {
+      cacheSizeMb = Math.max( 0, Integer.parseInt( v ) );
+    } catch ( NumberFormatException e ) {
+      cacheSizeMb = 0;
+      gcLog.warn( "oak.cacheSizeMb \"" + mb + "\" is not a number: using Oak's default cache size" );
+    }
+  }
+
+  int getCacheSizeMb() {
+    return cacheSizeMb;
+  }
+
+  /**
    * @param clusterId this server's cluster node id; 0 (the default) lets Oak pick a free one
    */
   public void setClusterId( int clusterId ) {
@@ -434,9 +460,12 @@ public class OakRepositoryBackend implements RepositoryBackend {
       builder.setClusterId( clusterId );
     }
     builder.setLeaseCheckMode( leaseCheckMode );
+    if ( cacheSizeMb > 0 ) {
+      builder.memoryCacheSize( cacheSizeMb * 1024L * 1024L );
+    }
     // not Oak's own default (STRICT): say which one is in effect (review of #20)
     gcLog.info( "Oak document store: lease check " + leaseCheckMode + ( clusterId > 0 ? ", cluster id " + clusterId
-      : "" ) );
+      : "" ) + ", cache " + ( cacheSizeMb > 0 ? cacheSizeMb + " MB" : "Oak's default" ) );
     DocumentNodeStore store = builder.build();
     storeDisposer = store::dispose;
     return store;

@@ -44,6 +44,7 @@
           <property name="store" value="#{systemProperties['oak.store'] ?: 'document'}"/>
           <!-- -Doak.failTraversal=true: queries no index serves fail (find unindexed queries, CWBA-123) -->
           <property name="failTraversingQueries" value="#{systemProperties['oak.failTraversal'] ?: 'false'}"/>
+          <property name="cacheSizeMb" value="#{systemProperties['oak.cacheSizeMb'] ?: ''}"/>
           <property name="segmentDirectory"
                     value="file:#{T(java.nio.file.Files).createTempDirectory('oak-segment-it').toString()}"/>
           <property name="dataSource" ref="oakDataSource"/>

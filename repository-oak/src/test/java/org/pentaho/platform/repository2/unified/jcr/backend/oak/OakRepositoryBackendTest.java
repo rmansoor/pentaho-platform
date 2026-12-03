@@ -555,4 +555,17 @@ public class OakRepositoryBackendTest {
     org.junit.Assert.assertEquals( org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT,
       backend.getLeaseCheckMode() );
   }
+
+  /** CWBA-125: the document store's cache size; anything that is not a size keeps Oak's default. */
+  @Test
+  public void theCacheSizeIsOaksDefaultUnlessConfigured() {
+    OakRepositoryBackend backend = new OakRepositoryBackend();
+    org.junit.Assert.assertEquals( 0, backend.getCacheSizeMb() );
+    backend.setCacheSizeMb( " 1024 " );
+    org.junit.Assert.assertEquals( 1024, backend.getCacheSizeMb() );
+    for ( String unset : new String[] { null, "", "${repository.oak.cacheSizeMb:}", "lots", "-5" } ) {
+      backend.setCacheSizeMb( unset );
+      org.junit.Assert.assertEquals( unset, 0, backend.getCacheSizeMb() );
+    }
+  }
 }
