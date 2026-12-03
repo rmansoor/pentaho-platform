@@ -378,6 +378,21 @@ export interface DatasetChange {
   after?: unknown;
 }
 
+/** What importing a package would do, or did (CWBA-81). */
+export interface DatasetImport {
+  datasetId: string;
+  /** Whether this server has a dataset with the id (updated) or not (created). */
+  exists: boolean;
+  applied: boolean;
+  problems: Problem[];
+  /** What would change, or changed, in the dataset here. */
+  changes?: DatasetChange[];
+  /** For a new dataset, how many published versions came with it. */
+  versions?: number;
+  published?: { domainId: string; catalogName: string; analysis: boolean };
+  warnings?: string[];
+}
+
 export interface StagedTable {
   connection: string;
   table: string;
@@ -543,6 +558,16 @@ const changesSchema = z.object({
       after: z.unknown().optional(),
     }),
   ),
+});
+const importSchema = z.object({
+  datasetId: z.string(),
+  exists: z.boolean(),
+  applied: z.boolean(),
+  problems: z.array(z.object({ path: z.string(), message: z.string() })),
+  changes: changesSchema.shape.changes.optional(),
+  versions: z.number().optional(),
+  published: z.object({ domainId: z.string(), catalogName: z.string(), analysis: z.boolean() }).optional(),
+  warnings: z.array(z.string()).optional(),
 });
 const previewSchema = z.object({
   columns: z.array(
@@ -711,6 +736,13 @@ export interface DatasetSource {
    * The version changes on the first publish, when the names reports use are fixed.
    */
   publish(id: string, version: string, note?: string): Promise<{ version: string; published: Published }>;
+  /** The dataset as files to review and promote: a zip of dataset.json, versions.json, the generated XMI and Mondrian (CWBA-81). */
+  exportPackage(id: string): Promise<Blob>;
+  /**
+   * Imports an exported zip (or a dataset.json). Without `apply`, only the checks and what would change; with it,
+   * created or updated, and with `publish`, published as the next version.
+   */
+  importPackage(file: Blob, options: { apply: boolean; publish: boolean }): Promise<DatasetImport>;
   /** Each publish of the dataset, newest first (CWBA-76). */
   versions(id: string, signal?: AbortSignal): Promise<DatasetVersion[]>;
   /** What changed from version `from` to version `to`, or to the dataset as it is now. */
@@ -844,6 +876,19 @@ export const httpDatasetSource: DatasetSource = {
       ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
     });
     return { published: await read(response, publishedSchema), version: versionOf(response) };
+  },
+  async exportPackage(id) {
+    const response = await getResponse(`${BASE}/${enc(id)}/export`, undefined, 'application/zip');
+    if (!response.ok) await read(response, z.unknown());
+    return response.blob();
+  },
+  async importPackage(file, { apply, publish }) {
+    const response = await send('POST', `${BASE}/import?apply=${apply}&publish=${publish}`, {
+      body: file,
+      contentType: file.type === 'application/json' ? 'application/json' : 'application/zip',
+      accept: 'application/json',
+    });
+    return read(response, importSchema);
   },
   async versions(id, signal) {
     return (await read(await getResponse(`${BASE}/${enc(id)}/versions`, signal), versionsSchema)).versions;

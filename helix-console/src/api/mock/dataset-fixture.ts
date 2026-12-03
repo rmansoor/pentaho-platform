@@ -659,6 +659,37 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       };
       return put(d);
     },
+    async exportPackage(id) {
+      await wait();
+      source.calls.push(`export ${id}`);
+      // Here the "zip" is the portable dataset.json alone; the server's has versions and generated files too.
+      const { owner: _o, certification: _c, ...portable } = structuredClone(find(id).definition);
+      return new Blob([JSON.stringify(portable, null, 2)], { type: 'application/zip' });
+    },
+    async importPackage(file, { apply, publish }) {
+      await wait();
+      let d: Definition;
+      try {
+        d = JSON.parse(await file.text()) as Definition;
+      } catch {
+        throw new DatasetError(400, 'invalid-definition', 'dataset.json: is not JSON');
+      }
+      source.calls.push(`import ${d.id}${apply ? ' apply' : ''}${publish ? ' publish' : ''}`);
+      const here = d.id ? stored.get(d.id) : undefined;
+      const problems: Array<{ path: string; message: string }> = [];
+      const connection = d.source?.connection;
+      if (d.source?.type !== 'FILE' && connection && !['SampleData', 'Hibernate'].includes(connection)) {
+        problems.push({
+          path: 'source.connection',
+          message: `there is no connection named "${connection}" on this server; create it first (connections are exported by name, never with their passwords)`,
+        });
+      }
+      const changes = here ? diffDefinitions(here.definition, d) : undefined;
+      if (!apply || problems.length) return { datasetId: d.id!, exists: !!here, applied: false, problems, ...(changes ? { changes } : {}), warnings: [] };
+      const { version } = put({ ...d, owner: here?.definition.owner ?? 'admin' });
+      const published = publish ? (await source.publish(d.id!, version, 'Imported')).published : undefined;
+      return { datasetId: d.id!, exists: !!here, applied: true, problems: [], ...(changes ? { changes } : {}), ...(published ? { published } : {}), warnings: [] };
+    },
     async versions(id) {
       await wait();
       find(id);

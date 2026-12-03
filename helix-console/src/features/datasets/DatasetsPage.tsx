@@ -12,6 +12,7 @@ import {
   History,
   Pencil,
   ScanSearch,
+  Upload,
   Plus,
   RefreshCw,
   Search,
@@ -25,6 +26,7 @@ import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
 import { VersionsSheet } from './VersionsSheet';
+import { ImportSheet } from './ImportSheet';
 import { ShareDialog } from './ShareDialog';
 import { TrustDialog } from './TrustDialog';
 import { WizardUpgradeSheet } from './WizardUpgradeSheet';
@@ -54,6 +56,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
   const [versioning, setVersioning] = useState<DatasetSummary | null>(null);
+  const [importing, setImporting] = useState(false);
   const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
   const [reviewing, setReviewing] = useState<WizardSource | null>(null);
   // Certified first, then by name, as the server lists them; searching and filtering keep that order.
@@ -62,9 +65,9 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
 
   const exportDefinition = async (d: DatasetSummary) => {
     try {
-      const { definition } = await api.get(d.id);
-      const file = `${d.id}.dataset.json`;
-      const url = URL.createObjectURL(new Blob([JSON.stringify(definition, null, 2)], { type: 'application/json' }));
+      // As files to review and promote: dataset.json, its versions, the generated XMI and Mondrian (CWBA-81).
+      const file = `${d.id}-dataset.zip`;
+      const url = URL.createObjectURL(await api.exportPackage(d.id));
       const a = document.createElement('a');
       a.href = url;
       a.download = file;
@@ -115,6 +118,9 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
           <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('datasets.title')}</h1>
           <p className="m-0 text-fg-muted">{t('datasets.intro')}</p>
         </div>
+        <Button size="sm" icon={<Upload size={15} aria-hidden="true" />} onClick={() => setImporting(true)}>
+          {t('datasets.import.action')}
+        </Button>
         <Button variant="primary" size="sm" icon={<Plus size={15} aria-hidden="true" />} onClick={onCreate}>
           {t('datasets.newDataset')}
         </Button>
@@ -358,6 +364,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
       <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
       <VersionsSheet dataset={versioning} onClose={() => setVersioning(null)} />
+      <ImportSheet open={importing} onClose={() => setImporting(false)} />
       <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
       <WizardUpgradeSheet
         source={reviewing}
