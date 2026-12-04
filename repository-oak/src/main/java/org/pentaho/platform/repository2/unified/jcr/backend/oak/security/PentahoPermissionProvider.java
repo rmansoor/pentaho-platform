@@ -119,10 +119,15 @@ public final class PentahoPermissionProvider implements PermissionProvider {
   static final int CACHE_LIMIT = 50_000;
 
   static <K, V> Map<K, V> boundedCache() {
+    return boundedCache( CACHE_LIMIT );
+  }
+
+  /** A map that keeps at most {@code limit} entries, dropping the least recently used beyond it. */
+  static <K, V> Map<K, V> boundedCache( int limit ) {
     return new java.util.LinkedHashMap<K, V>( 1024, 0.75f, true ) {
       @Override
       protected boolean removeEldestEntry( Map.Entry<K, V> eldest ) {
-        return size() > CACHE_LIMIT;
+        return size() > limit;
       }
     };
   }
