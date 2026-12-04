@@ -40,6 +40,9 @@ export interface DatasetForm {
   ktrPath: string;
   ktrStep: string;
   ktrParameters: Record<string, string>;
+  /** KTR (CWBA-197): run into staging on each load, or queried live through a Data Services connection. */
+  ktrMode: 'STAGED' | 'LIVE';
+  ktrConnection: string;
   /** CLOUD: the VFS connection, the bucket and prefix, and which file names (a glob). */
   remoteConnection: string;
   remoteFolder: string;
@@ -110,6 +113,8 @@ export const emptyForm = (): DatasetForm => ({
   ktrPath: '',
   ktrStep: '',
   ktrParameters: {},
+  ktrMode: 'STAGED',
+  ktrConnection: '',
   remoteConnection: '',
   remoteFolder: '',
   remotePattern: '',
@@ -142,6 +147,8 @@ export function formFrom(d: Definition): DatasetForm {
     ktrPath: s?.file?.remote?.transformation ?? '',
     ktrStep: s?.file?.remote?.step ?? '',
     ktrParameters: { ...(s?.file?.remote?.parameters ?? {}) },
+    ktrMode: s?.file?.remote?.dataServiceConnection ? 'LIVE' : 'STAGED',
+    ktrConnection: s?.file?.remote?.dataServiceConnection ?? '',
     remoteConnection: s?.file?.remote?.connection ?? '',
     remoteFolder: s?.file?.remote?.folder ?? '',
     remotePattern: s?.file?.remote?.pattern ?? '',
@@ -157,7 +164,10 @@ export const tableList = (tables: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep', MessageKey>>;
+export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep' | 'ktrConnection', MessageKey>>;
+
+/** A transformation queried live through a data service (CWBA-197): nothing is fetched or loaded. */
+export const isLive = (form: DatasetForm) => form.sourceType === 'FILE' && form.origin === 'KTR' && form.ktrMode === 'LIVE';
 
 /** What must be filled in before the source can be previewed. `hasNewFile`: a file is chosen but not uploaded yet. */
 export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
@@ -167,6 +177,7 @@ export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
     if (form.origin === 'KTR') {
       if (!/^\/.+\.ktr$/i.test(form.ktrPath.trim())) p.ktrPath = 'datasets.editor.remote.problems.ktrPath';
       if (!form.ktrStep) p.ktrStep = 'datasets.editor.remote.problems.ktrStep';
+      if (form.ktrMode === 'LIVE' && !form.ktrConnection) p.ktrConnection = 'datasets.editor.remote.problems.ktrConnection';
     } else if (form.origin === 'CLOUD') {
       if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
       if (!form.remoteFolder.trim()) p.remoteFolder = 'datasets.editor.remote.problems.folder';
@@ -212,7 +223,8 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
                 remote: {
                   transformation: form.ktrPath.trim(),
                   step: form.ktrStep,
-                  ...(Object.values(form.ktrParameters).some((v) => v !== '')
+                  ...(form.ktrMode === 'LIVE' ? { dataServiceConnection: form.ktrConnection } : {}),
+                  ...(form.ktrMode !== 'LIVE' && Object.values(form.ktrParameters).some((v) => v !== '')
                     ? { parameters: Object.fromEntries(Object.entries(form.ktrParameters).filter(([, v]) => v !== '')) }
                     : {}),
                   ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),

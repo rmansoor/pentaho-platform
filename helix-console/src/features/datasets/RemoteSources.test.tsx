@@ -105,6 +105,30 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     expect(file.remote).toMatchObject({ transformation: '/public/etl/orders.ktr', step: 'Out', parameters: { TAG: 'q4' } });
   });
 
+  it('queries a transformation live through a data service: nothing fetched or loaded (CWBA-197)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.transformations.set('/public/etl/orders.ktr', { steps: ['Out', 'Rows'], parameters: { TAG: 'none' } });
+    const user = await newFileDataset(datasets);
+    await user.click(screen.getByRole('radio', { name: 'PDI transformation' }));
+    await user.type(screen.getByLabelText('Transformation'), '/public/etl/orders.ktr');
+    await user.selectOptions(await screen.findByLabelText('Step'), 'Out');
+    await user.click(screen.getByRole('radio', { name: /Live, through a data service/ }));
+    expect(screen.queryByRole('textbox', { name: 'Value of parameter TAG' })).not.toBeInTheDocument();
+    expect(screen.getByText(/runs the transformation with its parameters’ defaults/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    expect(await screen.findByText('Choose the Data Services connection')).toBeInTheDocument();
+    const connection = screen.getByLabelText('Data Services connection');
+    const name = within(connection).getAllByRole('option')[1]!.textContent!;
+    await user.selectOptions(connection, name);
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(datasets.calls).not.toContain('pull daily-orders');
+    expect(datasets.calls).toContain('sample daily-orders');
+    const remote = datasets.stored.get('daily-orders')!.definition.source!.file!.remote!;
+    expect(remote).toMatchObject({ transformation: '/public/etl/orders.ktr', step: 'Out', dataServiceConnection: name });
+    expect(remote.parameters).toBeUndefined();
+  });
+
   it('links each transformation run log from the refresh history', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

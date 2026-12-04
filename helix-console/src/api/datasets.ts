@@ -73,6 +73,8 @@ export interface RemoteSource {
   transformation?: string;
   step?: string;
   parameters?: Record<string, string>;
+  /** CWBA-197: a PDI Data Services connection to query the transformation through, live (nothing is fetched or loaded). */
+  dataServiceConnection?: string;
   /** Scheduled reloads load only when a newer file arrived. */
   onlyNew?: boolean;
   /** The file the last fetch read; set by the server. */

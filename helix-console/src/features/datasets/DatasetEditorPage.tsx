@@ -71,6 +71,7 @@ import {
   type ModelForm,
   acceptSuggestion,
   type FormProblems,
+  isLive,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
@@ -136,7 +137,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       const definition = definitionFrom(f, stored?.definition);
       let next = stored ? await api.update(stored.definition.id!, definition, stored.version) : await api.create(definition);
       setStored(next);
-      if (f.sourceType === 'FILE' && f.origin !== 'UPLOAD') {
+      if (f.sourceType === 'FILE' && f.origin !== 'UPLOAD' && !isLive(f)) {
         // Fetched now (CWBA-77): the newest file in the folder, or what the API answers, becomes the dataset's file.
         await api.pull(next.definition.id!, next.version);
         next = await api.get(next.definition.id!);
@@ -196,7 +197,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       let next = await api.update(id, definition, stored!.version);
       setStored(next);
       let staged: StagedTable | undefined;
-      if (form.sourceType === 'FILE') {
+      if (form.sourceType === 'FILE' && !isLive(form)) {
         // Large files take a while: load in the background and follow it.
         let job = await api.startLoad(id, next.version);
         setLoad(job);
@@ -315,7 +316,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     const security = securityFrom(rules);
     return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
   };
-  const draftFileUnloaded = form.sourceType === 'FILE' && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
+  const draftFileUnloaded = form.sourceType === 'FILE' && !isLive(form) && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
   const previewBlocked = draftFileUnloaded
     ? t('datasets.editor.reportPreview.loadFirst')
     : kept === 0
@@ -581,7 +582,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <dt className="text-fg-muted">{t('datasets.editor.steps.model')}</dt>
             <dd className="m-0">{t('datasets.editor.summaryModel', { dimensions: model?.dimensions.length ?? 0, measures: model?.measures.length ?? 0 })}</dd>
           </dl>
-          {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.summaryFile')}</p>}
+          {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{isLive(form) ? t('datasets.editor.summaryLive') : t('datasets.editor.summaryFile')}</p>}
           <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
           <label className="flex flex-col gap-1 text-[13px] font-semibold">
             {t('datasets.editor.versionNote')}
@@ -609,7 +610,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
             <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending}>
-              {form.sourceType === 'FILE' ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
+              {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
             </Button>
           </div>
         </Card>
@@ -727,6 +728,8 @@ function TransformationFields({ form, update, problems }: { form: DatasetForm; u
     retry: false,
   });
   const params = Object.entries(described.data?.parameters ?? {});
+  const live = form.ktrMode === 'LIVE';
+  const connections = useConnectionNames(live);
   return (
     <div className="flex flex-col gap-4">
       <Field label={t('datasets.editor.remote.ktrPath')} hint={t('datasets.editor.remote.ktrPathHint')} problem={problems.ktrPath}>
@@ -749,7 +752,38 @@ function TransformationFields({ form, update, problems }: { form: DatasetForm; u
           </select>
         )}
       </Field>
-      {params.length > 0 && (
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-1 font-semibold">{t('datasets.editor.remote.ktrMode')}</legend>
+        {(['STAGED', 'LIVE'] as const).map((m) => (
+          <label key={m} className="flex items-start gap-2">
+            <input type="radio" name="ktrMode" className="mt-1" checked={form.ktrMode === m} onChange={() => update({ ktrMode: m })} />
+            <span>
+              <span className="font-semibold">{t(`datasets.editor.remote.ktrModes.${m}`)}</span>
+              <span className="block text-[12.5px] text-fg-muted">{t(`datasets.editor.remote.ktrModeHints.${m}`)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {live && (
+        <Field
+          label={t('datasets.editor.remote.ktrConnection')}
+          hint={connections.data?.length === 0 ? t('datasets.editor.remote.noDataServiceConnections') : t('datasets.editor.remote.ktrConnectionHint')}
+          problem={problems.ktrConnection}
+        >
+          {(props) => (
+            <select {...props} value={form.ktrConnection} onChange={(e) => update({ ktrConnection: e.target.value })} className={inputClass}>
+              <option value="">{t('datasets.editor.remote.chooseConnection')}</option>
+              {(connections.data ?? (form.ktrConnection ? [form.ktrConnection] : [])).map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+      {live && params.length > 0 && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.remote.ktrLiveParameters')}</p>}
+      {!live && params.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-1 font-semibold">{t('datasets.editor.remote.ktrParameters')}</legend>
           {params.map(([name, def]) => (
