@@ -193,6 +193,8 @@ export type FixtureDatasetSource = DatasetSource & {
   apiConnectionsSaved: ApiConnectionChange[];
   /** What each API path answers (JSON text), by "connection path". */
   apiAnswers: Map<string, string>;
+  /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
+  transformations: Map<string, { steps: string[]; parameters: Record<string, string | null> }>;
   /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
   reportsUsing: Map<string, LineageReport[]>;
   nextImpact?: DatasetImpact;
@@ -293,6 +295,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     lake: new Map(),
     apiConnectionsSaved: [],
     apiAnswers: new Map(),
+    transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
     async certify(id, note) {
       await wait();
@@ -870,6 +873,13 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       let name: string;
       let modified: string;
       let size: number;
+      if (r.transformation) {
+        if (!source.transformations.has(r.transformation)) throw new DatasetError(422, 'source-failed', `No transformation you can open is at ${r.transformation}`, 'source.file.remote');
+        const lastFile = { name: r.transformation, modified: '2026-12-04T09:00:00Z', size: 64, fetchedAt: '2026-12-04T09:00:00Z', rows: 3, runLog: 'log-1' };
+        const base = r.transformation.split('/').pop()!.replace(/\.ktr$/i, '');
+        const next = put({ ...d, source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/run-${base}.csv`, originalName: `${base}.csv`, format: 'CSV', remote: { ...r, lastFile } } } });
+        return { version: next.version, file: lastFile, unchanged: false };
+      }
       if (r.connection) {
         const files = [...(source.lake.get(`${r.connection}/${r.folder}`) ?? [])].sort((a, b) => b.modified.localeCompare(a.modified));
         const re = new RegExp(`^${(r.pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
@@ -893,6 +903,15 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/pulled-${name}`, originalName: name, format: isJson ? 'JSON' : 'CSV', remote: { ...r, lastFile } } },
       });
       return { version: next.version, file: lastFile, unchanged: false };
+    },
+    async describeTransformation(path) {
+      await wait();
+      const t = source.transformations.get(path);
+      if (!t) throw new DatasetError(422, 'source-failed', `No transformation you can open is at ${path}`, 'path');
+      return structuredClone(t);
+    },
+    runLogUrl(id, logId) {
+      return `/mock/datasets/${id}/runlogs/${logId}`;
     },
     async fileConnections() {
       return [

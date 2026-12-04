@@ -87,4 +87,33 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     await waitFor(() => expect(datasets.apiConnectionsSaved[0]!.baseUrl).toBe('https://shop.example/api/v2'));
     expect(datasets.apiConnectionsSaved[0]!.headers).toEqual({ Authorization: 'Bearer s3cr3t' });
   });
+
+  it('feeds a dataset from a PDI transformation: its step, its parameters, its run logs (CWBA-78)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.transformations.set('/public/etl/orders.ktr', { steps: ['Out', 'Param', 'Rows'], parameters: { TAG: 'none' } });
+    const user = await newFileDataset(datasets);
+    await user.click(screen.getByRole('radio', { name: 'PDI transformation' }));
+    await user.type(screen.getByLabelText('Transformation'), '/public/etl/orders.ktr');
+    await user.selectOptions(await screen.findByLabelText('Step'), 'Out');
+    const param = screen.getByRole('textbox', { name: 'Value of parameter TAG' });
+    expect(param).toHaveAttribute('placeholder', 'none');
+    await user.type(param, 'q4');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(datasets.calls).toContain('pull daily-orders');
+    const file = datasets.stored.get('daily-orders')!.definition.source!.file!;
+    expect(file.remote).toMatchObject({ transformation: '/public/etl/orders.ktr', step: 'Out', parameters: { TAG: 'q4' } });
+  });
+
+  it('links each transformation run log from the refresh history', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.history.set('regional-sales', [
+      { id: 'r1', mode: 'LOAD', trigger: 'SCHEDULE', started: '2026-12-04T02:00:00Z', finished: '2026-12-04T02:00:05Z', state: 'FAILED', error: 'The transformation failed', warnings: [], runLog: 'log-9' },
+    ]);
+    await open('/datasets', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Refresh data of Regional sales' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Refresh "Regional sales"' });
+    expect(await within(sheet).findByRole('link', { name: 'Transformation run log' })).toHaveAttribute('href', '/mock/datasets/regional-sales/runlogs/log-9');
+  });
 });

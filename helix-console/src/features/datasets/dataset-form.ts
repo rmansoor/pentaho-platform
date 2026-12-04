@@ -35,7 +35,11 @@ export interface DatasetForm {
   /** JSON: where the rows are, such as data.items[*] ('' for the whole document). */
   jsonPath: string;
   /** Where a FILE dataset's file comes from (CWBA-77): uploaded, cloud storage through a VFS connection, or a REST API. */
-  origin: 'UPLOAD' | 'CLOUD' | 'API';
+  origin: 'UPLOAD' | 'CLOUD' | 'API' | 'KTR';
+  /** KTR (CWBA-78): the transformation's repository path, the step whose rows the dataset reads, and parameter values. */
+  ktrPath: string;
+  ktrStep: string;
+  ktrParameters: Record<string, string>;
   /** CLOUD: the VFS connection, the bucket and prefix, and which file names (a glob). */
   remoteConnection: string;
   remoteFolder: string;
@@ -103,6 +107,9 @@ export const emptyForm = (): DatasetForm => ({
   startRow: 1,
   jsonPath: '',
   origin: 'UPLOAD',
+  ktrPath: '',
+  ktrStep: '',
+  ktrParameters: {},
   remoteConnection: '',
   remoteFolder: '',
   remotePattern: '',
@@ -131,7 +138,10 @@ export function formFrom(d: Definition): DatasetForm {
     sheet: s?.file?.sheet ?? '',
     startRow: s?.file?.startRow ?? 1,
     jsonPath: s?.file?.jsonPath ?? '',
-    origin: s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    origin: s?.file?.remote?.transformation ? 'KTR' : s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    ktrPath: s?.file?.remote?.transformation ?? '',
+    ktrStep: s?.file?.remote?.step ?? '',
+    ktrParameters: { ...(s?.file?.remote?.parameters ?? {}) },
     remoteConnection: s?.file?.remote?.connection ?? '',
     remoteFolder: s?.file?.remote?.folder ?? '',
     remotePattern: s?.file?.remote?.pattern ?? '',
@@ -147,14 +157,17 @@ export const tableList = (tables: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath', MessageKey>>;
+export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep', MessageKey>>;
 
 /** What must be filled in before the source can be previewed. `hasNewFile`: a file is chosen but not uploaded yet. */
 export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
   const p: FormProblems = {};
   if (!form.name.trim()) p.name = 'datasets.editor.problems.name';
   if (form.sourceType === 'FILE') {
-    if (form.origin === 'CLOUD') {
+    if (form.origin === 'KTR') {
+      if (!/^\/.+\.ktr$/i.test(form.ktrPath.trim())) p.ktrPath = 'datasets.editor.remote.problems.ktrPath';
+      if (!form.ktrStep) p.ktrStep = 'datasets.editor.remote.problems.ktrStep';
+    } else if (form.origin === 'CLOUD') {
       if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
       if (!form.remoteFolder.trim()) p.remoteFolder = 'datasets.editor.remote.problems.folder';
     } else if (form.origin === 'API') {
@@ -194,7 +207,18 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
                 ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
               },
             }
-          : form.origin === 'API'
+          : form.origin === 'KTR'
+            ? {
+                remote: {
+                  transformation: form.ktrPath.trim(),
+                  step: form.ktrStep,
+                  ...(Object.values(form.ktrParameters).some((v) => v !== '')
+                    ? { parameters: Object.fromEntries(Object.entries(form.ktrParameters).filter(([, v]) => v !== '')) }
+                    : {}),
+                  ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
+                },
+              }
+            : form.origin === 'API'
             ? { remote: { apiConnection: form.apiConnection, url: form.apiPath.trim(), ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}) } }
             : {}),
         ...(form.format === 'JSON' && form.jsonPath.trim() ? { jsonPath: form.jsonPath.trim() } : {}),

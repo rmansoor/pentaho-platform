@@ -399,7 +399,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
 
           {form.sourceType === 'FILE' ? (
             <>
-              <OriginPicker value={form.origin} onChange={(origin) => update(origin === 'API' ? { origin, format: 'JSON' } : { origin })} />
+              <OriginPicker value={form.origin} onChange={(origin) => update(origin === 'API' ? { origin, format: 'JSON' } : origin === 'KTR' ? { origin, format: 'CSV' } : { origin })} />
               {form.origin === 'UPLOAD' ? (
                 <FileFields
                   form={form}
@@ -696,7 +696,7 @@ function Notes({ title, notes }: { title: string; notes: string[] }) {
   );
 }
 
-const ORIGINS: Array<DatasetForm['origin']> = ['UPLOAD', 'CLOUD', 'API'];
+const ORIGINS: Array<DatasetForm['origin']> = ['UPLOAD', 'CLOUD', 'API', 'KTR'];
 
 /** Where a file dataset's file comes from (CWBA-77). */
 function OriginPicker({ value, onChange }: { value: DatasetForm['origin']; onChange: (origin: DatasetForm['origin']) => void }) {
@@ -716,6 +716,60 @@ function OriginPicker({ value, onChange }: { value: DatasetForm['origin']; onCha
   );
 }
 
+/** A PDI transformation in the repository (CWBA-78): its path, the step whose rows the dataset reads, its parameters. */
+function TransformationFields({ form, update, problems }: { form: DatasetForm; update: (patch: Partial<DatasetForm>) => void; problems: FormProblems }) {
+  const api = useDatasetSource();
+  const path = form.ktrPath.trim();
+  const described = useQuery({
+    queryKey: datasetKeys.transformation(path),
+    queryFn: ({ signal }) => api.describeTransformation(path, signal),
+    enabled: /^\/.+\.ktr$/i.test(path),
+    retry: false,
+  });
+  const params = Object.entries(described.data?.parameters ?? {});
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label={t('datasets.editor.remote.ktrPath')} hint={t('datasets.editor.remote.ktrPathHint')} problem={problems.ktrPath}>
+        {(props) => <input {...props} value={form.ktrPath} placeholder="/public/etl/orders.ktr" onChange={(e) => update({ ktrPath: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />}
+      </Field>
+      {described.isError && (
+        <p role="alert" className="m-0 text-[13px] text-danger-fg">
+          {describeError(described.error)}
+        </p>
+      )}
+      <Field label={t('datasets.editor.remote.ktrStep')} hint={t('datasets.editor.remote.ktrStepHint')} problem={problems.ktrStep}>
+        {(props) => (
+          <select {...props} value={form.ktrStep} onChange={(e) => update({ ktrStep: e.target.value })} className={inputClass} disabled={!described.data}>
+            <option value="">{t('datasets.editor.remote.chooseStep')}</option>
+            {(described.data?.steps ?? (form.ktrStep ? [form.ktrStep] : [])).map((step) => (
+              <option key={step} value={step}>
+                {step}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {params.length > 0 && (
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1 font-semibold">{t('datasets.editor.remote.ktrParameters')}</legend>
+          {params.map(([name, def]) => (
+            <label key={name} className="flex items-center gap-3">
+              <span className="w-40 shrink-0 font-mono text-[12.5px]">{name}</span>
+              <input
+                aria-label={t('datasets.editor.remote.ktrParameterNamed', { name })}
+                value={form.ktrParameters[name] ?? ''}
+                placeholder={def ?? ''}
+                onChange={(e) => update({ ktrParameters: { ...form.ktrParameters, [name]: e.target.value } })}
+                className={inputClass}
+              />
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
 /** A file in cloud storage (a VFS connection's folder, the newest file matching a pattern), or a REST path on an API connection. */
 function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (patch: Partial<DatasetForm>) => void; problems: FormProblems }) {
   const api = useDatasetSource();
@@ -728,6 +782,7 @@ function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (
     enabled: form.origin === 'CLOUD' && !!form.remoteConnection && !!folder,
     retry: false,
   });
+  if (form.origin === 'KTR') return <TransformationFields form={form} update={update} problems={problems} />;
   if (form.origin === 'API') {
     const chosen = apis.data?.find((a) => a.name === form.apiConnection);
     return (

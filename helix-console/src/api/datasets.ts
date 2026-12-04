@@ -69,10 +69,14 @@ export interface RemoteSource {
   pattern?: string;
   apiConnection?: string;
   url?: string;
+  /** A PDI transformation's repository path (CWBA-78), the step whose rows the dataset reads, and its parameters. */
+  transformation?: string;
+  step?: string;
+  parameters?: Record<string, string>;
   /** Scheduled reloads load only when a newer file arrived. */
   onlyNew?: boolean;
   /** The file the last fetch read; set by the server. */
-  lastFile?: { name: string; modified?: string; size?: number; fetchedAt?: string };
+  lastFile?: { name: string; modified?: string; size?: number; fetchedAt?: string; rows?: number; runLog?: string };
 }
 
 /** A named API connection as the server shows it: header names, never values. */
@@ -576,6 +580,8 @@ export interface DatasetRefresh {
   error?: string;
   warnings: string[];
   /** Whether reports were brought up to date (published datasets). */
+  /** A transformation dataset (CWBA-78): its run's log. */
+  runLog?: string;
   republished?: boolean;
 }
 
@@ -855,6 +861,7 @@ const refreshSchema = z.object({
   error: optionalString,
   warnings: z.array(z.string()).optional().default([]),
   republished: z.boolean().nullish().transform((v) => v ?? undefined),
+  runLog: optionalString,
 });
 const scheduleSchema = z.object({
   cron: z.string(),
@@ -975,6 +982,10 @@ export interface DatasetSource {
    * answers. It becomes the dataset's file and the version changes; `unchanged` when `onlyNew` and nothing newer arrived.
    */
   pull(id: string, version: string, onlyNew?: boolean): Promise<{ version: string; file: NonNullable<RemoteSource['lastFile']>; unchanged: boolean }>;
+  /** A PDI transformation in the repository (CWBA-78): its steps and its parameters with their defaults. */
+  describeTransformation(path: string, signal?: AbortSignal): Promise<{ steps: string[]; parameters: Record<string, string | null> }>;
+  /** Where a transformation run's log opens (text). */
+  runLogUrl(id: string, logId: string): string;
   /** PDI's VFS connections a remote file dataset may read from. */
   fileConnections(signal?: AbortSignal): Promise<Array<{ name: string; type?: string }>>;
   /** The files in a folder of a VFS connection matching a pattern, newest first. */
@@ -1211,6 +1222,13 @@ export const httpDatasetSource: DatasetSource = {
     const body = await read(response, pulledSchema);
     return { ...body, version: versionOf(response) };
   },
+  async describeTransformation(path, signal) {
+    const schema = z.object({ steps: z.array(z.string()), parameters: z.record(z.string(), z.string().nullable()).default({}) });
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/transformation?path=${enc(path)}`, signal), schema);
+  },
+  runLogUrl(id, logId) {
+    return `${BASE}/${enc(id)}/runlogs/${enc(logId)}`;
+  },
   async fileConnections(signal) {
     return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files`, signal), fileConnectionsSchema)).connections;
   },
@@ -1290,6 +1308,7 @@ export const datasetKeys = {
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  transformation: (path: string) => ['datasets', 'transformation', path] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
