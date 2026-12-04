@@ -45,7 +45,7 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb</param-value>
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   

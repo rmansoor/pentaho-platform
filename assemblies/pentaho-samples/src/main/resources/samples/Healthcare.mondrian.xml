@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<!--
+  Meridian Health: a synthetic multi-state health system (Jan 2022 - Nov 2026), on the Healthcare
+  connection (HSQLDB database 'healthcare', seeded from data/hsqldb/healthcare.script).
+  All patients, providers and organizations are synthetic.
+-->
+<Schema name="Healthcare">
+
+  <!-- ===================== shared dimensions ===================== -->
+
+  <Dimension type="TimeDimension" name="Date">
+    <Hierarchy hasAll="true" allMemberName="All Dates" primaryKey="DATE_KEY">
+      <Table name="DIM_DATE"/>
+      <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy]</Annotation></Annotations>
+      </Level>
+      <Level name="Quarter" column="QTR_NAME" ordinalColumn="QTR_ID" type="String" uniqueMembers="false" levelType="TimeQuarters">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q]</Annotation></Annotations>
+      </Level>
+      <Level name="Month" column="MONTH_NAME" ordinalColumn="MONTH_ID" type="String" uniqueMembers="false" levelType="TimeMonths">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q].[MMM]</Annotation></Annotations>
+      </Level>
+      <Level name="Day" column="DAY_OF_MONTH" type="Integer" uniqueMembers="false" levelType="TimeDays">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q].[MMM].[d]</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Facility">
+    <Hierarchy hasAll="true" allMemberName="All Facilities" primaryKey="FACILITY_ID">
+      <Table name="FACILITY"/>
+      <Level name="Region" column="REGION" type="String" uniqueMembers="true"/>
+      <Level name="State" column="STATE_NAME" type="String" uniqueMembers="true">
+        <Annotations>
+          <Annotation name="Data.Role">Geography</Annotation>
+          <Annotation name="Geo.Role">state</Annotation>
+          <Annotation name="Geo.RequiredParents">country</Annotation>
+        </Annotations>
+      </Level>
+      <Level name="City" column="CITY" type="String" uniqueMembers="false">
+        <Annotations>
+          <Annotation name="Data.Role">Geography</Annotation>
+          <Annotation name="Geo.Role">city</Annotation>
+          <Annotation name="Geo.RequiredParents">country,state</Annotation>
+        </Annotations>
+      </Level>
+      <Level name="Facility" column="FACILITY_NAME" type="String" uniqueMembers="true">
+        <Property name="Facility Type" column="FACILITY_TYPE" type="String"/>
+        <Property name="Licensed Beds" column="LICENSED_BEDS" type="Numeric"/>
+        <Property name="Latitude" column="LATITUDE" type="Numeric"/>
+        <Property name="Longitude" column="LONGITUDE" type="Numeric"/>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Facility Type">
+    <Hierarchy hasAll="true" allMemberName="All Facility Types" primaryKey="FACILITY_ID">
+      <Table name="FACILITY"/>
+      <Level name="Facility Type" column="FACILITY_TYPE" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Department">
+    <Hierarchy hasAll="true" allMemberName="All Departments" primaryKey="DEPARTMENT_ID">
+      <Table name="DEPARTMENT"/>
+      <Level name="Service Line" column="SERVICE_LINE" type="String" uniqueMembers="true"/>
+      <Level name="Department" column="DEPARTMENT_NAME" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Payer">
+    <Hierarchy hasAll="true" allMemberName="All Payers" primaryKey="PAYER_ID">
+      <Table name="PAYER"/>
+      <Level name="Payer Type" column="PAYER_TYPE" type="String" uniqueMembers="true"/>
+      <Level name="Payer" column="PAYER_NAME" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Provider">
+    <Hierarchy hasAll="true" allMemberName="All Providers" primaryKey="PROVIDER_ID">
+      <Table name="PROVIDER"/>
+      <Level name="Specialty" column="SPECIALTY" type="String" uniqueMembers="true"/>
+      <Level name="Provider" column="PROVIDER_ID" nameColumn="PROVIDER_NAME" type="Integer" uniqueMembers="true">
+        <Property name="Credential" column="CREDENTIAL" type="String"/>
+        <Property name="NPI" column="NPI" type="String"/>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Race">
+    <Hierarchy hasAll="true" allMemberName="All Races" primaryKey="PATIENT_ID">
+      <Table name="PATIENT"/>
+      <Level name="Race" column="RACE" type="String" uniqueMembers="true">
+        <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Ethnicity">
+    <Hierarchy hasAll="true" allMemberName="All Ethnicities" primaryKey="PATIENT_ID">
+      <Table name="PATIENT"/>
+      <Level name="Ethnicity" column="ETHNICITY" type="String" uniqueMembers="true">
+        <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Risk Tier">
+    <Hierarchy hasAll="true" allMemberName="All Risk Tiers" primaryKey="PATIENT_ID">
+      <Table name="PATIENT"/>
+      <Level name="Risk Tier" column="RISK_TIER" type="String" uniqueMembers="true">
+        <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Preferred Language">
+    <Hierarchy hasAll="true" allMemberName="All Languages" primaryKey="PATIENT_ID">
+      <Table name="PATIENT"/>
+      <Level name="Language" column="PREFERRED_LANGUAGE" type="String" uniqueMembers="true">
+        <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <!-- ===================== Encounters ===================== -->
+
+  <Cube name="Encounters" cache="true" enabled="true">
+    <Table name="ENCOUNTER"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="ADMIT_DATE_KEY"/>
+    <DimensionUsage name="Facility" source="Facility" foreignKey="FACILITY_ID"/>
+    <DimensionUsage name="Facility Type" source="Facility Type" foreignKey="FACILITY_ID"/>
+    <DimensionUsage name="Department" source="Department" foreignKey="DEPARTMENT_ID"/>
+    <DimensionUsage name="Payer" source="Payer" foreignKey="PAYER_ID"/>
+    <DimensionUsage name="Provider" source="Provider" foreignKey="PROVIDER_ID"/>
+    <Dimension name="Encounter Type">
+      <Hierarchy hasAll="true" allMemberName="All Encounter Types">
+        <Level name="Encounter Type" column="ENCOUNTER_TYPE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Admit Source">
+      <Hierarchy hasAll="true" allMemberName="All Admit Sources">
+        <Level name="Admit Source" column="ADMIT_SOURCE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Primary Diagnosis" foreignKey="PRIMARY_ICD10_CODE">
+      <Hierarchy hasAll="true" allMemberName="All Diagnoses" primaryKey="ICD10_CODE">
+        <Table name="DIAGNOSIS"/>
+        <Level name="ICD-10 Chapter" column="ICD10_CHAPTER" type="String" uniqueMembers="true"/>
+        <Level name="Diagnosis Category" column="DIAGNOSIS_CATEGORY" type="String" uniqueMembers="true"/>
+        <Level name="Diagnosis" column="ICD10_CODE" nameColumn="DIAGNOSIS_DESC" type="String" uniqueMembers="true">
+          <Property name="ICD-10 Code" column="ICD10_CODE" type="String"/>
+          <Property name="Chronic" column="IS_CHRONIC" type="String"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Age Group">
+      <Hierarchy hasAll="true" allMemberName="All Ages">
+        <Level name="Age Group" column="AGE_GROUP" type="String" uniqueMembers="true">
+          <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Gender">
+      <Hierarchy hasAll="true" allMemberName="All Genders">
+        <Level name="Gender" column="GENDER" type="String" uniqueMembers="true">
+          <Annotations><Annotation name="AnalyzerBusinessGroup">Patient</Annotation></Annotations>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <DimensionUsage name="Race" source="Race" foreignKey="PATIENT_ID"/>
+    <DimensionUsage name="Ethnicity" source="Ethnicity" foreignKey="PATIENT_ID"/>
+    <DimensionUsage name="Risk Tier" source="Risk Tier" foreignKey="PATIENT_ID"/>
+    <DimensionUsage name="Preferred Language" source="Preferred Language" foreignKey="PATIENT_ID"/>
+    <Dimension name="Discharge Disposition">
+      <Hierarchy hasAll="true" allMemberName="All Dispositions">
+        <Level name="Discharge Disposition" column="DISCHARGE_DISPOSITION" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Claim Status">
+      <Hierarchy hasAll="true" allMemberName="All Claim Statuses">
+        <Level name="Claim Status" column="CLAIM_STATUS" type="String" uniqueMembers="true">
+          <Annotations><Annotation name="AnalyzerBusinessGroup">Revenue Cycle</Annotation></Annotations>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Denial Reason">
+      <Hierarchy hasAll="true" allMemberName="All Denial Reasons">
+        <Level name="Denial Reason" column="DENIAL_REASON" type="String" uniqueMembers="true">
+          <Annotations><Annotation name="AnalyzerBusinessGroup">Revenue Cycle</Annotation></Annotations>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="ED Acuity">
+      <Hierarchy hasAll="true" allMemberName="All Acuity Levels">
+        <Level name="ESI Level" column="ACUITY_LEVEL" type="Integer" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+
+    <Measure name="Encounters" column="ENCOUNTER_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Patients" column="PATIENT_ID" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Admissions" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN ENCOUNTER_TYPE = 'Inpatient' THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+    <Measure name="ED Visits" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN ENCOUNTER_TYPE = 'Emergency' THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+    <Measure name="Patient Days" column="LENGTH_OF_STAY" aggregator="sum" formatString="#,##0"/>
+    <Measure name="ICU Days" column="ICU_DAYS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Readmissions" column="IS_READMISSION_30D" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Readmitted Discharges" column="IS_READMITTED_30D" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg ED Wait (min)" column="ED_WAIT_MINUTES" aggregator="avg" formatString="#,##0.0"/>
+    <Measure name="Avg Survey Score" column="SURVEY_SCORE" aggregator="avg" formatString="0.00"/>
+    <Measure name="Survey Responses" column="SURVEY_SCORE" aggregator="count" formatString="#,##0"/>
+    <Measure name="Total Charges" column="TOTAL_CHARGES" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Allowed Amount" column="ALLOWED_AMOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Payer Paid" column="PAID_AMOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Patient Responsibility" column="PATIENT_RESPONSIBILITY" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Direct Cost" column="DIRECT_COST" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Denied Claims" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN CLAIM_STATUS IN ('Denied', 'Appealed') THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+    <Measure name="Avg Days to Payment" column="DAYS_TO_PAYMENT" aggregator="avg" formatString="#,##0.0"/>
+
+    <CalculatedMember name="Avg Length of Stay" dimension="Measures"
+                      formula="IIf([Measures].[Admissions] = 0, NULL, [Measures].[Patient Days] / [Measures].[Admissions])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00"/>
+    </CalculatedMember>
+    <CalculatedMember name="Readmission Rate" dimension="Measures"
+                      formula="IIf([Measures].[Admissions] = 0, NULL, [Measures].[Readmitted Discharges] / [Measures].[Admissions])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Net Revenue" dimension="Measures"
+                      formula="[Measures].[Payer Paid] + [Measures].[Patient Responsibility]">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Operating Margin" dimension="Measures"
+                      formula="[Measures].[Net Revenue] - [Measures].[Direct Cost]">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Margin %" dimension="Measures"
+                      formula="IIf([Measures].[Net Revenue] = 0, NULL, [Measures].[Operating Margin] / [Measures].[Net Revenue])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Denial Rate" dimension="Measures"
+                      formula="IIf([Measures].[Encounters] = 0, NULL, [Measures].[Denied Claims] / [Measures].[Encounters])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Charge per Encounter" dimension="Measures"
+                      formula="IIf([Measures].[Encounters] = 0, NULL, [Measures].[Total Charges] / [Measures].[Encounters])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Lab Results ===================== -->
+
+  <Cube name="Lab Results" cache="true" enabled="true">
+    <Table name="LAB_RESULT"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="RESULT_DATE_KEY"/>
+    <DimensionUsage name="Facility" source="Facility" foreignKey="FACILITY_ID"/>
+    <Dimension name="Lab Test" foreignKey="LAB_TEST_ID">
+      <Hierarchy hasAll="true" allMemberName="All Lab Tests" primaryKey="LAB_TEST_ID">
+        <Table name="LAB_TEST"/>
+        <Level name="Lab Category" column="LAB_CATEGORY" type="String" uniqueMembers="true"/>
+        <Level name="Lab Test" column="LAB_TEST_NAME" type="String" uniqueMembers="true">
+          <Property name="Unit" column="UNIT" type="String"/>
+          <Property name="Reference Low" column="REF_LOW" type="Numeric"/>
+          <Property name="Reference High" column="REF_HIGH" type="Numeric"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Result Flag">
+      <Hierarchy hasAll="true" allMemberName="All Flags">
+        <Level name="Result Flag" column="ABNORMAL_FLAG" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Age Group">
+      <Hierarchy hasAll="true" allMemberName="All Ages">
+        <Level name="Age Group" column="PATIENT_AGE_GROUP" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Gender">
+      <Hierarchy hasAll="true" allMemberName="All Genders">
+        <Level name="Gender" column="GENDER" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Results" column="RESULT_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Abnormal Results" column="IS_ABNORMAL" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Critical Results" column="IS_CRITICAL" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg Result" column="RESULT_VALUE" aggregator="avg" formatString="#,##0.00"/>
+    <Measure name="Min Result" column="RESULT_VALUE" aggregator="min" formatString="#,##0.00"/>
+    <Measure name="Max Result" column="RESULT_VALUE" aggregator="max" formatString="#,##0.00"/>
+    <Measure name="Avg Turnaround (hrs)" column="TURNAROUND_HOURS" aggregator="avg" formatString="#,##0.0"/>
+    <Measure name="Patients Tested" column="PATIENT_ID" aggregator="distinct-count" formatString="#,##0"/>
+    <CalculatedMember name="Abnormal Rate" dimension="Measures"
+                      formula="IIf([Measures].[Results] = 0, NULL, [Measures].[Abnormal Results] / [Measures].[Results])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Medications ===================== -->
+
+  <Cube name="Medications" cache="true" enabled="true">
+    <Table name="MEDICATION_ORDER"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="ORDER_DATE_KEY"/>
+    <DimensionUsage name="Facility" source="Facility" foreignKey="FACILITY_ID"/>
+    <DimensionUsage name="Payer" source="Payer" foreignKey="PAYER_ID"/>
+    <DimensionUsage name="Provider" source="Provider" foreignKey="PROVIDER_ID"/>
+    <Dimension name="Drug" foreignKey="DRUG_ID">
+      <Hierarchy hasAll="true" allMemberName="All Drugs" primaryKey="DRUG_ID">
+        <Table name="DRUG"/>
+        <Level name="Drug Class" column="DRUG_CLASS" type="String" uniqueMembers="true"/>
+        <Level name="Drug" column="GENERIC_NAME" type="String" uniqueMembers="true">
+          <Property name="Route" column="ROUTE" type="String"/>
+          <Property name="Generic" column="IS_GENERIC" type="String"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Route" foreignKey="DRUG_ID">
+      <Hierarchy hasAll="true" allMemberName="All Routes" primaryKey="DRUG_ID">
+        <Table name="DRUG"/>
+        <Level name="Route" column="ROUTE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Order Setting">
+      <Hierarchy hasAll="true" allMemberName="All Settings">
+        <Level name="Order Setting" column="ORDER_SETTING" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Orders" column="ORDER_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="New Starts" column="IS_NEW_START" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Days Supply" column="DAYS_SUPPLY" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Drug Cost" column="DRUG_COST" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Patients on Therapy" column="PATIENT_ID" aggregator="distinct-count" formatString="#,##0"/>
+    <CalculatedMember name="Cost per Order" dimension="Measures"
+                      formula="IIf([Measures].[Orders] = 0, NULL, [Measures].[Drug Cost] / [Measures].[Orders])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0.00"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Procedures ===================== -->
+
+  <Cube name="Procedures" cache="true" enabled="true">
+    <Table name="ENCOUNTER_PROCEDURE"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="PROCEDURE_DATE_KEY"/>
+    <DimensionUsage name="Facility" source="Facility" foreignKey="FACILITY_ID"/>
+    <DimensionUsage name="Facility Type" source="Facility Type" foreignKey="FACILITY_ID"/>
+    <DimensionUsage name="Provider" source="Provider" foreignKey="PROVIDER_ID"/>
+    <Dimension name="Procedure" foreignKey="PROCEDURE_CODE">
+      <Hierarchy hasAll="true" allMemberName="All Procedures" primaryKey="PROCEDURE_CODE">
+        <Table name="PROCEDURE_CODE"/>
+        <Level name="Procedure Category" column="PROCEDURE_CATEGORY" type="String" uniqueMembers="true"/>
+        <Level name="Procedure" column="PROCEDURE_NAME" type="String" uniqueMembers="true">
+          <Property name="Code" column="PROCEDURE_CODE" type="String"/>
+          <Property name="Standard Charge" column="STANDARD_CHARGE" type="Numeric"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Procedures" column="PROCEDURE_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Procedure Charges" column="CHARGE_AMOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Avg Charge" column="CHARGE_AMOUNT" aggregator="avg" formatString="$#,##0"/>
+    <Measure name="Encounters with Procedure" column="ENCOUNTER_ID" aggregator="distinct-count" formatString="#,##0"/>
+  </Cube>
+
+  <!-- ===================== Patient Population ===================== -->
+
+  <Cube name="Patient Population" cache="true" enabled="true">
+    <Table name="PATIENT"/>
+    <DimensionUsage name="Home Facility" source="Facility" foreignKey="HOME_FACILITY_ID"/>
+    <DimensionUsage name="Primary Payer" source="Payer" foreignKey="PRIMARY_PAYER_ID"/>
+    <Dimension name="Gender">
+      <Hierarchy hasAll="true" allMemberName="All Genders">
+        <Level name="Gender" column="GENDER" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Race">
+      <Hierarchy hasAll="true" allMemberName="All Races">
+        <Level name="Race" column="RACE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Ethnicity">
+      <Hierarchy hasAll="true" allMemberName="All Ethnicities">
+        <Level name="Ethnicity" column="ETHNICITY" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Risk Tier">
+      <Hierarchy hasAll="true" allMemberName="All Risk Tiers">
+        <Level name="Risk Tier" column="RISK_TIER" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Preferred Language">
+      <Hierarchy hasAll="true" allMemberName="All Languages">
+        <Level name="Language" column="PREFERRED_LANGUAGE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Smoking Status">
+      <Hierarchy hasAll="true" allMemberName="All Smoking Statuses">
+        <Level name="Smoking Status" column="SMOKING_STATUS" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Marital Status">
+      <Hierarchy hasAll="true" allMemberName="All Marital Statuses">
+        <Level name="Marital Status" column="MARITAL_STATUS" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Birth Year">
+      <Hierarchy hasAll="true" allMemberName="All Birth Years">
+        <Level name="Birth Year" column="BIRTH_YEAR" type="Integer" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Patients" column="PATIENT_ID" aggregator="count" formatString="#,##0"/>
+    <Measure name="Avg Risk Score" column="RISK_SCORE" aggregator="avg" formatString="0.000"/>
+    <Measure name="Chronic Conditions" column="CHRONIC_CONDITION_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Deceased" column="DECEASED_DATE" aggregator="count" formatString="#,##0"/>
+    <CalculatedMember name="Conditions per Patient" dimension="Measures"
+                      formula="IIf([Measures].[Patients] = 0, NULL, [Measures].[Chronic Conditions] / [Measures].[Patients])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00"/>
+    </CalculatedMember>
+  </Cube>
+
+</Schema>

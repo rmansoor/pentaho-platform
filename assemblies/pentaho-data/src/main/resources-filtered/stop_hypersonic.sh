@@ -43,6 +43,10 @@ echo "classpath is $THE_CLASSPATH"
 
 echo "SHUTDOWN;" | "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/sampledata,user=SA,password= > /dev/null 2>&1
 
+echo "SHUTDOWN;" | "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= > /dev/null 2>&1
+
+echo "SHUTDOWN;" | "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/saas,user=SA,password= > /dev/null 2>&1
+
 echo "SHUTDOWN;" | "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= > /dev/null 2>&1
 
 echo "SHUTDOWN;" | "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/quartz,user=SA,password= > /dev/null 2>&1

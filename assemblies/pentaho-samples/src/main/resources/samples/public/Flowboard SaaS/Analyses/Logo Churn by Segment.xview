@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Logo Churn by Segment",
+  "description": "Average monthly logo churn by segment and year: note the 2025 price-increase bump.",
+  "catalog": "SaaS",
+  "cube": "Revenue",
+  "rows": [
+    {
+      "level": "[Segment].[Segment]",
+      "hierarchy": "[Segment]",
+      "caption": "Segment"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m28",
+      "kind": "base",
+      "base": "[Measures].[Monthly Logo Churn]",
+      "caption": "Monthly Logo Churn",
+      "format": {
+        "category": "percent",
+        "decimals": 2
+      }
+    }
+  ],
+  "filters": [],
+  "view": "heatmap",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "dashboard",
+  "title": "Flowboard SaaS Metrics",
+  "description": "Revenue, retention, acquisition and support for the board deck.",
+  "theme": "slate",
+  "rowHeight": 40,
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "text",
+      "title": "About",
+      "showTitle": false,
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 2,
+      "text": "## Flowboard SaaS metrics\nSynthetic B2B SaaS company, Jan 2022 - Nov 2026. MRR and ARR show the closing month of each period."
+    },
+    {
+      "id": "w2",
+      "type": "analysis",
+      "title": "MRR by plan",
+      "showTitle": true,
+      "x": 0,
+      "y": 2,
+      "w": 8,
+      "h": 8,
+      "path": "public/Flowboard SaaS/Analyses/MRR by Plan.xview"
+    },
+    {
+      "id": "w3",
+      "type": "analysis",
+      "title": "Logo churn by segment",
+      "showTitle": true,
+      "x": 8,
+      "y": 2,
+      "w": 4,
+      "h": 8,
+      "path": "public/Flowboard SaaS/Analyses/Logo Churn by Segment.xview"
+    },
+    {
+      "id": "w4",
+      "type": "analysis",
+      "title": "MRR movements",
+      "showTitle": true,
+      "x": 0,
+      "y": 10,
+      "w": 12,
+      "h": 6,
+      "path": "public/Flowboard SaaS/Analyses/MRR Movements.xview"
+    },
+    {
+      "id": "w5",
+      "type": "analysis",
+      "title": "Trial conversion by channel",
+      "showTitle": true,
+      "x": 0,
+      "y": 16,
+      "w": 6,
+      "h": 8,
+      "path": "public/Flowboard SaaS/Analyses/Trial Conversion by Channel.xview"
+    },
+    {
+      "id": "w6",
+      "type": "analysis",
+      "title": "ARR by country",
+      "showTitle": true,
+      "x": 6,
+      "y": 16,
+      "w": 6,
+      "h": 8,
+      "path": "public/Flowboard SaaS/Analyses/ARR by Country.xview"
+    }
+  ],
+  "parameters": []
+}

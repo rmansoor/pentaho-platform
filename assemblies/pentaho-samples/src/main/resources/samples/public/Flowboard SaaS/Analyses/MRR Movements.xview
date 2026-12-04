@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "MRR Movements",
+  "description": "New, expansion, reactivation, contraction and churned MRR by year, and the quick ratio.",
+  "catalog": "SaaS",
+  "cube": "Revenue",
+  "rows": [
+    {
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m21",
+      "kind": "base",
+      "base": "[Measures].[New MRR]",
+      "caption": "New MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m22",
+      "kind": "base",
+      "base": "[Measures].[Expansion MRR]",
+      "caption": "Expansion MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m23",
+      "kind": "base",
+      "base": "[Measures].[Reactivation MRR]",
+      "caption": "Reactivation MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m24",
+      "kind": "base",
+      "base": "[Measures].[Contraction MRR]",
+      "caption": "Contraction MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m25",
+      "kind": "base",
+      "base": "[Measures].[Churned MRR]",
+      "caption": "Churned MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m26",
+      "kind": "base",
+      "base": "[Measures].[Net New MRR]",
+      "caption": "Net New MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m27",
+      "kind": "base",
+      "base": "[Measures].[Quick Ratio]",
+      "caption": "Quick Ratio",
+      "format": {
+        "category": "number",
+        "decimals": 2
+      }
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

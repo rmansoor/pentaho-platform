@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "dashboard",
+  "title": "Meridian Health Overview",
+  "description": "Volume, quality, access and revenue cycle at a glance.",
+  "theme": "light",
+  "rowHeight": 40,
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "text",
+      "title": "About",
+      "showTitle": false,
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 2,
+      "text": "## Meridian Health\nSynthetic multi-state health system, Jan 2022 - Nov 2026. Click a chart to open the analysis."
+    },
+    {
+      "id": "w2",
+      "type": "analysis",
+      "title": "Encounter volume by setting",
+      "showTitle": true,
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 7,
+      "path": "public/Meridian Health/Analyses/Encounter Volume by Setting.xview"
+    },
+    {
+      "id": "w3",
+      "type": "analysis",
+      "title": "Encounters by state",
+      "showTitle": true,
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 7,
+      "path": "public/Meridian Health/Analyses/Encounters by State.xview"
+    },
+    {
+      "id": "w4",
+      "type": "analysis",
+      "title": "Readmission rate, top diagnoses",
+      "showTitle": true,
+      "x": 0,
+      "y": 9,
+      "w": 6,
+      "h": 7,
+      "path": "public/Meridian Health/Analyses/Readmission Rate by Diagnosis.xview"
+    },
+    {
+      "id": "w5",
+      "type": "analysis",
+      "title": "ED wait time trend",
+      "showTitle": true,
+      "x": 6,
+      "y": 9,
+      "w": 6,
+      "h": 7,
+      "path": "public/Meridian Health/Analyses/ED Wait Time Trend.xview"
+    },
+    {
+      "id": "w6",
+      "type": "analysis",
+      "title": "Payer mix and denials",
+      "showTitle": true,
+      "x": 0,
+      "y": 16,
+      "w": 12,
+      "h": 8,
+      "path": "public/Meridian Health/Analyses/Payer Mix and Denials.xview"
+    }
+  ],
+  "parameters": []
+}

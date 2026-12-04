@@ -65,6 +65,22 @@ else
   echo "Error loading sampledata"
 fi
 
+echo "Loading healthcare..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "$DIR_REL"/../data/hsqldb/healthcare.script
+if [ $? -eq 0 ]; then
+  echo "healthcare loaded successfully"
+else
+  echo "Error loading healthcare"
+fi
+
+echo "Loading saas..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/saas,user=SA,password= "$DIR_REL"/../data/hsqldb/saas.script
+if [ $? -eq 0 ]; then
+  echo "saas loaded successfully"
+else
+  echo "Error loading saas"
+fi
+
 # Load hibernate script
 echo "Loading hibernate..."
 "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= "$DIR_REL"/../data/hsqldb/hibernate.script

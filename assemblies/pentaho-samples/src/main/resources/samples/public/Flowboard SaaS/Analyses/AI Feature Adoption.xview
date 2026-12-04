@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "AI Feature Adoption",
+  "description": "AI actions and AI actions per active user by quarter since the 2024 launch.",
+  "catalog": "SaaS",
+  "cube": "Product Usage",
+  "rows": [
+    {
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year"
+    },
+    {
+      "level": "[Month].[Quarter]",
+      "hierarchy": "[Month]",
+      "caption": "Quarter"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m37",
+      "kind": "base",
+      "base": "[Measures].[AI Actions]",
+      "caption": "AI Actions",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m38",
+      "kind": "base",
+      "base": "[Measures].[AI Actions per User]",
+      "caption": "AI Actions per User",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f39",
+      "kind": "members",
+      "mode": "include",
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year",
+      "members": [
+        {
+          "u": "[Month].[2024]",
+          "c": "2024"
+        },
+        {
+          "u": "[Month].[2025]",
+          "c": "2025"
+        },
+        {
+          "u": "[Month].[2026]",
+          "c": "2026"
+        }
+      ]
+    }
+  ],
+  "view": "combo",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

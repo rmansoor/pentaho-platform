@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Inpatient Discharge Register",
+  "description": "Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges.",
+  "domain": "healthcare",
+  "model": "BV_ENCOUNTERS",
+  "modelName": "Encounters",
+  "columns": [
+    {
+      "id": "c_encounter_discharge_date_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_DISCHARGE_DATE",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Discharged",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_patient_mrn_none",
+      "column": "LC_ENCOUNTERS_PATIENT_MRN",
+      "category": "BC_ENCOUNTERS_PATIENT",
+      "caption": "MRN",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_diagnosis_diagnosis_desc_none",
+      "column": "LC_ENCOUNTERS_DIAGNOSIS_DIAGNOSIS_DESC",
+      "category": "BC_ENCOUNTERS_PRIMARY_DIAGNOSIS",
+      "caption": "Primary Diagnosis",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 260
+    },
+    {
+      "id": "c_encounter_length_of_stay_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_LENGTH_OF_STAY_SUM",
+      "category": "BC_ENCOUNTERS_UTILIZATION",
+      "caption": "LOS (days)",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "AVERAGE",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "c_encounter_discharge_disposition_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_DISCHARGE_DISPOSITION",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Disposition",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_is_readmitted_30d_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_IS_READMITTED_30D_SUM",
+      "category": "BC_ENCOUNTERS_UTILIZATION",
+      "caption": "Readmitted (30d)",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "c_encounter_total_charges_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_TOTAL_CHARGES_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Charges",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_facility_facility_name",
+      "column": "LC_ENCOUNTERS_FACILITY_FACILITY_NAME",
+      "category": "BC_ENCOUNTERS_FACILITY",
+      "caption": "Facility",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_encounter_encounter_type",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ENCOUNTER_TYPE",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Encounter Type",
+      "dataType": "STRING",
+      "op": "EQUAL",
+      "values": [
+        "Inpatient"
+      ]
+    },
+    {
+      "id": "f_dim_date_year_id",
+      "column": "LC_ENCOUNTERS_DIM_DATE_YEAR_ID",
+      "category": "BC_ENCOUNTERS_ADMIT_DATE",
+      "caption": "Year",
+      "dataType": "NUMERIC",
+      "op": "IN",
+      "values": [
+        "2026"
+      ],
+      "prompt": {
+        "label": "Year",
+        "multi": true,
+        "control": "dropdown"
+      }
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    },
+    "subtitle": "Meridian Health - inpatient discharges",
+    "page": {
+      "size": "LETTER",
+      "orientation": "landscape",
+      "unit": "in",
+      "margins": {
+        "top": 0.5,
+        "right": 0.5,
+        "bottom": 0.5,
+        "left": 0.5
+      }
+    }
+  }
+}
