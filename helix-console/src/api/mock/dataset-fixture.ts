@@ -1,6 +1,7 @@
 import {
   DatasetError,
   type AssistantSettings,
+  type ApiConnectionChange,
   type DatasetImpact,
   type LineageReport,
   type Suggestion,
@@ -187,6 +188,11 @@ export type FixtureDatasetSource = DatasetSource & {
   failNextPreview?: DatasetError;
   /** Each dataset's published versions, oldest first (CWBA-76). */
   versionsOf: Map<string, DatasetVersion[]>;
+  /** Cloud folders by "connection/folder": their files (CWBA-77); and the API connections, with their secrets. */
+  lake: Map<string, Array<{ name: string; modified: string; size: number; text: string }>>;
+  apiConnectionsSaved: ApiConnectionChange[];
+  /** What each API path answers (JSON text), by "connection path". */
+  apiAnswers: Map<string, string>;
   /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
   reportsUsing: Map<string, LineageReport[]>;
   nextImpact?: DatasetImpact;
@@ -284,6 +290,9 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     profiles: new Map(),
     versionsOf: new Map(),
     reportsUsing: new Map(),
+    lake: new Map(),
+    apiConnectionsSaved: [],
+    apiAnswers: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
     async certify(id, note) {
       await wait();
@@ -850,6 +859,68 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     },
     wizardOriginalUrl(id) {
       return `/fixture/datasets/${id}/wizard-original`;
+    },
+    async pull(id, version, onlyNew) {
+      await wait();
+      check(id, version);
+      const d = find(id).definition;
+      const r = d.source?.file?.remote;
+      if (!r) throw new DatasetError(400, 'invalid-request', "This dataset's file isn't fetched from anywhere", 'source.file.remote');
+      source.calls.push(`pull ${id}`);
+      let name: string;
+      let modified: string;
+      let size: number;
+      if (r.connection) {
+        const files = [...(source.lake.get(`${r.connection}/${r.folder}`) ?? [])].sort((a, b) => b.modified.localeCompare(a.modified));
+        const re = new RegExp(`^${(r.pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+        const newest = files.find((f) => re.test(f.name));
+        if (!newest) throw new DatasetError(422, 'source-failed', `No file in ${r.folder} matches ${r.pattern ?? '*'}`, 'source.file.remote');
+        if (onlyNew && r.lastFile?.name === newest.name && r.lastFile.modified === newest.modified) {
+          return { version, file: r.lastFile, unchanged: true };
+        }
+        ({ name, modified, size } = newest);
+      } else {
+        const answer = source.apiAnswers.get(`${r.apiConnection} ${r.url}`);
+        if (answer === undefined) throw new DatasetError(422, 'source-failed', `The file couldn't be fetched: ${r.apiConnection} answered 404`, 'source.file.remote');
+        name = `${(r.url ?? '').split('?')[0]!.split('/').pop() || 'answer'}.json`;
+        modified = new Date().toISOString();
+        size = answer.length;
+      }
+      const lastFile = { name, modified, size, fetchedAt: '2026-12-04T09:00:00Z' };
+      const isJson = name.endsWith('.json');
+      const next = put({
+        ...d,
+        source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/pulled-${name}`, originalName: name, format: isJson ? 'JSON' : 'CSV', remote: { ...r, lastFile } } },
+      });
+      return { version: next.version, file: lastFile, unchanged: false };
+    },
+    async fileConnections() {
+      return [
+        { name: 'Sales lake', type: 's3' },
+        { name: 'Archive', type: 'azure' },
+      ];
+    },
+    async remoteFiles(connection, folder, pattern) {
+      await wait();
+      const re = new RegExp(`^${(pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+      return [...(source.lake.get(`${connection}/${folder}`) ?? [])]
+        .filter((f) => re.test(f.name))
+        .sort((a, b) => b.modified.localeCompare(a.modified))
+        .map(({ name, modified, size }) => ({ name, modified, size }));
+    },
+    async apiConnections() {
+      return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
+    },
+    async setApiConnections(connections) {
+      source.calls.push(`api-connections ${connections.map((c) => c.name).join(',')}`);
+      const bad = connections.findIndex((c) => !/^https?:\/\/\S+$/i.test(c.baseUrl));
+      if (bad >= 0) throw new DatasetError(422, 'validation-failed', `The API connections can't be saved: [${bad}].baseUrl: must be an http(s) address`, `[${bad}].baseUrl`);
+      const saved = source.apiConnectionsSaved;
+      source.apiConnectionsSaved = connections.map((c) => ({
+        ...c,
+        headers: Object.fromEntries(Object.entries(c.headers).map(([k, v]) => [k, v ?? saved.find((s) => s.name === c.name)?.headers[k] ?? null])),
+      }));
+      return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
     },
     async lineage(id, refresh) {
       await wait();

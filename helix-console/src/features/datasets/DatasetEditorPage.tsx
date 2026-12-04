@@ -21,6 +21,7 @@ import {
   type DatasetImpact,
 } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
+import { formatDateTime } from '../files/format';
 import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
 import { AssistantPanel } from './AssistantPanel';
@@ -69,6 +70,7 @@ import {
   type MissingColumn,
   type ModelForm,
   acceptSuggestion,
+  type FormProblems,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
@@ -134,7 +136,14 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       const definition = definitionFrom(f, stored?.definition);
       let next = stored ? await api.update(stored.definition.id!, definition, stored.version) : await api.create(definition);
       setStored(next);
-      if (f.sourceType === 'FILE' && file) {
+      if (f.sourceType === 'FILE' && f.origin !== 'UPLOAD') {
+        // Fetched now (CWBA-77): the newest file in the folder, or what the API answers, becomes the dataset's file.
+        await api.pull(next.definition.id!, next.version);
+        next = await api.get(next.definition.id!);
+        setStored(next);
+        const pulled = next.definition.source?.file;
+        update({ filePath: pulled?.path ?? '', fileName: pulled?.originalName ?? '', format: pulled?.format ?? 'CSV' });
+      } else if (f.sourceType === 'FILE' && file) {
         // The server stores the file and records it in the definition, which gets a new version.
         next = await api.uploadFile(next.definition.id!, next.version, file);
         setStored(next);
@@ -389,17 +398,31 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </fieldset>
 
           {form.sourceType === 'FILE' ? (
-            <FileFields
-              form={form}
-              file={file}
-              onFile={(f) => {
-                setFile(f);
-                // The format follows the file; a different workbook starts again from its first sheet.
-                if (f) update({ format: formatOf(f.name), sheet: '', startRow: 1 });
-              }}
-              update={update}
-              problem={checked ? found.file : undefined}
-            />
+            <>
+              <OriginPicker value={form.origin} onChange={(origin) => update(origin === 'API' ? { origin, format: 'JSON' } : { origin })} />
+              {form.origin === 'UPLOAD' ? (
+                <FileFields
+                  form={form}
+                  file={file}
+                  onFile={(f) => {
+                    setFile(f);
+                    // The format follows the file; a different workbook starts again from its first sheet.
+                    if (f) update({ format: formatOf(f.name), sheet: '', startRow: 1 });
+                  }}
+                  update={update}
+                  problem={checked ? found.file : undefined}
+                />
+              ) : (
+                <RemoteFields form={form} update={update} problems={checked ? found : {}} />
+              )}
+              {form.format === 'JSON' && (
+                <Field label={t('datasets.editor.remote.jsonPath')} hint={t('datasets.editor.remote.jsonPathHint')}>
+                  {(props) => (
+                    <input {...props} value={form.jsonPath} placeholder="data.items[*]" onChange={(e) => update({ jsonPath: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />
+                  )}
+                </Field>
+              )}
+            </>
           ) : (
             <>
               <Field label={t('datasets.editor.connection')} problem={checked ? found.connection : undefined} hint={connections.data?.length === 0 ? t('datasets.editor.noConnections') : undefined}>
@@ -673,6 +696,111 @@ function Notes({ title, notes }: { title: string; notes: string[] }) {
   );
 }
 
+const ORIGINS: Array<DatasetForm['origin']> = ['UPLOAD', 'CLOUD', 'API'];
+
+/** Where a file dataset's file comes from (CWBA-77). */
+function OriginPicker({ value, onChange }: { value: DatasetForm['origin']; onChange: (origin: DatasetForm['origin']) => void }) {
+  const id = useId();
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+      <legend className="mb-1 font-semibold">{t('datasets.editor.remote.origin')}</legend>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {ORIGINS.map((o) => (
+          <label key={o} className="flex items-center gap-2">
+            <input type="radio" name={`${id}-origin`} checked={value === o} onChange={() => onChange(o)} className="accent-[var(--hx-accent)]" />
+            {t(`datasets.editor.remote.origins.${o}`)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** A file in cloud storage (a VFS connection's folder, the newest file matching a pattern), or a REST path on an API connection. */
+function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (patch: Partial<DatasetForm>) => void; problems: FormProblems }) {
+  const api = useDatasetSource();
+  const connections = useQuery({ queryKey: datasetKeys.fileConnections, queryFn: ({ signal }) => api.fileConnections(signal), enabled: form.origin === 'CLOUD' });
+  const apis = useQuery({ queryKey: datasetKeys.apiConnections, queryFn: ({ signal }) => api.apiConnections(signal), enabled: form.origin === 'API' });
+  const folder = form.remoteFolder.trim();
+  const files = useQuery({
+    queryKey: datasetKeys.remoteFiles(form.remoteConnection, folder, form.remotePattern.trim()),
+    queryFn: ({ signal }) => api.remoteFiles(form.remoteConnection, folder, form.remotePattern.trim(), signal),
+    enabled: form.origin === 'CLOUD' && !!form.remoteConnection && !!folder,
+    retry: false,
+  });
+  if (form.origin === 'API') {
+    const chosen = apis.data?.find((a) => a.name === form.apiConnection);
+    return (
+      <div className="flex flex-col gap-4">
+        <Field
+          label={t('datasets.editor.remote.apiConnection')}
+          problem={problems.apiConnection}
+          hint={apis.data?.length === 0 ? t('datasets.editor.remote.noApiConnections') : chosen ? chosen.baseUrl : undefined}
+        >
+          {(props) => (
+            <select {...props} value={form.apiConnection} onChange={(e) => update({ apiConnection: e.target.value })} className={inputClass}>
+              <option value="">{t('datasets.editor.chooseConnection')}</option>
+              {(apis.data ?? []).map((a) => (
+                <option key={a.name} value={a.name}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t('datasets.editor.remote.apiPath')} hint={t('datasets.editor.remote.apiPathHint')} problem={problems.apiPath}>
+          {(props) => <input {...props} value={form.apiPath} placeholder="/v1/orders?status=open" onChange={(e) => update({ apiPath: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />}
+        </Field>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label={t('datasets.editor.remote.connection')} problem={problems.remoteConnection} hint={connections.data?.length === 0 ? t('datasets.editor.remote.noConnections') : undefined}>
+        {(props) => (
+          <select {...props} value={form.remoteConnection} onChange={(e) => update({ remoteConnection: e.target.value })} className={inputClass}>
+            <option value="">{t('datasets.editor.chooseConnection')}</option>
+            {(connections.data ?? []).map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.type ? `${c.name} (${c.type})` : c.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t('datasets.editor.remote.folder')} hint={t('datasets.editor.remote.folderHint')} problem={problems.remoteFolder}>
+          {(props) => <input {...props} value={form.remoteFolder} placeholder="sales/daily" onChange={(e) => update({ remoteFolder: e.target.value })} className={inputClass} />}
+        </Field>
+        <Field label={t('datasets.editor.remote.pattern')} hint={t('datasets.editor.remote.patternHint')}>
+          {(props) => <input {...props} value={form.remotePattern} placeholder="orders-*.csv" onChange={(e) => update({ remotePattern: e.target.value })} className={inputClass} />}
+        </Field>
+      </div>
+      <Checkbox label={t('datasets.editor.remote.onlyNew')} checked={form.onlyNew} onChange={(onlyNew) => update({ onlyNew })} />
+      {files.isError ? (
+        <p role="alert" className="m-0 text-[13px] text-danger-fg">
+          {describeError(files.error)}
+        </p>
+      ) : (
+        files.data && (
+          <section aria-label={t('datasets.editor.remote.found')} className="flex flex-col gap-1">
+            <p className="m-0 text-[13px] font-semibold">
+              {files.data.length === 0 ? t('datasets.editor.remote.noFiles') : t('datasets.editor.remote.newest', { name: files.data[0]!.name, count: files.data.length })}
+            </p>
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[12.5px] text-fg-muted">
+              {files.data.slice(0, 5).map((f) => (
+                <li key={f.name}>
+                  {f.name} · {formatDateTime(new Date(f.modified))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      )}
+    </div>
+  );
+}
+
 function FileFields({
   form,
   file,
@@ -697,7 +825,7 @@ function FileFields({
           <input
             {...props}
             type="file"
-            accept=".csv,.txt,.xlsx,.parquet,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.txt,.xlsx,.parquet,.json,application/json,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(e) => onFile(e.target.files?.[0] ?? null)}
             className="text-fg file:mr-3 file:h-9 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-surface file:px-3 file:font-semibold file:text-fg"
           />

@@ -40,8 +40,13 @@ export type ColumnType = (typeof COLUMN_TYPES)[number];
 export type SourceType = 'FILE' | 'SQL' | 'TABLES';
 
 export interface FileSource {
-  format?: 'CSV' | 'XLSX' | 'PARQUET';
-  path: string;
+  format?: 'CSV' | 'XLSX' | 'PARQUET' | 'JSON';
+  /** The stored file; none yet for a remote file not fetched yet. */
+  path?: string;
+  /** Where the file comes from when it isn't uploaded (CWBA-77): credentials stay in the named connections. */
+  remote?: RemoteSource;
+  /** JSON: where the rows are, such as data.items[*]. */
+  jsonPath?: string;
   /** The uploaded file's name on the uploader's computer; set by the server. */
   originalName?: string;
   encoding?: string;
@@ -55,6 +60,33 @@ export interface FileSource {
   stagingTable?: string;
   /** Files appended after this one, loaded after it in order; set by the server. */
   appended?: Array<{ path: string; originalName?: string }>;
+}
+
+/** A file in cloud storage (a PDI VFS connection, a folder and a pattern) or what a REST path answers on a named API connection. */
+export interface RemoteSource {
+  connection?: string;
+  folder?: string;
+  pattern?: string;
+  apiConnection?: string;
+  url?: string;
+  /** Scheduled reloads load only when a newer file arrived. */
+  onlyNew?: boolean;
+  /** The file the last fetch read; set by the server. */
+  lastFile?: { name: string; modified?: string; size?: number; fetchedAt?: string };
+}
+
+/** A named API connection as the server shows it: header names, never values. */
+export interface ApiConnectionView {
+  name: string;
+  baseUrl: string;
+  headers?: string[];
+}
+
+/** What an administrator saves: a header whose value is null keeps the saved one. */
+export interface ApiConnectionChange {
+  name: string;
+  baseUrl: string;
+  headers: Record<string, string | null>;
 }
 
 export interface Source {
@@ -735,6 +767,13 @@ const tableListSchema = z.object({
 });
 const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
 const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const pulledSchema = z.object({
+  file: z.object({ name: z.string(), modified: z.string().optional(), size: z.number().optional(), fetchedAt: z.string().optional() }),
+  unchanged: z.boolean(),
+});
+const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z.string(), type: z.string().nullish().transform((v) => v ?? undefined) })) });
+const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
+const apiConnectionsSchema = z.array(z.object({ name: z.string(), baseUrl: z.string(), headers: z.array(z.string()).optional() }));
 const lineageReportSchema = z.object({
   path: z.string(),
   title: z.string(),
@@ -931,6 +970,19 @@ export interface DatasetSource {
   upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
   /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
   wizardOriginalUrl(id: string): string;
+  /**
+   * Fetches a remote file dataset's file now (CWBA-77): the newest file matching its pattern, or what its REST path
+   * answers. It becomes the dataset's file and the version changes; `unchanged` when `onlyNew` and nothing newer arrived.
+   */
+  pull(id: string, version: string, onlyNew?: boolean): Promise<{ version: string; file: NonNullable<RemoteSource['lastFile']>; unchanged: boolean }>;
+  /** PDI's VFS connections a remote file dataset may read from. */
+  fileConnections(signal?: AbortSignal): Promise<Array<{ name: string; type?: string }>>;
+  /** The files in a folder of a VFS connection matching a pattern, newest first. */
+  remoteFiles(connection: string, folder: string, pattern: string, signal?: AbortSignal): Promise<Array<{ name: string; modified: string; size: number }>>;
+  /** The named API connections for REST sources (names, addresses and header names). */
+  apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
+  /** Administrators: replace the API connections. */
+  setApiConnections(connections: ApiConnectionChange[]): Promise<ApiConnectionView[]>;
   /** What feeds the dataset and the reports that use it; `refresh` scans the repository for changed reports first (CWBA-80). */
   lineage(id: string, refresh?: boolean, signal?: AbortSignal): Promise<DatasetLineage>;
   /** Which reports publishing the changed `definition` would break. */
@@ -1151,6 +1203,32 @@ export const httpDatasetSource: DatasetSource = {
     });
     return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
   },
+  async pull(id, version, onlyNew) {
+    const response = await send('POST', `${BASE}/${enc(id)}/pull${onlyNew ? '?onlyNew=true' : ''}`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    const body = await read(response, pulledSchema);
+    return { ...body, version: versionOf(response) };
+  },
+  async fileConnections(signal) {
+    return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files`, signal), fileConnectionsSchema)).connections;
+  },
+  async remoteFiles(connection, folder, pattern, signal) {
+    const query = `folder=${enc(folder)}${pattern ? `&pattern=${enc(pattern)}` : ''}`;
+    return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}?${query}`, signal), remoteFilesSchema)).files;
+  },
+  async apiConnections(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections`, signal), apiConnectionsSchema);
+  },
+  async setApiConnections(connections) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections`, {
+      body: JSON.stringify(connections),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, apiConnectionsSchema);
+  },
   async lineage(id, refresh, signal) {
     return read(await getResponse(`${BASE}/${enc(id)}/lineage${refresh ? '?refresh=true' : ''}`, signal), lineageSchema);
   },
@@ -1209,6 +1287,9 @@ export const datasetKeys = {
   assistant: ['datasets', 'assistant'] as const,
   suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
   lineage: (id: string) => ['datasets', 'lineage', id] as const,
+  fileConnections: ['datasets', 'file-connections'] as const,
+  remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
+  apiConnections: ['datasets', 'api-connections'] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,

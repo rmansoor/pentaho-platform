@@ -30,8 +30,21 @@ export interface DatasetForm {
   headerRow: boolean;
   delimiter: string;
   encoding: string;
-  /** CSV, an Excel workbook or Parquet; follows the file chosen. */
-  format: 'CSV' | 'XLSX' | 'PARQUET';
+  /** CSV, an Excel workbook, Parquet or JSON; follows the file chosen (or fetched). */
+  format: 'CSV' | 'XLSX' | 'PARQUET' | 'JSON';
+  /** JSON: where the rows are, such as data.items[*] ('' for the whole document). */
+  jsonPath: string;
+  /** Where a FILE dataset's file comes from (CWBA-77): uploaded, cloud storage through a VFS connection, or a REST API. */
+  origin: 'UPLOAD' | 'CLOUD' | 'API';
+  /** CLOUD: the VFS connection, the bucket and prefix, and which file names (a glob). */
+  remoteConnection: string;
+  remoteFolder: string;
+  remotePattern: string;
+  /** CLOUD: scheduled reloads load only when a newer file arrived. */
+  onlyNew: boolean;
+  /** API: the named API connection and the path under it. */
+  apiConnection: string;
+  apiPath: string;
   /** XLSX: the sheet to read ('' for the first). */
   sheet: string;
   /** XLSX: the row the table starts at, from 1. */
@@ -42,7 +55,8 @@ export interface DatasetForm {
 export const isWorkbook = (name: string) => /\.xlsx$/i.test(name.trim());
 
 /** The format a file name implies. */
-export const formatOf = (name: string): DatasetForm['format'] => (isWorkbook(name) ? 'XLSX' : /\.parquet$/i.test(name.trim()) ? 'PARQUET' : 'CSV');
+export const formatOf = (name: string): DatasetForm['format'] =>
+  isWorkbook(name) ? 'XLSX' : /\.parquet$/i.test(name.trim()) ? 'PARQUET' : /\.json$/i.test(name.trim()) ? 'JSON' : 'CSV';
 
 /** A column as the columns step shows it. */
 export interface ColumnRow {
@@ -87,6 +101,14 @@ export const emptyForm = (): DatasetForm => ({
   format: 'CSV',
   sheet: '',
   startRow: 1,
+  jsonPath: '',
+  origin: 'UPLOAD',
+  remoteConnection: '',
+  remoteFolder: '',
+  remotePattern: '',
+  onlyNew: false,
+  apiConnection: '',
+  apiPath: '',
 });
 
 export function formFrom(d: Definition): DatasetForm {
@@ -108,6 +130,14 @@ export function formFrom(d: Definition): DatasetForm {
     format: s?.file?.format ?? 'CSV',
     sheet: s?.file?.sheet ?? '',
     startRow: s?.file?.startRow ?? 1,
+    jsonPath: s?.file?.jsonPath ?? '',
+    origin: s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    remoteConnection: s?.file?.remote?.connection ?? '',
+    remoteFolder: s?.file?.remote?.folder ?? '',
+    remotePattern: s?.file?.remote?.pattern ?? '',
+    onlyNew: s?.file?.remote?.onlyNew ?? false,
+    apiConnection: s?.file?.remote?.apiConnection ?? '',
+    apiPath: s?.file?.remote?.url ?? '',
   };
 }
 
@@ -117,14 +147,20 @@ export const tableList = (tables: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables', MessageKey>>;
+export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath', MessageKey>>;
 
 /** What must be filled in before the source can be previewed. `hasNewFile`: a file is chosen but not uploaded yet. */
 export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
   const p: FormProblems = {};
   if (!form.name.trim()) p.name = 'datasets.editor.problems.name';
   if (form.sourceType === 'FILE') {
-    if (!hasNewFile && !form.filePath) p.file = 'datasets.editor.problems.file';
+    if (form.origin === 'CLOUD') {
+      if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
+      if (!form.remoteFolder.trim()) p.remoteFolder = 'datasets.editor.remote.problems.folder';
+    } else if (form.origin === 'API') {
+      if (!form.apiConnection) p.apiConnection = 'datasets.editor.remote.problems.apiConnection';
+      if (!form.apiPath.trim() || /:\/\/|^\/\//.test(form.apiPath.trim())) p.apiPath = 'datasets.editor.remote.problems.apiPath';
+    } else if (!hasNewFile && !form.filePath) p.file = 'datasets.editor.problems.file';
   } else {
     if (!form.connection) p.connection = 'datasets.editor.problems.connection';
     if (form.sourceType === 'SQL' && !form.sql.trim()) p.sql = 'datasets.editor.problems.sql';
@@ -147,7 +183,21 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
       ...(sameFile && old?.connection ? { connection: old.connection } : {}),
       file: {
         format: form.format,
-        path: form.filePath,
+        ...(form.filePath ? { path: form.filePath } : {}),
+        ...(form.origin === 'CLOUD'
+          ? {
+              remote: {
+                connection: form.remoteConnection,
+                folder: form.remoteFolder.trim(),
+                ...(form.remotePattern.trim() ? { pattern: form.remotePattern.trim() } : {}),
+                ...(form.onlyNew ? { onlyNew: true } : {}),
+                ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
+              },
+            }
+          : form.origin === 'API'
+            ? { remote: { apiConnection: form.apiConnection, url: form.apiPath.trim(), ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}) } }
+            : {}),
+        ...(form.format === 'JSON' && form.jsonPath.trim() ? { jsonPath: form.jsonPath.trim() } : {}),
         ...(sameFile && old?.file?.originalName ? { originalName: old.file.originalName } : {}),
         headerRow: form.headerRow,
         ...(form.format === 'XLSX'
