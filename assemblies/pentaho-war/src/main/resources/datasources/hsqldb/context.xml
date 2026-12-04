@@ -35,5 +35,15 @@
 		maxWait="10000" username="pentaho_user" password="password"
 		driverClassName="org.hsqldb.jdbcDriver" url="jdbc:hsqldb:hsql://localhost:9001/sampledata"
 		validationQuery="select 1"/>
+	<Resource name="jdbc/Healthcare" auth="Container" type="javax.sql.DataSource"
+		factory="org.pentaho.di.core.database.util.DecryptingDataSourceFactory" maxActive="20" minIdle="0" maxIdle="5" initialSize="0"
+		maxWait="10000" username="pentaho_user" password="password"
+		driverClassName="org.hsqldb.jdbcDriver" url="jdbc:hsqldb:hsql://localhost:9001/healthcare"
+		validationQuery="select 1"/>
+	<Resource name="jdbc/SaaS" auth="Container" type="javax.sql.DataSource"
+		factory="org.pentaho.di.core.database.util.DecryptingDataSourceFactory" maxActive="20" minIdle="0" maxIdle="5" initialSize="0"
+		maxWait="10000" username="pentaho_user" password="password"
+		driverClassName="org.hsqldb.jdbcDriver" url="jdbc:hsqldb:hsql://localhost:9001/saas"
+		validationQuery="select 1"/>
 
 </Context>

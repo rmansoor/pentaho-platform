@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Encounters by State",
+  "description": "Where Meridian's encounters happen: facility states on a US map.",
+  "catalog": "Healthcare",
+  "cube": "Encounters",
+  "rows": [
+    {
+      "level": "[Facility].[State]",
+      "hierarchy": "[Facility]",
+      "caption": "State"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m6",
+      "kind": "base",
+      "base": "[Measures].[Encounters]",
+      "caption": "Encounters",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m7",
+      "kind": "base",
+      "base": "[Measures].[Net Revenue]",
+      "caption": "Net Revenue",
+      "format": {
+        "category": "currency",
+        "decimals": 1,
+        "currencySymbol": "$",
+        "scale": "M"
+      }
+    }
+  ],
+  "filters": [],
+  "view": "usmap",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

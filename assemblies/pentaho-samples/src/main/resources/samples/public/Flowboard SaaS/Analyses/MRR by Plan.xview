@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "MRR by Plan",
+  "description": "Closing MRR by quarter and plan: the 2024 Business plan launch and enterprise expansion.",
+  "catalog": "SaaS",
+  "cube": "Revenue",
+  "rows": [
+    {
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year"
+    },
+    {
+      "level": "[Month].[Quarter]",
+      "hierarchy": "[Month]",
+      "caption": "Quarter"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Plan].[Plan]",
+      "hierarchy": "[Plan]",
+      "caption": "Plan"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m20",
+      "kind": "base",
+      "base": "[Measures].[MRR]",
+      "caption": "MRR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "filters": [],
+  "view": "stackedArea",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}
