@@ -14,6 +14,7 @@ package org.pentaho.platform.repository2.unified.jcr.backend.oak.security;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,12 @@ public final class PentahoAccessEvaluator {
 
   private final Set<String> all;
 
-  private final Map<String, List<PentahoAce>> entriesCache = PentahoPermissionProvider.boundedCache();
+  /**
+   * Each path's entries. Not bounded: the evaluator lives until the provider's next refresh, as before, and since
+   * CWBA-125 most values are a shared list, so an entry is little more than its path. A bounded cache here thrashed
+   * at 500k objects: every walk over more paths than the limit rebuilt every path's entries.
+   */
+  private final Map<String, List<PentahoAce>> entriesCache = new HashMap<>();
 
   /**
    * The entries of nodes that take their entries from an ancestor's ACL, by that ACL's path and the owner (CWBA-125).
@@ -108,7 +114,7 @@ public final class PentahoAccessEvaluator {
   private final Map<String, List<PentahoAce>> inheritedCache = PentahoPermissionProvider.boundedCache();
 
   /** How many of a path's entries come from ACLs stored on the path itself (the rest are folded-in ancestor ones). */
-  private final Map<String, Integer> localCount = PentahoPermissionProvider.boundedCache();
+  private final Map<String, Integer> localCount = new HashMap<>();
 
   /**
    * @param principalExists whether a principal is still known; the owner's entry is skipped otherwise, as before
@@ -149,13 +155,7 @@ public final class PentahoAccessEvaluator {
       return Collections.emptySet();
     }
     List<PentahoAce> entries = entries( path );
-    Integer local = localCount.get( path );
-    if ( local == null ) { // evicted since: work it out again
-      entriesCache.remove( path );
-      entries = entries( path );
-      local = localCount.get( path );
-    }
-    return evaluate( entries.subList( 0, local ), user, groups );
+    return evaluate( entries.subList( 0, localCount.get( path ) ), user, groups );
   }
 
   /** The privileges the given entries grant a session (see {@link #privileges}). */
