@@ -555,4 +555,29 @@ public class OakRepositoryBackendTest {
     org.junit.Assert.assertEquals( org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT,
       backend.getLeaseCheckMode() );
   }
+
+  /** CWBA-125: the document store's cache size; anything that is not a size keeps Oak's default. */
+  @Test
+  public void theCacheSizeIsOaksDefaultUnlessConfigured() {
+    OakRepositoryBackend backend = new OakRepositoryBackend();
+    org.junit.Assert.assertEquals( 0, backend.getCacheSizeMb() );
+    backend.setCacheSizeMb( " 1024 " );
+    org.junit.Assert.assertEquals( 1024, backend.getCacheSizeMb() );
+    for ( String unset : new String[] { null, "", "${repository.oak.cacheSizeMb:}", "lots", "-5" } ) {
+      backend.setCacheSizeMb( unset );
+      org.junit.Assert.assertEquals( unset, 0, backend.getCacheSizeMb() );
+    }
+  }
+
+  /** Review of #24: a cache size larger than a quarter of the heap is cut down to that quarter. */
+  @Test
+  public void theCacheSizeIsCappedAtAQuarterOfTheHeap() {
+    long heap8g = 8L * 1024 * 1024 * 1024;
+    org.junit.Assert.assertEquals( 1024, OakRepositoryBackend.cappedCacheSizeMb( 1024, heap8g ) );
+    org.junit.Assert.assertEquals( 2048, OakRepositoryBackend.cappedCacheSizeMb( 2048, heap8g ) );
+    org.junit.Assert.assertEquals( 2048, OakRepositoryBackend.cappedCacheSizeMb( 40000, heap8g ) );
+    // unset stays unset (Oak's default); a heap without a limit leaves the setting alone
+    org.junit.Assert.assertEquals( 0, OakRepositoryBackend.cappedCacheSizeMb( 0, heap8g ) );
+    org.junit.Assert.assertEquals( 40000, OakRepositoryBackend.cappedCacheSizeMb( 40000, Long.MAX_VALUE ) );
+  }
 }

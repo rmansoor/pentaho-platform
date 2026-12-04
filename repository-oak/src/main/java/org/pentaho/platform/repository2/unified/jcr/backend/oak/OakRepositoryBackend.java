@@ -57,7 +57,7 @@ import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackend;
  */
 public class OakRepositoryBackend implements RepositoryBackend {
 
-  private static final org.apache.commons.logging.Log gcLog =
+  private static final org.apache.commons.logging.Log log =
     org.apache.commons.logging.LogFactory.getLog( OakRepositoryBackend.class );
 
   public static final String NAME = "oak";
@@ -240,13 +240,62 @@ public class OakRepositoryBackend implements RepositoryBackend {
       leaseCheckMode = org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode.LENIENT;
       // an unset property (an unresolved placeholder) is expected; anything else is a mistake worth seeing
       if ( mode != null && !mode.trim().isEmpty() && !mode.trim().startsWith( "${" ) ) {
-        gcLog.warn( "oak.leaseCheckMode \"" + mode + "\" is not STRICT, LENIENT or DISABLED: using LENIENT" );
+        log.warn( "oak.leaseCheckMode \"" + mode + "\" is not STRICT, LENIENT or DISABLED: using LENIENT" );
       }
     }
   }
 
   org.apache.jackrabbit.oak.plugins.document.LeaseCheckMode getLeaseCheckMode() {
     return leaseCheckMode;
+  }
+
+  /**
+   * The document store's in-memory cache, in MB; 0 keeps Oak's default (256 MB). CWBA-125: a walk over a repository
+   * larger than the cache keeps evicting and re-reading documents, so a server with heap to spare and a large
+   * repository should raise it. It is capped at a quarter of the heap (see {@link #cappedCacheSizeMb}).
+   */
+  private int cacheSizeMb;
+
+  /** @param mb the cache size in MB; empty or an unresolved placeholder keeps Oak's default */
+  public void setCacheSizeMb( String mb ) {
+    String v = mb == null ? "" : mb.trim();
+    if ( v.isEmpty() || v.startsWith( "${" ) ) {
+      cacheSizeMb = 0;
+      return;
+    }
+    try {
+      cacheSizeMb = Math.max( 0, Integer.parseInt( v ) );
+    } catch ( NumberFormatException e ) {
+      cacheSizeMb = 0;
+      log.warn( "oak.cacheSizeMb \"" + mb + "\" is not a number: using Oak's default cache size" );
+    }
+  }
+
+  int getCacheSizeMb() {
+    return cacheSizeMb;
+  }
+
+  /** The share of the heap the document store's cache may take, whatever is configured. */
+  static final int MAX_CACHE_SHARE_OF_HEAP = 4;
+
+  /**
+   * The cache size to use: the configured one, but at most a quarter of the heap (review of #24). Oak takes the
+   * configured size as given, so a typo such as 40000 would let its cache grow past the heap and take the server down
+   * under load.
+   *
+   * @param maxHeapBytes {@link Runtime#maxMemory()}; {@link Long#MAX_VALUE} when the heap has no limit
+   */
+  static int cappedCacheSizeMb( int configuredMb, long maxHeapBytes ) {
+    if ( configuredMb <= 0 || maxHeapBytes == Long.MAX_VALUE ) {
+      return configuredMb;
+    }
+    long limitMb = maxHeapBytes / MAX_CACHE_SHARE_OF_HEAP / ( 1024L * 1024L );
+    if ( configuredMb <= limitMb ) {
+      return configuredMb;
+    }
+    log.warn( "oak.cacheSizeMb " + configuredMb + " is more than a quarter of the " + maxHeapBytes / ( 1024L * 1024L )
+      + " MB heap: using " + limitMb + " MB" );
+    return (int) limitMb;
   }
 
   /**
@@ -434,9 +483,13 @@ public class OakRepositoryBackend implements RepositoryBackend {
       builder.setClusterId( clusterId );
     }
     builder.setLeaseCheckMode( leaseCheckMode );
+    int cacheMb = cappedCacheSizeMb( cacheSizeMb, Runtime.getRuntime().maxMemory() );
+    if ( cacheMb > 0 ) {
+      builder.memoryCacheSize( cacheMb * 1024L * 1024L );
+    }
     // not Oak's own default (STRICT): say which one is in effect (review of #20)
-    gcLog.info( "Oak document store: lease check " + leaseCheckMode + ( clusterId > 0 ? ", cluster id " + clusterId
-      : "" ) );
+    log.info( "Oak document store: lease check " + leaseCheckMode + ( clusterId > 0 ? ", cluster id " + clusterId
+      : "" ) + ", cache " + ( cacheMb > 0 ? cacheMb + " MB" : "Oak's default" ) );
     DocumentNodeStore store = builder.build();
     storeDisposer = store::dispose;
     return store;
@@ -765,7 +818,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
   private void scheduleGarbageCollection() {
     long interval = effectiveGcIntervalHours();
     if ( interval <= 0 ) {
-      gcLog.info( "Oak repository garbage collection is not scheduled"
+      log.info( "Oak repository garbage collection is not scheduled"
         + ( gcIntervalHours == null ? " (a cluster node: set oak.gc.intervalHours on one node)" : "" ) );
       return;
     }
@@ -778,14 +831,14 @@ public class OakRepositoryBackend implements RepositoryBackend {
     gcScheduler.scheduleWithFixedDelay( () -> {
       try {
         boolean full = scheduledRuns++ % 7 == 6;
-        gcLog.info( "Oak repository garbage collection: " + collectGarbage(
+        log.info( "Oak repository garbage collection: " + collectGarbage(
           java.util.concurrent.TimeUnit.HOURS.toSeconds( gcMaxRevisionAgeHours ), full ) );
       } catch ( Exception | Error e ) {
-        gcLog.warn( "Oak repository garbage collection failed", e );
+        log.warn( "Oak repository garbage collection failed", e );
       }
     }, gcInitialDelayMinutes, java.util.concurrent.TimeUnit.HOURS.toMinutes( interval ),
       java.util.concurrent.TimeUnit.MINUTES );
-    gcLog.info( "Oak repository garbage collection every " + interval + " h, first in " + gcInitialDelayMinutes
+    log.info( "Oak repository garbage collection every " + interval + " h, first in " + gcInitialDelayMinutes
       + " min" );
   }
 
@@ -801,7 +854,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
       }
       try {
         if ( !gcScheduler.awaitTermination( 30, java.util.concurrent.TimeUnit.SECONDS ) ) {
-          gcLog.warn( "Oak repository garbage collection did not stop within 30 s; closing the store anyway" );
+          log.warn( "Oak repository garbage collection did not stop within 30 s; closing the store anyway" );
         }
       } catch ( InterruptedException e ) {
         Thread.currentThread().interrupt();
