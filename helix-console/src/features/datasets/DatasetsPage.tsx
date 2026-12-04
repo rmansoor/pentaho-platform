@@ -9,6 +9,7 @@ import {
   Download,
   FileSpreadsheet,
   FileUp,
+  GitFork,
   History,
   Pencil,
   ScanSearch,
@@ -23,9 +24,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
-import { datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
+import { DatasetError, datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
 import { VersionsSheet } from './VersionsSheet';
+import { LineageSheet, ReportList } from './LineageSheet';
 import { ImportSheet } from './ImportSheet';
 import { ShareDialog } from './ShareDialog';
 import { TrustDialog } from './TrustDialog';
@@ -56,6 +58,9 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
   const [versioning, setVersioning] = useState<DatasetSummary | null>(null);
+  const [tracing, setTracing] = useState<DatasetSummary | null>(null);
+  /** The reports the server said use the dataset being deleted (CWBA-80): deleting again confirms. */
+  const [inUse, setInUse] = useState<Array<{ path: string; message: string }> | null>(null);
   const [importing, setImporting] = useState(false);
   const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
   const [reviewing, setReviewing] = useState<WizardSource | null>(null);
@@ -80,12 +85,16 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   };
 
   const remove = useMutation({
-    mutationFn: (d: DatasetSummary) => api.remove(d.id, d.version),
+    mutationFn: (d: DatasetSummary) => api.remove(d.id, d.version, inUse !== null),
     onSuccess: (_, d) => {
       toast(t('datasets.deleted', { name: d.name }));
       setDeleting(null);
+      setInUse(null);
     },
-    onError: (e: Error) => toast(t('datasets.deleteFailed', { message: describeError(e) }), { tone: 'danger' }),
+    onError: (e: Error) => {
+      if (e instanceof DatasetError && e.code === 'in-use') setInUse(e.problems);
+      else toast(t('datasets.deleteFailed', { message: describeError(e) }), { tone: 'danger' });
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: datasetKeys.all }),
   });
 
@@ -260,6 +269,15 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                   >
                     <History size={16} aria-hidden="true" />
                   </IconButton>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('datasets.lineage.action', { name: d.name })}
+                    title={t('datasets.lineage.action', { name: d.name })}
+                    onClick={() => setTracing(d)}
+                  >
+                    <GitFork size={16} aria-hidden="true" />
+                  </IconButton>
                   {d.sourceType === 'FILE' && (
                     <IconButton
                       size="sm"
@@ -364,6 +382,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       <ShareDialog dataset={sharing} onClose={() => setSharing(null)} />
       <RefreshSheet dataset={refreshing} onClose={() => setRefreshing(null)} />
       <VersionsSheet dataset={versioning} onClose={() => setVersioning(null)} />
+      <LineageSheet dataset={tracing} onClose={() => setTracing(null)} />
       <ImportSheet open={importing} onClose={() => setImporting(false)} />
       <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
       <WizardUpgradeSheet
@@ -376,20 +395,54 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       />
       <Dialog
         open={deleting !== null}
-        onClose={() => !remove.isPending && setDeleting(null)}
+        onClose={() => {
+          if (remove.isPending) return;
+          setDeleting(null);
+          setInUse(null);
+        }}
         title={t('datasets.deleteTitle', { name: deleting?.name ?? '' })}
-        description={t('datasets.deleteDescription')}
+        description={inUse ? t('datasets.lineage.inUse', { count: inUse.filter((p) => p.path).length + hiddenCount(inUse) }) : t('datasets.deleteDescription')}
         actions={
           <>
-            <Button size="sm" onClick={() => setDeleting(null)}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setDeleting(null);
+                setInUse(null);
+              }}
+            >
               {t('common.cancel')}
             </Button>
             <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => deleting && remove.mutate(deleting)}>
-              {t('common.delete')}
+              {inUse ? t('datasets.lineage.deleteAnyway') : t('common.delete')}
             </Button>
           </>
         }
-      />
+      >
+        {inUse && (
+          <div className="flex flex-col gap-2">
+            <ReportList
+              label={t('datasets.lineage.usedBy')}
+              reports={inUse
+                .filter((p) => p.path)
+                .map((p) => ({ path: p.path, title: p.path.slice(p.path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, ''), type: p.path.slice(p.path.lastIndexOf('.') + 1) }))}
+            />
+            {inUse
+              .filter((p) => !p.path)
+              .map((p, i) => (
+                <p key={i} className="m-0 text-[13px] text-fg-soft">
+                  {p.message}
+                </p>
+              ))}
+          </div>
+        )}
+      </Dialog>
     </div>
   );
+}
+
+/** "2 reports you can't open use this dataset" -> 2. */
+function hiddenCount(problems: Array<{ path: string; message: string }>) {
+  const hidden = problems.find((p) => !p.path);
+  return hidden ? Number.parseInt(hidden.message, 10) || 0 : 0;
 }

@@ -1,6 +1,8 @@
 import {
   DatasetError,
   type AssistantSettings,
+  type DatasetImpact,
+  type LineageReport,
   type Suggestion,
   type DatasetRefresh,
   type ColumnProfile,
@@ -185,6 +187,9 @@ export type FixtureDatasetSource = DatasetSource & {
   failNextPreview?: DatasetError;
   /** Each dataset's published versions, oldest first (CWBA-76). */
   versionsOf: Map<string, DatasetVersion[]>;
+  /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
+  reportsUsing: Map<string, LineageReport[]>;
+  nextImpact?: DatasetImpact;
   /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
   assistantSettings: AssistantSettings;
   apiKey?: string;
@@ -278,6 +283,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     canCertify: false,
     profiles: new Map(),
     versionsOf: new Map(),
+    reportsUsing: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
     async certify(id, note) {
       await wait();
@@ -342,10 +348,14 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`update ${id}`);
       return put({ ...definition, id });
     },
-    async remove(id, version) {
+    async remove(id, version, confirm) {
       await wait();
       check(id, version);
-      source.calls.push(`delete ${id}`);
+      const using = source.reportsUsing.get(id) ?? [];
+      if (using.length > 0 && !confirm) {
+        throw new DatasetError(409, 'in-use', `${using.length} reports use this dataset; they stop working when it is deleted. Confirm to delete it anyway.`, '', using.map((r) => ({ path: r.path, message: r.via ? `shows ${r.via}, which uses this dataset` : 'uses this dataset' })));
+      }
+      source.calls.push(`delete ${id}${confirm ? ' (confirmed)' : ''}`);
       stored.delete(id);
       source.history.delete(id);
       source.schedules.delete(id);
@@ -840,6 +850,23 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     },
     wizardOriginalUrl(id) {
       return `/fixture/datasets/${id}/wizard-original`;
+    },
+    async lineage(id, refresh) {
+      await wait();
+      const d = find(id).definition;
+      if (refresh) source.calls.push(`lineage scan ${id}`);
+      return {
+        upstream: { type: d.source?.type, connection: d.source?.connection, tables: d.source?.tables, sql: d.source?.sql, file: d.source?.file?.originalName },
+        published: !!d.legacy?.publishedAt || source.versionsOf.has(id),
+        downstream: source.reportsUsing.get(id) ?? [],
+        hidden: 0,
+        scannedAt: '2026-12-03T02:00:00Z',
+      };
+    },
+    async impact(id) {
+      await wait();
+      source.calls.push(`impact ${id}`);
+      return source.nextImpact ?? { removed: [], affected: [], hidden: 0 };
     },
     async suggestions(id, definition) {
       await wait();

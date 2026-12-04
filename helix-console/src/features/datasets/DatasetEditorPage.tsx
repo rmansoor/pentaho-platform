@@ -1,7 +1,7 @@
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
-import { Button, Card, Checkbox, cn, toast } from '@helix/ui';
+import { Button, Card, Checkbox, Dialog, cn, toast } from '@helix/ui';
 import {
   COLUMN_TYPES,
   datasetKeys,
@@ -18,11 +18,13 @@ import {
   type Published,
   type StagedTable,
   type Stored,
+  type DatasetImpact,
 } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
 import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
 import { AssistantPanel } from './AssistantPanel';
+import { ReportList } from './LineageSheet';
 import { JoinsEditor } from './JoinsEditor';
 import { ProfileCell } from './ProfileCell';
 import { ReportPreview } from './ReportPreview';
@@ -171,12 +173,17 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     onError: setError,
   });
 
+  /** The definition saving stores. */
+  const toSave = () => {
+    const { security: _stored, ...base } = definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins));
+    const security = securityFrom(rules);
+    return { ...base, ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
+  };
+
   const save = useMutation({
     mutationFn: async ({ publish }: { publish: boolean }): Promise<{ staged?: StagedTable; published?: Published } | 'cancelled'> => {
       const id = stored!.definition.id!;
-      const { security: _stored, ...base } = definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins));
-      const security = securityFrom(rules);
-      const definition = { ...base, ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
+      const definition = toSave();
       let next = await api.update(id, definition, stored!.version);
       setStored(next);
       let staged: StagedTable | undefined;
@@ -219,6 +226,18 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
       setLoad(null);
       setError(e);
     },
+  });
+
+  // Before publishing over a published dataset: the reports the change would break (CWBA-80), to confirm first. Published
+  // as the server tells: its names are fixed, and a wizard upgrade has been published over its source.
+  const legacy = stored?.definition.legacy;
+  const wasPublished = !!(legacy?.domainId && legacy.modelId && legacy.catalogName && (!legacy.upgradedFrom || legacy.publishedAt));
+  const [impact, setImpact] = useState<DatasetImpact | null>(null);
+  const checkImpact = useMutation({
+    mutationFn: () => api.impact(stored!.definition.id!, toSave()),
+    onSuccess: (found) => (found.affected.length > 0 || found.hidden > 0 ? setImpact(found) : save.mutate({ publish: true })),
+    // Can't tell (an incomplete change): publishing says what is wrong.
+    onError: () => save.mutate({ publish: true }),
   });
 
   const startPreview = () => {
@@ -563,7 +582,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <Button size="sm" onClick={() => setStep(2)} disabled={save.isPending}>
               {t('datasets.editor.previous')}
             </Button>
-            <Button variant="primary" size="sm" onClick={() => save.mutate({ publish: true })} disabled={save.isPending}>
+            <Button variant="primary" size="sm" onClick={() => (wasPublished ? checkImpact.mutate() : save.mutate({ publish: true }))} disabled={save.isPending || checkImpact.isPending}>
               {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
             <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending}>
@@ -603,6 +622,36 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </div>
         </Card>
       )}
+      <Dialog
+        open={impact !== null}
+        onClose={() => setImpact(null)}
+        title={t('datasets.lineage.breaksTitle', { count: (impact?.affected.length ?? 0) + (impact?.hidden ?? 0) })}
+        description={t('datasets.lineage.breaksDescription')}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setImpact(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => {
+                setImpact(null);
+                save.mutate({ publish: true });
+              }}
+            >
+              {t('datasets.lineage.publishAnyway')}
+            </Button>
+          </>
+        }
+      >
+        {impact && (
+          <div className="flex flex-col gap-2">
+            <ReportList label={t('datasets.lineage.breaks')} reports={impact.affected} missing={(path) => impact.affected.find((a) => a.path === path)?.missing} />
+            {impact.hidden > 0 && <p className="m-0 text-[13px] text-fg-soft">{t('datasets.lineage.hidden', { count: impact.hidden })}</p>}
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

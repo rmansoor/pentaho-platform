@@ -21,6 +21,10 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   PUT    /settings/staging  {connection?, schema?} (administrators) -> the same
  *   GET    /settings/assistant            -> {enabled, provider, model?, endpoint?, apiKeySet, sendsData}
  *   PUT    /settings/assistant  {enabled, provider, model?, endpoint?, apiKey?} (administrators) -> the same
+ *   GET    /datasets/{id}/lineage?refresh=  -> {upstream, published, downstream: [report], hidden, scannedAt?}
+ *   POST   /datasets/{id}/impact  {definition} -> {removed, affected: [{path, title, type, via?, missing}], hidden}
+ *   POST   /datasets/lineage/scan          -> {scannedAt, scanMillis, scanned, read}
+ *   DELETE /datasets/{id}?confirm=true     (409 in-use, the reports in problems, unless confirmed)
  *   POST   /datasets/{id}/suggestions  {definition?} -> {provider, sentData, explanation?, suggestions, warnings} (404: turned off)
  * Errors are {code, message, path?, problems?: [{path, message}]}.
  *   PUT    /datasets/{id}/file?name= If-Match  the file as the body -> definition, ETag (413 too large, 415 not CSV)
@@ -429,6 +433,45 @@ export interface StagingState extends StagingSettings {
   defaults: StagingSettings;
 }
 
+/** A report that uses a dataset (CWBA-80): directly, or a dashboard showing one that does (`via`). */
+export interface LineageReport {
+  path: string;
+  title: string;
+  /** The file's extension: prpt, prpti, xanalyzer, cda, xdash, xview, xtable, xboard. */
+  type: string;
+  via?: string;
+  references?: Array<{ kind: 'DOMAIN' | 'CATALOG'; name: string; model?: string; fields?: string[] }>;
+}
+
+/** What feeds a dataset, and the reports that use what it published. */
+export interface DatasetLineage {
+  upstream: {
+    type?: SourceType;
+    connection?: string;
+    tables?: string[];
+    sql?: string;
+    file?: string;
+    stagingTable?: string;
+    schedule?: string;
+    upgradedFrom?: string;
+  };
+  published: boolean;
+  domainId?: string;
+  catalogName?: string;
+  downstream: LineageReport[];
+  /** Reports the caller can't open that use it too. */
+  hidden: number;
+  /** When the repository's reports were last scanned; none before the first scan. */
+  scannedAt?: string;
+}
+
+/** Which reports publishing a change would break, and the names each reads that it removes. */
+export interface DatasetImpact {
+  removed: string[];
+  affected: Array<{ path: string; title: string; type: string; via?: string; missing: string[] }>;
+  hidden: number;
+}
+
 /** The modeling assistant's language model (CWBA-79): none (rules on the server only), Claude, or one on the customer's network. */
 export type AssistantProvider = 'NONE' | 'CLAUDE' | 'ON_PREM';
 
@@ -692,6 +735,40 @@ const tableListSchema = z.object({
 });
 const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
 const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const lineageReportSchema = z.object({
+  path: z.string(),
+  title: z.string(),
+  type: z.string(),
+  via: z.string().optional(),
+  references: z
+    .array(z.object({ kind: z.enum(['DOMAIN', 'CATALOG']), name: z.string(), model: z.string().optional(), fields: z.array(z.string()).optional() }))
+    .optional(),
+});
+const lineageSchema = z.object({
+  upstream: z.object({
+    type: z.enum(['FILE', 'SQL', 'TABLES']).optional(),
+    connection: z.string().optional(),
+    tables: z.array(z.string()).optional(),
+    sql: z.string().optional(),
+    file: z.string().optional(),
+    stagingTable: z.string().optional(),
+    schedule: z.string().optional(),
+    upgradedFrom: z.string().optional(),
+  }),
+  published: z.boolean(),
+  domainId: z.string().optional(),
+  catalogName: z.string().optional(),
+  downstream: z.array(lineageReportSchema).default([]),
+  hidden: z.number().default(0),
+  scannedAt: z.string().optional(),
+});
+const impactSchema = z.object({
+  removed: z.array(z.string()).default([]),
+  affected: z
+    .array(z.object({ path: z.string(), title: z.string(), type: z.string(), via: z.string().optional(), missing: z.array(z.string()).default([]) }))
+    .default([]),
+  hidden: z.number().default(0),
+});
 const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'ON_PREM']);
 const assistantSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -784,7 +861,8 @@ export interface DatasetSource {
   get(id: string, signal?: AbortSignal): Promise<Stored>;
   create(definition: Definition): Promise<Stored>;
   update(id: string, definition: Definition, version: string): Promise<Stored>;
-  remove(id: string, version: string): Promise<void>;
+  /** Deletes the dataset. Unless `confirm`, refused (409 in-use, each report in `problems`) when reports use it (CWBA-80). */
+  remove(id: string, version: string, confirm?: boolean): Promise<void>;
   /** The first rows of the source; for a TABLES source with several tables, of `table` (the first by default). */
   sample(id: string, limit?: number, table?: string): Promise<Sample>;
   /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
@@ -853,6 +931,10 @@ export interface DatasetSource {
   upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
   /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
   wizardOriginalUrl(id: string): string;
+  /** What feeds the dataset and the reports that use it; `refresh` scans the repository for changed reports first (CWBA-80). */
+  lineage(id: string, refresh?: boolean, signal?: AbortSignal): Promise<DatasetLineage>;
+  /** Which reports publishing the changed `definition` would break. */
+  impact(id: string, definition: Definition): Promise<DatasetImpact>;
   /**
    * What the modeling assistant proposes for the dataset, or the editor's unsaved `definition` (CWBA-79). Nothing is
    * applied. 404 when an administrator turned the assistant off.
@@ -906,8 +988,8 @@ export const httpDatasetSource: DatasetSource = {
     });
     return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
-  async remove(id, version) {
-    const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+  async remove(id, version, confirm) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     if (!response.ok) await read(response, z.unknown());
   },
   async previewModel(id, request, signal) {
@@ -1069,6 +1151,13 @@ export const httpDatasetSource: DatasetSource = {
     });
     return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
   },
+  async lineage(id, refresh, signal) {
+    return read(await getResponse(`${BASE}/${enc(id)}/lineage${refresh ? '?refresh=true' : ''}`, signal), lineageSchema);
+  },
+  async impact(id, definition) {
+    const response = await send('POST', `${BASE}/${enc(id)}/impact`, { body: JSON.stringify({ definition }), contentType: 'application/json', accept: 'application/json' });
+    return read(response, impactSchema);
+  },
   async suggestions(id, definition, signal) {
     const response = await send('POST', `${BASE}/${enc(id)}/suggestions`, {
       body: JSON.stringify(definition ? { definition } : {}),
@@ -1119,6 +1208,7 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   assistant: ['datasets', 'assistant'] as const,
   suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
+  lineage: (id: string) => ['datasets', 'lineage', id] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
