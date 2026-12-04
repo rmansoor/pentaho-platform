@@ -35,8 +35,10 @@ import {
   suggestModel,
   type ColumnRow,
   type JoinRow,
+  acceptSuggestion,
+  type Editable,
 } from './dataset-form';
-import type { Definition, Sample } from '../../api/datasets';
+import type { Definition, Sample, Suggestion } from '../../api/datasets';
 
 const sample: Sample = {
   columns: [
@@ -572,5 +574,41 @@ describe('dataset form', () => {
         'rules.2.attribute': 'datasets.editor.security.attributeNeeded',
       });
     });
+  });
+});
+
+describe('accepting the modeling assistant’s suggestions (CWBA-79)', () => {
+  const row = (name: string, type: ColumnRow['type'], table = 'ORDERFACT'): ColumnRow => ({ name, table, sourceName: name, type, label: '', keep: true });
+  const state = (): Editable => ({
+    rows: [row('year', 'INTEGER'), row('quarter', 'INTEGER'), row('qty', 'STRING'), row('city', 'STRING', 'CUSTOMERS')],
+    model: { dimensions: [{ name: 'year', levels: ['year'], time: false }], measures: [] },
+    joins: [],
+  });
+  const s = (kind: Suggestion['kind'], change: Record<string, unknown>): Suggestion => ({ id: `${kind}:x`, kind, source: 'RULES', title: kind, change });
+
+  it('applies each kind to the editor', () => {
+    let st = acceptSuggestion(s('TYPE', { column: 'qty', type: 'INTEGER' }), state());
+    expect(st.rows.find((r) => r.name === 'qty')!.type).toBe('INTEGER');
+    st = acceptSuggestion(s('MEASURE', { measure: { name: 'Quantity', column: 'qty', aggregation: 'SUM', format: '#,##0' } }), st);
+    expect(st.model.measures).toEqual([measureRow('Quantity', 'qty', 'SUM', '#,##0')]);
+    st = acceptSuggestion(s('HIERARCHY', { dimension: { name: 'Time', levels: ['year', 'quarter'], time: true } }), st);
+    // The one-level "year" dimension gives its column to the hierarchy.
+    expect(st.model.dimensions).toEqual([{ name: 'Time', levels: ['year', 'quarter'], time: true }]);
+    st = acceptSuggestion(s('DESCRIPTION', { measure: 'Quantity', description: 'Units ordered' }), st);
+    st = acceptSuggestion(s('DESCRIPTION', { column: 'city', description: 'Where the customer is' }), st);
+    expect(st.model.measures[0]!.description).toBe('Units ordered');
+    expect(st.rows.find((r) => r.name === 'city')!.description).toBe('Where the customer is');
+    st = acceptSuggestion(
+      s('JOIN', { relationship: { fromTable: 'ORDERFACT', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', joinType: 'INNER' } }),
+      st,
+    );
+    expect(st.joins).toEqual([{ fromTable: 'ORDERFACT', fromColumn: 'CUSTOMERNUMBER', toTable: 'CUSTOMERS', toColumn: 'CUSTOMERNUMBER', outer: false }]);
+  });
+
+  it('leaves the editor as it is when a suggestion no longer fits', () => {
+    const st = state();
+    expect(acceptSuggestion(s('MEASURE', { measure: { name: 'Gone', column: 'nope' } }), st)).toBe(st);
+    expect(acceptSuggestion(s('HIERARCHY', { dimension: { name: 'year', levels: ['quarter'] } }), st)).toBe(st);
+    expect(acceptSuggestion(s('TYPE', { column: 'qty', type: 'MONEY' }), st)).toBe(st);
   });
 });

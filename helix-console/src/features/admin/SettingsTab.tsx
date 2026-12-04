@@ -8,6 +8,7 @@ import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
+import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { t } from '../../i18n';
 
 const inputClass = 'h-10 rounded-control border border-border-strong bg-surface px-3 text-fg';
@@ -120,6 +121,8 @@ export function SettingsTab() {
       </Card>
 
       <StagingSettingsCard />
+
+      <AssistantSettingsCard />
 
       <Dialog
         open={confirming}

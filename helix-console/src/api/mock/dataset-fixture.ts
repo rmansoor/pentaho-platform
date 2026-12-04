@@ -1,5 +1,7 @@
 import {
   DatasetError,
+  type AssistantSettings,
+  type Suggestion,
   type DatasetRefresh,
   type ColumnProfile,
   type DatasetProfile,
@@ -183,6 +185,9 @@ export type FixtureDatasetSource = DatasetSource & {
   failNextPreview?: DatasetError;
   /** Each dataset's published versions, oldest first (CWBA-76). */
   versionsOf: Map<string, DatasetVersion[]>;
+  /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
+  assistantSettings: AssistantSettings;
+  apiKey?: string;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -273,6 +278,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     canCertify: false,
     profiles: new Map(),
     versionsOf: new Map(),
+    assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -834,6 +840,66 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     },
     wizardOriginalUrl(id) {
       return `/fixture/datasets/${id}/wizard-original`;
+    },
+    async suggestions(id, definition) {
+      await wait();
+      if (!source.assistantSettings.enabled) throw new DatasetError(404, 'not-found', 'The modeling assistant is turned off');
+      source.calls.push(`suggestions ${id}`);
+      const d = definition ?? find(id).definition;
+      // Like the server's rules, much simplified: numbers that aren't identifiers are totals, text is something to slice by.
+      const measured = new Set((d.model?.measures ?? []).map((m) => m.column));
+      const levelled = new Set((d.model?.dimensions ?? []).flatMap((x) => x.levels));
+      const out: Suggestion[] = [];
+      for (const c of d.columns ?? []) {
+        if (c.hidden || c.expression || measured.has(c.name) || levelled.has(c.name)) continue;
+        if ((c.type === 'INTEGER' || c.type === 'DECIMAL') && !/(id|number|code|key|no)$/i.test(c.sourceName ?? c.name)) {
+          const name = c.label || c.name;
+          out.push({
+            id: `measure:${c.name}`,
+            kind: 'MEASURE',
+            source: 'RULES',
+            title: `Measure ${name} (sum of ${name})`,
+            reason: "A number that isn't an identifier: totals add up",
+            change: { measure: { name, column: c.name, aggregation: 'SUM' } },
+          });
+        } else if (c.type === 'STRING') {
+          const name = c.label || c.name;
+          out.push({ id: `hierarchy:${c.name}`, kind: 'HIERARCHY', source: 'RULES', title: `Dimension ${name}`, reason: 'A text column to break totals down by', change: { dimension: { name, levels: [c.name] } } });
+        }
+      }
+      const model = source.assistantSettings.provider !== 'NONE' && (source.assistantSettings.provider !== 'CLAUDE' || source.assistantSettings.apiKeySet);
+      if (model) {
+        for (const c of (d.columns ?? []).filter((x) => !x.description).slice(0, 2)) {
+          out.push({ id: `description:column:${c.name}`, kind: 'DESCRIPTION', source: 'MODEL', title: `Describe ${c.name}`, reason: `What ${c.name} holds.`, change: { column: c.name, description: `What ${c.name} holds.` } });
+        }
+      }
+      return {
+        provider: model ? source.assistantSettings.provider : 'NONE',
+        sentData: model && source.assistantSettings.provider === 'CLAUDE',
+        ...(model ? { explanation: `${d.name}: what it holds, in plain words.` } : {}),
+        suggestions: out,
+        warnings: [],
+      };
+    },
+    async assistant() {
+      return structuredClone(source.assistantSettings);
+    },
+    async setAssistant(change) {
+      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'} ${change.provider}`);
+      if (change.provider === 'ON_PREM' && !/^https?:\/\/.+/i.test(change.endpoint ?? '')) {
+        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an http(s) URL, such as http://llm.internal:11434/v1', 'endpoint');
+      }
+      if (change.apiKey !== undefined) source.apiKey = change.apiKey || undefined;
+      const apiKeySet = !!source.apiKey;
+      source.assistantSettings = {
+        enabled: change.enabled,
+        provider: change.provider,
+        ...(change.provider === 'CLAUDE' ? { model: change.model?.trim() || 'claude-opus-5-5' } : change.model?.trim() ? { model: change.model.trim() } : {}),
+        ...(change.endpoint?.trim() ? { endpoint: change.endpoint.trim() } : {}),
+        apiKeySet,
+        sendsData: change.enabled && change.provider === 'CLAUDE',
+      };
+      return structuredClone(source.assistantSettings);
     },
     async staging() {
       return structuredClone(staging);

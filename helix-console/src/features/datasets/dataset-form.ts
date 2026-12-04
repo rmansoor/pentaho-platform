@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '../../i18n';
-import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, RowRule, Sample, SourceType } from '../../api/datasets';
+import { AGGREGATIONS, COLUMN_TYPES, type Aggregation, type Column, type ColumnType, type Definition, type Model, type Relationship, type RowRule, type Sample, type SourceType, type Suggestion } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
 export const DELIMITERS = [
@@ -846,3 +846,59 @@ export function ruleProblems(rules: RuleRow[], rows: ColumnRow[]): Partial<Recor
   });
   return p;
 }
+
+/** What accepting an assistant suggestion changes in the editor (CWBA-79). */
+export interface Editable {
+  rows: ColumnRow[];
+  model: ModelForm;
+  joins: JoinRow[];
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/**
+ * Accepts one of the modeling assistant's suggestions: a column's type, a measure, a dimension, a description or a join.
+ * Returns the editor's state unchanged when the suggestion no longer fits it (its column is gone, its name is taken).
+ */
+export function acceptSuggestion(s: Suggestion, state: Editable): Editable {
+  const c = s.change;
+  switch (s.kind) {
+    case 'TYPE': {
+      const type = text(c.type) as ColumnType;
+      if (!COLUMN_TYPES.includes(type)) return state;
+      return { ...state, rows: state.rows.map((r) => (r.name === c.column ? { ...r, type } : r)) };
+    }
+    case 'MEASURE': {
+      const m = record(c.measure);
+      const name = text(m.name).trim();
+      const column = text(m.column);
+      const aggregation = (AGGREGATIONS as readonly string[]).includes(text(m.aggregation)) ? (text(m.aggregation) as Aggregation) : 'SUM';
+      if (!name || !state.rows.some((r) => r.name === column) || state.model.measures.some((x) => x.name.toLowerCase() === name.toLowerCase())) return state;
+      return { ...state, model: { ...state.model, measures: [...state.model.measures, measureRow(name, column, aggregation, text(m.format))] } };
+    }
+    case 'HIERARCHY': {
+      const d = record(c.dimension);
+      const name = text(d.name).trim();
+      const levels = Array.isArray(d.levels) ? d.levels.map(text).filter((l) => state.rows.some((r) => r.name === l)) : [];
+      if (!name || levels.length === 0 || state.model.dimensions.some((x) => x.name.toLowerCase() === name.toLowerCase())) return state;
+      // A column is a level of one dimension: one-level dimensions the new one takes columns from go.
+      const dimensions = state.model.dimensions.filter((x) => !(x.levels.length === 1 && levels.includes(x.levels[0]!)));
+      return { ...state, model: { ...state.model, dimensions: [...dimensions, { name, levels, time: d.time === true }] } };
+    }
+    case 'DESCRIPTION': {
+      const description = text(c.description).trim();
+      if (typeof c.measure === 'string') {
+        return { ...state, model: { ...state.model, measures: state.model.measures.map((m) => (m.name === c.measure ? { ...m, description } : m)) } };
+      }
+      return { ...state, rows: state.rows.map((r) => (r.name === c.column ? { ...r, description } : r)) };
+    }
+    case 'JOIN': {
+      const r = record(c.relationship);
+      const join: JoinRow = { fromTable: text(r.fromTable), fromColumn: text(r.fromColumn), toTable: text(r.toTable), toColumn: text(r.toColumn), outer: r.joinType === 'LEFT_OUTER' };
+      // One join per looked-up table: the suggestion replaces a join to the same table.
+      return { ...state, joins: [...state.joins.filter((j) => j.toTable !== join.toTable), join] };
+    }
+  }
+}
+

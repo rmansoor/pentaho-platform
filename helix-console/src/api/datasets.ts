@@ -19,6 +19,9 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   GET    /connections/{name}/tables     -> {tables: [{schema?, name, type, qualifiedName}], truncated}
  *   GET    /settings/staging              -> {connection?, schema?, saved: {...}, defaults: {...}}
  *   PUT    /settings/staging  {connection?, schema?} (administrators) -> the same
+ *   GET    /settings/assistant            -> {enabled, provider, model?, endpoint?, apiKeySet, sendsData}
+ *   PUT    /settings/assistant  {enabled, provider, model?, endpoint?, apiKey?} (administrators) -> the same
+ *   POST   /datasets/{id}/suggestions  {definition?} -> {provider, sentData, explanation?, suggestions, warnings} (404: turned off)
  * Errors are {code, message, path?, problems?: [{path, message}]}.
  *   PUT    /datasets/{id}/file?name= If-Match  the file as the body -> definition, ETag (413 too large, 415 not CSV)
  *   POST   /datasets/{id}/files?mode=replace|append&name= If-Match  the file as the body -> 202 job (422 when its columns differ)
@@ -426,6 +429,51 @@ export interface StagingState extends StagingSettings {
   defaults: StagingSettings;
 }
 
+/** The modeling assistant's language model (CWBA-79): none (rules on the server only), Claude, or one on the customer's network. */
+export type AssistantProvider = 'NONE' | 'CLAUDE' | 'ON_PREM';
+
+/** The modeling assistant's settings as the server shows them: the API key is never returned. */
+export interface AssistantSettings {
+  enabled: boolean;
+  provider: AssistantProvider;
+  model?: string;
+  endpoint?: string;
+  apiKeySet: boolean;
+  /** Suggestions send column names, statistics and a few values outside the server (Claude). */
+  sendsData: boolean;
+}
+
+/** What an administrator saves: `apiKey` left out keeps the saved key, '' removes it. */
+export interface AssistantSettingsChange {
+  enabled: boolean;
+  provider: AssistantProvider;
+  model?: string;
+  endpoint?: string;
+  apiKey?: string;
+}
+
+export type SuggestionKind = 'TYPE' | 'MEASURE' | 'HIERARCHY' | 'DESCRIPTION' | 'JOIN';
+
+/** One thing the assistant proposes; accepting it is the author's call, and `change` says what it does. */
+export interface Suggestion {
+  /** Stable for the same proposal, so a dismissed one stays dismissed. */
+  id: string;
+  kind: SuggestionKind;
+  /** RULES: worked out on the server. MODEL: from the language model. */
+  source: 'RULES' | 'MODEL';
+  title: string;
+  reason?: string;
+  change: Record<string, unknown>;
+}
+
+export interface Suggestions {
+  provider: AssistantProvider;
+  sentData: boolean;
+  explanation?: string;
+  suggestions: Suggestion[];
+  warnings: string[];
+}
+
 export interface LoadJob {
   id: string;
   state: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
@@ -644,6 +692,31 @@ const tableListSchema = z.object({
 });
 const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
 const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'ON_PREM']);
+const assistantSettingsSchema = z.object({
+  enabled: z.boolean(),
+  provider: assistantProviderSchema,
+  model: z.string().optional(),
+  endpoint: z.string().optional(),
+  apiKeySet: z.boolean().default(false),
+  sendsData: z.boolean().default(false),
+});
+const suggestionsSchema = z.object({
+  provider: assistantProviderSchema,
+  sentData: z.boolean(),
+  explanation: z.string().optional(),
+  suggestions: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['TYPE', 'MEASURE', 'HIERARCHY', 'DESCRIPTION', 'JOIN']),
+      source: z.enum(['RULES', 'MODEL']),
+      title: z.string(),
+      reason: z.string().optional(),
+      change: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  warnings: z.array(z.string()).default([]),
+});
 const loadJobSchema = z.object({
   id: z.string(),
   state: z.enum(['RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']),
@@ -780,6 +853,15 @@ export interface DatasetSource {
   upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
   /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
   wizardOriginalUrl(id: string): string;
+  /**
+   * What the modeling assistant proposes for the dataset, or the editor's unsaved `definition` (CWBA-79). Nothing is
+   * applied. 404 when an administrator turned the assistant off.
+   */
+  suggestions(id: string, definition?: Definition, signal?: AbortSignal): Promise<Suggestions>;
+  /** The modeling assistant's settings (the console hides the assistant when it is off). */
+  assistant(signal?: AbortSignal): Promise<AssistantSettings>;
+  /** Administrators: turn the assistant on or off and choose its language model. */
+  setAssistant(settings: AssistantSettingsChange): Promise<AssistantSettings>;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -987,6 +1069,26 @@ export const httpDatasetSource: DatasetSource = {
     });
     return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
   },
+  async suggestions(id, definition, signal) {
+    const response = await send('POST', `${BASE}/${enc(id)}/suggestions`, {
+      body: JSON.stringify(definition ? { definition } : {}),
+      contentType: 'application/json',
+      accept: 'application/json',
+      signal,
+    });
+    return read(response, suggestionsSchema);
+  },
+  async assistant(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/assistant`, signal), assistantSettingsSchema);
+  },
+  async setAssistant(settings) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/assistant`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, assistantSettingsSchema);
+  },
   async staging(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);
   },
@@ -1015,6 +1117,8 @@ export const datasetKeys = {
   connections: ['datasets', 'connections'] as const,
   tables: (connection: string) => ['datasets', 'tables', connection] as const,
   staging: ['datasets', 'staging'] as const,
+  assistant: ['datasets', 'assistant'] as const,
+  suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
@@ -1105,4 +1209,18 @@ export function describeError(error: unknown): string {
     return first && error.problems.length > 1 ? `${error.message} (+${error.problems.length - 1})` : error.message;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The modeling assistant's settings; off when the server can't say (one without the assistant, before CWBA-79), so the
+ * console shows no assistant there.
+ */
+export function useAssistantSettings() {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.assistant,
+    queryFn: ({ signal }) =>
+      source.assistant(signal).catch((): AssistantSettings => ({ enabled: false, provider: 'NONE', apiKeySet: false, sendsData: false })),
+    staleTime: 60_000,
+  });
 }

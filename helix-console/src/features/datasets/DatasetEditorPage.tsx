@@ -22,6 +22,7 @@ import {
 import { QueryError } from '../files/QueryError';
 import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
+import { AssistantPanel } from './AssistantPanel';
 import { JoinsEditor } from './JoinsEditor';
 import { ProfileCell } from './ProfileCell';
 import { ReportPreview } from './ReportPreview';
@@ -65,6 +66,7 @@ import {
   type JoinRow,
   type MissingColumn,
   type ModelForm,
+  acceptSuggestion,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
@@ -479,6 +481,20 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
 
       {step === 2 && model && (
         <Card className="flex flex-col gap-4 p-[18px]">
+          {stored && (
+            <AssistantPanel
+              datasetId={stored.definition.id!}
+              definition={() => draft(true)}
+              blocked={previewBlocked}
+              onAccept={(suggestion) => {
+                // Each piece from its latest state, so accepting several at once builds on each one.
+                const context = { rows, model, joins };
+                setRows((r) => acceptSuggestion(suggestion, { ...context, rows: r }).rows);
+                setModel((m) => (m ? acceptSuggestion(suggestion, { ...context, model: m }).model : m));
+                setJoins((j) => acceptSuggestion(suggestion, { ...context, joins: j }).joins);
+              }}
+            />
+          )}
           <ModelStep model={model} rows={allRows} fact={fact} onChange={setModel} problems={foundInModel} serverProblems={fromServer} checked={modelChecked} />
           <RowSecurityEditor rules={rules} rows={allRows} onChange={setRules} problems={foundInRules} checked={rulesChecked} />
           {stored && (
