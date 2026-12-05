@@ -33,7 +33,7 @@ REM -----------------------
 :startApp
 call set-pentaho-env.bat "%~dp0..\jre"
 
-FOR %%b IN (sampledata,hibernate,quartz,jackrabbit) DO (
+FOR %%b IN (sampledata,healthcare,saas,hibernate,quartz,jackrabbit) DO (
   echo SHUTDOWN; | "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/%%b,user=SA,password= > nul 2>&1
 )
 

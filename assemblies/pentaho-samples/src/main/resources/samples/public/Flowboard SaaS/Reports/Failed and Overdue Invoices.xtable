@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Failed and Overdue Invoices",
+  "description": "Invoices needing collection follow-up, by payment method.",
+  "domain": "saas.xmi",
+  "model": "BV_INVOICES",
+  "modelName": "Invoices",
+  "columns": [
+    {
+      "id": "c_invoice_invoice_number_none",
+      "column": "LC_INVOICES_INVOICE_INVOICE_NUMBER",
+      "category": "BC_INVOICES_INVOICE",
+      "caption": "Invoice",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_invoice_invoice_date_none",
+      "column": "LC_INVOICES_INVOICE_INVOICE_DATE",
+      "category": "BC_INVOICES_INVOICE",
+      "caption": "Date",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_account_account_name_none",
+      "column": "LC_INVOICES_ACCOUNT_ACCOUNT_NAME",
+      "category": "BC_INVOICES_ACCOUNT",
+      "caption": "Account",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 220
+    },
+    {
+      "id": "c_invoice_status_none",
+      "column": "LC_INVOICES_INVOICE_STATUS",
+      "category": "BC_INVOICES_INVOICE",
+      "caption": "Status",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_invoice_total_sum",
+      "column": "LC_INVOICES_INVOICE_TOTAL_SUM",
+      "category": "BC_INVOICES_MEASURES",
+      "caption": "Total",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 2,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_invoice_payment_method",
+      "column": "LC_INVOICES_INVOICE_PAYMENT_METHOD",
+      "category": "BC_INVOICES_INVOICE",
+      "caption": "Payment Method",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_invoice_status",
+      "column": "LC_INVOICES_INVOICE_STATUS",
+      "category": "BC_INVOICES_INVOICE",
+      "caption": "Invoice Status",
+      "dataType": "STRING",
+      "op": "IN",
+      "values": [
+        "Failed",
+        "Overdue",
+        "Open"
+      ]
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "compact",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Denied Claims Worklist",
+  "description": "Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up.",
+  "domain": "healthcare.xmi",
+  "model": "BV_ENCOUNTERS",
+  "modelName": "Encounters",
+  "columns": [
+    {
+      "id": "c_encounter_encounter_id_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ENCOUNTER_ID",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Encounter",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_admit_date_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ADMIT_DATE",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Service Date",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_payer_payer_name_none",
+      "column": "LC_ENCOUNTERS_PAYER_PAYER_NAME",
+      "category": "BC_ENCOUNTERS_PAYER",
+      "caption": "Payer",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_encounter_type_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ENCOUNTER_TYPE",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Setting",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_claim_status_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_CLAIM_STATUS",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Status",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_denial_reason_none",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_DENIAL_REASON",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Denial Reason",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 220
+    },
+    {
+      "id": "c_encounter_total_charges_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_TOTAL_CHARGES_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Charges",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "c_encounter_allowed_amount_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ALLOWED_AMOUNT_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Expected (allowed)",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_payer_payer_type",
+      "column": "LC_ENCOUNTERS_PAYER_PAYER_TYPE",
+      "category": "BC_ENCOUNTERS_PAYER",
+      "caption": "Payer Type",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_encounter_claim_status",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_CLAIM_STATUS",
+      "category": "BC_ENCOUNTERS_ENCOUNTER",
+      "caption": "Claim Status",
+      "dataType": "STRING",
+      "op": "IN",
+      "values": [
+        "Denied",
+        "Appealed"
+      ]
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    },
+    "page": {
+      "size": "LETTER",
+      "orientation": "landscape",
+      "unit": "in",
+      "margins": {
+        "top": 0.5,
+        "right": 0.5,
+        "bottom": 0.5,
+        "left": 0.5
+      }
+    }
+  }
+}

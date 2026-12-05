@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Churned Accounts by Reason",
+  "description": "Churned accounts grouped by churn reason, with lifetime revenue.",
+  "domain": "saas.xmi",
+  "model": "BV_ACCOUNTS",
+  "modelName": "Accounts",
+  "columns": [
+    {
+      "id": "c_account_account_name_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_ACCOUNT_NAME",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Account",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 220
+    },
+    {
+      "id": "c_account_segment_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_SEGMENT",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Segment",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_account_churn_date_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_CHURN_DATE",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Churned",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_account_cohort_year_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_COHORT_YEAR",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Cohort",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_account_lifetime_revenue_sum",
+      "column": "LC_ACCOUNTS_ACCOUNT_LIFETIME_REVENUE_SUM",
+      "category": "BC_ACCOUNTS_MEASURES",
+      "caption": "Lifetime Revenue",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_account_churn_reason",
+      "column": "LC_ACCOUNTS_ACCOUNT_CHURN_REASON",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Churn Reason",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_account_status",
+      "column": "LC_ACCOUNTS_ACCOUNT_STATUS",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Account Status",
+      "dataType": "STRING",
+      "op": "EQUAL",
+      "values": [
+        "Churned"
+      ]
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    }
+  }
+}
