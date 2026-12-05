@@ -16,8 +16,6 @@ package org.pentaho.platform.web.http.filters;
 
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.concurrent.ConcurrentException;
-import org.apache.commons.lang3.concurrent.LazyInitializer;
 import org.owasp.encoder.Encode;
 import org.pentaho.platform.api.engine.IApplicationContext;
 import org.pentaho.platform.api.engine.ICacheManager;
@@ -32,23 +30,18 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.util.messages.LocaleHelper;
-import org.pentaho.platform.web.http.ConfigurationAdminNonOsgiProxy;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
-import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRegistration;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.Collection;
-import java.util.Dictionary;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -65,14 +58,15 @@ public class PentahoWebContextFilter implements Filter {
 
   private static final String REQUIREJS_LOCATION = "content/common-ui/resources/web/require.js";
   private static final String REQUIREJS_CONFIG_LOCATION = "content/common-ui/resources/web/require-cfg.js";
-  private static final String REQUIREJS_INIT_LOCATION = "osgi/requirejs-manager/js/require-init.js";
+  private static final String REQUIREJS_INIT_LOCATION = "js/require-init.js";
 
-  static final String DEFAULT_OSGI_BRIDGE = "osgi/";
-  static final String DEFAULT_SERVICES_ROOT = "cxf/";
-
-  static final String PLATFORM_OSGI_BRIDGE_ID = "proxy";
-  private static final String SERVICES_PERSISTENCE_ID = "org.apache.cxf.osgi";
-  private static final String SERVICES_CONTEXT_PROPERTY = "org.apache.cxf.servlet.context";
+  /*
+   * The paths 'pentaho/environment' gives as server.packages and server.services. They were the OSGi bridge
+   * (/osgi/) and its CXF services (/osgi/cxf/); the server has no OSGi container any more, but common-ui's
+   * environment API still exposes them, so they keep their values.
+   */
+  static final String LEGACY_PACKAGES_PATH = "osgi/";
+  static final String LEGACY_SERVICES_PATH = LEGACY_PACKAGES_PATH + "cxf/";
 
   static final String USE_FULL_URL_PARAM = "useFullyQualifiedUrl";
 
@@ -96,19 +90,8 @@ public class PentahoWebContextFilter implements Filter {
   private static final ThreadLocal<byte[]> THREAD_LOCAL_REQUIRE_SCRIPT = new ThreadLocal<>();
   protected static ICacheManager cache = PentahoSystem.getCacheManager( null );
 
-  private LazyInitializer<String> lazyServicesPath;
-  private ConfigurationAdminNonOsgiProxy configurationAdminProxy;
-
   @Override
   public void init( FilterConfig filterConfig ) throws ServletException {
-    this.configurationAdminProxy = new ConfigurationAdminNonOsgiProxy();
-    this.lazyServicesPath = new LazyInitializer<String>() {
-
-      @Override
-      protected String initialize() throws ConcurrentException {
-        return initializeServicesPath();
-      }
-    };
     this.setSsoEnabled( filterConfig.getInitParameter( PARAM_SSO_ENABLED ) );
     fileService = new FileService();
   }
@@ -308,8 +291,6 @@ public class PentahoWebContextFilter implements Filter {
     map.put( "RESERVED_CHARS_DISPLAY", getReservedCharsDisplayVar() );       // Global JS environment variable
     map.put( "RESERVED_CHARS_REGEX_PATTERN", getReservedRegexPatternVar() ); // Global JS environment variable
 
-    map.put( PLATFORM_OSGI_BRIDGE_ID, getOsgiBridgePath( request ) );        // Internal variable
-    map.put( SERVICES_CONTEXT_PROPERTY, getServicesPath() );                 // Internal variable
 
     return map;
   }
@@ -584,62 +565,12 @@ public class PentahoWebContextFilter implements Filter {
   }
   // endregion
 
-  private String getServicesPath() {
-    try {
-      return this.lazyServicesPath.get();
-    } catch ( ConcurrentException ce ) {
-      return DEFAULT_SERVICES_ROOT;
-    }
-  }
-
-  private String getOsgiBridgePath( HttpServletRequest request ) {
-    String osgiBridgeMapping = "";
-    ServletContext servletContext = request.getServletContext();
-
-    ServletRegistration osgiBridgeRegistration = servletContext.getServletRegistration( PLATFORM_OSGI_BRIDGE_ID );
-    if ( osgiBridgeRegistration != null ) {
-      Collection<String> osgiBridgeMappings = osgiBridgeRegistration.getMappings();
-
-      boolean hasMappings = osgiBridgeMappings != null && osgiBridgeMappings.size() > 0;
-      if ( hasMappings ) {
-        // Assuming that only one mapping is defined
-        osgiBridgeMapping = (String) osgiBridgeMappings.toArray()[0];
-      }
-    }
-
-    if ( StringUtils.isEmpty( osgiBridgeMapping ) ) {
-      osgiBridgeMapping = DEFAULT_OSGI_BRIDGE;
-    }
-
-    return normalizeURL( osgiBridgeMapping );
-  }
-
   private String escapeEnvironmentVar( String value ) {
     if ( value != null ) {
       value = "\"" + StringEscapeUtils.escapeEcmaScript( value ) + "\"";
     }
 
     return value;
-  }
-
-  private String normalizeURL( String url ) {
-    boolean isUrlValid = StringUtils.isNotEmpty( url );
-
-    if ( isUrlValid && url.startsWith( "/" ) ) {
-      url = url.substring( 1 );
-    }
-
-    // Special case for osgi bridge mapping defined in Platform's web.xml
-    if ( isUrlValid && url.endsWith( "*" ) ) {
-      int urlLength = url.length();
-      url = url.substring( 0, urlLength - 1 );
-    }
-
-    if ( isUrlValid && !url.endsWith( "/" ) ) {
-      url = url + "/";
-    }
-
-    return url;
   }
 
   String getServerRoot( HashMap<String, String> webContextVariables ) {
@@ -658,18 +589,11 @@ public class PentahoWebContextFilter implements Filter {
   }
 
   String getServerPackages( HashMap<String, String> webContextVariables ) {
-    String root = getServerRoot( webContextVariables );
-    String osgiPath = webContextVariables.get( PLATFORM_OSGI_BRIDGE_ID );
-
-    return root + osgiPath;
+    return getServerRoot( webContextVariables ) + LEGACY_PACKAGES_PATH;
   }
 
   String getServerServices( HashMap<String, String> webContextVariables ) {
-    String root = getServerRoot( webContextVariables );
-    String osgiPath = webContextVariables.get( PLATFORM_OSGI_BRIDGE_ID );
-    String servicesPath = webContextVariables.get( SERVICES_CONTEXT_PROPERTY );
-
-    return root + osgiPath + servicesPath;
+    return getServerRoot( webContextVariables ) + LEGACY_SERVICES_PATH;
   }
 
   private boolean shouldUseFullyQualifiedUrl( HttpServletRequest httpRequest ) {
@@ -715,21 +639,6 @@ public class PentahoWebContextFilter implements Filter {
 
   IUserSettingService getUserSettingsService() {
     return PentahoSystem.get( IUserSettingService.class, getSession() );
-  }
-
-  String initializeServicesPath() {
-    Dictionary<String, Object> properties = this.configurationAdminProxy.getProperties( SERVICES_PERSISTENCE_ID );
-
-    String servicesRoot = "";
-    if ( properties != null ) {
-      servicesRoot = (String) properties.get( SERVICES_CONTEXT_PROPERTY );
-    }
-
-    if ( StringUtils.isEmpty( servicesRoot ) ) {
-      servicesRoot = DEFAULT_SERVICES_ROOT;
-    }
-
-    return normalizeURL( servicesRoot );
   }
 
   public String getSsoEnabled() {
