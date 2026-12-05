@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '../../i18n';
-import type { Aggregation, Column, ColumnType, Definition, Model, Relationship, RowRule, Sample, SourceType } from '../../api/datasets';
+import { AGGREGATIONS, COLUMN_TYPES, type Aggregation, type Column, type ColumnType, type Definition, type Model, type Relationship, type RowRule, type Sample, type SourceType, type Suggestion } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
 export const DELIMITERS = [
@@ -30,8 +30,28 @@ export interface DatasetForm {
   headerRow: boolean;
   delimiter: string;
   encoding: string;
-  /** CSV, an Excel workbook or Parquet; follows the file chosen. */
-  format: 'CSV' | 'XLSX' | 'PARQUET';
+  /** CSV, an Excel workbook, Parquet or JSON; follows the file chosen (or fetched). */
+  format: 'CSV' | 'XLSX' | 'PARQUET' | 'JSON';
+  /** JSON: where the rows are, such as data.items[*] ('' for the whole document). */
+  jsonPath: string;
+  /** Where a FILE dataset's file comes from (CWBA-77): uploaded, cloud storage through a VFS connection, or a REST API. */
+  origin: 'UPLOAD' | 'CLOUD' | 'API' | 'KTR';
+  /** KTR (CWBA-78): the transformation's repository path, the step whose rows the dataset reads, and parameter values. */
+  ktrPath: string;
+  ktrStep: string;
+  ktrParameters: Record<string, string>;
+  /** KTR (CWBA-197): run into staging on each load, or queried live through a Data Services connection. */
+  ktrMode: 'STAGED' | 'LIVE';
+  ktrConnection: string;
+  /** CLOUD: the VFS connection, the bucket and prefix, and which file names (a glob). */
+  remoteConnection: string;
+  remoteFolder: string;
+  remotePattern: string;
+  /** CLOUD: scheduled reloads load only when a newer file arrived. */
+  onlyNew: boolean;
+  /** API: the named API connection and the path under it. */
+  apiConnection: string;
+  apiPath: string;
   /** XLSX: the sheet to read ('' for the first). */
   sheet: string;
   /** XLSX: the row the table starts at, from 1. */
@@ -42,7 +62,8 @@ export interface DatasetForm {
 export const isWorkbook = (name: string) => /\.xlsx$/i.test(name.trim());
 
 /** The format a file name implies. */
-export const formatOf = (name: string): DatasetForm['format'] => (isWorkbook(name) ? 'XLSX' : /\.parquet$/i.test(name.trim()) ? 'PARQUET' : 'CSV');
+export const formatOf = (name: string): DatasetForm['format'] =>
+  isWorkbook(name) ? 'XLSX' : /\.parquet$/i.test(name.trim()) ? 'PARQUET' : /\.json$/i.test(name.trim()) ? 'JSON' : 'CSV';
 
 /** A column as the columns step shows it. */
 export interface ColumnRow {
@@ -87,6 +108,19 @@ export const emptyForm = (): DatasetForm => ({
   format: 'CSV',
   sheet: '',
   startRow: 1,
+  jsonPath: '',
+  origin: 'UPLOAD',
+  ktrPath: '',
+  ktrStep: '',
+  ktrParameters: {},
+  ktrMode: 'STAGED',
+  ktrConnection: '',
+  remoteConnection: '',
+  remoteFolder: '',
+  remotePattern: '',
+  onlyNew: false,
+  apiConnection: '',
+  apiPath: '',
 });
 
 export function formFrom(d: Definition): DatasetForm {
@@ -108,6 +142,19 @@ export function formFrom(d: Definition): DatasetForm {
     format: s?.file?.format ?? 'CSV',
     sheet: s?.file?.sheet ?? '',
     startRow: s?.file?.startRow ?? 1,
+    jsonPath: s?.file?.jsonPath ?? '',
+    origin: s?.file?.remote?.transformation ? 'KTR' : s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    ktrPath: s?.file?.remote?.transformation ?? '',
+    ktrStep: s?.file?.remote?.step ?? '',
+    ktrParameters: { ...(s?.file?.remote?.parameters ?? {}) },
+    ktrMode: s?.file?.remote?.dataServiceConnection ? 'LIVE' : 'STAGED',
+    ktrConnection: s?.file?.remote?.dataServiceConnection ?? '',
+    remoteConnection: s?.file?.remote?.connection ?? '',
+    remoteFolder: s?.file?.remote?.folder ?? '',
+    remotePattern: s?.file?.remote?.pattern ?? '',
+    onlyNew: s?.file?.remote?.onlyNew ?? false,
+    apiConnection: s?.file?.remote?.apiConnection ?? '',
+    apiPath: s?.file?.remote?.url ?? '',
   };
 }
 
@@ -117,14 +164,27 @@ export const tableList = (tables: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables', MessageKey>>;
+export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep' | 'ktrConnection', MessageKey>>;
+
+/** A transformation queried live through a data service (CWBA-197): nothing is fetched or loaded. */
+export const isLive = (form: DatasetForm) => form.sourceType === 'FILE' && form.origin === 'KTR' && form.ktrMode === 'LIVE';
 
 /** What must be filled in before the source can be previewed. `hasNewFile`: a file is chosen but not uploaded yet. */
 export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
   const p: FormProblems = {};
   if (!form.name.trim()) p.name = 'datasets.editor.problems.name';
   if (form.sourceType === 'FILE') {
-    if (!hasNewFile && !form.filePath) p.file = 'datasets.editor.problems.file';
+    if (form.origin === 'KTR') {
+      if (!/^\/.+\.ktr$/i.test(form.ktrPath.trim())) p.ktrPath = 'datasets.editor.remote.problems.ktrPath';
+      if (!form.ktrStep) p.ktrStep = 'datasets.editor.remote.problems.ktrStep';
+      if (form.ktrMode === 'LIVE' && !form.ktrConnection) p.ktrConnection = 'datasets.editor.remote.problems.ktrConnection';
+    } else if (form.origin === 'CLOUD') {
+      if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
+      if (!form.remoteFolder.trim()) p.remoteFolder = 'datasets.editor.remote.problems.folder';
+    } else if (form.origin === 'API') {
+      if (!form.apiConnection) p.apiConnection = 'datasets.editor.remote.problems.apiConnection';
+      if (!form.apiPath.trim() || /:\/\/|^\/\//.test(form.apiPath.trim())) p.apiPath = 'datasets.editor.remote.problems.apiPath';
+    } else if (!hasNewFile && !form.filePath) p.file = 'datasets.editor.problems.file';
   } else {
     if (!form.connection) p.connection = 'datasets.editor.problems.connection';
     if (form.sourceType === 'SQL' && !form.sql.trim()) p.sql = 'datasets.editor.problems.sql';
@@ -147,7 +207,33 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
       ...(sameFile && old?.connection ? { connection: old.connection } : {}),
       file: {
         format: form.format,
-        path: form.filePath,
+        ...(form.filePath ? { path: form.filePath } : {}),
+        ...(form.origin === 'CLOUD'
+          ? {
+              remote: {
+                connection: form.remoteConnection,
+                folder: form.remoteFolder.trim(),
+                ...(form.remotePattern.trim() ? { pattern: form.remotePattern.trim() } : {}),
+                ...(form.onlyNew ? { onlyNew: true } : {}),
+                ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
+              },
+            }
+          : form.origin === 'KTR'
+            ? {
+                remote: {
+                  transformation: form.ktrPath.trim(),
+                  step: form.ktrStep,
+                  ...(form.ktrMode === 'LIVE' ? { dataServiceConnection: form.ktrConnection } : {}),
+                  ...(form.ktrMode !== 'LIVE' && Object.values(form.ktrParameters).some((v) => v !== '')
+                    ? { parameters: Object.fromEntries(Object.entries(form.ktrParameters).filter(([, v]) => v !== '')) }
+                    : {}),
+                  ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
+                },
+              }
+            : form.origin === 'API'
+            ? { remote: { apiConnection: form.apiConnection, url: form.apiPath.trim(), ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}) } }
+            : {}),
+        ...(form.format === 'JSON' && form.jsonPath.trim() ? { jsonPath: form.jsonPath.trim() } : {}),
         ...(sameFile && old?.file?.originalName ? { originalName: old.file.originalName } : {}),
         headerRow: form.headerRow,
         ...(form.format === 'XLSX'
@@ -846,3 +932,59 @@ export function ruleProblems(rules: RuleRow[], rows: ColumnRow[]): Partial<Recor
   });
   return p;
 }
+
+/** What accepting an assistant suggestion changes in the editor (CWBA-79). */
+export interface Editable {
+  rows: ColumnRow[];
+  model: ModelForm;
+  joins: JoinRow[];
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/**
+ * Accepts one of the modeling assistant's suggestions: a column's type, a measure, a dimension, a description or a join.
+ * Returns the editor's state unchanged when the suggestion no longer fits it (its column is gone, its name is taken).
+ */
+export function acceptSuggestion(s: Suggestion, state: Editable): Editable {
+  const c = s.change;
+  switch (s.kind) {
+    case 'TYPE': {
+      const type = text(c.type) as ColumnType;
+      if (!COLUMN_TYPES.includes(type)) return state;
+      return { ...state, rows: state.rows.map((r) => (r.name === c.column ? { ...r, type } : r)) };
+    }
+    case 'MEASURE': {
+      const m = record(c.measure);
+      const name = text(m.name).trim();
+      const column = text(m.column);
+      const aggregation = (AGGREGATIONS as readonly string[]).includes(text(m.aggregation)) ? (text(m.aggregation) as Aggregation) : 'SUM';
+      if (!name || !state.rows.some((r) => r.name === column) || state.model.measures.some((x) => x.name.toLowerCase() === name.toLowerCase())) return state;
+      return { ...state, model: { ...state.model, measures: [...state.model.measures, measureRow(name, column, aggregation, text(m.format))] } };
+    }
+    case 'HIERARCHY': {
+      const d = record(c.dimension);
+      const name = text(d.name).trim();
+      const levels = Array.isArray(d.levels) ? d.levels.map(text).filter((l) => state.rows.some((r) => r.name === l)) : [];
+      if (!name || levels.length === 0 || state.model.dimensions.some((x) => x.name.toLowerCase() === name.toLowerCase())) return state;
+      // A column is a level of one dimension: one-level dimensions the new one takes columns from go.
+      const dimensions = state.model.dimensions.filter((x) => !(x.levels.length === 1 && levels.includes(x.levels[0]!)));
+      return { ...state, model: { ...state.model, dimensions: [...dimensions, { name, levels, time: d.time === true }] } };
+    }
+    case 'DESCRIPTION': {
+      const description = text(c.description).trim();
+      if (typeof c.measure === 'string') {
+        return { ...state, model: { ...state.model, measures: state.model.measures.map((m) => (m.name === c.measure ? { ...m, description } : m)) } };
+      }
+      return { ...state, rows: state.rows.map((r) => (r.name === c.column ? { ...r, description } : r)) };
+    }
+    case 'JOIN': {
+      const r = record(c.relationship);
+      const join: JoinRow = { fromTable: text(r.fromTable), fromColumn: text(r.fromColumn), toTable: text(r.toTable), toColumn: text(r.toColumn), outer: r.joinType === 'LEFT_OUTER' };
+      // One join per looked-up table: the suggestion replaces a join to the same table.
+      return { ...state, joins: [...state.joins.filter((j) => j.toTable !== join.toTable), join] };
+    }
+  }
+}
+

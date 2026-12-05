@@ -19,6 +19,13 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  *   GET    /connections/{name}/tables     -> {tables: [{schema?, name, type, qualifiedName}], truncated}
  *   GET    /settings/staging              -> {connection?, schema?, saved: {...}, defaults: {...}}
  *   PUT    /settings/staging  {connection?, schema?} (administrators) -> the same
+ *   GET    /settings/assistant            -> {enabled, provider, model?, endpoint?, apiKeySet, sendsData}
+ *   PUT    /settings/assistant  {enabled, provider, model?, endpoint?, apiKey?} (administrators) -> the same
+ *   GET    /datasets/{id}/lineage?refresh=  -> {upstream, published, downstream: [report], hidden, scannedAt?}
+ *   POST   /datasets/{id}/impact  {definition} -> {removed, affected: [{path, title, type, via?, missing}], hidden}
+ *   POST   /datasets/lineage/scan          -> {scannedAt, scanMillis, scanned, read}
+ *   DELETE /datasets/{id}?confirm=true     (409 in-use, the reports in problems, unless confirmed)
+ *   POST   /datasets/{id}/suggestions  {definition?} -> {provider, sentData, explanation?, suggestions, warnings} (404: turned off)
  * Errors are {code, message, path?, problems?: [{path, message}]}.
  *   PUT    /datasets/{id}/file?name= If-Match  the file as the body -> definition, ETag (413 too large, 415 not CSV)
  *   POST   /datasets/{id}/files?mode=replace|append&name= If-Match  the file as the body -> 202 job (422 when its columns differ)
@@ -33,8 +40,13 @@ export type ColumnType = (typeof COLUMN_TYPES)[number];
 export type SourceType = 'FILE' | 'SQL' | 'TABLES';
 
 export interface FileSource {
-  format?: 'CSV' | 'XLSX' | 'PARQUET';
-  path: string;
+  format?: 'CSV' | 'XLSX' | 'PARQUET' | 'JSON';
+  /** The stored file; none yet for a remote file not fetched yet. */
+  path?: string;
+  /** Where the file comes from when it isn't uploaded (CWBA-77): credentials stay in the named connections. */
+  remote?: RemoteSource;
+  /** JSON: where the rows are, such as data.items[*]. */
+  jsonPath?: string;
   /** The uploaded file's name on the uploader's computer; set by the server. */
   originalName?: string;
   encoding?: string;
@@ -48,6 +60,53 @@ export interface FileSource {
   stagingTable?: string;
   /** Files appended after this one, loaded after it in order; set by the server. */
   appended?: Array<{ path: string; originalName?: string }>;
+}
+
+/** A file in cloud storage (a PDI VFS connection, a folder and a pattern) or what a REST path answers on a named API connection. */
+export interface RemoteSource {
+  connection?: string;
+  folder?: string;
+  pattern?: string;
+  apiConnection?: string;
+  url?: string;
+  /** A PDI transformation's repository path (CWBA-78), the step whose rows the dataset reads, and its parameters. */
+  transformation?: string;
+  step?: string;
+  parameters?: Record<string, string>;
+  /** CWBA-197: a PDI Data Services connection to query the transformation through, live (nothing is fetched or loaded). */
+  dataServiceConnection?: string;
+  /** Scheduled reloads load only when a newer file arrived. */
+  onlyNew?: boolean;
+  /** The file the last fetch read; set by the server. */
+  lastFile?: { name: string; modified?: string; size?: number; fetchedAt?: string; rows?: number; runLog?: string };
+}
+
+/** A named API connection as the server shows it: header names, never values. */
+/** A VFS connection, whether datasets may use it, and the folder they're limited to (administrators). */
+export interface FileConnectionAccess {
+  name: string;
+  type: string;
+  allowed: boolean;
+  root?: string;
+}
+
+/** Where datasets' transformations come from, and whether steps that run code are allowed (administrators). */
+export interface TransformationSettings {
+  folder: string;
+  allowCodeSteps: boolean;
+}
+
+export interface ApiConnectionView {
+  name: string;
+  baseUrl: string;
+  headers?: string[];
+}
+
+/** What an administrator saves: a header whose value is null keeps the saved one. */
+export interface ApiConnectionChange {
+  name: string;
+  baseUrl: string;
+  headers: Record<string, string | null>;
 }
 
 export interface Source {
@@ -355,6 +414,44 @@ export interface PreviewRequest {
   asRole?: string;
 }
 
+/** A published version of a dataset (CWBA-76). */
+export interface DatasetVersion {
+  number: number;
+  author: string;
+  at: string;
+  note?: string;
+  /** The version this one published again. */
+  restoredFrom?: number;
+  definition?: Definition;
+}
+
+/** One change between two versions. */
+export interface DatasetChange {
+  section: 'name' | 'description' | 'source' | 'columns' | 'dimensions' | 'measures' | 'relationships' | 'security';
+  kind: 'ADDED' | 'REMOVED' | 'CHANGED';
+  /** The column, dimension, measure, relationship or rule. */
+  name?: string;
+  /** For a changed item, its properties that differ. */
+  fields?: string[];
+  before?: unknown;
+  after?: unknown;
+}
+
+/** What importing a package would do, or did (CWBA-81). */
+export interface DatasetImport {
+  datasetId: string;
+  /** Whether this server has a dataset with the id (updated) or not (created). */
+  exists: boolean;
+  applied: boolean;
+  problems: Problem[];
+  /** What would change, or changed, in the dataset here. */
+  changes?: DatasetChange[];
+  /** For a new dataset, how many published versions came with it. */
+  versions?: number;
+  published?: { domainId: string; catalogName: string; analysis: boolean };
+  warnings?: string[];
+}
+
 export interface StagedTable {
   connection: string;
   table: string;
@@ -388,6 +485,90 @@ export interface StagingState extends StagingSettings {
   defaults: StagingSettings;
 }
 
+/** A report that uses a dataset (CWBA-80): directly, or a dashboard showing one that does (`via`). */
+export interface LineageReport {
+  path: string;
+  title: string;
+  /** The file's extension: prpt, prpti, xanalyzer, cda, xdash, xview, xtable, xboard. */
+  type: string;
+  via?: string;
+  references?: Array<{ kind: 'DOMAIN' | 'CATALOG'; name: string; model?: string; fields?: string[] }>;
+}
+
+/** What feeds a dataset, and the reports that use what it published. */
+export interface DatasetLineage {
+  upstream: {
+    type?: SourceType;
+    connection?: string;
+    tables?: string[];
+    sql?: string;
+    file?: string;
+    stagingTable?: string;
+    schedule?: string;
+    upgradedFrom?: string;
+  };
+  published: boolean;
+  domainId?: string;
+  catalogName?: string;
+  downstream: LineageReport[];
+  /** Reports the caller can't open that use it too. */
+  hidden: number;
+  /** When the repository's reports were last scanned; none before the first scan. */
+  scannedAt?: string;
+}
+
+/** Which reports publishing a change would break, and the names each reads that it removes. */
+export interface DatasetImpact {
+  removed: string[];
+  affected: Array<{ path: string; title: string; type: string; via?: string; missing: string[] }>;
+  hidden: number;
+}
+
+/** The modeling assistant's language model (CWBA-79): none (rules on the server only), Claude, or one on the customer's network. */
+export type AssistantProvider = 'NONE' | 'CLAUDE' | 'ON_PREM';
+
+/** The modeling assistant's settings as the server shows them: the API key is never returned. */
+export interface AssistantSettings {
+  enabled: boolean;
+  provider: AssistantProvider;
+  model?: string;
+  endpoint?: string;
+  apiKeySet: boolean;
+  /** Suggestions send column names, statistics and a few values outside the server (Claude). */
+  sendsData: boolean;
+}
+
+/** What an administrator saves: `apiKey` left out keeps the saved key, '' removes it. */
+export interface AssistantSettingsChange {
+  enabled: boolean;
+  provider: AssistantProvider;
+  model?: string;
+  endpoint?: string;
+  apiKey?: string;
+}
+
+export type SuggestionKind = 'TYPE' | 'MEASURE' | 'HIERARCHY' | 'DESCRIPTION' | 'JOIN';
+
+/** One thing the assistant proposes; accepting it is the author's call, and `change` says what it does. */
+export interface Suggestion {
+  /** Stable for the same proposal, so a dismissed one stays dismissed. */
+  id: string;
+  kind: SuggestionKind;
+  /** RULES: worked out on the server. MODEL: from the language model. */
+  source: 'RULES' | 'MODEL';
+  title: string;
+  reason?: string;
+  change: Record<string, unknown>;
+}
+
+export interface Suggestions {
+  provider: AssistantProvider;
+  sentData: boolean;
+  explanation?: string;
+  suggestions: Suggestion[];
+  warnings: string[];
+}
+
 export interface LoadJob {
   id: string;
   state: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
@@ -415,6 +596,8 @@ export interface DatasetRefresh {
   error?: string;
   warnings: string[];
   /** Whether reports were brought up to date (published datasets). */
+  /** A transformation dataset (CWBA-78): its run's log. */
+  runLog?: string;
   republished?: boolean;
 }
 
@@ -504,6 +687,33 @@ const sampleSchema = z.object({
   truncated: z.boolean(),
   sheets: z.array(z.string()).optional(),
 });
+const versionsSchema = z.object({
+  versions: z.array(
+    z.object({ number: z.number(), author: z.string(), at: z.string(), note: z.string().optional(), restoredFrom: z.number().optional() }),
+  ),
+});
+const changesSchema = z.object({
+  changes: z.array(
+    z.object({
+      section: z.enum(['name', 'description', 'source', 'columns', 'dimensions', 'measures', 'relationships', 'security']),
+      kind: z.enum(['ADDED', 'REMOVED', 'CHANGED']),
+      name: z.string().optional(),
+      fields: z.array(z.string()).optional(),
+      before: z.unknown().optional(),
+      after: z.unknown().optional(),
+    }),
+  ),
+});
+const importSchema = z.object({
+  datasetId: z.string(),
+  exists: z.boolean(),
+  applied: z.boolean(),
+  problems: z.array(z.object({ path: z.string(), message: z.string() })),
+  changes: changesSchema.shape.changes.optional(),
+  versions: z.number().optional(),
+  published: z.object({ domainId: z.string(), catalogName: z.string(), analysis: z.boolean() }).optional(),
+  warnings: z.array(z.string()).optional(),
+});
 const previewSchema = z.object({
   columns: z.array(
     z.object({
@@ -579,6 +789,74 @@ const tableListSchema = z.object({
 });
 const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
 const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const pulledSchema = z.object({
+  file: z.object({ name: z.string(), modified: z.string().optional(), size: z.number().optional(), fetchedAt: z.string().optional() }),
+  unchanged: z.boolean(),
+});
+const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z.string(), type: z.string().nullish().transform((v) => v ?? undefined) })) });
+const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
+const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
+const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
+const apiConnectionsSchema = z.array(z.object({ name: z.string(), baseUrl: z.string(), headers: z.array(z.string()).optional() }));
+const lineageReportSchema = z.object({
+  path: z.string(),
+  title: z.string(),
+  type: z.string(),
+  via: z.string().optional(),
+  references: z
+    .array(z.object({ kind: z.enum(['DOMAIN', 'CATALOG']), name: z.string(), model: z.string().optional(), fields: z.array(z.string()).optional() }))
+    .optional(),
+});
+const lineageSchema = z.object({
+  upstream: z.object({
+    type: z.enum(['FILE', 'SQL', 'TABLES']).optional(),
+    connection: z.string().optional(),
+    tables: z.array(z.string()).optional(),
+    sql: z.string().optional(),
+    file: z.string().optional(),
+    stagingTable: z.string().optional(),
+    schedule: z.string().optional(),
+    upgradedFrom: z.string().optional(),
+  }),
+  published: z.boolean(),
+  domainId: z.string().optional(),
+  catalogName: z.string().optional(),
+  downstream: z.array(lineageReportSchema).default([]),
+  hidden: z.number().default(0),
+  scannedAt: z.string().optional(),
+});
+const impactSchema = z.object({
+  removed: z.array(z.string()).default([]),
+  affected: z
+    .array(z.object({ path: z.string(), title: z.string(), type: z.string(), via: z.string().optional(), missing: z.array(z.string()).default([]) }))
+    .default([]),
+  hidden: z.number().default(0),
+});
+const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'ON_PREM']);
+const assistantSettingsSchema = z.object({
+  enabled: z.boolean(),
+  provider: assistantProviderSchema,
+  model: z.string().optional(),
+  endpoint: z.string().optional(),
+  apiKeySet: z.boolean().default(false),
+  sendsData: z.boolean().default(false),
+});
+const suggestionsSchema = z.object({
+  provider: assistantProviderSchema,
+  sentData: z.boolean(),
+  explanation: z.string().optional(),
+  suggestions: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['TYPE', 'MEASURE', 'HIERARCHY', 'DESCRIPTION', 'JOIN']),
+      source: z.enum(['RULES', 'MODEL']),
+      title: z.string(),
+      reason: z.string().optional(),
+      change: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  warnings: z.array(z.string()).default([]),
+});
 const loadJobSchema = z.object({
   id: z.string(),
   state: z.enum(['RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']),
@@ -601,6 +879,7 @@ const refreshSchema = z.object({
   error: optionalString,
   warnings: z.array(z.string()).optional().default([]),
   republished: z.boolean().nullish().transform((v) => v ?? undefined),
+  runLog: optionalString,
 });
 const scheduleSchema = z.object({
   cron: z.string(),
@@ -646,7 +925,8 @@ export interface DatasetSource {
   get(id: string, signal?: AbortSignal): Promise<Stored>;
   create(definition: Definition): Promise<Stored>;
   update(id: string, definition: Definition, version: string): Promise<Stored>;
-  remove(id: string, version: string): Promise<void>;
+  /** Deletes the dataset. Unless `confirm`, refused (409 in-use, each report in `problems`) when reports use it (CWBA-80). */
+  remove(id: string, version: string, confirm?: boolean): Promise<void>;
   /** The first rows of the source; for a TABLES source with several tables, of `table` (the first by default). */
   sample(id: string, limit?: number, table?: string): Promise<Sample>;
   /** Each column's profile over the source's first rows (a file's 100,000; a database's 1,000); `table` as for sample. */
@@ -670,7 +950,20 @@ export interface DatasetSource {
    * Publishes the dataset for reporting (its metadata domain and, with measures, its Mondrian catalog).
    * The version changes on the first publish, when the names reports use are fixed.
    */
-  publish(id: string, version: string): Promise<{ version: string; published: Published }>;
+  publish(id: string, version: string, note?: string): Promise<{ version: string; published: Published }>;
+  /** The dataset as files to review and promote: a zip of dataset.json, versions.json, the generated XMI and Mondrian (CWBA-81). */
+  exportPackage(id: string): Promise<Blob>;
+  /**
+   * Imports an exported zip (or a dataset.json). Without `apply`, only the checks and what would change; with it,
+   * created or updated, and with `publish`, published as the next version.
+   */
+  importPackage(file: Blob, options: { apply: boolean; publish: boolean }): Promise<DatasetImport>;
+  /** Each publish of the dataset, newest first (CWBA-76). */
+  versions(id: string, signal?: AbortSignal): Promise<DatasetVersion[]>;
+  /** What changed from version `from` to version `to`, or to the dataset as it is now. */
+  diffVersions(id: string, from: number, to?: number, signal?: AbortSignal): Promise<DatasetChange[]>;
+  /** Publishes version `number` again, as the next version; the dataset's version changes. */
+  restoreVersion(id: string, number: number, version: string, note?: string): Promise<{ version: string; published: Published }>;
   /**
    * Starts refreshing a file dataset with a new file: REPLACE loads it instead of the dataset's files,
    * APPEND after them. Refused (422, every difference in `problems`) when its columns differ. Strict:
@@ -702,6 +995,42 @@ export interface DatasetSource {
   upgradeWizardSource(domainId: string): Promise<Stored & { created: boolean }>;
   /** Where the original files of the wizard source a dataset was upgraded from download (a zip). */
   wizardOriginalUrl(id: string): string;
+  /**
+   * Fetches a remote file dataset's file now (CWBA-77): the newest file matching its pattern, or what its REST path
+   * answers. It becomes the dataset's file and the version changes; `unchanged` when `onlyNew` and nothing newer arrived.
+   */
+  pull(id: string, version: string, onlyNew?: boolean): Promise<{ version: string; file: NonNullable<RemoteSource['lastFile']>; unchanged: boolean }>;
+  /** A PDI transformation in the repository (CWBA-78): its steps and its parameters with their defaults. */
+  describeTransformation(path: string, signal?: AbortSignal): Promise<{ steps: string[]; parameters: Record<string, string | null> }>;
+  /** Where a transformation run's log opens (text). */
+  runLogUrl(id: string, logId: string): string;
+  /** PDI's VFS connections a remote file dataset may read from. */
+  fileConnections(signal?: AbortSignal): Promise<Array<{ name: string; type?: string }>>;
+  /** The files in a folder of a VFS connection matching a pattern, newest first. */
+  remoteFiles(connection: string, folder: string, pattern: string, signal?: AbortSignal): Promise<Array<{ name: string; modified: string; size: number }>>;
+  /** The named API connections for REST sources (names, addresses and header names). */
+  apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
+  /** Administrators: replace the API connections. */
+  setApiConnections(connections: ApiConnectionChange[]): Promise<ApiConnectionView[]>;
+  /** Administrators: every VFS connection and whether datasets may use it (review of #30). */
+  fileConnectionAccess(signal?: AbortSignal): Promise<FileConnectionAccess[]>;
+  setFileConnectionAccess(allowed: Array<{ name: string; root?: string }>): Promise<FileConnectionAccess[]>;
+  /** Administrators: where transformations come from, whether code steps are allowed (review of #31). */
+  transformationSettings(signal?: AbortSignal): Promise<TransformationSettings>;
+  setTransformationSettings(settings: TransformationSettings): Promise<TransformationSettings>;
+  /** What feeds the dataset and the reports that use it; `refresh` scans the repository for changed reports first (CWBA-80). */
+  lineage(id: string, refresh?: boolean, signal?: AbortSignal): Promise<DatasetLineage>;
+  /** Which reports publishing the changed `definition` would break. */
+  impact(id: string, definition: Definition): Promise<DatasetImpact>;
+  /**
+   * What the modeling assistant proposes for the dataset, or the editor's unsaved `definition` (CWBA-79). Nothing is
+   * applied. 404 when an administrator turned the assistant off.
+   */
+  suggestions(id: string, definition?: Definition, signal?: AbortSignal): Promise<Suggestions>;
+  /** The modeling assistant's settings (the console hides the assistant when it is off). */
+  assistant(signal?: AbortSignal): Promise<AssistantSettings>;
+  /** Administrators: turn the assistant on or off and choose its language model. */
+  setAssistant(settings: AssistantSettingsChange): Promise<AssistantSettings>;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -746,8 +1075,8 @@ export const httpDatasetSource: DatasetSource = {
     });
     return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
-  async remove(id, version) {
-    const response = await send('DELETE', `${BASE}/${enc(id)}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+  async remove(id, version, confirm) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
     if (!response.ok) await read(response, z.unknown());
   },
   async previewModel(id, request, signal) {
@@ -791,8 +1120,40 @@ export const httpDatasetSource: DatasetSource = {
     });
     return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
-  async publish(id, version) {
-    const response = await send('POST', `${BASE}/${enc(id)}/publish`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
+  async publish(id, version, note) {
+    const response = await send('POST', `${BASE}/${enc(id)}/publish`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+      ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
+    });
+    return { published: await read(response, publishedSchema), version: versionOf(response) };
+  },
+  async exportPackage(id) {
+    const response = await getResponse(`${BASE}/${enc(id)}/export`, undefined, 'application/zip');
+    if (!response.ok) await read(response, z.unknown());
+    return response.blob();
+  },
+  async importPackage(file, { apply, publish }) {
+    const response = await send('POST', `${BASE}/import?apply=${apply}&publish=${publish}`, {
+      body: file,
+      contentType: file.type === 'application/json' ? 'application/json' : 'application/zip',
+      accept: 'application/json',
+    });
+    return read(response, importSchema);
+  },
+  async versions(id, signal) {
+    return (await read(await getResponse(`${BASE}/${enc(id)}/versions`, signal), versionsSchema)).versions;
+  },
+  async diffVersions(id, from, to, signal) {
+    const path = `${BASE}/${enc(id)}/versions/${from}/diff${to ? `?to=${to}` : ''}`;
+    return (await read(await getResponse(path, signal), changesSchema)).changes;
+  },
+  async restoreVersion(id, number, version, note) {
+    const response = await send('POST', `${BASE}/${enc(id)}/versions/${number}/restore`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+      ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
+    });
     return { published: await read(response, publishedSchema), version: versionOf(response) };
   },
   async refreshWithFile(id, version, file, mode) {
@@ -877,6 +1238,88 @@ export const httpDatasetSource: DatasetSource = {
     });
     return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
   },
+  async pull(id, version, onlyNew) {
+    const response = await send('POST', `${BASE}/${enc(id)}/pull${onlyNew ? '?onlyNew=true' : ''}`, {
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    const body = await read(response, pulledSchema);
+    return { ...body, version: versionOf(response) };
+  },
+  async describeTransformation(path, signal) {
+    const schema = z.object({ steps: z.array(z.string()), parameters: z.record(z.string(), z.string().nullable()).default({}) });
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/transformation?path=${enc(path)}`, signal), schema);
+  },
+  runLogUrl(id, logId) {
+    return `${BASE}/${enc(id)}/runlogs/${enc(logId)}`;
+  },
+  async fileConnections(signal) {
+    return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files`, signal), fileConnectionsSchema)).connections;
+  },
+  async remoteFiles(connection, folder, pattern, signal) {
+    const query = `folder=${enc(folder)}${pattern ? `&pattern=${enc(pattern)}` : ''}`;
+    return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}?${query}`, signal), remoteFilesSchema)).files;
+  },
+  async apiConnections(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections`, signal), apiConnectionsSchema);
+  },
+  async setApiConnections(connections) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections`, {
+      body: JSON.stringify(connections),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, apiConnectionsSchema);
+  },
+  async fileConnectionAccess(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/file-connections`, signal), fileConnectionAccessSchema);
+  },
+  async setFileConnectionAccess(allowed) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/file-connections`, {
+      body: JSON.stringify(allowed),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, fileConnectionAccessSchema);
+  },
+  async transformationSettings(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, signal), transformationSettingsSchema);
+  },
+  async setTransformationSettings(settings) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, transformationSettingsSchema);
+  },
+  async lineage(id, refresh, signal) {
+    return read(await getResponse(`${BASE}/${enc(id)}/lineage${refresh ? '?refresh=true' : ''}`, signal), lineageSchema);
+  },
+  async impact(id, definition) {
+    const response = await send('POST', `${BASE}/${enc(id)}/impact`, { body: JSON.stringify({ definition }), contentType: 'application/json', accept: 'application/json' });
+    return read(response, impactSchema);
+  },
+  async suggestions(id, definition, signal) {
+    const response = await send('POST', `${BASE}/${enc(id)}/suggestions`, {
+      body: JSON.stringify(definition ? { definition } : {}),
+      contentType: 'application/json',
+      accept: 'application/json',
+      signal,
+    });
+    return read(response, suggestionsSchema);
+  },
+  async assistant(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/assistant`, signal), assistantSettingsSchema);
+  },
+  async setAssistant(settings) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/assistant`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, assistantSettingsSchema);
+  },
   async staging(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);
   },
@@ -905,11 +1348,22 @@ export const datasetKeys = {
   connections: ['datasets', 'connections'] as const,
   tables: (connection: string) => ['datasets', 'tables', connection] as const,
   staging: ['datasets', 'staging'] as const,
+  assistant: ['datasets', 'assistant'] as const,
+  suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
+  lineage: (id: string) => ['datasets', 'lineage', id] as const,
+  fileConnections: ['datasets', 'file-connections'] as const,
+  remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
+  apiConnections: ['datasets', 'api-connections'] as const,
+  fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
+  transformationSettings: ['datasets', 'transformation-settings'] as const,
+  transformation: (path: string) => ['datasets', 'transformation', path] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,
   wizardSource: (domainId: string) => ['datasets', 'wizard-sources', domainId] as const,
   refreshes: (id: string) => ['datasets', 'refreshes', id] as const,
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
+  versions: (id: string) => ['datasets', 'versions', id] as const,
+  diff: (id: string, from: number, to?: number) => ['datasets', 'diff', id, from, to ?? 'now'] as const,
   /** A model preview, by the request it answers (draft included). */
   preview: (id: string, request: string) => ['datasets', 'preview', id, request] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */
@@ -951,6 +1405,11 @@ export function useSharing(id: string | null) {
   return useQuery({ queryKey: datasetKeys.sharing(id ?? ''), queryFn: ({ signal }) => source.sharing(id!, signal), enabled: !!id, staleTime: 0 });
 }
 
+export function useDatasetVersions(id: string | null) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: datasetKeys.versions(id ?? ''), queryFn: ({ signal }) => source.versions(id!, signal), enabled: !!id, staleTime: 0 });
+}
+
 export function useRefreshes(id: string | null) {
   const source = useContext(Context);
   return useQuery({ queryKey: datasetKeys.refreshes(id ?? ''), queryFn: ({ signal }) => source.refreshes(id!, signal), enabled: !!id, staleTime: 0 });
@@ -988,4 +1447,18 @@ export function describeError(error: unknown): string {
     return first && error.problems.length > 1 ? `${error.message} (+${error.problems.length - 1})` : error.message;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The modeling assistant's settings; off when the server can't say (one without the assistant, before CWBA-79), so the
+ * console shows no assistant there.
+ */
+export function useAssistantSettings() {
+  const source = useContext(Context);
+  return useQuery({
+    queryKey: datasetKeys.assistant,
+    queryFn: ({ signal }) =>
+      source.assistant(signal).catch((): AssistantSettings => ({ enabled: false, provider: 'NONE', apiKeySet: false, sendsData: false })),
+    staleTime: 60_000,
+  });
 }

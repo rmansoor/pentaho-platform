@@ -1,5 +1,10 @@
 import {
   DatasetError,
+  type AssistantSettings,
+  type ApiConnectionChange,
+  type DatasetImpact,
+  type LineageReport,
+  type Suggestion,
   type DatasetRefresh,
   type ColumnProfile,
   type DatasetProfile,
@@ -15,6 +20,8 @@ import {
   type Stored,
   type JoinSuggestion,
   type ModelPreview,
+  type DatasetChange,
+  type DatasetVersion,
   type PreviewColumn,
   type WizardPreview,
   type WizardSource,
@@ -179,11 +186,63 @@ export type FixtureDatasetSource = DatasetSource & {
   schedules: Map<string, DatasetSchedule>;
   /** When set, the next model preview fails with this error. */
   failNextPreview?: DatasetError;
+  /** Each dataset's published versions, oldest first (CWBA-76). */
+  versionsOf: Map<string, DatasetVersion[]>;
+  /** Cloud folders by "connection/folder": their files (CWBA-77); and the API connections, with their secrets. */
+  lake: Map<string, Array<{ name: string; modified: string; size: number; text: string }>>;
+  apiConnectionsSaved: ApiConnectionChange[];
+  /** Review of #30: the VFS connections datasets may use, with their roots. */
+  fileAccess: Array<{ name: string; root?: string }>;
+  ktrSettings: { folder: string; allowCodeSteps: boolean };
+  /** What each API path answers (JSON text), by "connection path". */
+  apiAnswers: Map<string, string>;
+  /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
+  transformations: Map<string, { steps: string[]; parameters: Record<string, string | null> }>;
+  /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
+  reportsUsing: Map<string, LineageReport[]>;
+  nextImpact?: DatasetImpact;
+  /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
+  assistantSettings: AssistantSettings;
+  apiKey?: string;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
 const MISMATCH = /-bad\./i;
 const MISFIT = /-misfit\./i;
+
+/** What changed between two definitions, as the server lists it (CWBA-76). */
+function diffDefinitions(a: Definition, b: Definition): DatasetChange[] {
+  const out: DatasetChange[] = [];
+  for (const k of ['name', 'description'] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out.push({ section: k, kind: 'CHANGED', before: a[k], after: b[k] });
+  if (JSON.stringify(a.source) !== JSON.stringify(b.source)) out.push({ section: 'source', kind: 'CHANGED', before: a.source, after: b.source });
+  const items = <T extends object>(section: DatasetChange['section'], before: T[] = [], after: T[] = [], key: (x: T) => string) => {
+    const was = new Map(before.map((x) => [key(x), x]));
+    const now = new Map(after.map((x) => [key(x), x]));
+    for (const [k, x] of was) {
+      const y = now.get(k);
+      if (!y) out.push({ section, kind: 'REMOVED', name: k, before: x });
+      else if (JSON.stringify(x) !== JSON.stringify(y)) {
+        const fields = [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(
+          (f) => JSON.stringify((x as Record<string, unknown>)[f]) !== JSON.stringify((y as Record<string, unknown>)[f]),
+        );
+        out.push({ section, kind: 'CHANGED', name: k, fields, before: x, after: y });
+      }
+    }
+    for (const [k, y] of now) if (!was.has(k)) out.push({ section, kind: 'ADDED', name: k, after: y });
+  };
+  items('columns', a.columns, b.columns, (c) => c.name);
+  items('dimensions', a.model?.dimensions, b.model?.dimensions, (d) => d.name);
+  items('measures', a.model?.measures, b.model?.measures, (m) => m.name);
+  items('relationships', a.relationships, b.relationships, (r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`);
+  items('security', a.security?.rules, b.security?.rules, (r) => JSON.stringify(r));
+  return out;
+}
+
+/** The server's VFS connections (the fixture allows both for datasets until a test says otherwise). */
+const FILE_CONNECTIONS = [
+  { name: 'Sales lake', type: 's3' },
+  { name: 'Archive', type: 'azure' },
+];
 
 export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASETS, { delayMs = 0 } = {}): FixtureDatasetSource {
   const stored = new Map<string, Stored & { updated: string }>();
@@ -240,6 +299,15 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     schedules: new Map(),
     canCertify: false,
     profiles: new Map(),
+    versionsOf: new Map(),
+    reportsUsing: new Map(),
+    lake: new Map(),
+    apiConnectionsSaved: [],
+    fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
+    ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
+    apiAnswers: new Map(),
+    transformations: new Map(),
+    assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -303,10 +371,14 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`update ${id}`);
       return put({ ...definition, id });
     },
-    async remove(id, version) {
+    async remove(id, version, confirm) {
       await wait();
       check(id, version);
-      source.calls.push(`delete ${id}`);
+      const using = source.reportsUsing.get(id) ?? [];
+      if (using.length > 0 && !confirm) {
+        throw new DatasetError(409, 'in-use', `${using.length} reports use this dataset; they stop working when it is deleted. Confirm to delete it anyway.`, '', using.map((r) => ({ path: r.path, message: r.via ? `shows ${r.via}, which uses this dataset` : 'uses this dataset' })));
+      }
+      source.calls.push(`delete ${id}${confirm ? ' (confirmed)' : ''}`);
       stored.delete(id);
       source.history.delete(id);
       source.schedules.delete(id);
@@ -626,7 +698,68 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       };
       return put(d);
     },
-    async publish(id, version) {
+    async exportPackage(id) {
+      await wait();
+      source.calls.push(`export ${id}`);
+      // Here the "zip" is the portable dataset.json alone; the server's has versions and generated files too.
+      const { owner: _o, certification: _c, ...portable } = structuredClone(find(id).definition);
+      return new Blob([JSON.stringify(portable, null, 2)], { type: 'application/zip' });
+    },
+    async importPackage(file, { apply, publish }) {
+      await wait();
+      let d: Definition;
+      try {
+        d = JSON.parse(await file.text()) as Definition;
+      } catch {
+        throw new DatasetError(400, 'invalid-definition', 'dataset.json: is not JSON');
+      }
+      source.calls.push(`import ${d.id}${apply ? ' apply' : ''}${publish ? ' publish' : ''}`);
+      const here = d.id ? stored.get(d.id) : undefined;
+      const problems: Array<{ path: string; message: string }> = [];
+      const connection = d.source?.connection;
+      if (d.source?.type !== 'FILE' && connection && !['SampleData', 'Hibernate'].includes(connection)) {
+        problems.push({
+          path: 'source.connection',
+          message: `there is no connection named "${connection}" on this server; create it first (connections are exported by name, never with their passwords)`,
+        });
+      }
+      const changes = here ? diffDefinitions(here.definition, d) : undefined;
+      if (!apply || problems.length) return { datasetId: d.id!, exists: !!here, applied: false, problems, ...(changes ? { changes } : {}), warnings: [] };
+      const { version } = put({ ...d, owner: here?.definition.owner ?? 'admin' });
+      const published = publish ? (await source.publish(d.id!, version, 'Imported')).published : undefined;
+      return { datasetId: d.id!, exists: !!here, applied: true, problems: [], ...(changes ? { changes } : {}), ...(published ? { published } : {}), warnings: [] };
+    },
+    async versions(id) {
+      await wait();
+      find(id);
+      return [...(source.versionsOf.get(id) ?? [])].reverse().map(({ definition: _d, ...v }) => v);
+    },
+    async diffVersions(id, from, to) {
+      await wait();
+      const list = source.versionsOf.get(id) ?? [];
+      const at = (n: number) => {
+        const v = list.find((x) => x.number === n);
+        if (!v) throw new DatasetError(404, 'not-found', `Dataset "${id}" has no version ${n}`);
+        return v.definition!;
+      };
+      return diffDefinitions(at(from), to ? at(to) : find(id).definition);
+    },
+    async restoreVersion(id, number, version, note) {
+      await wait();
+      check(id, version);
+      const old = (source.versionsOf.get(id) ?? []).find((v) => v.number === number)?.definition;
+      if (!old) throw new DatasetError(404, 'not-found', `Dataset "${id}" has no version ${number}`);
+      source.calls.push(`restore ${id} ${number}`);
+      const d = structuredClone(find(id).definition);
+      const { name, description, columns, excludedColumns, model, relationships, security } = structuredClone(old);
+      Object.assign(d, { name, description, columns, excludedColumns, model, relationships, security });
+      const saved = put(d);
+      const out = await source.publish(id, saved.version, note?.trim() || `Restored version ${number}`);
+      const list = source.versionsOf.get(id)!;
+      list[list.length - 1]!.restoredFrom = number;
+      return out;
+    },
+    async publish(id, version, note) {
       await wait();
       check(id, version);
       source.calls.push(`publish ${id}`);
@@ -658,6 +791,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         source.wizard = source.wizard.filter((w) => w.domainId !== d.legacy!.domainId);
         next = put(d).version;
       }
+      // Each publish is the next version (CWBA-76).
+      const list = source.versionsOf.get(id) ?? [];
+      list.push({
+        number: (list[list.length - 1]?.number ?? 0) + 1,
+        author: 'admin',
+        at: new Date(Date.UTC(2026, 11, 3, 9, list.length)).toISOString(),
+        ...(note?.trim() ? { note: note.trim() } : {}),
+        definition: structuredClone(find(id).definition),
+      });
+      source.versionsOf.set(id, list);
       return { version: next, published: { domainId: d.legacy.domainId!, modelId: d.legacy.modelId!, catalogName: d.legacy.catalogName!, analysis, warnings } };
     },
     async sharing(id) {
@@ -730,6 +873,180 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     },
     wizardOriginalUrl(id) {
       return `/fixture/datasets/${id}/wizard-original`;
+    },
+    async pull(id, version, onlyNew) {
+      await wait();
+      check(id, version);
+      const d = find(id).definition;
+      const r = d.source?.file?.remote;
+      if (!r) throw new DatasetError(400, 'invalid-request', "This dataset's file isn't fetched from anywhere", 'source.file.remote');
+      source.calls.push(`pull ${id}`);
+      let name: string;
+      let modified: string;
+      let size: number;
+      if (r.transformation) {
+        if (!source.transformations.has(r.transformation)) throw new DatasetError(422, 'source-failed', `No transformation you can open is at ${r.transformation}`, 'source.file.remote');
+        const lastFile = { name: r.transformation, modified: '2026-12-04T09:00:00Z', size: 64, fetchedAt: '2026-12-04T09:00:00Z', rows: 3, runLog: 'log-1' };
+        const base = r.transformation.split('/').pop()!.replace(/\.ktr$/i, '');
+        const next = put({ ...d, source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/run-${base}.csv`, originalName: `${base}.csv`, format: 'CSV', remote: { ...r, lastFile } } } });
+        return { version: next.version, file: lastFile, unchanged: false };
+      }
+      if (r.connection) {
+        const files = [...(source.lake.get(`${r.connection}/${r.folder}`) ?? [])].sort((a, b) => b.modified.localeCompare(a.modified));
+        const re = new RegExp(`^${(r.pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+        const newest = files.find((f) => re.test(f.name));
+        if (!newest) throw new DatasetError(422, 'source-failed', `No file in ${r.folder} matches ${r.pattern ?? '*'}`, 'source.file.remote');
+        if (onlyNew && r.lastFile?.name === newest.name && r.lastFile.modified === newest.modified) {
+          return { version, file: r.lastFile, unchanged: true };
+        }
+        ({ name, modified, size } = newest);
+      } else {
+        const answer = source.apiAnswers.get(`${r.apiConnection} ${r.url}`);
+        if (answer === undefined) throw new DatasetError(422, 'source-failed', `The file couldn't be fetched: ${r.apiConnection} answered 404`, 'source.file.remote');
+        name = `${(r.url ?? '').split('?')[0]!.split('/').pop() || 'answer'}.json`;
+        modified = new Date().toISOString();
+        size = answer.length;
+      }
+      const lastFile = { name, modified, size, fetchedAt: '2026-12-04T09:00:00Z' };
+      const isJson = name.endsWith('.json');
+      const next = put({
+        ...d,
+        source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/pulled-${name}`, originalName: name, format: isJson ? 'JSON' : 'CSV', remote: { ...r, lastFile } } },
+      });
+      return { version: next.version, file: lastFile, unchanged: false };
+    },
+    async describeTransformation(path) {
+      await wait();
+      const t = source.transformations.get(path);
+      if (!t) throw new DatasetError(422, 'source-failed', `No transformation you can open is at ${path}`, 'path');
+      return structuredClone(t);
+    },
+    runLogUrl(id, logId) {
+      return `/mock/datasets/${id}/runlogs/${logId}`;
+    },
+    async fileConnections() {
+      // Only those an administrator allowed for datasets (review of #30).
+      return FILE_CONNECTIONS.filter((c) => source.fileAccess.some((a) => a.name === c.name));
+    },
+    async remoteFiles(connection, folder, pattern) {
+      await wait();
+      const re = new RegExp(`^${(pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+      return [...(source.lake.get(`${connection}/${folder}`) ?? [])]
+        .filter((f) => re.test(f.name))
+        .sort((a, b) => b.modified.localeCompare(a.modified))
+        .map(({ name, modified, size }) => ({ name, modified, size }));
+    },
+    async apiConnections() {
+      return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
+    },
+    async setApiConnections(connections) {
+      source.calls.push(`api-connections ${connections.map((c) => c.name).join(',')}`);
+      const bad = connections.findIndex((c) => !/^https?:\/\/\S+$/i.test(c.baseUrl));
+      if (bad >= 0) throw new DatasetError(422, 'validation-failed', `The API connections can't be saved: [${bad}].baseUrl: must be an http(s) address`, `[${bad}].baseUrl`);
+      const saved = source.apiConnectionsSaved;
+      source.apiConnectionsSaved = connections.map((c) => ({
+        ...c,
+        headers: Object.fromEntries(Object.entries(c.headers).map(([k, v]) => [k, v ?? saved.find((s) => s.name === c.name)?.headers[k] ?? null])),
+      }));
+      return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
+    },
+    async fileConnectionAccess() {
+      return FILE_CONNECTIONS.map((c) => {
+        const a = source.fileAccess.find((x) => x.name === c.name);
+        return { name: c.name, type: c.type, allowed: !!a, ...(a?.root ? { root: a.root } : {}) };
+      });
+    },
+    async setFileConnectionAccess(allowed) {
+      source.calls.push(`file-connections ${allowed.map((a) => (a.root ? `${a.name}:${a.root}` : a.name)).join(',')}`);
+      source.fileAccess = allowed.map((a) => ({ name: a.name, ...(a.root ? { root: a.root.replace(/^\/+|\/+$/g, '') } : {}) }));
+      return source.fileConnectionAccess();
+    },
+    async transformationSettings() {
+      return { ...source.ktrSettings };
+    },
+    async setTransformationSettings(settings) {
+      source.calls.push(`transformations ${settings.folder} ${settings.allowCodeSteps}`);
+      if (!settings.folder.startsWith('/') || settings.folder.includes('..'))
+        throw new DatasetError(422, 'validation-failed', 'folder: must be a repository folder such as /public/datasets/transformations', 'folder');
+      source.ktrSettings = { ...settings };
+      return { ...source.ktrSettings };
+    },
+    async lineage(id, refresh) {
+      await wait();
+      const d = find(id).definition;
+      if (refresh) source.calls.push(`lineage scan ${id}`);
+      return {
+        upstream: { type: d.source?.type, connection: d.source?.connection, tables: d.source?.tables, sql: d.source?.sql, file: d.source?.file?.originalName },
+        published: !!d.legacy?.publishedAt || source.versionsOf.has(id),
+        downstream: source.reportsUsing.get(id) ?? [],
+        hidden: 0,
+        scannedAt: '2026-12-03T02:00:00Z',
+      };
+    },
+    async impact(id) {
+      await wait();
+      source.calls.push(`impact ${id}`);
+      return source.nextImpact ?? { removed: [], affected: [], hidden: 0 };
+    },
+    async suggestions(id, definition) {
+      await wait();
+      if (!source.assistantSettings.enabled) throw new DatasetError(404, 'not-found', 'The modeling assistant is turned off');
+      source.calls.push(`suggestions ${id}`);
+      const d = definition ?? find(id).definition;
+      // Like the server's rules, much simplified: numbers that aren't identifiers are totals, text is something to slice by.
+      const measured = new Set((d.model?.measures ?? []).map((m) => m.column));
+      const levelled = new Set((d.model?.dimensions ?? []).flatMap((x) => x.levels));
+      const out: Suggestion[] = [];
+      for (const c of d.columns ?? []) {
+        if (c.hidden || c.expression || measured.has(c.name) || levelled.has(c.name)) continue;
+        if ((c.type === 'INTEGER' || c.type === 'DECIMAL') && !/(id|number|code|key|no)$/i.test(c.sourceName ?? c.name)) {
+          const name = c.label || c.name;
+          out.push({
+            id: `measure:${c.name}`,
+            kind: 'MEASURE',
+            source: 'RULES',
+            title: `Measure ${name} (sum of ${name})`,
+            reason: "A number that isn't an identifier: totals add up",
+            change: { measure: { name, column: c.name, aggregation: 'SUM' } },
+          });
+        } else if (c.type === 'STRING') {
+          const name = c.label || c.name;
+          out.push({ id: `hierarchy:${c.name}`, kind: 'HIERARCHY', source: 'RULES', title: `Dimension ${name}`, reason: 'A text column to break totals down by', change: { dimension: { name, levels: [c.name] } } });
+        }
+      }
+      const model = source.assistantSettings.provider !== 'NONE' && (source.assistantSettings.provider !== 'CLAUDE' || source.assistantSettings.apiKeySet);
+      if (model) {
+        for (const c of (d.columns ?? []).filter((x) => !x.description).slice(0, 2)) {
+          out.push({ id: `description:column:${c.name}`, kind: 'DESCRIPTION', source: 'MODEL', title: `Describe ${c.name}`, reason: `What ${c.name} holds.`, change: { column: c.name, description: `What ${c.name} holds.` } });
+        }
+      }
+      return {
+        provider: model ? source.assistantSettings.provider : 'NONE',
+        sentData: model && source.assistantSettings.provider === 'CLAUDE',
+        ...(model ? { explanation: `${d.name}: what it holds, in plain words.` } : {}),
+        suggestions: out,
+        warnings: [],
+      };
+    },
+    async assistant() {
+      return structuredClone(source.assistantSettings);
+    },
+    async setAssistant(change) {
+      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'} ${change.provider}`);
+      if (change.provider === 'ON_PREM' && !/^https?:\/\/.+/i.test(change.endpoint ?? '')) {
+        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an http(s) URL, such as http://llm.internal:11434/v1', 'endpoint');
+      }
+      if (change.apiKey !== undefined) source.apiKey = change.apiKey || undefined;
+      const apiKeySet = !!source.apiKey;
+      source.assistantSettings = {
+        enabled: change.enabled,
+        provider: change.provider,
+        ...(change.provider === 'CLAUDE' ? { model: change.model?.trim() || 'claude-opus-5-5' } : change.model?.trim() ? { model: change.model.trim() } : {}),
+        ...(change.endpoint?.trim() ? { endpoint: change.endpoint.trim() } : {}),
+        apiKeySet,
+        sendsData: change.enabled && change.provider === 'CLAUDE',
+      };
+      return structuredClone(source.assistantSettings);
     },
     async staging() {
       return structuredClone(staging);

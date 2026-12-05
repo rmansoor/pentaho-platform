@@ -1,0 +1,117 @@
+import { useId, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { Check, Sparkles, X } from 'lucide-react';
+import { Button } from '@helix/ui';
+import { describeError, useAssistantSettings, useDatasetSource, type Definition, type Suggestion, type Suggestions } from '../../api/datasets';
+import { t } from '../../i18n';
+
+/**
+ * The modeling assistant (CWBA-79): asked on demand, it proposes field types, measures, time and place dimensions,
+ * joins and, with a language model, business descriptions. Each is accepted or dismissed; nothing is applied by itself.
+ * Not shown when an administrator turned the assistant off.
+ */
+export function AssistantPanel({
+  datasetId,
+  definition,
+  onAccept,
+  blocked,
+}: {
+  datasetId: string;
+  /** The editor's unsaved definition: suggestions are for it, not the stored one. */
+  definition: () => Definition;
+  onAccept: (suggestion: Suggestion) => void;
+  /** Why the assistant can't look yet (the model has problems to fix). */
+  blocked?: string;
+}) {
+  const settings = useAssistantSettings();
+  const api = useDatasetSource();
+  const id = useId();
+  const [result, setResult] = useState<Suggestions | null>(null);
+  const [done, setDone] = useState<Set<string>>(() => new Set());
+
+  const ask = useMutation({
+    mutationFn: () => api.suggestions(datasetId, definition()),
+    onSuccess: (r) => {
+      setResult(r);
+      setDone(new Set());
+    },
+  });
+
+  if (!settings.data?.enabled) return null;
+  const open = (result?.suggestions ?? []).filter((s) => !done.has(s.id));
+  const accept = (s: Suggestion) => {
+    onAccept(s);
+    setDone((d) => new Set(d).add(s.id));
+  };
+
+  return (
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-card border border-border p-3.5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 id={`${id}-title`} className="m-0 flex items-center gap-1.5 text-[15px] font-bold">
+            <Sparkles size={15} aria-hidden="true" className="text-accent" />
+            {t('datasets.assistant.title')}
+          </h2>
+          <p className="m-0 text-[12.5px] text-fg-muted">
+            {settings.data.sendsData ? t('datasets.assistant.sendsData') : settings.data.provider === 'ON_PREM' ? t('datasets.assistant.onPrem') : t('datasets.assistant.rulesOnly')}
+          </p>
+        </div>
+        <Button size="sm" disabled={ask.isPending || !!blocked} onClick={() => ask.mutate()}>
+          {ask.isPending ? t('datasets.assistant.asking') : result ? t('datasets.assistant.again') : t('datasets.assistant.ask')}
+        </Button>
+      </div>
+      {blocked && <p className="m-0 text-[12.5px] text-fg-muted">{blocked}</p>}
+      {ask.isError && (
+        <p role="alert" className="m-0 text-[13px] text-danger-fg">
+          {t('datasets.assistant.failed', { message: describeError(ask.error) })}
+        </p>
+      )}
+      {result && (
+        <>
+          {result.explanation && <p className="m-0 rounded-card bg-accent-soft/40 p-3 text-[13.5px]">{result.explanation}</p>}
+          {result.warnings.map((w, i) => (
+            <p key={i} className="m-0 text-[13px] text-warning-fg">
+              {w}
+            </p>
+          ))}
+          {open.length === 0 ? (
+            <p className="m-0 text-[13px] text-fg-muted">{result.suggestions.length === 0 ? t('datasets.assistant.none') : t('datasets.assistant.allHandled')}</p>
+          ) : (
+            <>
+              <ul aria-label={t('datasets.assistant.list')} className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {open.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-border px-2.5 py-2">
+                    <span className="rounded-full bg-divider px-2 py-0.5 text-[11px] font-semibold text-fg-soft">{t(`datasets.assistant.kinds.${s.kind}`)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold">{s.title}</span>
+                      {s.reason && <span className="block text-[12.5px] text-fg-muted">{s.reason}</span>}
+                    </span>
+                    <span className="flex gap-1">
+                      <Button size="sm" variant="ghost" icon={<Check size={14} aria-hidden="true" />} aria-label={t('datasets.assistant.acceptNamed', { title: s.title })} onClick={() => accept(s)}>
+                        {t('datasets.assistant.accept')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={<X size={14} aria-hidden="true" />}
+                        aria-label={t('datasets.assistant.dismissNamed', { title: s.title })}
+                        onClick={() => setDone((d) => new Set(d).add(s.id))}
+                      >
+                        {t('datasets.assistant.dismiss')}
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <Button size="sm" onClick={() => open.forEach(accept)}>
+                  {t('datasets.assistant.acceptAll', { count: open.length })}
+                </Button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

@@ -281,7 +281,7 @@ export function RefreshSheet({ dataset, onClose }: { dataset: DatasetSummary | n
             ) : (
               <ol aria-label={t('datasets.refresh.history')} className="m-0 flex list-none flex-col p-0">
                 {history.data.map((r) => (
-                  <HistoryEntry key={r.id} refresh={r} />
+                  <HistoryEntry key={r.id} refresh={r} logUrl={r.runLog ? api.runLogUrl(id!, r.runLog) : undefined} />
                 ))}
               </ol>
             )}
@@ -292,7 +292,7 @@ export function RefreshSheet({ dataset, onClose }: { dataset: DatasetSummary | n
   );
 }
 
-function HistoryEntry({ refresh: r }: { refresh: DatasetRefresh }) {
+function HistoryEntry({ refresh: r, logUrl }: { refresh: DatasetRefresh; logUrl?: string }) {
   const ok = r.state === 'SUCCEEDED';
   const seconds = secondsTaken(r);
   const details = [
@@ -316,6 +316,11 @@ function HistoryEntry({ refresh: r }: { refresh: DatasetRefresh }) {
         </span>
         {details.length > 0 && <span className="text-[12.5px] text-fg-muted">{details.join(' · ')}</span>}
         {r.error && <span className="text-[12.5px] break-words text-danger-fg">{r.error}</span>}
+        {logUrl && (
+          <a href={logUrl} target="_blank" rel="noreferrer" className="text-[12.5px] text-accent underline">
+            {t('datasets.refresh.runLog')}
+          </a>
+        )}
         {r.warnings.slice(0, 3).map((w, i) => (
           <span key={i} className="text-[12.5px] text-warning-fg">
             {w}

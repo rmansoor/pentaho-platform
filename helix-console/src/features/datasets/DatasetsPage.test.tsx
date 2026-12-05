@@ -243,7 +243,7 @@ describe('Datasets', () => {
     expect(datasets.shares.get('orders')).toEqual({ restricted: false, entries: [] });
   });
 
-  it('exports a dataset\'s definition as a JSON file', async () => {
+  it('exports a dataset as files to review and promote (CWBA-81)', async () => {
     const user = userEvent.setup();
     const urls: Blob[] = [];
     const create = URL.createObjectURL;
@@ -258,8 +258,11 @@ describe('Datasets', () => {
       await open('/datasets');
       await screen.findByRole('list', { name: 'Datasets' });
       await user.click(screen.getByRole('button', { name: 'Export Orders' }));
-      await waitFor(() => expect(downloaded).toBe('orders.dataset.json'));
-      expect(JSON.parse(await urls[0]!.text())).toMatchObject({ id: 'orders', name: 'Orders', source: { type: 'TABLES' } });
+      await waitFor(() => expect(downloaded).toBe('orders-dataset.zip'));
+      // The fixture's "zip" is the portable dataset.json: no owner, which is this server's.
+      const exported = JSON.parse(await urls[0]!.text());
+      expect(exported).toMatchObject({ id: 'orders', name: 'Orders', source: { type: 'TABLES' } });
+      expect(exported.owner).toBeUndefined();
     } finally {
       URL.createObjectURL = create;
       HTMLAnchorElement.prototype.click = click;
@@ -539,6 +542,64 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
     await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
+  });
+
+  it('lists the published versions, compares them, and publishes an earlier one again (CWBA-76)', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    let { version } = await datasets.publish('orders', datasets.stored.get('orders')!.version, 'First cut');
+    const d = datasets.stored.get('orders')!.definition;
+    ({ version } = await datasets.update('orders', { ...d, description: 'Orders by status' }, version));
+    await datasets.publish('orders', version);
+    await open('/datasets', datasets);
+    await screen.findByRole('list', { name: 'Datasets' });
+
+    await user.click(screen.getByRole('button', { name: 'Versions of Orders' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Versions of Orders' });
+    const versions = await within(sheet).findByRole('list', { name: 'Published versions' });
+    expect(within(versions).getAllByRole('listitem').map((i) => i.getAttribute('aria-label'))).toEqual(['Version 2', 'Version 1']);
+    expect(within(versions).getByRole('listitem', { name: 'Version 2' })).toHaveTextContent('Published now');
+    expect(within(versions).getByRole('listitem', { name: 'Version 1' })).toHaveTextContent('First cut');
+    // The latest version against the dataset now: nothing unpublished.
+    expect(await within(sheet).findByText('No changes.')).toBeInTheDocument();
+
+    await user.selectOptions(within(sheet).getByLabelText('From'), '1');
+    await user.selectOptions(within(sheet).getByLabelText('To'), '2');
+    expect(await within(sheet).findByRole('list', { name: 'Changes' })).toHaveTextContent('Description changed');
+
+    await user.click(within(within(versions).getByRole('listitem', { name: 'Version 1' })).getByRole('button', { name: 'Restore' }));
+    const confirm = within(sheet).getByRole('group', { name: 'Restore version 1' });
+    await user.type(within(confirm).getByRole('textbox', { name: 'Why' }), 'Description was wrong');
+    await user.click(within(confirm).getByRole('button', { name: 'Restore version 1' }));
+    expect(await screen.findByText('Version 1 of Orders is published again')).toBeInTheDocument();
+    expect(datasets.calls).toContain('restore orders 1');
+    expect(datasets.stored.get('orders')!.definition.description).toBe('Steel Wheels orders');
+    await waitFor(() => expect(within(within(sheet).getByRole('list', { name: 'Published versions' })).getAllByRole('listitem')).toHaveLength(3));
+    expect(within(sheet).getByRole('listitem', { name: 'Version 3' })).toHaveTextContent('Description was wrong (restored version 1)');
+  });
+
+  it('imports an exported dataset: checked first, then imported and published (CWBA-81)', async () => {
+    const user = userEvent.setup();
+    const { datasets } = await open('/datasets');
+    await screen.findByRole('list', { name: 'Datasets' });
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Import a dataset' });
+
+    // On a connection this server doesn't have: said, and nothing imported.
+    const elsewhere = { schemaVersion: 1, id: 'orders', name: 'Orders', description: 'From staging', source: { type: 'TABLES', connection: 'Warehouse', tables: ['ORDERS'] }, columns: [{ name: 'ORDERNUMBER', table: 'ORDERS', type: 'INTEGER' }] };
+    await user.upload(within(sheet).getByLabelText('Exported dataset'), new File([JSON.stringify(elsewhere)], 'orders-dataset.json', { type: 'application/json' }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('source.connection there is no connection named "Warehouse" on this server');
+    expect(within(sheet).getByRole('button', { name: 'Import' })).toBeDisabled();
+
+    // On SampleData: it updates the dataset here, and says what changes.
+    const fine = { ...elsewhere, source: { ...elsewhere.source, connection: 'SampleData' } };
+    await user.upload(within(sheet).getByLabelText('Exported dataset'), new File([JSON.stringify(fine)], 'orders-dataset.json', { type: 'application/json' }));
+    expect(await within(sheet).findByText('Updates dataset orders.')).toBeInTheDocument();
+    expect(within(sheet).getByRole('list', { name: 'What changes' })).toHaveTextContent('Description changed');
+    await user.click(within(sheet).getByRole('button', { name: 'Import' }));
+    expect(await screen.findByText('Imported and published orders')).toBeInTheDocument();
+    expect(datasets.calls).toContain('import orders apply publish');
+    expect(datasets.stored.get('orders')!.definition.description).toBe('From staging');
   });
 
   it('keeps the model work when the source renames a column, once the author confirms it', async () => {
