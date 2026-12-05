@@ -82,6 +82,20 @@ export interface RemoteSource {
 }
 
 /** A named API connection as the server shows it: header names, never values. */
+/** A VFS connection, whether datasets may use it, and the folder they're limited to (administrators). */
+export interface FileConnectionAccess {
+  name: string;
+  type: string;
+  allowed: boolean;
+  root?: string;
+}
+
+/** Where datasets' transformations come from, and whether steps that run code are allowed (administrators). */
+export interface TransformationSettings {
+  folder: string;
+  allowCodeSteps: boolean;
+}
+
 export interface ApiConnectionView {
   name: string;
   baseUrl: string;
@@ -781,6 +795,8 @@ const pulledSchema = z.object({
 });
 const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z.string(), type: z.string().nullish().transform((v) => v ?? undefined) })) });
 const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
+const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
+const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
 const apiConnectionsSchema = z.array(z.object({ name: z.string(), baseUrl: z.string(), headers: z.array(z.string()).optional() }));
 const lineageReportSchema = z.object({
   path: z.string(),
@@ -996,6 +1012,12 @@ export interface DatasetSource {
   apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
   /** Administrators: replace the API connections. */
   setApiConnections(connections: ApiConnectionChange[]): Promise<ApiConnectionView[]>;
+  /** Administrators: every VFS connection and whether datasets may use it (review of #30). */
+  fileConnectionAccess(signal?: AbortSignal): Promise<FileConnectionAccess[]>;
+  setFileConnectionAccess(allowed: Array<{ name: string; root?: string }>): Promise<FileConnectionAccess[]>;
+  /** Administrators: where transformations come from, whether code steps are allowed (review of #31). */
+  transformationSettings(signal?: AbortSignal): Promise<TransformationSettings>;
+  setTransformationSettings(settings: TransformationSettings): Promise<TransformationSettings>;
   /** What feeds the dataset and the reports that use it; `refresh` scans the repository for changed reports first (CWBA-80). */
   lineage(id: string, refresh?: boolean, signal?: AbortSignal): Promise<DatasetLineage>;
   /** Which reports publishing the changed `definition` would break. */
@@ -1249,6 +1271,28 @@ export const httpDatasetSource: DatasetSource = {
     });
     return read(response, apiConnectionsSchema);
   },
+  async fileConnectionAccess(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/file-connections`, signal), fileConnectionAccessSchema);
+  },
+  async setFileConnectionAccess(allowed) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/file-connections`, {
+      body: JSON.stringify(allowed),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, fileConnectionAccessSchema);
+  },
+  async transformationSettings(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, signal), transformationSettingsSchema);
+  },
+  async setTransformationSettings(settings) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, transformationSettingsSchema);
+  },
   async lineage(id, refresh, signal) {
     return read(await getResponse(`${BASE}/${enc(id)}/lineage${refresh ? '?refresh=true' : ''}`, signal), lineageSchema);
   },
@@ -1310,6 +1354,8 @@ export const datasetKeys = {
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
+  transformationSettings: ['datasets', 'transformation-settings'] as const,
   transformation: (path: string) => ['datasets', 'transformation', path] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,
   wizardSources: ['datasets', 'wizard-sources'] as const,

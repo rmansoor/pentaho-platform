@@ -62,6 +62,31 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     expect(JSON.stringify(datasets.stored.get('daily-orders')!.definition)).not.toContain('s3cr3t');
   });
 
+  it('lets administrators choose the file connections datasets may use, and where transformations come from (reviews of #30, #31)', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.fileAccess = [];
+    await open('/admin', datasets);
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    const files = (await screen.findByRole('heading', { name: 'File connections for datasets' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
+    const lake = await within(files).findByRole('checkbox', { name: /Sales lake/ });
+    expect(lake).not.toBeChecked();
+    await user.click(lake);
+    await user.type(within(files).getByLabelText('Folder datasets may read in Sales lake'), 'sales/');
+    await user.click(within(files).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('file-connections Sales lake:sales/'));
+    expect(await datasets.fileConnections()).toEqual([{ name: 'Sales lake', type: 's3' }]);
+
+    const ktr = (await screen.findByRole('heading', { name: 'Transformations for datasets' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
+    const folder = await within(ktr).findByLabelText(/^Folder/);
+    expect(folder).toHaveValue('/public/datasets/transformations');
+    expect(within(ktr).getByRole('checkbox', { name: /Allow steps that run code/ })).not.toBeChecked();
+    await user.clear(folder);
+    await user.type(folder, '/public/etl');
+    await user.click(within(ktr).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('transformations /public/etl false'));
+  });
+
   it('lets administrators keep API connections, never showing a saved secret', async () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();

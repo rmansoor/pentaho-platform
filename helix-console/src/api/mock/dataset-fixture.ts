@@ -191,6 +191,9 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Cloud folders by "connection/folder": their files (CWBA-77); and the API connections, with their secrets. */
   lake: Map<string, Array<{ name: string; modified: string; size: number; text: string }>>;
   apiConnectionsSaved: ApiConnectionChange[];
+  /** Review of #30: the VFS connections datasets may use, with their roots. */
+  fileAccess: Array<{ name: string; root?: string }>;
+  ktrSettings: { folder: string; allowCodeSteps: boolean };
   /** What each API path answers (JSON text), by "connection path". */
   apiAnswers: Map<string, string>;
   /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
@@ -234,6 +237,12 @@ function diffDefinitions(a: Definition, b: Definition): DatasetChange[] {
   items('security', a.security?.rules, b.security?.rules, (r) => JSON.stringify(r));
   return out;
 }
+
+/** The server's VFS connections (the fixture allows both for datasets until a test says otherwise). */
+const FILE_CONNECTIONS = [
+  { name: 'Sales lake', type: 's3' },
+  { name: 'Archive', type: 'azure' },
+];
 
 export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASETS, { delayMs = 0 } = {}): FixtureDatasetSource {
   const stored = new Map<string, Stored & { updated: string }>();
@@ -294,6 +303,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     reportsUsing: new Map(),
     lake: new Map(),
     apiConnectionsSaved: [],
+    fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
+    ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
     apiAnswers: new Map(),
     transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
@@ -914,10 +925,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return `/mock/datasets/${id}/runlogs/${logId}`;
     },
     async fileConnections() {
-      return [
-        { name: 'Sales lake', type: 's3' },
-        { name: 'Archive', type: 'azure' },
-      ];
+      // Only those an administrator allowed for datasets (review of #30).
+      return FILE_CONNECTIONS.filter((c) => source.fileAccess.some((a) => a.name === c.name));
     },
     async remoteFiles(connection, folder, pattern) {
       await wait();
@@ -940,6 +949,27 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         headers: Object.fromEntries(Object.entries(c.headers).map(([k, v]) => [k, v ?? saved.find((s) => s.name === c.name)?.headers[k] ?? null])),
       }));
       return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
+    },
+    async fileConnectionAccess() {
+      return FILE_CONNECTIONS.map((c) => {
+        const a = source.fileAccess.find((x) => x.name === c.name);
+        return { name: c.name, type: c.type, allowed: !!a, ...(a?.root ? { root: a.root } : {}) };
+      });
+    },
+    async setFileConnectionAccess(allowed) {
+      source.calls.push(`file-connections ${allowed.map((a) => (a.root ? `${a.name}:${a.root}` : a.name)).join(',')}`);
+      source.fileAccess = allowed.map((a) => ({ name: a.name, ...(a.root ? { root: a.root.replace(/^\/+|\/+$/g, '') } : {}) }));
+      return source.fileConnectionAccess();
+    },
+    async transformationSettings() {
+      return { ...source.ktrSettings };
+    },
+    async setTransformationSettings(settings) {
+      source.calls.push(`transformations ${settings.folder} ${settings.allowCodeSteps}`);
+      if (!settings.folder.startsWith('/') || settings.folder.includes('..'))
+        throw new DatasetError(422, 'validation-failed', 'folder: must be a repository folder such as /public/datasets/transformations', 'folder');
+      source.ktrSettings = { ...settings };
+      return { ...source.ktrSettings };
     },
     async lineage(id, refresh) {
       await wait();
