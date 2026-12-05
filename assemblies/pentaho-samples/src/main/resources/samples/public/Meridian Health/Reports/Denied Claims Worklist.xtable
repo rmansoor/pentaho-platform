@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Denied Claims Worklist",
   "description": "Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up.",
-  "domain": "healthcare",
+  "domain": "healthcare.xmi",
   "model": "BV_ENCOUNTERS",
   "modelName": "Encounters",
   "columns": [

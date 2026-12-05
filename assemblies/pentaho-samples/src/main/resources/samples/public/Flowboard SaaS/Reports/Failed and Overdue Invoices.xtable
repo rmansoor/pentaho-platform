@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Failed and Overdue Invoices",
   "description": "Invoices needing collection follow-up, by payment method.",
-  "domain": "saas",
+  "domain": "saas.xmi",
   "model": "BV_INVOICES",
   "modelName": "Invoices",
   "columns": [

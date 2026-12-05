@@ -184,7 +184,7 @@ def healthcare_docs():
          mea("Avg Turnaround (hrs)", fmt=NUM1)], "table")
 
     E = "ENCOUNTERS"
-    D = "healthcare"
+    D = "healthcare.xmi"  # the platform stores imported domain ids with .xmi appended
     docs[r + "/Inpatient Discharge Register.xtable"] = report(
         "Inpatient Discharge Register", "Inpatient stays by facility with diagnosis, length of stay, disposition, "
         "readmission flag and charges.", D, E, "Encounters", [
@@ -245,8 +245,8 @@ def healthcare_docs():
 
     docs[base + "/Meridian Health Overview.xboard"] = dashboard(
         "Meridian Health Overview", "Volume, quality, access and revenue cycle at a glance.", "light", [
-            widget(1, "text", "About", 0, 0, 12, 2, text="## Meridian Health\nSynthetic multi-state health system, "
-                   "Jan 2022 - Nov 2026. Click a chart to open the analysis."),
+            widget(1, "text", "About", 0, 0, 12, 2, text="Meridian Health: a synthetic multi-state health system, "
+                   "January 2022 to November 2026."),
             widget(2, "analysis", "Encounter volume by setting", 0, 2, 6, 7, a + "/Encounter Volume by Setting.xview"),
             widget(3, "analysis", "Encounters by state", 6, 2, 6, 7, a + "/Encounters by State.xview"),
             widget(4, "analysis", "Readmission rate, top diagnoses", 0, 9, 6, 7, a + "/Readmission Rate by Diagnosis.xview"),
@@ -275,8 +275,9 @@ def saas_docs():
          mea("Quick Ratio", fmt={"category": "number", "decimals": 2})], "table")
     docs[a + "/Logo Churn by Segment.xview"] = analysis(
         "Logo Churn by Segment", "Average monthly logo churn by segment and year: note the 2025 price-increase bump.",
-        C, "Revenue", [lvl("Segment", "Segment")], [mea("Monthly Logo Churn", fmt={"category": "percent", "decimals": 2})],
-        "heatmap", columns=[lvl("Month", "Year")])
+        C, "Revenue", [lvl("Segment", "Segment")],
+        [mea("Monthly Logo Churn", fmt={"category": "percent", "decimals": 2}, cond="scale-gyr")],
+        "table", columns=[lvl("Month", "Year")])
     docs[a + "/ARR by Country.xview"] = analysis(
         "ARR by Country", "Current ARR by customer country.", C, "Revenue", [lvl("Geography", "Country")],
         [mea("ARR", fmt=USD0), mea("Active Accounts", fmt=NUM0)], "geomap")
@@ -296,7 +297,7 @@ def saas_docs():
         filters=[members("Month", "Year", ["2024", "2025", "2026"])])
 
     A = "ACCOUNTS"
-    D = "saas"
+    D = "saas.xmi"
     docs[r + "/Account Health Register.xtable"] = report(
         "Account Health Register", "Active accounts by segment, least healthy first: plan, MRR, seats, owner.", D, A,
         "Accounts", [
@@ -335,8 +336,8 @@ def saas_docs():
 
     docs[base + "/Flowboard SaaS Metrics.xboard"] = dashboard(
         "Flowboard SaaS Metrics", "Revenue, retention, acquisition and support for the board deck.", "slate", [
-            widget(1, "text", "About", 0, 0, 12, 2, text="## Flowboard SaaS metrics\nSynthetic B2B SaaS company, "
-                   "Jan 2022 - Nov 2026. MRR and ARR show the closing month of each period."),
+            widget(1, "text", "About", 0, 0, 12, 2, text="Flowboard: a synthetic B2B SaaS company, "
+                   "January 2022 to November 2026. MRR and ARR show the closing month of each period."),
             widget(2, "analysis", "MRR by plan", 0, 2, 8, 8, a + "/MRR by Plan.xview"),
             widget(3, "analysis", "Logo churn by segment", 8, 2, 4, 8, a + "/Logo Churn by Segment.xview"),
             widget(4, "analysis", "MRR movements", 0, 10, 12, 6, a + "/MRR Movements.xview"),

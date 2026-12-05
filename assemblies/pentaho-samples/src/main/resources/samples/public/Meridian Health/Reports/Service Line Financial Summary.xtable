@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Service Line Financial Summary",
   "description": "Encounters, charges, net payments and direct cost by service line and department.",
-  "domain": "healthcare",
+  "domain": "healthcare.xmi",
   "model": "BV_ENCOUNTERS",
   "modelName": "Encounters",
   "columns": [

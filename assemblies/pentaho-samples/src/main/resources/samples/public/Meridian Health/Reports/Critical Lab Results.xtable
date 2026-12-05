@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Critical Lab Results",
   "description": "Lab results outside critical limits, by facility.",
-  "domain": "healthcare",
+  "domain": "healthcare.xmi",
   "model": "BV_LAB_RESULTS",
   "modelName": "Lab Results",
   "columns": [
