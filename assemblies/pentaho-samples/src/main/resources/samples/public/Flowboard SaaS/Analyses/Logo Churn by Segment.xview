@@ -28,11 +28,12 @@
       "format": {
         "category": "percent",
         "decimals": 2
-      }
+      },
+      "conditional": "scale-gyr"
     }
   ],
   "filters": [],
-  "view": "heatmap",
+  "view": "table",
   "options": {
     "showEmpty": false,
     "grandTotalRows": true,

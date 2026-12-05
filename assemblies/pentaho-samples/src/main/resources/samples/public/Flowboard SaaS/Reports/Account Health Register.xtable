@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Account Health Register",
   "description": "Active accounts by segment, least healthy first: plan, MRR, seats, owner.",
-  "domain": "saas",
+  "domain": "saas.xmi",
   "model": "BV_ACCOUNTS",
   "modelName": "Accounts",
   "columns": [

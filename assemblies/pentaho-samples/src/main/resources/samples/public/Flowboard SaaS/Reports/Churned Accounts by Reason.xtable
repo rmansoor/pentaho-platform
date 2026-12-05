@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Churned Accounts by Reason",
   "description": "Churned accounts grouped by churn reason, with lifetime revenue.",
-  "domain": "saas",
+  "domain": "saas.xmi",
   "model": "BV_ACCOUNTS",
   "modelName": "Accounts",
   "columns": [

@@ -5,8 +5,8 @@ Everything here is generated: no real patients, providers, companies or people.
 
 | Database | Connection | Mondrian catalog | Metadata domain | Studio samples |
 |---|---|---|---|---|
-| `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare` | `/public/Meridian Health` |
-| `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas` | `/public/Flowboard SaaS` |
+| `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
+| `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
 
 Both cover January 2022 to November 2026.
 
@@ -68,6 +68,9 @@ the data. On a restart the first duplicate key fails each INSERT at once: nothin
 under a second. The standalone `start_hypersonic` scripts keep both databases in memory and load them with SqlTool.
 
 ## Notes
+
+- The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the
+  domain is `healthcare.xmi`, like `steel-wheels`), so Studio reports reference `healthcare.xmi` and `saas.xmi`.
 
 - MRR, ARR, active accounts and seats are balances. In the `Revenue` cube they show the closing month of the
   selected period. In the `Revenue (MRR)` metadata model, filter or group by month before summing them.

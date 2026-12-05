@@ -3,7 +3,7 @@
   "kind": "report",
   "title": "Inpatient Discharge Register",
   "description": "Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges.",
-  "domain": "healthcare",
+  "domain": "healthcare.xmi",
   "model": "BV_ENCOUNTERS",
   "modelName": "Encounters",
   "columns": [
