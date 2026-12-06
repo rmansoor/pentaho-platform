@@ -32,6 +32,7 @@ export const files = {
   share: 'Share',
   schedule: 'Schedule',
   properties: 'Properties',
+  openInWebDesigner: 'Open in web designer',
   addFavorite: 'Add to favorites',
   removeFavorite: 'Remove from favorites',
   moveToTrash: '{count, plural, =0 {Move to trash} one {Move to trash} other {Move # items to trash}}',

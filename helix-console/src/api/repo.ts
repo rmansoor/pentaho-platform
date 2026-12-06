@@ -404,6 +404,14 @@ export function interpretImportResponse(text: string): UploadResult {
 }
 
 /**
+ * The web Report Designer (studio-reporting, RD-0.4) with this .prpt open. It opens through the plugin's launcher,
+ * so the reporting plugin keeps owning .prpt files and their viewer.
+ */
+export function webDesignerUrl(path: string): string {
+  return `/pentaho/api/repos/studio-reporting/reporting.new?type=designer&path=${encodeURIComponent(path)}`;
+}
+
+/**
  * Export URL, as the GWT console's File > Export built it: a .zip with an export manifest, so the
  * archive can be uploaded again with its permissions and owners.
  */
