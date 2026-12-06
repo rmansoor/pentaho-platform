@@ -32,6 +32,9 @@ env:
   MAVEN_OPTS: -Xmx3g
   # every IT except the JAX-WS one (a pattern of exclusions alone selects nothing)
   IT_TESTS: '*IT,!DefaultUnifiedRepositoryJaxwsWebServiceIT'
+  # extensions' ITs on Oak (CWBA-124), without the 7 classes that fail on Jackrabbit 2 as well and don't use the
+  # repository backend (XQuery, metadata query and domain caching, rules, e-mail, filter definition, XQuery connection)
+  EXT_IT_TESTS: '*IT,*_IT,!XQueryIT,!MetadataQueryComponentIT,!RulesIT,!EmailServiceIT,!ConnectionIT,!SessionCachingMetadataDomainRepositoryIT,!FilterDefinitionIT'
 
 jobs:
   jackrabbit2:
@@ -86,7 +89,7 @@ jobs:
         run: bash .github/ci-maven-settings.sh
       - name: Build
         if: steps.oak.outputs.present == 'true'
-        run: mvn $MAVEN_ARGS -pl repository-oak -am install -DskipTests
+        run: mvn $MAVEN_ARGS -pl repository-oak,extensions -am install -DskipTests
       # the unit tests start their own stores (both kinds), so once is enough; the segment leg only adds its ITs
       - name: Oak unit tests
         if: steps.oak.outputs.present == 'true' && matrix.store == 'document'
@@ -96,11 +99,18 @@ jobs:
         run: >
           mvn $MAVEN_ARGS -pl repository-oak test -Poak-its -Doak.store=${{ matrix.store }}
           -Doak.failTraversal=true -Dtest="$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Extensions ITs on Oak (${{ matrix.store }})
+        if: steps.oak.outputs.present == 'true' && (success() || failure())
+        run: >
+          mvn $MAVEN_ARGS -pl extensions test -Poak-its -Doak.store=${{ matrix.store }}
+          -Doak.failTraversal=true -Dtest="$EXT_IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: oak-${{ matrix.store }}-reports
-          path: repository-oak/target/surefire-reports
+          path: |
+            repository-oak/target/surefire-reports
+            extensions/target/surefire-reports
 
   migration:
     name: Jackrabbit 2 to Oak migration tool
