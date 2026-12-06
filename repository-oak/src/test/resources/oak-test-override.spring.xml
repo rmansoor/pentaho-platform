@@ -33,6 +33,10 @@
     <property name="url" value="#{systemProperties['oak.jdbcUrl'] ?: 'jdbc:h2:mem:oak-context;DB_CLOSE_DELAY=-1'}"/>
     <property name="username" value="#{systemProperties['oak.jdbcUser'] ?: ''}"/>
     <property name="password" value="#{systemProperties['oak.jdbcPassword'] ?: ''}"/>
+    <!-- -Doak.jdbcKeepAutoCommitOff=true: Oak turns autocommit off on every connection it takes and never turns it
+         back on, so the pool need not either (CWBA-185: two SET autocommit round trips per read on MySQL) -->
+    <property name="defaultAutoCommit" value="#{systemProperties['oak.jdbcKeepAutoCommitOff'] == 'true' ? false : null}"/>
+    <property name="autoCommitOnReturn" value="#{systemProperties['oak.jdbcKeepAutoCommitOff'] != 'true'}"/>
   </bean>
 
   <!-- the Oak backend on the store named by -Doak.store (document by default, or segment: CWBA-178) -->

@@ -26,6 +26,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.UUID;
 
+import javax.sql.DataSource;
+
 import javax.jcr.Node;
 import javax.jcr.Session;
 import javax.jcr.SimpleCredentials;
@@ -36,6 +38,7 @@ import javax.jcr.security.AccessControlManager;
 import javax.jcr.security.Privilege;
 import javax.jcr.version.VersionManager;
 
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.apache.commons.io.FileUtils;
 import org.apache.jackrabbit.api.JackrabbitSession;
 import org.apache.jackrabbit.core.RepositoryImpl;
@@ -88,7 +91,14 @@ public class JackrabbitToOakMigrationTest {
 
   private File configFile;
 
-  private JdbcDataSource target;
+  /**
+   * Where the copy goes: an in-memory H2 database, or the database named by -Dmigration.targetUrl (with
+   * -Dmigration.targetUser and -Dmigration.targetPassword), for example MySQL (CWBA-185). On a named database every
+   * test uses its own table prefix, so the tests need one empty database between them, not one each.
+   */
+  private DataSource target;
+
+  private String tablePrefix;
 
   private final ByteArrayOutputStream log = new ByteArrayOutputStream();
 
@@ -97,18 +107,33 @@ public class JackrabbitToOakMigrationTest {
     home = Files.createTempDirectory( "jr2-source" ).toFile();
     configFile = new File( home, "repository.xml" );
     FileUtils.writeStringToFile( configFile, JR2_CONFIG, StandardCharsets.UTF_8 );
-    target = new JdbcDataSource();
-    target.setURL( "jdbc:h2:mem:oak-migration-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
+    String url = System.getProperty( "migration.targetUrl" );
+    if ( url == null || url.isEmpty() ) {
+      JdbcDataSource h2 = new JdbcDataSource();
+      h2.setURL( "jdbc:h2:mem:oak-migration-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
+      target = h2;
+      tablePrefix = "oak_";
+    } else {
+      BasicDataSource database = new BasicDataSource();
+      database.setUrl( url );
+      database.setUsername( System.getProperty( "migration.targetUser", "" ) );
+      database.setPassword( System.getProperty( "migration.targetPassword", "" ) );
+      target = database;
+      tablePrefix = "m" + UUID.randomUUID().toString().substring( 0, 8 ) + "_";
+    }
   }
 
   @After
   public void tearDown() throws Exception {
+    if ( target instanceof BasicDataSource ) {
+      ( (BasicDataSource) target ).close();
+    }
     FileUtils.deleteDirectory( home );
   }
 
   private JackrabbitToOakMigration migration() {
     SourceConfig source = new SourceConfig( configFile, home, null, null, null, null, "admin" );
-    return new JackrabbitToOakMigration( source, target, "oak_", new PrintStream( log ) );
+    return new JackrabbitToOakMigration( source, target, tablePrefix, new PrintStream( log ) );
   }
 
   /** Pentaho-like content: files versioned through a mixin extending mix:simpleVersionable, an ACL, a binary. */
@@ -197,7 +222,7 @@ public class JackrabbitToOakMigrationTest {
     // the copy works on Oak as the server uses it: files version on
     OakRepositoryBackend oak = new OakRepositoryBackend();
     oak.setDataSource( target );
-    oak.setTablePrefix( "oak_" );
+    oak.setTablePrefix( tablePrefix );
     oak.start();
     try {
       Session s = oak.loginAsSystem();

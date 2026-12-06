@@ -88,6 +88,13 @@
       <version>42.7.11</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- CWBA-185: the migration tests into MySQL (-Dmigration.targetUrl), opt-in; not shipped with the tool -->
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>8.4.0</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
