@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
+import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, PencilRuler, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
 import { Button, IconButton, Menu, toast } from '@helix/ui';
 import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
-import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
+import { downloadUrl, extensionOfPath, startDownload, webDesignerUrl } from '../../api/repo';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { UploadDialog } from './UploadDialog';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
@@ -311,6 +311,14 @@ function Toolbar({
       </Button>
       <Menu
         items={[
+          // a Report Designer report (.prpt) can also be edited in the web Report Designer (studio-reporting)
+          ...(single && single.kind !== 'folder' && extensionOfPath(single.path) === 'prpt'
+            ? [{
+                label: t('files.openInWebDesigner'),
+                icon: <PencilRuler size={15} aria-hidden="true" />,
+                onSelect: () => window.open(webDesignerUrl(single.path), '_blank', 'noopener'),
+              }]
+            : []),
           {
             label: t('files.properties'),
             icon: <Info size={15} aria-hidden="true" />,

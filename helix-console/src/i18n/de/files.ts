@@ -34,6 +34,7 @@ export const files: Catalog['files'] = {
   share: 'Freigeben',
   schedule: 'Planen',
   properties: 'Eigenschaften',
+  openInWebDesigner: 'Im Web-Designer öffnen',
   addFavorite: 'Zu Favoriten hinzufügen',
   removeFavorite: 'Aus Favoriten entfernen',
   moveToTrash: '{count, plural, =0 {In den Papierkorb} one {In den Papierkorb} other {# Elemente in den Papierkorb}}',

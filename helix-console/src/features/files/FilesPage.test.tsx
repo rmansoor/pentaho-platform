@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
@@ -109,6 +109,22 @@ describe('Files', () => {
     await waitFor(() =>
       expect(router.state.location.search).toEqual({ path: '/public/Steel Wheels/Reports/Buyer Report.prpt', title: 'Buyer Report' }),
     );
+  });
+
+  it('offers a .prpt report in the web Report Designer', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    await renderApp(REPORTS);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+    await user.click(within(grid()).getAllByRole('row')[1]!); // Buyer Report.prpt
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Open in web designer' }));
+    expect(open).toHaveBeenCalledWith(
+      '/pentaho/api/repos/studio-reporting/reporting.new?type=designer&path=%2Fpublic%2FSteel%20Wheels%2FReports%2FBuyer%20Report.prpt',
+      '_blank',
+      'noopener',
+    );
+    open.mockRestore();
   });
 
   it('navigates the folder tree with the keyboard', async () => {
