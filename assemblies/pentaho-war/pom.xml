@@ -458,12 +458,6 @@
       <version>${wsdl4j.version}</version>
       <scope>compile</scope>
     </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-osgi-utils-api</artifactId>
-      <version>${project.version}</version>
-      <scope>compile</scope>
-    </dependency>
     <!-- [helix] hadoop-shims (shim-api, shim-api-core) and pentaho-metaverse-api
          dropped — big-data / data-lineage are not part of Helix CE. No platform
          main source imports these; the OSGi metaverse feature is already gone
@@ -509,12 +503,6 @@
       <groupId>org.osgi</groupId>
       <artifactId>org.osgi.service.log</artifactId>
       <version>1.5.0</version>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-proxy-factory</artifactId>
-      <version>${project.version}</version>
-      <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>cglib</groupId>
@@ -943,10 +931,10 @@
           </execution>
           <execution>
             <!--
-              Dependencies for Javax XML Binding API, JAXB Runtime, Javax Activation API, Javax Transaction API and IStack Commons Runtime
-              These dependencies are required for OSGi environment and Felix directly depends on javax.xml.bind (Javax XML Bind API and Javax JAXB runtime) and we are making these available to OSGi through jre.properties.
-              Even if these dependencies are added to pom.xml dependencies section, maven is trying to add the latest version of artifacts instead of adding jars with both versions.
-              So, Following configuration helps to copy the both versions of jars to the lib.
+              Two versions each of the XML Binding API, the JAXB runtime and the Transaction API, plus IStack Commons:
+              the jakarta.* ones, and the older javax.* ones (2.3.3 / 1.3.3 / istack 3.0.2), which jars in the WAR and
+              its plugins still use: jackrabbit-core, Hibernate, commons-dbcp, Enunciate, Drools, dom4j, Quartz...
+              As dependencies Maven would keep only one version of each, so both are copied into the lib here.
              -->
             <id>copy-extra-dependencies</id>
             <phase>generate-resources</phase>
