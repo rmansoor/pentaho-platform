@@ -39,19 +39,19 @@ import jakarta.servlet.FilterConfig;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletOutputStream;
-import jakarta.servlet.ServletRegistration;
 import jakarta.servlet.WriteListener;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -121,12 +121,6 @@ public class PentahoWebContextFilterTest {
     PentahoSystem.init();
 
     ServletContext mockServletContext = mock( ServletContext.class );
-    ServletRegistration mockServletRegistration = mock( ServletRegistration.class );
-    Collection<String> mappings = new ArrayList<>(1);
-    mappings.add( PentahoWebContextFilter.DEFAULT_OSGI_BRIDGE );
-    when( mockServletRegistration.getMappings() ).thenReturn( mappings );
-    when( mockServletContext.getServletRegistration( PentahoWebContextFilter.PLATFORM_OSGI_BRIDGE_ID ) )
-            .thenReturn( mockServletRegistration );
     when( this.mockRequest.getServletContext() ).thenReturn( mockServletContext );
     when( this.mockRequest.getRequestURI() ).thenReturn( "/somewhere/" + PentahoWebContextFilter.WEB_CONTEXT_JS );
 
@@ -186,8 +180,6 @@ public class PentahoWebContextFilterTest {
 
     IPluginManager mockPluginManager = mock( IPluginManager.class );
     doReturn( mockPluginManager ).when( this.pentahoWebContextFilter ).getPluginManager();
-    doReturn( PentahoWebContextFilter.DEFAULT_SERVICES_ROOT )
-            .when( this.pentahoWebContextFilter ).initializeServicesPath();
 
     this.pentahoWebContextFilter.init( mockFilterConfig );
   }
@@ -468,13 +460,21 @@ public class PentahoWebContextFilterTest {
     assertTrue( this.requirejsManagerInitIsCalled( response, null ) );
   }
 
+  @Test
+  public void testServerPackagesAndServicesKeepTheirLegacyPaths() {
+    HashMap<String, String> vars = new HashMap<>();
+    vars.put( "CONTEXT_PATH", "/pentaho/" );
+    assertEquals( "/pentaho/osgi/", this.pentahoWebContextFilter.getServerPackages( vars ) );
+    assertEquals( "/pentaho/osgi/cxf/", this.pentahoWebContextFilter.getServerServices( vars ) );
+  }
+
   // region Auxiliary Methods
   private boolean responseSetsContextPathGlobal( String response, String contextRoot ) {
     return response.contains( getWebContextVarDefinition( "CONTEXT_PATH", contextRoot ) );
   }
 
   private boolean requirejsManagerInitIsCalled( String response, String useFullyQualifiedUrlParameter ) {
-    final boolean containsScript = response.contains( "requirejs-manager/js/require-init.js?requirejs=false" );
+    final boolean containsScript = response.contains( "CONTEXT_PATH + \"js/require-init.js?requirejs=false" );
     final String parameterValue = useFullyQualifiedUrlParameter != null ? useFullyQualifiedUrlParameter : "";
 
     final boolean containsFullyQualifiedUrlParameter = response.contains(

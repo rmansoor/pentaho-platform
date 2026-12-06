@@ -65,7 +65,7 @@
       <artifactId>org.eclipse.jface</artifactId>
       <version>${jface.version}</version>
       <exclusions>
-        <!-- Eclipse OSGi conflicts with Karaf's Felix OSGi framework -->
+        <!-- jface needs none of Equinox's OSGi framework; keep it out of the WAR -->
         <exclusion>
           <artifactId>org.eclipse.osgi</artifactId>
           <groupId>org.eclipse.platform</groupId>
@@ -493,8 +493,8 @@
     </dependency>
 
     <!-- OSGi Dependencies -->
-    <!-- Because of: -->
-    <!-- pentaho-platform-core (PentahoSystem) still references org.osgi.* API in dead OSGIObjectFactory code (removed in Phase K step B) -->
+    <!-- The platform itself no longer uses the OSGi API, but third-party jars in the WAR do when it is present
+         (Jersey, Ehcache, Log4j, Equinox, Tika...), so the API jars still ship. -->
     <dependency>
       <groupId>org.osgi</groupId>
       <artifactId>osgi.core</artifactId>
