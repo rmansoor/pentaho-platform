@@ -201,7 +201,8 @@ public class RepositoryFileProxy extends RepositoryFile {
     if ( metadata == null ) {
       this.executeOperation( session -> {
         try {
-          metadata = JcrRepositoryFileUtils.getFileMetadata( session, getId() );
+          // the node is in hand: looking it up again by its id costs an index read per file on Oak (CWBA-280)
+          metadata = JcrRepositoryFileUtils.getFileMetadata( session, getPentahoJcrConstants(), node );
         } catch ( InvalidItemStateException | ItemNotFoundException | PathNotFoundException e ) {
           getLogger().warn( Messages.getInstance().getString( INVALID_ITEM_STATE_EXCEPTION_MESSAGE, "getMetadata" ) );
         } catch ( RepositoryException e ) {
