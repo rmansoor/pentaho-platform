@@ -240,6 +240,58 @@ public class JackrabbitToOakMigrationTest {
     }
   }
 
+  /**
+   * CWBA-127, the rollback path: backend=jackrabbit2 again finds the Jackrabbit 2 repository as it was before the
+   * migration, whatever was done on Oak since (the migration only reads its source).
+   */
+  @Test
+  public void rollingBackFindsJackrabbit2AsItWas() throws Exception {
+    buildSource( false );
+    assertFalse( migration().run().hasErrors() );
+
+    // a while on Oak: a file changed and versioned, a file added, a file removed
+    OakRepositoryBackend oak = new OakRepositoryBackend();
+    oak.setDataSource( target );
+    oak.setTablePrefix( tablePrefix );
+    oak.start();
+    try {
+      Session s = oak.loginAsSystem();
+      VersionManager vm = s.getWorkspace().getVersionManager();
+      vm.checkout( "/pentaho/report.prpt" );
+      s.getNode( "/pentaho/report.prpt" ).setProperty( "rev", 3 );
+      s.save();
+      vm.checkin( "/pentaho/report.prpt" );
+      s.getNode( "/pentaho" ).addNode( "made-on-oak.prpt", "nt:unstructured" );
+      s.getNode( "/pentaho/draft.prpt" ).remove();
+      s.save();
+      s.logout();
+    } finally {
+      oak.stop();
+    }
+
+    // back on Jackrabbit 2
+    RepositoryImpl jr2 = RepositoryImpl.create( RepositoryConfig.create( configFile.getPath(), home.getPath() ) );
+    try {
+      Session s = jr2.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+      VersionManager vm = s.getWorkspace().getVersionManager();
+      Node report = s.getNode( "/pentaho/report.prpt" );
+      assertEquals( 2, report.getProperty( "rev" ).getLong() );
+      assertFalse( vm.isCheckedOut( report.getPath() ) );
+      javax.jcr.version.VersionIterator versions = vm.getVersionHistory( report.getPath() ).getAllVersions();
+      assertEquals( "the root version and two check-ins", 3, versions.getSize() );
+      assertTrue( s.nodeExists( "/pentaho/draft.prpt" ) );
+      assertTrue( vm.isCheckedOut( "/pentaho/draft.prpt" ) );
+      assertFalse( s.nodeExists( "/pentaho/made-on-oak.prpt" ) );
+      assertEquals( "d1", org.apache.commons.io.IOUtils.toString( s.getNode( "/pentaho/draft.prpt" )
+        .getProperty( "data" ).getBinary().getStream(), StandardCharsets.UTF_8 ) );
+      assertEquals( 1, s.getAccessControlManager().getPolicies( "/pentaho" ).length );
+      assertTrue( s.nodeExists( SourceConfig.USERS_PATH + "/pentaho/tenant0" ) );
+      s.logout();
+    } finally {
+      jr2.shutdown();
+    }
+  }
+
   /** Review of #14: a source in use (the server running) is refused before anything is opened. */
   @Test
   public void aRepositoryInUseIsRefused() throws Exception {
