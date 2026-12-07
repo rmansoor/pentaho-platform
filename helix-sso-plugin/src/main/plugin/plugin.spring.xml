@@ -29,8 +29,14 @@
     <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
   </bean>
 
+  <!-- SSO users and their roles, kept in the repository under /etc/helix-sso/users (or nowhere with
+       sso.user-store=none). The interim file of earlier builds is imported once. -->
   <bean id="federatedUserStore" class="org.pentaho.platform.security.sso.FederatedUserStore">
+    <constructor-arg>
+      <bean class="org.pentaho.platform.security.sso.RepositoryFederatedUserPersistence"/>
+    </constructor-arg>
     <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/data/federated-users.properties')}"/>
+    <constructor-arg value="#{@ssoSettings.userStoreEnabled()}"/>
   </bean>
 
   <!-- Issuer discovery on first use, so the server starts while an identity provider is down. -->

@@ -154,10 +154,15 @@ not directly from the PentahoObjectFactory. -->
       <list>
         <ref bean="activeUserRoleListService"/>
         <ref bean="systemUserRoleListService"/>
-        <!-- [helix] the "user-source" slot: users a plugin knows, e.g. the Helix SSO federated store -->
-        <bean class="org.pentaho.platform.plugin.services.security.userrole.UserSourceSlotUserRoleListService"/>
       </list>
     </constructor-arg>
+    <!-- [helix] the "user-source" slot: users a plugin knows, e.g. the Helix SSO federated store. Merged into
+         every user and role list (pickers show them), asked for roles only when no provider above knows the user. -->
+    <property name="mergedDelegates">
+      <list>
+        <bean class="org.pentaho.platform.plugin.services.security.userrole.UserSourceSlotUserRoleListService"/>
+      </list>
+    </property>
     <pen:publish as-type="INTERFACES">
       <pen:attributes>
         <pen:attr key="priority" value="50"/>
