@@ -131,6 +131,12 @@
     <constructor-arg ref="ssoSettings"/>
   </bean>
 
+  <!-- REST under /plugin/helix-sso/api: the SSO users, for the Users and Roles screen (admins only). -->
+  <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
+  <bean class="org.pentaho.platform.security.sso.FederatedUsersResource">
+    <constructor-arg ref="federatedUserStore"/>
+  </bean>
+
   <!-- SSO users and their roles while they are signed out: the platform's "user-source" slot. -->
   <bean id="federatedUserRoleListService" class="org.pentaho.platform.security.sso.FederatedUserRoleListService">
     <constructor-arg ref="federatedUserStore"/>
