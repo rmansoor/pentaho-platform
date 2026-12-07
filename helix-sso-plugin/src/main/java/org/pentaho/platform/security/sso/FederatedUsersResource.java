@@ -40,7 +40,8 @@ import java.util.function.BooleanSupplier;
  * <ul>
  *   <li>{@code GET users}: {@code {"enabled":true,"users":[{"name","roles","idp","email","lastSignIn"}]}}</li>
  *   <li>{@code DELETE users/{name}}: forgets the user. They disappear from pickers and their schedules
- *   run without roles until they sign in again; to keep them out, remove them at the identity provider.</li>
+ *   run without roles until they sign in again, and their access tokens are revoked; to keep them out,
+ *   remove them at the identity provider.</li>
  * </ul>
  */
 @Path( "/helix-sso/api/users" )
@@ -53,12 +54,18 @@ public class FederatedUsersResource {
 
   private final FederatedUserStore store;
   private final BooleanSupplier isAdministrator;
+  private AccessTokenStore tokens;
 
   public FederatedUsersResource( FederatedUserStore store ) {
     this( store, () -> {
       IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
     } );
+  }
+
+  /** Removing a user also revokes their access tokens. */
+  public void setAccessTokens( AccessTokenStore tokens ) {
+    this.tokens = tokens;
   }
 
   FederatedUsersResource( FederatedUserStore store, BooleanSupplier isAdministrator ) {
@@ -92,12 +99,15 @@ public class FederatedUsersResource {
 
   @DELETE
   @Path( "{name}" )
-  public Response remove( @PathParam( "name" ) String name ) {
+  public Response remove( @PathParam( "name" ) String name ) throws Exception {
     if ( !isAdministrator.getAsBoolean() ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
     if ( !store.remove( name ) ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    if ( tokens != null ) {
+      tokens.revokeAllOf( name );
     }
     PlatformUserCache.evict( name );
     logger.info( "SSO user '" + name + "' removed by " + currentUser() );

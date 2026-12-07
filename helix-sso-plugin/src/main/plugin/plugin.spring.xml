@@ -136,10 +136,33 @@
     <constructor-arg ref="ssoSettings"/>
   </bean>
 
-  <!-- REST under /plugin/helix-sso/api: the SSO users, for the Users and Roles screen (admins only). -->
+  <!-- Personal access tokens for desktop and command-line tools, kept (as hashes) under /etc/helix-sso/tokens. -->
+  <bean id="accessTokenStore" class="org.pentaho.platform.security.sso.AccessTokenStore">
+    <constructor-arg>
+      <bean class="org.pentaho.platform.security.sso.RepositoryAccessTokenPersistence"/>
+    </constructor-arg>
+  </bean>
+
+  <!-- <user>:hlx_... as the Basic password: the platform's "authentication provider" slot. -->
+  <bean id="accessTokenAuthenticationProvider" class="org.pentaho.platform.security.sso.AccessTokenAuthenticationProvider">
+    <constructor-arg ref="accessTokenStore"/>
+    <pen:publish as-type="org.springframework.security.authentication.AuthenticationProvider">
+      <pen:attributes>
+        <pen:attr key="helix.auth-provider" value="true"/>
+        <pen:attr key="priority" value="-100"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
+  <!-- REST under /plugin/helix-sso/api: SSO users (admins) and access tokens. -->
   <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
   <bean class="org.pentaho.platform.security.sso.FederatedUsersResource">
     <constructor-arg ref="federatedUserStore"/>
+    <property name="accessTokens" ref="accessTokenStore"/>
+  </bean>
+  <bean class="org.pentaho.platform.security.sso.AccessTokensResource">
+    <constructor-arg ref="accessTokenStore"/>
+    <constructor-arg ref="ssoSettings"/>
   </bean>
 
   <!-- SSO users and their roles while they are signed out: the platform's "user-source" slot. -->

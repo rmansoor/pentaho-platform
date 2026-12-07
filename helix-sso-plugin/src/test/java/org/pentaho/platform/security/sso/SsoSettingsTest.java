@@ -163,4 +163,21 @@ public class SsoSettingsTest {
     p.setProperty( "sso.registration.other.client-id", "helix" );
     assertRefused( p, "sso.auto-redirect" );
   }
+
+  @Test
+  public void tokenSettings() {
+    SsoSettings s = settings( base() );
+    assertTrue( s.tokensEnabled() );
+    assertEquals( 90, s.tokenDefaultDays() );
+    assertEquals( 365, s.tokenMaxDays() );
+    assertEquals( 10, s.tokenMaxPerUser() );
+    Properties p = base();
+    p.setProperty( "sso.tokens.max-days", "30" );
+    assertEquals( 30, settings( p ).tokenDefaultDays() );
+    p.setProperty( "sso.tokens.default-days", "60" );
+    assertRefused( p, "sso.tokens.default-days" );
+    p = base();
+    p.setProperty( "sso.tokens.max-per-user", "lots" );
+    assertRefused( p, "sso.tokens.max-per-user" );
+  }
 }
