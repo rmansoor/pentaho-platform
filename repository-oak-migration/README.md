@@ -19,7 +19,29 @@ server **stopped**, on a **backup** of the repository (its database and `pentaho
 ACLs are copied as they are: the Oak backend reads Jackrabbit 2's `rep:policy` form, and magic ACEs are computed per
 session.
 
-## Run
+## Run from a Pentaho server folder (CWBA-282)
+
+The server zip ships the tool (`migrate-repository/lib`) and a script that reads everything from that folder:
+
+```
+./migrate-repository.sh --check   # pre-flight only, nothing written
+./migrate-repository.sh           # shows what it will do, asks, migrates, verifies, prints the next steps
+```
+
+(`migrate-repository.bat` on Windows; `--yes` skips the question.) What it reads:
+
+- the source: `pentaho-solutions/system/jackrabbit/repository.xml` and its repository home, and the database behind
+  `jdbc/jackrabbit` in `tomcat/webapps/pentaho/META-INF/context.xml`. The bundled HSQLDB server only runs inside
+  Tomcat, so its files (`web.xml`'s `hsqldb-databases`, under `tomcat/bin`) are opened directly;
+- the target, from `oak.store` in `repository.spring.properties`: `segment` → `pentaho-solutions/system/jackrabbit/oak`;
+  `document` → Oak's `oak_` tables in the same `jdbc/jackrabbit` database (not HSQLDB: set `oak.store=segment` or
+  move `jdbc/jackrabbit` to a supported database first);
+- passwords: from `context.xml` (`ENC:` values decrypted as the server does), else asked for; never on the command line.
+
+It refuses to run while anything answers on the server's ports (`tomcat/conf/server.xml`). Any option below can be
+added to override what it reads. Heap: `PENTAHO_MIGRATION_XMX` (default `4g`).
+
+## Run the tool directly
 
 ```
 java -cp <repository-oak-migration and its dependencies> \

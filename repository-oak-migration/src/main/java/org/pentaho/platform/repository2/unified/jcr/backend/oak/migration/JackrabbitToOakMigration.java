@@ -229,14 +229,36 @@ public class JackrabbitToOakMigration {
    * --source-url and --source-driver.
    * Optional: --source-user, --source-password, --target-user, --target-password, --table-prefix (oak_), --admin-id
    * (pentahoRepoAdmin), --check (pre-flight only).
+   * <p>
+   * Or --install &lt;Pentaho server folder&gt; (what migrate-repository.sh/.bat pass, CWBA-282): every option not
+   * given is read from that install ({@link InstallDefaults}), passwords included; it asks before starting unless
+   * --yes is given.
    */
   public static void main( String[] args ) throws Exception {
     Map<String, String> opts = new HashMap<>();
     for ( int i = 0; i < args.length; i++ ) {
-      if ( "--check".equals( args[ i ] ) ) {
-        opts.put( "check", "true" );
+      if ( "--check".equals( args[ i ] ) || "--yes".equals( args[ i ] ) ) {
+        opts.put( args[ i ].substring( 2 ), "true" );
       } else if ( args[ i ].startsWith( "--" ) && i + 1 < args.length ) {
         opts.put( args[ i ].substring( 2 ), args[ ++i ] );
+      } else {
+        System.err.println( "Unknown argument: " + args[ i ] );
+        System.exit( 2 );
+      }
+    }
+    InstallDefaults install = null;
+    if ( opts.containsKey( "install" ) ) {
+      install = InstallDefaults.forConsole( new File( opts.get( "install" ) ), System.out );
+      try {
+        opts = install.resolve( opts );
+      } catch ( IllegalStateException e ) {
+        System.err.println( e.getMessage() );
+        System.exit( 2 );
+      }
+      install.describe( opts );
+      if ( !opts.containsKey( "check" ) && !opts.containsKey( "yes" ) && !confirmed() ) {
+        System.err.println( "Nothing done." );
+        System.exit( 2 );
       }
     }
     for ( String required : new String[] { "source-config", "source-home" } ) {
@@ -267,6 +289,19 @@ public class JackrabbitToOakMigration {
     if ( target != null ) {
       target.close();
     }
+    if ( install != null && !opts.containsKey( "check" ) && !report.hasErrors() ) {
+      install.nextSteps( opts );
+    }
     System.exit( report.hasErrors() ? 1 : 0 );
+  }
+
+  private static boolean confirmed() {
+    java.io.Console console = System.console();
+    if ( console == null ) {
+      System.err.println( "No console to confirm on: run it from a terminal, or add --yes." );
+      return false;
+    }
+    String answer = console.readLine( "%nMigrate now? [y/N] " );
+    return answer != null && answer.trim().toLowerCase( java.util.Locale.ROOT ).startsWith( "y" );
   }
 }
