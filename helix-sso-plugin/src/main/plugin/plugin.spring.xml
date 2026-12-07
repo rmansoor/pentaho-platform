@@ -29,8 +29,14 @@
     <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
   </bean>
 
+  <!-- SSO users and their roles, kept in the repository under /etc/helix-sso/users (or nowhere with
+       sso.user-store=none). The interim file of earlier builds is imported once. -->
   <bean id="federatedUserStore" class="org.pentaho.platform.security.sso.FederatedUserStore">
+    <constructor-arg>
+      <bean class="org.pentaho.platform.security.sso.RepositoryFederatedUserPersistence"/>
+    </constructor-arg>
     <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/data/federated-users.properties')}"/>
+    <constructor-arg value="#{@ssoSettings.userStoreEnabled()}"/>
   </bean>
 
   <!-- Issuer discovery on first use, so the server starts while an identity provider is down. -->
@@ -91,7 +97,7 @@
     </property>
     <property name="authenticationFailureHandler">
       <bean class="org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler">
-        <constructor-arg value="/Login?login_error=1"/>
+        <constructor-arg value="/Login?sso_error=refused"/>
       </bean>
     </property>
   </bean>
@@ -105,12 +111,21 @@
     </pen:publish>
     <property name="filters">
       <list>
+        <!-- /oauth2/authorization/{id} with the provider down or unknown: back to the sign-in page with a message -->
+        <bean class="org.pentaho.platform.security.sso.SsoStartFilter">
+          <constructor-arg ref="ssoSettings"/>
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
         <!-- /oauth2/authorization/{id}: redirect to the identity provider -->
         <bean class="org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter">
           <constructor-arg ref="clientRegistrationRepository"/>
         </bean>
         <!-- /login/oauth2/code/{id}: the identity provider's answer -->
         <ref bean="oidcLoginFilter"/>
+        <!-- /Logout: also end the identity provider's session (runs before the platform's logoutFilter) -->
+        <bean class="org.pentaho.platform.security.sso.OidcLogoutRedirectFilter">
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
       </list>
     </property>
   </bean>
@@ -119,6 +134,12 @@
   <bean id="ssoAuthenticationMethods" class="org.pentaho.platform.security.sso.SsoAuthenticationMethods"
         lazy-init="false" destroy-method="close">
     <constructor-arg ref="ssoSettings"/>
+  </bean>
+
+  <!-- REST under /plugin/helix-sso/api: the SSO users, for the Users and Roles screen (admins only). -->
+  <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
+  <bean class="org.pentaho.platform.security.sso.FederatedUsersResource">
+    <constructor-arg ref="federatedUserStore"/>
   </bean>
 
   <!-- SSO users and their roles while they are signed out: the platform's "user-source" slot. -->

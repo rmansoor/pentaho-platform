@@ -13,6 +13,16 @@ export const PLUGIN_ROOT = API_ROOT.replace(/\/api$/, '/plugin');
 /** Server login page; `?then=` is not supported by the platform, so the console link returns the user manually. */
 export const LOGIN_URL = API_ROOT.replace(/\/api$/, '/Login');
 
+/**
+ * Where "Sign in" goes: this page itself, as a full-page load. Signed out, the server keeps the page
+ * and sends the browser to its sign-in page (or straight to the identity provider when single sign-on
+ * redirects automatically), then back here. A fetch cannot do that: following a redirect to the
+ * identity provider fails as a cross-origin error.
+ */
+export function signInUrl(): string {
+  return typeof window === 'undefined' ? LOGIN_URL : window.location.href;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

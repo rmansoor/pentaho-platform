@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, getJson, getText, send } from './http';
+import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
 import { t } from '../i18n';
 
@@ -104,6 +104,33 @@ export function parseRolePermissions(json: unknown, allRoles: string[] = []): Ro
   };
 }
 
+/** A user who signs in through single sign-on (the optional Helix SSO plugin). */
+export interface SsoUser {
+  name: string;
+  /** The roles mapped from their identity provider groups at their last sign-in. */
+  roles: string[];
+  /** The identity provider's id in sso.properties. */
+  idp: string | null;
+  email: string | null;
+  /** ISO time of their last sign-in. */
+  lastSignIn: string | null;
+}
+
+const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
+
+const ssoUsers = z.object({
+  enabled: z.boolean(),
+  users: z.array(
+    z.object({
+      name: z.string(),
+      roles: z.array(z.string()),
+      idp: z.string().nullish(),
+      email: z.string().nullish(),
+      lastSignIn: z.string().nullish(),
+    }),
+  ),
+});
+
 export interface AdminSource {
   listUsers(signal?: AbortSignal): Promise<string[]>;
   listRoles(signal?: AbortSignal): Promise<string[]>;
@@ -126,6 +153,10 @@ export interface AdminSource {
   setMailConfig(config: MailConfig): Promise<void>;
   /** Sends a test email with these (unsaved) settings; true when the server reports success. */
   testMail(config: MailConfig): Promise<boolean>;
+  /** Users who sign in through SSO; null when the SSO plugin is not installed or keeps no users. */
+  listSsoUsers(signal?: AbortSignal): Promise<SsoUser[] | null>;
+  /** Forgets an SSO user: they leave the pickers until they sign in again. */
+  removeSsoUser(name: string): Promise<void>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
 }
@@ -170,6 +201,20 @@ export const httpAdminSource: AdminSource = {
     return mailTestPassed(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
+  async listSsoUsers(signal) {
+    try {
+      const body = await getJson(SSO_USERS, ssoUsers, signal);
+      if (!body.enabled) return null;
+      return body.users
+        .map((u) => ({ name: u.name, roles: u.roles, idp: u.idp ?? null, email: u.email ?? null, lastSignIn: u.lastSignIn ?? null }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    } catch (e) {
+      // No SSO plugin: the plugin path does not exist.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  removeSsoUser: (name) => sendOk('DELETE', `${SSO_USERS}/${encodeURIComponent(name)}`),
 };
 
 const Context = createContext<AdminSource>(httpAdminSource);
@@ -183,6 +228,7 @@ export const adminKeys = {
   mail: ['admin', 'mail'] as const,
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
+  ssoUsers: ['admin', 'sso-users'] as const,
   users: ['admin', 'users'] as const,
   roles: ['admin', 'roles'] as const,
   rolesOf: (user: string) => ['admin', 'rolesOf', user] as const,
@@ -206,6 +252,11 @@ export function useRolesOf(user: string | null) {
 export function useMembersOf(role: string | null) {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.membersOf(role ?? ''), queryFn: ({ signal }) => s.membersOf(role!, signal), enabled: !!role });
+}
+
+export function useSsoUsers() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.ssoUsers, queryFn: ({ signal }) => s.listSsoUsers(signal) });
 }
 
 export function useMailConfig() {

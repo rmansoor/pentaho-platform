@@ -49,7 +49,7 @@ public class SsoAuthenticationMethods implements AutoCloseable {
   static List<AuthenticationMethod> methods( SsoSettings settings ) {
     List<AuthenticationMethod> out = new ArrayList<>();
     for ( SsoSettings.Registration r : settings.registrations() ) {
-      out.add( new AuthenticationMethod( r.id, TYPE_OIDC, r.displayName, r.startUrl() ) );
+      out.add( new AuthenticationMethod( r.id, TYPE_OIDC, r.displayName, r.startUrl(), settings.autoRedirect() ) );
     }
     return out;
   }

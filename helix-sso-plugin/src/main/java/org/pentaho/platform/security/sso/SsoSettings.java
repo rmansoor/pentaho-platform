@@ -46,6 +46,8 @@ import java.util.function.UnaryOperator;
  * sso.role-map.&lt;group&gt;=&lt;Pentaho role&gt;[,&lt;role&gt;...]
  * sso.reserved-user-names=admin,breakglass
  * sso.link.&lt;id&gt;=&lt;local user&gt;[,&lt;local user&gt;...] or *
+ * sso.user-store=repository
+ * sso.auto-redirect=false
  * sso.post-login-url=/Home
  * </pre>
  * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}.
@@ -87,6 +89,8 @@ public class SsoSettings {
   private final Map<String, List<String>> roleMap;
   private final Set<String> reservedUserNames;
   private final Map<String, Set<String>> links;
+  private final boolean userStoreEnabled;
+  private final boolean autoRedirect;
 
   public SsoSettings( Properties properties ) {
     this( properties, System::getenv );
@@ -107,8 +111,17 @@ public class SsoSettings {
       reserved.add( name.toLowerCase( Locale.ROOT ) );
     }
     this.reservedUserNames = Collections.unmodifiableSet( reserved );
+    String store = reader.get( "sso.user-store", "repository" ).toLowerCase( Locale.ROOT );
+    if ( !store.equals( "repository" ) && !store.equals( "none" ) ) {
+      throw invalid( "sso.user-store must be 'repository' or 'none', not '" + store + "'" );
+    }
+    this.userStoreEnabled = store.equals( "repository" );
     this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
     this.links = Collections.unmodifiableMap( reader.links( registrations ) );
+    this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
+    if ( autoRedirect && registrations.size() != 1 ) {
+      throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
+    }
   }
 
   public static SsoSettings load( String path ) throws IOException {
@@ -181,6 +194,22 @@ public class SsoSettings {
       }
     }
     return out;
+  }
+
+  /**
+   * True when the sign-in page should go straight to the (only) identity provider
+   * ({@code /Login?local=1} still shows the password form).
+   */
+  public boolean autoRedirect() {
+    return autoRedirect;
+  }
+
+  /**
+   * False when {@code sso.user-store=none}: SSO users are not remembered, for sites whose configured
+   * provider (e.g. LDAP) already knows them and their roles.
+   */
+  public boolean userStoreEnabled() {
+    return userStoreEnabled;
   }
 
   static IllegalStateException invalid( String message ) {

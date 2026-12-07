@@ -60,7 +60,7 @@ public class HelixOidcUserServiceTest {
     p.putAll( extra );
     SsoSettings settings = new SsoSettings( p, n -> null );
     if ( store == null ) {
-      store = new FederatedUserStore( folder.getRoot().toPath().resolve( "users.properties" ).toString() );
+      store = new FederatedUserStore( new InMemoryPersistence(), null, true, java.time.Clock.systemUTC() );
     }
     return new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ), store,
       localAccounts::contains );
@@ -201,5 +201,28 @@ public class HelixOidcUserServiceTest {
       } );
     assertRefused( failing, Map.of( "preferred_username", "alice" ), "kc", HelixOidcUserService.CHECK_FAILED );
     assertFalse( store.knows( "alice" ) );
+  }
+
+  @Test
+  public void theUserIsEvictedFromThePlatformCacheAfterEachSignIn() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc" );
+    p.setProperty( "sso.registration.kc.issuer-uri", "https://idp.example/kc" );
+    p.setProperty( "sso.registration.kc.client-id", "helix" );
+    SsoSettings settings = new SsoSettings( p, n -> null );
+    List<String> evicted = new java.util.ArrayList<>();
+    List<String> order = new java.util.ArrayList<>();
+    HelixOidcUserService s = new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ),
+      store, name -> {
+        order.add( "check " + name );
+        return false;
+      }, name -> {
+        order.add( "evict " + name + " known=" + store.knows( name ) );
+        evicted.add( name );
+      } );
+    s.toPentahoUser( idpUser( Map.of( "preferred_username", "newbie", "sub", "n-1" ) ), "kc" );
+    assertEquals( List.of( "newbie" ), evicted );
+    // evicted after the user is recorded, so the next lookup finds them
+    assertEquals( List.of( "check newbie", "evict newbie known=true" ), order );
   }
 }

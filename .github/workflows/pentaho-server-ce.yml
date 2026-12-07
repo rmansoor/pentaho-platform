@@ -137,6 +137,56 @@ jobs:
       zip-path: ${{ steps.zip.outputs.path }}
       zip-name: ${{ steps.zip.outputs.name }}
 
+  # CWBA-281: the zip starts on Oak (backend=oak, oak.store=segment) with the plugins, without startup errors, and
+  # every plugin registers. Plugins: each repository's latest green build of its default branch (public artifacts).
+  oak-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: smoke/zip
+      - name: Download the plugins
+        run: |
+          mkdir -p smoke/plugins
+          for spec in data-access:data-access.yml:data-access-plugin \
+                      pentaho-analytics-studio:analytics-studio.yml:analytics-studio \
+                      pentaho-studio-reporting:studio-reporting.yml:studio-reporting \
+                      pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards; do
+            IFS=: read -r repo wf art <<< "$spec"
+            branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name)
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "rmansoor/$repo@$branch: run $id ($sha)"
+            gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "smoke/dl-$repo"
+            find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
+          done
+          ls -l smoke/plugins
+      - name: Start on Oak and check the plugins
+        run: |
+          bash .github/ci-oak-smoke.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins "$RUNNER_TEMP/oak-smoke" \
+            data-access analytics-studio studio-reporting studio-dashboards
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oak-smoke-logs
+          path: ${{ runner.temp }}/oak-smoke/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
   # A stable public download for other builds (the Studio plugins compile against its jars).
   publish:
     needs: build

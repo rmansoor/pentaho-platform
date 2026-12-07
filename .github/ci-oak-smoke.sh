@@ -1,0 +1,110 @@
+#!/bin/bash
+# CWBA-281: start a fresh Pentaho Server CE on Oak (backend=oak, oak.store=segment) with the plugins, and fail on a
+# startup error or a plugin that is not registered.
+#
+#   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugin zips> <work folder> [plugin id ...]
+#
+# Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
+# account). Once both "Server startup in" (Tomcat) and "The system has finished initializing" (Pentaho) are logged,
+# one request lists the registered plugins. Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
+set -uo pipefail
+
+ZIP=$1
+PLUGINS=$2
+WORK=$3
+shift 3
+EXPECTED=( "$@" )
+PORT=${PENTAHO_SMOKE_PORT:-8080}
+SHUTDOWN_PORT=${PENTAHO_SMOKE_SHUTDOWN_PORT:-8005}
+TIMEOUT=${PENTAHO_SMOKE_TIMEOUT:-900}
+
+fail() { echo "::error title=Oak smoke test::$*"; exit 1; }
+
+rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
+unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
+SRV="$WORK/pentaho-server"
+[ -d "$SRV/pentaho-solutions/system" ] || fail "no pentaho-server/pentaho-solutions/system in $ZIP"
+
+for p in "$PLUGINS"/*.zip; do
+  [ -e "$p" ] || continue
+  echo "Plugin: $(basename "$p")"
+  unzip -q -o "$p" -d "$SRV/pentaho-solutions/system" || fail "cannot unzip $p"
+done
+
+PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"
+sed -i.bak -e 's/^backend=.*/backend=oak/' -e 's/^#\{0,1\}oak\.store=.*/oak.store=segment/' "$PROPS"
+grep -q '^backend=oak$' "$PROPS" && grep -q '^oak.store=segment$' "$PROPS" || fail "could not set backend=oak and oak.store=segment in $PROPS"
+
+sed -i.bak -e "s/port=\"8080\"/port=\"$PORT\"/" -e "s/port=\"8005\"/port=\"$SHUTDOWN_PORT\"/" \
+  "$SRV/tomcat/conf/server.xml"
+
+# On a machine already running a Pentaho server, the bundled HSQLDB must move too: with 9001 taken, the datasources
+# (localhost:9001) would reach the other server's databases. PENTAHO_SMOKE_HSQLDB_PORT moves all of it.
+HSQLDB_PORT=${PENTAHO_SMOKE_HSQLDB_PORT:-9001}
+if [ "$HSQLDB_PORT" != 9001 ]; then
+  WEBXML="$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml"
+  CONTEXT="$SRV/tomcat/webapps/pentaho/META-INF/context.xml"
+  sed -i.bak -e "s#<!-- \[BEGIN HSQLDB DATABASES\] -->#&<context-param><param-name>hsqldb-port</param-name><param-value>$HSQLDB_PORT</param-value></context-param><context-param><param-name>hsqldb-allow-port-failover</param-name><param-value>false</param-value></context-param>#" "$WEBXML"
+  sed -i.bak -e "s#localhost:9001/#localhost:$HSQLDB_PORT/#g" "$CONTEXT"
+  sed -i.bak -e "s#<port>9001</port>#<port>$HSQLDB_PORT</port>#" "$SRV/pentaho-solutions/system/pentaho.xml"
+  grep -q "<param-value>$HSQLDB_PORT</param-value>" "$WEBXML" || fail "could not set hsqldb-port in $WEBXML"
+  ! grep -q 'localhost:9001' "$CONTEXT" || fail "datasources still on localhost:9001 in $CONTEXT"
+fi
+
+LOGS="$SRV/tomcat/logs"
+export JAVA_XMS=1024m JAVA_XMX=${JAVA_XMX:-4096m}
+( cd "$SRV" && ./start-pentaho.sh ) || fail "start-pentaho.sh failed"
+
+stop() { ( cd "$SRV" && ./stop-pentaho.sh >/dev/null 2>&1 ); }
+trap stop EXIT
+
+ready=""
+for (( i = 0; i < TIMEOUT; i += 5 )); do
+  if grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null; then
+    break
+  fi
+  if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
+    && grep -q 'The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
+    ready=yes
+    break
+  fi
+  sleep 5
+done
+
+errors=0
+# Tomcat's SEVERE lines and Pentaho's ERROR/FATAL lines written while starting
+sev=$(grep -n 'SEVERE' "$LOGS/catalina.out" 2>/dev/null | head -40)
+if [ -n "$sev" ]; then
+  echo "== SEVERE in catalina.out"; echo "$sev"; errors=1
+fi
+if [ -f "$LOGS/pentaho.log" ]; then
+  end=$(grep -n 'The system has finished initializing' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
+  err=$(head -n "${end:-999999}" "$LOGS/pentaho.log" | grep -nE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' | head -40)
+  if [ -n "$err" ]; then
+    echo "== ERROR/FATAL in pentaho.log while starting"; echo "$err"; errors=1
+  fi
+fi
+if [ -z "$ready" ]; then
+  echo "== catalina.out (last 80 lines)"; tail -80 "$LOGS/catalina.out" 2>/dev/null
+  echo "== pentaho.log (last 80 lines)"; tail -80 "$LOGS/pentaho.log" 2>/dev/null
+  fail "the server did not finish starting within ${TIMEOUT}s"
+fi
+[ "$errors" = 0 ] || fail "errors while starting (above)"
+
+# on Oak's file store, not Jackrabbit 2
+ls "$SRV/pentaho-solutions/system/jackrabbit/oak"/*.tar >/dev/null 2>&1 \
+  || fail "no Oak file store in pentaho-solutions/system/jackrabbit/oak: is backend=oak in effect?"
+[ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] \
+  || fail "Jackrabbit 2 created workspaces: the server did not run on Oak"
+
+# one request, after startup: the registered plugins. The fresh server's own default administrator; the
+# password goes in the Authorization header, never in the URL.
+ids=$(curl -sS --fail -u admin:password -H 'Accept: application/json' \
+  "http://localhost:$PORT/pentaho/api/plugin-manager/ids") || fail "the plugin list request failed"
+echo "Registered plugins: $ids"
+missing=()
+for id in "${EXPECTED[@]}"; do
+  grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
+done
+[ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
+echo "Oak smoke test passed: started on Oak's file store with no startup errors; plugins registered: ${EXPECTED[*]}"

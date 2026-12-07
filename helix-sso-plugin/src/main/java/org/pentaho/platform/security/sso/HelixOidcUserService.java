@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Turns the identity provider's user into a Pentaho user: the name comes from the configured claim
@@ -67,12 +68,19 @@ public class HelixOidcUserService extends OidcUserService {
   private final RoleMapper roleMapper;
   private final FederatedUserStore store;
   private final LocalUsers localUsers;
+  private final Consumer<String> evict;
 
   public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store ) {
-    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists );
+    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers ) {
+    this( settings, roleMapper, store, localUsers, name -> { } );
+  }
+
+  HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
+                        Consumer<String> evict ) {
+    this.evict = evict;
     this.settings = settings;
     this.roleMapper = roleMapper;
     this.store = store;
@@ -127,6 +135,8 @@ public class HelixOidcUserService extends OidcUserService {
     }
 
     store.record( name, roles, registrationId, user.getSubject(), user.getEmail() );
+    // The local-account check above may have cached "not found"; cached roles may be stale.
+    evict.accept( name );
     return new DefaultOidcUser( authorities, user.getIdToken(), user.getUserInfo(), nameClaim );
   }
 
