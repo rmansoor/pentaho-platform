@@ -1,5 +1,5 @@
 import { ApiError } from '../http';
-import { parseMailConfig, parseRolePermissions, type AdminSource, type MailConfig } from '../admin';
+import { parseMailConfig, parseRolePermissions, type AdminSource, type MailConfig, type SsoUser } from '../admin';
 import { parsePdiStatus } from '../pdi-status';
 
 /** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
@@ -61,7 +61,17 @@ const USERS: Record<string, string[]> = {
 };
 const ROLES = ['Administrator', 'Business Analyst', 'Power User', 'Report Author', 'Schedule Power User'];
 
-export function createFixtureAdminSource(): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig } {
+/** SSO users as the Helix SSO plugin lists them, for tests that install it. */
+export const SAMPLE_SSO_USERS: SsoUser[] = [
+  { name: 'alice', roles: ['Business Analyst', 'Authenticated'], idp: 'keycloak', email: 'alice@example.test', lastSignIn: '2026-12-07T13:57:00Z' },
+  { name: 'carol', roles: ['Administrator', 'Authenticated'], idp: 'keycloak', email: null, lastSignIn: null },
+];
+
+/** `sso`: the SSO plugin's users, or null (the default) when the plugin is not installed. */
+export function createFixtureAdminSource(
+  options: { sso?: SsoUser[] | null } = {},
+): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig } {
+  const sso = options.sso == null ? null : new Map(options.sso.map((u) => [u.name, structuredClone(u)]));
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
   const passwords = new Map<string, string>([['admin', 'password']]);
@@ -141,6 +151,10 @@ export function createFixtureAdminSource(): AdminSource & { passwords: Map<strin
     // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
     testMail: async (config) => config.smtpHost === 'smtp.example.com',
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    listSsoUsers: async () => (sso ? [...sso.values()].sort((a, b) => a.name.localeCompare(b.name)) : null),
+    async removeSsoUser(name) {
+      if (!sso?.delete(name)) throw new ApiError(404, name, `No SSO user ${name}`);
+    },
     async deleteRoles(names) {
       names.forEach((n) => roles.delete(n));
       for (const [u, r] of users) users.set(u, r.filter((role) => !names.includes(role)));

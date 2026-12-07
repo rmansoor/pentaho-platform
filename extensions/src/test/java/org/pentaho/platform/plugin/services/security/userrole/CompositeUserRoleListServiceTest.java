@@ -19,7 +19,11 @@ import org.junit.Test;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.mt.ITenant;
 
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Collections;
 import java.util.List;
 
@@ -204,4 +208,51 @@ public class CompositeUserRoleListServiceTest {
         new String[]{"admin", "rockstar"} ) );
   }
   
+
+  // [helix] merged delegates: the user-source slot
+
+  private IUserRoleListService ssoSource() {
+    IUserRoleListService sso = mock( IUserRoleListService.class );
+    when( sso.getAllUsers() ).thenReturn( Arrays.asList( "alice" ) );
+    when( sso.getAllUsers( mockTenant ) ).thenReturn( Arrays.asList( "alice" ) );
+    when( sso.getAllRoles() ).thenReturn( Arrays.asList( "Business Analyst" ) );
+    when( sso.getUsersInRole( mockTenant, "ceo" ) ).thenReturn( Arrays.asList( "alice" ) );
+    when( sso.getRolesForUser( mockTenant, "alice" ) ).thenReturn( Arrays.asList( "Business Analyst" ) );
+    when( sso.getRolesForUser( mockTenant, "joe" ) ).thenReturn( Arrays.asList( "intruder" ) );
+    when( sso.getSystemRoles() ).thenReturn( Arrays.asList( "should-not-appear" ) );
+    return sso;
+  }
+
+  private static Set<String> set( List<String> list ) {
+    return new HashSet<>( list );
+  }
+
+  @Test
+  public void mergedDelegatesJoinListsUnderFirstMatch() {
+    compositeService.setMergedDelegates( Arrays.asList( ssoSource() ) );
+    assertEquals( set( Arrays.asList( "joe", "suzy", "alice" ) ), set( compositeService.getAllUsers() ) );
+    assertEquals( set( Arrays.asList( "joe", "suzy", "alice" ) ), set( compositeService.getAllUsers( mockTenant ) ) );
+    assertEquals( set( Arrays.asList( "ceo", "admin", "Business Analyst" ) ), set( compositeService.getAllRoles() ) );
+    assertEquals( set( Arrays.asList( "suzy", "alice" ) ), set( compositeService.getUsersInRole( mockTenant, "ceo" ) ) );
+    assertEquals( set( Arrays.asList( "authenticated", "anonymous" ) ), set( compositeService.getSystemRoles() ) );
+  }
+
+  @Test
+  public void mergedDelegatesAnswerRolesOnlyForUsersNobodyElseKnows() {
+    compositeService.setMergedDelegates( Arrays.asList( ssoSource() ) );
+    assertEquals( Arrays.asList( "admin" ), compositeService.getRolesForUser( mockTenant, "joe" ) );
+    assertEquals( Arrays.asList( "Business Analyst" ), compositeService.getRolesForUser( mockTenant, "alice" ) );
+  }
+
+  @Test
+  public void unknownUserInOneDelegateMovesOnToTheNext() {
+    when( service1.getRolesForUser( mockTenant, "alice" ) ).thenThrow( new UsernameNotFoundException( "User not found" ) );
+    compositeService.setMergedDelegates( Arrays.asList( ssoSource() ) );
+    assertEquals( Arrays.asList( "Business Analyst" ), compositeService.getRolesForUser( mockTenant, "alice" ) );
+  }
+
+  @Test
+  public void withoutMergedDelegatesNothingChanges() {
+    assertEquals( set( Arrays.asList( "joe", "suzy" ) ), set( compositeService.getAllUsers() ) );
+  }
 }

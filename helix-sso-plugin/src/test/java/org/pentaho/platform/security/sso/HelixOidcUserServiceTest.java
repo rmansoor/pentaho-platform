@@ -60,7 +60,7 @@ public class HelixOidcUserServiceTest {
     p.putAll( extra );
     SsoSettings settings = new SsoSettings( p, n -> null );
     if ( store == null ) {
-      store = new FederatedUserStore( folder.getRoot().toPath().resolve( "users.properties" ).toString() );
+      store = new FederatedUserStore( new InMemoryPersistence(), null, true, java.time.Clock.systemUTC() );
     }
     return new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ), store,
       localAccounts::contains );

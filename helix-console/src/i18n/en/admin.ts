@@ -37,6 +37,18 @@ export const admin = {
     enterName: 'Enter a user name',
     deleteTitle: 'Delete user {name}?',
     deleteDescription: 'They can no longer sign in. Their files and schedules stay in the repository.',
+    sso: {
+      list: 'Single sign-on users',
+      badge: 'Signs in through {idp}',
+      email: 'Email',
+      lastSignIn: 'Last signed in',
+      never: 'Not recorded',
+      rolesHint: 'These roles come from their groups at the identity provider and are updated each time they sign in. Change them there, or in the role map in sso.properties.',
+      remove: 'Remove',
+      removeTitle: 'Remove {name}?',
+      removeDescription: 'They leave the user lists, and their schedules run without roles until they sign in again. To keep them out, remove them at the identity provider too.',
+      removed: 'Removed {name}',
+    },
   },
   roles: {
     new: 'New role',

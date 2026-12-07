@@ -61,6 +61,7 @@ public class SsoSettingsTest {
     assertEquals( "oauth2/authorization/kc", r.startUrl() );
     assertNull( s.registration( "other" ) );
     assertTrue( s.isReservedUserName( "Admin" ) );
+    assertTrue( s.userStoreEnabled() );
     assertFalse( s.isReservedUserName( "alice" ) );
   }
 
@@ -117,6 +118,10 @@ public class SsoSettingsTest {
     p.setProperty( "sso.registration.kc.scopes", "profile,email" );
     assertRefused( p, "openid" );
 
+    p = base();
+    p.setProperty( "sso.user-store", "file" );
+    assertRefused( p, "sso.user-store" );
+
     for ( String url : List.of( "https://evil.example", "//evil.example", "Home", "/a/../b" ) ) {
       p = base();
       p.setProperty( "sso.post-login-url", url );
@@ -138,5 +143,12 @@ public class SsoSettingsTest {
     assertEquals( List.of( "kc" ), settings( p ).linkingAllLocalUsers() );
     p.setProperty( "sso.link.unknown", "suzy" );
     assertRefused( p, "sso.link.unknown" );
+  }
+
+  @Test
+  public void userStoreCanBeTurnedOff() {
+    Properties p = base();
+    p.setProperty( "sso.user-store", "None" );
+    assertFalse( settings( p ).userStoreEnabled() );
   }
 }

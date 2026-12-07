@@ -1,8 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Plus, Shield, Trash2, User, Users } from 'lucide-react';
+import { KeyRound, LogIn, Plus, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useUsers } from '../../api/admin';
+import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoUsers, useUsers, type SsoUser } from '../../api/admin';
+import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { MailTab } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
@@ -96,17 +97,80 @@ function MasterList({
   );
 }
 
+/** An SSO user: read-only, since their roles come from the identity provider; can be removed. */
+function SsoUserCard({ user }: { user: SsoUser }) {
+  const source = useAdminSource();
+  const [confirm, setConfirm] = useState(false);
+  const remove = useAdminMutation((name: string) => source.removeSsoUser(name), (name) => t('admin.users.sso.removed', { name }));
+  const lastSignIn = user.lastSignIn ? formatDateTime(new Date(user.lastSignIn)) : undefined;
+  return (
+    <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="m-0 min-w-0 flex-1 truncate text-xl font-extrabold">{user.name}</h2>
+        <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setConfirm(true)}>
+          {t('admin.users.sso.remove')}
+        </Button>
+      </div>
+      <p className="m-0 flex items-center gap-2 text-fg-muted">
+        <LogIn size={15} aria-hidden="true" />
+        {t('admin.users.sso.badge', { idp: user.idp ?? '?' })}
+      </p>
+      <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5">
+        <dt className="text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.email')}</dt>
+        <dd className="m-0">{user.email ?? t('admin.users.sso.never')}</dd>
+        <dt className="text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.lastSignIn')}</dt>
+        <dd className="m-0">{lastSignIn ?? t('admin.users.sso.never')}</dd>
+      </dl>
+      <section aria-label={t('admin.users.roles')} className="flex flex-col gap-2">
+        <h3 className="m-0 text-[13px] font-semibold text-fg-muted">{t('admin.users.roles')}</h3>
+        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+          {user.roles.map((role) => (
+            <li key={role} className="rounded-full bg-bg px-2.5 py-1 text-[13px]">
+              {role}
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 text-[13px] text-fg-muted">{t('admin.users.sso.rolesHint')}</p>
+      </section>
+      <Dialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title={t('admin.users.sso.removeTitle', { name: user.name })}
+        description={t('admin.users.sso.removeDescription')}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setConfirm(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button size="sm" variant="danger" onClick={() => remove.mutate(user.name, { onSuccess: () => setConfirm(false) })}>
+              {t('admin.users.sso.remove')}
+            </Button>
+          </>
+        }
+      />
+    </Card>
+  );
+}
+
 function UsersTab() {
   const source = useAdminSource();
   const users = useUsers();
   const roles = useRoles();
+  const sso = useSsoUsers();
   const [selected, setSelected] = useState<string | null>(null);
+  // An SSO user (Helix SSO plugin) shown instead of the selected local user.
+  const [ssoSelected, setSsoSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'new' | 'delete' | 'password' | null>(null);
-  const userRoles = useRolesOf(selected);
+  const userRoles = useRolesOf(ssoSelected ? null : selected);
+  const ssoUser = sso.data?.find((u) => u.name === ssoSelected) ?? null;
 
   useEffect(() => {
+    if (ssoSelected) return;
     if (users.data && (!selected || !users.data.includes(selected))) setSelected(users.data[0] ?? null);
-  }, [users.data, selected]);
+  }, [users.data, selected, ssoSelected]);
+  useEffect(() => {
+    if (ssoSelected && sso.data && !sso.data.some((u) => u.name === ssoSelected)) setSsoSelected(null);
+  }, [sso.data, ssoSelected]);
 
   const toggleRole = useAdminMutation(
     ({ role, on }: { role: string; on: boolean }) => (on ? source.assignRoles(selected!, [role]) : source.removeRoles(selected!, [role])),
@@ -130,10 +194,31 @@ function UsersTab() {
         <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
           {t('admin.users.new')}
         </Button>
-        {users.isPending ? <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p> : <MasterList label={t('admin.users.list')} icon="user" items={users.data} selected={selected} onSelect={setSelected} />}
+        {users.isPending ? (
+          <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p>
+        ) : (
+          <MasterList
+            label={t('admin.users.list')}
+            icon="user"
+            items={users.data}
+            selected={ssoSelected ? null : selected}
+            onSelect={(name) => {
+              setSsoSelected(null);
+              setSelected(name);
+            }}
+          />
+        )}
+        {!!sso.data?.length && (
+          <>
+            <p className="m-0 mt-2 px-2.5 text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.list')}</p>
+            <MasterList label={t('admin.users.sso.list')} icon="user" items={sso.data.map((u) => u.name)} selected={ssoSelected} onSelect={setSsoSelected} />
+          </>
+        )}
       </Card>
 
-      {selected && (
+      {ssoUser && <SsoUserCard user={ssoUser} />}
+
+      {selected && !ssoUser && (
         <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="m-0 min-w-0 flex-1 truncate text-xl font-extrabold">{selected}</h2>

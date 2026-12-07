@@ -15,12 +15,18 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -34,28 +40,92 @@ public class FederatedUserStoreTest {
   @Rule
   public TemporaryFolder folder = new TemporaryFolder();
 
-  private String file() {
-    return folder.getRoot().toPath().resolve( "data/users.properties" ).toString();
+  private final InMemoryPersistence repo = new InMemoryPersistence();
+  private final MutableClock clock = new MutableClock();
+
+  private FederatedUserStore store( boolean enabled ) {
+    return new FederatedUserStore( repo, folder.getRoot().toPath().resolve( "none.properties" ), enabled, clock );
   }
 
   @Test
-  public void rolesAreReplacedAtEachSignInAndSurviveRestart() {
-    FederatedUserStore store = new FederatedUserStore( file() );
+  public void rolesAreReplacedAtEachSignInAndKeptInTheRepository() {
+    FederatedUserStore store = store( true );
     store.record( "alice", List.of( "Business Analyst", "Authenticated" ), "kc", "sub-" + "alice", "a@example.test" );
     store.record( "alice", List.of( "Report Author", "Authenticated" ), "kc", "sub-" + "alice", "a@example.test" );
     store.record( "carol", List.of( "Administrator", "Authenticated" ), "kc", "sub-" + "carol", null );
 
-    FederatedUserStore reloaded = new FederatedUserStore( file() );
-    assertEquals( List.of( "Report Author", "Authenticated" ), reloaded.rolesFor( "alice" ) );
-    assertEquals( List.of( "alice", "carol" ), reloaded.allUsers() );
-    assertEquals( List.of( "alice" ), reloaded.usersInRole( "Report Author" ) );
-    assertFalse( reloaded.knows( "bob" ) );
-    assertEquals( List.of(), reloaded.rolesFor( "bob" ) );
+    assertEquals( List.of( "Report Author", "Authenticated" ), repo.saved.get( "alice" ).getRoles() );
+    FederatedUserStore afterRestart = store( true );
+    assertEquals( List.of( "Report Author", "Authenticated" ), afterRestart.rolesFor( "alice" ) );
+    assertEquals( List.of( "alice", "carol" ), afterRestart.allUsers() );
+    assertEquals( List.of( "alice" ), afterRestart.usersInRole( "Report Author" ) );
+    assertEquals( List.of( "Report Author", "Authenticated", "Administrator" ), afterRestart.allRoles() );
+    assertFalse( afterRestart.knows( "bob" ) );
+    assertEquals( List.of(), afterRestart.rolesFor( "bob" ) );
+  }
+
+  @Test
+  public void anotherServersSignInsAppearAfterTheReloadInterval() {
+    FederatedUserStore store = store( true );
+    assertFalse( store.knows( "dave" ) );
+    repo.saved.put( "dave", new FederatedUser( "dave", List.of( "Authenticated" ), "kc", "sub-1", null, null ) );
+    assertFalse( store.knows( "dave" ) );
+    clock.advance( FederatedUserStore.RELOAD_EVERY.plusSeconds( 1 ) );
+    assertTrue( store.knows( "dave" ) );
+  }
+
+  @Test
+  public void notReadyRepositoryIsRetried() {
+    repo.down = true;
+    FederatedUserStore store = store( true );
+    assertFalse( store.knows( "alice" ) );
+    repo.down = false;
+    repo.saved.put( "alice", new FederatedUser( "alice", List.of( "Authenticated" ), "kc", "sub-1", null, null ) );
+    assertTrue( store.knows( "alice" ) );
+  }
+
+  @Test
+  public void removeForgetsTheUser() {
+    FederatedUserStore store = store( true );
+    store.record( "alice", List.of( "Authenticated" ), "kc", "sub-" + "alice", null );
+    assertTrue( store.remove( "alice" ) );
+    assertFalse( store.knows( "alice" ) );
+    assertFalse( repo.saved.containsKey( "alice" ) );
+    assertFalse( store.remove( "alice" ) );
+  }
+
+  @Test
+  public void turnedOffItRemembersNobody() {
+    FederatedUserStore store = store( false );
+    store.record( "alice", List.of( "Authenticated" ), "kc", "sub-" + "alice", null );
+    assertFalse( store.knows( "alice" ) );
+    assertEquals( List.of(), store.allUsers() );
+    assertTrue( repo.saved.isEmpty() );
+    assertEquals( 0, repo.loads );
+  }
+
+  @Test
+  public void interimFileIsImportedOnce() throws Exception {
+    Path legacy = folder.getRoot().toPath().resolve( "federated-users.properties" );
+    Files.writeString( legacy, String.join( "\n",
+      "alice.roles=Business Analyst|Authenticated", "alice.idp=keycloak", "alice.sub=a-1", "alice.email=a@example.test",
+      "alice.last-sign-in=2026-12-06T23:00:00Z", "carol.roles=Administrator|Authenticated", "carol.idp=keycloak" ) );
+    repo.saved.put( "carol", new FederatedUser( "carol", List.of( "Authenticated" ), "kc", "sub-1", null, null ) );
+
+    FederatedUserStore store = new FederatedUserStore( repo, legacy, true, clock );
+    assertEquals( List.of( "Business Analyst", "Authenticated" ), store.rolesFor( "alice" ) );
+    assertEquals( "a@example.test", repo.saved.get( "alice" ).getEmail() );
+    assertEquals( "a-1", store.binding( "alice" ).sub );
+    assertEquals( "keycloak", store.binding( "alice" ).idp );
+    assertEquals( Instant.parse( "2026-12-06T23:00:00Z" ), repo.saved.get( "alice" ).getLastSignIn() );
+    assertEquals( "the repository wins over the file", List.of( "Authenticated" ), store.rolesFor( "carol" ) );
+    assertFalse( Files.exists( legacy ) );
+    assertTrue( Files.exists( legacy.resolveSibling( "federated-users.properties.imported" ) ) );
   }
 
   @Test
   public void federatedUsersCannotSignInWithAPassword() {
-    FederatedUserStore store = new FederatedUserStore( file() );
+    FederatedUserStore store = store( true );
     store.record( "alice", List.of( "Authenticated" ), "kc", "sub-" + "alice", null );
     FederatedUserDetailsService users = new FederatedUserDetailsService( store );
     UserDetails alice = users.loadUserByUsername( "alice" );
@@ -80,6 +150,41 @@ public class FederatedUserStoreTest {
 
   @Test( expected = UsernameNotFoundException.class )
   public void unknownUsersAreNotFound() {
-    new FederatedUserDetailsService( new FederatedUserStore( file() ) ).loadUserByUsername( "bob" );
+    new FederatedUserDetailsService( store( true ) ).loadUserByUsername( "bob" );
+  }
+
+  @Test
+  public void aSecondInterimFileIsImportedBesideTheFirstCopy() throws Exception {
+    Path legacy = folder.getRoot().toPath().resolve( "federated-users.properties" );
+    Files.writeString( legacy.resolveSibling( "federated-users.properties.imported" ), "old" );
+    Files.writeString( legacy, "bob.roles=Authenticated\nbob.idp=kc" );
+    FederatedUserStore store = new FederatedUserStore( repo, legacy, true, clock );
+    assertTrue( store.knows( "bob" ) );
+    assertFalse( Files.exists( legacy ) );
+    assertEquals( "old", Files.readString( legacy.resolveSibling( "federated-users.properties.imported" ) ) );
+  }
+
+  /** A clock the test moves forward. */
+  static final class MutableClock extends Clock {
+    private Instant now = Instant.parse( "2026-12-07T12:00:00Z" );
+
+    void advance( Duration d ) {
+      now = now.plus( d );
+    }
+
+    @Override
+    public ZoneOffset getZone() {
+      return ZoneOffset.UTC;
+    }
+
+    @Override
+    public Clock withZone( java.time.ZoneId zone ) {
+      return this;
+    }
+
+    @Override
+    public Instant instant() {
+      return now;
+    }
   }
 }
