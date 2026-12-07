@@ -154,6 +154,8 @@ not directly from the PentahoObjectFactory. -->
       <list>
         <ref bean="activeUserRoleListService"/>
         <ref bean="systemUserRoleListService"/>
+        <!-- [helix] the "user-source" slot: users a plugin knows, e.g. the Helix SSO federated store -->
+        <bean class="org.pentaho.platform.plugin.services.security.userrole.UserSourceSlotUserRoleListService"/>
       </list>
     </constructor-arg>
     <pen:publish as-type="INTERFACES">
@@ -182,6 +184,8 @@ not directly from the PentahoObjectFactory. -->
       <list>
         <ref bean="activeUserDetailsService"/>
         <ref bean="systemUserDetailsService"/>
+        <!-- [helix] the "user-source" slot: users a plugin knows, e.g. the Helix SSO federated store -->
+        <bean class="org.pentaho.platform.plugin.services.security.userrole.UserSourceSlotUserDetailsService"/>
       </list>
     </constructor-arg>
   </bean>

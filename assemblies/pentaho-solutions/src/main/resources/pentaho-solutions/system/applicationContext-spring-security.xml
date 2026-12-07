@@ -35,6 +35,16 @@
   <bean id="webSecurityExtensionFilter" class="org.pentaho.platform.web.http.security.WebSecurityExtensionFilter" />
 
   <!--
+      [helix] The "authentication" slot. A pass-through unless a plugin publishes a jakarta.servlet.Filter
+      with attribute helix.filter-slot=authentication (the optional Helix SSO plugin does). In the browser
+      chain it sits after the security-context and Pentaho-session filters (so a sign-in raises the
+      platform's success event against a live Pentaho session) and before logoutFilter (so an SSO
+      sign-out can also end the identity provider session). In the API chains it sits before Basic
+      authentication, for plugins that accept other credentials there.
+  -->
+  <bean id="authenticationExtensionFilter" class="org.pentaho.platform.web.http.security.AuthenticationExtensionFilter" />
+
+  <!--
       if you wish to use channel security, add "channelProcessingFilter," in
       front of "httpSessionContextIntegrationFilter" in the list below
   -->
@@ -49,6 +59,7 @@
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
+                                   authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
                                    sessionMgmtFilter,
@@ -61,6 +72,7 @@
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
+                                   authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
@@ -75,6 +87,7 @@
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
+                                   authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
@@ -88,6 +101,7 @@
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
+                                   authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
@@ -102,6 +116,7 @@
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
+                                   authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
@@ -116,6 +131,7 @@
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
                                    httpSessionReuseDetectionFilter,
+                                   authenticationExtensionFilter,
                                    logoutFilter,
                                    authenticationProcessingFilter,
                                    basicProcessingFilter,
@@ -131,12 +147,20 @@
 
   <!-- ======================== AUTHENTICATION ======================= -->
 
-  <bean id="defaultAuthenticationEventPublisher" class="org.springframework.security.authentication.DefaultAuthenticationEventPublisher"/>
+  <!-- [helix] Published so plugin sign-in code (whose Spring contexts have no parent) raises its
+       authentication events here, where PentahoAuthenticationSuccessListener and the home-folder
+       listener are registered. -->
+  <bean id="defaultAuthenticationEventPublisher" class="org.springframework.security.authentication.DefaultAuthenticationEventPublisher">
+    <pen:publish as-type="org.springframework.security.authentication.AuthenticationEventPublisher"/>
+  </bean>
 
   <bean id="authenticationManager" class="org.springframework.security.authentication.ProviderManager">
     <constructor-arg>
       <util:list>
         <pen:bean class="org.springframework.security.authentication.AuthenticationProvider"/>
+        <!-- [helix] the "authentication provider" slot: providers a plugin publishes with
+             helix.auth-provider=true, e.g. SSO access tokens -->
+        <bean class="org.pentaho.platform.web.http.security.AuthenticationProviderSlot"/>
         <ref bean="anonymousAuthenticationProvider" />
       </util:list>
     </constructor-arg>
@@ -476,6 +500,8 @@
         <sec:intercept-url pattern="\A/welcome/.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/public/.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/login.*\Z" access="Anonymous,Authenticated" />
+        <!-- [helix] where an SSO plugin starts a sign-in (/login/oauth2/** is covered above) -->
+        <sec:intercept-url pattern="\A/oauth2/.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/ping/alive.gif.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/j_spring_security_check.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/getimage.*\Z" access="Anonymous,Authenticated" />
@@ -545,6 +571,8 @@
         <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="OPTIONS" />
         <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
         <sec:intercept-url request-matcher-ref="requireJsConfigRequestMatcher" access="Anonymous,Authenticated" />
+        <!-- [helix] the sign-in screens ask which sign-in methods exist before anyone is signed in -->
+        <sec:intercept-url pattern="\A/api/auth/methods(\?.*)?\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/api/.*\Z" access="Authenticated" />
         <sec:intercept-url pattern="\A/plugin/.*\Z" access="Authenticated" />
       </sec:filter-security-metadata-source>
