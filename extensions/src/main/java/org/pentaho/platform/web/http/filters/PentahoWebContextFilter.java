@@ -641,7 +641,14 @@ public class PentahoWebContextFilter implements Filter {
     return PentahoSystem.get( IUserSettingService.class, getSession() );
   }
 
+  /**
+   * The ssoEnabled init parameter, or [helix] "true" when it is not set and a sign-in plugin (e.g. the Helix SSO
+   * plugin) publishes a sign-in method.
+   */
   public String getSsoEnabled() {
+    if ( ssoEnabled == null && org.pentaho.platform.web.http.security.AuthenticationMethod.ssoAvailable() ) {
+      return "true";
+    }
     return ssoEnabled;
   }
 

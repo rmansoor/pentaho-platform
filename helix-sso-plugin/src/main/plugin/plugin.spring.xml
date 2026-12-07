@@ -97,7 +97,7 @@
     </property>
     <property name="authenticationFailureHandler">
       <bean class="org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler">
-        <constructor-arg value="/Login?login_error=1"/>
+        <constructor-arg value="/Login?sso_error=refused"/>
       </bean>
     </property>
   </bean>
@@ -111,6 +111,11 @@
     </pen:publish>
     <property name="filters">
       <list>
+        <!-- /oauth2/authorization/{id} with the provider down or unknown: back to the sign-in page with a message -->
+        <bean class="org.pentaho.platform.security.sso.SsoStartFilter">
+          <constructor-arg ref="ssoSettings"/>
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
         <!-- /oauth2/authorization/{id}: redirect to the identity provider -->
         <bean class="org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter">
           <constructor-arg ref="clientRegistrationRepository"/>

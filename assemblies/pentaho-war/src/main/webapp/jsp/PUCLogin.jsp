@@ -25,6 +25,7 @@
             org.pentaho.platform.api.engine.IPentahoSession,
             org.pentaho.platform.api.engine.IPluginManager,
             org.pentaho.platform.web.jsp.messages.Messages,
+            org.pentaho.platform.web.http.security.AuthenticationMethod,
             java.util.ArrayList,
             java.util.Iterator,
             java.util.LinkedHashMap,
@@ -85,6 +86,27 @@
   int year = (new java.util.Date()).getYear() + 1900;
 
   boolean showUsers = Boolean.parseBoolean(PentahoSystem.getSystemSetting("login-show-sample-users-hint", "true"));
+
+  // [helix] Sign-in methods published by a sign-in plugin (e.g. Helix SSO): one button each.
+  List<AuthenticationMethod> ssoMethods = loggedIn ? new ArrayList<AuthenticationMethod>() : AuthenticationMethod.published();
+  // ?local=1 always shows the password form (the break-glass path) and never redirects.
+  boolean localForm = "1".equals(request.getParameter("local"));
+  String ssoError = request.getParameter("sso_error");
+  if (ssoError != null && !"unavailable".equals(ssoError) && !"refused".equals(ssoError)) {
+    ssoError = "refused";
+  }
+  // The identity provider named in an error: only a published method's own display name, never the raw parameter.
+  String ssoErrorIdp = null;
+  for (AuthenticationMethod m : ssoMethods) {
+    if (m.getId().equals(request.getParameter("idp"))) {
+      ssoErrorIdp = m.getDisplayName() != null ? m.getDisplayName() : m.getId();
+    }
+  }
+  if (!loggedIn && !localForm && ssoError == null && request.getParameter("login_error") == null
+      && ssoMethods.size() == 1 && Boolean.TRUE.equals(ssoMethods.get(0).getAutoRedirect())) {
+    response.sendRedirect(path + "/" + ssoMethods.get(0).getUrl());
+    return;
+  }
 %>
 <%!
   public boolean isUserBlocked(HttpSession session) {
@@ -195,7 +217,17 @@
       <div id="login-background">
 
         <div id="login-title"><%=Messages.getInstance().getString("UI.PUC.LOGIN.WELCOME")%></div>
-        <div id="login-messages" class="none-login-message-visible">
+        <div id="login-messages" class="<%= ssoError != null ? "some-login-message-visible" : "none-login-message-visible" %>">
+          <% if (ssoError != null) { %>
+          <div id="ssoError" class="login-error-message" role="alert" style="display:inline-flex">
+            <div class="login-error-icon"></div>
+            <div class="login-error-text"><%= "unavailable".equals(ssoError)
+                ? (ssoErrorIdp != null
+                    ? Messages.getInstance().getString("UI.PUC.LOGIN.SSO.UNAVAILABLE", Encode.forHtml(ssoErrorIdp))
+                    : Messages.getInstance().getString("UI.PUC.LOGIN.SSO.UNAVAILABLE_ANY"))
+                : Messages.getInstance().getString("UI.PUC.LOGIN.SSO.REFUSED") %></div>
+          </div>
+          <% } %>
           <div id="loginError" class="login-error-message" role="alert">
             <div class="login-error-icon"></div>
             <div class="login-error-text"><%=Messages.getInstance().getString("UI.PUC.LOGIN.ERROR")%></div>
@@ -217,6 +249,16 @@
         <div id="login-form-container" class="lang_<%=cleanedLang%>">
           <div id="animate-wrapper">
             <h1><%=Messages.getInstance().getString("UI.PUC.LOGIN.TITLE")%></h1>
+            <% if (!ssoMethods.isEmpty()) { %>
+            <div id="sso-methods" class="row-fluid" style="display:flex;flex-direction:column;gap:10px;margin:10px 0 20px">
+              <% for (AuthenticationMethod m : ssoMethods) {
+                   String label = m.getDisplayName() != null ? m.getDisplayName() : m.getId(); %>
+              <a class="btn sso-method" id="sso-<%=Encode.forHtmlAttribute(m.getId())%>"
+                 href="<%=Encode.forHtmlAttribute(path + "/" + m.getUrl())%>"><%=Messages.getInstance().getString("UI.PUC.LOGIN.SSO.SIGN_IN_WITH", Encode.forHtml(label))%></a>
+              <% } %>
+              <div class="sso-or" style="text-align:center;opacity:.7"><%=Messages.getInstance().getString("UI.PUC.LOGIN.SSO.OR")%></div>
+            </div>
+            <% } %>
             <form name="login" id="login" action="j_spring_security_check" method="POST">
               <div class="row-fluid nowrap">
                 <div class="space-10"></div>
