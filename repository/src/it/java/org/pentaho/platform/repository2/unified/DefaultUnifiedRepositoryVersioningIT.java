@@ -502,6 +502,84 @@ public class DefaultUnifiedRepositoryVersioningIT extends DefaultUnifiedReposito
     assertEquals( sampleString2, d.getSampleString() );
   }
 
+  /**
+   * CWBA-124: node data (NodeRepositoryFileData, as PDI keeps its shared objects: partition schemas, slave servers,
+   * database connections) read at a version, one file and in a batch, which is how PDI's repository client reads them.
+   */
+  @Test
+  public void testGetNodeDataAtVersion() throws Exception {
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+        tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+            ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+
+    RepositoryFile parent = repo.getFile( ClientRepositoryPaths.getUserHomeFolderPath( USERNAME_ADMIN ) );
+    RepositoryFile file = repo.createFile( parent.getId(),
+      new RepositoryFile.Builder( "schema1.kps" ).versioned( true ).build(), partitionSchema( "v1", 2 ), "first" );
+    Serializable v1 = file.getVersionId();
+    RepositoryFile updated = repo.updateFile( file, partitionSchema( "v2", 3 ), "second" );
+    Serializable v2 = updated.getVersionId();
+    assertFalse( v1.equals( v2 ) );
+
+    org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData at1 = repo.getDataAtVersionForRead(
+      file.getId(), v1, org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class );
+    assertNodeData( at1, "v1", 2 );
+    assertNodeData( repo.getDataAtVersionForRead( file.getId(), v2,
+      org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class ), "v2", 3 );
+    assertNodeData( repo.getDataForRead( file.getId(),
+      org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class ), "v2", 3 );
+
+    List<org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData> batch =
+      repo.getDataForReadInBatch( Arrays.asList(
+        new RepositoryFile.Builder( file.getId(), null ).versionId( v1 ).build(),
+        new RepositoryFile.Builder( file.getId(), null ).versionId( v2 ).build() ),
+        org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class );
+    assertNodeData( batch.get( 0 ), "v1", 2 );
+    assertNodeData( batch.get( 1 ), "v2", 3 );
+
+    // a third version, then the first restored: the data comes back with it, and every version keeps its own
+    RepositoryFile third = repo.updateFile( updated, partitionSchema( "v3", 4 ), "third" );
+    Serializable v3 = third.getVersionId();
+    repo.restoreFileAtVersion( file.getId(), v1, "restore the first" );
+    assertNodeData( repo.getDataForRead( file.getId(),
+      org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class ), "v1", 2 );
+    List<VersionSummary> versions = repo.getVersionSummaries( file.getId() );
+    assertTrue( versions.size() >= 4 );
+    for ( VersionSummary version : versions ) {
+      assertNotNull( "version " + version.getId() + " lost its data", repo.getDataAtVersionForRead( file.getId(),
+        version.getId(), org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class ) );
+    }
+    assertNodeData( repo.getDataAtVersionForRead( file.getId(), v3,
+      org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class ), "v3", 4 );
+  }
+
+  private static org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData partitionSchema(
+      String description, int partitions ) {
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode root =
+      new org.pentaho.platform.api.repository2.unified.data.node.DataNode( "partitionSchema" );
+    root.setProperty( "description", description );
+    root.setProperty( "dynamic", false );
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode attributes = root.addNode( "attributes" );
+    attributes.setProperty( "nbPartitions", partitions );
+    for ( int i = 0; i < partitions; i++ ) {
+      attributes.setProperty( String.valueOf( i ), "P" + i );
+    }
+    return new org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData( root );
+  }
+
+  private static void assertNodeData( org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData data,
+      String description, int partitions ) {
+    assertNotNull( data );
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode root = data.getNode();
+    assertEquals( "partitionSchema", root.getName() );
+    assertEquals( description, root.getProperty( "description" ).getString() );
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode attributes = root.getNode( "attributes" );
+    assertEquals( partitions, attributes.getProperty( "nbPartitions" ).getLong() );
+    assertEquals( "P" + ( partitions - 1 ), attributes.getProperty( String.valueOf( partitions - 1 ) ).getString() );
+  }
+
   @Test
   public void testGetVersionSummaryInBatch() throws Exception {
     loginAsSysTenantAdmin();

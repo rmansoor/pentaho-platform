@@ -397,12 +397,16 @@ public class RepositoryFileProxy extends RepositoryFile {
     return localeMap;
   }
 
+  /** The session the lock was read through: an Oak lock cannot be read once that session is closed (CWBA-124). */
+  private Session lockSession;
+
   private Lock getLock() {
-    if ( lock == null ) {
+    if ( lock == null || lockSession == null || !lockSession.isLive() ) {
       this.executeOperation( session -> {
 
         try {
           lock = session.getWorkspace().getLockManager().getLock( node.getPath() );
+          lockSession = session;
         } catch ( InvalidItemStateException | ItemNotFoundException | PathNotFoundException e ) {
           getLogger().warn( Messages.getInstance().getString( INVALID_ITEM_STATE_EXCEPTION_MESSAGE, "getLock" ) );
         } catch ( RepositoryException e ) {
@@ -642,7 +646,7 @@ public class RepositoryFileProxy extends RepositoryFile {
     // the file's fields only: the JCR node and session may belong to a session that is closed by now, and Oak's
     // nodes cannot describe themselves then (CWBA-124)
     return org.apache.commons.lang3.builder.ReflectionToStringBuilder.toStringExclude( this, "node", "constants",
-      "constantsSession" );
+      "constantsSession", "lock", "lockSession" );
   }
 
   private void executeOperation( final SessionOperation op ) {

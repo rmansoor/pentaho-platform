@@ -59,7 +59,11 @@ public class InternalFolderNtdProvider implements NodeTypeDefinitionProvider {
     t.setName( "*" ); //$NON-NLS-1$
     t.setRequiredPrimaryTypeNames( new String[] { NT + "base" } ); //$NON-NLS-1$
     t.setDefaultPrimaryTypeName( NT + "unstructured" ); //$NON-NLS-1$
-    t.setOnParentVersion( OnParentVersionAction.IGNORE );
+    // COPY (CWBA-124): a file's jcr:content is this type, and its children hold node data (NodeRepositoryFileData:
+    // PDI's shared objects). jcr:content itself is COPY (nt:file), and Jackrabbit 2 copies its whole subtree into a
+    // version whatever its children declare; Oak applies the children's own action, so with IGNORE the data was left out
+    // of every version created on Oak and reading it at a version failed.
+    t.setOnParentVersion( OnParentVersionAction.COPY );
     t.setSameNameSiblings( false );
     return t;
   }
