@@ -83,7 +83,8 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
       if ( folder == null ) {
         return out;
       }
-      for ( RepositoryFile file : repo.getChildren( folder.getId() ) ) {
+      // The user files are hidden: ask for hidden files explicitly (the plain call skips them).
+      for ( RepositoryFile file : repo.getChildren( folder.getId(), "*", Boolean.TRUE ) ) {
         if ( file.isFolder() ) {
           continue;
         }

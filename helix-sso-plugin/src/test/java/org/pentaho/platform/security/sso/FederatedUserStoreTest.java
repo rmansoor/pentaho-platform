@@ -153,6 +153,17 @@ public class FederatedUserStoreTest {
     new FederatedUserDetailsService( store( true ) ).loadUserByUsername( "bob" );
   }
 
+  @Test
+  public void aSecondInterimFileIsImportedBesideTheFirstCopy() throws Exception {
+    Path legacy = folder.getRoot().toPath().resolve( "federated-users.properties" );
+    Files.writeString( legacy.resolveSibling( "federated-users.properties.imported" ), "old" );
+    Files.writeString( legacy, "bob.roles=Authenticated\nbob.idp=kc" );
+    FederatedUserStore store = new FederatedUserStore( repo, legacy, true, clock );
+    assertTrue( store.knows( "bob" ) );
+    assertFalse( Files.exists( legacy ) );
+    assertEquals( "old", Files.readString( legacy.resolveSibling( "federated-users.properties.imported" ) ) );
+  }
+
   /** A clock the test moves forward. */
   static final class MutableClock extends Clock {
     private Instant now = Instant.parse( "2026-12-07T12:00:00Z" );

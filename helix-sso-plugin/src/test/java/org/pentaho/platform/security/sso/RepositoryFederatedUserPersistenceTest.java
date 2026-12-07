@@ -97,10 +97,12 @@ public class RepositoryFederatedUserPersistenceTest {
     RepositoryFile users = folder( "users", "users-id" );
     RepositoryFile file = new RepositoryFile.Builder( "file-id", "user-x" ).build();
     when( repo.getFile( "/etc/helix-sso/users" ) ).thenReturn( users );
-    when( repo.getChildren( "users-id" ) ).thenReturn( List.of( file, folder( "stray", "stray-id" ) ) );
+    // hidden files are only listed when asked for (the plain getChildren skips them)
+    when( repo.getChildren( "users-id", "*", Boolean.TRUE ) ).thenReturn( List.of( file, folder( "stray", "stray-id" ) ) );
     when( repo.getDataForRead( "file-id", NodeRepositoryFileData.class ) )
       .thenReturn( new NodeRepositoryFileData( RepositoryFederatedUserPersistence.toNode( ALICE ) ) );
     assertEquals( List.of( ALICE ), persistence.loadAll() );
+    verify( repo, never() ).getChildren( any( java.io.Serializable.class ) );
   }
 
   @Test

@@ -216,7 +216,12 @@ public class FederatedUserStore {
           imported++;
         }
       }
-      Files.move( legacyFile, legacyFile.resolveSibling( legacyFile.getFileName() + ".imported" ) );
+      Path done = legacyFile.resolveSibling( legacyFile.getFileName() + ".imported" );
+      if ( Files.exists( done ) ) {
+        // an earlier import left its copy: keep both
+        done = legacyFile.resolveSibling( legacyFile.getFileName() + ".imported-" + clock.instant().toEpochMilli() );
+      }
+      Files.move( legacyFile, done );
       logger.info( "Imported " + imported + " SSO user(s) from " + legacyFile + " into the repository" );
     } catch ( Exception e ) {
       logger.error( "Could not import SSO users from " + legacyFile + "; will retry at the next start", e );
