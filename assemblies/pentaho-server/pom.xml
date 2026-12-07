@@ -58,6 +58,12 @@
       <artifactId>pentaho-tomcat-logs</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- the Jackrabbit 2 -> Oak migration tool, in migrate-repository/lib (CWBA-282) -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-oak-migration</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>commons-logging</groupId>
       <artifactId>commons-logging</artifactId>

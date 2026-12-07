@@ -169,6 +169,24 @@
       <useProjectArtifact>false</useProjectArtifact>
     </dependencySet>
 
+    <!-- the Jackrabbit 2 -> Oak migration tool (CWBA-282): only what tomcat/webapps/pentaho/WEB-INF/lib lacks;
+         migrate-repository.sh/.bat put that folder and tomcat/lib (the JDBC drivers) after this one -->
+    <dependencySet>
+      <includes>
+        <include>pentaho:pentaho-platform-repository-oak-migration</include>
+        <include>org.apache.jackrabbit:oak-upgrade</include>
+        <include>org.apache.jackrabbit:oak-segment</include>
+        <include>net.sf.jopt-simple:jopt-simple</include>
+        <include>concurrent:concurrent</include>
+        <include>cglib:cglib</include>
+        <include>com.google.protobuf:protobuf-java</include>
+        <include>com.sun.activation:jakarta.activation</include>
+        <include>org.osgi:org.osgi.annotation.versioning</include>
+      </includes>
+      <outputDirectory>migrate-repository/lib</outputDirectory>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+
     <!-- copy third party tools to third-party-tools/wkhtmltoimage -->
     <dependencySet>
       <includes>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging for migrate-repository.sh/.bat (CWBA-282): warnings and the copy's progress; the tool prints its own report.
+  More detail: set the root level to INFO.
+-->
+<configuration>
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss} %-5level %logger{0} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <!-- the copy's progress -->
+  <logger name="org.apache.jackrabbit.oak.upgrade" level="INFO"/>
+  <!-- Jackrabbit 2 opened without its search index (not needed to read it): membership lookups fall back to a walk -->
+  <logger name="org.apache.jackrabbit.core.security.user.MembershipCache" level="OFF"/>
+  <!-- deprecated persistence manager parameters, a validation query HSQLDB files do not need -->
+  <logger name="org.apache.jackrabbit.core.config.BeanConfig" level="ERROR"/>
+  <logger name="org.apache.jackrabbit.core.util.db.ConnectionFactory" level="ERROR"/>
+  <root level="WARN">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>

@@ -347,6 +347,9 @@ public class OakRepositoryBackendTest {
       fail( "an empty Oak repository over Jackrabbit 2 data must be refused" );
     } catch ( IllegalStateException expected ) {
       assertTrue( expected.getMessage(), expected.getMessage().contains( "migration tool" ) );
+      // CWBA-282: what to run, and the way back
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "./migrate-repository.sh" ) );
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "backend=jackrabbit2" ) );
     }
   }
 

@@ -514,11 +514,6 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
-   * The root ACL Jackrabbit 2 gave a new repository (ACLProvider#initRootACL, then PentahoACLProvider#updateRootAcl):
-   * {@code administrators} all, {@code everyone} read and read access control. Without it no session can even read
-   * the root. Only set on a repository whose root has no ACL yet; a migrated one brings its own.
-   */
-  /**
    * CWBA-179: an install upgraded to backend=oak whose content is still in Jackrabbit 2 would otherwise come up with a
    * new, empty Oak repository, which looks like data loss. Refused when the Oak store holds no repository yet and
    * Jackrabbit 2 data is found: a repository in the Jackrabbit 2 home, or Jackrabbit 2's tables in the database.
@@ -529,10 +524,13 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     String found = jackrabbit2Data();
     if ( found != null ) {
-      throw new IllegalStateException( "The Oak repository is empty, but a Jackrabbit 2 repository exists (" + found
-        + "). Move its content with the migration tool (repository-oak-migration), or keep backend=jackrabbit2 in "
-        + "repository.spring.properties. To start an empty Oak repository anyway, set "
-        + "oak.allowEmptyOverJackrabbit2=true there." );
+      // CWBA-282: say what to run; the tool ships in the server folder (migrate-repository/lib)
+      throw new IllegalStateException( "The Oak repository is empty, but this server's Jackrabbit 2 repository holds "
+        + "content (" + found + "). To move it to Oak: stop the server, back up pentaho-solutions/system/jackrabbit "
+        + "and the Jackrabbit 2 database (on the bundled server: tomcat/bin/data/hsqldb), then run the migration tool "
+        + "from the server folder: ./migrate-repository.sh (migrate-repository.bat on Windows). To stay on Jackrabbit 2 "
+        + "for now, set backend=jackrabbit2 in pentaho-solutions/system/repository.spring.properties. To start an "
+        + "empty Oak repository anyway, set oak.allowEmptyOverJackrabbit2=true there." );
     }
   }
 
@@ -717,6 +715,11 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
   }
 
+  /**
+   * The root ACL Jackrabbit 2 gave a new repository (ACLProvider#initRootACL, then PentahoACLProvider#updateRootAcl):
+   * {@code administrators} all, {@code everyone} read and read access control. Without it no session can even read
+   * the root. Only set on a repository whose root has no ACL yet; a migrated one brings its own.
+   */
   private void ensureRootAcl() throws Exception {
     javax.jcr.Session system = loginAsSystem();
     try {
