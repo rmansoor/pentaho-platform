@@ -5,7 +5,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
+import { createFixtureAdminSource, SAMPLE_SSO_USERS } from '../../api/mock/admin-fixture';
 import { encodePassword } from '../../api/admin';
 
 function open(admin = createFixtureAdminSource()) {
@@ -128,5 +128,52 @@ describe('encodePassword', () => {
   it('sends passwords as ENC: base64, UTF-8 safe', () => {
     expect(encodePassword('password')).toBe(`ENC:${btoa('password')}`);
     expect(encodePassword('pässwörd')).toBe('ENC:cMOkc3N3w7ZyZA==');
+  });
+});
+
+describe('Administration: single sign-on users', () => {
+  it('shows no SSO list without the SSO plugin', async () => {
+    await open();
+    await screen.findByRole('list', { name: 'Users' });
+    expect(screen.queryByRole('list', { name: 'Single sign-on users' })).not.toBeInTheDocument();
+  });
+
+  it('lists SSO users and shows one read-only', async () => {
+    const user = userEvent.setup();
+    await open(createFixtureAdminSource({ sso: SAMPLE_SSO_USERS }));
+    const list = await screen.findByRole('list', { name: 'Single sign-on users' });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['alice', 'carol']);
+
+    await user.click(within(list).getByRole('button', { name: 'alice' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'alice' })).toBeInTheDocument();
+    expect(screen.getByText('Signs in through keycloak')).toBeInTheDocument();
+    expect(screen.getByText('alice@example.test')).toBeInTheDocument();
+    const roles = screen.getByRole('region', { name: 'Roles' });
+    expect(within(roles).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Business Analyst', 'Authenticated']);
+    // read-only: no role checkboxes, no password change
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeInTheDocument();
+
+    // back to a local user
+    await user.click(within(screen.getByRole('list', { name: 'Users' })).getByRole('button', { name: 'suzy' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'suzy' })).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: 'Power User' })).toBeChecked();
+  });
+
+  it('removes an SSO user after confirming', async () => {
+    const user = userEvent.setup();
+    const admin = createFixtureAdminSource({ sso: SAMPLE_SSO_USERS });
+    await open(admin);
+    await user.click(within(await screen.findByRole('list', { name: 'Single sign-on users' })).getByRole('button', { name: 'carol' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove carol?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+
+    expect(await screen.findByText('Removed carol')).toBeInTheDocument();
+    expect((await admin.listSsoUsers())?.map((u) => u.name)).toEqual(['alice']);
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Single sign-on users' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['alice']),
+    );
+    expect(await screen.findByRole('heading', { level: 2, name: 'admin' })).toBeInTheDocument();
   });
 });
