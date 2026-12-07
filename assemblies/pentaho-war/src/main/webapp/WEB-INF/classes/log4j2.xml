@@ -127,6 +127,8 @@
         <Logger name="org.springframework" level="ERROR"/>
         <Logger name="org.springframework.security" level="ERROR"/>
         <Logger name="org.pentaho" level="ERROR"/>
+        <!-- [helix] optional SSO plugin: sign-in methods, issuer lookups, refused sign-ins -->
+        <Logger name="org.pentaho.platform.security.sso" level="INFO"/>
         <Logger name="com.pentaho" level="ERROR"/>
         <Logger name="org.jfree.JCommon" level="ERROR"/>
         <Logger name="org.apache.jackrabbit.core.security.authentication.AbstractLoginModule" level="ERROR"/>

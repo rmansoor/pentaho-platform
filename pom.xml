@@ -282,6 +282,8 @@
         <!-- optional SSRF/CSRF/CORS enforcement plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-security-web-plugin</module>
         <module>extensions</module>
+        <!-- optional OpenID Connect sign-in plugin: built, but NOT shipped in the CE assembly -->
+        <module>helix-sso-plugin</module>
         <module>tomcat-logs</module>
       </modules>
     </profile>
