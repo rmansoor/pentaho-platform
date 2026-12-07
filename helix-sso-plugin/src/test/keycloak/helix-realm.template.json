@@ -1,0 +1,105 @@
+{
+  "realm": "helix",
+  "enabled": true,
+  "sslRequired": "none",
+  "groups": [
+    {
+      "name": "helix-admins"
+    },
+    {
+      "name": "helix-analysts"
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Analyst",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice-e2e-pw",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/helix-analysts"
+      ]
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@example.test",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carol-e2e-pw",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/helix-admins"
+      ]
+    },
+    {
+      "username": "suzy",
+      "enabled": true,
+      "email": "suzy@example.test",
+      "emailVerified": true,
+      "firstName": "Suzy",
+      "lastName": "Collides",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "suzy-e2e-pw",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/helix-analysts"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "helix-server",
+      "name": "Helix server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${HELIX_URL}/pentaho/*"
+      ],
+      "webOrigins": [
+        "${HELIX_URL}"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "${HELIX_URL}/pentaho/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
