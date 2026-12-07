@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Readmission Rate by Diagnosis",
+  "description": "30-day readmission rate for the ten diagnoses with the most admissions.",
+  "catalog": "Healthcare",
+  "cube": "Encounters",
+  "rows": [
+    {
+      "level": "[Primary Diagnosis].[Diagnosis]",
+      "hierarchy": "[Primary Diagnosis]",
+      "caption": "Diagnosis"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m2",
+      "kind": "base",
+      "base": "[Measures].[Admissions]",
+      "caption": "Admissions",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m3",
+      "kind": "base",
+      "base": "[Measures].[Readmission Rate]",
+      "caption": "Readmission Rate",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-gyr",
+      "sort": "DESC"
+    },
+    {
+      "id": "m4",
+      "kind": "base",
+      "base": "[Measures].[Avg Length of Stay]",
+      "caption": "Avg Length of Stay",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f5",
+      "kind": "topN",
+      "mode": "top",
+      "count": 10,
+      "measure": "[Measures].[Admissions]",
+      "level": "[Primary Diagnosis].[Diagnosis]",
+      "hierarchy": "[Primary Diagnosis]",
+      "caption": "Diagnosis"
+    }
+  ],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

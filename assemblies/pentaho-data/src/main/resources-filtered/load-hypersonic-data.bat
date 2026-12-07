@@ -63,6 +63,24 @@ if %ERRORLEVEL% equ 0 (
   echo Error loading sampledata
 )
 
+echo Loading healthcare...
+"%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "%~dp0..\data\hsqldb\healthcare.script"
+
+if %ERRORLEVEL% equ 0 (
+  echo healthcare loaded successfully
+) else (
+  echo Error loading healthcare
+)
+
+echo Loading saas...
+"%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/saas,user=SA,password= "%~dp0..\data\hsqldb\saas.script"
+
+if %ERRORLEVEL% equ 0 (
+  echo saas loaded successfully
+) else (
+  echo Error loading saas
+)
+
 if /I "%HIBERNATE_NEEDS_INIT%"=="true" (
   echo Initializing hibernate database ^(first run^)...
   "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= "%~dp0..\data\hsqldb\hibernate.script"

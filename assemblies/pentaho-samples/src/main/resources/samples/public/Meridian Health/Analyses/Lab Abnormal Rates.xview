@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Lab Abnormal Rates",
+  "description": "Result volume, abnormal and critical rates and turnaround by lab test.",
+  "catalog": "Healthcare",
+  "cube": "Lab Results",
+  "rows": [
+    {
+      "level": "[Lab Test].[Lab Category]",
+      "hierarchy": "[Lab Test]",
+      "caption": "Lab Category"
+    },
+    {
+      "level": "[Lab Test].[Lab Test]",
+      "hierarchy": "[Lab Test]",
+      "caption": "Lab Test"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m16",
+      "kind": "base",
+      "base": "[Measures].[Results]",
+      "caption": "Results",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m17",
+      "kind": "base",
+      "base": "[Measures].[Abnormal Rate]",
+      "caption": "Abnormal Rate",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-gyr"
+    },
+    {
+      "id": "m18",
+      "kind": "base",
+      "base": "[Measures].[Critical Results]",
+      "caption": "Critical Results",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m19",
+      "kind": "base",
+      "base": "[Measures].[Avg Turnaround (hrs)]",
+      "caption": "Avg Turnaround (hrs)",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

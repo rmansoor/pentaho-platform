@@ -61,7 +61,7 @@ echo "Starting HSQLDB Server..."
 
 # Persistent (file-based) data directory for HSQLDB databases.
 # hibernate and quartz are file-backed so user changes survive server restarts.
-# sampledata stays in-memory (read-only demo data, re-seeded on every start).
+# sampledata, healthcare and saas stay in-memory (read-only demo data, re-seeded on every start).
 DATA_DIR="$DIR/../data/hsqldb"
 
 # Detect first run for each persistent database, BEFORE the server creates the files.
@@ -79,6 +79,8 @@ if [ ! -f "$DATA_DIR/jackrabbitdb.properties" ]; then JACKRABBIT_NEEDS_INIT=true
   -database.1 file:"$DATA_DIR/hibernatedb" -dbname.1 hibernate \
   -database.2 file:"$DATA_DIR/quartzdb" -dbname.2 quartz \
   -database.3 file:"$DATA_DIR/jackrabbitdb" -dbname.3 jackrabbit \
+  -database.4 mem:healthcare -dbname.4 healthcare \
+  -database.5 mem:saas -dbname.5 saas \
   -port 9001 &
 
 SERVER_PID=$!
@@ -96,6 +98,22 @@ if [ $? -eq 0 ]; then
   echo "Sampledata loaded successfully"
 else
   echo "Error loading sampledata"
+fi
+
+echo "Loading healthcare..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "$DIR_REL"/../data/hsqldb/healthcare.script
+if [ $? -eq 0 ]; then
+  echo "healthcare loaded successfully"
+else
+  echo "Error loading healthcare"
+fi
+
+echo "Loading saas..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/saas,user=SA,password= "$DIR_REL"/../data/hsqldb/saas.script
+if [ $? -eq 0 ]; then
+  echo "saas loaded successfully"
+else
+  echo "Error loading saas"
 fi
 
 if [ "$HIBERNATE_NEEDS_INIT" = "true" ]; then

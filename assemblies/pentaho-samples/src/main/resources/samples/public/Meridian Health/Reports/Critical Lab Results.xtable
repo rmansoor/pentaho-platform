@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Critical Lab Results",
+  "description": "Lab results outside critical limits, by facility.",
+  "domain": "healthcare.xmi",
+  "model": "BV_LAB_RESULTS",
+  "modelName": "Lab Results",
+  "columns": [
+    {
+      "id": "c_dim_date_full_date_none",
+      "column": "LC_LAB_RESULTS_DIM_DATE_FULL_DATE",
+      "category": "BC_LAB_RESULTS_RESULT_DATE",
+      "caption": "Result Date",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_patient_mrn_none",
+      "column": "LC_LAB_RESULTS_PATIENT_MRN",
+      "category": "BC_LAB_RESULTS_PATIENT",
+      "caption": "MRN",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_lab_test_lab_test_name_none",
+      "column": "LC_LAB_RESULTS_LAB_TEST_LAB_TEST_NAME",
+      "category": "BC_LAB_RESULTS_LAB_TEST",
+      "caption": "Test",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_lab_result_result_value_none",
+      "column": "LC_LAB_RESULTS_LAB_RESULT_RESULT_VALUE",
+      "category": "BC_LAB_RESULTS_RESULT",
+      "caption": "Value",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "format": {
+        "category": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "c_lab_test_unit_none",
+      "column": "LC_LAB_RESULTS_LAB_TEST_UNIT",
+      "category": "BC_LAB_RESULTS_LAB_TEST",
+      "caption": "Unit",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_lab_test_ref_low_none",
+      "column": "LC_LAB_RESULTS_LAB_TEST_REF_LOW",
+      "category": "BC_LAB_RESULTS_LAB_TEST",
+      "caption": "Ref Low",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_lab_test_ref_high_none",
+      "column": "LC_LAB_RESULTS_LAB_TEST_REF_HIGH",
+      "category": "BC_LAB_RESULTS_LAB_TEST",
+      "caption": "Ref High",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_facility_facility_name",
+      "column": "LC_LAB_RESULTS_FACILITY_FACILITY_NAME",
+      "category": "BC_LAB_RESULTS_FACILITY",
+      "caption": "Facility",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_lab_result_abnormal_flag",
+      "column": "LC_LAB_RESULTS_LAB_RESULT_ABNORMAL_FLAG",
+      "category": "BC_LAB_RESULTS_RESULT",
+      "caption": "Result Flag",
+      "dataType": "STRING",
+      "op": "EQUAL",
+      "values": [
+        "Critical"
+      ]
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "compact",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    }
+  }
+}

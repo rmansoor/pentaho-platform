@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Service Line Financial Summary",
+  "description": "Encounters, charges, net payments and direct cost by service line and department.",
+  "domain": "healthcare.xmi",
+  "model": "BV_ENCOUNTERS",
+  "modelName": "Encounters",
+  "columns": [
+    {
+      "id": "c_department_department_name_none",
+      "column": "LC_ENCOUNTERS_DEPARTMENT_DEPARTMENT_NAME",
+      "category": "BC_ENCOUNTERS_DEPARTMENT",
+      "caption": "Department",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_encounter_encounter_count_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_ENCOUNTER_COUNT_SUM",
+      "category": "BC_ENCOUNTERS_UTILIZATION",
+      "caption": "Encounters",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "c_encounter_total_charges_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_TOTAL_CHARGES_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Charges",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "c_encounter_paid_amount_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_PAID_AMOUNT_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Payer Paid",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "c_encounter_direct_cost_sum",
+      "column": "LC_ENCOUNTERS_ENCOUNTER_DIRECT_COST_SUM",
+      "category": "BC_ENCOUNTERS_FINANCIALS",
+      "caption": "Direct Cost",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_department_service_line",
+      "column": "LC_ENCOUNTERS_DEPARTMENT_SERVICE_LINE",
+      "category": "BC_ENCOUNTERS_DEPARTMENT",
+      "caption": "Service Line",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_dim_date_year_id",
+      "column": "LC_ENCOUNTERS_DIM_DATE_YEAR_ID",
+      "category": "BC_ENCOUNTERS_ADMIT_DATE",
+      "caption": "Year",
+      "dataType": "NUMERIC",
+      "op": "IN",
+      "values": [
+        "2025"
+      ],
+      "prompt": {
+        "label": "Year",
+        "multi": true,
+        "control": "dropdown"
+      }
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "corporate",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    }
+  }
+}

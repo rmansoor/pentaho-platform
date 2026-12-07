@@ -4926,6 +4926,356 @@
         </ExportManifestProperty>
     </ExportManifestEntity>
 
+    <!-- BEGIN studio samples (studio_samples.py) -->
+    <ExportManifestEntity path="public/Flowboard SaaS">
+        <ExportManifestProperty>
+            <EntityMetaData name="Flowboard SaaS" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Flowboard SaaS" isHidden="false" locale="en_US" description="Sample analyses, reports and a dashboard on synthetic SaaS company data (SaaS connection)." title="Flowboard SaaS"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses">
+        <ExportManifestProperty>
+            <EntityMetaData name="Analyses" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Flowboard SaaS/Analyses" isHidden="false" locale="en_US" title="Analyses"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports">
+        <ExportManifestProperty>
+            <EntityMetaData name="Reports" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Flowboard SaaS/Reports" isHidden="false" locale="en_US" title="Reports"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health">
+        <ExportManifestProperty>
+            <EntityMetaData name="Meridian Health" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Meridian Health" isHidden="false" locale="en_US" description="Sample analyses, reports and a dashboard on synthetic health system data (Healthcare connection)." title="Meridian Health"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses">
+        <ExportManifestProperty>
+            <EntityMetaData name="Analyses" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Meridian Health/Analyses" isHidden="false" locale="en_US" title="Analyses"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports">
+        <ExportManifestProperty>
+            <EntityMetaData name="Reports" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Meridian Health/Reports" isHidden="false" locale="en_US" title="Reports"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/AI Feature Adoption.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="AI Feature Adoption.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/AI Feature Adoption.xview" isHidden="false" locale="en_US" description="AI actions and AI actions per active user by quarter since the 2024 launch." title="AI Feature Adoption"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/ARR by Country.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="ARR by Country.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/ARR by Country.xview" isHidden="false" locale="en_US" description="Current ARR by customer country." title="ARR by Country"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/Logo Churn by Segment.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Logo Churn by Segment.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/Logo Churn by Segment.xview" isHidden="false" locale="en_US" description="Average monthly logo churn by segment and year: note the 2025 price-increase bump." title="Logo Churn by Segment"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/MRR Movements.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="MRR Movements.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/MRR Movements.xview" isHidden="false" locale="en_US" description="New, expansion, reactivation, contraction and churned MRR by year, and the quick ratio." title="MRR Movements"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/MRR by Plan.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="MRR by Plan.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/MRR by Plan.xview" isHidden="false" locale="en_US" description="Closing MRR by quarter and plan: the 2024 Business plan launch and enterprise expansion." title="MRR by Plan"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/Support SLA by Priority.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Support SLA by Priority.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/Support SLA by Priority.xview" isHidden="false" locale="en_US" description="Ticket volume, first response, SLA attainment and CSAT by priority and year." title="Support SLA by Priority"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Analyses/Trial Conversion by Channel.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Trial Conversion by Channel.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/Trial Conversion by Channel.xview" isHidden="false" locale="en_US" description="Trials and conversion rate by acquisition channel." title="Trial Conversion by Channel"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Flowboard SaaS Metrics.xboard">
+        <ExportManifestProperty>
+            <EntityMetaData name="Flowboard SaaS Metrics.xboard" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Flowboard SaaS Metrics.xboard" isHidden="false" locale="en_US" description="Revenue, retention, acquisition and support for the board deck." title="Flowboard SaaS Metrics"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Account Health Register.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Account Health Register.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Account Health Register.xtable" isHidden="false" locale="en_US" description="Active accounts by segment, least healthy first: plan, MRR, seats, owner." title="Account Health Register"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Churned Accounts by Reason.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.xtable" isHidden="false" locale="en_US" description="Churned accounts grouped by churn reason, with lifetime revenue." title="Churned Accounts by Reason"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Failed and Overdue Invoices.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.xtable" isHidden="false" locale="en_US" description="Invoices needing collection follow-up, by payment method." title="Failed and Overdue Invoices"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Diabetes and Obesity Therapy Trends.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Diabetes and Obesity Therapy Trends.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Diabetes and Obesity Therapy Trends.xview" isHidden="false" locale="en_US" description="Orders by year for GLP-1 / GIP agonists, SGLT2 inhibitors, metformin and insulin." title="Diabetes and Obesity Therapy Trends"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/ED Wait Time Trend.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="ED Wait Time Trend.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/ED Wait Time Trend.xview" isHidden="false" locale="en_US" description="Average door-to-provider minutes by quarter and region: winter peaks, slow improvement." title="ED Wait Time Trend"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Encounter Volume by Setting.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Encounter Volume by Setting.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Encounter Volume by Setting.xview" isHidden="false" locale="en_US" description="Encounters per year by care setting: telehealth settling after 2022, ED and inpatient growing with the population." title="Encounter Volume by Setting"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Encounters by State.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Encounters by State.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Encounters by State.xview" isHidden="false" locale="en_US" description="Where Meridian's encounters happen: facility states on a US map." title="Encounters by State"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Lab Abnormal Rates.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Lab Abnormal Rates.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Lab Abnormal Rates.xview" isHidden="false" locale="en_US" description="Result volume, abnormal and critical rates and turnaround by lab test." title="Lab Abnormal Rates"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Payer Mix and Denials.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Payer Mix and Denials.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Payer Mix and Denials.xview" isHidden="false" locale="en_US" description="Net revenue, margin and claim denial rate by payer type and payer." title="Payer Mix and Denials"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Analyses/Readmission Rate by Diagnosis.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Readmission Rate by Diagnosis.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Readmission Rate by Diagnosis.xview" isHidden="false" locale="en_US" description="30-day readmission rate for the ten diagnoses with the most admissions." title="Readmission Rate by Diagnosis"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Meridian Health Overview.xboard">
+        <ExportManifestProperty>
+            <EntityMetaData name="Meridian Health Overview.xboard" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Meridian Health Overview.xboard" isHidden="false" locale="en_US" description="Volume, quality, access and revenue cycle at a glance." title="Meridian Health Overview"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Critical Lab Results.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Critical Lab Results.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Critical Lab Results.xtable" isHidden="false" locale="en_US" description="Lab results outside critical limits, by facility." title="Critical Lab Results"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Denied Claims Worklist.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Denied Claims Worklist.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Denied Claims Worklist.xtable" isHidden="false" locale="en_US" description="Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up." title="Denied Claims Worklist"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Inpatient Discharge Register.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Inpatient Discharge Register.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Inpatient Discharge Register.xtable" isHidden="false" locale="en_US" description="Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges." title="Inpatient Discharge Register"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Service Line Financial Summary.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Service Line Financial Summary.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Service Line Financial Summary.xtable" isHidden="false" locale="en_US" description="Encounters, charges, net payments and direct cost by service line and department." title="Service Line Financial Summary"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <!-- END studio samples -->
     <ExportManifestMondrian file="SteelWheels.xml">
         <catalogName>SteelWheels</catalogName>
         <xmlaEnabled>false</xmlaEnabled>
@@ -4950,7 +5300,33 @@
         </parameters>
     </ExportManifestMondrian>
 
+    <ExportManifestMondrian file="Healthcare.mondrian.xml">
+        <catalogName>Healthcare</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="SaaS.mondrian.xml">
+        <catalogName>SaaS</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
     <ExportManifestMetadata domainId="steel-wheels" file="metadata.xmi"/>
+    <ExportManifestMetadata domainId="healthcare" file="healthcare.xmi"/>
+    <ExportManifestMetadata domainId="saas" file="saas.xmi"/>
 
     <ExportManifestDatasource>
         <name>SampleData</name>
@@ -4960,6 +5336,62 @@
         <changed>false</changed>
         <connectionPoolingProperties/>
         <databaseName>SampleData</databaseName>
+        <databasePort>9001</databasePort>
+        <ns2:databaseType>
+            <defaultDatabasePort>9001</defaultDatabasePort>
+            <name>Hypersonic</name>
+            <shortName>HYPERSONIC</shortName>
+        </ns2:databaseType>
+        <extraOptions/>
+        <forcingIdentifiersToLowerCase>false</forcingIdentifiersToLowerCase>
+        <forcingIdentifiersToUpperCase>false</forcingIdentifiersToUpperCase>
+        <hostname>localhost</hostname>
+        <initialPoolSize>0</initialPoolSize>
+        <maximumPoolSize>20</maximumPoolSize>
+        <partitioned>false</partitioned>
+        <password>password</password>
+        <quoteAllFields>false</quoteAllFields>
+        <streamingResults>false</streamingResults>
+        <username>pentaho_user</username>
+        <usingConnectionPool>true</usingConnectionPool>
+        <usingDoubleDecimalAsSchemaTableSeparator>false</usingDoubleDecimalAsSchemaTableSeparator>
+    </ExportManifestDatasource>
+    <ExportManifestDatasource>
+        <name>Healthcare</name>
+        <accessType>NATIVE</accessType>
+        <accessTypeValue>NATIVE</accessTypeValue>
+        <attributes/>
+        <changed>false</changed>
+        <connectionPoolingProperties/>
+        <databaseName>healthcare</databaseName>
+        <databasePort>9001</databasePort>
+        <ns2:databaseType>
+            <defaultDatabasePort>9001</defaultDatabasePort>
+            <name>Hypersonic</name>
+            <shortName>HYPERSONIC</shortName>
+        </ns2:databaseType>
+        <extraOptions/>
+        <forcingIdentifiersToLowerCase>false</forcingIdentifiersToLowerCase>
+        <forcingIdentifiersToUpperCase>false</forcingIdentifiersToUpperCase>
+        <hostname>localhost</hostname>
+        <initialPoolSize>0</initialPoolSize>
+        <maximumPoolSize>20</maximumPoolSize>
+        <partitioned>false</partitioned>
+        <password>password</password>
+        <quoteAllFields>false</quoteAllFields>
+        <streamingResults>false</streamingResults>
+        <username>pentaho_user</username>
+        <usingConnectionPool>true</usingConnectionPool>
+        <usingDoubleDecimalAsSchemaTableSeparator>false</usingDoubleDecimalAsSchemaTableSeparator>
+    </ExportManifestDatasource>
+    <ExportManifestDatasource>
+        <name>SaaS</name>
+        <accessType>NATIVE</accessType>
+        <accessTypeValue>NATIVE</accessTypeValue>
+        <attributes/>
+        <changed>false</changed>
+        <connectionPoolingProperties/>
+        <databaseName>saas</databaseName>
         <databasePort>9001</databasePort>
         <ns2:databaseType>
             <defaultDatabasePort>9001</defaultDatabasePort>

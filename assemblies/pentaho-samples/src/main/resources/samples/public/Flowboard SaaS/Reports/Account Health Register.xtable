@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Account Health Register",
+  "description": "Active accounts by segment, least healthy first: plan, MRR, seats, owner.",
+  "domain": "saas.xmi",
+  "model": "BV_ACCOUNTS",
+  "modelName": "Accounts",
+  "columns": [
+    {
+      "id": "c_account_account_name_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_ACCOUNT_NAME",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Account",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 220
+    },
+    {
+      "id": "c_plan_plan_name_none",
+      "column": "LC_ACCOUNTS_PLAN_PLAN_NAME",
+      "category": "BC_ACCOUNTS_CURRENT_PLAN",
+      "caption": "Plan",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_account_health_score_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_HEALTH_SCORE",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Health",
+      "dataType": "NUMERIC",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "ASC"
+    },
+    {
+      "id": "c_account_current_mrr_sum",
+      "column": "LC_ACCOUNTS_ACCOUNT_CURRENT_MRR_SUM",
+      "category": "BC_ACCOUNTS_MEASURES",
+      "caption": "MRR",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "c_account_current_seats_sum",
+      "column": "LC_ACCOUNTS_ACCOUNT_CURRENT_SEATS_SUM",
+      "category": "BC_ACCOUNTS_MEASURES",
+      "caption": "Seats",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "c_sales_rep_rep_name_none",
+      "column": "LC_ACCOUNTS_SALES_REP_REP_NAME",
+      "category": "BC_ACCOUNTS_ACCOUNT_OWNER",
+      "caption": "Owner",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_account_country_none",
+      "column": "LC_ACCOUNTS_ACCOUNT_COUNTRY",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Country",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_account_segment",
+      "column": "LC_ACCOUNTS_ACCOUNT_SEGMENT",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Segment",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_account_status",
+      "column": "LC_ACCOUNTS_ACCOUNT_STATUS",
+      "category": "BC_ACCOUNTS_ACCOUNT",
+      "caption": "Account Status",
+      "dataType": "STRING",
+      "op": "EQUAL",
+      "values": [
+        "Active"
+      ]
+    }
+  ],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    },
+    "page": {
+      "size": "LETTER",
+      "orientation": "landscape",
+      "unit": "in",
+      "margins": {
+        "top": 0.5,
+        "right": 0.5,
+        "bottom": 0.5,
+        "left": 0.5
+      }
+    }
+  }
+}

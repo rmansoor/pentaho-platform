@@ -1,0 +1,78 @@
+# Healthcare and SaaS sample data
+
+Two synthetic data sets for Analytics Studio, Studio Reporting and Studio Dashboards, alongside SteelWheels.
+Everything here is generated: no real patients, providers, companies or people.
+
+| Database | Connection | Mondrian catalog | Metadata domain | Studio samples |
+|---|---|---|---|---|
+| `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
+| `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
+
+Both cover January 2022 to November 2026.
+
+## What's in them
+
+**healthcare:** 3,000 patients, 26 facilities in 17 states, 658 providers, about 26,000 encounters (outpatient,
+telehealth, emergency, observation, inpatient, day surgery), 50,000 diagnoses (ICD-10-CM), 38,000 procedures,
+68,000 lab results, 32,000 medication orders, and claim financials on every encounter.
+
+The data has realistic shapes to find:
+- winter respiratory peaks, and COVID-19 visits falling after 2022
+- telehealth share settling from 16% to 7%
+- about 15% of inpatient discharges readmitted within 30 days (23% for heart failure), improving over time
+- GLP-1 and GIP/GLP-1 orders rising sharply, opioid orders falling
+- payer mix that follows age, with denial rates that differ by payer
+- 4.5% a year charge inflation
+- ED waits worse in winter and in the Northeast
+
+**saas:** 14,000 trials in 8 acquisition channels, 2,700 accounts (cohorts from 2019), 4 plans, monthly MRR movements,
+27,000 invoices, monthly product usage, 16,000 support tickets, NPS responses and marketing spend.
+
+The data has realistic shapes to find:
+- MRR grows from $1.0M to $5.3M
+- a churn bump after the January 2025 price increase
+- the Business plan launching in March 2024
+- AI-feature adoption from 2024
+- enterprise seat expansion
+- churn tied to low usage, poor support and low NPS
+
+## Regenerating
+
+```sh
+python3 generate.py                    # rewrites ../../src/main/resources/data/hsqldb/{healthcare,saas}.script
+python3 generate.py --csv /some/dir    # also writes one CSV per table
+python3 studio_samples.py              # rewrites the Studio samples and their exportManifest.xml entries
+```
+
+The output is the same every time for a given `--seed`, and only the Python 3 standard library is needed.
+The generator stops on a duplicate primary key or a foreign key with no parent row, because the server's startup
+loader would otherwise drop the whole batch without saying so.
+
+The metadata domains (`samples/healthcare.xmi`, `samples/saas.xmi`) are built from `metadata_spec.py` by
+`MetadataBuilder.java`, against a Pentaho server's own jars:
+
+```sh
+W=<pentaho-server>/tomcat/webapps/pentaho/WEB-INF
+python3 metadata_spec.py /tmp/spec
+javac -d /tmp/spec -cp "$W/lib/*" MetadataBuilder.java
+java -cp "$W/lib/*:/tmp/spec" MetadataBuilder /tmp/spec/healthcare.json ../../../pentaho-samples/src/main/resources/samples/healthcare.xmi
+# check every model: generates SQL with SqlGenerator and runs it against a loaded copy of the database
+java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .../healthcare.xmi jdbc:hsqldb:file:/path/healthcaredb
+```
+
+## How the seed scripts load
+
+`HsqldbStartupListener` runs `data/hsqldb/<db>.script` on every server start and skips only "already exists" and
+key-violation errors. So every table has a primary key, rows go in multi-row INSERTs, and foreign keys are added after
+the data. On a restart the first duplicate key fails each INSERT at once: nothing is appended, and the re-run takes
+under a second. The standalone `start_hypersonic` scripts keep both databases in memory and load them with SqlTool.
+
+## Notes
+
+- The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the
+  domain is `healthcare.xmi`, like `steel-wheels`), so Studio reports reference `healthcare.xmi` and `saas.xmi`.
+
+- MRR, ARR, active accounts and seats are balances. In the `Revenue` cube they show the closing month of the
+  selected period. In the `Revenue (MRR)` metadata model, filter or group by month before summing them.
+- Procedure and lab codes are this data set's own (`PR…`, `LB…`), not CPT or LOINC.
+- The Studio samples have no `exec` snapshot. Open and save one in Studio before scheduling it.
