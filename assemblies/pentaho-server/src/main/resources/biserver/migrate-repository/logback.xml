@@ -17,6 +17,8 @@
   <!-- deprecated persistence manager parameters, a validation query HSQLDB files do not need -->
   <logger name="org.apache.jackrabbit.core.config.BeanConfig" level="ERROR"/>
   <logger name="org.apache.jackrabbit.core.util.db.ConnectionFactory" level="ERROR"/>
+  <!-- queries the copy runs while Oak's indexes are still being built: "Traversal query ... consider creating an index" -->
+  <logger name="org.apache.jackrabbit.oak.query.QueryImpl" level="ERROR"/>
   <root level="WARN">
     <appender-ref ref="CONSOLE"/>
   </root>
