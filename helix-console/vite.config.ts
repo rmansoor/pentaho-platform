@@ -27,7 +27,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     // e2e/ holds the Playwright live checks (npm run e2e).
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-sso/**'],
     css: false,
     // Schedule and blockout tests expect wall-clock times in one zone; without this they pass only
     // on machines set to US Eastern time (CI runs in UTC).
