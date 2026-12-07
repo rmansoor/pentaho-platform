@@ -99,6 +99,7 @@ public class FederatedUsersResource {
     if ( !store.remove( name ) ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
+    PlatformUserCache.evict( name );
     logger.info( "SSO user '" + name + "' removed by " + currentUser() );
     return Response.noContent().build();
   }
