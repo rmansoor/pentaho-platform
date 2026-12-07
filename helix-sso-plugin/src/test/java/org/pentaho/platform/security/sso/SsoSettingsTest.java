@@ -151,4 +151,16 @@ public class SsoSettingsTest {
     p.setProperty( "sso.user-store", "None" );
     assertFalse( settings( p ).userStoreEnabled() );
   }
+
+  @Test
+  public void autoRedirectNeedsExactlyOneProvider() {
+    Properties p = base();
+    assertFalse( settings( p ).autoRedirect() );
+    p.setProperty( "sso.auto-redirect", "true" );
+    assertTrue( settings( p ).autoRedirect() );
+    p.setProperty( "sso.registrations", "kc,other" );
+    p.setProperty( "sso.registration.other.issuer-uri", "https://idp.example/other" );
+    p.setProperty( "sso.registration.other.client-id", "helix" );
+    assertRefused( p, "sso.auto-redirect" );
+  }
 }

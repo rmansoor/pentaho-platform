@@ -519,9 +519,12 @@ public class HttpSessionPentahoSessionIntegrationFilter implements Filter, Initi
   /**
    * Serves to identify if the server is using SSO for authentication. If <code>true</code>, it disables the session
    * expire dialog in PUC. The default value is <code>false</code>.
+   * <p>
+   * [helix] Also true when a sign-in plugin (e.g. the Helix SSO plugin) publishes a sign-in method, so the
+   * setting follows the plugin's configuration instead of being set by hand.
    */
   public boolean isSsoEnabled() {
-    return ssoEnabled;
+    return ssoEnabled || org.pentaho.platform.web.http.security.AuthenticationMethod.ssoAvailable();
   }
 
   public void setSsoEnabled( boolean ssoEnabled ) {

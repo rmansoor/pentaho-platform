@@ -6,7 +6,7 @@ import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useOpeners, useRepoSource } from '../api/repo-context';
 import { kindOf } from '../api/repo';
 import { parsePickList, serializePickList } from '../api/pick-lists';
-import { LOGIN_URL } from '../api/http';
+import { signInUrl } from '../api/http';
 import { LazyScheduleSheet as ScheduleSheet } from '../features/schedules/LazyScheduleSheet';
 import type { ScheduleTarget } from '../features/schedules/ScheduleSheet';
 import { installMantleBridge, type BridgeDeps, type MantleEvent } from './mantle-bridge';
@@ -67,7 +67,7 @@ export function BridgeHost() {
           return false;
         }
       },
-      signIn: () => window.location.assign(LOGIN_URL),
+      signIn: () => window.location.assign(signInUrl()),
       changePassword: () => toast(t('shell.bridge.changePassword')),
       runAdhocInBackground: (solutionPath, jobId, recalculateFinished) => useBridgeUi.setState({ adhoc: { solutionPath, jobId, recalculateFinished } }),
       warn: (message) => console.warn(message),
