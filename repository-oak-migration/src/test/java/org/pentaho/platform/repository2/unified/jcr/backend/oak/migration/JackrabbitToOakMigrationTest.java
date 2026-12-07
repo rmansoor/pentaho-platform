@@ -292,6 +292,79 @@ public class JackrabbitToOakMigrationTest {
     }
   }
 
+  /**
+   * CWBA-124: Pentaho keeps node data (PDI's shared objects) in a child of jcr:content whose node type says IGNORE on
+   * versioning, under a jcr:content that says COPY. Jackrabbit 2 stores that child in every version (COPY takes the
+   * whole subtree); oak-upgrade copies the version storage as stored, so a migrated version still has its data.
+   */
+  @Test
+  public void migratedVersionsKeepTheirContentData() throws Exception {
+    RepositoryImpl jr2 = RepositoryImpl.create( RepositoryConfig.create( configFile.getPath(), home.getPath() ) );
+    try {
+      Session s = jr2.login( new SimpleCredentials( "admin", "admin".toCharArray() ) );
+      s.getWorkspace().getNamespaceRegistry().registerNamespace( "tst", "http://example.org/cwba-124" );
+      NodeTypeManager ntm = s.getWorkspace().getNodeTypeManager();
+      // like pho_nt:pentahoInternalFolder: children are not versioned on their own
+      NodeTypeTemplate content = ntm.createNodeTypeTemplate();
+      content.setName( "tst:content" );
+      javax.jcr.nodetype.NodeDefinitionTemplate anyChild = ntm.createNodeDefinitionTemplate();
+      anyChild.setName( "*" );
+      anyChild.setRequiredPrimaryTypeNames( new String[] { "nt:base" } );
+      anyChild.setDefaultPrimaryTypeName( "nt:unstructured" );
+      anyChild.setOnParentVersion( javax.jcr.version.OnParentVersionAction.IGNORE );
+      content.getNodeDefinitionTemplates().add( anyChild );
+      // like pho_nt:pentahoFile (from nt:file): jcr:content is copied into a version
+      NodeTypeTemplate file = ntm.createNodeTypeTemplate();
+      file.setName( "tst:file" );
+      file.setDeclaredSuperTypeNames( new String[] { "nt:base", "mix:versionable" } );
+      javax.jcr.nodetype.NodeDefinitionTemplate jcrContent = ntm.createNodeDefinitionTemplate();
+      jcrContent.setName( "jcr:content" );
+      jcrContent.setRequiredPrimaryTypeNames( new String[] { "tst:content" } );
+      jcrContent.setOnParentVersion( javax.jcr.version.OnParentVersionAction.COPY );
+      file.getNodeDefinitionTemplates().add( jcrContent );
+      ntm.registerNodeTypes( new javax.jcr.nodetype.NodeTypeDefinition[] { content, file }, false );
+
+      Node shared = s.getRootNode().addNode( "partitions.kps", "tst:file" );
+      shared.addNode( "jcr:content", "tst:content" ).addNode( "tst:partitionSchema", "nt:unstructured" )
+        .setProperty( "description", "v1" );
+      s.save();
+      VersionManager vm = s.getWorkspace().getVersionManager();
+      vm.checkin( shared.getPath() );
+      vm.checkout( shared.getPath() );
+      s.getNode( "/partitions.kps/jcr:content/tst:partitionSchema" ).setProperty( "description", "v2" );
+      s.save();
+      vm.checkin( shared.getPath() );
+      javax.jcr.version.Version first = vm.getVersionHistory( shared.getPath() ).getVersion( "1.0" );
+      assertEquals( "Jackrabbit 2 keeps the data in the version", "v1",
+        first.getFrozenNode().getNode( "jcr:content/tst:partitionSchema" ).getProperty( "description" ).getString() );
+      s.logout();
+    } finally {
+      jr2.shutdown();
+    }
+
+    assertFalse( migration().run().hasErrors() );
+
+    OakRepositoryBackend oak = new OakRepositoryBackend();
+    oak.setDataSource( target );
+    oak.setTablePrefix( tablePrefix );
+    oak.start();
+    try {
+      Session s = oak.loginAsSystem();
+      javax.jcr.version.VersionHistory history = s.getWorkspace().getVersionManager()
+        .getVersionHistory( "/partitions.kps" );
+      for ( String[] expected : new String[][] { { "1.0", "v1" }, { "1.1", "v2" } } ) {
+        Node frozen = history.getVersion( expected[ 0 ] ).getFrozenNode();
+        assertTrue( "version " + expected[ 0 ] + " lost its data on Oak",
+          frozen.hasNode( "jcr:content/tst:partitionSchema" ) );
+        assertEquals( expected[ 1 ], frozen.getNode( "jcr:content/tst:partitionSchema" )
+          .getProperty( "description" ).getString() );
+      }
+      s.logout();
+    } finally {
+      oak.stop();
+    }
+  }
+
   /** Review of #14: a source in use (the server running) is refused before anything is opened. */
   @Test
   public void aRepositoryInUseIsRefused() throws Exception {
