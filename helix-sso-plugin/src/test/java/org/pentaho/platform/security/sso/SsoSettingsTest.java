@@ -1,0 +1,142 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+package org.pentaho.platform.security.sso;
+
+import org.junit.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+public class SsoSettingsTest {
+
+  private static Properties base() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc" );
+    p.setProperty( "sso.registration.kc.issuer-uri", "https://idp.example.com/realms/helix" );
+    p.setProperty( "sso.registration.kc.client-id", "helix" );
+    p.setProperty( "sso.registration.kc.client-secret", "s3cret" );
+    return p;
+  }
+
+  private static SsoSettings settings( Properties p ) {
+    return new SsoSettings( p, name -> name.equals( "KC_SECRET" ) ? "from-env" : null );
+  }
+
+  private static void assertRefused( Properties p, String messagePart ) {
+    try {
+      settings( p );
+      fail( "expected a configuration error mentioning " + messagePart );
+    } catch ( IllegalStateException e ) {
+      assertTrue( e.getMessage(), e.getMessage().contains( messagePart ) );
+    }
+  }
+
+  @Test
+  public void defaults() {
+    SsoSettings s = settings( base() );
+    assertEquals( "preferred_username", s.userNameClaim() );
+    assertEquals( "groups", s.groupsClaim() );
+    assertEquals( "Authenticated", s.defaultRole() );
+    assertEquals( "/Home", s.postLoginUrl() );
+    SsoSettings.Registration r = s.registration( "kc" );
+    assertEquals( "kc", r.displayName );
+    assertEquals( Set.of( "openid", "profile", "email" ), r.scopes );
+    assertEquals( "oauth2/authorization/kc", r.startUrl() );
+    assertNull( s.registration( "other" ) );
+    assertTrue( s.isReservedUserName( "Admin" ) );
+    assertFalse( s.isReservedUserName( "alice" ) );
+  }
+
+  @Test
+  public void noRegistrationsIsAllowed() {
+    assertEquals( List.of(), settings( new Properties() ).registrations() );
+  }
+
+  @Test
+  public void roleMapAndReservedNames() {
+    Properties p = base();
+    p.setProperty( "sso.role-map.data team", "Report Author, Business Analyst" );
+    p.setProperty( "sso.reserved-user-names", "admin, BreakGlass" );
+    SsoSettings s = settings( p );
+    assertEquals( Map.of( "data team", List.of( "Report Author", "Business Analyst" ) ), s.roleMap() );
+    assertTrue( s.isReservedUserName( "breakglass" ) );
+  }
+
+  @Test
+  public void secretFromEnvironment() {
+    Properties p = base();
+    p.setProperty( "sso.registration.kc.client-secret", "env:KC_SECRET" );
+    assertEquals( "from-env", settings( p ).registration( "kc" ).clientSecret );
+    p.setProperty( "sso.registration.kc.client-secret", "env:MISSING" );
+    assertRefused( p, "MISSING" );
+  }
+
+  @Test
+  public void publicClientHasNoSecret() {
+    Properties p = base();
+    p.remove( "sso.registration.kc.client-secret" );
+    assertNull( settings( p ).registration( "kc" ).clientSecret );
+  }
+
+  @Test
+  public void mistakesAreRefused() {
+    Properties p = base();
+    p.setProperty( "sso.registrations", "kc,bad id" );
+    assertRefused( p, "bad id" );
+
+    p = base();
+    p.setProperty( "sso.registrations", "kc,kc" );
+    assertRefused( p, "twice" );
+
+    p = base();
+    p.remove( "sso.registration.kc.client-id" );
+    assertRefused( p, "client-id is required" );
+
+    p = base();
+    p.setProperty( "sso.registration.kc.issuer-uri", "ftp://idp.example.com" );
+    assertRefused( p, "issuer-uri" );
+
+    p = base();
+    p.setProperty( "sso.registration.kc.scopes", "profile,email" );
+    assertRefused( p, "openid" );
+
+    for ( String url : List.of( "https://evil.example", "//evil.example", "Home", "/a/../b" ) ) {
+      p = base();
+      p.setProperty( "sso.post-login-url", url );
+      assertRefused( p, "post-login-url" );
+    }
+  }
+
+  @Test
+  public void links() {
+    Properties p = base();
+    p.setProperty( "sso.link.kc", "suzy, pat" );
+    SsoSettings s = settings( p );
+    assertTrue( s.isLinked( "kc", "suzy" ) );
+    assertFalse( s.isLinked( "kc", "bob" ) );
+    assertFalse( s.isLinked( "other", "suzy" ) );
+    assertEquals( List.of(), s.linkingAllLocalUsers() );
+    p.setProperty( "sso.link.kc", "*" );
+    assertTrue( settings( p ).isLinked( "kc", "anyone" ) );
+    assertEquals( List.of( "kc" ), settings( p ).linkingAllLocalUsers() );
+    p.setProperty( "sso.link.unknown", "suzy" );
+    assertRefused( p, "sso.link.unknown" );
+  }
+}

@@ -77,3 +77,26 @@ store, empty the directory). Run with the server stopped: the tool refuses a rep
 Set `backend=oak` in `pentaho-solutions/system/repository.spring.properties`, and either point `jdbc/jackrabbit`
 (`META-INF/context.xml`) at the target database, or set `oak.store=segment` for the file store (its default directory
 is `pentaho-solutions/system/jackrabbit/oak`). Then start the server.
+
+## Rolling back (CWBA-127)
+
+The migration only reads Jackrabbit 2: its directory (`pentaho-solutions/system/jackrabbit/repository`) and its tables
+are left as they were. To go back:
+
+1. Stop the server.
+2. Set `backend=jackrabbit2` in `pentaho-solutions/system/repository.spring.properties` (and point `jdbc/jackrabbit`
+   back at the Jackrabbit 2 database, if it was moved to a new one for Oak).
+3. Start the server.
+
+The server comes up with the content as it was at the migration. **Anything created, changed or deleted on Oak since is
+not carried back**: rolling back is for the first days after a cutover, before people rely on new work. Export what
+must be kept first (the import-export tool, or the console's download) and import it after the rollback.
+
+To try Oak again later, migrate again: empty the Oak target first (the tool refuses a target that is not empty), as in
+"If a run fails" above. `JackrabbitToOakMigrationTest#rollingBackFindsJackrabbit2AsItWas` checks that the source is
+found as it was after a migration and changes made on Oak.
+
+The Jackrabbit 2 data can be removed once the rollback window is over: the directory above, and its tables (on the
+bundled server, `tomcat/bin/data/hsqldb/jackrabbitdb.*`; elsewhere the `*BUNDLE`, `*REFS`, `*NAMES` and `*BINVAL`
+tables of `default_`, `version_` and `security_`). While they are there, the CWBA-179 guard is not involved: Oak is no
+longer empty.

@@ -1,0 +1,297 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+package org.pentaho.platform.security.sso;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+
+/**
+ * The plugin's configuration, read once at start-up from {@code system/helix-sso/sso.properties}
+ * and checked then, so a mistake stops the plugin with a message instead of failing at sign-in.
+ * <pre>
+ * sso.registrations=keycloak
+ * sso.registration.keycloak.display-name=Company sign-in
+ * sso.registration.keycloak.issuer-uri=https://idp.example.com/realms/helix
+ * sso.registration.keycloak.client-id=helix-server
+ * sso.registration.keycloak.client-secret=env:HELIX_SSO_KEYCLOAK_SECRET
+ * sso.registration.keycloak.scopes=openid,profile,email
+ * sso.user-name-claim=preferred_username
+ * sso.groups-claim=groups
+ * sso.default-role=Authenticated
+ * sso.role-map.&lt;group&gt;=&lt;Pentaho role&gt;[,&lt;role&gt;...]
+ * sso.reserved-user-names=admin,breakglass
+ * sso.link.&lt;id&gt;=&lt;local user&gt;[,&lt;local user&gt;...] or *
+ * sso.post-login-url=/Home
+ * </pre>
+ * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}.
+ */
+public class SsoSettings {
+
+  /** One configured identity provider. */
+  public static final class Registration {
+    public final String id;
+    public final String displayName;
+    public final String issuerUri;
+    public final String clientId;
+    public final String clientSecret;
+    public final Set<String> scopes;
+
+    Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
+                  Set<String> scopes ) {
+      this.id = id;
+      this.displayName = displayName;
+      this.issuerUri = issuerUri;
+      this.clientId = clientId;
+      this.clientSecret = clientSecret;
+      this.scopes = scopes;
+    }
+
+    /** Where a sign-in through this identity provider starts, relative to the web application. */
+    public String startUrl() {
+      return "oauth2/authorization/" + id;
+    }
+  }
+
+  private static final String ID = "[A-Za-z0-9_-]{1,64}";
+
+  private final List<Registration> registrations;
+  private final String userNameClaim;
+  private final String groupsClaim;
+  private final String defaultRole;
+  private final String postLoginUrl;
+  private final Map<String, List<String>> roleMap;
+  private final Set<String> reservedUserNames;
+  private final Map<String, Set<String>> links;
+
+  public SsoSettings( Properties properties ) {
+    this( properties, System::getenv );
+  }
+
+  SsoSettings( Properties properties, UnaryOperator<String> environment ) {
+    Props reader = new Props( properties );
+    this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
+    this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
+    this.defaultRole = reader.get( "sso.default-role", "Authenticated" );
+    this.postLoginUrl = reader.get( "sso.post-login-url", "/Home" );
+    if ( !postLoginUrl.startsWith( "/" ) || postLoginUrl.startsWith( "//" ) || postLoginUrl.contains( ".." ) ) {
+      throw invalid( "sso.post-login-url must be a path in the server, starting with one '/'" );
+    }
+    this.roleMap = reader.roleMap();
+    Set<String> reserved = new LinkedHashSet<>();
+    for ( String name : reader.listOr( "sso.reserved-user-names", List.of( "admin" ) ) ) {
+      reserved.add( name.toLowerCase( Locale.ROOT ) );
+    }
+    this.reservedUserNames = Collections.unmodifiableSet( reserved );
+    this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
+    this.links = Collections.unmodifiableMap( reader.links( registrations ) );
+  }
+
+  public static SsoSettings load( String path ) throws IOException {
+    Properties properties = new Properties();
+    try ( InputStream in = Files.newInputStream( Path.of( path ) );
+          InputStreamReader text = new InputStreamReader( in, StandardCharsets.UTF_8 ) ) {
+      properties.load( text );
+    }
+    return new SsoSettings( properties );
+  }
+
+  public List<Registration> registrations() {
+    return registrations;
+  }
+
+  public Registration registration( String id ) {
+    for ( Registration r : registrations ) {
+      if ( r.id.equals( id ) ) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  public String userNameClaim() {
+    return userNameClaim;
+  }
+
+  public String groupsClaim() {
+    return groupsClaim;
+  }
+
+  public String defaultRole() {
+    return defaultRole;
+  }
+
+  public String postLoginUrl() {
+    return postLoginUrl;
+  }
+
+  /** Group (as the IdP names it) to Pentaho roles. */
+  public Map<String, List<String>> roleMap() {
+    return roleMap;
+  }
+
+  /**
+   * True for a user name SSO may never sign in as: a local account such as the break-glass
+   * administrator. Compared without case.
+   */
+  public boolean isReservedUserName( String name ) {
+    return name != null && reservedUserNames.contains( name.toLowerCase( Locale.ROOT ) );
+  }
+
+  /**
+   * True when an administrator has linked this existing local account to the identity provider
+   * ({@code sso.link.<id>=name,...}), or linked every local account ({@code sso.link.<id>=*}, a
+   * temporary migration switch). Without a link, SSO may not sign in as an existing local user.
+   */
+  public boolean isLinked( String registrationId, String name ) {
+    Set<String> linked = links.get( registrationId );
+    return linked != null && name != null && ( linked.contains( "*" ) || linked.contains( name ) );
+  }
+
+  /** Identity providers for which every local account is linked ({@code sso.link.<id>=*}). */
+  public List<String> linkingAllLocalUsers() {
+    List<String> out = new ArrayList<>();
+    for ( Map.Entry<String, Set<String>> e : links.entrySet() ) {
+      if ( e.getValue().contains( "*" ) ) {
+        out.add( e.getKey() );
+      }
+    }
+    return out;
+  }
+
+  static IllegalStateException invalid( String message ) {
+    return new IllegalStateException( "sso.properties: " + message );
+  }
+
+  /** Reads and checks the raw properties. */
+  private static final class Props {
+    private final Properties properties;
+
+    Props( Properties properties ) {
+      this.properties = properties;
+    }
+
+    List<Registration> registrations( UnaryOperator<String> environment ) {
+      List<Registration> out = new ArrayList<>();
+      Set<String> seen = new LinkedHashSet<>();
+      for ( String id : listOr( "sso.registrations", List.of() ) ) {
+        if ( !id.matches( ID ) ) {
+          throw invalid( "registration id '" + id + "' may only use letters, digits, '_' and '-'" );
+        }
+        if ( !seen.add( id ) ) {
+          throw invalid( "registration id '" + id + "' is listed twice" );
+        }
+        String prefix = "sso.registration." + id + ".";
+        String issuer = required( prefix + "issuer-uri" );
+        checkIssuer( prefix + "issuer-uri", issuer );
+        Set<String> scopes = new LinkedHashSet<>( listOr( prefix + "scopes", List.of( "openid", "profile", "email" ) ) );
+        if ( !scopes.contains( "openid" ) ) {
+          throw invalid( prefix + "scopes must include 'openid'" );
+        }
+        out.add( new Registration( id,
+          get( prefix + "display-name", id ),
+          issuer,
+          required( prefix + "client-id" ),
+          secret( prefix + "client-secret", environment ),
+          Collections.unmodifiableSet( scopes ) ) );
+      }
+      return out;
+    }
+
+    Map<String, Set<String>> links( List<Registration> registrations ) {
+      Map<String, Set<String>> map = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( "sso.link." ) ) {
+          continue;
+        }
+        String id = key.substring( "sso.link.".length() );
+        if ( registrations.stream().noneMatch( r -> r.id.equals( id ) ) ) {
+          throw invalid( key + " names no registration listed in sso.registrations" );
+        }
+        map.put( id, Collections.unmodifiableSet( new LinkedHashSet<>( listOr( key, List.of() ) ) ) );
+      }
+      return map;
+    }
+
+    Map<String, List<String>> roleMap() {
+      Map<String, List<String>> map = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( key.startsWith( "sso.role-map." ) ) {
+          map.put( key.substring( "sso.role-map.".length() ), listOr( key, List.of() ) );
+        }
+      }
+      return Collections.unmodifiableMap( map );
+    }
+
+    private String secret( String key, UnaryOperator<String> environment ) {
+      String value = get( key, null );
+      if ( value != null && value.startsWith( "env:" ) ) {
+        String variable = value.substring( "env:".length() );
+        String fromEnvironment = environment.apply( variable );
+        if ( fromEnvironment == null || fromEnvironment.isBlank() ) {
+          throw invalid( key + " names environment variable " + variable + ", which is not set" );
+        }
+        return fromEnvironment.trim();
+      }
+      return value;
+    }
+
+    private static void checkIssuer( String key, String issuer ) {
+      URI uri;
+      try {
+        uri = URI.create( issuer );
+      } catch ( IllegalArgumentException e ) {
+        throw invalid( key + " is not a URL: " + issuer );
+      }
+      String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase( Locale.ROOT );
+      if ( uri.getHost() == null || !( scheme.equals( "https" ) || scheme.equals( "http" ) ) ) {
+        throw invalid( key + " must be an http(s) URL with a host: " + issuer );
+      }
+    }
+
+    String get( String key, String fallback ) {
+      String value = properties.getProperty( key );
+      return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    private String required( String key ) {
+      String value = get( key, null );
+      if ( value == null ) {
+        throw invalid( key + " is required" );
+      }
+      return value;
+    }
+
+    List<String> listOr( String key, List<String> fallback ) {
+      String value = get( key, null );
+      if ( value == null ) {
+        return fallback;
+      }
+      return Arrays.stream( value.split( "," ) ).map( String::trim ).filter( s -> !s.isEmpty() ).toList();
+    }
+  }
+}

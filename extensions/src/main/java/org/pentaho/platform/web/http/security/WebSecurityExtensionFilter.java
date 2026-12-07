@@ -52,6 +52,7 @@ public class WebSecurityExtensionFilter implements Filter {
 
   private static final Log logger = LogFactory.getLog( WebSecurityExtensionFilter.class );
 
+  private final String slot;
   private final Supplier<List<Filter>> lookup;
   private final Supplier<Boolean> cacheable;
 
@@ -59,13 +60,23 @@ public class WebSecurityExtensionFilter implements Filter {
   private volatile boolean listening;
 
   public WebSecurityExtensionFilter() {
-    this(
-      () -> PentahoSystem.getAll( Filter.class, null, Map.of( SLOT_ATTRIBUTE, SLOT_WEB_SECURITY ) ),
+    this( SLOT_WEB_SECURITY );
+  }
+
+  /** A slot with another name, e.g. {@link AuthenticationExtensionFilter}. */
+  protected WebSecurityExtensionFilter( String slot ) {
+    this( slot,
+      () -> PentahoSystem.getAll( Filter.class, null, Map.of( SLOT_ATTRIBUTE, slot ) ),
       PentahoSystem::getInitializedOK );
   }
 
   /** Test seam. */
   WebSecurityExtensionFilter( Supplier<List<Filter>> lookup, Supplier<Boolean> cacheable ) {
+    this( SLOT_WEB_SECURITY, lookup, cacheable );
+  }
+
+  WebSecurityExtensionFilter( String slot, Supplier<List<Filter>> lookup, Supplier<Boolean> cacheable ) {
+    this.slot = slot;
     this.lookup = lookup;
     this.cacheable = cacheable;
   }
@@ -95,8 +106,8 @@ public class WebSecurityExtensionFilter implements Filter {
       cached = resolved;
       if ( logger.isInfoEnabled() ) {
         logger.info( resolved.isEmpty()
-          ? "web-security slot is empty: no SSRF/CSRF/CORS enforcement installed"
-          : "web-security slot: " + resolved.size() + " filter(s) installed " + resolved );
+          ? slot + " slot is empty"
+          : slot + " slot: " + resolved.size() + " filter(s) installed " + resolved );
       }
     }
     return resolved;
@@ -112,7 +123,7 @@ public class WebSecurityExtensionFilter implements Filter {
       List<Filter> filters = lookup.get();
       return filters == null ? Collections.emptyList() : List.copyOf( filters );
     } catch ( RuntimeException e ) {
-      logger.error( "Could not look up web-security filters", e );
+      logger.error( "Could not look up " + slot + " filters", e );
       throw e;
     }
   }

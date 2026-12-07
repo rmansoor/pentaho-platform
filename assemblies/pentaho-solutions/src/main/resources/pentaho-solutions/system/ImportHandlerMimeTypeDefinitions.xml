@@ -25,6 +25,13 @@
       <MimeTypeDefinition mimeType="application/vnd.pentaho.dashboard">
         <extension>xdash</extension>
       </MimeTypeDefinition>
+      <!-- Studio content (CWBA-283): analyses, tables and dashboards, the JSON documents of the analytics-studio,
+           studio-reporting and studio-dashboards plugins (their plugin.xml declares the same type) -->
+      <MimeTypeDefinition mimeType="application/json">
+        <extension>xboard</extension>
+        <extension>xtable</extension>
+        <extension>xview</extension>
+      </MimeTypeDefinition>
       <MimeTypeDefinition mimeType="application/vnd.pentaho.schedule">
         <extension>qtz</extension>
       </MimeTypeDefinition>
