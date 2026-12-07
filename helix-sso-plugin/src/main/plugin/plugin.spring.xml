@@ -111,6 +111,10 @@
         </bean>
         <!-- /login/oauth2/code/{id}: the identity provider's answer -->
         <ref bean="oidcLoginFilter"/>
+        <!-- /Logout: also end the identity provider's session (runs before the platform's logoutFilter) -->
+        <bean class="org.pentaho.platform.security.sso.OidcLogoutRedirectFilter">
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
       </list>
     </property>
   </bean>
