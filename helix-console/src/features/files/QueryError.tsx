@@ -1,5 +1,5 @@
 import { Button } from '@helix/ui';
-import { ApiError, LOGIN_URL } from '../../api/http';
+import { ApiError, signInUrl } from '../../api/http';
 import { t } from '../../i18n';
 
 /** Error state for a failed load: signed out, unreachable, missing/forbidden, or anything else. */
@@ -28,7 +28,7 @@ export function QueryError({
       <div className="flex gap-2">
         {api?.signedOut ? (
           <a
-            href={LOGIN_URL}
+            href={signInUrl()}
             className="inline-flex h-9 items-center rounded-control bg-accent px-3.5 text-[13px] font-bold text-accent-ink no-underline hover:bg-accent-hover"
           >
             {t('common.signIn')}
