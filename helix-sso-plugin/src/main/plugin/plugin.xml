@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Helix SSO: OpenID Connect sign-in. Optional, not part of Helix CE. Install: unzip
+     helix-sso-plugin-<version>.zip into pentaho-solutions/system/, edit helix-sso/sso.properties,
+     restart. -->
+<plugin title="Helix SSO" name="helix-sso">
+</plugin>
