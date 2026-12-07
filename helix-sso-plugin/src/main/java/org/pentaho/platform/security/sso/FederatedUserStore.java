@@ -57,13 +57,35 @@ public class FederatedUserStore {
     }
   }
 
+  /** The identity provider and subject a federated name is bound to; sub is null for older records. */
+  public static final class Binding {
+    public final String idp;
+    public final String sub;
+
+    Binding( String idp, String sub ) {
+      this.idp = idp;
+      this.sub = sub;
+    }
+  }
+
   /** Records a sign-in; the roles replace those of the previous sign-in. */
-  public synchronized void record( String user, Collection<String> roles, String idp, String email ) {
+  public synchronized void record( String user, Collection<String> roles, String idp, String sub, String email ) {
     users.setProperty( user + ROLES, String.join( "|", roles ) );
     users.setProperty( user + ".idp", idp == null ? "" : idp );
+    users.setProperty( user + ".sub", sub == null ? "" : sub );
     users.setProperty( user + ".email", email == null ? "" : email );
     users.setProperty( user + ".last-sign-in", Instant.now().toString() );
     save();
+  }
+
+  /** Who a federated name belongs to, or null when the name is not federated. */
+  public synchronized Binding binding( String user ) {
+    if ( !knows( user ) ) {
+      return null;
+    }
+    String idp = users.getProperty( user + ".idp", "" );
+    String sub = users.getProperty( user + ".sub", "" );
+    return new Binding( idp.isEmpty() ? null : idp, sub.isEmpty() ? null : sub );
   }
 
   public synchronized boolean knows( String user ) {

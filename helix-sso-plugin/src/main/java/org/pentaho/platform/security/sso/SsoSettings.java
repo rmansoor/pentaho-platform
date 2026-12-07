@@ -45,6 +45,7 @@ import java.util.function.UnaryOperator;
  * sso.default-role=Authenticated
  * sso.role-map.&lt;group&gt;=&lt;Pentaho role&gt;[,&lt;role&gt;...]
  * sso.reserved-user-names=admin,breakglass
+ * sso.link.&lt;id&gt;=&lt;local user&gt;[,&lt;local user&gt;...] or *
  * sso.post-login-url=/Home
  * </pre>
  * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}.
@@ -85,6 +86,7 @@ public class SsoSettings {
   private final String postLoginUrl;
   private final Map<String, List<String>> roleMap;
   private final Set<String> reservedUserNames;
+  private final Map<String, Set<String>> links;
 
   public SsoSettings( Properties properties ) {
     this( properties, System::getenv );
@@ -106,6 +108,7 @@ public class SsoSettings {
     }
     this.reservedUserNames = Collections.unmodifiableSet( reserved );
     this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
+    this.links = Collections.unmodifiableMap( reader.links( registrations ) );
   }
 
   public static SsoSettings load( String path ) throws IOException {
@@ -159,6 +162,27 @@ public class SsoSettings {
     return name != null && reservedUserNames.contains( name.toLowerCase( Locale.ROOT ) );
   }
 
+  /**
+   * True when an administrator has linked this existing local account to the identity provider
+   * ({@code sso.link.<id>=name,...}), or linked every local account ({@code sso.link.<id>=*}, a
+   * temporary migration switch). Without a link, SSO may not sign in as an existing local user.
+   */
+  public boolean isLinked( String registrationId, String name ) {
+    Set<String> linked = links.get( registrationId );
+    return linked != null && name != null && ( linked.contains( "*" ) || linked.contains( name ) );
+  }
+
+  /** Identity providers for which every local account is linked ({@code sso.link.<id>=*}). */
+  public List<String> linkingAllLocalUsers() {
+    List<String> out = new ArrayList<>();
+    for ( Map.Entry<String, Set<String>> e : links.entrySet() ) {
+      if ( e.getValue().contains( "*" ) ) {
+        out.add( e.getKey() );
+      }
+    }
+    return out;
+  }
+
   static IllegalStateException invalid( String message ) {
     return new IllegalStateException( "sso.properties: " + message );
   }
@@ -196,6 +220,21 @@ public class SsoSettings {
           Collections.unmodifiableSet( scopes ) ) );
       }
       return out;
+    }
+
+    Map<String, Set<String>> links( List<Registration> registrations ) {
+      Map<String, Set<String>> map = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( "sso.link." ) ) {
+          continue;
+        }
+        String id = key.substring( "sso.link.".length() );
+        if ( registrations.stream().noneMatch( r -> r.id.equals( id ) ) ) {
+          throw invalid( key + " names no registration listed in sso.registrations" );
+        }
+        map.put( id, Collections.unmodifiableSet( new LinkedHashSet<>( listOr( key, List.of() ) ) ) );
+      }
+      return map;
     }
 
     Map<String, List<String>> roleMap() {

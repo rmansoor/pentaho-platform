@@ -123,4 +123,20 @@ public class SsoSettingsTest {
       assertRefused( p, "post-login-url" );
     }
   }
+
+  @Test
+  public void links() {
+    Properties p = base();
+    p.setProperty( "sso.link.kc", "suzy, pat" );
+    SsoSettings s = settings( p );
+    assertTrue( s.isLinked( "kc", "suzy" ) );
+    assertFalse( s.isLinked( "kc", "bob" ) );
+    assertFalse( s.isLinked( "other", "suzy" ) );
+    assertEquals( List.of(), s.linkingAllLocalUsers() );
+    p.setProperty( "sso.link.kc", "*" );
+    assertTrue( settings( p ).isLinked( "kc", "anyone" ) );
+    assertEquals( List.of( "kc" ), settings( p ).linkingAllLocalUsers() );
+    p.setProperty( "sso.link.unknown", "suzy" );
+    assertRefused( p, "sso.link.unknown" );
+  }
 }

@@ -41,15 +41,29 @@ public class HelixOidcUserServiceTest {
 
   private FederatedUserStore store;
   private HelixOidcUserService service;
+  private final Set<String> localAccounts = new java.util.HashSet<>( Set.of( "suzy", "pat", "breakglass" ) );
 
   @Before
   public void setUp() throws Exception {
+    service = service( new Properties() );
+  }
+
+  private HelixOidcUserService service( Properties extra ) {
     Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc,entra" );
+    for ( String id : List.of( "kc", "entra" ) ) {
+      p.setProperty( "sso.registration." + id + ".issuer-uri", "https://idp.example/" + id );
+      p.setProperty( "sso.registration." + id + ".client-id", "helix" );
+    }
     p.setProperty( "sso.role-map.analysts", "Business Analyst" );
     p.setProperty( "sso.reserved-user-names", "admin,breakglass" );
+    p.putAll( extra );
     SsoSettings settings = new SsoSettings( p, n -> null );
-    store = new FederatedUserStore( folder.getRoot().toPath().resolve( "users.properties" ).toString() );
-    service = new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ), store );
+    if ( store == null ) {
+      store = new FederatedUserStore( folder.getRoot().toPath().resolve( "users.properties" ).toString() );
+    }
+    return new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ), store,
+      localAccounts::contains );
   }
 
   private static OidcUser idpUser( Map<String, Object> extra ) {
@@ -65,8 +79,12 @@ public class HelixOidcUserServiceTest {
   }
 
   private void assertRefused( Map<String, Object> claims, String code ) {
+    assertRefused( service, claims, "kc", code );
+  }
+
+  private static void assertRefused( HelixOidcUserService service, Map<String, Object> claims, String idp, String code ) {
     try {
-      service.toPentahoUser( idpUser( claims ), "kc" );
+      service.toPentahoUser( idpUser( claims ), idp );
       fail( "expected " + code );
     } catch ( OAuth2AuthenticationException e ) {
       assertEquals( code, e.getError().getErrorCode() );
@@ -113,5 +131,75 @@ public class HelixOidcUserServiceTest {
   public void emailStyleNamesAreAccepted() {
     assertEquals( "alice@example.test",
       service.toPentahoUser( idpUser( Map.of( "preferred_username", "alice@example.test" ) ), "kc" ).getName() );
+  }
+
+  // --- account ownership (review of #35)
+
+  @Test
+  public void anExistingLocalAccountIsRefused() {
+    assertRefused( Map.of( "preferred_username", "suzy" ), HelixOidcUserService.LOCAL_USER_NAME );
+    assertFalse( store.knows( "suzy" ) );
+  }
+
+  @Test
+  public void anExplicitlyLinkedLocalAccountIsAcceptedAndBound() {
+    Properties link = new Properties();
+    link.setProperty( "sso.link.kc", "suzy" );
+    HelixOidcUserService linked = service( link );
+    assertEquals( "suzy", linked.toPentahoUser( idpUser( Map.of( "preferred_username", "suzy", "sub", "s-1" ) ), "kc" ).getName() );
+    // bound now: another subject or provider cannot claim it, even with the link
+    assertRefused( linked, Map.of( "preferred_username", "suzy", "sub", "s-2" ), "kc", HelixOidcUserService.BOUND_ELSEWHERE );
+    assertRefused( linked, Map.of( "preferred_username", "suzy", "sub", "s-1" ), "entra", HelixOidcUserService.BOUND_ELSEWHERE );
+    // a link for one name does not open others
+    assertRefused( linked, Map.of( "preferred_username", "pat" ), "kc", HelixOidcUserService.LOCAL_USER_NAME );
+  }
+
+  @Test
+  public void theSameNameFromASecondProviderIsRefused() {
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "alice", "sub", "a-1" ) ), "kc" );
+    assertRefused( service, Map.of( "preferred_username", "alice", "sub", "a-1" ), "entra", HelixOidcUserService.BOUND_ELSEWHERE );
+  }
+
+  @Test
+  public void theSameNameWithAnotherSubjectIsRefused() {
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "alice", "sub", "a-1" ) ), "kc" );
+    assertRefused( service, Map.of( "preferred_username", "alice", "sub", "a-2" ), "kc", HelixOidcUserService.BOUND_ELSEWHERE );
+    assertEquals( "alice", service.toPentahoUser( idpUser( Map.of( "preferred_username", "alice", "sub", "a-1" ) ), "kc" ).getName() );
+  }
+
+  @Test
+  public void anOlderRecordWithoutSubjectIsBoundAtTheNextSignIn() {
+    store.record( "alice", List.of( "Authenticated" ), "kc", null, null );
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "alice", "sub", "a-1" ) ), "kc" );
+    assertEquals( "a-1", store.binding( "alice" ).sub );
+    assertRefused( service, Map.of( "preferred_username", "alice", "sub", "a-2" ), "kc", HelixOidcUserService.BOUND_ELSEWHERE );
+  }
+
+  @Test
+  public void linkingEveryLocalAccountStillBindsAndKeepsReservedNamesOut() {
+    Properties all = new Properties();
+    all.setProperty( "sso.link.kc", "*" );
+    HelixOidcUserService linkAll = service( all );
+    assertEquals( "pat", linkAll.toPentahoUser( idpUser( Map.of( "preferred_username", "pat", "sub", "p-1" ) ), "kc" ).getName() );
+    assertEquals( "p-1", store.binding( "pat" ).sub );
+    assertRefused( linkAll, Map.of( "preferred_username", "pat", "sub", "p-2" ), "kc", HelixOidcUserService.BOUND_ELSEWHERE );
+    assertRefused( linkAll, Map.of( "preferred_username", "breakglass" ), "kc", HelixOidcUserService.RESERVED_USER_NAME );
+    // the switch is per provider
+    assertRefused( linkAll, Map.of( "preferred_username", "suzy" ), "entra", HelixOidcUserService.LOCAL_USER_NAME );
+  }
+
+  @Test
+  public void aFailingLocalCheckRefusesTheSignIn() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc" );
+    p.setProperty( "sso.registration.kc.issuer-uri", "https://idp.example/kc" );
+    p.setProperty( "sso.registration.kc.client-id", "helix" );
+    SsoSettings settings = new SsoSettings( p, n -> null );
+    HelixOidcUserService failing = new HelixOidcUserService( settings, new RoleMapper( settings.roleMap(), settings.defaultRole() ),
+      store, name -> {
+        throw new IllegalStateException( "LDAP down" );
+      } );
+    assertRefused( failing, Map.of( "preferred_username", "alice" ), "kc", HelixOidcUserService.CHECK_FAILED );
+    assertFalse( store.knows( "alice" ) );
   }
 }

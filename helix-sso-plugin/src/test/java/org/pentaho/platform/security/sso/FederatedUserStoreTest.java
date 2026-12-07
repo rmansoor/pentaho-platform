@@ -41,9 +41,9 @@ public class FederatedUserStoreTest {
   @Test
   public void rolesAreReplacedAtEachSignInAndSurviveRestart() {
     FederatedUserStore store = new FederatedUserStore( file() );
-    store.record( "alice", List.of( "Business Analyst", "Authenticated" ), "kc", "a@example.test" );
-    store.record( "alice", List.of( "Report Author", "Authenticated" ), "kc", "a@example.test" );
-    store.record( "carol", List.of( "Administrator", "Authenticated" ), "kc", null );
+    store.record( "alice", List.of( "Business Analyst", "Authenticated" ), "kc", "sub-" + "alice", "a@example.test" );
+    store.record( "alice", List.of( "Report Author", "Authenticated" ), "kc", "sub-" + "alice", "a@example.test" );
+    store.record( "carol", List.of( "Administrator", "Authenticated" ), "kc", "sub-" + "carol", null );
 
     FederatedUserStore reloaded = new FederatedUserStore( file() );
     assertEquals( List.of( "Report Author", "Authenticated" ), reloaded.rolesFor( "alice" ) );
@@ -56,7 +56,7 @@ public class FederatedUserStoreTest {
   @Test
   public void federatedUsersCannotSignInWithAPassword() {
     FederatedUserStore store = new FederatedUserStore( file() );
-    store.record( "alice", List.of( "Authenticated" ), "kc", null );
+    store.record( "alice", List.of( "Authenticated" ), "kc", "sub-" + "alice", null );
     FederatedUserDetailsService users = new FederatedUserDetailsService( store );
     UserDetails alice = users.loadUserByUsername( "alice" );
     assertTrue( alice.getPassword().startsWith( "{sso-no-password}" ) );
