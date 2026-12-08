@@ -5,7 +5,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { describeConnection } from '../../api/datasources';
+import { describeConnection, modelDesignerUrl } from '../../api/datasources';
 
 const open = () => renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource());
 const items = () => within(screen.getByRole('list', { name: 'Data sources' })).getAllByRole('listitem');
@@ -47,6 +47,30 @@ describe('Data sources', () => {
 
     expect(await screen.findByText('Deleted database connection "AgileBI"')).toBeInTheDocument();
     await waitFor(() => expect(names()).not.toContain('AgileBI'));
+  });
+});
+
+describe('Model designer (CWBA-314)', () => {
+  it('offers Edit model on analysis data sources, and a new model, when Studio Models is there', async () => {
+    await open();
+    await screen.findByRole('list', { name: 'Data sources' });
+    const edit = await within(items()[3]!).findByRole('link', { name: 'Edit the model SteelWheels' });
+    expect(edit).toHaveAttribute('href', '/pentaho/content/studio-models/resources/web/index.html#/analysis/SteelWheels');
+    // Only analysis data sources: not connections or metadata models.
+    expect(within(items()[0]!).queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
+    expect(within(items()[4]!).queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', '/pentaho/content/studio-models/resources/web/index.html#/');
+  });
+
+  it('shows no designer actions when the plugin is missing or the user may not design models', async () => {
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(undefined, false));
+    await screen.findByRole('list', { name: 'Data sources' });
+    expect(screen.queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New analysis model' })).not.toBeInTheDocument();
+  });
+
+  it('names a model with spaces safely in the link', () => {
+    expect(modelDesignerUrl('Sales 2026/Q1')).toBe('/pentaho/content/studio-models/resources/web/index.html#/analysis/Sales%202026%2FQ1');
   });
 });
 
