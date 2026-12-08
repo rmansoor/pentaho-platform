@@ -8,6 +8,12 @@ REST API with the IdP's own tokens.
 Nothing else about Helix changes. Local accounts keep working, and a local administrator can always
 sign in with a password (the "break-glass" account) when the IdP is down or misconfigured.
 
+> **The Helix console is needed for some screens.** Managing SSO users (Administration > Users) and
+> making access tokens (user menu > Access tokens) are screens of the new Helix console at
+> `/pentaho/console/`. The Helix CE server zip doesn't include the console yet. Without it, sign-in,
+> sign-out, roles and schedules work as described here; use the [REST calls](#without-the-helix-console)
+> for SSO users and token revocation, but people can't make access tokens.
+
 - [What changes for users](#what-changes-for-users)
 - [Install the plugin](#install-the-plugin)
 - [Register Helix at the identity provider](#register-helix-at-the-identity-provider)
@@ -35,19 +41,27 @@ sign in with a password (the "break-glass" account) when the IdP is down or misc
 
 The plugin is not part of the Helix CE server zip.
 
-1. Get `helix-sso-plugin-<version>.zip`. It is attached to each CI run of the *Helix SSO* workflow,
-   or you can build it with `mvn package -pl extensions,helix-sso-plugin -DskipTests`.
+1. Get `helix-sso-plugin-<version>.zip`:
+   - **From CI (simplest):** every run of the *Helix SSO* workflow on `helix-rebrand` attaches it
+     as the artifact `helix-sso-plugin`. Download it from the run's page, or with
+     `gh run download <run id> -R rmansoor/pentaho-platform -n helix-sso-plugin`. GitHub keeps
+     artifacts for 90 days.
+   - **Build it:** `mvn -o package -pl extensions,helix-sso-plugin -DskipTests` from a checkout of the
+     same branch as your server. This needs every Pentaho dependency already in your local Maven
+     repository (`-o`); an online build also needs access to the Pentaho package registry
+     (`PACKAGES_READ_TOKEN`, see `.github/ci-maven-settings.sh`).
 2. Stop the server, and unzip it into `pentaho-solutions/system/`, which creates
    `system/helix-sso/`.
 3. Edit `system/helix-sso/sso.properties` (below).
-4. Start the server and look in `tomcat/logs/pentaho.log` for:
+4. Start the server and look in `tomcat/logs/pentaho.log` for one line per identity provider:
 
    ```
    INFO  [...SsoAuthenticationMethods] SSO sign-in method published: AuthenticationMethod{id='keycloak', ...}
-   INFO  [...WebSecurityExtensionFilter] authentication slot: 1 filter(s) installed
    ```
 
-   A mistake in `sso.properties` stops the plugin at start-up, with a message naming the property.
+   Then open `https://<server>/pentaho/Login`: it should show **Sign in with &lt;display name&gt;**.
+   A mistake in `sso.properties` stops the plugin at start-up, with a message naming the property
+   (and no "published" line).
 
 To remove SSO, stop the server and delete `system/helix-sso/`. The users it recorded stay in the
 repository under `/etc/helix-sso` until you remove them (see [Managing SSO users](#managing-sso-users)).
@@ -195,7 +209,7 @@ use SSO.
 
 ## Managing SSO users
 
-**Administration > Users** lists SSO users under **Single sign-on users**. Selecting one shows the
+**Administration > Users** in the Helix console lists SSO users under **Single sign-on users**. Selecting one shows the
 IdP they use, their email, last sign-in, the roles mapped at their last sign-in, and their access
 tokens.
 
@@ -212,6 +226,23 @@ To keep someone out, also remove or disable them at the IdP. Their files stay in
 
 SSO users are stored in the repository under `/etc/helix-sso/users`, and are included in repository
 backups and exports.
+
+### Without the Helix console
+
+As an administrator (Basic authentication with a local administrator account):
+
+```sh
+# list SSO users
+curl -u admin https://<server>/pentaho/plugin/helix-sso/api/users
+# remove one (releases the name and revokes their tokens)
+curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/users/<name>
+# list a user's access tokens, and revoke one
+curl -u admin "https://<server>/pentaho/plugin/helix-sso/api/tokens/all?user=<name>"
+curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/tokens/<token id>
+```
+
+If the Helix Security Web plugin's CSRF protection is on, `DELETE` calls also need a CSRF token
+from `GET /pentaho/api/csrf/token?url=<the DELETE address>` (sent in the header it names).
 
 ## Access tokens
 
