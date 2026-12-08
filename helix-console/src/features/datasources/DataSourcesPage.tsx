@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Boxes, Cable, Database, Download, FileCode2, Pencil, Plus, RefreshCw, Search, Trash2, type LucideIcon } from 'lucide-react';
+import { Boxes, Cable, Database, Download, FileCode2, Pencil, PencilRuler, Plus, RefreshCw, Search, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import {
   dataSourceLabel,
   dataSourceKeys,
+  modelDesignerUrl,
   useDataSources,
+  useModelDesigner,
   useDataSourceSource,
   type DataSource,
   type DataSourceKind,
@@ -20,6 +22,8 @@ const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
 /** Data sources: database connections, analysis schemas and metadata models, with export and delete. */
 export function DataSourcesPage() {
   const sources = useDataSources();
+  // The analysis model designer (Studio Models, CWBA-314), when it is installed and the user may design models.
+  const designer = useModelDesigner().data === true;
   const api = useDataSourceSource();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
@@ -54,6 +58,16 @@ export function DataSourcesPage() {
     <div className="flex flex-col gap-5 pt-1">
       <header className="flex flex-wrap items-end gap-3">
         <h1 className="m-0 min-w-0 flex-1 text-[28px] font-extrabold tracking-[-0.02em]">{t('datasources.title')}</h1>
+        {designer && (
+          <a
+            href={modelDesignerUrl()}
+            title={t('datasources.newModelHint')}
+            className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
+          >
+            <Boxes size={15} aria-hidden="true" />
+            {t('datasources.newModel')}
+          </a>
+        )}
         <Button variant="primary" size="sm" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setEditing({ kind: 'new' })}>
           {t('datasources.newConnection')}
         </Button>
@@ -127,6 +141,16 @@ export function DataSourcesPage() {
                       className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
                     >
                       <Download size={16} aria-hidden="true" />
+                    </a>
+                  )}
+                  {designer && source.kind === 'analysis' && (
+                    <a
+                      href={modelDesignerUrl(source.id)}
+                      aria-label={t('datasources.editModelNamed', { name: source.id })}
+                      title={t('datasources.editModel')}
+                      className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
+                    >
+                      <PencilRuler size={16} aria-hidden="true" />
                     </a>
                   )}
                   {source.kind === 'jdbc' && (

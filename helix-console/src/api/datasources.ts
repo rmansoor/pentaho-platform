@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode, createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { getJson, PLUGIN_ROOT, send } from './http';
+import { CONTEXT_ROOT, getJson, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 
 /*
@@ -125,7 +125,16 @@ export interface DataSourceSource {
   /** Tries the connection on the server; never throws for a failed connection. */
   testConnection(body: string): Promise<{ ok: boolean; message: string }>;
   saveConnection(name: string, body: string): Promise<void>;
+  /**
+   * Whether the Studio Models plugin (the analysis model designer, CWBA-309) is installed and lets this user design
+   * models. False when the plugin isn't there, so the console shows no designer actions.
+   */
+  modelDesigner(signal?: AbortSignal): Promise<boolean>;
 }
+
+/** The model designer's page: the list of models, or one analysis model (CWBA-314). */
+export const modelDesignerUrl = (analysisModel?: string): string =>
+  `${CONTEXT_ROOT}/content/studio-models/resources/web/index.html#/${analysisModel ? `analysis/${encodeURIComponent(analysisModel)}` : ''}`;
 
 export const httpDataSourceSource: DataSourceSource = {
   async list(signal) {
@@ -181,6 +190,14 @@ export const httpDataSourceSource: DataSourceSource = {
     const response = await send('PUT', `${BASE}/jdbc/connection/${enc(name)}`, { body, contentType: 'application/json' });
     if (!response.ok) throw new Error(response.status === 304 ? t('common.errors.nothingChanged') : t('common.errors.connectionNotSaved', { status: response.status }));
   },
+  async modelDesigner(signal) {
+    try {
+      const r = await getJson(`${PLUGIN_ROOT}/studio-models/api/analysis/access`, z.object({ canDesign: z.boolean() }), signal);
+      return r.canDesign;
+    } catch {
+      return false; // not installed, or not allowed
+    }
+  },
   async remove(source) {
     const response = await send('DELETE', `${BASE}/${PATHS[source.kind]}/${enc(source.id)}`);
     // JDBC answers 304 when nothing was removed.
@@ -203,6 +220,12 @@ export function useDataSourceSource() {
 export function useDataSources() {
   const source = useContext(Context);
   return useQuery({ queryKey: dataSourceKeys.all, queryFn: ({ signal }) => source.list(signal) });
+}
+
+/** Whether to offer the model designer (CWBA-314); asked once per session. */
+export function useModelDesigner() {
+  const source = useContext(Context);
+  return useQuery({ queryKey: ['datasources', 'modelDesigner'], queryFn: ({ signal }) => source.modelDesigner(signal), staleTime: Infinity, retry: false });
 }
 
 export function useDatabaseTypes(enabled = true) {

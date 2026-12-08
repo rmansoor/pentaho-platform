@@ -9,7 +9,7 @@ const SAMPLE: DataSource[] = [
   { kind: 'metadata', id: 'steel-wheels.xmi', downloadUrl: '#steel-wheels.xmi' },
 ];
 
-export function createFixtureDataSourceSource(initial: DataSource[] = SAMPLE): DataSourceSource & { saved: Array<Record<string, unknown>> } {
+export function createFixtureDataSourceSource(initial: DataSource[] = SAMPLE, designer = true): DataSourceSource & { saved: Array<Record<string, unknown>> } {
   const items = structuredClone(initial);
   const connections = new Map<string, Record<string, unknown>>([
     ['SampleData', { name: 'SampleData', databaseType: { name: 'Hypersonic', shortName: 'HYPERSONIC' }, accessType: 'JNDI', databaseName: 'SampleData', password: null, attributes: { keep: 'me' } }],
@@ -17,6 +17,9 @@ export function createFixtureDataSourceSource(initial: DataSource[] = SAMPLE): D
   const saved: Array<Record<string, unknown>> = [];
   return {
     saved,
+    async modelDesigner() {
+      return designer;
+    },
     async databaseTypes() {
       return [
         { name: 'Generic database', shortName: 'GENERIC', accessTypes: ['NATIVE', 'JNDI'] },
