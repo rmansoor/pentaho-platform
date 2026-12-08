@@ -85,7 +85,6 @@
   boolean loggedIn = request.getRemoteUser() != null && request.getRemoteUser() != "";
   int year = (new java.util.Date()).getYear() + 1900;
 
-  boolean showUsers = Boolean.parseBoolean(PentahoSystem.getSystemSetting("login-show-sample-users-hint", "true"));
 
   // [helix] Sign-in methods published by a sign-in plugin (e.g. Helix SSO): one button each.
   List<AuthenticationMethod> ssoMethods = loggedIn ? new ArrayList<AuthenticationMethod>() : AuthenticationMethod.published();
@@ -108,6 +107,13 @@
     return;
   }
 %>
+<%
+  // [helix] Already signed in: go where the user was heading, or Home (the old page did this in script).
+  if (loggedIn) {
+    response.sendRedirect(requestedURL != null && !requestedURL.isEmpty() ? requestedURL : path + "/Home");
+    return;
+  }
+%>
 <%!
   public boolean isUserBlocked(HttpSession session) {
     Object springLastException = session.getAttribute(SPRING_SECURITY_LAST_EXCEPTION_KEY);
@@ -115,7 +121,7 @@
   }
 %>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" class="bootstrap">
+<html lang="<%=Encode.forHtmlAttribute(request.getLocale().getLanguage())%>">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title><%=Messages.getInstance().getString("UI.PUC.TITLE")%></title>
@@ -185,305 +191,154 @@
   }
 %>
 
-<meta name="gwt:property" content="locale=<%=Encode.forHtmlAttribute(request.getLocale().toString())%>">
+<%
+  // [helix] Sign-in page states, all decided here so the page works without JavaScript.
+  boolean loginError = request.getParameter("login_error") != null;
+  boolean blocked = loginError && isUserBlocked(session);
+  boolean ssoOn = !ssoMethods.isEmpty();
+  // With SSO the password form folds behind "Use a password instead"; it is open for ?local=1 and on errors.
+  boolean formOpen = !ssoOn || localForm || loginError || ssoError != null;
+  Messages msg = Messages.getInstance();
+  String errorText = null;
+  boolean errorIsWarning = false;
+  if (blocked) {
+    errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED");
+  } else if (loginError) {
+    errorText = msg.getString("UI.PUC.LOGIN.HELIX.BAD");
+  } else if ("unavailable".equals(ssoError)) {
+    errorIsWarning = true;
+    errorText = ssoErrorIdp != null
+      ? msg.getString("UI.PUC.LOGIN.SSO.UNAVAILABLE", Encode.forHtml(ssoErrorIdp))
+      : msg.getString("UI.PUC.LOGIN.SSO.UNAVAILABLE_ANY");
+  } else if ("refused".equals(ssoError)) {
+    errorText = msg.getString("UI.PUC.LOGIN.SSO.REFUSED");
+  }
+%>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="/pentaho-style/favicon.ico"/>
-<link rel="apple-touch-icon" sizes="180x180" href="/pentaho-style/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/pentaho-style/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/pentaho-style/favicon-16x16.png">
-<link rel="mask-icon" href="/pentaho-style/safari-pinned-tab.svg" color="#cc0000">
-
-<script language="javascript" type="text/javascript" src="webcontext.js"></script>
-<script type="text/javascript">
-  var targetUrl = window.location.pathname.replace(new RegExp("(/){2,}"), "/");
-  if (history && history.pushState){
-    history.pushState(null, null, targetUrl);
-  }
-</script>
-
+<style>
+  /* Helix sign-in (CWBA-335): the console's Atlas tokens, light and dark. Inline: the page is
+     shown before sign-in, when static files outside it are not served. */
+  :root{color-scheme:light dark;--bg:#ffffff;--surface:#ffffff;--ink:#1a1d3a;--soft:#3d415c;--muted:#5b6079;--line:#d2d7ea;--accent:#3451d1;--accent-hover:#2639a3;--accent-ink:#ffffff;--focus:#3451d1;--danger-bg:#fdeae3;--danger-fg:#a63a1b;--warn-bg:#fdf3d8;--warn-fg:#7a5300;--panel:#1c2150;--panel-ink:#ffffff;--panel-soft:#c3c9f2;--panel-line:#2e3466;--panel-mark:#8ea2ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1230;--surface:#171b3d;--ink:#e6e8f7;--soft:#c9cde8;--muted:#a3a9cc;--line:#3a4072;--accent:#7c93ff;--accent-hover:#9aadff;--accent-ink:#0f1230;--focus:#9aadff;--danger-bg:#44201a;--danger-fg:#f3a58c;--warn-bg:#3d3115;--warn-fg:#f0c869;--panel:#0b0e26;--panel-line:#232850}}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .page{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100%}
+  .panel{position:relative;overflow:hidden;background:var(--panel);color:var(--panel-ink);padding:40px clamp(28px,4vw,56px);display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+  .panel svg.art{position:absolute;right:-80px;bottom:-60px;width:min(560px,80%);height:auto;pointer-events:none}
+  .brand{position:relative;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:inherit}
+  .claim{position:relative;max-width:13ch;font-size:clamp(32px,3.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}
+  .claim small{display:block;margin-top:14px;max-width:32ch;font-size:16px;line-height:1.5;font-weight:500;letter-spacing:0;color:var(--panel-soft)}
+  main{display:grid;place-items:center;padding:40px 24px}
+  .signin{width:100%;max-width:400px}
+  .signin .brand{display:none;color:var(--ink);margin-bottom:28px}
+  h1{font-size:28px;line-height:1.15;letter-spacing:-.01em;font-weight:800;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+  .alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:12px 14px;margin:0 0 20px;background:var(--danger-bg);color:var(--danger-fg);font-size:15px}
+  .alert.warn{background:var(--warn-bg);color:var(--warn-fg)}
+  .alert svg{flex:none;margin-top:2px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn+.btn{margin-top:10px}
+  .btn:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  details{margin-top:16px}
+  summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  summary::-webkit-details-marker{display:none}
+  details[open] summary{display:none}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin:22px 0 6px}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+  input[type=text],input[type=password]{width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px;font-family:inherit;font-size:16px}
+  input[aria-invalid=true]{border-color:var(--danger-fg)}
+  form .btn{margin-top:22px}
+  .local{display:inline-flex;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:12px;background:var(--warn-bg);color:var(--warn-fg)}
+  .back{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--accent);font-weight:600}
+  footer{color:var(--muted);font-size:13px;margin-top:28px}
+  @media (max-width:820px){.page{grid-template-columns:minmax(0,1fr)}.panel{display:none}.signin .brand{display:flex}main{place-items:start center;padding-top:48px}}
+</style>
 </head>
-
-<body class="pentaho-page-background">
-<div id="login-wrapper">
-  <div id="login-header-wrapper">
-    <div id="login-header-logo"></div>
-    <div id="login-header-separator-box">
-      <div id="login-header-separator"></div>
-      <div id="login-header-separator-padding"></div>
+<body>
+<div class="page">
+  <section class="panel" aria-hidden="true">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10" stroke="#8ea2ff"/><path d="M9.5 5h5M9.5 19h5"/></svg>
+      Helix
     </div>
-    <div id="login-header-app-name"><%=Messages.getInstance().getString("UI.PUC.LOGIN.HEADER.APPNAME")%></div>
-  </div>
-  <div id="login-background-main">
-    <div id="login-background-opacity">
-      <div id="login-background">
+    <p class="claim"><%=msg.getString("UI.PUC.LOGIN.HELIX.CLAIM")%><small><%=msg.getString("UI.PUC.LOGIN.HELIX.CLAIM_SUB")%></small></p>
+    <svg class="art" viewBox="0 0 420 420">
+      <rect x="60" y="40" width="300" height="22" rx="11" fill="#2e3466"/><rect x="140" y="80" width="220" height="22" rx="11" fill="#3451d1" opacity=".85"/>
+      <rect x="100" y="120" width="260" height="22" rx="11" fill="#2e3466"/><rect x="180" y="160" width="180" height="22" rx="11" fill="#2e3466" opacity=".8"/>
+      <rect x="80" y="200" width="280" height="22" rx="11" fill="#3451d1" opacity=".7"/><rect x="160" y="240" width="200" height="22" rx="11" fill="#2e3466"/>
+      <rect x="120" y="280" width="240" height="22" rx="11" fill="#2e3466" opacity=".8"/><rect x="200" y="320" width="160" height="22" rx="11" fill="#3451d1" opacity=".85"/>
+      <path d="M150 0c0 105 210 105 210 210s-210 105-210 210" fill="none" stroke="#8ea2ff" stroke-width="16" stroke-linecap="round" opacity=".55"/>
+      <path d="M360 0c0 105-210 105-210 210s210 105 210 210" fill="none" stroke="#3451d1" stroke-width="16" stroke-linecap="round"/>
+    </svg>
+  </section>
 
-        <div id="login-title"><%=Messages.getInstance().getString("UI.PUC.LOGIN.WELCOME")%></div>
-        <div id="login-messages" class="<%= ssoError != null ? "some-login-message-visible" : "none-login-message-visible" %>">
-          <% if (ssoError != null) { %>
-          <div id="ssoError" class="login-error-message" role="alert" style="display:inline-flex">
-            <div class="login-error-icon"></div>
-            <div class="login-error-text"><%= "unavailable".equals(ssoError)
-                ? (ssoErrorIdp != null
-                    ? Messages.getInstance().getString("UI.PUC.LOGIN.SSO.UNAVAILABLE", Encode.forHtml(ssoErrorIdp))
-                    : Messages.getInstance().getString("UI.PUC.LOGIN.SSO.UNAVAILABLE_ANY"))
-                : Messages.getInstance().getString("UI.PUC.LOGIN.SSO.REFUSED") %></div>
-          </div>
-          <% } %>
-          <div id="loginError" class="login-error-message" role="alert">
-            <div class="login-error-icon"></div>
-            <div class="login-error-text"><%=Messages.getInstance().getString("UI.PUC.LOGIN.ERROR")%></div>
-          </div>
-          <div id="loginBlocked" class="login-error-message" role="alert">
-            <div class="login-error-icon"></div>
-            <div class="login-error-text"><%=Messages.getInstance().getString("UI.PUC.LOGIN.BLOCKED")%></div>
-          </div>
-        </div>
-
-        <%
-          String cleanedLang = Encode.forHtmlAttribute(request.getLocale().toString());
-          if ( cleanedLang != null ) {
-            if ( cleanedLang.indexOf("_") > 0 ){
-              cleanedLang = cleanedLang.substring( 0, cleanedLang.indexOf("_") );
-            }
-          }
-        %>
-        <div id="login-form-container" class="lang_<%=cleanedLang%>">
-          <div id="animate-wrapper">
-            <h1><%=Messages.getInstance().getString("UI.PUC.LOGIN.TITLE")%></h1>
-            <% if (!ssoMethods.isEmpty()) { %>
-            <div id="sso-methods" class="row-fluid" style="display:flex;flex-direction:column;gap:10px;margin:10px 0 20px">
-              <% for (AuthenticationMethod m : ssoMethods) {
-                   String label = m.getDisplayName() != null ? m.getDisplayName() : m.getId(); %>
-              <a class="btn sso-method" id="sso-<%=Encode.forHtmlAttribute(m.getId())%>"
-                 href="<%=Encode.forHtmlAttribute(path + "/" + m.getUrl())%>"><%=Messages.getInstance().getString("UI.PUC.LOGIN.SSO.SIGN_IN_WITH", Encode.forHtml(label))%></a>
-              <% } %>
-              <div class="sso-or" style="text-align:center;opacity:.7"><%=Messages.getInstance().getString("UI.PUC.LOGIN.SSO.OR")%></div>
-            </div>
-            <% } %>
-            <form name="login" id="login" action="j_spring_security_check" method="POST">
-              <div class="row-fluid nowrap">
-                <div class="space-10"></div>
-                <div class="input-container">
-                  <label><%=Messages.getInstance().getString("UI.PUC.LOGIN.USERNAME")%></label>
-                  <input id="j_username" name="j_username" type="text" placeholder="" autocomplete="off">
-                </div>
-                <div class="space-30"></div>
-                <div class="input-container">
-                  <label><%=Messages.getInstance().getString("UI.PUC.LOGIN.PASSWORD")%></label>
-                  <input id="j_password" name="j_password" type="password"
-                         placeholder=""
-                         autocomplete="off">
-                </div>
-                <div class="space-60"></div>
-                <div class="input-container">
-                  <button type="submit" id="loginbtn" class="btn"><%=Messages.getInstance().getString("UI.PUC.LOGIN.LOGIN")%></button>
-                </div>
-                <div class="space-60"></div>
-              </div>
-              <div class="space-60"></div>
-              <div id="eval-users-toggle-container">
-                <%
-                  if (showUsers) {
-                %>
-                <div id="eval-users-toggle" onClick="toggleEvalPanel()" tabindex="0" role="button">
-                    <div><%=Messages.getInstance().getString("UI.PUC.LOGIN.EVAL_LOGIN")%></div>
-                    <div id="eval-arrow" class="closed"></div>
-                  </div>
-
-                <%
-                } else {
-                %>
-                &nbsp;
-                <%
-                  }
-                %>
-              </div>
-            </form>
-          </div>
-
-          <div class="row-fluid">
-            <div id="evaluationPanel" class="span10 row-fluid">
-              <div id="role-admin-panel" class="span6 well">
-                <div class="login-role"><%=Messages.getInstance().getString("UI.PUC.LOGIN.ADMIN_USER")%></div>
-                <div class="row-fluid">
-                  <div class="span6 login-label"><%=Messages.getInstance().getString("UI.PUC.LOGIN.USERNAME")%></div>
-                  <div class="span6 login-value">Admin</div>
-                </div>
-                <div class="row-fluid">
-                  <div class="span6 login-label"><%=Messages.getInstance().getString("UI.PUC.LOGIN.PASSWORD")%></div>
-                  <div class="span6 login-value">password</div>
-                </div>
-                <button type="submit" class="btn" aria-label="Login As Administrator" onClick="loginAs('Admin', 'password');"><%=Messages.getInstance().getString("UI.PUC.LOGIN.LOGIN")%></button>
-            </div>
-            <div id="role-business-user-panel" class="span6 well">
-              <div class="login-role"><%=Messages.getInstance().getString("UI.PUC.LOGIN.BUSINESS_USER")%></div>
-              <div class="row-fluid">
-                <div class="span6 login-label"><%=Messages.getInstance().getString("UI.PUC.LOGIN.USERNAME")%></div>
-                <div class="span6 login-value">Suzy</div>
-              </div>
-              <div class="row-fluid">
-                <div class="span6 login-label"><%=Messages.getInstance().getString("UI.PUC.LOGIN.PASSWORD")%></div>
-                <div class="span6 login-value">password</div>
-              </div>
-              <button type="submit" class="btn" aria-label="Login As Business User" onClick="loginAs('Suzy', 'password');"><%=Messages.getInstance().getString("UI.PUC.LOGIN.LOGIN")%></button>
-            </div>
-          </div>
-        </div>
-
-          <div class="space-30"></div>
-
-        </div>
+  <main>
+    <div class="signin">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10" stroke="#8ea2ff"/><path d="M9.5 5h5M9.5 19h5"/></svg>
+        Helix
       </div>
+      <% if (localForm && ssoOn) { %><span class="local">?local=1</span><% } %>
+      <h1><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_TITLE") : msg.getString("UI.PUC.LOGIN.HELIX.TITLE") %></h1>
+      <p class="sub"><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_SUB") : msg.getString("UI.PUC.LOGIN.HELIX.SUB") %></p>
+
+      <% if (errorText != null) { %>
+      <div id="login-error" class="alert<%= errorIsWarning ? " warn" : "" %>" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
+        <div><%= errorText %></div>
+      </div>
+      <% } %>
+
+      <% if (ssoOn && !localForm) {
+           for (AuthenticationMethod m : ssoMethods) {
+             String label = m.getDisplayName() != null ? m.getDisplayName() : m.getId(); %>
+      <a class="btn primary sso-method" id="sso-<%=Encode.forHtmlAttribute(m.getId())%>"
+         href="<%=Encode.forHtmlAttribute(path + "/" + m.getUrl())%>"><%=msg.getString("UI.PUC.LOGIN.SSO.SIGN_IN_WITH", Encode.forHtml(label))%></a>
+      <%   }
+         } %>
+
+      <% if (ssoOn && !localForm) { %>
+      <details<%= formOpen ? " open" : "" %>>
+        <summary><%=msg.getString("UI.PUC.LOGIN.HELIX.USE_PASSWORD")%></summary>
+        <div class="or"><%=msg.getString("UI.PUC.LOGIN.HELIX.OR")%></div>
+      <% } %>
+        <form name="login" id="login" action="j_spring_security_check" method="POST">
+          <label for="j_username"><%=msg.getString("UI.PUC.LOGIN.HELIX.USERNAME")%></label>
+          <input id="j_username" name="j_username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required
+                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %> <%= loginError ? "aria-invalid=\"true\"" : "" %>
+                 <%= formOpen && (!ssoOn || localForm) ? "autofocus" : "" %>>
+          <label for="j_password"><%=msg.getString("UI.PUC.LOGIN.HELIX.PASSWORD")%></label>
+          <input id="j_password" name="j_password" type="password" autocomplete="current-password" required
+                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %> <%= loginError ? "aria-invalid=\"true\"" : "" %>>
+          <button type="submit" id="loginbtn" class="btn<%= ssoOn && !localForm ? "" : " primary" %>"><%=msg.getString("UI.PUC.LOGIN.HELIX.SIGN_IN")%></button>
+        </form>
+      <% if (ssoOn && !localForm) { %>
+      </details>
+      <% } %>
+
+      <% if (localForm && ssoOn) { %>
+      <a class="back" href="<%=Encode.forHtmlAttribute(path + "/Login")%>"><%=msg.getString("UI.PUC.LOGIN.HELIX.BACK")%></a>
+      <% } %>
+
+      <footer><%=msg.getString("UI.PUC.LOGIN.HELIX.FOOTER")%></footer>
     </div>
-  </div>
-  <div id="login-footer-wrapper">
-    <div id="login-footer-company"><%=Messages.getInstance().getString("UI.PUC.LOGIN.FOOTER.COMPANY")%></div>
-    <div id="login-footer-copyright"><%=Messages.getInstance().getString("UI.PUC.LOGIN.COPYRIGHT", String.valueOf(year))%></div>
-  </div>
+  </main>
 </div>
-
-<script type="text/javascript">
-
-  <%
-  if (showUsers) {
-  %>
-
-  function toggleEvalPanel() {
-    var evaluationPanel = $("#evaluationPanel");
-    evaluationPanel.toggleClass("afterSlide");
-    $("#eval-arrow").toggleClass("closed");
-  }
-
-  $('#eval-users-toggle').on('keydown', function(e) {
-    var keyCode = e.keyCode || e.which;
-    if (keyCode === 13 || keyCode === 32) { // Toggle using 'Enter' or 'Space'
-      e.target.click();
-    }
-  });
-  <%
-  }
-  %>
-
-  function bounceToReturnLocation() {
-    var returnLocation = '<%=Encode.forJavaScript(requestedURL)%>';
-
-    if (returnLocation != '' && returnLocation != null) {
-      window.location.href = returnLocation;
-    } else {
-      window.location.href = window.location.href.replace("Login", "Home");
-    }
-
-  }
-
-  function doLogin() {
-
-    // if we have a valid session and we attempt to login on top of it, the server
-    // will actually log us out and will not log in with the supplied credentials, you must
-    // login again. So instead, if they're already logged in, we bounce out of here to
-    // prevent confusion.
-    if (<%=loggedIn%>) {
-      bounceToReturnLocation();
-      return false;
-    }
-
-    <% if (isUserBlocked(session)) { %>
-    var userState = 'j_spring_security_user_blocked';
-    <% }
-    else { %>
-    var userState = '';
-    <% } %>
-
-    $("#j_username").val($("#j_username").val().trim());
-
-    jQuery.ajax({
-      type: "POST",
-      url: "j_spring_security_check",
-      dataType: "text",
-      data: $("#login").serialize(),
-
-      error:function (xhr, ajaxOptions, thrownError){
-        if (xhr.status == 404) {
-          // if we get a 404 it means login was successful but intended resource does not exist
-          // just let it go - let the user get the 404
-          bounceToReturnLocation();
-          return;
-        }
-        //Fix for BISERVER-7525
-        //parsereerror caused by attempting to serve a complex document like a prd report in any presentation format like a .ppt
-        //does not necesarly mean that there was a failure in the login process, status is 200 so just let it serve the archive to the web browser.
-        if (xhr.status == 200 && thrownError == 'parsererror') {
-          document.getElementById("j_password").value = "";
-          bounceToReturnLocation();
-          return;
-        }
-        // fail
-        showOneErrorMessage('loginError');
-      },
-
-      success:function(data, textStatus, jqXHR){
-        if (data.indexOf("j_spring_security_check") != -1) {
-          // fail
-          if( userState === 'j_spring_security_user_blocked' || data.match(/j_spring_security_user_blocked/g).length > 2 ){
-            showOneErrorMessage('loginBlocked');
-          }
-          else {
-            showOneErrorMessage('loginError');
-          }
-          return false;
-        } else {
-          document.getElementById("j_password").value = "";
-          bounceToReturnLocation();
-        }
-      }
+<script>
+  // Trim the user name before it is sent, as the old page did. Everything else works without script.
+  (function () {
+    var form = document.getElementById('login');
+    if (form) form.addEventListener('submit', function () {
+      var user = document.getElementById('j_username');
+      user.value = user.value.trim();
     });
-    return false;
-  }
-
-  function showOneErrorMessage(divId) {
-    // Copy the collection, as it is live, and adding/removing from the document would affect iteration.
-    var msgs = Array.prototype.slice.apply(document.getElementsByClassName('login-error-message'));
-    var isSomeMessageVisible = false;
-    if(msgs && msgs.length > 0) {
-      for (var i = 0; i < msgs.length; i++) {
-        var msg = msgs[i];
-        if(msg.id === divId) {
-          var msgParent = msg.parentElement;
-          msgParent.removeChild(msg);
-          msgParent.appendChild(msg);
-          msg.style.display='inline-flex';
-          isSomeMessageVisible = true;
-        } else {
-          msg.style.display='none';
-        }
-      }
-    }
-
-    if(isSomeMessageVisible){
-      document.getElementById('login-messages').className='some-login-message-visible';
-    } else {
-      document.getElementById('login-messages').className='none-login-message-visible';
-    }
-  }
-
-  function loginAs (username, password) {
-    $("#j_username").prop("value", username);
-    $("#j_password").prop("value", password);
-    doLogin();
-  }
-
-  $(document).ready(function(){
-    $("#login").submit(doLogin);
-
-    if (<%=loggedIn%>) {
-      bounceToReturnLocation();
-    }
-
-
-    $("#login-background").fadeIn(1000, function() {
-      $("#animate-wrapper").addClass("afterSlide");
-      $("#j_username").focus();
-    });
-
-
-  });
+  })();
 </script>
 </body>
+</html>
