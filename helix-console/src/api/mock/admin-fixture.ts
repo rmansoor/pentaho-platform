@@ -1,5 +1,5 @@
 import { ApiError } from '../http';
-import { parseMailConfig, parseRolePermissions, type AdminSource, type MailConfig, type SsoUser } from '../admin';
+import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, type SsoUser } from '../admin';
 import { parsePdiStatus } from '../pdi-status';
 
 /** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
@@ -67,10 +67,17 @@ export const SAMPLE_SSO_USERS: SsoUser[] = [
   { name: 'carol', roles: ['Administrator', 'Authenticated'], idp: 'keycloak', email: null, lastSignIn: null },
 ];
 
-/** `sso`: the SSO plugin's users, or null (the default) when the plugin is not installed. */
+/**
+ * `sso`: the SSO plugin's users, or null (the default) when the plugin is not installed.
+ * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
+ */
 export function createFixtureAdminSource(
-  options: { sso?: SsoUser[] | null } = {},
-): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig } {
+  options: { sso?: SsoUser[] | null; tokens?: string | null } = {},
+): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig; tokenValues: Map<string, string> } {
+  const tokenOwner = options.tokens ?? null;
+  const tokens: AccessTokenInfo[] = [];
+  const tokenValues = new Map<string, string>();
+  let tokenSeq = 0;
   const sso = options.sso == null ? null : new Map(options.sso.map((u) => [u.name, structuredClone(u)]));
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
@@ -97,6 +104,7 @@ export function createFixtureAdminSource(
   };
 
   return {
+    tokenValues,
     passwords,
     savedMail: () => mail,
     listUsers: async () => [...users.keys()].sort(),
@@ -151,6 +159,28 @@ export function createFixtureAdminSource(
     // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
     testMail: async (config) => config.smtpHost === 'smtp.example.com',
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    listMyTokens: async () =>
+      tokenOwner == null
+        ? null
+        : { defaultDays: 90, maxDays: 365, maxPerUser: 3, tokens: tokens.filter((x) => x.user === tokenOwner).map(({ user: _u, ...x }) => ({ ...x })) },
+    async createToken(name, days) {
+      if (tokenOwner == null) throw new ApiError(404, 'tokens', 'No tokens');
+      if (tokens.filter((x) => x.user === tokenOwner).length >= 3) throw new ApiError(409, 'tokens', 'You already have 3 access tokens. Revoke one before making another.');
+      const id = `t${++tokenSeq}`;
+      const created = new Date('2026-12-08T10:00:00Z');
+      const token: AccessTokenInfo = { id, name, created: created.toISOString(), expires: new Date(created.getTime() + days * 864e5).toISOString(), lastUsed: null, user: tokenOwner };
+      tokens.push(token);
+      const secret = `hlx_fixture${id}`;
+      tokenValues.set(id, secret);
+      const { user: _u, ...shown } = token;
+      return { token: shown, secret };
+    },
+    async revokeToken(id) {
+      const i = tokens.findIndex((x) => x.id === id);
+      if (i < 0) throw new ApiError(404, id, 'No such token');
+      tokens.splice(i, 1);
+    },
+    listTokensOf: async (user) => tokens.filter((x) => x.user === user).map((x) => ({ ...x })),
     listSsoUsers: async () => (sso ? [...sso.values()].sort((a, b) => a.name.localeCompare(b.name)) : null),
     async removeSsoUser(name) {
       if (!sso?.delete(name)) throw new ApiError(404, name, `No SSO user ${name}`);

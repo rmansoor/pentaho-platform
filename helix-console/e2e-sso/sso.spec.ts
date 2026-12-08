@@ -158,3 +158,34 @@ test("a report scheduled by an SSO user runs while they are signed out", async (
   const removed = await admin.put('/pentaho/api/repo/files/deletepermanent', { headers: { 'Content-Type': 'text/plain' }, data: ids });
   expect(removed.ok(), `deleting ${ids}: ${removed.status()}`).toBe(true);
 });
+
+test('an SSO user makes an access token in the console and a desktop tool signs in with it', async ({ page, baseURL }) => {
+  await signInWithIdp(page, 'alice');
+  await page.goto('/pentaho/console/');
+  await page.getByRole('button', { name: 'Account: alice' }).click();
+  await page.getByRole('menuitem', { name: 'Access tokens' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Access tokens' });
+  await dialog.getByLabel('Name').fill('e2e PDI check');
+  await dialog.getByRole('button', { name: 'Make token' }).click();
+  const value = await dialog.getByRole('textbox', { name: 'e2e PDI check' }).inputValue();
+  expect(value).toMatch(/^hlx_[A-Za-z0-9_-]{43}$/);
+
+  // As PDI does: Basic authentication with the user name and the token.
+  const pdi = await apiRequest.newContext({ baseURL, httpCredentials: { username: 'alice', password: value, send: 'always' } });
+  expect((await (await pdi.get('/pentaho/api/session/userName')).text()).trim()).toBe('alice');
+  expect((await pdi.get('/pentaho/webservices/unifiedRepository?wsdl')).status()).toBe(200);
+  // Not someone else's, and not in the browser form.
+  const borrowed = await apiRequest.newContext({ baseURL, httpCredentials: { username: 'carol', password: value, send: 'always' } });
+  expect((await borrowed.get('/pentaho/api/session/userName')).status()).toBe(401);
+  const form = await apiRequest.newContext({ baseURL });
+  await form.post('/pentaho/j_spring_security_check', { form: { j_username: 'alice', j_password: value }, maxRedirects: 0 });
+  expect((await form.get('/pentaho/api/session/userName')).status()).toBe(401);
+
+  // Revoking stops it at once.
+  await dialog.getByRole('button', { name: 'Revoke e2e PDI check' }).click();
+  await expect(dialog.getByText('You have no access tokens.')).toBeVisible();
+  const after = await apiRequest.newContext({ baseURL, httpCredentials: { username: 'alice', password: value, send: 'always' } });
+  expect((await after.get('/pentaho/api/session/userName')).status()).toBe(401);
+  for (const c of [pdi, borrowed, form, after]) await c.dispose();
+});
+

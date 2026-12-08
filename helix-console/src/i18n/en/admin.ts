@@ -46,8 +46,9 @@ export const admin = {
       rolesHint: 'These roles come from their groups at the identity provider and are updated each time they sign in. Change them there, or in the role map in sso.properties.',
       remove: 'Remove',
       removeTitle: 'Remove {name}?',
-      removeDescription: 'They leave the user lists, and their schedules run without roles until they sign in again. The name is also released from their identity provider account, so the next person to sign in with it takes it over. To keep them out, remove them at the identity provider too.',
+      removeDescription: 'They leave the user lists, and their schedules run without roles until they sign in again. The name is also released from their identity provider account, so the next person to sign in with it takes it over, and their access tokens are revoked. To keep them out, remove them at the identity provider too.',
       removed: 'Removed {name}',
+      tokens: 'Access tokens',
     },
   },
   roles: {

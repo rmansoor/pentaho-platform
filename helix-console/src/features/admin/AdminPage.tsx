@@ -2,7 +2,8 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, LogIn, Plus, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoUsers, useUsers, type SsoUser } from '../../api/admin';
+import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoUsers, useTokensOf, useUsers, type SsoUser } from '../../api/admin';
+import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { MailTab } from './MailTab';
@@ -102,6 +103,8 @@ function SsoUserCard({ user }: { user: SsoUser }) {
   const source = useAdminSource();
   const [confirm, setConfirm] = useState(false);
   const remove = useAdminMutation((name: string) => source.removeSsoUser(name), (name) => t('admin.users.sso.removed', { name }));
+  const tokens = useTokensOf(user.name);
+  const revoke = useAdminMutation((token: { id: string; name: string }) => source.revokeToken(token.id), (token) => t('shell.tokens.revoked', { name: token.name }));
   const lastSignIn = user.lastSignIn ? formatDateTime(new Date(user.lastSignIn)) : undefined;
   return (
     <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
@@ -132,6 +135,12 @@ function SsoUserCard({ user }: { user: SsoUser }) {
         </ul>
         <p className="m-0 text-[13px] text-fg-muted">{t('admin.users.sso.rolesHint')}</p>
       </section>
+      {!!tokens.data?.length && (
+        <section aria-label={t('admin.users.sso.tokens')} className="flex flex-col gap-2">
+          <h3 className="m-0 text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.tokens')}</h3>
+          <TokenList tokens={tokens.data} onRevoke={(token) => revoke.mutate(token)} busy={revoke.isPending} />
+        </section>
+      )}
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
