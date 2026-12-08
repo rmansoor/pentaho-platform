@@ -56,9 +56,17 @@ async function csrf(page: Page, url: string): Promise<Record<string, string>> {
 }
 
 test('the sign-in page offers the identity provider, and SSO mode is on', async ({ page }) => {
-  await page.goto('/pentaho/Login?local=1');
+  // With SSO on, the provider leads and the password form waits behind "Use a password instead" (CWBA-335).
+  await page.goto('/pentaho/Login');
   await expect(page.getByRole('link', { name: `Sign in with ${IDP_NAME}` })).toHaveAttribute('href', `/pentaho/oauth2/authorization/${IDP}`);
+  await expect(page.locator('input[name="j_username"]')).toBeHidden();
+  await page.getByText('Use a password instead').click();
   await expect(page.locator('input[name="j_username"]')).toBeVisible();
+  // ?local=1 is the break-glass page: the password form only, with a way back.
+  await page.goto('/pentaho/Login?local=1');
+  await expect(page.locator('input[name="j_username"]')).toBeVisible();
+  await expect(page.getByRole('link', { name: `Sign in with ${IDP_NAME}` })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Back to single sign-on' })).toBeVisible();
   const methods = await (await page.request.get('/pentaho/api/auth/methods')).json();
   expect(methods.map((m: { id: string }) => m.id)).toEqual(['form', IDP]);
   expect(await (await page.request.get('/pentaho/webcontext.js')).text()).toMatch(/ssoEnabled = true/);
