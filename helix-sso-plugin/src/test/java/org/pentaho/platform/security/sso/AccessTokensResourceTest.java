@@ -110,4 +110,14 @@ public class AccessTokensResourceTest {
     assertEquals( 404, resource( off ).mine().getStatus() );
     assertEquals( 404, resource( off ).create( "{\"name\":\"x\"}" ).getStatus() );
   }
+
+  @Test
+  public void anSsoUsersTokenIsBoundToTheirIdentityProviderAccount() throws Exception {
+    FederatedUserStore users = new FederatedUserStore( new InMemoryPersistence(), null, true, java.time.Clock.systemUTC() );
+    users.record( "alice", List.of( "Authenticated" ), "keycloak", "sub-1", null );
+    AccessTokensResource resource = resource();
+    resource.setFederatedUsers( users );
+    String id = body( resource.create( "{\"name\":\"Spoon\",\"days\":1}" ) ).get( "id" ).asText();
+    assertEquals( "keycloak|sub-1", store.get( id ).getBinding() );
+  }
 }

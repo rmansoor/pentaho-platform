@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 public class RepositoryAccessTokenPersistenceTest {
 
   private static final AccessToken TOKEN = new AccessToken( "abc123", "alice", "Spoon", "ff00", Instant.parse( "2026-12-07T12:00:00Z" ),
-    Instant.parse( "2027-03-07T12:00:00Z" ), null );
+    Instant.parse( "2027-03-07T12:00:00Z" ), null, "keycloak|sub-1" );
 
   private final IUnifiedRepository repo = mock( IUnifiedRepository.class );
   private final RepositoryAccessTokenPersistence persistence = new RepositoryAccessTokenPersistence( () -> repo,

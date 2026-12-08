@@ -146,6 +146,7 @@
   <!-- <user>:hlx_... as the Basic password: the platform's "authentication provider" slot. -->
   <bean id="accessTokenAuthenticationProvider" class="org.pentaho.platform.security.sso.AccessTokenAuthenticationProvider">
     <constructor-arg ref="accessTokenStore"/>
+    <constructor-arg ref="federatedUserStore"/>
     <pen:publish as-type="org.springframework.security.authentication.AuthenticationProvider">
       <pen:attributes>
         <pen:attr key="helix.auth-provider" value="true"/>
@@ -163,6 +164,7 @@
   <bean class="org.pentaho.platform.security.sso.AccessTokensResource">
     <constructor-arg ref="accessTokenStore"/>
     <constructor-arg ref="ssoSettings"/>
+    <property name="federatedUsers" ref="federatedUserStore"/>
   </bean>
 
   <!-- SSO users and their roles while they are signed out: the platform's "user-source" slot. -->

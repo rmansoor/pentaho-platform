@@ -149,6 +149,9 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     if ( t.getExpires() != null ) {
       node.setProperty( "expires", Date.from( t.getExpires() ) );
     }
+    if ( t.getBinding() != null ) {
+      node.setProperty( "binding", t.getBinding() );
+    }
     if ( t.getLastUsed() != null ) {
       node.setProperty( "last-used", Date.from( t.getLastUsed() ) );
     }
@@ -163,7 +166,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
       return null;
     }
     return new AccessToken( id, user, string( node, "name" ), hash, date( node, "created" ), date( node, "expires" ),
-      date( node, "last-used" ) );
+      date( node, "last-used" ), string( node, "binding" ) );
   }
 
   private static String string( DataNode node, String property ) {

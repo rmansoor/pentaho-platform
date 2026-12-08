@@ -79,6 +79,11 @@ public class AccessTokenStore {
 
   /** Makes a token for a user. {@code validFor} null = no expiry. */
   public synchronized Created create( String user, String name, Duration validFor ) throws Exception {
+    return create( user, name, validFor, null );
+  }
+
+  /** Makes a token bound to the user's identity provider account ({@code idp|sub}; null for a local user). */
+  public synchronized Created create( String user, String name, Duration validFor, String binding ) throws Exception {
     load( false );
     byte[] secretBytes = new byte[ 32 ];
     random.nextBytes( secretBytes );
@@ -87,7 +92,7 @@ public class AccessTokenStore {
     random.nextBytes( idBytes );
     Instant now = clock.instant();
     AccessToken token = new AccessToken( URL.encodeToString( idBytes ), user, name, hash( secret ), now,
-      validFor == null ? null : now.plus( validFor ), null );
+      validFor == null ? null : now.plus( validFor ), null, binding );
     persistence.save( token );
     put( token );
     logger.info( "Access token '" + name + "' (" + token.getId() + ") created for " + user );
