@@ -38,12 +38,13 @@ import java.io.IOException;
  *   <li>A valid token signs the request in through {@link BearerTokenAuthenticator}; the success is
  *   raised through the platform's event publisher, so the Pentaho session gets the user and roles as
  *   with Basic authentication.</li>
- *   <li>Stateless: the sign-in lasts for this request only. The platform's filters save the security
- *   context into the HTTP session when the response is committed, so afterwards a session this request
- *   created is invalidated, and a session the client brought gets its previous context back: a session
- *   cookie never carries a bearer sign-in, and services calling often leave no sessions behind.</li>
- *   <li>A request that brings a signed-in session as well as a bearer token answers {@code 400} and
- *   changes nothing: one identity per request, and a browser session is never touched.</li>
+ *   <li>Stateless: the sign-in lasts for this request only. The platform keeps both Spring's security
+ *   context and its own Pentaho session in the HTTP session, so the session this request creates is
+ *   invalidated afterwards: a session cookie never carries a bearer sign-in, and services calling
+ *   often leave no sessions behind.</li>
+ *   <li>A request that brings any existing HTTP session (a session cookie, signed in or not) as well as
+ *   a bearer token answers {@code 400} and changes nothing: bearer clients are machines and need no
+ *   session, and a browser's session is never touched.</li>
  *   <li>An invalid token answers {@code 401} with {@code WWW-Authenticate: Bearer error="invalid_token"};
  *   the reason is logged (never the token).</li>
  * </ul>
@@ -68,9 +69,9 @@ public class BearerTokenFilter implements Filter {
       chain.doFilter( req, res );
       return;
     }
-    if ( signedInSession( request ) ) {
+    if ( bringsSession( request ) ) {
       logger.warn( "Bearer token refused on " + request.getMethod() + " " + path( request ) + " from "
-        + request.getRemoteAddr() + ": the request also brings a signed-in session; send one or the other" );
+        + request.getRemoteAddr() + ": the request also brings a session cookie; send one or the other" );
       ( (HttpServletResponse) res ).sendError( HttpServletResponse.SC_BAD_REQUEST );
       return;
     }
@@ -88,8 +89,6 @@ public class BearerTokenFilter implements Filter {
     if ( events != null ) {
       events.publishAuthenticationSuccess( auth );
     }
-    HttpSession before = request.getSession( false );
-    Object previous = before == null ? null : before.getAttribute( CONTEXT );
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication( auth );
     SecurityContextHolder.setContext( context );
@@ -98,33 +97,28 @@ public class BearerTokenFilter implements Filter {
     } finally {
       // Stateless: nothing of this sign-in outlives the request.
       SecurityContextHolder.clearContext();
-      forget( request, before, previous );
+      forget( request );
     }
   }
 
   static final String CONTEXT = HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 
-  private static boolean signedInSession( HttpServletRequest request ) {
-    HttpSession session = request.getSession( false );
-    Object stored = session == null ? null : session.getAttribute( CONTEXT );
-    Authentication auth = stored instanceof SecurityContext c ? c.getAuthentication() : null;
-    return auth != null && auth.isAuthenticated()
-      && !( auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken );
+  /**
+   * True when the client sent a cookie for a live session. Not {@code getSession(false)}: the platform's
+   * Pentaho session filter, earlier in the chain, makes a session for every request.
+   */
+  static boolean bringsSession( HttpServletRequest request ) {
+    return request.getRequestedSessionId() != null && request.isRequestedSessionIdValid();
   }
 
-  private static void forget( HttpServletRequest request, HttpSession before, Object previous ) {
+  /** The request came without a live session, so any session now is this request's: invalidate it. */
+  private static void forget( HttpServletRequest request ) {
     HttpSession now = request.getSession( false );
     if ( now == null ) {
       return;
     }
     try {
-      if ( before == null ) {
-        now.invalidate();
-      } else if ( previous == null ) {
-        now.removeAttribute( CONTEXT );
-      } else {
-        now.setAttribute( CONTEXT, previous );
-      }
+      now.invalidate();
     } catch ( IllegalStateException alreadyInvalid ) {
       // nothing left to forget
     }

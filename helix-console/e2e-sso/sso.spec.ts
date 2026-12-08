@@ -228,6 +228,13 @@ test('a service holding identity provider credentials calls the API with a beare
   const refused = await forged.get('/pentaho/api/session/userName');
   expect(refused.status()).toBe(401);
   expect(refused.headers()['www-authenticate']).toBe('Bearer error="invalid_token"');
+  // A bearer request that brings a session cookie (even an anonymous one) is refused, and the session stays anonymous.
+  const browserish = await apiRequest.newContext({ baseURL });
+  expect(await (await browserish.get('/pentaho/webcontext.js')).text()).toContain('SESSION_NAME = "anonymousUser"');
+  expect((await browserish.get('/pentaho/api/session/userName', { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(400);
+  expect((await browserish.get('/pentaho/api/session/userName')).status()).toBe(401);
+  expect(await (await browserish.get('/pentaho/webcontext.js')).text()).toContain('SESSION_NAME = "anonymousUser"');
+  await browserish.dispose();
   // A user's own token works once they have signed in to Helix through the provider.
   await signInWithIdp(page, 'alice');
   const aliceToken = await keycloakToken({ grant_type: 'password', client_id: 'helix-cli', username: 'alice', password: 'alice-e2e-pw', scope: 'openid' });

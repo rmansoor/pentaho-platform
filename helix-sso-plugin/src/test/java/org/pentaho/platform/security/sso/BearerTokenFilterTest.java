@@ -95,34 +95,48 @@ public class BearerTokenFilterTest {
   }
 
   @Test
-  public void aSessionMadeDuringTheRequestIsInvalidatedAndABroughtOneKeepsItsContext() throws Exception {
+  public void aSessionMadeDuringTheRequestIsInvalidated() throws Exception {
     when( authenticator.enabled() ).thenReturn( true );
     when( authenticator.authenticate( "abc.def.ghi" ) ).thenReturn( svc );
-    // the platform saves the context into the session when the response is committed, inside the chain
-    FilterChain savesContext = ( req, res ) -> ( (jakarta.servlet.http.HttpServletRequest) req ).getSession( true )
-      .setAttribute( BearerTokenFilter.CONTEXT, SecurityContextHolder.getContext() );
-
+    // the platform saves Spring's context and its own Pentaho session into the HTTP session, inside the chain
+    FilterChain savesSession = ( req, res ) -> {
+      jakarta.servlet.http.HttpSession session = ( (jakarta.servlet.http.HttpServletRequest) req ).getSession( true );
+      session.setAttribute( BearerTokenFilter.CONTEXT, SecurityContextHolder.getContext() );
+      session.setAttribute( "pentaho-session", "svc-automation" );
+    };
     MockHttpServletRequest fresh = request( "/api/x", "Bearer abc.def.ghi" );
-    filter.doFilter( fresh, new MockHttpServletResponse(), savesContext );
-    assertTrue( ( (org.springframework.mock.web.MockHttpSession) fresh.getSession( false ) ) == null
-      || ( (org.springframework.mock.web.MockHttpSession) fresh.getSession( false ) ).isInvalid() );
+    // the platform's Pentaho session filter made a session earlier in this request: not brought by the client
+    fresh.getSession( true );
+    filter.doFilter( fresh, new MockHttpServletResponse(), savesSession );
+    org.springframework.mock.web.MockHttpSession made = (org.springframework.mock.web.MockHttpSession) fresh.getSession( false );
+    assertTrue( made == null || made.isInvalid() );
+  }
 
-    // a signed-in browser session plus a bearer token: refused, the session untouched
-    MockHttpServletRequest brought = request( "/api/x", "Bearer abc.def.ghi" );
-    org.springframework.mock.web.MockHttpSession session = new org.springframework.mock.web.MockHttpSession();
-    org.springframework.security.core.context.SecurityContext browser = SecurityContextHolder.createEmptyContext();
-    browser.setAuthentication( UsernamePasswordAuthenticationToken.authenticated( "alice", null, List.of() ) );
-    session.setAttribute( BearerTokenFilter.CONTEXT, browser );
-    brought.setSession( session );
-    MockHttpServletResponse mixed = new MockHttpServletResponse();
-    filter.doFilter( brought, mixed, savesContext );
-    assertEquals( 400, mixed.getStatus() );
-    assertEquals( browser, session.getAttribute( BearerTokenFilter.CONTEXT ) );
-
-    MockHttpServletRequest anonymous = request( "/api/x", "Bearer abc.def.ghi" );
-    org.springframework.mock.web.MockHttpSession empty = new org.springframework.mock.web.MockHttpSession();
-    anonymous.setSession( empty );
-    filter.doFilter( anonymous, new MockHttpServletResponse(), savesContext );
-    assertNull( empty.getAttribute( BearerTokenFilter.CONTEXT ) );
+  @Test
+  public void aRequestThatBringsAnySessionIsRefusedAndTheSessionUntouched() throws Exception {
+    when( authenticator.enabled() ).thenReturn( true );
+    when( authenticator.authenticate( anyString() ) ).thenReturn( svc );
+    for ( boolean signedIn : new boolean[] { false, true } ) {
+      MockHttpServletRequest brought = request( "/api/x", "Bearer abc.def.ghi" );
+      org.springframework.mock.web.MockHttpSession session = new org.springframework.mock.web.MockHttpSession();
+      session.setAttribute( "pentaho-session", signedIn ? "alice" : "anonymousUser" );
+      if ( signedIn ) {
+        org.springframework.security.core.context.SecurityContext browser = SecurityContextHolder.createEmptyContext();
+        browser.setAuthentication( UsernamePasswordAuthenticationToken.authenticated( "alice", null, List.of() ) );
+        session.setAttribute( BearerTokenFilter.CONTEXT, browser );
+      }
+      brought.setSession( session );
+      brought.setRequestedSessionId( session.getId() );
+      brought.setRequestedSessionIdValid( true );
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      boolean[] ran = { false };
+      filter.doFilter( brought, response, ( req, res ) -> ran[ 0 ] = true );
+      assertEquals( 400, response.getStatus() );
+      assertTrue( !ran[ 0 ] );
+      assertTrue( !session.isInvalid() );
+      assertEquals( signedIn ? "alice" : "anonymousUser", session.getAttribute( "pentaho-session" ) );
+    }
+    verify( authenticator, never() ).authenticate( any() );
+    verify( events, never() ).publishAuthenticationSuccess( any() );
   }
 }
