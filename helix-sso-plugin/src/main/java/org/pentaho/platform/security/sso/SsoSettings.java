@@ -48,6 +48,10 @@ import java.util.function.UnaryOperator;
  * sso.link.&lt;id&gt;=&lt;local user&gt;[,&lt;local user&gt;...] or *
  * sso.user-store=repository
  * sso.auto-redirect=false
+ * sso.tokens.enabled=true
+ * sso.tokens.default-days=90
+ * sso.tokens.max-days=365
+ * sso.tokens.max-per-user=10
  * sso.post-login-url=/Home
  * </pre>
  * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}.
@@ -91,6 +95,10 @@ public class SsoSettings {
   private final Map<String, Set<String>> links;
   private final boolean userStoreEnabled;
   private final boolean autoRedirect;
+  private final boolean tokensEnabled;
+  private final int tokenDefaultDays;
+  private final int tokenMaxDays;
+  private final int tokenMaxPerUser;
 
   public SsoSettings( Properties properties ) {
     this( properties, System::getenv );
@@ -122,6 +130,10 @@ public class SsoSettings {
     if ( autoRedirect && registrations.size() != 1 ) {
       throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
     }
+    this.tokensEnabled = Boolean.parseBoolean( reader.get( "sso.tokens.enabled", "true" ) );
+    this.tokenMaxDays = reader.number( "sso.tokens.max-days", 365, 1, 3650 );
+    this.tokenDefaultDays = reader.number( "sso.tokens.default-days", Math.min( 90, tokenMaxDays ), 1, tokenMaxDays );
+    this.tokenMaxPerUser = reader.number( "sso.tokens.max-per-user", 10, 1, 1000 );
   }
 
   public static SsoSettings load( String path ) throws IOException {
@@ -194,6 +206,23 @@ public class SsoSettings {
       }
     }
     return out;
+  }
+
+  /** Personal access tokens for desktop and command-line tools ({@code sso.tokens.enabled}). */
+  public boolean tokensEnabled() {
+    return tokensEnabled;
+  }
+
+  public int tokenDefaultDays() {
+    return tokenDefaultDays;
+  }
+
+  public int tokenMaxDays() {
+    return tokenMaxDays;
+  }
+
+  public int tokenMaxPerUser() {
+    return tokenMaxPerUser;
   }
 
   /**
@@ -300,6 +329,23 @@ public class SsoSettings {
       if ( uri.getHost() == null || !( scheme.equals( "https" ) || scheme.equals( "http" ) ) ) {
         throw invalid( key + " must be an http(s) URL with a host: " + issuer );
       }
+    }
+
+    int number( String key, int fallback, int min, int max ) {
+      String value = get( key, null );
+      if ( value == null ) {
+        return fallback;
+      }
+      int n;
+      try {
+        n = Integer.parseInt( value );
+      } catch ( NumberFormatException e ) {
+        throw invalid( key + " must be a whole number, not '" + value + "'" );
+      }
+      if ( n < min || n > max ) {
+        throw invalid( key + " must be between " + min + " and " + max );
+      }
+      return n;
     }
 
     String get( String key, String fallback ) {

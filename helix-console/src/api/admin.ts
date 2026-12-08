@@ -117,6 +117,44 @@ export interface SsoUser {
 }
 
 const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
+const TOKENS = `${PLUGIN_ROOT}/helix-sso/api/tokens`;
+
+/** A personal access token as listed: never its value. */
+export interface AccessTokenInfo {
+  id: string;
+  name: string;
+  /** ISO times; expires null = never. */
+  created: string | null;
+  expires: string | null;
+  lastUsed: string | null;
+  /** Only in the administrator's list. */
+  user?: string;
+}
+
+/** The signed-in user's tokens and the limits for new ones. */
+export interface MyAccessTokens {
+  defaultDays: number;
+  maxDays: number;
+  maxPerUser: number;
+  tokens: AccessTokenInfo[];
+}
+
+const tokenRow = z.object({
+  id: z.string(),
+  name: z.string().nullish(),
+  created: z.string().nullish(),
+  expires: z.string().nullish(),
+  lastUsed: z.string().nullish(),
+  user: z.string().optional(),
+});
+const toToken = (r: z.infer<typeof tokenRow>): AccessTokenInfo => ({
+  id: r.id,
+  name: r.name ?? '',
+  created: r.created ?? null,
+  expires: r.expires ?? null,
+  lastUsed: r.lastUsed ?? null,
+  ...(r.user ? { user: r.user } : {}),
+});
 
 const ssoUsers = z.object({
   enabled: z.boolean(),
@@ -157,6 +195,14 @@ export interface AdminSource {
   listSsoUsers(signal?: AbortSignal): Promise<SsoUser[] | null>;
   /** Forgets an SSO user: they leave the pickers until they sign in again. */
   removeSsoUser(name: string): Promise<void>;
+  /** Your access tokens; null when the SSO plugin is not installed or tokens are turned off. */
+  listMyTokens(signal?: AbortSignal): Promise<MyAccessTokens | null>;
+  /** Makes a token; the answer carries its value, the only time it is shown. */
+  createToken(name: string, days: number): Promise<{ token: AccessTokenInfo; secret: string }>;
+  /** Revokes a token: your own, or anyone's for an administrator. */
+  revokeToken(id: string): Promise<void>;
+  /** An administrator's view of one user's tokens. */
+  listTokensOf(user: string, signal?: AbortSignal): Promise<AccessTokenInfo[]>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
 }
@@ -215,6 +261,39 @@ export const httpAdminSource: AdminSource = {
     }
   },
   removeSsoUser: (name) => sendOk('DELETE', `${SSO_USERS}/${encodeURIComponent(name)}`),
+  async listMyTokens(signal) {
+    try {
+      const body = await getJson(
+        TOKENS,
+        z.object({ defaultDays: z.number(), maxDays: z.number(), maxPerUser: z.number(), tokens: z.array(tokenRow) }),
+        signal,
+      );
+      return { defaultDays: body.defaultDays, maxDays: body.maxDays, maxPerUser: body.maxPerUser, tokens: body.tokens.map(toToken) };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  async createToken(name, days) {
+    const response = await send('POST', TOKENS, { body: JSON.stringify({ name, days }), contentType: 'application/json' });
+    // The server's error page replaces error bodies, so the status says what went wrong.
+    if (!response.ok) {
+      const message =
+        response.status === 409
+          ? t('shell.tokens.errors.limit')
+          : response.status === 403
+            ? t('shell.tokens.errors.signInAgain')
+            : response.status === 400
+              ? t('shell.tokens.errors.invalid')
+              : `${response.status} ${response.statusText}`.trim();
+      throw new ApiError(response.status, TOKENS, message);
+    }
+    const body = tokenRow.extend({ token: z.string() }).parse(await response.json());
+    return { token: toToken(body), secret: body.token };
+  },
+  revokeToken: (id) => sendOk('DELETE', `${TOKENS}/${encodeURIComponent(id)}`),
+  listTokensOf: async (user, signal) =>
+    (await getJson(`${TOKENS}/all?user=${encodeURIComponent(user)}`, z.object({ tokens: z.array(tokenRow) }), signal)).tokens.map(toToken),
 };
 
 const Context = createContext<AdminSource>(httpAdminSource);
@@ -229,6 +308,8 @@ export const adminKeys = {
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
+  myTokens: ['admin', 'my-tokens'] as const,
+  tokensOf: (user: string) => ['admin', 'tokens-of', user] as const,
   users: ['admin', 'users'] as const,
   roles: ['admin', 'roles'] as const,
   rolesOf: (user: string) => ['admin', 'rolesOf', user] as const,
@@ -257,6 +338,16 @@ export function useMembersOf(role: string | null) {
 export function useSsoUsers() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.ssoUsers, queryFn: ({ signal }) => s.listSsoUsers(signal) });
+}
+
+export function useMyTokens() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.myTokens, queryFn: ({ signal }) => s.listMyTokens(signal) });
+}
+
+export function useTokensOf(user: string | null) {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.tokensOf(user ?? ''), queryFn: ({ signal }) => s.listTokensOf(user!, signal), enabled: !!user });
 }
 
 export function useMailConfig() {

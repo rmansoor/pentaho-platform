@@ -1,9 +1,10 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { KeyRound, Languages, LogOut } from 'lucide-react';
+import { KeyRound, KeySquare, Languages, LogOut } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
-import { useAdminSource } from '../api/admin';
+import { useAdminSource, useMyTokens } from '../api/admin';
+import { AccessTokensDialog } from './AccessTokensDialog';
 import { LOGOUT_URL } from '../api/http';
 import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
 import { saveServerLocale } from '../i18n/server';
@@ -21,6 +22,9 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const session = useSession();
   const [changing, setChanging] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
+  const [tokensOpen, setTokensOpen] = useState(false);
+  // The menu item shows only where the SSO plugin offers access tokens.
+  const tokens = useMyTokens();
   const name = session.data?.userName ?? '';
   const languageName = LANGUAGES.find((l) => l.code === currentLanguage())?.name ?? '';
 
@@ -35,6 +39,9 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
             onSelect: () => setChoosingLanguage(true),
           },
           { label: t('shell.account.changePassword'), icon: <KeyRound size={15} aria-hidden="true" />, onSelect: () => setChanging(true), disabled: !name },
+          ...(tokens.data
+            ? [{ label: t('shell.account.accessTokens'), icon: <KeySquare size={15} aria-hidden="true" />, onSelect: () => setTokensOpen(true), disabled: !name }]
+            : []),
           {
             label: t('shell.account.signOut'),
             icon: <LogOut size={15} aria-hidden="true" />,
@@ -63,6 +70,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
       />
       <ChangeOwnPasswordDialog open={changing} user={name} onClose={() => setChanging(false)} />
       <LanguageDialog open={choosingLanguage} onClose={() => setChoosingLanguage(false)} />
+      <AccessTokensDialog open={tokensOpen} user={name} onClose={() => setTokensOpen(false)} />
     </>
   );
 }

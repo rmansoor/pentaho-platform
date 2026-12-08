@@ -48,8 +48,9 @@ export const admin: Catalog['admin'] = {
       rolesHint: 'Diese Rollen stammen aus den Gruppen beim Identitätsanbieter und werden bei jeder Anmeldung aktualisiert. Ändern Sie sie dort oder in der Rollenzuordnung in sso.properties.',
       remove: 'Entfernen',
       removeTitle: '{name} entfernen?',
-      removeDescription: 'Der Benutzer verschwindet aus den Benutzerlisten, und seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet. Der Name wird auch von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich damit anmeldet, ihn übernimmt. Um ihn auszuschließen, entfernen Sie ihn auch beim Identitätsanbieter.',
+      removeDescription: 'Der Benutzer verschwindet aus den Benutzerlisten, und seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet. Der Name wird auch von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich damit anmeldet, ihn übernimmt, und seine Zugriffstoken werden widerrufen. Um ihn auszuschließen, entfernen Sie ihn auch beim Identitätsanbieter.',
       removed: '{name} entfernt',
+      tokens: 'Zugriffstoken',
     },
   },
   roles: {

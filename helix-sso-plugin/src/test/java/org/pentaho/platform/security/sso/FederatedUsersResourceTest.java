@@ -44,11 +44,24 @@ public class FederatedUsersResourceTest {
   }
 
   @Test
-  public void removeForgetsAKnownUser() {
+  public void removeForgetsAKnownUser() throws Exception {
     store.record( "alice", List.of( "Authenticated" ), "keycloak", "sub-a", null );
     FederatedUsersResource resource = new FederatedUsersResource( store, () -> true );
     assertEquals( 204, resource.remove( "alice" ).getStatus() );
     assertFalse( store.knows( "alice" ) );
     assertEquals( 404, resource.remove( "alice" ).getStatus() );
+  }
+
+  @Test
+  public void removingAUserRevokesTheirTokens() throws Exception {
+    store.record( "alice", List.of( "Authenticated" ), "keycloak", "sub-a", null );
+    AccessTokenStore tokens = new AccessTokenStore( new InMemoryTokens(), new FederatedUserStoreTest.MutableClock(),
+      new java.security.SecureRandom() );
+    String secret = tokens.create( "alice", "Spoon", java.time.Duration.ofDays( 1 ) ).secret;
+    FederatedUsersResource resource = new FederatedUsersResource( store, () -> true );
+    resource.setAccessTokens( tokens );
+    assertEquals( 204, resource.remove( "alice" ).getStatus() );
+    assertEquals( List.of(), tokens.tokensOf( "alice" ) );
+    org.junit.Assert.assertNull( tokens.authenticate( "alice", secret ) );
   }
 }
