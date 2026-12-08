@@ -40,6 +40,8 @@ import java.util.function.UnaryOperator;
  * sso.registration.keycloak.client-id=helix-server
  * sso.registration.keycloak.client-secret=env:HELIX_SSO_KEYCLOAK_SECRET
  * sso.registration.keycloak.scopes=openid,profile,email
+ * sso.registration.keycloak.bearer-audience=helix-server
+ * sso.registration.keycloak.service-account.&lt;client id&gt;=&lt;Helix user&gt;
  * sso.user-name-claim=preferred_username
  * sso.groups-claim=groups
  * sso.default-role=Authenticated
@@ -66,15 +68,26 @@ public class SsoSettings {
     public final String clientId;
     public final String clientSecret;
     public final Set<String> scopes;
+    /** The audience bearer tokens must carry to be accepted on the API; null = bearer tokens off. */
+    public final String bearerAudience;
+    /** Client id of a client-credentials token -> the Helix user it acts as. */
+    public final Map<String, String> serviceAccounts;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
+      this( id, displayName, issuerUri, clientId, clientSecret, scopes, null, Map.of() );
+    }
+
+    Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
+                  Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
       this.clientId = clientId;
       this.clientSecret = clientSecret;
       this.scopes = scopes;
+      this.bearerAudience = bearerAudience;
+      this.serviceAccounts = serviceAccounts;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -270,12 +283,27 @@ public class SsoSettings {
         if ( !scopes.contains( "openid" ) ) {
           throw invalid( prefix + "scopes must include 'openid'" );
         }
+        Map<String, String> serviceAccounts = new LinkedHashMap<>();
+        for ( String key : properties.stringPropertyNames() ) {
+          if ( key.startsWith( prefix + "service-account." ) ) {
+            String client = key.substring( ( prefix + "service-account." ).length() );
+            String user = get( key, null );
+            if ( client.isEmpty() || user == null ) {
+              throw invalid( key + " needs a client id in its name and a Helix user name as its value" );
+            }
+            serviceAccounts.put( client, user );
+          }
+        }
+        String audience = get( prefix + "bearer-audience", null );
+        if ( audience == null && !serviceAccounts.isEmpty() ) {
+          throw invalid( prefix + "service-account.* needs " + prefix + "bearer-audience" );
+        }
         out.add( new Registration( id,
           get( prefix + "display-name", id ),
           issuer,
           required( prefix + "client-id" ),
           secret( prefix + "client-secret", environment ),
-          Collections.unmodifiableSet( scopes ) ) );
+          Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ) ) );
       }
       return out;
     }

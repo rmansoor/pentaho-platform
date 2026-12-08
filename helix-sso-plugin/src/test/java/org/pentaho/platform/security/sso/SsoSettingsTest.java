@@ -180,4 +180,17 @@ public class SsoSettingsTest {
     p.setProperty( "sso.tokens.max-per-user", "lots" );
     assertRefused( p, "sso.tokens.max-per-user" );
   }
+
+  @Test
+  public void bearerSettings() {
+    Properties p = base();
+    assertEquals( null, settings( p ).registration( "kc" ).bearerAudience );
+    p.setProperty( "sso.registration.kc.bearer-audience", "helix-server" );
+    p.setProperty( "sso.registration.kc.service-account.etl", "svc-etl" );
+    SsoSettings.Registration r = settings( p ).registration( "kc" );
+    assertEquals( "helix-server", r.bearerAudience );
+    assertEquals( Map.of( "etl", "svc-etl" ), r.serviceAccounts );
+    p.remove( "sso.registration.kc.bearer-audience" );
+    assertRefused( p, "bearer-audience" );
+  }
 }
