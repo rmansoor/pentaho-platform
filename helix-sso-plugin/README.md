@@ -38,6 +38,21 @@ Configuration: `src/main/plugin/sso.properties` (every setting is documented the
    break-glass sign-in, the admin users endpoint, and a report scheduled by an SSO user that runs
    while they are signed out (about 2 minutes; the output is deleted afterwards).
 
+### Bearer tokens on the API (CWBA-294)
+
+The realm also has `helix-automation` (a service account: client credentials) and `helix-cli` (a
+test-only public client that allows the password grant). Both put `helix-server` in the token's
+audience. To check bearer tokens:
+
+    sso.registration.keycloak.bearer-audience=helix-server
+    sso.registration.keycloak.service-account.helix-automation=svc-automation
+
+`svc-automation` must be a Helix user, such as a local user with the roles the service needs; the
+service acts as that user. Run the browser checks with
+`HELIX_SSO_AUTOMATION_SECRET="$(src/test/keycloak/keycloak.sh secret automation)"` to include the
+bearer check; without it, that check is skipped. A user's own access token works only after that
+user has signed in to Helix through the provider once.
+
 Re-creating the realm (`down`, then `up`) gives every Keycloak user a new subject. SSO names are
 bound to the subject that first used them, so remove the old users first (Administration > Users >
 Single sign-on users, or `DELETE /pentaho/plugin/helix-sso/api/users/<name>`).

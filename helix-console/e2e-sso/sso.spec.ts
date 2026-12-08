@@ -197,3 +197,49 @@ test('an SSO user makes an access token in the console and a desktop tool signs 
   for (const c of [pdi, borrowed, form, after]) await c.dispose();
 });
 
+// Bearer tokens on the API (CWBA-294). Needs the plugin's bearer-audience and service-account settings
+// (see helix-sso-plugin/README.md) and HELIX_SSO_AUTOMATION_SECRET (keycloak.sh secret automation).
+const KEYCLOAK = process.env.HELIX_KEYCLOAK_URL ?? 'http://localhost:8180';
+const AUTOMATION_SECRET = process.env.HELIX_SSO_AUTOMATION_SECRET ?? '';
+const SERVICE_USER = process.env.HELIX_SSO_SERVICE_USER ?? 'svc-automation';
+
+async function keycloakToken(form: Record<string, string>) {
+  const kc = await apiRequest.newContext();
+  const r = await kc.post(`${KEYCLOAK}/realms/helix/protocol/openid-connect/token`, { form });
+  expect(r.status(), await r.text()).toBe(200);
+  const token = (await r.json()).access_token as string;
+  await kc.dispose();
+  return token;
+}
+
+test('a service holding identity provider credentials calls the API with a bearer token, statelessly', async ({ baseURL, page }) => {
+  test.skip(!AUTOMATION_SECRET, 'Set HELIX_SSO_AUTOMATION_SECRET to run the bearer-token checks.');
+  const token = await keycloakToken({ grant_type: 'client_credentials', client_id: 'helix-automation', client_secret: AUTOMATION_SECRET });
+  const service = await apiRequest.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+  expect((await (await service.get('/pentaho/api/session/userName')).text()).trim()).toBe(SERVICE_USER);
+  expect((await service.get('/pentaho/api/repo/files/:public/children')).status()).toBe(200);
+  // Stateless: the cookie of a bearer call signs nothing in.
+  const cookies = (await service.storageState()).cookies;
+  const replay = await apiRequest.newContext({ baseURL, storageState: { cookies, origins: [] } });
+  expect((await replay.get('/pentaho/api/session/userName')).status()).toBe(401);
+  // A token that has been tampered with is refused, with the bearer challenge.
+  const [h, p, sig] = token.split('.');
+  const forged = await apiRequest.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${h}.${p}x.${sig}` } });
+  const refused = await forged.get('/pentaho/api/session/userName');
+  expect(refused.status()).toBe(401);
+  expect(refused.headers()['www-authenticate']).toBe('Bearer error="invalid_token"');
+  // A bearer request that brings a session cookie (even an anonymous one) is refused, and the session stays anonymous.
+  const browserish = await apiRequest.newContext({ baseURL });
+  expect(await (await browserish.get('/pentaho/webcontext.js')).text()).toContain('SESSION_NAME = "anonymousUser"');
+  expect((await browserish.get('/pentaho/api/session/userName', { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(400);
+  expect((await browserish.get('/pentaho/api/session/userName')).status()).toBe(401);
+  expect(await (await browserish.get('/pentaho/webcontext.js')).text()).toContain('SESSION_NAME = "anonymousUser"');
+  await browserish.dispose();
+  // A user's own token works once they have signed in to Helix through the provider.
+  await signInWithIdp(page, 'alice');
+  const aliceToken = await keycloakToken({ grant_type: 'password', client_id: 'helix-cli', username: 'alice', password: 'alice-e2e-pw', scope: 'openid' });
+  const alice = await apiRequest.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${aliceToken}` } });
+  expect((await (await alice.get('/pentaho/api/session/userName')).text()).trim()).toBe('alice');
+  for (const c of [service, replay, forged, alice]) await c.dispose();
+});
+

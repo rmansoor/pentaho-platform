@@ -128,7 +128,8 @@ public class AccessTokensResource {
     if ( !settings.tokensEnabled() ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
-    if ( AccessTokenAuthenticationProvider.signedInWithToken( current.get() ) ) {
+    if ( AccessTokenAuthenticationProvider.signedInWithToken( current.get() )
+      || BearerTokenAuthenticator.signedInWithBearer( current.get() ) ) {
       return problem( Response.Status.FORBIDDEN, "Sign in with your password or single sign-on to make access tokens." );
     }
     JsonNode in;

@@ -9,6 +9,9 @@
 # Client "helix-server"; its secret is HELIX_SSO_KEYCLOAK_SECRET, or generated once and kept in
 # .client-secret next to this script (git-ignored). Point the plugin at it with
 #   sso.registration.keycloak.client-secret=env:HELIX_SSO_KEYCLOAK_SECRET
+# Client "helix-automation": a service account for bearer-token checks (client credentials); its secret
+# is generated into .automation-secret (keycloak.sh secret automation). Client "helix-cli": a public
+# client allowing the password grant, for tests only. All three put helix-server in the token audience.
 # Keycloak listens on 127.0.0.1:${KEYCLOAK_PORT:-8180} (not 8080, which the server or Docker often has).
 set -euo pipefail
 
@@ -17,6 +20,11 @@ NAME="${KEYCLOAK_CONTAINER:-helix-sso-keycloak}"
 PORT="${KEYCLOAK_PORT:-8180}"
 IMAGE="${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4.0}"
 HELIX_URL="${HELIX_URL:-http://localhost:8080}"
+
+automation_secret() {
+  [ -s "$HERE/.automation-secret" ] || (umask 077; openssl rand -hex 24 > "$HERE/.automation-secret")
+  cat "$HERE/.automation-secret"
+}
 
 secret() {
   if [ -n "${HELIX_SSO_KEYCLOAK_SECRET:-}" ]; then
@@ -35,10 +43,10 @@ case "${1:-}" in
     else
       IMPORT="$(mktemp -d)"
       trap 'rm -rf "$IMPORT"' EXIT
-      CLIENT_SECRET="$(secret)" HELIX_URL="$HELIX_URL" python3 - "$HERE/helix-realm.template.json" "$IMPORT/helix-realm.json" <<'PY'
+      CLIENT_SECRET="$(secret)" AUTOMATION_SECRET="$(automation_secret)" HELIX_URL="$HELIX_URL" python3 - "$HERE/helix-realm.template.json" "$IMPORT/helix-realm.json" <<'PY'
 import os, sys
 text = open(sys.argv[1]).read()
-for key in ("CLIENT_SECRET", "HELIX_URL"):
+for key in ("CLIENT_SECRET", "AUTOMATION_SECRET", "HELIX_URL"):
     text = text.replace("${" + key + "}", os.environ[key])
 open(sys.argv[2], "w").write(text)
 PY
@@ -62,8 +70,8 @@ PY
     echo "Removed $NAME"
     ;;
   secret)
-    # for: export HELIX_SSO_KEYCLOAK_SECRET="$(./keycloak.sh secret)"
-    secret
+    # for: export HELIX_SSO_KEYCLOAK_SECRET="$(./keycloak.sh secret)"; "secret automation" for helix-automation
+    if [ "${2:-}" = "automation" ]; then automation_secret; else secret; fi
     ;;
   *)
     echo "usage: $0 up|down|secret" >&2
