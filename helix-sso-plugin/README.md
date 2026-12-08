@@ -3,6 +3,10 @@
 Optional drop-in plugin (`system/helix-sso/`) for OpenID Connect sign-in. Not part of Helix CE.
 Configuration: `src/main/plugin/sso.properties` (every setting is documented there).
 
+Guides: [administrator guide](docs/admin-guide.md) (install, IdP registration, every setting,
+migration, troubleshooting) and [user guide](docs/user-guide.md) (signing in, access tokens for
+desktop and command-line tools).
+
 ## Test harness (CWBA-292)
 
 1. Start the test identity provider (Keycloak in Docker on `127.0.0.1:8180`, realm `helix`):

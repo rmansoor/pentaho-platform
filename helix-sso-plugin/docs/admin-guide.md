@@ -1,0 +1,288 @@
+# Helix single sign-on: administrator guide
+
+The Helix SSO plugin lets people sign in to Helix through your organisation's identity provider
+(IdP) using OpenID Connect: Keycloak, Microsoft Entra ID, Okta, Auth0, Google and others. It also
+gives desktop and command-line tools a way in (personal access tokens), and lets services call the
+REST API with the IdP's own tokens.
+
+Nothing else about Helix changes. Local accounts keep working, and a local administrator can always
+sign in with a password (the "break-glass" account) when the IdP is down or misconfigured.
+
+- [What changes for users](#what-changes-for-users)
+- [Install the plugin](#install-the-plugin)
+- [Register Helix at the identity provider](#register-helix-at-the-identity-provider)
+- [Configure the plugin: every setting](#configure-the-plugin-every-setting)
+- [Roles and permissions](#roles-and-permissions)
+- [Moving an existing site to SSO](#moving-an-existing-site-to-sso)
+- [Managing SSO users](#managing-sso-users)
+- [Access tokens](#access-tokens)
+- [Services calling the API with IdP tokens](#services-calling-the-api-with-idp-tokens)
+- [Troubleshooting](#troubleshooting)
+- [Security notes](#security-notes)
+
+## What changes for users
+
+- The sign-in page shows **Sign in with &lt;provider&gt;** above a folded password form. People
+  sign in at the IdP and come back signed in to Helix, with roles mapped from their IdP groups.
+- Signing out of Helix also signs them out of the IdP.
+- Their home folder, schedules and sharing work as for any Helix user. Scheduled reports run while
+  they are signed out.
+- For Spoon, Kitchen, Pan, Report Designer and the import/export tools they make an access token in
+  the console (user menu > **Access tokens**) and use it as the password. See the
+  [user guide](user-guide.md).
+
+## Install the plugin
+
+The plugin is not part of the Helix CE server zip.
+
+1. Get `helix-sso-plugin-<version>.zip`. It is attached to each CI run of the *Helix SSO* workflow,
+   or you can build it with `mvn package -pl extensions,helix-sso-plugin -DskipTests`.
+2. Stop the server, and unzip it into `pentaho-solutions/system/`, which creates
+   `system/helix-sso/`.
+3. Edit `system/helix-sso/sso.properties` (below).
+4. Start the server and look in `tomcat/logs/pentaho.log` for:
+
+   ```
+   INFO  [...SsoAuthenticationMethods] SSO sign-in method published: AuthenticationMethod{id='keycloak', ...}
+   INFO  [...WebSecurityExtensionFilter] authentication slot: 1 filter(s) installed
+   ```
+
+   A mistake in `sso.properties` stops the plugin at start-up, with a message naming the property.
+
+To remove SSO, stop the server and delete `system/helix-sso/`. The users it recorded stay in the
+repository under `/etc/helix-sso` until you remove them (see [Managing SSO users](#managing-sso-users)).
+
+## Register Helix at the identity provider
+
+Every IdP needs the same four things. `<server>` is the address people use for Helix, such as
+`https://bi.example.com`, and `<id>` is the name you give the IdP in `sso.registrations`.
+
+| What | Value |
+| --- | --- |
+| Application type | Web application, confidential, authorization code flow |
+| Redirect URI | `https://<server>/pentaho/login/oauth2/code/<id>` |
+| Post-logout redirect URI | `https://<server>/pentaho/index.jsp` |
+| Scopes | `openid profile email` |
+
+You also need a **groups claim** in the ID token, so roles can be mapped.
+
+### Keycloak
+
+1. In your realm: **Clients > Create client**. Pick OpenID Connect, client ID `helix-server`, and
+   turn **Client authentication** on.
+2. **Valid redirect URIs:** `https://<server>/pentaho/*`. **Valid post logout redirect URIs:**
+   `https://<server>/pentaho/*`.
+3. **Credentials** tab: copy the client secret.
+4. **Client scopes > helix-server-dedicated > Add mapper > By configuration > Group Membership**.
+   Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
+5. The issuer URI is `https://<keycloak>/realms/<realm>`.
+
+### Microsoft Entra ID
+
+1. **App registrations > New registration**. Choose a **Web** platform and enter the redirect URI
+   above. Under **Authentication**, add the post-logout URI as a second redirect URI: Entra checks
+   the address it returns to after sign-out against that list.
+2. **Certificates & secrets**: create a client secret.
+3. **Token configuration > Add groups claim**: choose *Security groups*, emitted in the ID token.
+   Entra sends group **object IDs**, not names, so map those IDs in `sso.role-map`
+   (`sso.role-map.6f1d...=Administrator`).
+4. The issuer URI is `https://login.microsoftonline.com/<tenant id>/v2.0`.
+5. `preferred_username` is the user's UPN (`alice@example.com`). That becomes the Helix user name,
+   so see [Moving an existing site to SSO](#moving-an-existing-site-to-sso) if your users currently
+   sign in with short names.
+
+Other IdPs (Okta, Auth0, Google): create a web OIDC application with the values in the table above.
+The issuer URI is the address its discovery document lives under, without
+`/.well-known/openid-configuration`.
+
+## Configure the plugin: every setting
+
+All settings live in `system/helix-sso/sso.properties`. Restart the server after changing them.
+
+### Identity providers
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sso.registrations` | (none) | Comma-separated ids of the IdPs, using letters, digits, `_` and `-`. Each id appears in the URLs above and gets its own **Sign in with** button. |
+| `sso.registration.<id>.display-name` | the id | The name on the button: "Sign in with *Company sign-in*". |
+| `sso.registration.<id>.issuer-uri` | required | The IdP's issuer (http or https). Helix reads its discovery document on first use, so the server starts even while the IdP is down. |
+| `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
+| `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). Leave it out for a public client: PKCE is used instead. |
+| `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
+| `sso.registration.<id>.bearer-audience` | off | Accept this IdP's access tokens on the REST API. See [Services calling the API](#services-calling-the-api-with-idp-tokens). |
+| `sso.registration.<id>.service-account.<client id>` | (none) | The Helix user a service's client-credentials token acts as. Needs `bearer-audience`. |
+
+### Users and roles
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
+| `sso.groups-claim` | `groups` | The claim that lists the user's groups. |
+| `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
+| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
+| `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
+| `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
+| `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |
+
+### Sign-in page
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sso.auto-redirect` | `false` | With exactly one IdP, `/pentaho/Login` goes straight to it. `/pentaho/Login?local=1` always shows the password form. |
+| `sso.post-login-url` | `/Home` | Where people land after signing in, when they weren't on their way to another page. |
+
+### Access tokens
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `sso.tokens.enabled` | `true` | Lets users make personal access tokens. |
+| `sso.tokens.default-days` | `90` | Expiry offered by default. |
+| `sso.tokens.max-days` | `365` | The longest expiry allowed (1 to 3650). |
+| `sso.tokens.max-per-user` | `10` | How many tokens one user may have. |
+
+### Example
+
+```properties
+sso.registrations=company
+sso.registration.company.display-name=Company sign-in
+sso.registration.company.issuer-uri=https://idp.example.com/realms/staff
+sso.registration.company.client-id=helix-server
+sso.registration.company.client-secret=env:HELIX_SSO_COMPANY_SECRET
+sso.role-map.bi-admins=Administrator
+sso.role-map.bi-authors=Report Author,Power User
+sso.role-map.bi-readers=Business Analyst
+sso.reserved-user-names=admin,breakglass
+```
+
+Set the environment variable for the server process, for example in `start-pentaho.sh` or your
+service manager, rather than writing the secret into the file.
+
+## Roles and permissions
+
+Mapped roles carry exactly the permissions they have in **Administration > Permissions**; SSO adds
+none. The default role permissions catch many sites out:
+
+- **Business Analyst** can't schedule content.
+- Neither **Business Analyst** nor **Report Author** can **Create content**, so a scheduled report
+  can't save its output.
+
+Either map your groups to roles that have the permissions people need, or give those roles the
+permissions. Roles are refreshed every time someone signs in, so a group change at the IdP applies
+at their next sign-in, and to their access tokens straight away.
+
+## Moving an existing site to SSO
+
+By default Helix refuses an SSO sign-in whose name belongs to an existing local account (a
+repository, LDAP or JDBC user). Otherwise anyone who can choose their own name at the IdP could take
+over that account's files, schedules and permissions. The person sees "Single sign-on could not sign
+you in", and `pentaho.log` says why.
+
+To move existing users onto SSO, keeping their home folders and files:
+
+1. Make sure the IdP's user-name claim gives the **same names** people use now. If it doesn't (UPNs
+   instead of short names, for example), choose another claim with `sso.user-name-claim`, or rename
+   at the IdP.
+2. Link the accounts:
+   - a few at a time: `sso.link.<id>=suzy,pat`
+   - everyone, during the move: `sso.link.<id>=*`. This is logged as a warning at every start-up.
+     Reserved names stay refused.
+3. Each linked account is **bound** to the IdP account that first signs in with it (provider and
+   subject). After that, nobody else can claim the name, even with the link still in place.
+4. When everyone has signed in once, remove the `*` link.
+
+Linked accounts keep their local password. Remove it, or disable the account, if people should only
+use SSO.
+
+## Managing SSO users
+
+**Administration > Users** lists SSO users under **Single sign-on users**. Selecting one shows the
+IdP they use, their email, last sign-in, the roles mapped at their last sign-in, and their access
+tokens.
+
+![An SSO user in Administration > Users](images/admin-sso-user.png)
+
+**Remove** forgets a user:
+
+- they leave the user lists;
+- their schedules run without roles until they sign in again;
+- their access tokens are revoked;
+- the name is released from their IdP account, so the next person to sign in with it takes it over.
+
+To keep someone out, also remove or disable them at the IdP. Their files stay in the repository.
+
+SSO users are stored in the repository under `/etc/helix-sso/users`, and are included in repository
+backups and exports.
+
+## Access tokens
+
+Desktop and command-line tools can't do a browser sign-in. People make **personal access tokens** in
+the console and use them as the password with their user name.
+
+- Tokens start with `hlx_` and are shown once, at creation. Helix keeps only a hash.
+- A token works only for its owner's user name, until it expires. It's accepted on API requests with
+  Basic authentication, never in the sign-in form.
+- It uses the owner's current roles, so changing someone's groups, or removing the user, applies at
+  once.
+- After 10 failed token sign-ins for one user from one address within 15 minutes, token sign-ins
+  from that address are refused until the 15 minutes have passed.
+- A token can't be used to make more tokens.
+
+Administrators can revoke any user's tokens from that user's card in **Administration > Users**.
+Token use is logged once an hour per token (`Access token '<name>' used by <user>`), and every
+refusal is logged with the user and address. Token values are never logged.
+
+## Services calling the API with IdP tokens
+
+A service that already has credentials at your IdP can call `/pentaho/api/**` and
+`/pentaho/plugin/**` with `Authorization: Bearer <access token>`.
+
+1. At the IdP, make sure the service's access tokens carry an **audience** for Helix. In Keycloak,
+   add an *Audience* mapper to the client with included client audience `helix-server`.
+2. Set `sso.registration.<id>.bearer-audience=helix-server`.
+3. For a client-credentials (service account) client, choose the Helix user it acts as:
+   `sso.registration.<id>.service-account.<client id>=svc-reports`. That user must exist (a local
+   user is fine), and its roles are what the service can do.
+
+How these requests are handled:
+
+- Tokens are checked against the IdP's signing keys, issuer, audience and expiry. Anything else gets
+  `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
+- A person's own access token works only once that person has signed in to Helix through the
+  browser with the same IdP account.
+- Bearer requests are stateless. Send the token on every request, and **no session cookie**: a
+  request that brings both is refused with `400`.
+
+## Troubleshooting
+
+All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.security.sso`.
+
+| What people see | Likely cause | Look for in the log |
+| --- | --- | --- |
+| "Sign-in through &lt;provider&gt; is not available right now" | The IdP is down or unreachable from the server, or the issuer URI is wrong. Helix checks the discovery document before redirecting (2-second timeout). | `could not read the issuer at ...` |
+| "Single sign-on could not sign you in" | The name is reserved, belongs to an unlinked local account, or is bound to another IdP account; or the name claim is missing. | `SSO sign-in through '<id>' refused: ...` |
+| They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
+| Everyone is refused after the realm was re-created | A new realm gives users new subjects, and their names are still bound to the old ones. | `belongs to another account at the identity provider` |
+| "Too many failed sign-ins" on the password form | 10 failed password sign-ins from one address within 24 hours lock form sign-in from that address. | A server restart clears it. |
+| Sign-in fails right after the IdP, with "could not sign you in" | The server and IdP clocks differ by more than a minute, so the IdP's tokens look expired or not yet valid. | Nothing at INFO: check both clocks (NTP). Bearer calls log `The bearer token is not valid`. |
+| Tools get `401` with a token | The token is wrong, expired, revoked or someone else's, or the address is rate-limited. | `Access token sign-in refused for '<user>' from <address>: ...` |
+
+For a re-created realm: remove the affected users in **Administration > Users > Single sign-on
+users**. Their names are released, and their next sign-in binds the new account.
+
+The break-glass path is always `https://<server>/pentaho/Login?local=1`.
+
+## Security notes
+
+- **What Helix stores:**
+  - SSO users (name, roles, IdP, subject, email, last sign-in) under `/etc/helix-sso/users`;
+  - access-token hashes, never the tokens themselves, under `/etc/helix-sso/tokens`.
+  
+  Both are hidden and admin-only.
+- **Not stored:** the IdP's access tokens and refresh tokens are not kept. The ID token is kept in
+  the HTTP session for sign-out only.
+- **Clusters:** sign-in state lives in the HTTP session, so use sticky sessions, as clustering
+  already needs. Servers sharing a repository see each other's SSO users within 5 minutes, and new
+  or revoked tokens within a minute.
+- **Session fixation:** the session id changes at every SSO sign-in.
+- **The break-glass account:** keep it local, list it in `sso.reserved-user-names`, and keep its
+  password safe.
