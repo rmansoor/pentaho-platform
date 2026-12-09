@@ -1,0 +1,303 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.web.http.api.resources;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import jakarta.ws.rs.core.MultivaluedHashMap;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
+
+public class TrayResourceTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /** One request Tray received. */
+  private static final class Seen {
+    final String method;
+    final String uri;
+    final String auth;
+
+    Seen( String method, String uri, String auth ) {
+      this.method = method;
+      this.uri = uri;
+      this.auth = auth;
+    }
+  }
+
+  private HttpServer tray;
+  private final List<Seen> seen = new CopyOnWriteArrayList<>();
+  private final AtomicReference<int[]> statusRef = new AtomicReference<>( new int[] { 200 } );
+  private final AtomicReference<String> bodyRef = new AtomicReference<>( "{\"workers\":[]}" );
+  private volatile long delayMs;
+
+  private IAuthorizationPolicy policy;
+  private TrayProxyConfig config;
+  private final MultivaluedHashMap<String, String> query = new MultivaluedHashMap<>();
+
+  @Before
+  public void setUp() throws Exception {
+    tray = HttpServer.create( new InetSocketAddress( "127.0.0.1", 0 ), 0 );
+    tray.createContext( "/", ex -> {
+      seen.add( new Seen( ex.getRequestMethod(), ex.getRequestURI().toString(),
+        ex.getRequestHeaders().getFirst( "Authorization" ) ) );
+      if ( delayMs > 0 ) {
+        try {
+          Thread.sleep( delayMs );
+        } catch ( InterruptedException e ) {
+          Thread.currentThread().interrupt();
+        }
+      }
+      int status = statusRef.get()[ 0 ];
+      byte[] out = bodyRef.get().getBytes( StandardCharsets.UTF_8 );
+      ex.getResponseHeaders().add( "Content-Type", "application/json" );
+      ex.sendResponseHeaders( status, status == 204 ? -1 : out.length );
+      if ( status != 204 ) {
+        try ( OutputStream os = ex.getResponseBody() ) {
+          os.write( out );
+        }
+      }
+      ex.close();
+    } );
+    tray.start();
+
+    policy = mock( IAuthorizationPolicy.class );
+    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( true );
+    config = configFor( "http://127.0.0.1:" + tray.getAddress().getPort() + "/", "300" );
+  }
+
+  @After
+  public void tearDown() {
+    tray.stop( 0 );
+  }
+
+  private static TrayProxyConfig configFor( String url, String timeoutMs ) {
+    Properties p = new Properties();
+    p.setProperty( "tray.enabled", "true" );
+    p.setProperty( "tray.url", url );
+    p.setProperty( "tray.adminToken", "ENC:secret" );
+    p.setProperty( "tray.timeoutMs", timeoutMs );
+    return TrayProxyConfig.from( p, v -> v.startsWith( "ENC:" ) ? "admin-token-from-enc" : v );
+  }
+
+  private UriInfo uri() {
+    UriInfo uri = mock( UriInfo.class );
+    when( uri.getQueryParameters() ).thenReturn( query );
+    return uri;
+  }
+
+  private TrayResource resource() {
+    TrayResource r = new TrayResource( () -> config, () -> policy, () -> "admin",
+      HttpClient.newBuilder().connectTimeout( Duration.ofMillis( 300 ) ).build() );
+    return r;
+  }
+
+  private void trayAnswers( int status, String body ) {
+    statusRef.set( new int[] { status } );
+    bodyRef.set( body );
+  }
+
+  private static JsonNode body( Response r ) throws Exception {
+    return JSON.readTree( (String) r.getEntity() );
+  }
+
+  @Test
+  public void readsPassThroughWithTheAdminTokenAndNoCaching() throws Exception {
+    trayAnswers( 200, "{\"workers\":[{\"workerId\":\"w1\"}]}" );
+    Response r = resource().getWorkers( uri() );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "w1", body( r ).path( "workers" ).get( 0 ).path( "workerId" ).asText() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertEquals( "/api/v1/workers", seen.get( 0 ).uri );
+    assertEquals( "Bearer admin-token-from-enc", seen.get( 0 ).auth );
+  }
+
+  @Test
+  public void onlyTheContractsQueryParametersAreForwarded() {
+    query.add( "state", "ONLINE,STALE" );
+    query.add( "label", "region=eu west" );
+    query.add( "label", "tier=heavy" );
+    query.add( "evil", "1" );
+    resource().getWorkers( uri() );
+    assertEquals( "/api/v1/workers?state=ONLINE%2CSTALE&label=region%3Deu+west&label=tier%3Dheavy", seen.get( 0 ).uri );
+  }
+
+  @Test
+  public void everyEndpointMapsToItsTrayPath() {
+    TrayResource r = resource();
+    r.getEnvironment();
+    r.getWorker( "carte-worker-7f9c" );
+    query.add( "from", "2026-12-08T00:00:00Z" );
+    r.getWorkerMetrics( "w1", uri() );
+    r.getRuns( uri() );
+    r.drain( "w1" );
+    r.resume( "w1" );
+    r.approve( "w1" );
+    r.remove( "w1" );
+    List<String> calls = seen.stream().map( s -> s.method + " " + s.uri ).collect( java.util.stream.Collectors.toList() );
+    assertEquals( List.of(
+      "GET /api/v1/environment",
+      "GET /api/v1/workers/carte-worker-7f9c",
+      "GET /api/v1/workers/w1/metrics?from=2026-12-08T00%3A00%3A00Z",
+      "GET /api/v1/runs?from=2026-12-08T00%3A00%3A00Z",
+      "POST /api/v1/workers/w1/drain",
+      "POST /api/v1/workers/w1/resume",
+      "POST /api/v1/workers/w1/approve",
+      "DELETE /api/v1/workers/w1?force=true" ), calls );
+  }
+
+  @Test
+  public void nonAdminsAreRefusedAndNothingReachesTray() throws Exception {
+    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( false );
+    TrayResource r = resource();
+    for ( Response resp : List.of( r.getConfig(), r.getEnvironment(), r.getWorkers( uri() ), r.getWorker( "w1" ),
+      r.getWorkerMetrics( "w1", uri() ), r.getRuns( uri() ), r.drain( "w1" ), r.resume( "w1" ), r.approve( "w1" ), r.remove( "w1" ) ) ) {
+      assertEquals( 403, resp.getStatus() );
+      assertEquals( "forbidden", body( resp ).path( "error" ).asText() );
+    }
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void aPolicyThatFailsCountsAsNotAdmin() {
+    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenThrow( new IllegalStateException( "boom" ) );
+    assertEquals( 403, resource().getWorkers( uri() ).getStatus() );
+  }
+
+  @Test
+  public void workerIdsOutsideTheContractAreRefused() throws Exception {
+    TrayResource r = resource();
+    for ( String id : List.of( "..", "../actuator", "a/b", "w1?force=false", "", " w1", "%2e%2e" ) ) {
+      Response resp = r.getWorker( id );
+      assertEquals( id, 400, resp.getStatus() );
+      assertEquals( 400, r.remove( id ).getStatus() );
+    }
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void trayErrorsForTheConsolePassThrough() throws Exception {
+    trayAnswers( 409, "{\"error\":\"invalid_state\",\"message\":\"Only OFFLINE or DEREGISTERED workers can be removed\"}" );
+    Response r = resource().remove( "w1" );
+    assertEquals( 409, r.getStatus() );
+    assertEquals( "invalid_state", body( r ).path( "error" ).asText() );
+
+    trayAnswers( 404, "{\"error\":\"unknown_worker\"}" );
+    assertEquals( 404, resource().getWorker( "nobody" ).getStatus() );
+  }
+
+  @Test
+  public void aRefusedAdminTokenIsA502NotA401() throws Exception {
+    trayAnswers( 401, "{\"error\":\"unauthorized\"}" );
+    Response r = resource().getWorkers( uri() );
+    assertEquals( 502, r.getStatus() );
+    assertEquals( "tray_auth_failed", body( r ).path( "error" ).asText() );
+
+    trayAnswers( 403, "{\"error\":\"forbidden\"}" );
+    assertEquals( "tray_auth_failed", body( resource().getWorkers( uri() ) ).path( "error" ).asText() );
+  }
+
+  @Test
+  public void trayServerErrorsAre502() throws Exception {
+    trayAnswers( 500, "<html>stack trace</html>" );
+    Response r = resource().getWorkers( uri() );
+    assertEquals( 502, r.getStatus() );
+    assertEquals( "tray_error", body( r ).path( "error" ).asText() );
+    assertFalse( "Tray's own error page isn't passed on", ( (String) r.getEntity() ).contains( "stack trace" ) );
+  }
+
+  @Test
+  public void anUnreachableTrayIs502() throws Exception {
+    tray.stop( 0 );
+    Response r = resource().getEnvironment();
+    assertEquals( 502, r.getStatus() );
+    assertEquals( "tray_unreachable", body( r ).path( "error" ).asText() );
+  }
+
+  @Test
+  public void aSlowTrayTimesOut() throws Exception {
+    delayMs = 2_000;
+    long start = System.nanoTime();
+    Response r = resource().getEnvironment();
+    long ms = ( System.nanoTime() - start ) / 1_000_000;
+    assertEquals( 502, r.getStatus() );
+    assertTrue( "took " + ms + " ms", ms < 1_500 );
+  }
+
+  @Test
+  public void a204FromTrayHasNoBody() {
+    trayAnswers( 204, "" );
+    Response r = resource().remove( "w1" );
+    assertEquals( 204, r.getStatus() );
+    assertNull( r.getEntity() );
+  }
+
+  @Test
+  public void disabledTrayAnswers503AndConfigSaysSo() throws Exception {
+    config = TrayProxyConfig.disabled();
+    TrayResource r = resource();
+    assertEquals( "{\"enabled\":false}", r.getConfig().getEntity() );
+    Response resp = r.getWorkers( uri() );
+    assertEquals( 503, resp.getStatus() );
+    assertEquals( "tray_disabled", body( resp ).path( "error" ).asText() );
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void incompleteSettingsAre503WithTheReason() throws Exception {
+    Properties p = new Properties();
+    p.setProperty( "tray.enabled", "true" );
+    p.setProperty( "tray.url", "ftp://tray" );
+    config = TrayProxyConfig.from( p, v -> v );
+    Response resp = resource().getWorkers( uri() );
+    assertEquals( 503, resp.getStatus() );
+    assertTrue( body( resp ).path( "message" ).asText().contains( "tray.adminToken is not set" ) );
+    JsonNode cfg = body( resource().getConfig() );
+    assertFalse( cfg.path( "usable" ).asBoolean() );
+    assertTrue( cfg.path( "problem" ).asText().contains( "http or https" ) );
+  }
+
+  @Test
+  public void configNeverShowsTheToken() throws Exception {
+    String out = (String) resource().getConfig().getEntity();
+    assertFalse( out, out.contains( "admin-token-from-enc" ) );
+    assertFalse( out, out.contains( "secret" ) );
+    JsonNode cfg = JSON.readTree( out );
+    assertTrue( cfg.path( "enabled" ).asBoolean() );
+    assertTrue( cfg.path( "usable" ).asBoolean() );
+    assertEquals( "http://127.0.0.1:" + tray.getAddress().getPort(), cfg.path( "url" ).asText() );
+  }
+}
