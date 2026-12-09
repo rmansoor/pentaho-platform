@@ -1,0 +1,40 @@
+# Release notes: Jackrabbit Oak is the default repository (CWBA-181)
+
+## What changed
+
+- **New installs keep the repository in Apache Jackrabbit Oak**, on Oak's file store in
+  `pentaho-solutions/system/jackrabbit/oak` (`backend=oak`, `oak.store=segment` in `repository.spring.properties`).
+  For an external database, set `oak.store=document` and point `jdbc/jackrabbit` at it.
+- **Jackrabbit 2 is still supported** with `backend=jackrabbit2`, for servers not migrated yet and for going back.
+- **The server zip includes the migration tool**: `migrate-repository.sh` / `.bat` in the server folder moves a
+  Jackrabbit 2 repository into Oak with the server stopped, and verifies the copy.
+
+## Upgrading
+
+- A server upgraded **with its own `repository.spring.properties`** stays on Jackrabbit 2: files from before this
+  release have no `backend` line, and no line means Jackrabbit 2.
+- A server upgraded **with the new `repository.spring.properties`** (`backend=oak`) whose content is still in
+  Jackrabbit 2 **does not start empty**: it stops and says how to migrate (`./migrate-repository.sh`), or to set
+  `backend=jackrabbit2` to stay on Jackrabbit 2.
+- Migrating: stop the server, back up `pentaho-solutions/system/jackrabbit` and the Jackrabbit 2 database, run
+  `./migrate-repository.sh --check`, then `./migrate-repository.sh`, then set the settings it prints and start.
+
+## Going back
+
+Set `backend=jackrabbit2` and restart: the migration leaves Jackrabbit 2's data as it was. Content created or changed
+on Oak since the migration is not carried back.
+
+## Why
+
+Customers report Jackrabbit 2 slowing down and running out of memory as repositories grow. In the benchmark
+(CWBA-125), Jackrabbit 2 could not serve 2,000,000 objects in a 12 GB heap, while Oak kept its heap flat and kept
+folder listings and saves well under a second at 500,000 objects. Whole-tree walks are slower on Oak at that size.
+
+See `repository-oak/docs/admin-guide.md` for the settings, the upgrade and rollback steps, and operations.
+
+## Also in this release (Oak)
+
+- Versions of node-data files (PDI shared objects, transformations, jobs) keep their data on Oak (CWBA-124); existing
+  repositories take the node-type update at startup.
+- Studio files (`.xview`, `.xtable`, `.xboard`) can be imported (CWBA-283).
+- The server logs through log4j2 on every start (a second SLF4J binding is gone).

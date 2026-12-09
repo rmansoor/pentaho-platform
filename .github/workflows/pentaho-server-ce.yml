@@ -142,15 +142,22 @@ jobs:
       zip-path: ${{ steps.zip.outputs.path }}
       zip-name: ${{ steps.zip.outputs.name }}
 
-  # CWBA-281: the zip starts on Oak (backend=oak, oak.store=segment) with the plugins, without startup errors, and
-  # every plugin registers; CWBA-340: the Helix console loads. Plugins: each repository's latest green build of its
-  # default branch (public artifacts).
+  # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
+  # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:
+  # oak runs the zip's own settings, which must be the default, Oak on its file store; jackrabbit2 starts it as an
+  # administrator staying on (or going back to) Jackrabbit 2 sets it.
   oak-smoke:
     needs: build
+    name: smoke (${{ matrix.backend }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [ oak, jackrabbit2 ]
     env:
       GH_TOKEN: ${{ github.token }}
+      PENTAHO_SMOKE_BACKEND: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -180,7 +187,7 @@ jobs:
             find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
           done
           ls -l smoke/plugins
-      - name: Start on Oak and check the plugins and the console
+      - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
         run: |
@@ -190,12 +197,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: oak-smoke-logs
+          name: smoke-logs-${{ matrix.backend }}
           path: ${{ runner.temp }}/oak-smoke/pentaho-server/tomcat/logs
           retention-days: 14
           if-no-files-found: ignore
 
-  # A stable public download for other builds (the Studio plugins compile against its jars).
+  # A stable public download for other builds (the Studio plugins compile against its jars). Not held back by the
+  # smoke job: the smoke uses the plugins' builds, and those builds use this zip, so a red smoke flags the run
+  # without stopping the plugins' CI.
   publish:
     needs: build
     if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)
