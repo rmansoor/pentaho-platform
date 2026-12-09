@@ -77,15 +77,16 @@ public class SsoStartFilter implements Filter {
       return false;
     }
     Instant now = clock.instant();
-    Instant until = upUntil.get( id );
+    // by issuer: a provider whose issuer is changed in the settings is asked again
+    Instant until = upUntil.get( r.issuerUri );
     if ( until != null && now.isBefore( until ) ) {
       return true;
     }
     if ( issuerAnswers.test( r.issuerUri ) ) {
-      upUntil.put( id, now.plus( REMEMBER ) );
+      upUntil.put( r.issuerUri, now.plus( REMEMBER ) );
       return true;
     }
-    upUntil.remove( id );
+    upUntil.remove( r.issuerUri );
     return false;
   }
 

@@ -109,9 +109,35 @@ Other IdPs (Okta, Auth0, Google): create a web OIDC application with the values 
 The issuer URI is the address its discovery document lives under, without
 `/.well-known/openid-configuration`.
 
+## Configure in the console
+
+**Administration > Single sign-on** in the Helix console changes the most common settings, without
+editing files or restarting. The tab appears only when the plugin is installed, and only for users
+with the Administer Security permission.
+
+- **Identity providers:** add, edit and remove them. **Test connection** checks that the server can
+  read the issuer's discovery document and signing keys. It doesn't check the client ID or secret:
+  sign in once to check those.
+- **Client secret:** choose one of three:
+  - an environment variable on the server, recommended because it keeps the secret out of files;
+    set it before the server starts;
+  - the secret itself, stored encrypted (`ENC:…`) in `sso.properties` and never shown again;
+  - none, for a public client.
+- **Roles:** the role every SSO user gets, and which Helix roles each IdP group gives.
+- **Sign-in page:** go straight to the identity provider (with exactly one provider).
+
+**Save** checks the settings as the server would at start-up. If something is wrong, it says what
+and saves nothing. Saved settings apply to the next sign-in. People already signed in stay signed in.
+If someone else saved in between, Helix asks you to reload instead of overwriting their changes.
+
+The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
+including comments. Every other setting below is edited in the file.
+
 ## Configure the plugin: every setting
 
-All settings live in `system/helix-sso/sso.properties`. Restart the server after changing them.
+All settings live in `system/helix-sso/sso.properties`. After editing the file by hand, restart the
+server. The console screen above applies its own changes at once. Two settings always need a restart:
+`sso.user-store` and `sso.post-login-url`.
 
 ### Identity providers
 
@@ -315,5 +341,16 @@ The break-glass path is always `https://<server>/pentaho/Login?local=1`.
   already needs. Servers sharing a repository see each other's SSO users within 5 minutes, and new
   or revoked tokens within a minute.
 - **Session fixation:** the session id changes at every SSO sign-in.
+- **The settings file:** when the console saves `sso.properties`, the file becomes readable and
+  writable by the server's own account only. A client secret entered in the console is stored as
+  `ENC:…`, encrypted with the platform's password service, like `tray.properties`. That keeps it out of plain sight in
+  backups and screenshots. It is not strong protection against someone who can read the server's
+  files, so prefer an environment variable. Hand-written `ENC:` values work too; get one from
+  `/pentaho/api/password/encrypt`. Secrets never appear in the settings API's answers or in the logs.
+  Each save is logged with the administrator's name.
+- **Changing the settings:** saving and testing (PUT and POST under `/plugin/helix-sso/api/settings`)
+  need the Administer Security permission. They are CSRF-protected when the Helix Security Web
+  plugin enforces CSRF, and are refused when a browser marks the request as coming from another
+  site. Test connection reports only check results, and follows redirects only on the same server.
 - **The break-glass account:** keep it local, list it in `sso.reserved-user-names`, and keep its
   password safe.

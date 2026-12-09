@@ -40,6 +40,18 @@ public class SsoAuthenticationMethods implements AutoCloseable {
   }
 
   SsoAuthenticationMethods( SsoSettings settings, Function<AuthenticationMethod, IPentahoObjectRegistration> register ) {
+    publish( settings, register );
+    // Settings saved from the console: the sign-in screens list the new providers at once.
+    settings.onChange( () -> {
+      synchronized ( this ) {
+        close();
+        publish( settings, register );
+      }
+    } );
+  }
+
+  private synchronized void publish( SsoSettings settings,
+                                     Function<AuthenticationMethod, IPentahoObjectRegistration> register ) {
     for ( AuthenticationMethod method : methods( settings ) ) {
       registrations.add( register.apply( method ) );
       logger.info( "SSO sign-in method published: " + method );
@@ -55,7 +67,7 @@ public class SsoAuthenticationMethods implements AutoCloseable {
   }
 
   @Override
-  public void close() {
+  public synchronized void close() {
     for ( IPentahoObjectRegistration registration : registrations ) {
       try {
         registration.remove();

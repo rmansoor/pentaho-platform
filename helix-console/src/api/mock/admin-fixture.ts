@@ -1,5 +1,5 @@
 import { ApiError } from '../http';
-import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, type SsoUser } from '../admin';
+import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { parsePdiStatus } from '../pdi-status';
 
 /** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
@@ -67,13 +67,45 @@ export const SAMPLE_SSO_USERS: SsoUser[] = [
   { name: 'carol', roles: ['Administrator', 'Authenticated'], idp: 'keycloak', email: null, lastSignIn: null },
 ];
 
+/** Single sign-on settings as the plugin reports them, for tests that install it. */
+export const SAMPLE_SSO_SETTINGS: SsoSettings = {
+  version: 'v1',
+  registrations: [
+    {
+      id: 'keycloak',
+      displayName: 'Company sign-in',
+      issuerUri: 'https://idp.example.com/realms/helix',
+      clientId: 'helix-server',
+      scopes: ['openid', 'profile', 'email'],
+      bearerAudience: null,
+      secret: { kind: 'env', env: 'HELIX_SSO_KEYCLOAK_SECRET' },
+      serviceAccounts: 0,
+    },
+  ],
+  roleMap: [{ group: 'helix-admins', roles: ['Administrator'] }],
+  defaultRole: 'Authenticated',
+  autoRedirect: false,
+};
+
 /**
  * `sso`: the SSO plugin's users, or null (the default) when the plugin is not installed.
+ * `ssoSettings`: its settings screen (null by default). Saving checks what the server checks first:
+ * automatic redirect needs exactly one provider, and an environment variable must be set (only
+ * `HELIX_SSO_KEYCLOAK_SECRET` and `NEW_SECRET` are).
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
 export function createFixtureAdminSource(
-  options: { sso?: SsoUser[] | null; tokens?: string | null } = {},
-): AdminSource & { passwords: Map<string, string>; savedMail: () => MailConfig; tokenValues: Map<string, string> } {
+  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null } = {},
+): AdminSource & {
+  passwords: Map<string, string>;
+  savedMail: () => MailConfig;
+  tokenValues: Map<string, string>;
+  /** Secrets the fixture has stored, by provider id: the server's file, which the screen never reads. */
+  ssoSecrets: Map<string, string>;
+} {
+  let ssoSettings = options.ssoSettings == null ? null : structuredClone(options.ssoSettings);
+  let ssoVersion = 1;
+  const ssoSecrets = new Map<string, string>();
   const tokenOwner = options.tokens ?? null;
   const tokens: AccessTokenInfo[] = [];
   const tokenValues = new Map<string, string>();
@@ -104,6 +136,7 @@ export function createFixtureAdminSource(
   };
 
   return {
+    ssoSecrets,
     tokenValues,
     passwords,
     savedMail: () => mail,
@@ -181,6 +214,47 @@ export function createFixtureAdminSource(
       tokens.splice(i, 1);
     },
     listTokensOf: async (user) => tokens.filter((x) => x.user === user).map((x) => ({ ...x })),
+    getSsoSettings: async () => (ssoSettings ? structuredClone(ssoSettings) : null),
+    async saveSsoSettings(edit) {
+      if (!ssoSettings) throw new ApiError(404, 'settings', 'No SSO plugin');
+      if (edit.version !== ssoSettings.version) throw new ApiError(409, 'settings', 'The settings changed since this page loaded.');
+      if (edit.autoRedirect && edit.registrations.length !== 1)
+        return { saved: false, problem: 'sso.properties: sso.auto-redirect=true needs exactly one registration in sso.registrations' };
+      const before = new Map(ssoSettings.registrations.map((r) => [r.id, r]));
+      const registrations: SsoProvider[] = [];
+      for (const r of edit.registrations) {
+        if (r.secret.kind === 'env' && !['HELIX_SSO_KEYCLOAK_SECRET', 'NEW_SECRET'].includes(r.secret.env))
+          return { saved: false, problem: `sso.properties: sso.registration.${r.id}.client-secret names environment variable ${r.secret.env}, which is not set` };
+        const secret: SsoSecret =
+          r.secret.kind === 'keep' ? (before.get(r.id)?.secret ?? { kind: 'none' }) : r.secret.kind === 'env' ? { kind: 'env', env: r.secret.env } : { kind: r.secret.kind };
+        if (r.secret.kind === 'value') ssoSecrets.set(r.id, r.secret.value);
+        registrations.push({
+          id: r.id,
+          displayName: r.displayName,
+          issuerUri: r.issuerUri,
+          clientId: r.clientId,
+          scopes: r.scopes,
+          bearerAudience: r.bearerAudience,
+          secret,
+          serviceAccounts: before.get(r.id)?.serviceAccounts ?? 0,
+        });
+      }
+      ssoSettings = { version: `v${++ssoVersion}`, registrations, roleMap: structuredClone(edit.roleMap), defaultRole: edit.defaultRole, autoRedirect: edit.autoRedirect };
+      return { saved: true, settings: structuredClone(ssoSettings) };
+    },
+    // An issuer on example.com answers; anything else cannot be reached.
+    testSsoIssuer: async (issuerUri) =>
+      /^https:\/\/idp\.example\.com\//.test(issuerUri)
+        ? {
+            ok: true,
+            checks: [
+              { id: 'discovery', ok: true, detail: `${issuerUri}/.well-known/openid-configuration` },
+              { id: 'issuer', ok: true, detail: issuerUri },
+              { id: 'endpoints', ok: true, detail: `${issuerUri}/protocol/openid-connect/auth` },
+              { id: 'keys', ok: true, detail: '2 keys' },
+            ],
+          }
+        : { ok: false, checks: [{ id: 'discovery', ok: false, detail: `cannot reach ${new URL(issuerUri).host}: Connection refused` }] },
     listSsoUsers: async () => (sso ? [...sso.values()].sort((a, b) => a.name.localeCompare(b.name)) : null),
     async removeSsoUser(name) {
       if (!sso?.delete(name)) throw new ApiError(404, name, `No SSO user ${name}`);
