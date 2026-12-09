@@ -1,7 +1,9 @@
 # Repository on Jackrabbit Oak — differences from Jackrabbit 2
 
-Select it with `backend=oak` in `pentaho-solutions/system/repository.spring.properties` (CWBA-115). What behaves
-differently from the Jackrabbit 2 backend, for upgrade notes and support:
+Oak is the default repository engine (`backend=oak` in `pentaho-solutions/system/repository.spring.properties`,
+CWBA-181); `backend=jackrabbit2` keeps Jackrabbit 2. For administrators: `docs/admin-guide.md` (settings, upgrading
+and migrating, rollback, operations) and `docs/release-notes.md`. What behaves differently from the Jackrabbit 2
+backend, for upgrade notes and support:
 
 ## Transactions: save as you go, plus cleanup (CWBA-124)
 
@@ -28,8 +30,9 @@ database, as Jackrabbit 2's tables were.
 
 ## Stores and garbage collection (CWBA-178, CWBA-123)
 
-- `oak.store=document` (default): the `jdbc/jackrabbit` database (H2, PostgreSQL, MySQL, Oracle, SQL Server, DB2; not
-  HSQLDB). `oak.store=segment`: Oak's file store in `jackrabbit/oak`, one server, no database.
+- `oak.store=segment` (shipped, CWBA-181): Oak's file store in `jackrabbit/oak`, one server, no database.
+  `oak.store=document` (when the setting is absent): the `jdbc/jackrabbit` database (H2, PostgreSQL, MySQL, Oracle,
+  SQL Server, DB2; not HSQLDB).
 - Neither store reclaims space by itself. The backend collects garbage every `oak.gc.intervalHours`, the first run 60-90
   minutes after start, keeping `oak.gc.maxRevisionAgeHours` of history (default 24):
   - document store: revision GC (old revisions, deleted documents), journal GC, blob GC (binaries no longer used);

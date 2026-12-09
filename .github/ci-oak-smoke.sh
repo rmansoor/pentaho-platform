@@ -1,6 +1,8 @@
 #!/bin/bash
-# CWBA-281: start a fresh Pentaho Server CE on Oak (backend=oak, oak.store=segment) with the plugins, and fail on a
-# startup error or a plugin that is not registered.
+# CWBA-281: start a fresh Pentaho Server CE with the plugins, and fail on a startup error or a plugin that is not
+# registered. By default on the zip's own repository settings, which must be Oak on its file store (backend=oak,
+# oak.store=segment, CWBA-181); PENTAHO_SMOKE_BACKEND=jackrabbit2 starts it on Jackrabbit 2 instead, as an
+# administrator staying on (or rolling back to) Jackrabbit 2 would.
 #
 #   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugin zips> <work folder> [plugin id ...]
 #
@@ -32,8 +34,17 @@ for p in "$PLUGINS"/*.zip; do
 done
 
 PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"
-sed -i.bak -e 's/^backend=.*/backend=oak/' -e 's/^#\{0,1\}oak\.store=.*/oak.store=segment/' "$PROPS"
-grep -q '^backend=oak$' "$PROPS" && grep -q '^oak.store=segment$' "$PROPS" || fail "could not set backend=oak and oak.store=segment in $PROPS"
+BACKEND=${PENTAHO_SMOKE_BACKEND:-oak}
+if [ "$BACKEND" = oak ]; then
+  # the zip's own settings, as a fresh install gets them (CWBA-181): Oak on its file store
+  grep -q '^backend=oak$' "$PROPS" && grep -q '^oak.store=segment$' "$PROPS" \
+    || fail "the zip does not ship backend=oak and oak.store=segment in repository.spring.properties"
+else
+  # what an administrator sets to stay on (or go back to) Jackrabbit 2
+  sed -i.bak -e "s/^backend=.*/backend=$BACKEND/" "$PROPS"
+  grep -q "^backend=$BACKEND$" "$PROPS" || fail "could not set backend=$BACKEND in $PROPS"
+fi
+echo "Backend: $(grep -E '^(backend|oak.store)=' "$PROPS" | tr '\n' ' ')"
 
 sed -i.bak -e "s/port=\"8080\"/port=\"$PORT\"/" -e "s/port=\"8005\"/port=\"$SHUTDOWN_PORT\"/" \
   "$SRV/tomcat/conf/server.xml"
@@ -97,11 +108,18 @@ if [ -z "$ready" ]; then
 fi
 [ "$errors" = 0 ] || fail "errors while starting (above)"
 
-# on Oak's file store, not Jackrabbit 2
-ls "$SRV/pentaho-solutions/system/jackrabbit/oak"/*.tar >/dev/null 2>&1 \
-  || fail "no Oak file store in pentaho-solutions/system/jackrabbit/oak: is backend=oak in effect?"
-[ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] \
-  || fail "Jackrabbit 2 created workspaces: the server did not run on Oak"
+if [ "$BACKEND" = oak ]; then
+  # on Oak's file store, not Jackrabbit 2
+  ls "$SRV/pentaho-solutions/system/jackrabbit/oak"/*.tar >/dev/null 2>&1 \
+    || fail "no Oak file store in pentaho-solutions/system/jackrabbit/oak: is backend=oak in effect?"
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] \
+    || fail "Jackrabbit 2 created workspaces: the server did not run on Oak"
+else
+  # on Jackrabbit 2, and Oak left alone
+  [ -f "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces/default/workspace.xml" ] \
+    || fail "no Jackrabbit 2 workspace: is backend=jackrabbit2 in effect?"
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/oak" ] || fail "an Oak store was created on backend=$BACKEND"
+fi
 
 # one request, after startup: the registered plugins. The fresh server's own default administrator; the
 # password goes in the Authorization header, never in the URL.
@@ -113,4 +131,4 @@ for id in "${EXPECTED[@]}"; do
   grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
 done
 [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
-echo "Oak smoke test passed: started on Oak's file store with no startup errors; plugins registered: ${EXPECTED[*]}"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}"
