@@ -76,6 +76,13 @@
         -->
         <hsw:regex-request-matcher pattern="^/api/licenseManager/addLicense\b.*" methods="POST" />
 
+        <!-- REST /plugin/* -->
+        <!--
+          PUT  /plugin/helix-sso/api/settings       (single sign-on settings: identity providers, role map)
+          POST /plugin/helix-sso/api/settings/test  (test connection)
+        -->
+        <hsw:regex-request-matcher pattern="^/plugin/helix-sso/api/settings.*" methods="PUT POST" />
+
         <!-- GWT-RPC ws/gwt/* -->
 
         <!-- POST /ws/gwt/unifiedRepository (and body contains `copyFile`, ... method call) -->

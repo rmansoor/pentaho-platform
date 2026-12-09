@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.util.PasswordHelper;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -59,7 +61,8 @@ import java.util.function.UnaryOperator;
  * sso.tokens.max-per-user=10
  * sso.post-login-url=/Home
  * </pre>
- * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}.
+ * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}; one
+ * written {@code ENC:...} (as the console stores it) is decrypted with the platform's password service.
  */
 public class SsoSettings {
 
@@ -118,7 +121,7 @@ public class SsoSettings {
     private final int tokenMaxDays;
     private final int tokenMaxPerUser;
 
-    Values( Properties properties, UnaryOperator<String> environment ) {
+    Values( Properties properties, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
       Props reader = new Props( properties );
       this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
       this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
@@ -138,7 +141,7 @@ public class SsoSettings {
         throw invalid( "sso.user-store must be 'repository' or 'none', not '" + store + "'" );
       }
       this.userStoreEnabled = store.equals( "repository" );
-      this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
+      this.registrations = Collections.unmodifiableList( reader.registrations( environment, decrypt ) );
       this.links = Collections.unmodifiableMap( reader.links( registrations ) );
       this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
       if ( autoRedirect && registrations.size() != 1 ) {
@@ -154,12 +157,19 @@ public class SsoSettings {
   private volatile Values v;
   private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
+  /** Decrypts an {@code ENC:} value with the platform's password service (as tray.properties and Carte do). */
+  static final UnaryOperator<String> PLATFORM_DECRYPT = value -> new PasswordHelper().getPassword( value );
+
   public SsoSettings( Properties properties ) {
     this( properties, System::getenv );
   }
 
   SsoSettings( Properties properties, UnaryOperator<String> environment ) {
-    this.v = new Values( properties, environment );
+    this( properties, environment, PLATFORM_DECRYPT );
+  }
+
+  SsoSettings( Properties properties, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
+    this.v = new Values( properties, environment, decrypt );
   }
 
   public static SsoSettings load( String path ) throws IOException {
@@ -300,7 +310,7 @@ public class SsoSettings {
       this.properties = properties;
     }
 
-    List<Registration> registrations( UnaryOperator<String> environment ) {
+    List<Registration> registrations( UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
       List<Registration> out = new ArrayList<>();
       Set<String> seen = new LinkedHashSet<>();
       for ( String id : listOr( "sso.registrations", List.of() ) ) {
@@ -336,7 +346,7 @@ public class SsoSettings {
           get( prefix + "display-name", id ),
           issuer,
           required( prefix + "client-id" ),
-          secret( prefix + "client-secret", environment ),
+          secret( prefix + "client-secret", environment, decrypt ),
           Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ) ) );
       }
       return out;
@@ -367,8 +377,20 @@ public class SsoSettings {
       return Collections.unmodifiableMap( map );
     }
 
-    private String secret( String key, UnaryOperator<String> environment ) {
+    private String secret( String key, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
       String value = get( key, null );
+      if ( value != null && value.startsWith( "ENC:" ) ) {
+        String plain;
+        try {
+          plain = decrypt.apply( value );
+        } catch ( RuntimeException e ) {
+          plain = null;
+        }
+        if ( plain == null || plain.isBlank() || plain.startsWith( "ENC:" ) ) {
+          throw invalid( key + " is encrypted (ENC:) but cannot be decrypted" );
+        }
+        return plain;
+      }
       if ( value != null && value.startsWith( "env:" ) ) {
         String variable = value.substring( "env:".length() );
         String fromEnvironment = environment.apply( variable );

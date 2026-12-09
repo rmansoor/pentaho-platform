@@ -121,7 +121,7 @@ with the Administer Security permission.
 - **Client secret:** choose one of three:
   - an environment variable on the server, recommended because it keeps the secret out of files;
     set it before the server starts;
-  - the secret itself, stored in `sso.properties` and never shown again;
+  - the secret itself, stored encrypted (`ENC:…`) in `sso.properties` and never shown again;
   - none, for a public client.
 - **Roles:** the role every SSO user gets, and which Helix roles each IdP group gives.
 - **Sign-in page:** go straight to the identity provider (with exactly one provider).
@@ -342,8 +342,15 @@ The break-glass path is always `https://<server>/pentaho/Login?local=1`.
   or revoked tokens within a minute.
 - **Session fixation:** the session id changes at every SSO sign-in.
 - **The settings file:** when the console saves `sso.properties`, the file becomes readable and
-  writable by the server's own account only. A client secret entered in the console is stored there
-  in plain text, as in a hand-edited file; prefer an environment variable. Secrets never appear in
-  the settings API's answers or in the logs. Each save is logged with the administrator's name.
+  writable by the server's own account only. A client secret entered in the console is stored as
+  `ENC:…`, encrypted with the platform's password service, like `tray.properties`. That keeps it out of plain sight in
+  backups and screenshots. It is not strong protection against someone who can read the server's
+  files, so prefer an environment variable. Hand-written `ENC:` values work too; get one from
+  `/pentaho/api/password/encrypt`. Secrets never appear in the settings API's answers or in the logs.
+  Each save is logged with the administrator's name.
+- **Changing the settings:** saving and testing (PUT and POST under `/plugin/helix-sso/api/settings`)
+  need the Administer Security permission. They are CSRF-protected when the Helix Security Web
+  plugin enforces CSRF, and are refused when a browser marks the request as coming from another
+  site. Test connection reports only check results, and follows redirects only on the same server.
 - **The break-glass account:** keep it local, list it in `sso.reserved-user-names`, and keep its
   password safe.

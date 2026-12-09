@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -29,6 +30,7 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.util.PasswordHelper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,6 +50,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * The console's Single sign-on screen: {@code /plugin/helix-sso/api/settings}. Administrators only
@@ -61,8 +64,11 @@ import java.util.function.Function;
  *   error page would replace an error body) and nothing is written. {@code 409} when the file changed
  *   since it was read. Saved settings apply at once, without a restart.</li>
  *   <li>{@code POST settings/test {"issuerUri"}}: reads the issuer's discovery document and keys,
- *   and reports each check.</li>
+ *   and reports each check (never the documents themselves).</li>
  * </ul>
+ * A client secret entered on the screen is stored as {@code ENC:...}. PUT and POST are CSRF-protected
+ * (system/applicationContext-spring-security-csrf.xml) and refuse requests a browser marks as started
+ * by another site.
  */
 @Path( "/helix-sso/api/settings" )
 public class SsoSettingsResource {
@@ -81,20 +87,32 @@ public class SsoSettingsResource {
   private final SsoSettingsFile file;
   private final BooleanSupplier isAdministrator;
   private final Function<URI, Fetched> fetch;
+  private final UnaryOperator<String> encrypt;
 
   public SsoSettingsResource( SsoSettings live, String path ) {
     this( live, new SsoSettingsFile( path ), () -> {
       IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( FederatedUsersResource.ADMINISTER_SECURITY );
-    }, SsoSettingsResource::httpGet );
+    }, SsoSettingsResource::httpGet, value -> new PasswordHelper().encrypt( value ) );
   }
 
   SsoSettingsResource( SsoSettings live, SsoSettingsFile file, BooleanSupplier isAdministrator,
-                       Function<URI, Fetched> fetch ) {
+                       Function<URI, Fetched> fetch, UnaryOperator<String> encrypt ) {
     this.live = live;
     this.file = file;
     this.isAdministrator = isAdministrator;
     this.fetch = fetch;
+    this.encrypt = encrypt;
+  }
+
+  /**
+   * A browser marks a request another site started ({@code Sec-Fetch-Site: cross-site} or
+   * {@code same-site}). The console's own calls are {@code same-origin}; scripts and tools send no
+   * such header. Refused besides the platform's CSRF token check, which is only on where the Helix
+   * Security Web plugin enables it.
+   */
+  static boolean fromAnotherSite( String fetchSite ) {
+    return fetchSite != null && ( fetchSite.equalsIgnoreCase( "cross-site" ) || fetchSite.equalsIgnoreCase( "same-site" ) );
   }
 
   @GET
@@ -109,8 +127,8 @@ public class SsoSettingsResource {
   @PUT
   @Consumes( MediaType.APPLICATION_JSON )
   @Produces( MediaType.APPLICATION_JSON )
-  public Response put( String body ) throws IOException {
-    if ( !isAdministrator.getAsBoolean() ) {
+  public Response put( @HeaderParam( "Sec-Fetch-Site" ) String fetchSite, String body ) throws IOException {
+    if ( !isAdministrator.getAsBoolean() || fromAnotherSite( fetchSite ) ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
     JsonNode in;
@@ -126,7 +144,7 @@ public class SsoSettingsResource {
     Map<String, String> changes = new LinkedHashMap<>();
     Set<String> keep = new LinkedHashSet<>();
     try {
-      collect( in, current.properties(), changes, keep );
+      collect( in, current.properties(), changes, keep, encrypt );
     } catch ( IllegalArgumentException e ) {
       return problem( e.getMessage() );
     }
@@ -151,8 +169,8 @@ public class SsoSettingsResource {
   @Path( "test" )
   @Consumes( MediaType.APPLICATION_JSON )
   @Produces( MediaType.APPLICATION_JSON )
-  public Response test( String body ) {
-    if ( !isAdministrator.getAsBoolean() ) {
+  public Response test( @HeaderParam( "Sec-Fetch-Site" ) String fetchSite, String body ) {
+    if ( !isAdministrator.getAsBoolean() || fromAnotherSite( fetchSite ) ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
     String issuer;
@@ -185,10 +203,12 @@ public class SsoSettingsResource {
     check( checks, "discovery", true, discovery.toString() );
     String named = config.path( "issuer" ).asText( "" );
     if ( !named.equals( issuer ) ) {
-      check( checks, "issuer", false, "the document names '" + named + "'" );
+      // name it only when it is a short URL: the commonest mistake is a missing or extra '/'
+      boolean url = named.length() <= 200 && named.matches( "https?://[^\\s\"'<>]+" );
+      check( checks, "issuer", false, url ? "the document names " + named : "the document names another issuer" );
       return false;
     }
-    check( checks, "issuer", true, named );
+    check( checks, "issuer", true, issuer );
     List<String> missing = new ArrayList<>();
     for ( String endpoint : List.of( "authorization_endpoint", "token_endpoint", "jwks_uri" ) ) {
       if ( !config.path( endpoint ).isTextual() ) {
@@ -199,7 +219,7 @@ public class SsoSettingsResource {
       check( checks, "endpoints", false, "missing " + String.join( ", ", missing ) );
       return false;
     }
-    check( checks, "endpoints", true, config.path( "authorization_endpoint" ).asText() );
+    check( checks, "endpoints", true, "authorization, token and keys" );
     URI jwks;
     try {
       jwks = URI.create( config.path( "jwks_uri" ).asText() );
@@ -207,10 +227,15 @@ public class SsoSettingsResource {
       check( checks, "keys", false, "jwks_uri is not a URL" );
       return false;
     }
+    String scheme = jwks.getScheme() == null ? "" : jwks.getScheme().toLowerCase();
+    if ( jwks.getHost() == null || !( scheme.equals( "https" ) || scheme.equals( "http" ) ) ) {
+      check( checks, "keys", false, "jwks_uri is not an http(s) URL" );
+      return false;
+    }
     Fetched keys = fetch.apply( jwks );
     int count = keys.json() == null ? 0 : keys.json().path( "keys" ).size();
     if ( count == 0 ) {
-      check( checks, "keys", false, keys.problem() != null ? keys.problem() : "no signing keys at " + jwks );
+      check( checks, "keys", false, keys.problem() != null ? keys.problem() : "no signing keys at jwks_uri" );
       return false;
     }
     check( checks, "keys", true, count + ( count == 1 ? " key" : " keys" ) );
@@ -228,24 +253,47 @@ public class SsoSettingsResource {
   record Fetched( JsonNode json, String problem ) {
   }
 
-  static Fetched httpGet( URI uri ) {
+  /**
+   * GETs a JSON document. Redirects are followed (at most 3) only on the same scheme, host and port,
+   * so the test cannot be bounced to another server. Only the parsed document or a short reason
+   * comes back; the caller reports check results, never the document.
+   */
+  static Fetched httpGet( URI start ) {
     try {
-      HttpClient client = HttpClient.newBuilder().connectTimeout( TIMEOUT ).followRedirects( HttpClient.Redirect.NORMAL ).build();
-      HttpResponse<InputStream> response = client.send(
-        HttpRequest.newBuilder( uri ).timeout( TIMEOUT ).header( "Accept", "application/json" ).GET().build(),
-        HttpResponse.BodyHandlers.ofInputStream() );
+      HttpClient client = HttpClient.newBuilder().connectTimeout( TIMEOUT ).followRedirects( HttpClient.Redirect.NEVER ).build();
+      URI uri = start;
+      HttpResponse<InputStream> response = null;
+      for ( int hop = 0; ; hop++ ) {
+        response = client.send(
+          HttpRequest.newBuilder( uri ).timeout( TIMEOUT ).header( "Accept", "application/json" ).GET().build(),
+          HttpResponse.BodyHandlers.ofInputStream() );
+        int status = response.statusCode();
+        if ( status < 300 || status >= 400 || status == 304 ) {
+          break;
+        }
+        response.body().close();
+        String location = response.headers().firstValue( "Location" ).orElse( null );
+        if ( location == null || hop == 3 ) {
+          return new Fetched( null, "HTTP " + status + " from " + start + ( location == null ? "" : ": too many redirects" ) );
+        }
+        URI next = uri.resolve( location );
+        if ( !sameServer( uri, next ) ) {
+          return new Fetched( null, "HTTP " + status + " from " + start + ": a redirect to another server is not followed" );
+        }
+        uri = next;
+      }
       try ( InputStream in = response.body() ) {
         if ( response.statusCode() != 200 ) {
-          return new Fetched( null, "HTTP " + response.statusCode() + " from " + uri );
+          return new Fetched( null, "HTTP " + response.statusCode() + " from " + start );
         }
         byte[] bytes = in.readNBytes( MAX_DOCUMENT + 1 );
         if ( bytes.length > MAX_DOCUMENT ) {
-          return new Fetched( null, "the answer from " + uri + " is larger than 1 MB" );
+          return new Fetched( null, "the answer from " + start + " is larger than 1 MB" );
         }
         try {
           return new Fetched( JSON.readTree( bytes ), null );
         } catch ( IOException e ) {
-          return new Fetched( null, "the answer from " + uri + " is not JSON" );
+          return new Fetched( null, "the answer from " + start + " is not JSON" );
         }
       }
     } catch ( InterruptedException e ) {
@@ -253,8 +301,13 @@ public class SsoSettingsResource {
       return new Fetched( null, "interrupted" );
     } catch ( IOException | RuntimeException e ) {
       String what = e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
-      return new Fetched( null, "cannot reach " + uri.getHost() + ": " + what );
+      return new Fetched( null, "cannot reach " + start.getHost() + ": " + what );
     }
+  }
+
+  static boolean sameServer( URI a, URI b ) {
+    return a.getScheme() != null && a.getScheme().equalsIgnoreCase( b.getScheme() )
+      && a.getHost() != null && a.getHost().equalsIgnoreCase( b.getHost() ) && a.getPort() == b.getPort();
   }
 
   /** The screen's settings as the file holds them, never a secret's value. */
@@ -307,7 +360,8 @@ public class SsoSettingsResource {
   }
 
   /** The changes the request asks for; {@code keep} receives the identity providers that stay. */
-  private static void collect( JsonNode in, Properties current, Map<String, String> changes, Set<String> keep ) {
+  private static void collect( JsonNode in, Properties current, Map<String, String> changes, Set<String> keep,
+                               UnaryOperator<String> encrypt ) {
     List<String> ids = new ArrayList<>();
     for ( JsonNode r : in.path( "registrations" ) ) {
       String id = r.path( "id" ).asText( "" ).trim();
@@ -351,7 +405,8 @@ public class SsoSettingsResource {
           if ( value.isBlank() ) {
             throw new IllegalArgumentException( "Enter the client secret for '" + id + "', or choose another option." );
           }
-          changes.put( prefix + "client-secret", value.trim() );
+          // stored as ENC:... (the platform's password service), never as plain text
+          changes.put( prefix + "client-secret", encrypt.apply( value.trim() ) );
         }
         default -> throw new IllegalArgumentException( "Choose how '" + id + "' gets its client secret." );
       }

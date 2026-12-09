@@ -62,10 +62,23 @@ public class SsoSettingsResourceTest {
       "sso.default-role=Authenticated",
       "sso.reserved-user-names=admin,breakglass",
       "" ), StandardCharsets.UTF_8 );
-    SsoSettingsFile file = new SsoSettingsFile( path, n -> n.equals( "NEW_SECRET" ) ? "from-env" : null );
-    live = new SsoSettings( file.read().properties(), n -> null );
+    SsoSettingsFile file = new SsoSettingsFile( path, n -> n.equals( "NEW_SECRET" ) ? "from-env" : null, SsoSettingsResourceTest::decrypt );
+    live = new SsoSettings( file.read().properties(), n -> null, SsoSettingsResourceTest::decrypt );
     resource = new SsoSettingsResource( live, file, admin::get,
-      uri -> documents.getOrDefault( uri.toString(), new SsoSettingsResource.Fetched( null, "cannot reach " + uri.getHost() ) ) );
+      uri -> documents.getOrDefault( uri.toString(), new SsoSettingsResource.Fetched( null, "cannot reach " + uri.getHost() ) ),
+      SsoSettingsResourceTest::encrypt );
+  }
+
+  /** A stand-in for the platform's password service: reversible, and visibly not the plain text. */
+  private static String encrypt( String plain ) {
+    return "ENC:" + new StringBuilder( plain ).reverse();
+  }
+
+  private static String decrypt( String value ) {
+    if ( value.equals( "ENC:broken" ) ) {
+      throw new IllegalStateException( "bad padding" );
+    }
+    return new StringBuilder( value.substring( 4 ) ).reverse().toString();
   }
 
   private static JsonNode body( Response r ) throws Exception {
@@ -89,8 +102,8 @@ public class SsoSettingsResourceTest {
   public void nonAdministratorsAreRefused() throws Exception {
     admin.set( false );
     assertEquals( 403, resource.get().getStatus() );
-    assertEquals( 403, resource.put( "{}" ).getStatus() );
-    assertEquals( 403, resource.test( "{\"issuerUri\":\"https://idp.example.com\"}" ).getStatus() );
+    assertEquals( 403, resource.put( null, "{}" ).getStatus() );
+    assertEquals( 403, resource.test( null, "{\"issuerUri\":\"https://idp.example.com\"}" ).getStatus() );
   }
 
   @Test
@@ -105,7 +118,7 @@ public class SsoSettingsResourceTest {
       + "\"scopes\":[\"openid\"],\"bearerAudience\":\"api://helix\",\"secret\":{\"kind\":\"env\",\"env\":\"NEW_SECRET\"}}],"
       + "\"roleMap\":[{\"group\":\"helix-admins\",\"roles\":[\"Administrator\"]},{\"group\":\"data team\",\"roles\":[\"Report Author\",\"Business Analyst\"]}],"
       + "\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}";
-    Response r = resource.put( put );
+    Response r = resource.put( null, put );
     assertEquals( 200, r.getStatus() );
     JsonNode out = body( r );
     assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
@@ -127,7 +140,7 @@ public class SsoSettingsResourceTest {
   @Test
   public void removingAProviderRemovesItsSettingsAndLinks() throws Exception {
     String version = body( resource.get() ).path( "version" ).asText();
-    Response r = resource.put( "{\"version\":\"" + version + "\",\"registrations\":[],\"roleMap\":[],"
+    Response r = resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":[],\"roleMap\":[],"
       + "\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" );
     assertTrue( body( r ).path( "saved" ).asBoolean() );
     String text = Files.readString( path );
@@ -141,20 +154,20 @@ public class SsoSettingsResourceTest {
   public void aMistakeIsReportedAndNothingIsWritten() throws Exception {
     String before = Files.readString( path );
     String version = body( resource.get() ).path( "version" ).asText();
-    JsonNode out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+    JsonNode out = body( resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":["
       + "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}},"
       + "{\"id\":\"two\",\"issuerUri\":\"https://idp.example.com/two\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"none\"}}],"
       + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":true}" ) );
     assertFalse( out.path( "saved" ).asBoolean() );
     assertTrue( out.path( "problem" ).asText(), out.path( "problem" ).asText().contains( "auto-redirect" ) );
 
-    out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+    out = body( resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":["
       + "{\"id\":\"new\",\"issuerUri\":\"https://idp.example.com/n\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"env\",\"env\":\"UNSET\"}}],"
       + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" ) );
     assertFalse( out.path( "saved" ).asBoolean() );
     assertTrue( out.path( "problem" ).asText(), out.path( "problem" ).asText().contains( "UNSET" ) );
 
-    out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+    out = body( resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":["
       + "{\"id\":\"new\",\"issuerUri\":\"https://idp.example.com/n\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"keep\"}}],"
       + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" ) );
     assertFalse( out.path( "saved" ).asBoolean() );
@@ -165,15 +178,15 @@ public class SsoSettingsResourceTest {
 
   @Test
   public void aStaleVersionIsAConflict() throws Exception {
-    Response r = resource.put( "{\"version\":\"old\",\"registrations\":[],\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" );
+    Response r = resource.put( null, "{\"version\":\"old\",\"registrations\":[],\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" );
     assertEquals( 409, r.getStatus() );
   }
 
   @Test
   public void malformedRequestsAreBadRequests() throws Exception {
-    assertEquals( 400, resource.put( "not json" ).getStatus() );
-    assertEquals( 400, resource.put( "{\"registrations\":[]}" ).getStatus() );
-    assertEquals( 400, resource.test( "{\"issuerUri\":\"file:///etc/passwd\"}" ).getStatus() );
+    assertEquals( 400, resource.put( null, "not json" ).getStatus() );
+    assertEquals( 400, resource.put( null, "{\"registrations\":[]}" ).getStatus() );
+    assertEquals( 400, resource.test( null, "{\"issuerUri\":\"file:///etc/passwd\"}" ).getStatus() );
   }
 
   @Test
@@ -183,15 +196,15 @@ public class SsoSettingsResourceTest {
       "{\"issuer\":\"" + issuer + "\",\"authorization_endpoint\":\"" + issuer + "/auth\",\"token_endpoint\":\"" + issuer
         + "/token\",\"jwks_uri\":\"" + issuer + "/certs\"}" ), null ) );
     documents.put( issuer + "/certs", new SsoSettingsResource.Fetched( JSON.readTree( "{\"keys\":[{},{}]}" ), null ) );
-    JsonNode out = body( resource.test( "{\"issuerUri\":\"" + issuer + "\"}" ) );
+    JsonNode out = body( resource.test( null, "{\"issuerUri\":\"" + issuer + "\"}" ) );
     assertTrue( out.toString(), out.path( "ok" ).asBoolean() );
     assertEquals( 4, out.path( "checks" ).size() );
     assertEquals( "2 keys", out.path( "checks" ).get( 3 ).path( "detail" ).asText() );
 
-    out = body( resource.test( "{\"issuerUri\":\"" + issuer + "/\"}" ) );
+    out = body( resource.test( null, "{\"issuerUri\":\"" + issuer + "/\"}" ) );
     assertFalse( out.path( "ok" ).asBoolean() );
 
-    out = body( resource.test( "{\"issuerUri\":\"https://down.example.com\"}" ) );
+    out = body( resource.test( null, "{\"issuerUri\":\"https://down.example.com\"}" ) );
     assertFalse( out.path( "ok" ).asBoolean() );
     assertEquals( 1, out.path( "checks" ).size() );
     assertEquals( "discovery", out.path( "checks" ).get( 0 ).path( "id" ).asText() );
@@ -203,7 +216,7 @@ public class SsoSettingsResourceTest {
     RoleMapper mapper = new RoleMapper( live );
     assertEquals( List.of( "Administrator", "Authenticated" ), List.copyOf( mapper.map( List.of( "helix-admins" ) ) ) );
     String version = body( resource.get() ).path( "version" ).asText();
-    resource.put( "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"issuerUri\":"
+    resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"issuerUri\":"
       + "\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}],"
       + "\"roleMap\":[{\"group\":\"helix-admins\",\"roles\":[\"Power User\"]}],\"defaultRole\":\"Everyone\"}" );
     assertEquals( List.of( "Power User", "Everyone" ), List.copyOf( mapper.map( List.of( "helix-admins" ) ) ) );
@@ -218,11 +231,68 @@ public class SsoSettingsResourceTest {
       return removed::incrementAndGet;
     } );
     String version = body( resource.get() ).path( "version" ).asText();
-    resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+    resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":["
       + "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}},"
       + "{\"id\":\"two\",\"issuerUri\":\"https://idp.example.com/two\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"none\"}}],"
       + "\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" );
     assertEquals( List.of( "kc", "kc", "two" ), published );
     assertEquals( 1, removed.get() );
+  }
+
+  @Test
+  public void anEnteredSecretIsStoredEncryptedAndUsedDecrypted() throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"issuerUri\":"
+      + "\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\","
+      + "\"secret\":{\"kind\":\"value\",\"value\":\"typed-in-secret\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "typed-in-secret" ) );
+    assertTrue( text, text.contains( "sso.registration.kc.client-secret=ENC:terces-ni-depyt" ) );
+    assertEquals( "typed-in-secret", live.registration( "kc" ).clientSecret );
+    assertEquals( "value", body( resource.get() ).path( "registrations" ).get( 0 ).path( "secret" ).path( "kind" ).asText() );
+  }
+
+  @Test
+  public void aSecretThatCannotBeDecryptedIsReported() throws Exception {
+    java.util.Properties p = SsoSettingsFile.parse( Files.readString( path ) );
+    p.setProperty( "sso.registration.kc.client-secret", "ENC:broken" );
+    try {
+      new SsoSettings( p, n -> null, SsoSettingsResourceTest::decrypt );
+      org.junit.Assert.fail();
+    } catch ( IllegalStateException e ) {
+      assertEquals( "sso.properties: sso.registration.kc.client-secret is encrypted (ENC:) but cannot be decrypted", e.getMessage() );
+    }
+  }
+
+  @Test
+  public void requestsABrowserMarksAsCrossSiteAreRefused() throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    String put = "{\"version\":\"" + version + "\",\"registrations\":[],\"roleMap\":[],\"defaultRole\":\"Authenticated\"}";
+    assertEquals( 403, resource.put( "cross-site", put ).getStatus() );
+    assertEquals( 403, resource.put( "same-site", put ).getStatus() );
+    assertEquals( 403, resource.test( "cross-site", "{\"issuerUri\":\"https://idp.example.com\"}" ).getStatus() );
+    assertEquals( List.of( "kc" ), live.registrations().stream().map( x -> x.id ).toList() );
+    assertEquals( 200, resource.put( "same-origin", put ).getStatus() );
+  }
+
+  @Test
+  public void redirectsAreFollowedOnlyOnTheSameServer() {
+    assertTrue( SsoSettingsResource.sameServer( java.net.URI.create( "https://idp.example.com/a" ), java.net.URI.create( "https://IDP.example.com/b" ) ) );
+    assertFalse( SsoSettingsResource.sameServer( java.net.URI.create( "https://idp.example.com/a" ), java.net.URI.create( "https://169.254.169.254/latest" ) ) );
+    assertFalse( SsoSettingsResource.sameServer( java.net.URI.create( "https://idp.example.com/a" ), java.net.URI.create( "http://idp.example.com/a" ) ) );
+    assertFalse( SsoSettingsResource.sameServer( java.net.URI.create( "https://idp.example.com/a" ), java.net.URI.create( "https://idp.example.com:8443/a" ) ) );
+  }
+
+  @Test
+  public void testResultsNeverCarryTheFetchedDocument() throws Exception {
+    String issuer = "https://idp.example.com/realms/helix";
+    documents.put( issuer + "/.well-known/openid-configuration", new SsoSettingsResource.Fetched( JSON.readTree(
+      "{\"issuer\":\"<internal page title>\",\"secretField\":\"do-not-echo\"}" ), null ) );
+    String out = (String) resource.test( null, "{\"issuerUri\":\"" + issuer + "\"}" ).getEntity();
+    assertFalse( out, out.contains( "internal page" ) );
+    assertFalse( out, out.contains( "do-not-echo" ) );
+    assertTrue( out, out.contains( "another issuer" ) );
   }
 }

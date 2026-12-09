@@ -161,7 +161,7 @@ export const admin = {
       envName: 'Environment variable name',
       value: 'Enter the secret',
       valueLabel: 'Client secret',
-      valueHint: 'Stored in sso.properties on the server, readable only by the server’s account. Helix never shows it again.',
+      valueHint: 'Stored encrypted in sso.properties on the server, readable only by the server’s account. Helix never shows it again.',
       publicClient: 'None: a public client (PKCE protects the sign-in)',
       hint: 'An environment variable keeps the secret out of the server’s files. Set it before the server starts.',
       fromEnv: 'from the environment variable {name}',

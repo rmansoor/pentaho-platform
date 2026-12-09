@@ -164,7 +164,7 @@ export const admin: Catalog['admin'] = {
       envName: 'Name der Umgebungsvariablen',
       value: 'Geheimnis eingeben',
       valueLabel: 'Client-Geheimnis',
-      valueHint: 'Wird in sso.properties auf dem Server gespeichert und ist nur für das Konto des Servers lesbar. Helix zeigt es nie wieder an.',
+      valueHint: 'Wird verschlüsselt in sso.properties auf dem Server gespeichert und ist nur für das Konto des Servers lesbar. Helix zeigt es nie wieder an.',
       publicClient: 'Keines: ein öffentlicher Client (PKCE schützt die Anmeldung)',
       hint: 'Mit einer Umgebungsvariablen bleibt das Geheimnis aus den Dateien des Servers heraus. Setzen Sie sie vor dem Start des Servers.',
       fromEnv: 'aus der Umgebungsvariablen {name}',

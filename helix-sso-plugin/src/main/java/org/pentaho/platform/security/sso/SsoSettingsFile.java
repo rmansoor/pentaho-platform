@@ -52,14 +52,20 @@ public class SsoSettingsFile {
 
   private final Path path;
   private final UnaryOperator<String> environment;
+  private final UnaryOperator<String> decrypt;
 
   public SsoSettingsFile( String path ) {
     this( Path.of( path ), System::getenv );
   }
 
   SsoSettingsFile( Path path, UnaryOperator<String> environment ) {
+    this( path, environment, SsoSettings.PLATFORM_DECRYPT );
+  }
+
+  SsoSettingsFile( Path path, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
     this.path = path;
     this.environment = environment;
+    this.decrypt = decrypt;
   }
 
   public Path path() {
@@ -92,7 +98,7 @@ public class SsoSettingsFile {
       throw new StaleException();
     }
     String text = edit( new String( bytes, StandardCharsets.UTF_8 ), changes, remove );
-    SsoSettings checked = new SsoSettings( parse( text ), environment );
+    SsoSettings checked = new SsoSettings( parse( text ), environment, decrypt );
     byte[] out = text.getBytes( StandardCharsets.UTF_8 );
     Path temp = Files.createTempFile( path.getParent(), ".sso", ".properties" );
     try {
