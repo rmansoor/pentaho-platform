@@ -14,6 +14,8 @@ import { createFixtureDatasetSource } from '../api/mock/dataset-fixture';
 import type { DatasetSource } from '../api/datasets';
 import { createFixturePluginMenuSource } from '../api/mock/plugin-menu-fixture';
 import type { PluginMenuSource } from '../api/plugin-menu';
+import { createFixtureTraySource } from '../api/mock/tray-fixture';
+import type { TraySource } from '../api/tray';
 
 /** Renders the whole console at `path` (e.g. "/files?path=/public"), backed by the sample repository. */
 export async function renderApp(
@@ -24,6 +26,7 @@ export async function renderApp(
   adminSource: AdminSource = createFixtureAdminSource(),
   datasetSource: DatasetSource = createFixtureDatasetSource(),
   pluginMenuSource: PluginMenuSource = createFixturePluginMenuSource(),
+  traySource: TraySource = createFixtureTraySource(),
 ) {
   const prefix = BASEPATH === '/' ? '' : BASEPATH;
   const history = createMemoryHistory({ initialEntries: [`${prefix}${path}`] });
@@ -32,7 +35,7 @@ export async function renderApp(
   queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
   await act(async () => {
     render(
-      <AppProviders queryClient={queryClient} repoSource={repoSource} schedulerSource={schedulerSource} dataSourceSource={dataSourceSource} adminSource={adminSource} datasetSource={datasetSource} pluginMenuSource={pluginMenuSource}>
+      <AppProviders queryClient={queryClient} repoSource={repoSource} schedulerSource={schedulerSource} dataSourceSource={dataSourceSource} adminSource={adminSource} datasetSource={datasetSource} pluginMenuSource={pluginMenuSource} traySource={traySource}>
         <RouterProvider router={router} />
       </AppProviders>,
     );

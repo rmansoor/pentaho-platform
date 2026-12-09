@@ -10,11 +10,12 @@ import { MailTab } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { SettingsTab } from './SettingsTab';
+import { TrayTab } from './TrayTab';
 import { t } from '../../i18n';
 
-type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail';
+type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'tray' | 'mail';
 
-/** Administration: users, roles, role permissions, settings, PDI status and the mail server. */
+/** Administration: users, roles, role permissions, settings, PDI status, Tray workers and the mail server. */
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('users');
   return (
@@ -28,6 +29,7 @@ export function AdminPage() {
           { id: 'permissions', label: t('admin.tabs.permissions') },
           { id: 'settings', label: t('admin.tabs.settings') },
           { id: 'pdi', label: t('admin.tabs.pdi') },
+          { id: 'tray', label: t('admin.tabs.tray') },
           { id: 'mail', label: t('admin.tabs.mail') },
         ]}
         value={tab}
@@ -44,6 +46,8 @@ export function AdminPage() {
             <SettingsTab />
           ) : current === 'pdi' ? (
             <PdiStatusTab />
+          ) : current === 'tray' ? (
+            <TrayTab />
           ) : (
             <MailTab />
           )

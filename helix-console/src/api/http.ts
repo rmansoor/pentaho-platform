@@ -28,6 +28,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly url: string,
     message: string,
+    /** The server's machine-readable error code, when its body was {"error": code, "message": ...}. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -106,6 +108,31 @@ export async function getJson<T>(path: string, schema: z.ZodType<T>, signal?: Ab
   if (!type.includes('json')) {
     throw new ApiError(response.status, url, `Expected JSON but got ${type || 'no content type'}.`);
   }
+  return schema.parse(await response.json());
+}
+
+/**
+ * The ApiError for a failed response whose body may be {"error": code, "message": text}: the server's message and
+ * code when present, the status line otherwise.
+ */
+export async function errorFrom(response: Response, url: string): Promise<ApiError> {
+  let code: string | undefined;
+  let message: string | undefined;
+  try {
+    const body = (await response.json()) as { error?: unknown; message?: unknown };
+    if (typeof body.error === 'string') code = body.error;
+    if (typeof body.message === 'string' && body.message) message = body.message;
+  } catch {
+    // not JSON
+  }
+  return new ApiError(response.status, url, message ?? `${response.status} ${response.statusText}`.trim(), code);
+}
+
+/** Like getJson, but a failure carries the server's error code and message (see errorFrom). */
+export async function getApiJson<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+  const url = resolve(path);
+  const response = await doFetch(url, { method: 'GET', headers: { Accept: 'application/json' }, signal });
+  if (!response.ok) throw await errorFrom(response, url);
   return schema.parse(await response.json());
 }
 

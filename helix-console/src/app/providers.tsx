@@ -9,6 +9,7 @@ import { DataSourceSourceProvider, httpDataSourceSource, type DataSourceSource }
 import { AdminSourceProvider, httpAdminSource, type AdminSource } from '../api/admin';
 import { DatasetSourceProvider, httpDatasetSource, type DatasetSource } from '../api/datasets';
 import { httpPluginMenuSource, PluginMenuSourceProvider, type PluginMenuSource } from '../api/plugin-menu';
+import { httpTraySource, TraySourceProvider, type TraySource } from '../api/tray';
 
 export function createQueryClient() {
   return new QueryClient({
@@ -33,6 +34,7 @@ export function AppProviders({
   adminSource = httpAdminSource,
   datasetSource = httpDatasetSource,
   pluginMenuSource = httpPluginMenuSource,
+  traySource = httpTraySource,
   children,
 }: {
   queryClient: QueryClient;
@@ -42,6 +44,7 @@ export function AppProviders({
   adminSource?: AdminSource;
   datasetSource?: DatasetSource;
   pluginMenuSource?: PluginMenuSource;
+  traySource?: TraySource;
   children: ReactNode;
 }) {
   return (
@@ -51,7 +54,9 @@ export function AppProviders({
           <DataSourceSourceProvider source={dataSourceSource}>
             <AdminSourceProvider source={adminSource}>
               <DatasetSourceProvider source={datasetSource}>
-                <PluginMenuSourceProvider source={pluginMenuSource}>{children}</PluginMenuSourceProvider>
+                <PluginMenuSourceProvider source={pluginMenuSource}>
+                  <TraySourceProvider source={traySource}>{children}</TraySourceProvider>
+                </PluginMenuSourceProvider>
               </DatasetSourceProvider>
             </AdminSourceProvider>
           </DataSourceSourceProvider>
