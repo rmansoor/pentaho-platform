@@ -1,0 +1,128 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.web.http.api.resources;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.sun.net.httpserver.HttpServer;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.Response;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.glassfish.jersey.internal.inject.AbstractBinder;
+import org.glassfish.jersey.process.internal.RequestScoped;
+import org.glassfish.jersey.server.ResourceConfig;
+import org.glassfish.jersey.servlet.ServletContainer;
+import org.glassfish.jersey.test.DeploymentContext;
+import org.glassfish.jersey.test.JerseyTest;
+import org.glassfish.jersey.test.ServletDeploymentContext;
+import org.glassfish.jersey.test.grizzly.GrizzlyWebTestContainerFactory;
+import org.glassfish.jersey.test.spi.TestContainerFactory;
+import org.junit.After;
+import org.junit.Test;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
+import org.springframework.context.support.GenericApplicationContext;
+
+/** The proxy running inside Jersey: real routing, path matching and query parameters. */
+public class TrayResourceRoutingTest extends JerseyTest {
+
+  private static HttpServer tray;
+  private static final List<String> seen = new CopyOnWriteArrayList<>();
+
+  @Override
+  protected TestContainerFactory getTestContainerFactory() {
+    return new GrizzlyWebTestContainerFactory();
+  }
+
+  @Override
+  protected DeploymentContext configureDeployment() {
+    try {
+      tray = HttpServer.create( new InetSocketAddress( "127.0.0.1", 0 ), 0 );
+    } catch ( Exception e ) {
+      throw new IllegalStateException( e );
+    }
+    tray.createContext( "/", ex -> {
+      seen.add( ex.getRequestMethod() + " " + ex.getRequestURI() );
+      byte[] out = "{\"ok\":true}".getBytes( StandardCharsets.UTF_8 );
+      ex.sendResponseHeaders( 200, out.length );
+      try ( OutputStream os = ex.getResponseBody() ) {
+        os.write( out );
+      }
+      ex.close();
+    } );
+    tray.start();
+
+    Properties p = new Properties();
+    p.setProperty( "tray.enabled", "true" );
+    p.setProperty( "tray.url", "http://127.0.0.1:" + tray.getAddress().getPort() );
+    p.setProperty( "tray.adminToken", "admin-token" );
+    TrayProxyConfig config = TrayProxyConfig.from( p, v -> v );
+    IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
+    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( true );
+    GenericApplicationContext spring = new GenericApplicationContext();
+    spring.refresh(); // jersey-spring is on the classpath; give it an empty context instead of applicationContext.xml
+    ResourceConfig app = new ResourceConfig()
+      .property( "contextConfig", spring )
+      .register( TrayResource.class )
+      .register( new AbstractBinder() {
+        @Override
+        protected void configure() {
+          // Build each per-request resource with test dependencies; Jersey then injects its @Context fields.
+          bindFactory( () -> new TrayResource( () -> config, () -> policy, () -> "admin",
+            HttpClient.newHttpClient() ) ).to( TrayResource.class ).in( RequestScoped.class );
+        }
+      } );
+    return ServletDeploymentContext.forServlet( new ServletContainer( app ) ).build();
+  }
+
+  @After
+  public void stopTray() {
+    tray.stop( 0 );
+    seen.clear();
+  }
+
+  @Test
+  public void routesEachEndpointToTray() {
+    assertEquals( 200, target( "tray/workers" ).queryParam( "state", "ONLINE" ).queryParam( "x", "1" ).request()
+      .get().getStatus() );
+    assertEquals( 200, target( "tray/workers/w1/metrics" ).queryParam( "step", "1m" ).request().get().getStatus() );
+    assertEquals( 200, target( "tray/workers/w1/drain" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 200, target( "tray/workers/w1" ).request().delete().getStatus() );
+    assertEquals( List.of( "GET /api/v1/workers?state=ONLINE", "GET /api/v1/workers/w1/metrics?step=1m",
+      "POST /api/v1/workers/w1/drain", "DELETE /api/v1/workers/w1?force=true" ), seen );
+  }
+
+  @Test
+  public void anEncodedDotDotIdNeverReachesTray() {
+    Response r = target( "tray/workers/%2e%2e%2factuator" ).request().get();
+    assertTrue( "status " + r.getStatus(), r.getStatus() == 400 || r.getStatus() == 404 );
+    assertTrue( seen.toString(), seen.isEmpty() );
+  }
+
+  @Test
+  public void unknownMethodsAreNotAllowed() {
+    assertEquals( 405, target( "tray/workers/w1" ).request().put( Entity.json( "{}" ) ).getStatus() );
+    assertEquals( 405, target( "tray/workers/w1/drain" ).request().get().getStatus() );
+    assertTrue( seen.isEmpty() );
+  }
+}
