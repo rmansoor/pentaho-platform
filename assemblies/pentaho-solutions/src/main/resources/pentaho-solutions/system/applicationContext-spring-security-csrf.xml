@@ -76,6 +76,12 @@
         -->
         <hsw:regex-request-matcher pattern="^/api/licenseManager/addLicense\b.*" methods="POST" />
 
+        <!--
+          POST   /api/tray/workers/{id}/drain | resume | approve
+          DELETE /api/tray/workers/{id}
+        -->
+        <hsw:regex-request-matcher pattern="^/api/tray/.*" methods="POST DELETE" />
+
         <!-- GWT-RPC ws/gwt/* -->
 
         <!-- POST /ws/gwt/unifiedRepository (and body contains `copyFile`, ... method call) -->

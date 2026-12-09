@@ -1,0 +1,379 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.web.http.api.resources;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.CacheControl;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.codehaus.enunciate.Facet;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
+import org.pentaho.platform.util.PasswordHelper;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+
+/**
+ * Proxies the Helix Console's Tray tab to Tray, the Carte worker registry. Browser → Pentaho Server (session, CSRF on
+ * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
+ * <p>
+ * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
+ * approve and removing an offline worker. Worker ids and query parameters are checked against the Tray contract
+ * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
+ * <p>
+ * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
+ * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
+ * browser would read as an expired session); other Tray answers (404, 409, ...) pass through.
+ */
+@Path( "/tray/" )
+@Facet( name = "Unsupported" )
+public class TrayResource extends AbstractJaxRSResource {
+
+  private static final Log logger = LogFactory.getLog( TrayResource.class );
+  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final Pattern WORKER_ID = Pattern.compile( "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" );
+
+  private static final List<String> WORKER_FILTERS = List.of( "state", "label", "q" );
+  private static final List<String> METRIC_FILTERS = List.of( "from", "to", "step" );
+  private static final List<String> RUN_FILTERS = List.of( "worker", "status", "kind", "from", "to", "limit", "cursor" );
+
+  private static volatile HttpClient sharedHttp;
+  private static volatile CachedConfig cachedConfig;
+
+  private final Supplier<TrayProxyConfig> config;
+  private final Supplier<IAuthorizationPolicy> policy;
+  private final Supplier<String> userName;
+  private final HttpClient http;
+
+  public TrayResource() {
+    this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
+      null );
+  }
+
+  TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
+                HttpClient http ) {
+    this.config = config;
+    this.policy = policy;
+    this.userName = userName;
+    this.http = http;
+  }
+
+  /** {@code {"enabled": false}}, or the Tray URL and whether the settings are complete. Never the token. */
+  @GET
+  @Path( "/config" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getConfig() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    TrayProxyConfig c = config.get();
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "enabled", c.isEnabled() );
+    if ( c.isEnabled() ) {
+      out.put( "url", c.getUrl() );
+      out.put( "usable", c.isUsable() );
+      if ( c.getProblem() != null ) {
+        out.put( "problem", c.getProblem() );
+      }
+    }
+    return json( 200, out );
+  }
+
+  @GET
+  @Path( "/environment" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getEnvironment() {
+    return forward( "GET", "/environment", null, List.of(), false );
+  }
+
+  @GET
+  @Path( "/workers" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getWorkers( @Context UriInfo uriInfo ) {
+    return forward( "GET", "/workers", uriInfo, WORKER_FILTERS, false );
+  }
+
+  @GET
+  @Path( "/workers/{id}" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getWorker( @PathParam( "id" ) String id ) {
+    return validId( id ) ? forward( "GET", "/workers/" + id, null, List.of(), false ) : badId();
+  }
+
+  @GET
+  @Path( "/workers/{id}/metrics" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getWorkerMetrics( @PathParam( "id" ) String id, @Context UriInfo uriInfo ) {
+    return validId( id ) ? forward( "GET", "/workers/" + id + "/metrics", uriInfo, METRIC_FILTERS, false ) : badId();
+  }
+
+  @GET
+  @Path( "/runs" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getRuns( @Context UriInfo uriInfo ) {
+    return forward( "GET", "/runs", uriInfo, RUN_FILTERS, false );
+  }
+
+  @POST
+  @Path( "/workers/{id}/drain" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response drain( @PathParam( "id" ) String id ) {
+    return validId( id ) ? forward( "POST", "/workers/" + id + "/drain", null, List.of(), true ) : badId();
+  }
+
+  @POST
+  @Path( "/workers/{id}/resume" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response resume( @PathParam( "id" ) String id ) {
+    return validId( id ) ? forward( "POST", "/workers/" + id + "/resume", null, List.of(), true ) : badId();
+  }
+
+  @POST
+  @Path( "/workers/{id}/approve" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response approve( @PathParam( "id" ) String id ) {
+    return validId( id ) ? forward( "POST", "/workers/" + id + "/approve", null, List.of(), true ) : badId();
+  }
+
+  /** Removes an offline or deregistered worker from Tray (Tray refuses any other state with 409). */
+  @DELETE
+  @Path( "/workers/{id}" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response remove( @PathParam( "id" ) String id ) {
+    return validId( id ) ? forward( "DELETE", "/workers/" + id + "?force=true", null, List.of(), true ) : badId();
+  }
+
+  private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
+                            boolean write ) {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    TrayProxyConfig c = config.get();
+    if ( !c.isEnabled() ) {
+      return error( 503, "tray_disabled", "Tray isn't configured on this server (pentaho-solutions/" + TrayProxyConfig.FILE
+        + ")." );
+    }
+    if ( !c.isUsable() ) {
+      return error( 503, "tray_disabled", "Tray settings are incomplete: " + c.getProblem() );
+    }
+
+    String target = c.getUrl() + "/api/v1" + trayPath + query( uriInfo, allowedParams, trayPath.contains( "?" ) );
+    HttpRequest.Builder request = HttpRequest.newBuilder( URI.create( target ) )
+      .timeout( Duration.ofMillis( c.getTimeoutMs() ) )
+      .header( "Authorization", "Bearer " + c.getAdminToken() )
+      .header( "Accept", "application/json" );
+    if ( "GET".equals( method ) ) {
+      request.GET();
+    } else if ( "DELETE".equals( method ) ) {
+      request.DELETE();
+    } else {
+      request.POST( HttpRequest.BodyPublishers.noBody() );
+    }
+
+    HttpResponse<String> response;
+    try {
+      response = client( c ).send( request.build(), HttpResponse.BodyHandlers.ofString( StandardCharsets.UTF_8 ) );
+    } catch ( IOException e ) {
+      logger.warn( "Tray at " + c.getUrl() + " is unreachable: " + e );
+      return error( 502, "tray_unreachable", "Tray at " + c.getUrl() + " can't be reached." );
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      return error( 502, "tray_unreachable", "The call to Tray was interrupted." );
+    }
+
+    int status = response.statusCode();
+    if ( status == 401 || status == 403 ) {
+      logger.error( "Tray refused this server's admin token (HTTP " + status + "); check tray.adminToken" );
+      return error( 502, "tray_auth_failed", "Tray refused this server's admin token. Check tray.adminToken." );
+    }
+    if ( status >= 500 ) {
+      logger.warn( "Tray answered HTTP " + status + " for " + method + " " + trayPath );
+      return error( 502, "tray_error", "Tray answered HTTP " + status + "." );
+    }
+    if ( write ) {
+      logger.info( "Tray: " + userName.get() + " " + method + " " + trayPath + " -> HTTP " + status );
+    }
+    Response.ResponseBuilder out = Response.status( status ).cacheControl( noStore() );
+    String body = response.body();
+    if ( body != null && !body.isEmpty() && status != 204 ) {
+      out.entity( body ).type( MediaType.APPLICATION_JSON );
+    }
+    return out.build();
+  }
+
+  /** Re-encodes only the allowed query parameters, so nothing else reaches Tray. */
+  private static String query( UriInfo uriInfo, List<String> allowed, boolean hasQuery ) {
+    if ( allowed.isEmpty() || uriInfo == null ) {
+      return "";
+    }
+    MultivaluedMap<String, String> params = uriInfo.getQueryParameters();
+    StringBuilder q = new StringBuilder();
+    for ( String name : allowed ) {
+      List<String> values = params.get( name );
+      if ( values == null ) {
+        continue;
+      }
+      for ( String v : values ) {
+        q.append( q.length() == 0 && !hasQuery ? '?' : '&' ).append( name ).append( '=' )
+          .append( URLEncoder.encode( v, StandardCharsets.UTF_8 ) );
+      }
+    }
+    return q.toString();
+  }
+
+  private HttpClient client( TrayProxyConfig c ) {
+    if ( http != null ) {
+      return http;
+    }
+    HttpClient h = sharedHttp;
+    if ( h == null ) {
+      synchronized ( TrayResource.class ) {
+        if ( sharedHttp == null ) {
+          sharedHttp = HttpClient.newBuilder().connectTimeout( Duration.ofMillis( c.getTimeoutMs() ) )
+            .followRedirects( HttpClient.Redirect.NEVER ).build();
+        }
+        h = sharedHttp;
+      }
+    }
+    return h;
+  }
+
+  private boolean isAdmin() {
+    try {
+      IAuthorizationPolicy p = policy.get();
+      return p != null && p.isAllowed( AdministerSecurityAction.NAME );
+    } catch ( RuntimeException e ) {
+      logger.warn( "Could not check Administer Security for the Tray proxy", e );
+      return false;
+    }
+  }
+
+  private static boolean validId( String id ) {
+    return id != null && WORKER_ID.matcher( id ).matches();
+  }
+
+  private static Response badId() {
+    return error( 400, "invalid_request", "Not a valid worker id." );
+  }
+
+  private static Response forbidden() {
+    return error( 403, "forbidden", "Tray administration requires the Administer Security permission." );
+  }
+
+  private static Response error( int status, String code, String message ) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put( "error", code );
+    body.put( "message", message );
+    return json( status, body );
+  }
+
+  private static Response json( int status, Object body ) {
+    try {
+      return Response.status( status ).entity( JSON.writeValueAsString( body ) ).type( MediaType.APPLICATION_JSON )
+        .cacheControl( noStore() ).build();
+    } catch ( IOException e ) {
+      return Response.serverError().cacheControl( noStore() ).build();
+    }
+  }
+
+  private static CacheControl noStore() {
+    CacheControl cc = new CacheControl();
+    cc.setNoStore( true );
+    cc.setNoCache( true );
+    return cc;
+  }
+
+  private static String currentUser() {
+    IPentahoSession session = PentahoSessionHolder.getSession();
+    return session == null ? "unknown" : session.getName();
+  }
+
+  /** Reads tray.properties, again only when the file changes. */
+  private static TrayProxyConfig loadConfig() {
+    java.nio.file.Path file;
+    try {
+      file = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
+    } catch ( RuntimeException e ) {
+      return TrayProxyConfig.disabled();
+    }
+    FileTime modified;
+    try {
+      modified = Files.isRegularFile( file ) ? Files.getLastModifiedTime( file ) : null;
+    } catch ( IOException e ) {
+      modified = null;
+    }
+    CachedConfig cached = cachedConfig;
+    if ( cached != null && cached.file.equals( file ) && java.util.Objects.equals( cached.modified, modified ) ) {
+      return cached.config;
+    }
+    PasswordHelper passwords = new PasswordHelper();
+    TrayProxyConfig loaded = TrayProxyConfig.load( file, passwords::getPassword );
+    if ( loaded.isEnabled() && !loaded.isUsable() ) {
+      logger.warn( "Tray proxy settings are incomplete: " + loaded.getProblem() );
+    }
+    cachedConfig = new CachedConfig( file, modified, loaded );
+    return loaded;
+  }
+
+  private static final class CachedConfig {
+    final java.nio.file.Path file;
+    final FileTime modified;
+    final TrayProxyConfig config;
+
+    CachedConfig( java.nio.file.Path file, FileTime modified, TrayProxyConfig config ) {
+      this.file = file;
+      this.modified = modified;
+      this.config = config;
+    }
+  }
+}
