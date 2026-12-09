@@ -63,6 +63,12 @@ for (( i = 0; i < TIMEOUT; i += 5 )); do
   if grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null; then
     break
   fi
+  # the server logs through log4j2 (pentaho.log); with another SLF4J provider it never writes the line waited on
+  if grep -q 'SLF4J(I): Actual provider is of type \[' "$LOGS/catalina.out" 2>/dev/null \
+    && ! grep -q 'SLF4J(I): Actual provider is of type \[org.apache.logging.slf4j' "$LOGS/catalina.out"; then
+    grep -n 'SLF4J' "$LOGS/catalina.out" | head -10
+    fail "SLF4J chose a provider other than log4j2 (above), so the server does not log to pentaho.log: a second SLF4J binding is in WEB-INF/lib or a plugin's lib"
+  fi
   if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
     && grep -q 'The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
     ready=yes
