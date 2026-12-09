@@ -34,6 +34,15 @@
   </context-param>
 
   <!-- [BEGIN HSQLDB DATABASES] -->
+  <!--
+    The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
+    META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
+    SaaS) follow it at start-up, so a second server on the same machine needs only this changed.
+  -->
+  <context-param>
+    <param-name>hsqldb-port</param-name>
+    <param-value>9001</param-value>
+  </context-param>
   <context-param>
     <param-name>hsqldb-databases</param-name>
     <!--

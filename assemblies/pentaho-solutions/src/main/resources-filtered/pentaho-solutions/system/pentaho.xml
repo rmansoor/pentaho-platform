@@ -132,6 +132,7 @@
 	  <name>SampleData</name>
 	  <host>localhost</host>
 	  <type>Hypersonic</type>
+	  <!-- Not read by the server: the bundled HSQLDB's port is web.xml's hsqldb-port (CWBA-341). -->
 	  <port>9001</port>
 	  <access>NATIVE</access>
 	  <username>pentaho_user</username>
