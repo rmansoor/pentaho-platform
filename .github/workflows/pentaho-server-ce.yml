@@ -111,10 +111,15 @@ jobs:
           </settings>
           EOF
 
+      # -Pnew-console puts the Helix console in the zip at /pentaho/console/ (CWBA-340); the old console stays the
+      # default until cutover. Node and npm for its build come from the public sites, not Pentaho's mirror.
       - name: Build
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: mvn -B -ntp -DskipTests install
+        run: >-
+          mvn -B -ntp -DskipTests -Pnew-console
+          -DnodeDownloadRoot=https://nodejs.org/dist/ -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/
+          install
 
       - name: Find the server zip
         id: zip
@@ -137,10 +142,10 @@ jobs:
       zip-path: ${{ steps.zip.outputs.path }}
       zip-name: ${{ steps.zip.outputs.name }}
 
-  # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers. Plugins: each
-  # repository's latest green build of its default branch (public artifacts). CWBA-181: oak runs the zip's own
-  # settings, which must be the default, Oak on its file store; jackrabbit2 starts it as an administrator staying on
-  # (or going back to) Jackrabbit 2 sets it.
+  # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
+  # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:
+  # oak runs the zip's own settings, which must be the default, Oak on its file store; jackrabbit2 starts it as an
+  # administrator staying on (or going back to) Jackrabbit 2 sets it.
   oak-smoke:
     needs: build
     name: smoke (${{ matrix.backend }})
@@ -182,7 +187,9 @@ jobs:
             find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
           done
           ls -l smoke/plugins
-      - name: Start (backend ${{ matrix.backend }}) and check the plugins
+      - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
+        env:
+          PENTAHO_SMOKE_CONSOLE: '1'
         run: |
           bash .github/ci-oak-smoke.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins "$RUNNER_TEMP/oak-smoke" \
             data-access analytics-studio studio-reporting studio-dashboards

@@ -1169,4 +1169,45 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <!--
+        CWBA-340: the Helix console in the server zip, served at /pentaho/console/ (the Console Page Filter in
+        web.xml answers its deep links). The old console stays the default until cutover (CWBA-57/58). Only the
+        console's files are taken from the helix-console war; the root pom's profile of the same id builds it.
+      -->
+      <id>new-console</id>
+      <dependencies>
+        <dependency>
+          <groupId>pentaho</groupId>
+          <artifactId>helix-console</artifactId>
+          <version>${project.version}</version>
+          <type>war</type>
+          <scope>runtime</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-war-plugin</artifactId>
+            <configuration>
+              <overlays>
+                <overlay>
+                  <groupId>pentaho</groupId>
+                  <artifactId>helix-console</artifactId>
+                  <includes>
+                    <include>console/**</include>
+                  </includes>
+                  <!-- no source maps in the release -->
+                  <excludes>
+                    <exclude>console/**/*.map</exclude>
+                  </excludes>
+                </overlay>
+              </overlays>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

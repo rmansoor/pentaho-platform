@@ -46,6 +46,9 @@ token** as the password.
 
 ### Make a token
 
+Tokens are made in the Helix console (`https://<server>/pentaho/console/`). If your Helix doesn't
+have it yet, ask your administrator.
+
 1. In the Helix console, open your user menu (your name at the bottom of the left-hand bar) and
    choose **Access tokens**.
 

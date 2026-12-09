@@ -8,7 +8,8 @@
 #
 # Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
 # account). Once both "Server startup in" (Tomcat) and "The system has finished initializing" (Pentaho) are logged,
-# one request lists the registered plugins. Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
+# one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
+# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
 set -uo pipefail
 
 ZIP=$1
@@ -131,4 +132,24 @@ for id in "${EXPECTED[@]}"; do
   grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
 done
 [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}"
+# CWBA-340: the Helix console ships in the zip at /pentaho/console/; the old console stays the default
+console=""
+if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
+  BASE="http://localhost:$PORT/pentaho"
+  [ -f "$SRV/tomcat/webapps/pentaho/console/index.html" ] || fail "no console/index.html in the webapp: was the zip built with -Pnew-console?"
+  page=$(curl -sS --fail -u admin:password "$BASE/console/") || fail "GET /pentaho/console/ failed"
+  grep -q '<div id="root">' <<< "$page" || fail "/pentaho/console/ is not the console's index.html"
+  # a deep link gets the same page (Console Page Filter)
+  deep=$(curl -sS --fail -u admin:password "$BASE/console/files") || fail "GET /pentaho/console/files failed"
+  [ "$deep" = "$page" ] || fail "the deep link /pentaho/console/files did not get the console's index.html"
+  script=$(grep -o 'src="/pentaho/console/assets/[^"]*\.js"' <<< "$page" | head -1 | sed 's/^src="\/pentaho//; s/"$//')
+  [ -n "$script" ] || fail "no main script in the console's index.html"
+  ctype=$(curl -sS --fail -u admin:password -o /dev/null -w '%{content_type}' "$BASE$script") || fail "GET /pentaho$script failed"
+  grep -q javascript <<< "$ctype" || fail "/pentaho$script is served as '$ctype', not JavaScript"
+  # the old console is still where sign-in lands
+  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code}' "$BASE/Home") || fail "GET /pentaho/Home failed"
+  [ "$home" = 200 ] || fail "the old console (/pentaho/Home) answered $home"
+  console="; Helix console loads at /pentaho/console/ ($script)"
+fi
+
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console"
