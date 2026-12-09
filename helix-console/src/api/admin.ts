@@ -117,6 +117,122 @@ export interface SsoUser {
 }
 
 const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
+const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
+
+/** How an identity provider gets its client secret, as the server reports it: never the value. */
+export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string };
+
+/** One identity provider in sso.properties. */
+export interface SsoProvider {
+  id: string;
+  displayName: string | null;
+  issuerUri: string | null;
+  clientId: string | null;
+  scopes: string[];
+  /** Accept this provider's access tokens on the REST API with this audience; null = off. */
+  bearerAudience: string | null;
+  secret: SsoSecret;
+  /** Client-credentials clients acting as Helix users; kept as they are, edited in the file. */
+  serviceAccounts: number;
+}
+
+export interface SsoRoleMapping {
+  group: string;
+  roles: string[];
+}
+
+/** The Single sign-on screen's settings, with the file version they were read at. */
+export interface SsoSettings {
+  version: string;
+  registrations: SsoProvider[];
+  roleMap: SsoRoleMapping[];
+  defaultRole: string;
+  autoRedirect: boolean;
+}
+
+/** What to do with a provider's client secret when saving. */
+export type SsoSecretChoice = { kind: 'keep' } | { kind: 'none' } | { kind: 'env'; env: string } | { kind: 'value'; value: string };
+
+export interface SsoProviderEdit extends Omit<SsoProvider, 'secret' | 'serviceAccounts'> {
+  secret: SsoSecretChoice;
+  /** Shown only; not sent. */
+  current?: SsoSecret;
+  serviceAccounts?: number;
+}
+
+export interface SsoSettingsEdit {
+  version: string;
+  registrations: SsoProviderEdit[];
+  roleMap: SsoRoleMapping[];
+  defaultRole: string;
+  autoRedirect: boolean;
+}
+
+export type SsoSaveResult = { saved: true; settings: SsoSettings } | { saved: false; problem: string };
+
+/** One step of "Test connection": discovery, issuer, endpoints, keys. */
+export interface SsoIssuerCheck {
+  id: string;
+  ok: boolean;
+  detail: string;
+}
+
+const ssoSettingsSchema = z.object({
+  version: z.string(),
+  registrations: z.array(
+    z.object({
+      id: z.string(),
+      displayName: z.string().nullish(),
+      issuerUri: z.string().nullish(),
+      clientId: z.string().nullish(),
+      scopes: z.array(z.string()),
+      bearerAudience: z.string().nullish(),
+      secret: z.object({ kind: z.enum(['none', 'value', 'env']), env: z.string().nullish() }),
+      serviceAccounts: z.number(),
+    }),
+  ),
+  roleMap: z.array(z.object({ group: z.string(), roles: z.array(z.string()) })),
+  defaultRole: z.string(),
+  autoRedirect: z.boolean(),
+});
+
+function toSsoSettings(body: z.infer<typeof ssoSettingsSchema>): SsoSettings {
+  return {
+    version: body.version,
+    registrations: body.registrations.map((r) => ({
+      id: r.id,
+      displayName: r.displayName ?? null,
+      issuerUri: r.issuerUri ?? null,
+      clientId: r.clientId ?? null,
+      scopes: r.scopes,
+      bearerAudience: r.bearerAudience ?? null,
+      secret: r.secret.kind === 'env' ? { kind: 'env', env: r.secret.env ?? '' } : { kind: r.secret.kind },
+      serviceAccounts: r.serviceAccounts,
+    })),
+    roleMap: body.roleMap,
+    defaultRole: body.defaultRole,
+    autoRedirect: body.autoRedirect,
+  };
+}
+
+/** The body PUT sends: only what the server reads. */
+export function ssoSettingsBody(edit: SsoSettingsEdit): string {
+  return JSON.stringify({
+    version: edit.version,
+    registrations: edit.registrations.map((r) => ({
+      id: r.id,
+      displayName: r.displayName,
+      issuerUri: r.issuerUri,
+      clientId: r.clientId,
+      scopes: r.scopes,
+      bearerAudience: r.bearerAudience,
+      secret: r.secret,
+    })),
+    roleMap: edit.roleMap,
+    defaultRole: edit.defaultRole,
+    autoRedirect: edit.autoRedirect,
+  });
+}
 const TOKENS = `${PLUGIN_ROOT}/helix-sso/api/tokens`;
 
 /** A personal access token as listed: never its value. */
@@ -205,6 +321,12 @@ export interface AdminSource {
   listTokensOf(user: string, signal?: AbortSignal): Promise<AccessTokenInfo[]>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
+  /** The Single sign-on settings; null when the SSO plugin is not installed. */
+  getSsoSettings(signal?: AbortSignal): Promise<SsoSettings | null>;
+  /** Saves them; the server checks them first and applies them at once. */
+  saveSsoSettings(edit: SsoSettingsEdit): Promise<SsoSaveResult>;
+  /** Reads an issuer's discovery document and keys. */
+  testSsoIssuer(issuerUri: string): Promise<{ ok: boolean; checks: SsoIssuerCheck[] }>;
 }
 
 const BASE = '/userroledao';
@@ -261,6 +383,37 @@ export const httpAdminSource: AdminSource = {
     }
   },
   removeSsoUser: (name) => sendOk('DELETE', `${SSO_USERS}/${encodeURIComponent(name)}`),
+  async getSsoSettings(signal) {
+    try {
+      return toSsoSettings(await getJson(SSO_SETTINGS, ssoSettingsSchema, signal));
+    } catch (e) {
+      // No SSO plugin (404), or a plugin from before the settings screen.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  async saveSsoSettings(edit) {
+    const response = await send('PUT', SSO_SETTINGS, { body: ssoSettingsBody(edit), contentType: 'application/json' });
+    // The server's error page replaces error bodies: a mistake in the settings comes back as 200 {saved:false}.
+    if (!response.ok) {
+      const message =
+        response.status === 409
+          ? t('admin.sso.errors.stale')
+          : response.status === 403
+            ? t('admin.sso.errors.forbidden')
+            : `${response.status} ${response.statusText}`.trim();
+      throw new ApiError(response.status, SSO_SETTINGS, message);
+    }
+    const body = z
+      .union([z.object({ saved: z.literal(false), problem: z.string() }), ssoSettingsSchema.extend({ saved: z.literal(true) })])
+      .parse(await response.json());
+    return body.saved ? { saved: true, settings: toSsoSettings(body) } : { saved: false, problem: body.problem };
+  },
+  async testSsoIssuer(issuerUri) {
+    const response = await send('POST', `${SSO_SETTINGS}/test`, { body: JSON.stringify({ issuerUri }), contentType: 'application/json' });
+    if (!response.ok) throw new ApiError(response.status, SSO_SETTINGS, t('admin.sso.test.notAUrl'));
+    return z.object({ ok: z.boolean(), checks: z.array(z.object({ id: z.string(), ok: z.boolean(), detail: z.string() })) }).parse(await response.json());
+  },
   async listMyTokens(signal) {
     try {
       const body = await getJson(
@@ -308,6 +461,7 @@ export const adminKeys = {
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
+  ssoSettings: ['admin', 'sso-settings'] as const,
   myTokens: ['admin', 'my-tokens'] as const,
   tokensOf: (user: string) => ['admin', 'tokens-of', user] as const,
   users: ['admin', 'users'] as const,
@@ -338,6 +492,11 @@ export function useMembersOf(role: string | null) {
 export function useSsoUsers() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.ssoUsers, queryFn: ({ signal }) => s.listSsoUsers(signal) });
+}
+
+export function useSsoSettings() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.ssoSettings, queryFn: ({ signal }) => s.getSsoSettings(signal) });
 }
 
 export function useMyTokens() {

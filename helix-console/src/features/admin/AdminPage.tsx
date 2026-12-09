@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, LogIn, Plus, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoUsers, useTokensOf, useUsers, type SsoUser } from '../../api/admin';
+import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoSettings, useSsoUsers, useTokensOf, useUsers, type SsoUser } from '../../api/admin';
 import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
@@ -10,13 +10,16 @@ import { MailTab } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { SettingsTab } from './SettingsTab';
+import { SsoTab } from './SsoTab';
 import { t } from '../../i18n';
 
-type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail';
+type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'sso';
 
-/** Administration: users, roles, role permissions, settings, PDI status and the mail server. */
+/** Administration: users, roles, role permissions, settings, PDI status, the mail server and, with the SSO plugin, single sign-on. */
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('users');
+  // The Single sign-on tab appears only when the Helix SSO plugin answers.
+  const sso = useSsoSettings();
   return (
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
@@ -29,6 +32,7 @@ export function AdminPage() {
           { id: 'settings', label: t('admin.tabs.settings') },
           { id: 'pdi', label: t('admin.tabs.pdi') },
           { id: 'mail', label: t('admin.tabs.mail') },
+          ...(sso.data ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
         ]}
         value={tab}
         onChange={setTab}
@@ -44,6 +48,8 @@ export function AdminPage() {
             <SettingsTab />
           ) : current === 'pdi' ? (
             <PdiStatusTab />
+          ) : current === 'sso' ? (
+            <SsoTab />
           ) : (
             <MailTab />
           )
