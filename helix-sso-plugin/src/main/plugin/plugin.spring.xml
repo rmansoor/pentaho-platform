@@ -24,7 +24,8 @@
   <!-- Required for pen:publish in a plugin context. -->
   <bean class="org.pentaho.platform.engine.core.system.objfac.spring.ApplicationContextPentahoSystemRegisterer" scope="singleton"/>
 
-  <!-- Read and checked once; a mistake stops the plugin with a message naming the property. -->
+  <!-- Read and checked at start-up; a mistake stops the plugin with a message naming the property.
+       Saved from the console's Single sign-on screen, it is checked the same way and applies at once. -->
   <bean id="ssoSettings" class="org.pentaho.platform.security.sso.SsoSettings" factory-method="load">
     <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
   </bean>
@@ -48,8 +49,7 @@
   <bean id="authorizedClientRepository" class="org.pentaho.platform.security.sso.NoOpAuthorizedClientRepository"/>
 
   <bean id="roleMapper" class="org.pentaho.platform.security.sso.RoleMapper">
-    <constructor-arg value="#{@ssoSettings.roleMap()}"/>
-    <constructor-arg value="#{@ssoSettings.defaultRole()}"/>
+    <constructor-arg ref="ssoSettings"/>
   </bean>
 
   <bean id="oidcUserService" class="org.pentaho.platform.security.sso.HelixOidcUserService">
@@ -168,11 +168,15 @@
     </pen:publish>
   </bean>
 
-  <!-- REST under /plugin/helix-sso/api: SSO users (admins) and access tokens. -->
+  <!-- REST under /plugin/helix-sso/api: SSO users (admins), access tokens, and the settings screen (admins). -->
   <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
   <bean class="org.pentaho.platform.security.sso.FederatedUsersResource">
     <constructor-arg ref="federatedUserStore"/>
     <property name="accessTokens" ref="accessTokenStore"/>
+  </bean>
+  <bean class="org.pentaho.platform.security.sso.SsoSettingsResource">
+    <constructor-arg ref="ssoSettings"/>
+    <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
   </bean>
   <bean class="org.pentaho.platform.security.sso.AccessTokensResource">
     <constructor-arg ref="accessTokenStore"/>

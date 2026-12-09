@@ -17,19 +17,28 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** Maps the identity provider's groups to Pentaho roles, always adding the default role. */
 public class RoleMapper {
 
-  private final Map<String, List<String>> roleMap;
-  private final String defaultRole;
+  private final Supplier<Map<String, List<String>>> roleMap;
+  private final Supplier<String> defaultRole;
+
+  /** Follows the settings: a role map saved from the console applies to the next sign-in. */
+  public RoleMapper( SsoSettings settings ) {
+    this.roleMap = settings::roleMap;
+    this.defaultRole = settings::defaultRole;
+  }
 
   public RoleMapper( Map<String, List<String>> roleMap, String defaultRole ) {
-    this.roleMap = roleMap;
-    this.defaultRole = defaultRole;
+    this.roleMap = () -> roleMap;
+    this.defaultRole = () -> defaultRole;
   }
 
   public Set<String> map( Collection<String> groups ) {
+    Map<String, List<String>> roleMap = this.roleMap.get();
+    String defaultRole = this.defaultRole.get();
     Set<String> roles = new LinkedHashSet<>();
     if ( groups != null ) {
       for ( String group : groups ) {

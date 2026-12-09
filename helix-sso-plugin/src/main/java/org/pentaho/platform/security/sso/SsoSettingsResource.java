@@ -1,0 +1,447 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+package org.pentaho.platform.security.sso;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.CacheControl;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+
+/**
+ * The console's Single sign-on screen: {@code /plugin/helix-sso/api/settings}. Administrators only
+ * (Administer Security).
+ * <ul>
+ *   <li>{@code GET settings}: identity providers, the group-to-role map, the default role and
+ *   automatic redirect, as {@code sso.properties} holds them, with the file's version. A client
+ *   secret is never returned: only whether there is one, or the environment variable it comes from.</li>
+ *   <li>{@code PUT settings}: replaces those settings, keeping everything else in the file. The new
+ *   file is checked first; a mistake answers {@code 200 {"saved":false,"problem":...}} (the server's
+ *   error page would replace an error body) and nothing is written. {@code 409} when the file changed
+ *   since it was read. Saved settings apply at once, without a restart.</li>
+ *   <li>{@code POST settings/test {"issuerUri"}}: reads the issuer's discovery document and keys,
+ *   and reports each check.</li>
+ * </ul>
+ */
+@Path( "/helix-sso/api/settings" )
+public class SsoSettingsResource {
+
+  private static final Log logger = LogFactory.getLog( SsoSettingsResource.class );
+  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final String ID = "[A-Za-z0-9_-]{1,64}";
+  private static final String ENV_NAME = "[A-Za-z_][A-Za-z0-9_]{0,127}";
+  private static final Duration TIMEOUT = Duration.ofSeconds( 5 );
+  private static final int MAX_DOCUMENT = 1 << 20;
+  /** The registration keys this screen owns; service accounts and the rest stay as written. */
+  private static final List<String> REGISTRATION_KEYS =
+    List.of( "display-name", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience" );
+
+  private final SsoSettings live;
+  private final SsoSettingsFile file;
+  private final BooleanSupplier isAdministrator;
+  private final Function<URI, Fetched> fetch;
+
+  public SsoSettingsResource( SsoSettings live, String path ) {
+    this( live, new SsoSettingsFile( path ), () -> {
+      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      return policy != null && policy.isAllowed( FederatedUsersResource.ADMINISTER_SECURITY );
+    }, SsoSettingsResource::httpGet );
+  }
+
+  SsoSettingsResource( SsoSettings live, SsoSettingsFile file, BooleanSupplier isAdministrator,
+                       Function<URI, Fetched> fetch ) {
+    this.live = live;
+    this.file = file;
+    this.isAdministrator = isAdministrator;
+    this.fetch = fetch;
+  }
+
+  @GET
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response get() throws IOException {
+    if ( !isAdministrator.getAsBoolean() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    return json( describe( file.read() ) );
+  }
+
+  @PUT
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response put( String body ) throws IOException {
+    if ( !isAdministrator.getAsBoolean() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    JsonNode in;
+    try {
+      in = JSON.readTree( body == null ? "" : body );
+    } catch ( IOException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    if ( in == null || !in.isObject() || !in.path( "version" ).isTextual() || !in.path( "registrations" ).isArray() ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    SsoSettingsFile.Snapshot current = file.read();
+    Map<String, String> changes = new LinkedHashMap<>();
+    Set<String> keep = new LinkedHashSet<>();
+    try {
+      collect( in, current.properties(), changes, keep );
+    } catch ( IllegalArgumentException e ) {
+      return problem( e.getMessage() );
+    }
+    SsoSettingsFile.Saved saved;
+    try {
+      saved = file.write( in.path( "version" ).asText(), changes, key -> removed( key, keep ) );
+    } catch ( SsoSettingsFile.StaleException e ) {
+      return Response.status( Response.Status.CONFLICT ).build();
+    } catch ( IllegalStateException e ) {
+      return problem( e.getMessage() );
+    }
+    live.replaceWith( saved.settings() );
+    logger.info( "SSO settings saved by " + currentUser() + ": identity providers " + keep
+      + ", " + countRoleMap( changes ) + " group(s) mapped to roles, automatic redirect "
+      + saved.settings().autoRedirect() );
+    ObjectNode out = describe( file.read() );
+    out.put( "saved", true );
+    return json( out );
+  }
+
+  @POST
+  @Path( "test" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response test( String body ) {
+    if ( !isAdministrator.getAsBoolean() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String issuer;
+    URI discovery;
+    try {
+      issuer = JSON.readTree( body == null ? "" : body ).path( "issuerUri" ).asText( "" ).trim();
+      discovery = URI.create( issuer.endsWith( "/" ) ? issuer + ".well-known/openid-configuration"
+        : issuer + "/.well-known/openid-configuration" );
+    } catch ( IOException | IllegalArgumentException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    String scheme = discovery.getScheme() == null ? "" : discovery.getScheme().toLowerCase();
+    if ( discovery.getHost() == null || !( scheme.equals( "https" ) || scheme.equals( "http" ) ) ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    ObjectNode out = JSON.createObjectNode();
+    ArrayNode checks = out.putArray( "checks" );
+    out.put( "ok", runChecks( issuer, discovery, checks ) );
+    return json( out );
+  }
+
+  /** Discovery document, issuer, endpoints, keys: stops at the first that fails. */
+  private boolean runChecks( String issuer, URI discovery, ArrayNode checks ) {
+    Fetched doc = fetch.apply( discovery );
+    JsonNode config = doc.json();
+    if ( config == null || !config.isObject() ) {
+      check( checks, "discovery", false, doc.problem() != null ? doc.problem() : "the answer is not a JSON object" );
+      return false;
+    }
+    check( checks, "discovery", true, discovery.toString() );
+    String named = config.path( "issuer" ).asText( "" );
+    if ( !named.equals( issuer ) ) {
+      check( checks, "issuer", false, "the document names '" + named + "'" );
+      return false;
+    }
+    check( checks, "issuer", true, named );
+    List<String> missing = new ArrayList<>();
+    for ( String endpoint : List.of( "authorization_endpoint", "token_endpoint", "jwks_uri" ) ) {
+      if ( !config.path( endpoint ).isTextual() ) {
+        missing.add( endpoint );
+      }
+    }
+    if ( !missing.isEmpty() ) {
+      check( checks, "endpoints", false, "missing " + String.join( ", ", missing ) );
+      return false;
+    }
+    check( checks, "endpoints", true, config.path( "authorization_endpoint" ).asText() );
+    URI jwks;
+    try {
+      jwks = URI.create( config.path( "jwks_uri" ).asText() );
+    } catch ( IllegalArgumentException e ) {
+      check( checks, "keys", false, "jwks_uri is not a URL" );
+      return false;
+    }
+    Fetched keys = fetch.apply( jwks );
+    int count = keys.json() == null ? 0 : keys.json().path( "keys" ).size();
+    if ( count == 0 ) {
+      check( checks, "keys", false, keys.problem() != null ? keys.problem() : "no signing keys at " + jwks );
+      return false;
+    }
+    check( checks, "keys", true, count + ( count == 1 ? " key" : " keys" ) );
+    return true;
+  }
+
+  private static void check( ArrayNode checks, String id, boolean ok, String detail ) {
+    ObjectNode c = checks.addObject();
+    c.put( "id", id );
+    c.put( "ok", ok );
+    c.put( "detail", detail );
+  }
+
+  /** A fetched JSON document, or why there is none. */
+  record Fetched( JsonNode json, String problem ) {
+  }
+
+  static Fetched httpGet( URI uri ) {
+    try {
+      HttpClient client = HttpClient.newBuilder().connectTimeout( TIMEOUT ).followRedirects( HttpClient.Redirect.NORMAL ).build();
+      HttpResponse<InputStream> response = client.send(
+        HttpRequest.newBuilder( uri ).timeout( TIMEOUT ).header( "Accept", "application/json" ).GET().build(),
+        HttpResponse.BodyHandlers.ofInputStream() );
+      try ( InputStream in = response.body() ) {
+        if ( response.statusCode() != 200 ) {
+          return new Fetched( null, "HTTP " + response.statusCode() + " from " + uri );
+        }
+        byte[] bytes = in.readNBytes( MAX_DOCUMENT + 1 );
+        if ( bytes.length > MAX_DOCUMENT ) {
+          return new Fetched( null, "the answer from " + uri + " is larger than 1 MB" );
+        }
+        try {
+          return new Fetched( JSON.readTree( bytes ), null );
+        } catch ( IOException e ) {
+          return new Fetched( null, "the answer from " + uri + " is not JSON" );
+        }
+      }
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      return new Fetched( null, "interrupted" );
+    } catch ( IOException | RuntimeException e ) {
+      String what = e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
+      return new Fetched( null, "cannot reach " + uri.getHost() + ": " + what );
+    }
+  }
+
+  /** The screen's settings as the file holds them, never a secret's value. */
+  private static ObjectNode describe( SsoSettingsFile.Snapshot snapshot ) {
+    Properties p = snapshot.properties();
+    ObjectNode out = JSON.createObjectNode();
+    out.put( "version", snapshot.version() );
+    ArrayNode registrations = out.putArray( "registrations" );
+    for ( String id : list( p.getProperty( "sso.registrations" ) ) ) {
+      String prefix = "sso.registration." + id + ".";
+      ObjectNode r = registrations.addObject();
+      r.put( "id", id );
+      r.put( "displayName", value( p, prefix + "display-name" ) );
+      r.put( "issuerUri", value( p, prefix + "issuer-uri" ) );
+      r.put( "clientId", value( p, prefix + "client-id" ) );
+      ArrayNode scopes = r.putArray( "scopes" );
+      String scopeList = value( p, prefix + "scopes" );
+      ( scopeList == null ? List.of( "openid", "profile", "email" ) : list( scopeList ) ).forEach( scopes::add );
+      r.put( "bearerAudience", value( p, prefix + "bearer-audience" ) );
+      ObjectNode secret = r.putObject( "secret" );
+      String s = value( p, prefix + "client-secret" );
+      if ( s == null ) {
+        secret.put( "kind", "none" );
+      } else if ( s.startsWith( "env:" ) ) {
+        secret.put( "kind", "env" );
+        secret.put( "env", s.substring( "env:".length() ) );
+      } else {
+        secret.put( "kind", "value" );
+      }
+      int serviceAccounts = 0;
+      for ( String key : p.stringPropertyNames() ) {
+        if ( key.startsWith( prefix + "service-account." ) ) {
+          serviceAccounts++;
+        }
+      }
+      r.put( "serviceAccounts", serviceAccounts );
+    }
+    ArrayNode roleMap = out.putArray( "roleMap" );
+    for ( String key : new TreeSet<>( p.stringPropertyNames() ) ) {
+      if ( key.startsWith( "sso.role-map." ) ) {
+        ObjectNode row = roleMap.addObject();
+        row.put( "group", key.substring( "sso.role-map.".length() ) );
+        list( p.getProperty( key ) ).forEach( row.putArray( "roles" )::add );
+      }
+    }
+    String defaultRole = value( p, "sso.default-role" );
+    out.put( "defaultRole", defaultRole == null ? "Authenticated" : defaultRole );
+    out.put( "autoRedirect", Boolean.parseBoolean( value( p, "sso.auto-redirect" ) ) );
+    return out;
+  }
+
+  /** The changes the request asks for; {@code keep} receives the identity providers that stay. */
+  private static void collect( JsonNode in, Properties current, Map<String, String> changes, Set<String> keep ) {
+    List<String> ids = new ArrayList<>();
+    for ( JsonNode r : in.path( "registrations" ) ) {
+      String id = r.path( "id" ).asText( "" ).trim();
+      if ( !id.matches( ID ) ) {
+        throw new IllegalArgumentException( "An identity provider id may only use letters, digits, '_' and '-' (1 to 64)." );
+      }
+      if ( !keep.add( id ) ) {
+        throw new IllegalArgumentException( "The identity provider id '" + id + "' is used twice." );
+      }
+      ids.add( id );
+      String prefix = "sso.registration." + id + ".";
+      changes.put( prefix + "display-name", text( r, "displayName" ) );
+      changes.put( prefix + "issuer-uri", text( r, "issuerUri" ) );
+      changes.put( prefix + "client-id", text( r, "clientId" ) );
+      List<String> scopes = new ArrayList<>();
+      r.path( "scopes" ).forEach( s -> {
+        if ( !s.asText( "" ).isBlank() ) {
+          scopes.add( s.asText().trim() );
+        }
+      } );
+      changes.put( prefix + "scopes", scopes.isEmpty() ? null : String.join( ",", scopes ) );
+      changes.put( prefix + "bearer-audience", text( r, "bearerAudience" ) );
+      JsonNode secret = r.path( "secret" );
+      switch ( secret.path( "kind" ).asText( "" ) ) {
+        case "keep" -> {
+          if ( current.getProperty( prefix + "client-secret" ) == null
+            && !list( current.getProperty( "sso.registrations" ) ).contains( id ) ) {
+            throw new IllegalArgumentException( "Choose a client secret for the new identity provider '" + id + "'." );
+          }
+        }
+        case "none" -> changes.put( prefix + "client-secret", null );
+        case "env" -> {
+          String name = secret.path( "env" ).asText( "" ).trim();
+          if ( !name.matches( ENV_NAME ) ) {
+            throw new IllegalArgumentException( "'" + name + "' is not an environment variable name." );
+          }
+          changes.put( prefix + "client-secret", "env:" + name );
+        }
+        case "value" -> {
+          String value = secret.path( "value" ).asText( "" );
+          if ( value.isBlank() ) {
+            throw new IllegalArgumentException( "Enter the client secret for '" + id + "', or choose another option." );
+          }
+          changes.put( prefix + "client-secret", value.trim() );
+        }
+        default -> throw new IllegalArgumentException( "Choose how '" + id + "' gets its client secret." );
+      }
+    }
+    changes.put( "sso.registrations", String.join( ",", ids ) );
+    Set<String> groups = new LinkedHashSet<>();
+    for ( JsonNode row : in.path( "roleMap" ) ) {
+      String group = row.path( "group" ).asText( "" ).trim();
+      if ( group.isEmpty() ) {
+        throw new IllegalArgumentException( "Every role mapping needs a group name." );
+      }
+      if ( !groups.add( group ) ) {
+        throw new IllegalArgumentException( "The group '" + group + "' is mapped twice." );
+      }
+      List<String> roles = new ArrayList<>();
+      row.path( "roles" ).forEach( role -> {
+        String name = role.asText( "" ).trim();
+        if ( !name.isEmpty() ) {
+          if ( name.contains( "," ) ) {
+            throw new IllegalArgumentException( "A role name cannot contain a comma: '" + name + "'." );
+          }
+          roles.add( name );
+        }
+      } );
+      if ( roles.isEmpty() ) {
+        throw new IllegalArgumentException( "Choose at least one role for the group '" + group + "'." );
+      }
+      changes.put( "sso.role-map." + group, String.join( ",", roles ) );
+    }
+    for ( String key : current.stringPropertyNames() ) {
+      if ( key.startsWith( "sso.role-map." ) && !changes.containsKey( key ) ) {
+        changes.put( key, null );
+      }
+    }
+    String defaultRole = in.path( "defaultRole" ).asText( "" ).trim();
+    if ( defaultRole.isEmpty() || defaultRole.contains( "," ) ) {
+      throw new IllegalArgumentException( "Choose the role every single sign-on user gets." );
+    }
+    changes.put( "sso.default-role", defaultRole );
+    changes.put( "sso.auto-redirect", Boolean.toString( in.path( "autoRedirect" ).asBoolean( false ) ) );
+  }
+
+  /** Settings of an identity provider that is no longer listed go with it. */
+  private static boolean removed( String key, Set<String> keep ) {
+    String id = null;
+    if ( key.startsWith( "sso.registration." ) ) {
+      String rest = key.substring( "sso.registration.".length() );
+      int dot = rest.indexOf( '.' );
+      id = dot < 0 ? rest : rest.substring( 0, dot );
+    } else if ( key.startsWith( "sso.link." ) ) {
+      id = key.substring( "sso.link.".length() );
+    }
+    return id != null && !keep.contains( id );
+  }
+
+  private static long countRoleMap( Map<String, String> changes ) {
+    return changes.entrySet().stream().filter( e -> e.getKey().startsWith( "sso.role-map." ) && e.getValue() != null ).count();
+  }
+
+  private static String text( JsonNode node, String field ) {
+    String value = node.path( field ).asText( "" ).trim();
+    return value.isEmpty() ? null : value;
+  }
+
+  private static String value( Properties p, String key ) {
+    String value = p.getProperty( key );
+    return value == null || value.isBlank() ? null : value.trim();
+  }
+
+  private static List<String> list( String value ) {
+    if ( value == null ) {
+      return List.of();
+    }
+    return Arrays.stream( value.split( "," ) ).map( String::trim ).filter( s -> !s.isEmpty() ).toList();
+  }
+
+  private static Response problem( String message ) {
+    ObjectNode out = JSON.createObjectNode();
+    out.put( "saved", false );
+    out.put( "problem", message );
+    return json( out );
+  }
+
+  private static Response json( ObjectNode body ) {
+    CacheControl noStore = new CacheControl();
+    noStore.setNoStore( true );
+    return Response.ok( body.toString(), MediaType.APPLICATION_JSON ).cacheControl( noStore ).build();
+  }
+
+  private static String currentUser() {
+    return PentahoSessionHolder.getSession() == null ? "unknown" : PentahoSessionHolder.getSession().getName();
+  }
+}

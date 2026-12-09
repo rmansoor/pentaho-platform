@@ -209,13 +209,14 @@ public class BearerTokenAuthenticator {
 
   /** Decoders from each provider's discovery document, made on first use and kept; a failure is retried. */
   static final class CachingDecoders implements Decoders {
-    private final Map<String, JwtDecoder> decoders = new ConcurrentHashMap<>();
+    /** Kept with the settings each was built from: saved settings (a new audience, say) make new ones. */
+    private final Map<String, Map.Entry<SsoSettings.Registration, JwtDecoder>> decoders = new ConcurrentHashMap<>();
 
     @Override
     public JwtDecoder decoderFor( SsoSettings.Registration r ) {
-      JwtDecoder cached = decoders.get( r.id );
-      if ( cached != null ) {
-        return cached;
+      Map.Entry<SsoSettings.Registration, JwtDecoder> cached = decoders.get( r.id );
+      if ( cached != null && cached.getKey() == r ) {
+        return cached.getValue();
       }
       JwtDecoder decoder;
       try {
@@ -227,7 +228,7 @@ public class BearerTokenAuthenticator {
         nimbus.setJwtValidator( new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefaultWithIssuer( r.issuerUri ),
           audience( r.bearerAudience ) ) );
       }
-      decoders.put( r.id, decoder );
+      decoders.put( r.id, Map.entry( r, decoder ) );
       return decoder;
     }
   }

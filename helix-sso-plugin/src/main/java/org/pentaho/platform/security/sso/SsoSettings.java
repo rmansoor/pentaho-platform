@@ -28,11 +28,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.UnaryOperator;
 
 /**
- * The plugin's configuration, read once at start-up from {@code system/helix-sso/sso.properties}
- * and checked then, so a mistake stops the plugin with a message instead of failing at sign-in.
+ * The plugin's configuration, read at start-up from {@code system/helix-sso/sso.properties} and
+ * checked then, so a mistake stops the plugin with a message instead of failing at sign-in. Saving
+ * from the console's Single sign-on screen checks the new file the same way, then
+ * {@linkplain #replaceWith replaces} the values without a restart.
  * <pre>
  * sso.registrations=keycloak
  * sso.registration.keycloak.display-name=Company sign-in
@@ -98,72 +101,103 @@ public class SsoSettings {
 
   private static final String ID = "[A-Za-z0-9_-]{1,64}";
 
-  private final List<Registration> registrations;
-  private final String userNameClaim;
-  private final String groupsClaim;
-  private final String defaultRole;
-  private final String postLoginUrl;
-  private final Map<String, List<String>> roleMap;
-  private final Set<String> reservedUserNames;
-  private final Map<String, Set<String>> links;
-  private final boolean userStoreEnabled;
-  private final boolean autoRedirect;
-  private final boolean tokensEnabled;
-  private final int tokenDefaultDays;
-  private final int tokenMaxDays;
-  private final int tokenMaxPerUser;
+  /** One reading of the file; replaced as a whole when the settings are saved from the console. */
+  private static final class Values {
+    private final List<Registration> registrations;
+    private final String userNameClaim;
+    private final String groupsClaim;
+    private final String defaultRole;
+    private final String postLoginUrl;
+    private final Map<String, List<String>> roleMap;
+    private final Set<String> reservedUserNames;
+    private final Map<String, Set<String>> links;
+    private final boolean userStoreEnabled;
+    private final boolean autoRedirect;
+    private final boolean tokensEnabled;
+    private final int tokenDefaultDays;
+    private final int tokenMaxDays;
+    private final int tokenMaxPerUser;
+
+    Values( Properties properties, UnaryOperator<String> environment ) {
+      Props reader = new Props( properties );
+      this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
+      this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
+      this.defaultRole = reader.get( "sso.default-role", "Authenticated" );
+      this.postLoginUrl = reader.get( "sso.post-login-url", "/Home" );
+      if ( !postLoginUrl.startsWith( "/" ) || postLoginUrl.startsWith( "//" ) || postLoginUrl.contains( ".." ) ) {
+        throw invalid( "sso.post-login-url must be a path in the server, starting with one '/'" );
+      }
+      this.roleMap = reader.roleMap();
+      Set<String> reserved = new LinkedHashSet<>();
+      for ( String name : reader.listOr( "sso.reserved-user-names", List.of( "admin" ) ) ) {
+        reserved.add( name.toLowerCase( Locale.ROOT ) );
+      }
+      this.reservedUserNames = Collections.unmodifiableSet( reserved );
+      String store = reader.get( "sso.user-store", "repository" ).toLowerCase( Locale.ROOT );
+      if ( !store.equals( "repository" ) && !store.equals( "none" ) ) {
+        throw invalid( "sso.user-store must be 'repository' or 'none', not '" + store + "'" );
+      }
+      this.userStoreEnabled = store.equals( "repository" );
+      this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
+      this.links = Collections.unmodifiableMap( reader.links( registrations ) );
+      this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
+      if ( autoRedirect && registrations.size() != 1 ) {
+        throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
+      }
+      this.tokensEnabled = Boolean.parseBoolean( reader.get( "sso.tokens.enabled", "true" ) );
+      this.tokenMaxDays = reader.number( "sso.tokens.max-days", 365, 1, 3650 );
+      this.tokenDefaultDays = reader.number( "sso.tokens.default-days", Math.min( 90, tokenMaxDays ), 1, tokenMaxDays );
+      this.tokenMaxPerUser = reader.number( "sso.tokens.max-per-user", 10, 1, 1000 );
+    }
+  }
+
+  private volatile Values v;
+  private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
   public SsoSettings( Properties properties ) {
     this( properties, System::getenv );
   }
 
   SsoSettings( Properties properties, UnaryOperator<String> environment ) {
-    Props reader = new Props( properties );
-    this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
-    this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
-    this.defaultRole = reader.get( "sso.default-role", "Authenticated" );
-    this.postLoginUrl = reader.get( "sso.post-login-url", "/Home" );
-    if ( !postLoginUrl.startsWith( "/" ) || postLoginUrl.startsWith( "//" ) || postLoginUrl.contains( ".." ) ) {
-      throw invalid( "sso.post-login-url must be a path in the server, starting with one '/'" );
-    }
-    this.roleMap = reader.roleMap();
-    Set<String> reserved = new LinkedHashSet<>();
-    for ( String name : reader.listOr( "sso.reserved-user-names", List.of( "admin" ) ) ) {
-      reserved.add( name.toLowerCase( Locale.ROOT ) );
-    }
-    this.reservedUserNames = Collections.unmodifiableSet( reserved );
-    String store = reader.get( "sso.user-store", "repository" ).toLowerCase( Locale.ROOT );
-    if ( !store.equals( "repository" ) && !store.equals( "none" ) ) {
-      throw invalid( "sso.user-store must be 'repository' or 'none', not '" + store + "'" );
-    }
-    this.userStoreEnabled = store.equals( "repository" );
-    this.registrations = Collections.unmodifiableList( reader.registrations( environment ) );
-    this.links = Collections.unmodifiableMap( reader.links( registrations ) );
-    this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
-    if ( autoRedirect && registrations.size() != 1 ) {
-      throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
-    }
-    this.tokensEnabled = Boolean.parseBoolean( reader.get( "sso.tokens.enabled", "true" ) );
-    this.tokenMaxDays = reader.number( "sso.tokens.max-days", 365, 1, 3650 );
-    this.tokenDefaultDays = reader.number( "sso.tokens.default-days", Math.min( 90, tokenMaxDays ), 1, tokenMaxDays );
-    this.tokenMaxPerUser = reader.number( "sso.tokens.max-per-user", 10, 1, 1000 );
+    this.v = new Values( properties, environment );
   }
 
   public static SsoSettings load( String path ) throws IOException {
+    return new SsoSettings( read( Path.of( path ) ) );
+  }
+
+  static Properties read( Path path ) throws IOException {
     Properties properties = new Properties();
-    try ( InputStream in = Files.newInputStream( Path.of( path ) );
+    try ( InputStream in = Files.newInputStream( path );
           InputStreamReader text = new InputStreamReader( in, StandardCharsets.UTF_8 ) ) {
       properties.load( text );
     }
-    return new SsoSettings( properties );
+    return properties;
+  }
+
+  /**
+   * Takes over another reading of the file (already checked: it was constructed), then tells the
+   * listeners. Everything that reads the settings at each use sees the new values at once.
+   * The user store ({@code sso.user-store}) and the post-sign-in address are fixed at start-up.
+   */
+  public void replaceWith( SsoSettings other ) {
+    this.v = other.v;
+    for ( Runnable listener : listeners ) {
+      listener.run();
+    }
+  }
+
+  /** Runs after each {@link #replaceWith}. */
+  public void onChange( Runnable listener ) {
+    listeners.add( listener );
   }
 
   public List<Registration> registrations() {
-    return registrations;
+    return v.registrations;
   }
 
   public Registration registration( String id ) {
-    for ( Registration r : registrations ) {
+    for ( Registration r : v.registrations ) {
       if ( r.id.equals( id ) ) {
         return r;
       }
@@ -172,24 +206,24 @@ public class SsoSettings {
   }
 
   public String userNameClaim() {
-    return userNameClaim;
+    return v.userNameClaim;
   }
 
   public String groupsClaim() {
-    return groupsClaim;
+    return v.groupsClaim;
   }
 
   public String defaultRole() {
-    return defaultRole;
+    return v.defaultRole;
   }
 
   public String postLoginUrl() {
-    return postLoginUrl;
+    return v.postLoginUrl;
   }
 
   /** Group (as the IdP names it) to Pentaho roles. */
   public Map<String, List<String>> roleMap() {
-    return roleMap;
+    return v.roleMap;
   }
 
   /**
@@ -197,7 +231,7 @@ public class SsoSettings {
    * administrator. Compared without case.
    */
   public boolean isReservedUserName( String name ) {
-    return name != null && reservedUserNames.contains( name.toLowerCase( Locale.ROOT ) );
+    return name != null && v.reservedUserNames.contains( name.toLowerCase( Locale.ROOT ) );
   }
 
   /**
@@ -206,14 +240,14 @@ public class SsoSettings {
    * temporary migration switch). Without a link, SSO may not sign in as an existing local user.
    */
   public boolean isLinked( String registrationId, String name ) {
-    Set<String> linked = links.get( registrationId );
+    Set<String> linked = v.links.get( registrationId );
     return linked != null && name != null && ( linked.contains( "*" ) || linked.contains( name ) );
   }
 
   /** Identity providers for which every local account is linked ({@code sso.link.<id>=*}). */
   public List<String> linkingAllLocalUsers() {
     List<String> out = new ArrayList<>();
-    for ( Map.Entry<String, Set<String>> e : links.entrySet() ) {
+    for ( Map.Entry<String, Set<String>> e : v.links.entrySet() ) {
       if ( e.getValue().contains( "*" ) ) {
         out.add( e.getKey() );
       }
@@ -223,19 +257,19 @@ public class SsoSettings {
 
   /** Personal access tokens for desktop and command-line tools ({@code sso.tokens.enabled}). */
   public boolean tokensEnabled() {
-    return tokensEnabled;
+    return v.tokensEnabled;
   }
 
   public int tokenDefaultDays() {
-    return tokenDefaultDays;
+    return v.tokenDefaultDays;
   }
 
   public int tokenMaxDays() {
-    return tokenMaxDays;
+    return v.tokenMaxDays;
   }
 
   public int tokenMaxPerUser() {
-    return tokenMaxPerUser;
+    return v.tokenMaxPerUser;
   }
 
   /**
@@ -243,7 +277,7 @@ public class SsoSettings {
    * ({@code /Login?local=1} still shows the password form).
    */
   public boolean autoRedirect() {
-    return autoRedirect;
+    return v.autoRedirect;
   }
 
   /**
@@ -251,7 +285,7 @@ public class SsoSettings {
    * provider (e.g. LDAP) already knows them and their roles.
    */
   public boolean userStoreEnabled() {
-    return userStoreEnabled;
+    return v.userStoreEnabled;
   }
 
   static IllegalStateException invalid( String message ) {

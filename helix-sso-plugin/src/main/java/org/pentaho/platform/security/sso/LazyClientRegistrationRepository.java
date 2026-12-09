@@ -33,7 +33,11 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
   private static final Log logger = LogFactory.getLog( LazyClientRegistrationRepository.class );
 
   private final SsoSettings settings;
-  private final Map<String, ClientRegistration> resolved = new ConcurrentHashMap<>();
+  /** Keyed by id, kept with the settings it was built from: saved settings make new ones. */
+  private final Map<String, Resolved> resolved = new ConcurrentHashMap<>();
+
+  private record Resolved( SsoSettings.Registration from, ClientRegistration registration ) {
+  }
 
   public LazyClientRegistrationRepository( SsoSettings settings ) {
     this.settings = settings;
@@ -41,13 +45,14 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
 
   @Override
   public ClientRegistration findByRegistrationId( String registrationId ) {
-    ClientRegistration cached = resolved.get( registrationId );
-    if ( cached != null ) {
-      return cached;
-    }
     SsoSettings.Registration r = settings.registration( registrationId );
     if ( r == null ) {
+      resolved.remove( registrationId );
       return null;
+    }
+    Resolved cached = resolved.get( registrationId );
+    if ( cached != null && cached.from() == r ) {
+      return cached.registration();
     }
     try {
       ClientRegistration.Builder builder = ClientRegistrations.fromIssuerLocation( r.issuerUri )
@@ -65,7 +70,7 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
         builder.clientSecret( r.clientSecret );
       }
       ClientRegistration registration = builder.build();
-      resolved.put( registrationId, registration );
+      resolved.put( registrationId, new Resolved( r, registration ) );
       logger.info( "SSO registration '" + r.id + "' resolved from " + r.issuerUri );
       return registration;
     } catch ( RuntimeException e ) {

@@ -1,0 +1,228 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+package org.pentaho.platform.security.sso;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.core.Response;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class SsoSettingsResourceTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  @Rule
+  public TemporaryFolder folder = new TemporaryFolder();
+
+  private Path path;
+  private SsoSettings live;
+  private final AtomicBoolean admin = new AtomicBoolean( true );
+  private final Map<String, SsoSettingsResource.Fetched> documents = new HashMap<>();
+  private SsoSettingsResource resource;
+
+  @Before
+  public void setUp() throws Exception {
+    path = folder.newFile( "sso.properties" ).toPath();
+    Files.writeString( path, String.join( "\n",
+      "# comment kept",
+      "sso.registrations=kc",
+      "sso.registration.kc.display-name=Company",
+      "sso.registration.kc.issuer-uri=https://idp.example.com/realms/helix",
+      "sso.registration.kc.client-id=helix",
+      "sso.registration.kc.client-secret=very-secret-value",
+      "sso.registration.kc.bearer-audience=helix",
+      "sso.registration.kc.service-account.robot=svc",
+      "sso.link.kc=suzy",
+      "sso.role-map.helix-admins=Administrator",
+      "sso.default-role=Authenticated",
+      "sso.reserved-user-names=admin,breakglass",
+      "" ), StandardCharsets.UTF_8 );
+    SsoSettingsFile file = new SsoSettingsFile( path, n -> n.equals( "NEW_SECRET" ) ? "from-env" : null );
+    live = new SsoSettings( file.read().properties(), n -> null );
+    resource = new SsoSettingsResource( live, file, admin::get,
+      uri -> documents.getOrDefault( uri.toString(), new SsoSettingsResource.Fetched( null, "cannot reach " + uri.getHost() ) ) );
+  }
+
+  private static JsonNode body( Response r ) throws Exception {
+    return JSON.readTree( (String) r.getEntity() );
+  }
+
+  @Test
+  public void getNeverReturnsTheSecret() throws Exception {
+    Response r = resource.get();
+    assertEquals( 200, r.getStatus() );
+    String text = (String) r.getEntity();
+    assertFalse( text, text.contains( "very-secret-value" ) );
+    JsonNode reg = body( r ).path( "registrations" ).get( 0 );
+    assertEquals( "kc", reg.path( "id" ).asText() );
+    assertEquals( "value", reg.path( "secret" ).path( "kind" ).asText() );
+    assertEquals( 1, reg.path( "serviceAccounts" ).asInt() );
+    assertEquals( "Administrator", body( r ).path( "roleMap" ).get( 0 ).path( "roles" ).get( 0 ).asText() );
+  }
+
+  @Test
+  public void nonAdministratorsAreRefused() throws Exception {
+    admin.set( false );
+    assertEquals( 403, resource.get().getStatus() );
+    assertEquals( 403, resource.put( "{}" ).getStatus() );
+    assertEquals( 403, resource.test( "{\"issuerUri\":\"https://idp.example.com\"}" ).getStatus() );
+  }
+
+  @Test
+  public void saveAddsAProviderMapsRolesAndAppliesAtOnce() throws Exception {
+    AtomicInteger changed = new AtomicInteger();
+    live.onChange( changed::incrementAndGet );
+    String version = body( resource.get() ).path( "version" ).asText();
+    String put = "{\"version\":\"" + version + "\",\"registrations\":["
+      + "{\"id\":\"kc\",\"displayName\":\"Company\",\"issuerUri\":\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\","
+      + "\"scopes\":[\"openid\",\"profile\"],\"secret\":{\"kind\":\"keep\"}},"
+      + "{\"id\":\"entra\",\"displayName\":\"Microsoft\",\"issuerUri\":\"https://login.example.com/v2.0\",\"clientId\":\"abc\","
+      + "\"scopes\":[\"openid\"],\"bearerAudience\":\"api://helix\",\"secret\":{\"kind\":\"env\",\"env\":\"NEW_SECRET\"}}],"
+      + "\"roleMap\":[{\"group\":\"helix-admins\",\"roles\":[\"Administrator\"]},{\"group\":\"data team\",\"roles\":[\"Report Author\",\"Business Analyst\"]}],"
+      + "\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}";
+    Response r = resource.put( put );
+    assertEquals( 200, r.getStatus() );
+    JsonNode out = body( r );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( 1, changed.get() );
+    assertEquals( List.of( "kc", "entra" ), live.registrations().stream().map( x -> x.id ).toList() );
+    assertEquals( "from-env", live.registration( "entra" ).clientSecret );
+    assertEquals( "very-secret-value", live.registration( "kc" ).clientSecret );
+    assertEquals( "api://helix", live.registration( "entra" ).bearerAudience );
+    assertEquals( List.of( "Report Author", "Business Analyst" ), live.roleMap().get( "data team" ) );
+
+    String text = Files.readString( path );
+    assertTrue( text.contains( "# comment kept" ) );
+    assertTrue( text.contains( "sso.registration.kc.service-account.robot=svc" ) );
+    assertTrue( text.contains( "sso.reserved-user-names=admin,breakglass" ) );
+    assertTrue( text.contains( "sso.registration.entra.client-secret=env:NEW_SECRET" ) );
+    assertFalse( out.toString().contains( "very-secret-value" ) );
+  }
+
+  @Test
+  public void removingAProviderRemovesItsSettingsAndLinks() throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    Response r = resource.put( "{\"version\":\"" + version + "\",\"registrations\":[],\"roleMap\":[],"
+      + "\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" );
+    assertTrue( body( r ).path( "saved" ).asBoolean() );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "sso.registration.kc" ) );
+    assertFalse( text, text.contains( "sso.link.kc" ) );
+    assertFalse( text, text.contains( "sso.role-map" ) );
+    assertTrue( live.registrations().isEmpty() );
+  }
+
+  @Test
+  public void aMistakeIsReportedAndNothingIsWritten() throws Exception {
+    String before = Files.readString( path );
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+      + "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}},"
+      + "{\"id\":\"two\",\"issuerUri\":\"https://idp.example.com/two\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"none\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":true}" ) );
+    assertFalse( out.path( "saved" ).asBoolean() );
+    assertTrue( out.path( "problem" ).asText(), out.path( "problem" ).asText().contains( "auto-redirect" ) );
+
+    out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+      + "{\"id\":\"new\",\"issuerUri\":\"https://idp.example.com/n\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"env\",\"env\":\"UNSET\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" ) );
+    assertFalse( out.path( "saved" ).asBoolean() );
+    assertTrue( out.path( "problem" ).asText(), out.path( "problem" ).asText().contains( "UNSET" ) );
+
+    out = body( resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+      + "{\"id\":\"new\",\"issuerUri\":\"https://idp.example.com/n\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"keep\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}" ) );
+    assertFalse( out.path( "saved" ).asBoolean() );
+
+    assertEquals( before, Files.readString( path ) );
+    assertEquals( List.of( "kc" ), live.registrations().stream().map( x -> x.id ).toList() );
+  }
+
+  @Test
+  public void aStaleVersionIsAConflict() throws Exception {
+    Response r = resource.put( "{\"version\":\"old\",\"registrations\":[],\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" );
+    assertEquals( 409, r.getStatus() );
+  }
+
+  @Test
+  public void malformedRequestsAreBadRequests() throws Exception {
+    assertEquals( 400, resource.put( "not json" ).getStatus() );
+    assertEquals( 400, resource.put( "{\"registrations\":[]}" ).getStatus() );
+    assertEquals( 400, resource.test( "{\"issuerUri\":\"file:///etc/passwd\"}" ).getStatus() );
+  }
+
+  @Test
+  public void testConnectionReportsEachCheck() throws Exception {
+    String issuer = "https://idp.example.com/realms/helix";
+    documents.put( issuer + "/.well-known/openid-configuration", new SsoSettingsResource.Fetched( JSON.readTree(
+      "{\"issuer\":\"" + issuer + "\",\"authorization_endpoint\":\"" + issuer + "/auth\",\"token_endpoint\":\"" + issuer
+        + "/token\",\"jwks_uri\":\"" + issuer + "/certs\"}" ), null ) );
+    documents.put( issuer + "/certs", new SsoSettingsResource.Fetched( JSON.readTree( "{\"keys\":[{},{}]}" ), null ) );
+    JsonNode out = body( resource.test( "{\"issuerUri\":\"" + issuer + "\"}" ) );
+    assertTrue( out.toString(), out.path( "ok" ).asBoolean() );
+    assertEquals( 4, out.path( "checks" ).size() );
+    assertEquals( "2 keys", out.path( "checks" ).get( 3 ).path( "detail" ).asText() );
+
+    out = body( resource.test( "{\"issuerUri\":\"" + issuer + "/\"}" ) );
+    assertFalse( out.path( "ok" ).asBoolean() );
+
+    out = body( resource.test( "{\"issuerUri\":\"https://down.example.com\"}" ) );
+    assertFalse( out.path( "ok" ).asBoolean() );
+    assertEquals( 1, out.path( "checks" ).size() );
+    assertEquals( "discovery", out.path( "checks" ).get( 0 ).path( "id" ).asText() );
+    assertTrue( out.path( "checks" ).get( 0 ).path( "detail" ).asText().contains( "down.example.com" ) );
+  }
+
+  @Test
+  public void rolesFollowTheSavedMap() throws Exception {
+    RoleMapper mapper = new RoleMapper( live );
+    assertEquals( List.of( "Administrator", "Authenticated" ), List.copyOf( mapper.map( List.of( "helix-admins" ) ) ) );
+    String version = body( resource.get() ).path( "version" ).asText();
+    resource.put( "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"issuerUri\":"
+      + "\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}],"
+      + "\"roleMap\":[{\"group\":\"helix-admins\",\"roles\":[\"Power User\"]}],\"defaultRole\":\"Everyone\"}" );
+    assertEquals( List.of( "Power User", "Everyone" ), List.copyOf( mapper.map( List.of( "helix-admins" ) ) ) );
+  }
+
+  @Test
+  public void signInMethodsArePublishedAgainAfterASave() throws Exception {
+    List<String> published = new java.util.ArrayList<>();
+    AtomicInteger removed = new AtomicInteger();
+    new SsoAuthenticationMethods( live, m -> {
+      published.add( m.getId() );
+      return removed::incrementAndGet;
+    } );
+    String version = body( resource.get() ).path( "version" ).asText();
+    resource.put( "{\"version\":\"" + version + "\",\"registrations\":["
+      + "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}},"
+      + "{\"id\":\"two\",\"issuerUri\":\"https://idp.example.com/two\",\"clientId\":\"helix\",\"secret\":{\"kind\":\"none\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\"}" );
+    assertEquals( List.of( "kc", "kc", "two" ), published );
+    assertEquals( 1, removed.get() );
+  }
+}
