@@ -22,6 +22,17 @@ export const shell: Catalog['shell'] = {
   databaseConnection: 'Datenbankverbindung',
   notFound: 'Seite nicht gefunden',
   notFoundHint: 'Diese Adresse gehört zu keinem Bereich der Konsole.',
+  tabs: {
+    label: 'Geöffnete Dokumente',
+    close: 'Schließen',
+    closeNamed: '{title} schließen',
+    closeOthers: 'Andere schließen',
+    closeAll: 'Alle schließen',
+    reload: 'Neu laden',
+    newWindow: 'In neuem Fenster öffnen',
+    actions: 'Dokument-Tab',
+    all: '{count, plural, one {# geöffnetes Dokument} other {# geöffnete Dokumente}}',
+  },
   account: {
     label: 'Konto',
     labelNamed: 'Konto: {name}',

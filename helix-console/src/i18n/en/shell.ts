@@ -20,6 +20,17 @@ export const shell = {
   databaseConnection: 'Database connection',
   notFound: 'Page not found',
   notFoundHint: "This address doesn't match any part of the console.",
+  tabs: {
+    label: 'Open documents',
+    close: 'Close',
+    closeNamed: 'Close {title}',
+    closeOthers: 'Close others',
+    closeAll: 'Close all',
+    reload: 'Reload',
+    newWindow: 'Open in new window',
+    actions: 'Document tab',
+    all: '{count, plural, one {# open document} other {# open documents}}',
+  },
   account: {
     label: 'Account',
     labelNamed: 'Account: {name}',

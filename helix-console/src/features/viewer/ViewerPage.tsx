@@ -87,7 +87,7 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
   }, [url, path, title, source, queryClient]);
 
   return (
-    <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h))] flex-col md:-mx-8">
+    <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
       <header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
         <div className="min-w-0 flex-1">
           <nav aria-label={t('files.breadcrumb')} className="text-[13px] text-fg-muted">
