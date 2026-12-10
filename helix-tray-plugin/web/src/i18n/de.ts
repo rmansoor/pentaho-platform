@@ -80,6 +80,11 @@ export const de: Catalog = {
     never: 'Nie',
     late: 'Verspätet: {count} Lebenszeichen verpasst',
     open: 'Details zu {name} öffnen',
+    carte: {
+      open: 'Carte-Statusseite von {name} öffnen',
+      title: 'Carte-Statusseite: {url}',
+      note: 'Die Adresse öffnet die Statusseite von Carte in einem neuen Tab: was läuft, was gelaufen ist und das Protokoll jedes Laufs. Carte fragt nach seiner eigenen Anmeldung, und Ihr Browser muss den Worker erreichen können.',
+    },
     sheet: {
       title: 'Worker {name}',
       close: 'Schließen',

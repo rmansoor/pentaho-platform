@@ -29,3 +29,24 @@ export function ago(seconds: number): string {
 export const percent = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, Math.round((part / whole) * 100))) : 0);
 
 export const labelPairs = (labels: Record<string, string>) => Object.entries(labels).map(([k, v]) => `${k}=${v}`);
+
+/**
+ * Carte's own status page for a worker (what is running, what ran, and each run's log), from its advertised URL:
+ * `<advertisedUrl>/kettle/status/`. Only http(s) addresses get a link, and any user:password in the address is
+ * dropped so it never lands in a link. Null when the address can't be used.
+ */
+export function carteStatusUrl(advertisedUrl: string | null | undefined): string | null {
+  let url: URL;
+  try {
+    url = new URL(advertisedUrl ?? '');
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  url.username = '';
+  url.password = '';
+  url.search = '';
+  url.hash = '';
+  url.pathname = `${url.pathname.replace(/\/+$/, '')}/kettle/status/`;
+  return url.toString();
+}
