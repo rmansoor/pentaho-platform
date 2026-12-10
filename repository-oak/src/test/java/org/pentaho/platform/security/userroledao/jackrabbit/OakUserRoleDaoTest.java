@@ -89,6 +89,7 @@ public class OakUserRoleDaoTest {
     doCallRealMethod().when( dao ).setUseJackrabbitUserCache( nullable( boolean.class ) );
     doCallRealMethod().when( dao ).isUseJackrabbitUserCache();
     doCallRealMethod().when( dao ).createUser( any( Session.class ), any(), any(), any(), any(), any() );
+    doCallRealMethod().when( dao ).isRepositoryAdminUsername( any() );
     doCallRealMethod().when( dao ).getUser( any( Session.class ), any(), any() );
     doCallRealMethod().when( dao ).deleteUser( any( Session.class ), any() );
     doCallRealMethod().when( dao ).setPassword( any( Session.class ), any(), any(), any() );
@@ -104,6 +105,7 @@ public class OakUserRoleDaoTest {
     // constructor-only fields (a mock skips the constructor)
     dao.tenantAdminRoleName = "Administrator";
     dao.authenticatedRoleName = "Authenticated";
+    dao.repositoryAdminUsername = "pentahoRepoAdmin";
     dao.setUserManagerProvider( new OakUserManagerProvider() );
     dao.setTenantedUserNameUtils( users );
     dao.setTenantedRoleNameUtils( roles );
@@ -137,6 +139,21 @@ public class OakUserRoleDaoTest {
 
     dao.deleteUser( admin, created );
     assertNull( dao.getUser( admin, TENANT, "suzy" ) );
+  }
+
+  /** CWBA-183: Oak would log a user of the repository admin's name in as its admin principal; no user may have it. */
+  @Test
+  public void refusesTheRepositoryAdminNameAsAUserName() throws Exception {
+    for ( String name : new String[] { "pentahoRepoAdmin", "PentahoRepoAdmin" } ) {
+      try {
+        dao.createUser( admin, TENANT, name, "secret", "", new String[ 0 ] );
+        org.junit.Assert.fail( "created " + name );
+      } catch ( org.pentaho.platform.api.engine.security.userroledao.AlreadyExistsException expected ) {
+        assertTrue( expected.getMessage(), expected.getMessage().contains( "reserved" ) );
+      }
+    }
+    assertNull( ( (JackrabbitSession) admin ).getUserManager().getAuthorizable( "pentahoRepoAdmin-/pentaho/tenant0" ) );
+    assertNull( ( (JackrabbitSession) admin ).getUserManager().getAuthorizable( "pentahoRepoAdmin" ) );
   }
 
   @Test
