@@ -20,6 +20,15 @@ committed, and a failure rolled everything back. Oak has no XA, so on Oak:
 - **Nesting:** `REQUIRED` joins the current operation; `REQUIRES_NEW` and `NOT_SUPPORTED` suspend it (own session, own
   cleanup log), as on Jackrabbit 2.
 
+## Version names after a restore (CWBA-124)
+
+Jackrabbit 2 uses simple versioning: the history is one line, and a restore checks the old content in as the next
+version (`1.0`, `1.1`, then `1.2` for a restore of `1.0`). Oak only has full versioning (`mix:versionable`), where a
+restore makes the restored version the base, so the next check-in starts a branch from it (`1.0.0`). The versions
+are listed by creation date when the history has branched (`JcrRepositoryFileUtils.getVersionSummaries`), so clients
+(the console, PDI's version history) see the same order as on Jackrabbit 2; only the names differ. Checked with PDI
+on both engines: a restore of `1.0` loads `1.0`'s content and runs it (CWBA-180).
+
 ## Backups of the segment store (CWBA-178)
 
 With `oak.store=segment` the whole repository is the `jackrabbit/oak` directory. Oak appends to its tar files while the
