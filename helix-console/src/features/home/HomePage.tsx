@@ -8,16 +8,18 @@ import { displayFolder } from '../files/columns';
 import { FileKindIcon } from '../files/FileKindIcon';
 import { QueryError } from '../files/QueryError';
 import { currentLocale, t, type MessageKey } from '../../i18n';
+import { useSession } from '../../api/repo-context';
+import type { Permission } from '../../api/bootstrap';
 
 export interface HomePageProps {
   onOpenFolder: (path: string) => void;
   onOpenFile: (path: string, title: string) => void;
 }
 
-const QUICK_ACTIONS: { to: '/files' | '/files/trash' | '/schedules' | '/datasources'; label: MessageKey; detail: MessageKey; icon: LucideIcon }[] = [
+const QUICK_ACTIONS: { to: '/files' | '/files/trash' | '/schedules' | '/datasources'; label: MessageKey; detail: MessageKey; icon: LucideIcon; requires?: Permission }[] = [
   { to: '/files', label: 'home.browse', detail: 'home.browseDetail', icon: FolderClosed },
-  { to: '/schedules', label: 'shell.nav.schedules', detail: 'home.schedulesDetail', icon: CalendarClock },
-  { to: '/datasources', label: 'shell.nav.datasources', detail: 'home.datasourcesDetail', icon: Database },
+  { to: '/schedules', label: 'shell.nav.schedules', detail: 'home.schedulesDetail', icon: CalendarClock, requires: 'canSchedule' },
+  { to: '/datasources', label: 'shell.nav.datasources', detail: 'home.datasourcesDetail', icon: Database, requires: 'hasDataAccess' },
   { to: '/files/trash', label: 'files.trash', detail: 'home.trashDetail', icon: Trash2 },
 ];
 
@@ -44,6 +46,9 @@ const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
 
 /** Work page: quick ways in, then the user's favorites and recently opened files. */
 export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
+  const session = useSession();
+  // Same rule as the rail: hide ways into areas the bootstrap says this user can't use.
+  const quickActions = QUICK_ACTIONS.filter((a) => !a.requires || !session.data || session.data.permissions[a.requires]);
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
   const toggleFavorite = useToggleFavorite();
@@ -72,7 +77,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
 
       <nav aria-label={t('home.quickActions')} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-        {QUICK_ACTIONS.map(({ to, label, detail, icon: Icon }) => (
+        {quickActions.map(({ to, label, detail, icon: Icon }) => (
           <Link
             key={to}
             to={to}

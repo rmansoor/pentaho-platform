@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn, HelixMark } from '@helix/ui';
-import { NAV_ITEMS } from './nav-items';
+import { visibleNavItems } from './nav-items';
 import { UserMenu } from './UserMenu';
 import { useSession } from '../api/repo-context';
 import { t } from '../i18n';
@@ -32,8 +32,7 @@ export function NavRail({
 }: NavRailProps) {
   const collapsed = variant === 'docked' && collapsedProp;
   const session = useSession();
-  // Administration only for administrators; shown while unknown so the rail doesn't jump.
-  const items = NAV_ITEMS.filter((n) => n.to !== '/admin' || session.data?.isAdministrator !== false);
+  const items = visibleNavItems(session.data);
 
   return (
     <nav

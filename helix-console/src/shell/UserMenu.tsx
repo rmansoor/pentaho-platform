@@ -38,7 +38,10 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
             icon: <Languages size={15} aria-hidden="true" />,
             onSelect: () => setChoosingLanguage(true),
           },
-          { label: t('shell.account.changePassword'), icon: <KeyRound size={15} aria-hidden="true" />, onSelect: () => setChanging(true), disabled: !name },
+          // Hidden for LDAP and other external user stores (ACC-01); the bootstrap says which.
+          ...(session.data?.canChangePassword === false
+            ? []
+            : [{ label: t('shell.account.changePassword'), icon: <KeyRound size={15} aria-hidden="true" />, onSelect: () => setChanging(true), disabled: !name }]),
           ...(tokens.data
             ? [{ label: t('shell.account.accessTokens'), icon: <KeySquare size={15} aria-hidden="true" />, onSelect: () => setTokensOpen(true), disabled: !name }]
             : []),

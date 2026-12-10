@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
 import { ApiError, getJson, getText, send, sendOk } from './http';
 import { t } from '../i18n';
 
@@ -474,10 +475,7 @@ export function extensionOfPath(path: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-export interface Session {
-  userName: string;
-  isAdministrator: boolean;
-}
+export type { Session } from './bootstrap';
 
 // The file endpoints take a comma-separated list of ids as a plain-text body.
 const idList = (ids: string[]) => ({ body: ids.join(','), contentType: 'text/plain' });
@@ -600,10 +598,16 @@ export const httpRepoSource: RepoSource = {
     return response.text();
   },
   async getSession(signal) {
+    try {
+      return sessionFromBootstrap(await getJson('/helix/bootstrap', z.unknown(), signal));
+    } catch (e) {
+      // A server from before CWBA-9 has no bootstrap endpoint: fall back to the two old calls.
+      if (!(e instanceof ApiError) || e.status !== 404) throw e;
+    }
     const [userName, admin] = await Promise.all([
       getText('/session/userName', signal, 'text/plain'),
       getText('/mantle/isAdministrator', signal, 'text/plain').catch(() => 'false'),
     ]);
-    return { userName: userName.trim(), isAdministrator: admin.trim() === 'true' };
+    return legacySession(userName.trim(), admin.trim() === 'true');
   },
 };
