@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react';
 import { Button, cn, Dialog } from '@helix/ui';
 import { useTrayWorker, type TrayWorker } from '../api/tray';
 import { formatDateTime, formatSize, formatUptime } from '../ui/format';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
 import { labelPairs, STATE_TONE, stateLabel } from './format';
+import { CarteLink } from './CarteLink';
 
-function Figures({ items }: { items: Array<[string, string | undefined]> }) {
+function Figures({ items }: { items: Array<[string, ReactNode | undefined]> }) {
   return (
     <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3">
       {items.map(([label, value]) => (
@@ -46,7 +48,7 @@ export function WorkerSheet({ worker, onClose }: { worker: TrayWorker | null; on
             <Figures
               items={[
                 [t('tray.sheet.id'), w.workerId],
-                [t('tray.sheet.address'), w.advertisedUrl],
+                [t('tray.sheet.address'), <CarteLink worker={w} />],
                 [t('tray.sheet.version'), w.pdiVersion],
                 [t('tray.sheet.java'), w.javaVersion],
                 [t('tray.sheet.os'), w.os],
@@ -56,6 +58,7 @@ export function WorkerSheet({ worker, onClose }: { worker: TrayWorker | null; on
                 [t('tray.sheet.labels'), labelPairs(w.labels).join(', ') || undefined],
               ]}
             />
+            <p className="m-0 mt-3 text-[12.5px] text-fg-muted">{t('tray.carte.note')}</p>
           </section>
 
           <section aria-labelledby="tray-sheet-now">

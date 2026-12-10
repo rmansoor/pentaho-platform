@@ -78,6 +78,11 @@ export const en = {
     never: 'Never',
     late: 'Late: missed {count} heartbeats',
     open: 'Open details for {name}',
+    carte: {
+      open: 'Open the Carte status page for {name}',
+      title: 'Carte status page: {url}',
+      note: 'The address opens Carte’s own status page in a new tab: what is running, what ran and each run’s log. Carte asks for its own login, and your browser must be able to reach the worker.',
+    },
     sheet: {
       title: 'Worker {name}',
       close: 'Close',

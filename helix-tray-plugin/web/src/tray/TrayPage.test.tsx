@@ -87,6 +87,24 @@ describe('Tray page', () => {
     expect(items[1]).toHaveTextContent('Online');
   });
 
+  it("links each worker's address to its Carte status page, in a new tab", async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    const link = within(table).getByRole('link', { name: 'Open the Carte status page for worker-01' });
+    expect(link).toHaveAttribute('href', 'https://worker-01.internal:8081/kettle/status/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveTextContent('https://worker-01.internal:8081');
+
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-02' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-02' });
+    expect(within(sheet).getByRole('link', { name: 'Open the Carte status page for worker-02' })).toHaveAttribute(
+      'href',
+      'https://worker-02.internal:8081/kettle/status/',
+    );
+    expect(within(sheet).getByText(/Carte asks for its own login/)).toBeInTheDocument();
+  });
+
   it('shows the legacy worker without figures', async () => {
     const user = await openTrayPage();
     const table = await screen.findByRole('table', { name: 'Workers' });
@@ -135,5 +153,6 @@ describe('Tray page', () => {
     expect(within(table).getByRole('columnheader', { name: /Letztes Lebenszeichen/ })).toBeInTheDocument();
     expect(screen.getByText('Ausführungsumgebung')).toBeInTheDocument();
     expect(screen.getByText(/1 Worker hat Lebenszeichen verpasst/)).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Carte-Statusseite von worker-01 öffnen' })).toBeInTheDocument();
   });
 });

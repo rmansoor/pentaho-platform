@@ -5,6 +5,7 @@ import { heartbeatAgeSeconds, heartbeatLate, MISSED_BEATS_ALERT, WORKER_STATES, 
 import { formatSize } from '../ui/format';
 import { t } from '../i18n';
 import { ago, labelPairs, percent, STATE_ORDER, STATE_TONE, stateLabel } from './format';
+import { CarteLink } from './CarteLink';
 
 type SortKey = 'name' | 'state' | 'heartbeat';
 
@@ -153,8 +154,8 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                     <td className="px-3 py-2.5">
                       <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[w.state])}>{stateLabel(w.state)}</span>
                     </td>
-                    <td className="max-w-[170px] truncate px-3 py-2.5 font-mono text-[12px] text-fg-soft" title={w.advertisedUrl}>
-                      {w.advertisedUrl}
+                    <td className="max-w-[190px] truncate px-3 py-2.5 font-mono text-[12px] text-fg-soft">
+                      <CarteLink worker={w} />
                     </td>
                     <td className="px-3 py-2.5">{m ? <Meter value={m.slotsInUse} max={w.slots} text={`${m.slotsInUse} / ${w.slots}`} /> : <span className="text-fg-muted">— / {w.slots}</span>}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[12.5px]">
