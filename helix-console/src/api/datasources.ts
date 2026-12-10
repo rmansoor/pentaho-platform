@@ -167,7 +167,13 @@ const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
 export const httpDataSourceSource: DataSourceSource = {
   async list(signal) {
     const names = async (kind: DataSourceKind) => (await getJson(`${BASE}/${PATHS[kind]}`, itemsSchema, signal)).Item;
-    const [jdbc, analysis, metadata, dsw] = await Promise.all([names('jdbc'), names('analysis'), names('metadata'), names('dsw')]);
+    // data-access lists connections only to those who may manage data sources, and refuses others with an error:
+    // they still see the models they may use and edit (CWBA-360)
+    const connectionNames = names('jdbc').catch((e: unknown) => {
+      if (signal?.aborted) throw e;
+      return [] as string[];
+    });
+    const [jdbc, analysis, metadata, dsw] = await Promise.all([connectionNames, names('analysis'), names('metadata'), names('dsw')]);
     const dswSet = new Set(dsw);
     const connections = await Promise.all(
       jdbc.map(async (id) => {
