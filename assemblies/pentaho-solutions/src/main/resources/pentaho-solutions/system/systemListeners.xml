@@ -43,6 +43,8 @@
           <property name="olap4jConnectionRemoveList" ref="olap4jConnectionRemoveList"/>
         </bean>
 
+        <!-- Before default content: moves the repository's connections to the bundled HSQLDB when its port (web.xml hsqldb-port) changed -->
+        <bean id="bundledHsqldbConnectionsSystemListener" class="org.pentaho.platform.web.hsqldb.BundledHsqldbConnectionsSystemListener" />
         <bean id="defaultContentSystemListener" class="org.pentaho.platform.plugin.action.defaultcontent.DefaultContentSystemListener" />
         <bean id="memoryAuthorizationCacheSystemListener" class="org.pentaho.platform.engine.security.authorization.core.caching.MemoryAuthorizationDecisionCacheSystemListener">
           <constructor-arg ref="authorizationDecisionCache" />
