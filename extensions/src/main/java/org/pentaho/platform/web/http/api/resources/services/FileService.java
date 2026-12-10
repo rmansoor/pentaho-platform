@@ -2103,6 +2103,19 @@ public class FileService {
   }
 
   /**
+   * A folder's children as {@link #doGetChildren(String, String, Boolean, Boolean)} returns them, with folders first
+   * when {@code foldersFirst} is true (CWBA-171); the order within folders and within files is unchanged.
+   */
+  public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, boolean foldersFirst ) {
+    List<RepositoryFileDto> children = doGetChildren( pathId, filter, showHidden, includeAcls );
+    if ( foldersFirst ) {
+      children.sort( Comparator.comparing( dto -> !dto.isFolder() ) ); // stable: keeps the title order
+    }
+    return children;
+  }
+
+  /**
    * One page of a folder's children, in the same order as {@link #doGetChildren(String, String, Boolean, Boolean)}.
    * Only the files in the page are converted to DTOs; that conversion is most of the cost of listing a large folder.
    *
@@ -2112,6 +2125,17 @@ public class FileService {
    */
   public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
                                                 Boolean includeAcls, Integer offset, Integer limit ) {
+    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, false );
+  }
+
+  /**
+   * One page of a folder's children, in the order of
+   * {@link #doGetChildren(String, String, Boolean, Boolean, boolean)}: with {@code foldersFirst}, every folder comes
+   * before every file, so a client that shows folders first gets them on the first pages (CWBA-171).
+   */
+  public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, Integer offset, Integer limit,
+                                                boolean foldersFirst ) {
     if ( offset != null && offset < 0 ) {
       throw new IllegalArgumentException( "offset must not be negative" );
     }
@@ -2119,7 +2143,7 @@ public class FileService {
       throw new IllegalArgumentException( "limit must be at least 1" );
     }
     if ( limit == null && ( offset == null || offset == 0 ) ) {
-      return doGetChildren( pathId, filter, showHidden, includeAcls );
+      return doGetChildren( pathId, filter, showHidden, includeAcls, foldersFirst );
     }
 
     List<RepositoryFileDto> page = new ArrayList<RepositoryFileDto>();
@@ -2140,6 +2164,9 @@ public class FileService {
           return compareTitles( collator, file1.getTitle(), file2.getTitle() );
         }
       } );
+    }
+    if ( foldersFirst ) {
+      files.sort( Comparator.comparing( file -> !file.isFolder() ) ); // stable: keeps the order above
     }
 
     int from = Math.min( offset == null ? 0 : offset, files.size() );

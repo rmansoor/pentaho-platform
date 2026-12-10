@@ -1676,6 +1676,23 @@ public class FileResourceTest {
   }
 
   @Test
+  public void testDoGetChildrenFoldersFirst() {
+    List<RepositoryFileDto> page = mock( List.class );
+    doReturn( page ).when( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false, 0, 200, true );
+    assertEquals( page, fileResource.doGetChildren( PATH_ID, null, false, false, 0, 200, true ).getRepositoryFileDto() );
+
+    List<RepositoryFileDto> all = mock( List.class );
+    doReturn( all ).when( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false, true );
+    assertEquals( all, fileResource.doGetChildren( PATH_ID, null, false, false, null, null, true ).getRepositoryFileDto() );
+  }
+
+  @Test
+  public void testDoGetChildrenFoldersFirstFalseIsTheUsualPage() {
+    fileResource.doGetChildren( PATH_ID, null, false, false, 0, 200, false );
+    verify( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false, 0, 200 );
+  }
+
+  @Test
   public void testDoGetChildrenBadPageIsBadRequest() {
     doThrow( new IllegalArgumentException( "limit must be at least 1" ) ).when( fileResource.fileService )
       .doGetChildren( PATH_ID, null, false, false, 0, 0 );

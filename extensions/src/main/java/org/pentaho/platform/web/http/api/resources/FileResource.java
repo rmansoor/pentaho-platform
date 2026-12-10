@@ -1959,6 +1959,8 @@ public class FileResource extends AbstractJaxRSResource {
    * @param offset      Optional. Index of the first child to return, in the listing's order (default 0).
    * @param limit       Optional. Most children to return (default: all). A page shorter than the limit is the last
    *                    one. Use for large folders: only the returned children are converted.
+   * @param foldersFirst Optional. When true, every folder comes before every file, each group in the usual order, so
+   *                    a client that shows folders first gets them on the first pages (default false).
    * @return A RepositoryFileTreeDto object containing the files at the selected repository path of the repository. Will return files but not folders under the "/" folder. The fields returned will include the name, filesize, description, id and title.
    *
    * <p><b>Example Response:</b></p>
@@ -1995,17 +1997,30 @@ public class FileResource extends AbstractJaxRSResource {
                                                 @QueryParam( "filter" ) String filter, @QueryParam( "showHidden" ) Boolean showHidden,
                                                 @DefaultValue( "false" ) @QueryParam( "includeAcls" ) Boolean includeAcls,
                                                 @QueryParam( "offset" ) Integer offset,
-                                                @QueryParam( "limit" ) Integer limit ) {
+                                                @QueryParam( "limit" ) Integer limit,
+                                                @QueryParam( "foldersFirst" ) Boolean foldersFirst ) {
+    boolean folders = Boolean.TRUE.equals( foldersFirst );
     if ( offset == null && limit == null ) {
-      return doGetChildren( pathId, filter, showHidden, includeAcls );
+      return folders
+        ? new RepositoryFileDtoWrapper( fileService.doGetChildren( pathId, filter, showHidden, includeAcls, true ) )
+        : doGetChildren( pathId, filter, showHidden, includeAcls );
     }
     try {
       return new RepositoryFileDtoWrapper(
-        fileService.doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit ) );
+        folders ? fileService.doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, true )
+          : fileService.doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit ) );
     } catch ( IllegalArgumentException e ) {
       throw new WebApplicationException( Response.status( Response.Status.BAD_REQUEST ).entity( e.getMessage() )
         .build() );
     }
+  }
+
+  /**
+   * One page of a folder's children in the usual order; see the REST method above, without foldersFirst.
+   */
+  public RepositoryFileDtoWrapper doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, Integer offset, Integer limit ) {
+    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, null );
   }
 
   /**
