@@ -11,7 +11,7 @@
  ******************************************************************************/
 
 
-package org.pentaho.platform.web.http.api.resources;
+package org.pentaho.platform.tray;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.DELETE;
@@ -28,12 +28,10 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.codehaus.enunciate.Facet;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.pentaho.platform.util.PasswordHelper;
 
 import java.io.IOException;
@@ -54,7 +52,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Proxies the Helix Console's Tray tab to Tray, the Carte worker registry. Browser → Pentaho Server (session, CSRF on
+ * Proxies the Tray screen (the helix-tray plugin's page, shown as Administration > Tray in the Helix Console) to Tray, the Carte worker registry. Browser → Pentaho Server (session, CSRF on
  * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
  * <p>
  * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
@@ -65,9 +63,11 @@ import java.util.regex.Pattern;
  * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
  * browser would read as an expired session); other Tray answers (404, 409, ...) pass through.
  */
-@Path( "/tray/" )
-@Facet( name = "Unsupported" )
-public class TrayResource extends AbstractJaxRSResource {
+@Path( "/helix-tray/api/" )
+public class TrayResource {
+
+  /** AdministerSecurityAction.NAME (pentaho-platform-repository), which the plugin doesn't depend on. */
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
 
   private static final Log logger = LogFactory.getLog( TrayResource.class );
   private static final ObjectMapper JSON = new ObjectMapper();
@@ -102,7 +102,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/config" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getConfig() {
     if ( !isAdmin() ) {
       return forbidden();
@@ -123,7 +122,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/environment" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getEnvironment() {
     return forward( "GET", "/environment", null, List.of(), false );
   }
@@ -131,7 +129,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/workers" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getWorkers( @Context UriInfo uriInfo ) {
     return forward( "GET", "/workers", uriInfo, WORKER_FILTERS, false );
   }
@@ -139,7 +136,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/workers/{id}" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getWorker( @PathParam( "id" ) String id ) {
     return validId( id ) ? forward( "GET", "/workers/" + id, null, List.of(), false ) : badId();
   }
@@ -147,7 +143,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/workers/{id}/metrics" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getWorkerMetrics( @PathParam( "id" ) String id, @Context UriInfo uriInfo ) {
     return validId( id ) ? forward( "GET", "/workers/" + id + "/metrics", uriInfo, METRIC_FILTERS, false ) : badId();
   }
@@ -155,7 +150,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @GET
   @Path( "/runs" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response getRuns( @Context UriInfo uriInfo ) {
     return forward( "GET", "/runs", uriInfo, RUN_FILTERS, false );
   }
@@ -163,7 +157,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @POST
   @Path( "/workers/{id}/drain" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response drain( @PathParam( "id" ) String id ) {
     return validId( id ) ? forward( "POST", "/workers/" + id + "/drain", null, List.of(), true ) : badId();
   }
@@ -171,7 +164,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @POST
   @Path( "/workers/{id}/resume" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response resume( @PathParam( "id" ) String id ) {
     return validId( id ) ? forward( "POST", "/workers/" + id + "/resume", null, List.of(), true ) : badId();
   }
@@ -179,7 +171,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @POST
   @Path( "/workers/{id}/approve" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response approve( @PathParam( "id" ) String id ) {
     return validId( id ) ? forward( "POST", "/workers/" + id + "/approve", null, List.of(), true ) : badId();
   }
@@ -188,7 +179,6 @@ public class TrayResource extends AbstractJaxRSResource {
   @DELETE
   @Path( "/workers/{id}" )
   @Produces( MediaType.APPLICATION_JSON )
-  @Facet( name = "Unsupported" )
   public Response remove( @PathParam( "id" ) String id ) {
     return validId( id ) ? forward( "DELETE", "/workers/" + id + "?force=true", null, List.of(), true ) : badId();
   }
@@ -291,7 +281,7 @@ public class TrayResource extends AbstractJaxRSResource {
   private boolean isAdmin() {
     try {
       IAuthorizationPolicy p = policy.get();
-      return p != null && p.isAllowed( AdministerSecurityAction.NAME );
+      return p != null && p.isAllowed( ADMINISTER_SECURITY );
     } catch ( RuntimeException e ) {
       logger.warn( "Could not check Administer Security for the Tray proxy", e );
       return false;

@@ -11,7 +11,7 @@
  ******************************************************************************/
 
 
-package org.pentaho.platform.web.http.api.resources;
+package org.pentaho.platform.tray;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -48,7 +48,7 @@ public class TrayProxyConfigTest {
 
   @Test
   public void readsTheShippedFileAsDisabled() throws Exception {
-    Path shipped = Path.of( "../assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/tray.properties" );
+    Path shipped = Path.of( "src/main/plugin/tray.properties" );
     assertTrue( "shipped file is present", Files.isRegularFile( shipped ) );
     assertFalse( TrayProxyConfig.load( shipped, v -> v ).isEnabled() );
   }

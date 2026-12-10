@@ -57,7 +57,25 @@ export const SAMPLE_OVERLAYS: Overlay[] = [
   },
 ];
 
+/** The helix-tray plugin's Administration panel (helix-tray-plugin/src/main/plugin/plugin.xml), as the server lists it. */
+export const TRAY_ADMIN_OVERLAY: Overlay = {
+  id: 'admin.perspective.overlay.helix-tray',
+  resourceBundleUri: 'content/helix-tray/resources/messages',
+  priority: 20,
+  source: `<overlay id="admin.perspective.overlay.helix-tray" resourcebundle="content/helix-tray/resources/messages" priority="20">
+      <treechildren id="adminCatTreeChildren">
+        <treeitem id="helix-tray" container="false"
+                  command="mantleXulHandler.loadAdminContent('helix-tray', 'content/helix-tray/resources/web/index.html')">
+          <treerow>
+            <treecell label="\${admin.tray}"/>
+          </treerow>
+        </treeitem>
+      </treechildren>
+    </overlay>`,
+};
+
 const SAMPLE_BUNDLES: Record<string, string> = {
+  'content/helix-tray/resources/messages.properties': 'admin.tray=Tray\n',
   'content/pentaho-cdf-dd/lang/messages.properties': 'Launcher.CDE=CDE Dashboard\nLauncher.CDE_TOOLTIP=New CDE dashboard\n',
   'content/pentaho-cdf-dd/lang/messages_de.properties': 'Launcher.CDE=CDE-Dashboard\n',
 };

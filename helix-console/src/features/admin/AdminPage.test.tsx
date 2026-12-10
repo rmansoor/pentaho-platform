@@ -7,6 +7,8 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource, SAMPLE_SSO_USERS } from '../../api/mock/admin-fixture';
 import { encodePassword } from '../../api/admin';
+import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
+import { createFixturePluginMenuSource, TRAY_ADMIN_OVERLAY } from '../../api/mock/plugin-menu-fixture';
 
 function open(admin = createFixtureAdminSource()) {
   return renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), admin);
@@ -175,5 +177,36 @@ describe('Administration: single sign-on users', () => {
       expect(within(screen.getByRole('list', { name: 'Single sign-on users' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['alice']),
     );
     expect(await screen.findByRole('heading', { level: 2, name: 'admin' })).toBeInTheDocument();
+  });
+});
+
+describe('Administration: panels from plugins', () => {
+  it('shows a plugin\'s admin panel as a tab, in a frame, before Mail server', async () => {
+    const user = userEvent.setup();
+    await renderApp(
+      '/admin',
+      createFixtureRepoSource(),
+      createFixtureSchedulerSource(),
+      createFixtureDataSourceSource(),
+      createFixtureAdminSource(),
+      createFixtureDatasetSource(),
+      createFixturePluginMenuSource([TRAY_ADMIN_OVERLAY]),
+    );
+    await screen.findByRole('tab', { name: 'Tray' });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'PDI status', 'Tray', 'Mail server']);
+
+    await user.click(screen.getByRole('tab', { name: 'Tray' }));
+    const frame = await screen.findByTitle('Tray');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveAttribute('src', '/pentaho/content/helix-tray/resources/web/index.html');
+
+    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    expect(screen.queryByTitle('Tray')).not.toBeInTheDocument();
+  });
+
+  it('has no plugin tabs when no plugin declares one', async () => {
+    await open();
+    await screen.findByRole('tab', { name: 'Users' });
+    expect(screen.queryByRole('tab', { name: 'Tray' })).not.toBeInTheDocument();
   });
 });

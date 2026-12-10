@@ -284,6 +284,8 @@
         <module>extensions</module>
         <!-- optional OpenID Connect sign-in plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-sso-plugin</module>
+        <!-- optional Tray screen + proxy plugin (CWDI-185): built, but NOT shipped in the CE assembly -->
+        <module>helix-tray-plugin</module>
         <module>tomcat-logs</module>
       </modules>
     </profile>
