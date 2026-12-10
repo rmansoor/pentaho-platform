@@ -1,0 +1,376 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.CacheControl;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.codehaus.enunciate.Facet;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.engine.IContentInfo;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.IPluginManager;
+import org.pentaho.platform.api.engine.IPluginOperation;
+import org.pentaho.platform.api.engine.ISystemConfig;
+import org.pentaho.platform.api.engine.perspective.IPluginPerspectiveManager;
+import org.pentaho.platform.api.engine.perspective.pojo.IPluginPerspective;
+import org.pentaho.platform.api.usersettings.IUserSettingService;
+import org.pentaho.platform.api.usersettings.pojo.IUserSetting;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.util.VersionHelper;
+import org.pentaho.platform.util.messages.LocaleHelper;
+import org.pentaho.ui.xul.XulOverlay;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
+
+/**
+ * [helix] {@code GET /api/helix/bootstrap}: everything the Helix console needs to start, in one call (CWBA-9, SHL-09).
+ * It replaces the GWT console's ~10 start-up calls: user name, administrator check, executable types, plugin
+ * settings, perspectives, overlays, user settings, authentication provider, locale and version.
+ *
+ * <p>Every value is worked out on the server for the session making the request. Nothing is read from request
+ * parameters, so one user can't ask for another user's permissions or menus. The response is never cached
+ * ({@code Cache-Control: no-store}): it is per user, and a shared cache must not hand it to someone else.
+ *
+ * <p>Each section is read on its own. If one source fails (a broken plugin, for example), the error is logged and
+ * that section is empty, so the console still starts. Permission flags fail closed: an error reads as "not
+ * allowed".
+ */
+@Path( "/helix/" )
+@Facet( name = "Unsupported" )
+public class ConsoleBootstrapResource extends AbstractJaxRSResource {
+
+  /** Bumped when a field is removed or changes meaning; the console checks it. */
+  static final int CONTRACT_VERSION = 1;
+
+  static final String READ = "org.pentaho.repository.read";
+  static final String CREATE = "org.pentaho.repository.create";
+  static final String PUBLISH = "org.pentaho.security.publish";
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
+  static final String SCHEDULE = "org.pentaho.scheduler.manage";
+  static final String EXECUTE_SCHEDULES = "org.pentaho.scheduler.execute";
+  static final String MANAGE_DATA_SOURCES = "org.pentaho.platform.dataaccess.datasource.security.manage";
+
+  /** Security providers whose passwords the user can change from the console (as the GWT user menu decides). */
+  static final Set<String> PASSWORD_PROVIDERS = Set.of( "jackrabbit", "super" );
+
+  /** User settings with their own endpoints and possibly large values; the console loads them on demand. */
+  static final Set<String> LAZY_SETTINGS = Set.of( "favorites", "recent" );
+
+  private static final Log logger = LogFactory.getLog( ConsoleBootstrapResource.class );
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /** Where the bootstrap reads from: the platform in production, stubs in tests. */
+  interface Sources {
+    String userName();
+
+    List<String> roles();
+
+    boolean isAllowed( String action );
+
+    List<IContentInfo> contentTypes();
+
+    List<IPluginPerspective> perspectives();
+
+    List<XulOverlay> overlays();
+
+    List<IUserSetting> userSettings();
+
+    String securityProvider();
+
+    String locale();
+
+    String version();
+
+    String systemSetting( String name );
+  }
+
+  private final Sources sources;
+
+  public ConsoleBootstrapResource() {
+    this( new PlatformSources() );
+  }
+
+  ConsoleBootstrapResource( Sources sources ) {
+    this.sources = sources;
+  }
+
+  @GET
+  @Path( "/bootstrap" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getBootstrap() throws JsonProcessingException {
+    CacheControl noStore = new CacheControl();
+    noStore.setNoStore( true );
+    noStore.setPrivate( true );
+    return Response.ok( JSON.writeValueAsString( bootstrap() ), MediaType.APPLICATION_JSON )
+      .cacheControl( noStore )
+      .build();
+  }
+
+  Map<String, Object> bootstrap() {
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "contract", CONTRACT_VERSION );
+
+    String name = read( "user name", sources::userName, "" );
+    Map<String, Object> user = new LinkedHashMap<>();
+    user.put( "name", name );
+    user.put( "home", name.isEmpty() ? "/public" : "/home/" + name );
+    user.put( "roles", read( "roles", sources::roles, Collections.emptyList() ) );
+    out.put( "user", user );
+
+    out.put( "permissions", permissions() );
+
+    String provider = read( "security provider", sources::securityProvider, "" );
+    Map<String, Object> authentication = new LinkedHashMap<>();
+    authentication.put( "provider", provider );
+    authentication.put( "canChangePassword", PASSWORD_PROVIDERS.contains( provider ) );
+    out.put( "authentication", authentication );
+
+    out.put( "locale", read( "locale", sources::locale, "" ) );
+    out.put( "productVersion", read( "version", sources::version, "" ) );
+    out.put( "executableTypes", executableTypes() );
+    out.put( "perspectives", perspectives() );
+    out.put( "overlays", overlays() );
+    out.put( "userSettings", userSettings() );
+    out.put( "system", system() );
+    return out;
+  }
+
+  private Map<String, Boolean> permissions() {
+    Map<String, Boolean> out = new LinkedHashMap<>();
+    out.put( "canRead", allowed( READ ) );
+    boolean create = allowed( CREATE );
+    out.put( "canCreate", create );
+    // The GWT console gates editing content on the same create permission.
+    out.put( "canEdit", create );
+    out.put( "canPublish", allowed( PUBLISH ) );
+    out.put( "canAdminister", allowed( ADMINISTER_SECURITY ) );
+    out.put( "canSchedule", allowed( SCHEDULE ) );
+    out.put( "canExecuteSchedules", allowed( EXECUTE_SCHEDULES ) );
+    out.put( "hasDataAccess", allowed( MANAGE_DATA_SOURCES ) );
+    return out;
+  }
+
+  private boolean allowed( String action ) {
+    return read( "permission " + action, () -> sources.isAllowed( action ), false );
+  }
+
+  private List<Map<String, Object>> executableTypes() {
+    List<Map<String, Object>> out = new ArrayList<>();
+    for ( IContentInfo info : read( "content types", sources::contentTypes, Collections.<IContentInfo>emptyList() ) ) {
+      if ( info == null ) {
+        continue;
+      }
+      Map<String, Object> type = new LinkedHashMap<>();
+      type.put( "extension", info.getExtension() );
+      type.put( "title", info.getTitle() );
+      type.put( "description", info.getDescription() );
+      type.put( "iconUrl", info.getIconUrl() );
+      List<Map<String, String>> operations = new ArrayList<>();
+      boolean canSchedule = false;
+      boolean canEdit = false;
+      if ( info.getOperations() != null ) {
+        for ( IPluginOperation operation : info.getOperations() ) {
+          Map<String, String> op = new LinkedHashMap<>();
+          op.put( "id", operation.getId() );
+          op.put( "perspective", operation.getPerspective() );
+          operations.add( op );
+          canSchedule |= "SCHEDULE_NEW".equals( operation.getId() );
+          canEdit |= "EDIT".equals( operation.getId() );
+        }
+      }
+      type.put( "canSchedule", canSchedule );
+      type.put( "canEdit", canEdit );
+      type.put( "operations", operations );
+      out.add( type );
+    }
+    return out;
+  }
+
+  private List<Map<String, Object>> perspectives() {
+    List<Map<String, Object>> out = new ArrayList<>();
+    // The perspective manager already drops perspectives whose required security actions the user lacks.
+    for ( IPluginPerspective p : read( "perspectives", sources::perspectives,
+      Collections.<IPluginPerspective>emptyList() ) ) {
+      if ( p == null ) {
+        continue;
+      }
+      Map<String, Object> perspective = new LinkedHashMap<>();
+      perspective.put( "id", p.getId() );
+      perspective.put( "title", p.getTitle() );
+      perspective.put( "contentUrl", p.getContentUrl() );
+      perspective.put( "layoutPriority", p.getLayoutPriority() );
+      perspective.put( "resourceBundleUri", p.getResourceBundleUri() );
+      out.add( perspective );
+    }
+    return out;
+  }
+
+  private List<Map<String, Object>> overlays() {
+    List<Map<String, Object>> out = new ArrayList<>();
+    for ( XulOverlay o : read( "overlays", sources::overlays, Collections.<XulOverlay>emptyList() ) ) {
+      if ( o == null ) {
+        continue;
+      }
+      Map<String, Object> overlay = new LinkedHashMap<>();
+      overlay.put( "id", o.getId() );
+      overlay.put( "overlayUri", o.getOverlayUri() );
+      overlay.put( "source", o.getSource() );
+      overlay.put( "resourceBundleUri", o.getResourceBundleUri() );
+      overlay.put( "priority", o.getPriority() );
+      out.add( overlay );
+    }
+    return out;
+  }
+
+  private Map<String, String> userSettings() {
+    Map<String, String> out = new LinkedHashMap<>();
+    for ( IUserSetting s : read( "user settings", sources::userSettings, Collections.<IUserSetting>emptyList() ) ) {
+      if ( s != null && s.getSettingName() != null && !LAZY_SETTINGS.contains( s.getSettingName() ) ) {
+        out.put( s.getSettingName(), s.getSettingValue() );
+      }
+    }
+    return out;
+  }
+
+  private Map<String, String> system() {
+    Map<String, String> out = new LinkedHashMap<>();
+    for ( String name : List.of( "documentation-url", "startup-perspective", "show-only-perspective" ) ) {
+      out.put( name, read( "system setting " + name, () -> sources.systemSetting( name ), "" ) );
+    }
+    return out;
+  }
+
+  private static <T> T read( String what, Supplier<T> supplier, T fallback ) {
+    try {
+      T value = supplier.get();
+      return value == null ? fallback : value;
+    } catch ( RuntimeException e ) {
+      logger.error( "Console bootstrap: could not read " + what + "; using the default", e );
+      return fallback;
+    }
+  }
+
+  /** Reads from the platform, always for the session on the current request thread. */
+  static class PlatformSources implements Sources {
+
+    private static IPentahoSession session() {
+      return PentahoSessionHolder.getSession();
+    }
+
+    @Override
+    public String userName() {
+      IPentahoSession session = session();
+      return session == null ? null : session.getName();
+    }
+
+    @Override
+    public List<String> roles() {
+      Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+      if ( auth == null || auth.getAuthorities() == null ) {
+        return Collections.emptyList();
+      }
+      Set<String> roles = new TreeSet<>();
+      for ( GrantedAuthority authority : auth.getAuthorities() ) {
+        if ( authority != null && authority.getAuthority() != null ) {
+          roles.add( authority.getAuthority() );
+        }
+      }
+      return new ArrayList<>( roles );
+    }
+
+    @Override
+    public boolean isAllowed( String action ) {
+      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      return policy != null && policy.isAllowed( action );
+    }
+
+    @Override
+    public List<IContentInfo> contentTypes() {
+      IPluginManager manager = PentahoSystem.get( IPluginManager.class, session() );
+      if ( manager == null ) {
+        return Collections.emptyList();
+      }
+      List<IContentInfo> out = new ArrayList<>();
+      for ( String type : manager.getContentTypes() ) {
+        out.add( manager.getContentTypeInfo( type ) );
+      }
+      return out;
+    }
+
+    @Override
+    public List<IPluginPerspective> perspectives() {
+      IPluginPerspectiveManager manager = PentahoSystem.get( IPluginPerspectiveManager.class, session() );
+      return manager == null ? Collections.emptyList() : manager.getPluginPerspectives();
+    }
+
+    @Override
+    public List<XulOverlay> overlays() {
+      IPluginManager manager = PentahoSystem.get( IPluginManager.class, session() );
+      return manager == null ? Collections.emptyList() : manager.getOverlays();
+    }
+
+    @Override
+    public List<IUserSetting> userSettings() {
+      IUserSettingService service = PentahoSystem.get( IUserSettingService.class, session() );
+      return service == null ? Collections.emptyList() : service.getUserSettings();
+    }
+
+    @Override
+    public String securityProvider() {
+      ISystemConfig config = PentahoSystem.get( ISystemConfig.class );
+      if ( config == null || config.getConfiguration( "security" ) == null ) {
+        return null;
+      }
+      try {
+        return config.getConfiguration( "security" ).getProperties().getProperty( "provider" );
+      } catch ( java.io.IOException e ) {
+        throw new IllegalStateException( e );
+      }
+    }
+
+    @Override
+    public String locale() {
+      return LocaleHelper.getLocale().toString();
+    }
+
+    @Override
+    public String version() {
+      return VersionHelper.getVersionInfo( PentahoSystem.class ).getVersionNumber();
+    }
+
+    @Override
+    public String systemSetting( String name ) {
+      return PentahoSystem.getSystemSetting( name, "" );
+    }
+  }
+}

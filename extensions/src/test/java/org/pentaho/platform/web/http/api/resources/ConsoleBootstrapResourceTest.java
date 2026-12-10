@@ -1,0 +1,229 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.core.Response;
+import org.junit.Test;
+import org.pentaho.platform.api.engine.IContentInfo;
+import org.pentaho.platform.api.engine.IPluginOperation;
+import org.pentaho.platform.api.engine.perspective.pojo.IPluginPerspective;
+import org.pentaho.platform.api.usersettings.pojo.IUserSetting;
+import org.pentaho.ui.xul.XulOverlay;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+public class ConsoleBootstrapResourceTest {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /** A user with fixed answers; tests override what they need. */
+  private static class Stub implements ConsoleBootstrapResource.Sources {
+    String name = "suzy";
+    Set<String> allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE );
+    String provider = "jackrabbit";
+    List<IContentInfo> types = List.of();
+    List<IPluginPerspective> perspectives = List.of();
+    List<XulOverlay> overlays = List.of();
+    List<IUserSetting> settings = List.of();
+
+    @Override public String userName() { return name; }
+    @Override public List<String> roles() { return List.of( "Authenticated", "Power User" ); }
+    @Override public boolean isAllowed( String action ) { return allowed.contains( action ); }
+    @Override public List<IContentInfo> contentTypes() { return types; }
+    @Override public List<IPluginPerspective> perspectives() { return perspectives; }
+    @Override public List<XulOverlay> overlays() { return overlays; }
+    @Override public List<IUserSetting> userSettings() { return settings; }
+    @Override public String securityProvider() { return provider; }
+    @Override public String locale() { return "en_US"; }
+    @Override public String version() { return "11.1.0.0-SNAPSHOT"; }
+    @Override public String systemSetting( String name ) { return "documentation-url".equals( name ) ? "docs/" : ""; }
+  }
+
+  private static JsonNode body( ConsoleBootstrapResource.Sources sources ) throws Exception {
+    Response response = new ConsoleBootstrapResource( sources ).getBootstrap();
+    assertEquals( 200, response.getStatus() );
+    return JSON.readTree( (String) response.getEntity() );
+  }
+
+  /** The contract: these top-level fields, in this order. Changing it means bumping CONTRACT_VERSION. */
+  @Test
+  public void contractFields() throws Exception {
+    JsonNode body = body( new Stub() );
+    List<String> fields = new ArrayList<>();
+    for ( Iterator<String> it = body.fieldNames(); it.hasNext(); ) {
+      fields.add( it.next() );
+    }
+    assertEquals( List.of( "contract", "user", "permissions", "authentication", "locale", "productVersion",
+      "executableTypes", "perspectives", "overlays", "userSettings", "system" ), fields );
+    assertEquals( ConsoleBootstrapResource.CONTRACT_VERSION, body.get( "contract" ).asInt() );
+    List<String> flags = new ArrayList<>();
+    body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );
+    assertEquals( List.of( "canRead", "canCreate", "canEdit", "canPublish", "canAdminister", "canSchedule",
+      "canExecuteSchedules", "hasDataAccess" ), flags );
+  }
+
+  @Test
+  public void neverCached() throws Exception {
+    Response response = new ConsoleBootstrapResource( new Stub() ).getBootstrap();
+    String cacheControl = response.getHeaderString( "Cache-Control" );
+    assertTrue( cacheControl, cacheControl.contains( "no-store" ) );
+    assertTrue( cacheControl, cacheControl.contains( "private" ) );
+  }
+
+  @Test
+  public void userAndPermissionsComeFromTheSession() throws Exception {
+    JsonNode body = body( new Stub() );
+    assertEquals( "suzy", body.at( "/user/name" ).asText() );
+    assertEquals( "/home/suzy", body.at( "/user/home" ).asText() );
+    assertEquals( "Power User", body.at( "/user/roles/1" ).asText() );
+    assertTrue( body.at( "/permissions/canRead" ).asBoolean() );
+    assertTrue( body.at( "/permissions/canCreate" ).asBoolean() );
+    assertTrue( body.at( "/permissions/canEdit" ).asBoolean() );
+    assertFalse( body.at( "/permissions/canAdminister" ).asBoolean() );
+    assertFalse( body.at( "/permissions/canSchedule" ).asBoolean() );
+    assertFalse( body.at( "/permissions/hasDataAccess" ).asBoolean() );
+    assertEquals( "en_US", body.get( "locale" ).asText() );
+    assertEquals( "11.1.0.0-SNAPSHOT", body.get( "productVersion" ).asText() );
+    assertEquals( "docs/", body.at( "/system/documentation-url" ).asText() );
+  }
+
+  @Test
+  public void administratorGetsEveryFlag() throws Exception {
+    Stub admin = new Stub();
+    admin.allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE,
+      ConsoleBootstrapResource.PUBLISH, ConsoleBootstrapResource.ADMINISTER_SECURITY,
+      ConsoleBootstrapResource.SCHEDULE, ConsoleBootstrapResource.EXECUTE_SCHEDULES,
+      ConsoleBootstrapResource.MANAGE_DATA_SOURCES );
+    JsonNode permissions = body( admin ).get( "permissions" );
+    permissions.fields().forEachRemaining( e -> assertTrue( e.getKey(), e.getValue().asBoolean() ) );
+  }
+
+  @Test
+  public void passwordChangeOnlyForRepositoryUsers() throws Exception {
+    Stub stub = new Stub();
+    assertTrue( body( stub ).at( "/authentication/canChangePassword" ).asBoolean() );
+    stub.provider = "super";
+    assertTrue( body( stub ).at( "/authentication/canChangePassword" ).asBoolean() );
+    stub.provider = "ldap";
+    JsonNode ldap = body( stub );
+    assertEquals( "ldap", ldap.at( "/authentication/provider" ).asText() );
+    assertFalse( ldap.at( "/authentication/canChangePassword" ).asBoolean() );
+  }
+
+  @Test
+  public void executableTypesCarryOperationsAndFlags() throws Exception {
+    IPluginOperation run = op( "RUN", null );
+    IPluginOperation edit = op( "EDIT", "edit" );
+    IPluginOperation schedule = op( "SCHEDULE_NEW", null );
+    IContentInfo prpt = mock( IContentInfo.class );
+    when( prpt.getExtension() ).thenReturn( "prpt" );
+    when( prpt.getTitle() ).thenReturn( "Report" );
+    when( prpt.getIconUrl() ).thenReturn( "content/reporting/images/prpt.png" );
+    when( prpt.getOperations() ).thenReturn( List.of( run, edit, schedule ) );
+    IContentInfo url = mock( IContentInfo.class );
+    when( url.getExtension() ).thenReturn( "url" );
+    when( url.getOperations() ).thenReturn( null );
+    Stub stub = new Stub();
+    stub.types = new ArrayList<>( java.util.Arrays.asList( prpt, null, url ) );
+
+    JsonNode types = body( stub ).get( "executableTypes" );
+    assertEquals( 2, types.size() );
+    assertEquals( "prpt", types.at( "/0/extension" ).asText() );
+    assertTrue( types.at( "/0/canSchedule" ).asBoolean() );
+    assertTrue( types.at( "/0/canEdit" ).asBoolean() );
+    assertEquals( "edit", types.at( "/0/operations/1/perspective" ).asText() );
+    assertFalse( types.at( "/1/canSchedule" ).asBoolean() );
+    assertEquals( 0, types.at( "/1/operations" ).size() );
+  }
+
+  @Test
+  public void perspectivesAndOverlaysAreListed() throws Exception {
+    IPluginPerspective p = mock( IPluginPerspective.class );
+    when( p.getId() ).thenReturn( "test.perspective" );
+    when( p.getTitle() ).thenReturn( "Test" );
+    when( p.getContentUrl() ).thenReturn( "api/repos/test/content" );
+    when( p.getLayoutPriority() ).thenReturn( 500 );
+    XulOverlay o = mock( XulOverlay.class );
+    when( o.getId() ).thenReturn( "startup.newMenu" );
+    when( o.getSource() ).thenReturn( "<overlay/>" );
+    when( o.getPriority() ).thenReturn( 1 );
+    Stub stub = new Stub();
+    stub.perspectives = List.of( p );
+    stub.overlays = List.of( o );
+
+    JsonNode body = body( stub );
+    assertEquals( "test.perspective", body.at( "/perspectives/0/id" ).asText() );
+    assertEquals( 500, body.at( "/perspectives/0/layoutPriority" ).asInt() );
+    assertEquals( "startup.newMenu", body.at( "/overlays/0/id" ).asText() );
+    assertEquals( "<overlay/>", body.at( "/overlays/0/source" ).asText() );
+  }
+
+  @Test
+  public void favoritesAndRecentsAreLeftToTheirOwnEndpoints() throws Exception {
+    Stub stub = new Stub();
+    stub.settings = List.of( setting( "MANTLE_SHOW_HIDDEN_FILES", "true" ), setting( "favorites", "[big]" ),
+      setting( "recent", "[big]" ), setting( "helix.theme", "dark" ) );
+    @SuppressWarnings( "unchecked" )
+    Map<String, String> settings = JSON.convertValue( body( stub ).get( "userSettings" ), Map.class );
+    assertEquals( Map.of( "MANTLE_SHOW_HIDDEN_FILES", "true", "helix.theme", "dark" ), settings );
+  }
+
+  @Test
+  public void aFailingSourceEmptiesOnlyItsSectionAndPermissionsFailClosed() throws Exception {
+    Stub broken = new Stub() {
+      @Override public boolean isAllowed( String action ) { throw new IllegalStateException( "policy down" ); }
+      @Override public List<IContentInfo> contentTypes() { throw new IllegalStateException( "plugin broken" ); }
+      @Override public String securityProvider() { throw new IllegalStateException( "no config" ); }
+    };
+    JsonNode body = body( broken );
+    assertEquals( "suzy", body.at( "/user/name" ).asText() );
+    body.get( "permissions" ).fields().forEachRemaining( e -> assertFalse( e.getKey(), e.getValue().asBoolean() ) );
+    assertEquals( 0, body.get( "executableTypes" ).size() );
+    assertFalse( body.at( "/authentication/canChangePassword" ).asBoolean() );
+  }
+
+  @Test
+  public void noSessionNameMeansNoHomeFolder() throws Exception {
+    Stub stub = new Stub();
+    stub.name = null;
+    JsonNode body = body( stub );
+    assertEquals( "", body.at( "/user/name" ).asText() );
+    assertEquals( "/public", body.at( "/user/home" ).asText() );
+  }
+
+  private static IPluginOperation op( String id, String perspective ) {
+    IPluginOperation op = mock( IPluginOperation.class );
+    when( op.getId() ).thenReturn( id );
+    when( op.getPerspective() ).thenReturn( perspective );
+    return op;
+  }
+
+  private static IUserSetting setting( String name, String value ) {
+    IUserSetting s = mock( IUserSetting.class );
+    when( s.getSettingName() ).thenReturn( name );
+    when( s.getSettingValue() ).thenReturn( value );
+    return s;
+  }
+}

@@ -5,7 +5,7 @@ import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
 import { useLayoutStore } from './layout-store';
-import { NAV_ITEMS } from './nav-items';
+import { visibleNavItems } from './nav-items';
 import { t } from '../i18n';
 
 interface Command {
@@ -45,7 +45,7 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(() => {
     const go = (to: string, search?: Record<string, string>) => () => void navigate({ to, search } as never);
-    const areas = NAV_ITEMS.filter((n) => n.to !== '/admin' || session.data?.isAdministrator !== false).map((n) => ({
+    const areas = visibleNavItems(session.data).map((n) => ({
       id: `go:${n.to}`,
       label: t('shell.palette.goTo', { area: t(n.label) }),
       group: t('shell.areas'),
