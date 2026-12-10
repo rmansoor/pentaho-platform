@@ -307,14 +307,10 @@
     </init-param>
   </servlet>
 
+  <!-- [helix] The classic (GWT) console is retired (CWBA-57): its entry points redirect to the Helix console. -->
   <servlet>
     <servlet-name>Home</servlet-name>
-    <jsp-file>/mantle/Mantle.jsp</jsp-file>
-  </servlet>
-
-  <servlet>
-    <servlet-name>DebugHome</servlet-name>
-    <jsp-file>/mantle/MantleDebug.jsp</jsp-file>
+    <servlet-class>org.pentaho.platform.web.servlet.ClassicConsoleRedirectServlet</servlet-class>
   </servlet>
 
   <servlet>
@@ -497,12 +493,11 @@
   <servlet-mapping>
     <servlet-name>Home</servlet-name>
     <url-pattern>/Home</url-pattern>
+    <url-pattern>/DebugHome</url-pattern>
+    <url-pattern>/mantle/Mantle.jsp</url-pattern>
+    <url-pattern>/mantle/MantleDebug.jsp</url-pattern>
   </servlet-mapping>
 
-  <servlet-mapping>
-    <servlet-name>DebugHome</servlet-name>
-    <url-pattern>/DebugHome</url-pattern>
-  </servlet-mapping>
 
   <servlet-mapping>
     <servlet-name>InitFailure</servlet-name>

@@ -169,7 +169,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `sso.auto-redirect` | `false` | With exactly one IdP, `/pentaho/Login` goes straight to it. `/pentaho/Login?local=1` always shows the password form. |
-| `sso.post-login-url` | `/Home` | Where people land after signing in, when they weren't on their way to another page. |
+| `sso.post-login-url` | `/console/home` | Where people land after signing in, when they weren't on their way to another page. The classic `/Home` still works: it redirects to the Helix console. |
 
 ### Access tokens
 

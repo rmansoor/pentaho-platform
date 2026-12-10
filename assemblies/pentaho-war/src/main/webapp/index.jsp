@@ -76,7 +76,7 @@
 		  }
 		  if (!haveMobileRedirect) {
 			  %>
-			  <META HTTP-EQUIV="refresh" CONTENT="0;URL=./Home">
+			  <META HTTP-EQUIV="refresh" CONTENT="0;URL=./console/home">
 			  <%
 		  }
 		}
