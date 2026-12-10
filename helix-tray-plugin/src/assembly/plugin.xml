@@ -1,0 +1,30 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.1.1"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.1.1 https://maven.apache.org/xsd/assembly-2.1.1.xsd">
+  <!-- Unzip into pentaho-solutions/system/ to install. -->
+  <id>plugin</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <fileSets>
+    <fileSet>
+      <directory>src/main/plugin</directory>
+      <outputDirectory>helix-tray</outputDirectory>
+    </fileSet>
+    <fileSet>
+      <directory>web/dist</directory>
+      <outputDirectory>helix-tray/resources/web</outputDirectory>
+      <excludes>
+        <exclude>**/*.map</exclude>
+      </excludes>
+    </fileSet>
+  </fileSets>
+  <files>
+    <file>
+      <source>${project.build.directory}/${project.build.finalName}.jar</source>
+      <outputDirectory>helix-tray/lib</outputDirectory>
+      <destName>helix-tray-plugin.jar</destName>
+    </file>
+  </files>
+</assembly>

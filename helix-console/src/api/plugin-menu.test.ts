@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { entriesOf, parseProperties, pluginNewItems, resolveLabel, urlFromCommand } from './plugin-menu';
-import { createFixturePluginMenuSource, SAMPLE_OVERLAYS } from './mock/plugin-menu-fixture';
+import { adminPanelsOf, entriesOf, parseProperties, pluginAdminPanels, pluginNewItems, resolveLabel, urlFromCommand } from './plugin-menu';
+import { createFixturePluginMenuSource, SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY } from './mock/plugin-menu-fixture';
 
 describe('plugin New-menu entries', () => {
   it('takes the URL from openUrl and openFile commands, relative to /pentaho/', () => {
@@ -64,5 +64,38 @@ describe('plugin New-menu entries', () => {
       'content/pentaho-cdf-dd/lang/messages_zh_CN.properties': 'Launcher.CDE=CDE \\u4eea\\u8868\\u677f\n',
     });
     expect((await pluginNewItems(regional, 'zh_CN'))[0]!.label).toBe('CDE 仪表板');
+  });
+});
+
+describe('plugin Administration panels', () => {
+  it("reads loadAdminContent tree items from admin overlays, nothing else", () => {
+    expect(adminPanelsOf(TRAY_ADMIN_OVERLAY)).toEqual([{ id: 'helix-tray', label: '${admin.tray}', url: '/pentaho/content/helix-tray/resources/web/index.html' }]);
+    for (const o of SAMPLE_OVERLAYS) expect(adminPanelsOf(o)).toEqual([]);
+    // Same XUL under a non-admin overlay id, or in another tree: not a panel.
+    expect(adminPanelsOf({ ...TRAY_ADMIN_OVERLAY, id: 'startup.tray' })).toEqual([]);
+    expect(adminPanelsOf({ ...TRAY_ADMIN_OVERLAY, source: TRAY_ADMIN_OVERLAY.source.replace('adminCatTreeChildren', 'other') })).toEqual([]);
+    expect(adminPanelsOf({ id: 'admin.perspective.overlay.broken', source: '<overlay><treechildren' })).toEqual([]);
+  });
+
+  it('skips panels that would load another site, or with no id', () => {
+    const panel = (command: string) =>
+      adminPanelsOf({
+        id: 'admin.perspective.overlay.x',
+        source: `<overlay><treechildren id="adminCatTreeChildren"><treeitem command="${command}"><treerow><treecell label="X"/></treerow></treeitem></treechildren></overlay>`,
+      });
+    expect(panel("mantleXulHandler.loadAdminContent('x', 'https://example.com/a')")).toEqual([]);
+    expect(panel("mantleXulHandler.loadAdminContent('x', '//example.com/a')")).toEqual([]);
+    expect(panel("mantleXulHandler.loadAdminContent('x', 'javascript:alert(1)')")).toEqual([]);
+    expect(panel("mantleXulHandler.loadAdminContent('', 'content/x/a.html')")).toEqual([]);
+    expect(panel("mantleXulHandler.loadAdminContent('x')")).toEqual([]);
+    expect(panel("mantleXulHandler.loadUserRolesAdminPanel()")).toEqual([]);
+    expect(panel("mantleXulHandler.loadAdminContent('x', 'content/x/a.html')")).toEqual([{ id: 'x', label: 'X', url: '/pentaho/content/x/a.html' }]);
+  });
+
+  it('resolves labels from the overlay bundle and lists each panel once', async () => {
+    const source = createFixturePluginMenuSource([...SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY, { ...TRAY_ADMIN_OVERLAY, priority: 30 }]);
+    expect(await pluginAdminPanels(source, 'en')).toEqual([
+      { id: 'helix-tray', label: 'Tray', url: '/pentaho/content/helix-tray/resources/web/index.html', priority: 20 },
+    ]);
   });
 });

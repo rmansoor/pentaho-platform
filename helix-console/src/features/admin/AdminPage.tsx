@@ -6,20 +6,29 @@ import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoSe
 import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
+import { usePluginAdminPanels } from '../../api/plugin-menu';
 import { MailTab } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
+import { PluginPanelTab } from './PluginPanelTab';
 import { SettingsTab } from './SettingsTab';
 import { SsoTab } from './SsoTab';
 import { t } from '../../i18n';
 
-type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'sso';
+/** A built-in tab, or `plugin:<id>` for a panel a plugin declares. */
+type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'sso' | `plugin:${string}`;
 
-/** Administration: users, roles, role permissions, settings, PDI status, the mail server and, with the SSO plugin, single sign-on. */
+/**
+ * Administration: users, roles, role permissions, settings, PDI status, the panels plugins add (such as Tray), the
+ * mail server and, with the SSO plugin, single sign-on.
+ */
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('users');
   // The Single sign-on tab appears only when the Helix SSO plugin answers.
   const sso = useSsoSettings();
+  // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
+  const panels = usePluginAdminPanels().data ?? [];
+  const panelOf = (id: Tab) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   return (
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
@@ -31,6 +40,7 @@ export function AdminPage() {
           { id: 'permissions', label: t('admin.tabs.permissions') },
           { id: 'settings', label: t('admin.tabs.settings') },
           { id: 'pdi', label: t('admin.tabs.pdi') },
+          ...panels.map((p) => ({ id: `plugin:${p.id}` as const, label: p.label })),
           { id: 'mail', label: t('admin.tabs.mail') },
           ...(sso.data ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
         ]}
@@ -38,7 +48,9 @@ export function AdminPage() {
         onChange={setTab}
       >
         {(current) =>
-          current === 'users' ? (
+          panelOf(current) ? (
+            <PluginPanelTab key={current} panel={panelOf(current)!} />
+          ) : current === 'users' ? (
             <UsersTab />
           ) : current === 'roles' ? (
             <RolesTab />

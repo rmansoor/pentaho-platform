@@ -11,7 +11,7 @@
  ******************************************************************************/
 
 
-package org.pentaho.platform.web.http.api.resources;
+package org.pentaho.platform.tray;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -40,7 +40,6 @@ import org.glassfish.jersey.test.spi.TestContainerFactory;
 import org.junit.After;
 import org.junit.Test;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.springframework.context.support.GenericApplicationContext;
 
 /** The proxy running inside Jersey: real routing, path matching and query parameters. */
@@ -78,7 +77,7 @@ public class TrayResourceRoutingTest extends JerseyTest {
     p.setProperty( "tray.adminToken", "admin-token" );
     TrayProxyConfig config = TrayProxyConfig.from( p, v -> v );
     IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
-    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( true );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( true );
     GenericApplicationContext spring = new GenericApplicationContext();
     spring.refresh(); // jersey-spring is on the classpath; give it an empty context instead of applicationContext.xml
     ResourceConfig app = new ResourceConfig()
@@ -103,26 +102,26 @@ public class TrayResourceRoutingTest extends JerseyTest {
 
   @Test
   public void routesEachEndpointToTray() {
-    assertEquals( 200, target( "tray/workers" ).queryParam( "state", "ONLINE" ).queryParam( "x", "1" ).request()
+    assertEquals( 200, target( "helix-tray/api/workers" ).queryParam( "state", "ONLINE" ).queryParam( "x", "1" ).request()
       .get().getStatus() );
-    assertEquals( 200, target( "tray/workers/w1/metrics" ).queryParam( "step", "1m" ).request().get().getStatus() );
-    assertEquals( 200, target( "tray/workers/w1/drain" ).request().post( Entity.text( "" ) ).getStatus() );
-    assertEquals( 200, target( "tray/workers/w1" ).request().delete().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1/metrics" ).queryParam( "step", "1m" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1/drain" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1" ).request().delete().getStatus() );
     assertEquals( List.of( "GET /api/v1/workers?state=ONLINE", "GET /api/v1/workers/w1/metrics?step=1m",
       "POST /api/v1/workers/w1/drain", "DELETE /api/v1/workers/w1?force=true" ), seen );
   }
 
   @Test
   public void anEncodedDotDotIdNeverReachesTray() {
-    Response r = target( "tray/workers/%2e%2e%2factuator" ).request().get();
+    Response r = target( "helix-tray/api/workers/%2e%2e%2factuator" ).request().get();
     assertTrue( "status " + r.getStatus(), r.getStatus() == 400 || r.getStatus() == 404 );
     assertTrue( seen.toString(), seen.isEmpty() );
   }
 
   @Test
   public void unknownMethodsAreNotAllowed() {
-    assertEquals( 405, target( "tray/workers/w1" ).request().put( Entity.json( "{}" ) ).getStatus() );
-    assertEquals( 405, target( "tray/workers/w1/drain" ).request().get().getStatus() );
+    assertEquals( 405, target( "helix-tray/api/workers/w1" ).request().put( Entity.json( "{}" ) ).getStatus() );
+    assertEquals( 405, target( "helix-tray/api/workers/w1/drain" ).request().get().getStatus() );
     assertTrue( seen.isEmpty() );
   }
 }

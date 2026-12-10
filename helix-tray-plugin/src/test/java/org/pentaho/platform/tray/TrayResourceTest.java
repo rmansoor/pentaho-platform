@@ -11,7 +11,7 @@
  ******************************************************************************/
 
 
-package org.pentaho.platform.web.http.api.resources;
+package org.pentaho.platform.tray;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -39,7 +39,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 
 public class TrayResourceTest {
 
@@ -95,7 +94,7 @@ public class TrayResourceTest {
     tray.start();
 
     policy = mock( IAuthorizationPolicy.class );
-    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( true );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( true );
     config = configFor( "http://127.0.0.1:" + tray.getAddress().getPort() + "/", "300" );
   }
 
@@ -181,7 +180,7 @@ public class TrayResourceTest {
 
   @Test
   public void nonAdminsAreRefusedAndNothingReachesTray() throws Exception {
-    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
     TrayResource r = resource();
     for ( Response resp : List.of( r.getConfig(), r.getEnvironment(), r.getWorkers( uri() ), r.getWorker( "w1" ),
       r.getWorkerMetrics( "w1", uri() ), r.getRuns( uri() ), r.drain( "w1" ), r.resume( "w1" ), r.approve( "w1" ), r.remove( "w1" ) ) ) {
@@ -193,7 +192,7 @@ public class TrayResourceTest {
 
   @Test
   public void aPolicyThatFailsCountsAsNotAdmin() {
-    when( policy.isAllowed( AdministerSecurityAction.NAME ) ).thenThrow( new IllegalStateException( "boom" ) );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenThrow( new IllegalStateException( "boom" ) );
     assertEquals( 403, resource().getWorkers( uri() ).getStatus() );
   }
 

@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@helix/ui/theme.css";
+
+/* The design system is linked from helix-console/packages/ui, outside this app. */
+@source "../node_modules/@helix/ui/src";

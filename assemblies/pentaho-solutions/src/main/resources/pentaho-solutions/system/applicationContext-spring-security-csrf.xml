@@ -76,18 +76,17 @@
         -->
         <hsw:regex-request-matcher pattern="^/api/licenseManager/addLicense\b.*" methods="POST" />
 
-        <!--
-          POST   /api/tray/workers/{id}/drain | resume | approve
-          DELETE /api/tray/workers/{id}
-        -->
-        <hsw:regex-request-matcher pattern="^/api/tray/.*" methods="POST DELETE" />
-
         <!-- REST /plugin/* -->
         <!--
           PUT  /plugin/helix-sso/api/settings       (single sign-on settings: identity providers, role map)
           POST /plugin/helix-sso/api/settings/test  (test connection)
         -->
         <hsw:regex-request-matcher pattern="^/plugin/helix-sso/api/settings.*" methods="PUT POST" />
+        <!--
+          POST   /plugin/helix-tray/api/workers/{id}/drain | resume | approve
+          DELETE /plugin/helix-tray/api/workers/{id}
+        -->
+        <hsw:regex-request-matcher pattern="^/plugin/helix-tray/api/.*" methods="POST DELETE" />
 
         <!-- GWT-RPC ws/gwt/* -->
 
