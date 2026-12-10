@@ -1,4 +1,4 @@
-import { connectionFormFrom, type DataSource, type DataSourceSource } from '../datasources';
+import { connectionFormFrom, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
 
 /** The sample install's data sources (matches a fresh Pentaho Server 11.1). */
 const SAMPLE: DataSource[] = [
@@ -9,7 +9,12 @@ const SAMPLE: DataSource[] = [
   { kind: 'metadata', id: 'steel-wheels.xmi', downloadUrl: '#steel-wheels.xmi' },
 ];
 
-export function createFixtureDataSourceSource(initial: DataSource[] = SAMPLE, designer = true): DataSourceSource & { saved: Array<Record<string, unknown>> } {
+/** Every analysis and metadata data source in SAMPLE may be edited, unless the test says otherwise. */
+export function createFixtureDataSourceSource(
+  initial: DataSource[] = SAMPLE,
+  designer = true,
+  editable: EditableModels = { analysis: new Set(['SampleData', 'SteelWheels']), metadata: new Set(['steel-wheels.xmi', 'Sample_CSV.xmi']) },
+): DataSourceSource & { saved: Array<Record<string, unknown>> } {
   const items = structuredClone(initial);
   const connections = new Map<string, Record<string, unknown>>([
     ['SampleData', { name: 'SampleData', databaseType: { name: 'Hypersonic', shortName: 'HYPERSONIC' }, accessType: 'JNDI', databaseName: 'SampleData', password: null, attributes: { keep: 'me' } }],
@@ -19,6 +24,9 @@ export function createFixtureDataSourceSource(initial: DataSource[] = SAMPLE, de
     saved,
     async modelDesigner() {
       return designer;
+    },
+    async editableModels() {
+      return editable;
     },
     async databaseTypes() {
       return [
