@@ -102,7 +102,7 @@ public class BearerTokenAuthenticator {
     }
 
     String client = jwt.getClaimAsString( "client_id" ) != null ? jwt.getClaimAsString( "client_id" ) : jwt.getClaimAsString( "azp" );
-    String named = jwt.getClaimAsString( settings.userNameClaim() );
+    String named = Claims.string( jwt.getClaims(), registration.userNameClaim );
     String user;
     Collection<? extends GrantedAuthority> authorities;
     if ( client != null && registration.serviceAccounts.containsKey( client )
@@ -135,7 +135,7 @@ public class BearerTokenAuthenticator {
       }
       user = named;
       List<GrantedAuthority> mapped = new ArrayList<>();
-      for ( String role : roleMapper.map( groups( jwt ) ) ) {
+      for ( String role : roleMapper.map( Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }
       authorities = mapped;
@@ -178,18 +178,6 @@ public class BearerTokenAuthenticator {
 
   private static String strip( String s ) {
     return s.endsWith( "/" ) ? s.substring( 0, s.length() - 1 ) : s;
-  }
-
-  private Collection<String> groups( Jwt jwt ) {
-    Object value = jwt.getClaims().get( settings.groupsClaim() );
-    if ( value instanceof Collection<?> c ) {
-      List<String> out = new ArrayList<>();
-      for ( Object o : c ) {
-        out.add( String.valueOf( o ) );
-      }
-      return out;
-    }
-    return value instanceof String s ? List.of( s ) : List.of();
   }
 
   private static UserDetails platformUser( String name ) {
