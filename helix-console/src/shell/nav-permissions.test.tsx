@@ -14,6 +14,11 @@ describe('Areas follow the bootstrap permissions (SHL-01)', () => {
     await renderApp('/home', analyst);
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
     expect(railLinks()).toEqual(['Home', 'Files']);
+    // Home's quick ways in follow the same rule.
+    const quick = within(screen.getByRole('navigation', { name: 'Quick actions' }));
+    expect(quick.queryByRole('link', { name: /Schedules/ })).not.toBeInTheDocument();
+    expect(quick.queryByRole('link', { name: /Data sources/ })).not.toBeInTheDocument();
+    expect(quick.getByRole('link', { name: /Browse files/ })).toBeInTheDocument();
   });
 
   it('shows an administrator every area', async () => {
