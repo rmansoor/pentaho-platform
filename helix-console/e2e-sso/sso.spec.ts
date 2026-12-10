@@ -74,7 +74,7 @@ test('the sign-in page offers the identity provider, and SSO mode is on', async 
 
 test('an analyst signs in through the identity provider and gets their roles and home folder', async ({ page }) => {
   await signInWithIdp(page, 'alice');
-  await expect(page).toHaveURL(/\/pentaho\/Home/);
+  await expect(page).toHaveURL(/\/pentaho\/console\/home/);
   expect(await sessionUser(page)).toBe('alice');
   expect((await page.request.get('/pentaho/api/repo/files/:home:alice/children')).status()).toBe(200);
   const roles = await (await admin.get('/pentaho/api/userrolelist/getRolesForUser?user=alice', { headers: { Accept: 'application/json' } })).json();

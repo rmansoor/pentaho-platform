@@ -54,7 +54,7 @@ public class SsoSettingsTest {
     assertEquals( "preferred_username", s.userNameClaim() );
     assertEquals( "groups", s.groupsClaim() );
     assertEquals( "Authenticated", s.defaultRole() );
-    assertEquals( "/Home", s.postLoginUrl() );
+    assertEquals( "/console/home", s.postLoginUrl() );
     SsoSettings.Registration r = s.registration( "kc" );
     assertEquals( "kc", r.displayName );
     assertEquals( Set.of( "openid", "profile", "email" ), r.scopes );

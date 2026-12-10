@@ -146,9 +146,9 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   [ -n "$script" ] || fail "no main script in the console's index.html"
   ctype=$(curl -sS --fail -u admin:password -o /dev/null -w '%{content_type}' "$BASE$script") || fail "GET /pentaho$script failed"
   grep -q javascript <<< "$ctype" || fail "/pentaho$script is served as '$ctype', not JavaScript"
-  # the old console is still where sign-in lands
-  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code}' "$BASE/Home") || fail "GET /pentaho/Home failed"
-  [ "$home" = 200 ] || fail "the old console (/pentaho/Home) answered $home"
+  # the classic console is retired (CWBA-57): /Home redirects to the Helix console
+  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/Home") || fail "GET /pentaho/Home failed"
+  [[ "$home" == "302 "*"/pentaho/console/home" ]] || fail "/pentaho/Home should redirect to /pentaho/console/home, got: $home"
   console="; Helix console loads at /pentaho/console/ ($script)"
 fi
 

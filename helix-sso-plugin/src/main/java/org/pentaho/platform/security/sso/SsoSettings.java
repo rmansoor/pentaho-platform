@@ -59,7 +59,7 @@ import java.util.function.UnaryOperator;
  * sso.tokens.default-days=90
  * sso.tokens.max-days=365
  * sso.tokens.max-per-user=10
- * sso.post-login-url=/Home
+ * sso.post-login-url=/console/home
  * </pre>
  * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}; one
  * written {@code ENC:...} (as the console stores it) is decrypted with the platform's password service.
@@ -126,7 +126,7 @@ public class SsoSettings {
       this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
       this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
       this.defaultRole = reader.get( "sso.default-role", "Authenticated" );
-      this.postLoginUrl = reader.get( "sso.post-login-url", "/Home" );
+      this.postLoginUrl = reader.get( "sso.post-login-url", "/console/home" );
       if ( !postLoginUrl.startsWith( "/" ) || postLoginUrl.startsWith( "//" ) || postLoginUrl.contains( ".." ) ) {
         throw invalid( "sso.post-login-url must be a path in the server, starting with one '/'" );
       }

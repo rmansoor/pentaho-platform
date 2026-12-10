@@ -389,7 +389,7 @@
   </bean>
 
   <bean id="httpSessionRequestCache" class="org.springframework.security.web.savedrequest.HttpSessionRequestCache">
-    <!-- After login, only send the user back to "user navigation" requests. Otherwise, go back /Home -->
+    <!-- After login, only send the user back to "user navigation" requests. Otherwise, go to the Helix console (defaultTargetUrl) -->
     <property name="requestMatcher" ref="userNavigationRequestMatcher" />
   </bean>
 
@@ -416,7 +416,8 @@
   <bean id="authenticationSuccessHandler"
         class="org.pentaho.platform.web.http.security.PreventBruteForceSavedRequestAwareAuthenticationSuccessHandler">
     <constructor-arg ref="loginAttemptService"/>
-    <property name="defaultTargetUrl" value="/Home" />
+    <!-- [helix] Signing in lands in the Helix console (CWBA-57); the classic console is retired. -->
+    <property name="defaultTargetUrl" value="/console/home" />
     <property name="requestCache" ref="httpSessionRequestCache"/>
   </bean>
   <bean id="authenticationFailureHandler"
