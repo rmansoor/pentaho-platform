@@ -17,7 +17,7 @@ export function safeContentUrl(url: string): string | null {
 export function ContentPage({ url, title }: { url: string; title: string }) {
   const src = safeContentUrl(url);
   return (
-    <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h))] flex-col md:-mx-8">
+    <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
       <header className="px-4 pb-3 md:px-8">
         <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title || t('files.viewer.content')}</h1>
       </header>

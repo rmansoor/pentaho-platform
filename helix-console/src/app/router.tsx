@@ -15,6 +15,7 @@ import { HomePage } from '../features/home/HomePage';
 import { ContentPage } from '../features/viewer/ContentPage';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
 import { t } from '../i18n';
+import { tabId, useTabsStore } from '../shell/tabs-store';
 
 // Home and Files are in the first download; the other areas load the first time they are opened
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
@@ -148,7 +149,9 @@ const viewRoute = createRoute({
   component: function ViewRoute() {
     const { path, title } = viewRoute.useSearch();
     const navigate = viewRoute.useNavigate();
-    return <ViewerPage path={path} title={title} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
+    // Reload on the document's tab mounts the page again.
+    const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'view', path })] ?? 0);
+    return <ViewerPage key={`${path}#${reloads}`} path={path} title={title} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
   },
 });
 
@@ -161,7 +164,8 @@ const contentRoute = createRoute({
   }),
   component: function ContentRoute() {
     const { url, title } = contentRoute.useSearch();
-    return <ContentPage url={url} title={title ?? ''} />;
+    const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'content', url })] ?? 0);
+    return <ContentPage key={`${url}#${reloads}`} url={url} title={title ?? ''} />;
   },
 });
 

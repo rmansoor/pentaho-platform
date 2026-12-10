@@ -1,10 +1,12 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { cn, Toaster } from '@helix/ui';
 import { t } from '../i18n';
 import { useLayoutStore } from './layout-store';
 import { NAV_RAIL_ID, NavRail } from './NavRail';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
+import { DocumentTabs, TABS_HEIGHT } from './DocumentTabs';
+import { useTabsStore } from './tabs-store';
 import { BridgeHost } from '../compat/BridgeHost';
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -22,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const drawerOpen = useLayoutStore((s) => s.drawerOpen);
   const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);
   const setPaletteOpen = useLayoutStore((s) => s.setPaletteOpen);
+  const hasTabs = useTabsStore((s) => s.tabs.length > 0);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -41,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [toggleRail, setDrawerOpen, setPaletteOpen]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-bg text-fg">
+    <div className="flex h-dvh overflow-hidden bg-bg text-fg" style={{ '--hx-tabs-h': hasTabs ? TABS_HEIGHT : '0px' } as CSSProperties}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"
@@ -74,6 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
+        <DocumentTabs />
         <main
           id="main"
           tabIndex={-1}
