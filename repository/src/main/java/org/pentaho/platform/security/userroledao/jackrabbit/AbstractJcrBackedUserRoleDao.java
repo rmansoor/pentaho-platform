@@ -27,6 +27,7 @@ import org.apache.jackrabbit.spi.NameFactory;
 import org.apache.jackrabbit.spi.commons.name.NameFactoryImpl;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.api.engine.security.authorization.caching.IAuthorizationDecisionCache;
+import org.pentaho.platform.api.engine.security.userroledao.AlreadyExistsException;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoRole;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoUser;
 import org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao;
@@ -398,6 +399,16 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     return getRole( session, theTenant, roleName );
   }
 
+  /**
+   * True when {@code userName} is the repository admin's name ({@code repositoryAdminUsername}, any case). The
+   * repository leaves that name untenanted and logs it in as its admin principal, so a Pentaho user of that name would
+   * bypass every ACL (CWBA-183); no user may have it.
+   */
+  boolean isRepositoryAdminUsername( String userName ) {
+    return userName != null && repositoryAdminUsername != null
+      && userName.trim().equalsIgnoreCase( repositoryAdminUsername );
+  }
+
   public IPentahoUser createUser( Session session, final ITenant theTenant, final String userName,
                                   final String password, final String description, final String[] roles )
     throws AuthorizableExistsException,
@@ -407,6 +418,10 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     if ( tenant == null ) {
       tenant = JcrTenantUtils.getTenant( userName, true );
       user = JcrTenantUtils.getPrincipalName( userName, true );
+    }
+    if ( isRepositoryAdminUsername( user ) ) {
+      throw new AlreadyExistsException( Messages.getInstance().getString(
+        "AbstractJcrBackedUserRoleDao.ERROR_0010_RESERVED_USER_NAME", user ) );
     }
     if ( tenant == null || tenant.getId() == null ) {
       tenant = JcrTenantUtils.getCurrentTenant();
