@@ -73,6 +73,29 @@ after. Keep the Jackrabbit 2 data until you are sure; then the directory and its
   files; whole-tree walks of large repositories get slower with a bigger cache (CWBA-280).
 - **Logs** go to `tomcat/logs/pentaho.log` as before.
 
+## Sizing
+
+- **Heap.** `start-pentaho.sh` (and `.bat`) start the server with a 6 GB heap (`JAVA_XMX`), which is enough for Oak at the sizes
+  measured (CWBA-125, PostgreSQL): about 0.8 GB used after garbage collection at 500,000 objects; under 1.2 GB while
+  loading 2,000,000 objects, and 2–3 GB while walking the whole 2,000,000-object tree (the classic console's full
+  tree view holds the result in memory). Jackrabbit 2 filled a 12 GB heap at 500,000 objects; a server that was given
+  a larger heap for Jackrabbit 2 can keep it, but does not need it for Oak.
+- **Disk, file store.** A new install with the samples has a file store of about 55 MB. Compaction writes the live
+  content to a new generation before it removes the old one, so keep free space at least as large as
+  `jackrabbit/oak` itself.
+- **Disk, document store.** Space is in the `oak_*` tables of the `jdbc/jackrabbit` database. Old revisions stay until
+  revision garbage collection removes them (`oak.gc.maxRevisionAgeHours`, default 24), so a database that takes many
+  changes in a day grows in between.
+- **Document store cache.** See `oak.cacheSizeMb` above: the default suits most repositories.
+
+## Versions
+
+With `versioningEnabled=false` in `repository.spring.properties` (shipped), the repository keeps only the latest
+version of each file, on Oak as on Jackrabbit 2. With versioning on, Oak keeps every version with its content, PDI
+transformations, jobs and shared objects included (CWBA-124). One visible difference: restoring an earlier version
+on Oak adds a version named after the one restored (`1.0.0` after restoring `1.0`), where Jackrabbit 2 continues
+the sequence (`1.2`). The history is listed in the order the versions were made on both engines.
+
 ## What to expect
 
 Measured on PostgreSQL with 500,000 and 2,000,000 objects (CWBA-125):
