@@ -1687,6 +1687,33 @@ public class FileResourceTest {
   }
 
   @Test
+  public void testDoGetChildrenSearch() {
+    List<RepositoryFileDto> page = mock( List.class );
+    doReturn( page ).when( fileResource.fileService )
+      .doGetChildren( PATH_ID, null, false, false, null, null, false, "sales q3" );
+    assertEquals( page,
+      fileResource.doGetChildren( PATH_ID, null, false, false, null, null, null, "sales q3" ).getRepositoryFileDto() );
+  }
+
+  @Test
+  public void testDoGetChildrenBlankSearchIsTheUsualListing() {
+    fileResource.doGetChildren( PATH_ID, null, false, false, null, null, null, "  " );
+    verify( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false );
+  }
+
+  @Test
+  public void testDoGetChildrenSearchBadPageIsBadRequest() {
+    doThrow( new IllegalArgumentException( "offset must not be negative" ) ).when( fileResource.fileService )
+      .doGetChildren( PATH_ID, null, false, false, -1, 10, false, "x" );
+    try {
+      fileResource.doGetChildren( PATH_ID, null, false, false, -1, 10, null, "x" );
+      fail();
+    } catch ( WebApplicationException e ) {
+      assertEquals( Response.Status.BAD_REQUEST.getStatusCode(), e.getResponse().getStatus() );
+    }
+  }
+
+  @Test
   public void testDoGetChildrenFoldersFirstFalseIsTheUsualPage() {
     fileResource.doGetChildren( PATH_ID, null, false, false, 0, 200, false );
     verify( fileResource.fileService ).doGetChildren( PATH_ID, null, false, false, 0, 200 );

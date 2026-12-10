@@ -164,6 +164,52 @@ public class FileServiceChildrenPageTest {
     assertEquals( "Zeta", paged.get( paged.size() - 1 ) );
   }
 
+  /** CWBA-172: a search ignores case and accents and needs every word, in the title or the file name. */
+  @Test
+  public void searchMatchesEveryWordIgnoringCaseAndAccents() {
+    // titles: beta, Alpha, alpha, Ärger, delta, Charlie; names file-0.prpt .. file-5.prpt
+    assertEquals( Arrays.asList( "Ärger" ), titles( search( "arger", null, null ) ) );
+    assertEquals( Arrays.asList( "Alpha", "alpha" ), titles( search( "ALPHA", null, null ) ) );
+    assertEquals( Arrays.asList( "delta" ), titles( search( "  Delta   file-4  ", null, null ) ) );
+    assertTrue( search( "delta file-0", null, null ).isEmpty() );
+    assertEquals( TITLES.size(), search( "prpt", null, null ).size() ); // the file name counts
+  }
+
+  @Test
+  public void searchPagesAndPutsFoldersFirst() {
+    children.add( folder( "Zeta alpha" ) );
+    List<String> paged = new ArrayList<>();
+    for ( int offset = 0; offset < 10; offset += 2 ) {
+      paged.addAll( titles( fileService.doGetChildren( FOLDER_ID, null, false, false, offset, 2, true, "alpha" ) ) );
+    }
+    assertEquals( Arrays.asList( "Zeta alpha", "Alpha", "alpha" ), paged );
+  }
+
+  /** Without offset and limit a search still matches before converting, instead of converting every child. */
+  @Test
+  public void searchConvertsOnlyTheMatches() {
+    assertEquals( 2, search( "alpha", null, null ).size() );
+    verify( repoWs, never() ).getChildrenFromRequest( any( RepositoryRequest.class ) );
+  }
+
+  @Test
+  public void blankSearchIsTheUsualListing() {
+    when( repoWs.getChildrenFromRequest( any( RepositoryRequest.class ) ) ).thenAnswer( inv -> dtos( children ) );
+    assertEquals( TITLES.size(), search( "   ", null, null ).size() );
+    verify( repoWs ).getChildrenFromRequest( any( RepositoryRequest.class ) );
+  }
+
+  @Test
+  public void foldAndWords() {
+    assertEquals( "resume", FileService.fold( "Résumé" ) );
+    assertEquals( Arrays.asList( "q3", "review" ), FileService.searchWords( " Q3\tREVIEW " ) );
+    assertTrue( FileService.searchWords( null ).isEmpty() );
+  }
+
+  private List<RepositoryFileDto> search( String q, Integer offset, Integer limit ) {
+    return fileService.doGetChildren( FOLDER_ID, null, false, false, offset, limit, false, q );
+  }
+
   private static RepositoryFile folder( String title ) {
     return new RepositoryFile.Builder( "id-" + title, title ).title( title ).folder( true )
       .path( FOLDER_PATH + "/" + title ).build();
