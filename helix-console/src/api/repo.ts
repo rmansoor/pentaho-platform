@@ -328,9 +328,11 @@ export interface RepoSource {
   /** The folder or file itself (GET /repo/files/{id}/properties). */
   getItem(path: string, signal?: AbortSignal): Promise<RepoItem>;
   /**
-   * One page of a folder's children, ordered by title (folders and files together), from
-   * GET /repo/files/{id}/children?offset&limit. A server without paging ignores offset and limit
-   * and returns everything; `done` is then true.
+   * One page of a folder's children, folders first and then files, each by title, from
+   * GET /repo/files/{id}/children?offset&limit&foldersFirst=true (CWBA-171), so subfolders are on the
+   * first pages. A server without paging ignores offset and limit and returns everything; `done` is
+   * then true. A server without foldersFirst sorts folders and files together; the table still
+   * shows folders first, once their page has loaded.
    */
   listChildrenPage(path: string, page: { offset: number; limit: number; showHidden?: boolean }, signal?: AbortSignal): Promise<ChildrenPage>;
   listTrash(signal?: AbortSignal): Promise<RepoItem[]>;
@@ -494,7 +496,7 @@ export const httpRepoSource: RepoSource = {
     return parseItemResponse(await getJson(`/repo/files/${toPathId(path)}/properties`, z.unknown(), signal));
   },
   async listChildrenPage(path, { offset, limit, showHidden }, signal) {
-    const query = `filter=*&showHidden=${showHidden === true}&offset=${offset}&limit=${limit}`;
+    const query = `filter=*&showHidden=${showHidden === true}&offset=${offset}&limit=${limit}&foldersFirst=true`;
     return parseChildrenPage(await getJson(`/repo/files/${toPathId(path)}/children?${query}`, z.unknown(), signal), limit);
   },
   async listTrash(signal) {

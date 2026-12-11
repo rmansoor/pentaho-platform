@@ -154,6 +154,23 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
       return n;
     } );
 
+    // the same page with foldersFirst=true (CWBA-171): one sort on (folder, title) before the page is cut
+    time( "children of one leaf folder, first page of 200 folders first as REST DTOs", objects, runs, () -> {
+      List<RepositoryFile> children = new ArrayList<>(
+        repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ) );
+      Collator collator = Collator.getInstance( Locale.ENGLISH );
+      collator.setStrength( Collator.PRIMARY );
+      children.sort( ( a, b ) -> a.isFolder() != b.isFolder() ? Boolean.compare( b.isFolder(), a.isFolder() )
+        : collator.compare( a.getTitle(), b.getTitle() ) );
+      int n = 0;
+      for ( RepositoryFile child : children.subList( 0, Math.min( 200, children.size() ) ) ) {
+        if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
+          n++;
+        }
+      }
+      return n;
+    } );
+
     // reads right after a write (review of #20): on Oak a save refreshes the session, which empties its per-snapshot
     // access caches, so these show reads without the benefit of a warm cache
     final RepositoryFile saved = repo.getChildren(

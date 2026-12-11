@@ -229,8 +229,10 @@ export function createFixtureRepoSource(
     async listChildrenPage(path, { offset, limit, showHidden }, signal) {
       pageRequests.push({ path, offset, limit });
       const all = (await this.listFolder(path, signal, { showHidden })).children;
-      // Server order: by title, folders and files together.
-      const ordered = [...all].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+      // Server order with foldersFirst=true (CWBA-171): folders, then files, each by title.
+      const ordered = [...all].sort(
+        (a, b) => Number(b.folder) - Number(a.folder) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+      );
       if (options.noPaging) return { items: ordered, done: true };
       const items = ordered.slice(offset, offset + limit);
       return { items, done: items.length !== limit || offset + limit >= ordered.length };

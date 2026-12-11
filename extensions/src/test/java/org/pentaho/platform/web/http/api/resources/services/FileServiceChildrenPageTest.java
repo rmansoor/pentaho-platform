@@ -131,6 +131,53 @@ public class FileServiceChildrenPageTest {
     fileService.doGetChildren( FOLDER_ID, null, false, false, 0, 0 );
   }
 
+  /**
+   * CWBA-171: with foldersFirst, a folder whose title sorts last ("Zeta") is on the first page, and the pages still
+   * concatenate to the unpaged foldersFirst order: folders by title, then files by title.
+   */
+  @Test
+  public void foldersFirstPagesPutEveryFolderBeforeEveryFile() {
+    List<String> filesInTitleOrder = titlesInUnpagedOrder();
+    children.add( folder( "Zeta" ) );
+    children.add( folder( "archive" ) );
+    children.add( folder( "Mid" ) );
+    when( repoWs.getChildrenFromRequest( any( RepositoryRequest.class ) ) ).thenAnswer( inv -> dtos( children ) );
+
+    List<String> paged = new ArrayList<>();
+    for ( int offset = 0; offset < children.size(); offset += 4 ) {
+      paged.addAll( titles( fileService.doGetChildren( FOLDER_ID, null, false, false, offset, 4, true ) ) );
+    }
+    List<String> expected = new ArrayList<>( Arrays.asList( "archive", "Mid", "Zeta" ) );
+    expected.addAll( filesInTitleOrder );
+    assertEquals( expected, paged );
+    assertEquals( expected, titles( fileService.doGetChildren( FOLDER_ID, null, false, false, true ) ) );
+    assertEquals( expected, titles( fileService.doGetChildren( FOLDER_ID, null, false, false, null, null, true ) ) );
+  }
+
+  @Test
+  public void withoutFoldersFirstFoldersStayInTitleOrder() {
+    children.add( folder( "Zeta" ) );
+    List<String> paged = new ArrayList<>();
+    for ( int offset = 0; offset < children.size(); offset += 4 ) {
+      paged.addAll( titles( fileService.doGetChildren( FOLDER_ID, null, false, false, offset, 4 ) ) );
+    }
+    assertEquals( "Zeta", paged.get( paged.size() - 1 ) );
+  }
+
+  private static RepositoryFile folder( String title ) {
+    return new RepositoryFile.Builder( "id-" + title, title ).title( title ).folder( true )
+      .path( FOLDER_PATH + "/" + title ).build();
+  }
+
+  private static List<RepositoryFileDto> dtos( List<RepositoryFile> files ) {
+    List<RepositoryFileDto> all = new ArrayList<>();
+    RepositoryFileAdapter adapter = new RepositoryFileAdapter();
+    for ( RepositoryFile file : files ) {
+      all.add( adapter.marshal( file ) );
+    }
+    return all;
+  }
+
   /** What the unpaged call returns: every child converted, then sorted by locale title. */
   private List<String> titlesInUnpagedOrder() {
     List<RepositoryFileDto> all = new ArrayList<>();

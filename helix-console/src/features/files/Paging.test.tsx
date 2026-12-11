@@ -50,6 +50,14 @@ describe('Paged folder listing', () => {
     expect(first).toHaveTextContent('Buyer Report');
   });
 
+  it('asks for folders first, so a subfolder named late is on the first page', async () => {
+    const source = createFixtureRepoSource();
+    const page = await source.listChildrenPage('/home/admin', { offset: 0, limit: 1 });
+    expect(page.items.map((i) => i.name)).toEqual(['Drafts']);
+    const steelWheels = await source.listChildrenPage('/public', { offset: 0, limit: 1 });
+    expect(steelWheels.items[0]?.folder).toBe(true);
+  });
+
   it('works with a server that does not page: everything arrives at once', async () => {
     await renderApp(REPORTS, createFixtureRepoSource({ noPaging: true }));
     await screen.findByRole('grid', { name: 'Files in Reports' });
@@ -84,7 +92,7 @@ describe('Paging requests', () => {
     await httpRepoSource.listSubfolders('/public/Reports');
     expect((await httpRepoSource.getItem('/public/Reports')).title).toBe('Reports');
 
-    expect(urls[0]).toContain('/repo/files/%3Apublic%3AReports/children?filter=*&showHidden=true&offset=200&limit=200');
+    expect(urls[0]).toContain('/repo/files/%3Apublic%3AReports/children?filter=*&showHidden=true&offset=200&limit=200&foldersFirst=true');
     expect(urls[1]).toContain('/tree?depth=1&showHidden=false&filter=*%7CFOLDERS');
     expect(urls[2]).toContain('/repo/files/%3Apublic%3AReports/properties');
   });
