@@ -124,4 +124,28 @@ public class TrayResourceRoutingTest extends JerseyTest {
     assertEquals( 405, target( "helix-tray/api/workers/w1/drain" ).request().get().getStatus() );
     assertTrue( seen.isEmpty() );
   }
+
+  private static final String JOB = "6f1c2d7e-0001-4a1b-8c2d-000000000001";
+
+  @Test
+  public void routesTheQueueEndpointsToTray() {
+    assertEquals( 200, target( "helix-tray/api/jobs" ).queryParam( "state", "QUEUED" ).queryParam( "state", "RUNNING" )
+      .queryParam( "limit", "50" ).queryParam( "worker", "w1" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/jobs/" + JOB ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/jobs/" + JOB + "/placement" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/jobs/" + JOB + "/attempts" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/jobs/" + JOB + "/cancel" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( List.of( "GET /api/v1/jobs?state=QUEUED&state=RUNNING&limit=50", "GET /api/v1/jobs/" + JOB,
+      "GET /api/v1/jobs/" + JOB + "/placement", "GET /api/v1/jobs/" + JOB + "/attempts",
+      "POST /api/v1/jobs/" + JOB + "/cancel" ), seen );
+  }
+
+  @Test
+  public void aJobIdThatIsntAUuidNeverReachesTray() {
+    assertEquals( 400, target( "helix-tray/api/jobs/not-a-job" ).request().get().getStatus() );
+    assertEquals( 400, target( "helix-tray/api/jobs/w1/cancel" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 405, target( "helix-tray/api/jobs" ).request().post( Entity.json( "{}" ) ).getStatus() );
+    assertEquals( 405, target( "helix-tray/api/jobs/" + JOB ).request().delete().getStatus() );
+    assertTrue( seen.toString(), seen.isEmpty() );
+  }
 }

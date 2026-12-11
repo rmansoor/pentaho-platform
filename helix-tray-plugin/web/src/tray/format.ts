@@ -50,3 +50,16 @@ export function carteStatusUrl(advertisedUrl: string | null | undefined): string
   url.pathname = `${url.pathname.replace(/\/+$/, '')}/kettle/status/`;
   return url.toString();
 }
+
+/** A length of time, short: "45 s", "12 min", "3 h 5 min", "2 d 4 h". */
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return t('tray.units.seconds', { n: s });
+  if (s < 3600) return t('tray.units.minutes', { n: Math.floor(s / 60) });
+  if (s < 86_400) {
+    const m = Math.floor((s % 3600) / 60);
+    return m ? t('tray.units.hoursMinutes', { h: Math.floor(s / 3600), m }) : t('tray.units.hours', { n: Math.floor(s / 3600) });
+  }
+  const h = Math.floor((s % 86_400) / 3600);
+  return h ? t('tray.units.daysHours', { d: Math.floor(s / 86_400), h }) : t('tray.units.days', { n: Math.floor(s / 86_400) });
+}

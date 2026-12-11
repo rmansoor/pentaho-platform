@@ -1,6 +1,8 @@
 import { ApiError } from '../http';
 import {
   environmentSchema,
+  jobSchema,
+  type TrayJob,
   workerDetailSchema,
   workerSchema,
   type TrayConfig,
@@ -12,11 +14,13 @@ import {
 import environmentJson from './tray/environment.json';
 import workersJson from './tray/workers.json';
 import detailsJson from './tray/worker-details.json';
+import jobsJson from './tray/jobs.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
- * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (commit 86ba75b): 7 workers, one in each state
- * plus a legacy 9.4 worker. Refresh them from there rather than editing them here.
+ * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 86ba75b; jobs.json: 362eca5):
+ * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
+ * ended). Refresh them from there rather than editing them here.
  */
 
 /** The fixtures' "now"; timestamps are shifted so this moment becomes the real current time. */
@@ -52,6 +56,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     Object.entries(rebase(detailsJson as Record<string, unknown>, shift)).map(([id, d]) => [id, workerDetailSchema.parse(d)]),
   );
   const environment: TrayEnvironment = environmentSchema.parse(rebase(environmentJson, shift));
+  let jobs: TrayJob[] = jobSchema.array().parse(rebase(jobsJson.jobs, shift));
 
   const wait = () => (delayMs ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve());
   const fail = async (): Promise<never> => {
@@ -85,6 +90,19 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     },
     getEnvironment: async () => (failing ? fail() : (await wait(), mode === 'empty' ? emptyEnvironment : environment)),
     listWorkers: async () => (failing ? fail() : (await wait(), mode === 'empty' ? [] : workers)),
+    listJobs: async (states) => (failing ? fail() : (await wait(), mode === 'empty' ? [] : jobs.filter((j) => states.includes(j.state)))),
+    cancelJob: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const job = jobs.find((j) => j.jobId === id);
+      if (!job) throw new ApiError(404, `/tray/jobs/${id}`, `No job ${id}.`, 'not_found');
+      if (!['QUEUED', 'DISPATCHED', 'RUNNING'].includes(job.state)) {
+        throw new ApiError(409, `/tray/jobs/${id}/cancel`, `Job ${id} is ${job.state}; it has already ended.`, 'invalid_state');
+      }
+      const cancelled: TrayJob = { ...job, state: 'CANCELLED', endedAt: new Date(now).toISOString(), error: 'cancelled by admin' };
+      jobs = jobs.map((j) => (j.jobId === id ? cancelled : j));
+      return cancelled;
+    },
     getWorker: async (id) => {
       if (failing) return fail();
       await wait();

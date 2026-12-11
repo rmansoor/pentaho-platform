@@ -85,6 +85,7 @@
         <!--
           POST   /plugin/helix-tray/api/workers/{id}/drain | resume | approve
           DELETE /plugin/helix-tray/api/workers/{id}
+          POST   /plugin/helix-tray/api/jobs/{id}/cancel
         -->
         <hsw:regex-request-matcher pattern="^/plugin/helix-tray/api/.*" methods="POST DELETE" />
 

@@ -79,3 +79,46 @@ export async function getText(url: string, signal?: AbortSignal, accept = 'appli
   if (!response.ok) throw new ApiError(response.status, url, `${response.status} ${response.statusText}`.trim());
   return response.status === 204 ? '' : response.text();
 }
+
+/*
+ * CSRF, as in the Helix Console (helix-console/src/api/http.ts): with the Helix Security Web plugin installed, a POST
+ * needs a token header. GET /api/csrf/token?url=<absolute target> answers with X-CSRF-HEADER and X-CSRF-TOKEN, or
+ * with neither when CSRF protection is off. The token is per session: cached, and fetched again once if refused.
+ */
+let csrfCache: Promise<Record<string, string>> | null = null;
+
+async function fetchCsrfHeaders(targetUrl: string): Promise<Record<string, string>> {
+  const absolute = new URL(targetUrl, window.location.origin).href;
+  const response = await doFetch(`${CONTEXT_ROOT}/api/csrf/token?url=${encodeURIComponent(absolute)}`, { method: 'GET' });
+  const header = response.headers.get('X-CSRF-HEADER');
+  const token = response.headers.get('X-CSRF-TOKEN');
+  return response.ok && header && token ? { [header]: token } : {};
+}
+
+function csrfHeaders(targetUrl: string, refresh: boolean): Promise<Record<string, string>> {
+  if (refresh || !csrfCache) {
+    csrfCache = fetchCsrfHeaders(targetUrl).catch((e: unknown) => {
+      csrfCache = null;
+      throw e;
+    });
+  }
+  return csrfCache;
+}
+
+/** Test seam: forget the cached CSRF token. */
+export function resetCsrfCache() {
+  csrfCache = null;
+}
+
+/** POST with no body and the CSRF header; validates the JSON answer. A 403 is retried once with a fresh token. */
+export async function postApiJson<T>(url: string, schema: z.ZodType<T>): Promise<T> {
+  const attempt = async (refresh: boolean) =>
+    doFetch(url, { method: 'POST', headers: { Accept: 'application/json', ...(await csrfHeaders(url, refresh)) } });
+  let response = await attempt(false);
+  if (response.status === 403) {
+    const retry = await attempt(true);
+    if (retry.status !== 403) response = retry;
+  }
+  if (!response.ok) throw await errorFrom(response, url);
+  return schema.parse(await response.json());
+}

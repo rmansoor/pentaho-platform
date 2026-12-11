@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
  * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
  * <p>
  * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
- * approve and removing an offline worker. Worker ids and query parameters are checked against the Tray contract
+ * approve, removing an offline worker and cancelling a job (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
  * <p>
  * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
@@ -72,10 +72,14 @@ public class TrayResource {
   private static final Log logger = LogFactory.getLog( TrayResource.class );
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern WORKER_ID = Pattern.compile( "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" );
+  /** Tray job ids are UUIDs (CWDI-187). */
+  private static final Pattern JOB_ID =
+    Pattern.compile( "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" );
 
   private static final List<String> WORKER_FILTERS = List.of( "state", "label", "q" );
   private static final List<String> METRIC_FILTERS = List.of( "from", "to", "step" );
   private static final List<String> RUN_FILTERS = List.of( "worker", "status", "kind", "from", "to", "limit", "cursor" );
+  private static final List<String> JOB_FILTERS = List.of( "state", "limit" );
 
   private static volatile HttpClient sharedHttp;
   private static volatile CachedConfig cachedConfig;
@@ -152,6 +156,45 @@ public class TrayResource {
   @Produces( MediaType.APPLICATION_JSON )
   public Response getRuns( @Context UriInfo uriInfo ) {
     return forward( "GET", "/runs", uriInfo, RUN_FILTERS, false );
+  }
+
+  /** The queue: jobs, optionally by state (CWDI-191). */
+  @GET
+  @Path( "/jobs" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getJobs( @Context UriInfo uriInfo ) {
+    return forward( "GET", "/jobs", uriInfo, JOB_FILTERS, false );
+  }
+
+  @GET
+  @Path( "/jobs/{id}" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getJob( @PathParam( "id" ) String id ) {
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id, null, List.of(), false ) : badJobId();
+  }
+
+  /** Where a queued job would run now, and why each worker was or wasn't picked. */
+  @GET
+  @Path( "/jobs/{id}/placement" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getJobPlacement( @PathParam( "id" ) String id ) {
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/placement", null, List.of(), false ) : badJobId();
+  }
+
+  /** Every time the job was sent to a worker. */
+  @GET
+  @Path( "/jobs/{id}/attempts" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getJobAttempts( @PathParam( "id" ) String id ) {
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/attempts", null, List.of(), false ) : badJobId();
+  }
+
+  /** Cancels a job; Tray stops it on Carte if a worker holds it, and answers 409 once it has ended. */
+  @POST
+  @Path( "/jobs/{id}/cancel" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response cancelJob( @PathParam( "id" ) String id ) {
+    return validJobId( id ) ? forward( "POST", "/jobs/" + id + "/cancel", null, List.of(), true ) : badJobId();
   }
 
   @POST
@@ -290,6 +333,14 @@ public class TrayResource {
 
   private static boolean validId( String id ) {
     return id != null && WORKER_ID.matcher( id ).matches();
+  }
+
+  private static boolean validJobId( String id ) {
+    return id != null && JOB_ID.matcher( id ).matches();
+  }
+
+  private static Response badJobId() {
+    return error( 400, "invalid_request", "Not a valid job id." );
   }
 
   private static Response badId() {

@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, getApiJson, TRAY_API } from './http';
+import { ApiError, getApiJson, postApiJson, TRAY_API } from './http';
 
 /*
  * Tray: the Carte worker registry. This plugin's TrayResource proxies /pentaho/plugin/helix-tray/api/* to Tray's
@@ -86,11 +86,46 @@ export type TrayEnvironment = z.infer<typeof environmentSchema>;
 
 const workerList = z.object({ workers: z.array(workerSchema) });
 
+/* Jobs (CWDI-187..191): Tray's queue. Values of parameters and variables never leave Tray, only their names. */
+export const JOB_STATES = ['QUEUED', 'DISPATCHED', 'RUNNING', 'FINISHED', 'FAILED', 'CANCELLED', 'LOST'] as const;
+export type JobState = (typeof JOB_STATES)[number];
+/** Jobs that haven't ended: the queue view shows these. */
+export const ACTIVE_JOB_STATES: JobState[] = ['QUEUED', 'DISPATCHED', 'RUNNING'];
+
+export const jobSchema = z.object({
+  jobId: z.string(),
+  state: z.enum(JOB_STATES),
+  kind: z.enum(['trans', 'job']),
+  name: z.string(),
+  source: z.object({ type: z.string(), path: z.string() }).passthrough(),
+  parameterNames: z.array(z.string()),
+  variableNames: z.array(z.string()),
+  requiredLabels: z.record(z.string(), z.string()),
+  priority: z.number(),
+  timeoutSeconds: z.number().nullable(),
+  maxAttempts: z.number(),
+  attempts: z.number(),
+  submittedAt: instant,
+  submittedBy: z.string(),
+  workerId: z.string().nullable(),
+  carteId: z.string().nullable(),
+  dispatchedAt: instant.nullable(),
+  startedAt: instant.nullable(),
+  endedAt: instant.nullable(),
+  placement: z.string().nullable(),
+  error: z.string().nullable(),
+});
+export type TrayJob = z.infer<typeof jobSchema>;
+
+const jobList = z.object({ jobs: z.array(jobSchema) });
+
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
   listWorkers(signal?: AbortSignal): Promise<TrayWorker[]>;
   getWorker(id: string, signal?: AbortSignal): Promise<TrayWorkerDetail>;
+  listJobs(states: JobState[], signal?: AbortSignal): Promise<TrayJob[]>;
+  cancelJob(id: string): Promise<TrayJob>;
 }
 
 export const httpTraySource: TraySource = {
@@ -98,6 +133,9 @@ export const httpTraySource: TraySource = {
   getEnvironment: (signal) => getApiJson(`${TRAY_API}/environment`, environmentSchema, signal),
   listWorkers: async (signal) => (await getApiJson(`${TRAY_API}/workers`, workerList, signal)).workers,
   getWorker: (id, signal) => getApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}`, workerDetailSchema, signal),
+  listJobs: async (states, signal) =>
+    (await getApiJson(`${TRAY_API}/jobs?${states.map((s) => `state=${s}`).join('&')}&limit=500`, jobList, signal)).jobs,
+  cancelJob: (id) => postApiJson(`${TRAY_API}/jobs/${encodeURIComponent(id)}/cancel`, jobSchema),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -114,6 +152,7 @@ export const trayKeys = {
   environment: ['tray', 'environment'] as const,
   workers: ['tray', 'workers'] as const,
   worker: (id: string) => ['tray', 'worker', id] as const,
+  queue: ['tray', 'queue'] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -137,6 +176,25 @@ export function useTrayWorkers(enabled: boolean) {
 export function useTrayWorker(id: string | null) {
   const s = useTraySource();
   return useQuery({ queryKey: trayKeys.worker(id ?? ''), queryFn: ({ signal }) => s.getWorker(id!, signal), enabled: !!id, refetchInterval: POLL_MS });
+}
+
+/** Jobs that haven't ended, as Tray orders them: queued first (priority, then submission), then the rest. */
+export function useTrayQueue(enabled: boolean) {
+  const s = useTraySource();
+  return useQuery({ queryKey: trayKeys.queue, queryFn: ({ signal }) => s.listJobs(ACTIVE_JOB_STATES, signal), enabled, refetchInterval: POLL_MS });
+}
+
+/** Cancels a job, then refreshes the queue and the summary (slots and queue depth change). */
+export function useCancelJob() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => s.cancelJob(id),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: trayKeys.queue });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
+    },
+  });
 }
 
 /** The proxy's error code for a failed Tray call, or undefined. */

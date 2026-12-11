@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, IconButton } from '@helix/ui';
-import { trayErrorCode, trayKeys, useTrayConfig, useTrayEnvironment, useTrayWorkers, type TrayEnvironment, type TrayWorker } from '../api/tray';
+import { trayErrorCode, trayKeys, useTrayConfig, useTrayEnvironment, useTrayQueue, useTrayWorkers, type TrayEnvironment, type TrayWorker } from '../api/tray';
 import { QueryError } from '../ui/QueryError';
 import { WorkersTable } from './WorkersTable';
+import { QueueTable } from './QueueTable';
 import { WorkerSheet } from './WorkerSheet';
 import { ago } from './format';
 import { t } from '../i18n';
@@ -61,6 +62,7 @@ function Summary({ env, onRefresh, fetching }: { env: TrayEnvironment; onRefresh
     [t('tray.summary.draining'), String(env.workers.DRAINING ?? 0)],
     ...(env.approvalRequired || (env.workers.PENDING ?? 0) > 0 ? [[t('tray.summary.pending'), String(env.workers.PENDING ?? 0)] as [string, string]] : []),
     [t('tray.summary.slots'), t('tray.summary.slotsOf', { used: env.slots.inUse, total: env.slots.total })],
+    [t('tray.summary.queued'), String(env.queueDepth)],
     [t('tray.summary.oldestBeat'), env.oldestHeartbeatAgeSeconds === null ? t('tray.summary.none') : ago(env.oldestHeartbeatAgeSeconds)],
   ];
   return (
@@ -72,7 +74,7 @@ function Summary({ env, onRefresh, fetching }: { env: TrayEnvironment; onRefresh
           <RefreshCw size={16} aria-hidden="true" className={fetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
         </IconButton>
       </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:grid-cols-8">
         {figures.map(([label, value]) => (
           <div key={label}>
             <dt className="text-[12.5px] font-semibold text-fg-muted">{label}</dt>
@@ -90,6 +92,7 @@ export function TrayPage() {
   const usable = config.data?.enabled === true && config.data.usable !== false;
   const environment = useTrayEnvironment(usable);
   const workers = useTrayWorkers(usable);
+  const queue = useTrayQueue(usable);
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<TrayWorker | null>(null);
 
@@ -127,7 +130,7 @@ export function TrayPage() {
   const stale = env.workers.STALE ?? 0;
   return (
     <div className="flex flex-col gap-4">
-      <Summary env={env} onRefresh={refresh} fetching={workers.isFetching || environment.isFetching} />
+      <Summary env={env} onRefresh={refresh} fetching={workers.isFetching || environment.isFetching || queue.isFetching} />
       {stale > 0 && <Banner tone="warning">{t('tray.banners.stale', { count: stale })}</Banner>}
       {list.length === 0 ? (
         <Card className="px-[18px] py-10 text-center">
@@ -137,6 +140,11 @@ export function TrayPage() {
       ) : (
         <WorkersTable workers={list} now={now} onOpen={setOpen} />
       )}
+      {queue.isError ? (
+        <QueryError error={queue.error} onRetry={() => void queue.refetch()} />
+      ) : queue.data ? (
+        <QueueTable jobs={queue.data} workers={list} now={now} />
+      ) : null}
       <WorkerSheet worker={open} onClose={() => setOpen(null)} />
     </div>
   );
