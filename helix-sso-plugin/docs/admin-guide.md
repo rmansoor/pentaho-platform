@@ -1,5 +1,7 @@
 # Helix single sign-on: administrator guide
 
+*[Deutsch](admin-guide.de.md)*
+
 The Helix SSO plugin lets people sign in to Helix through your organisation's identity provider
 (IdP) using OpenID Connect: Keycloak, Microsoft Entra ID, Okta, Auth0, Google and others. It also
 gives desktop and command-line tools a way in (personal access tokens), and lets services call the
@@ -10,9 +12,9 @@ sign in with a password (the "break-glass" account) when the IdP is down or misc
 
 > **The Helix console is needed for some screens.** Managing SSO users (Administration > Users) and
 > making access tokens (user menu > Access tokens) are screens of the new Helix console at
-> `/pentaho/console/`. The Helix CE server zip doesn't include the console yet. Without it, sign-in,
-> sign-out, roles and schedules work as described here; use the [REST calls](#without-the-helix-console)
-> for SSO users and token revocation, but people can't make access tokens.
+> `/pentaho/console/`. Without the console, sign-in, sign-out, roles and schedules work as described
+> here; use the [REST calls](#without-the-helix-console) for SSO users and token revocation, but people
+> can't make access tokens.
 
 - [What changes for users](#what-changes-for-users)
 - [Install the plugin](#install-the-plugin)
@@ -89,7 +91,8 @@ You also need a **groups claim** in the ID token, so roles can be mapped.
 3. **Credentials** tab: copy the client secret.
 4. **Client scopes > helix-server-dedicated > Add mapper > By configuration > Group Membership**.
    Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
-5. The issuer URI is `https://<keycloak>/realms/<realm>`.
+5. In `sso.properties`, either `provider=keycloak` with `base-url=https://<keycloak>` and
+   `realm=<realm>`, or the issuer URI `issuer-uri=https://<keycloak>/realms/<realm>`.
 
 ### Microsoft Entra ID (Azure AD)
 
