@@ -327,6 +327,8 @@ export interface AdminSource {
   saveSsoSettings(edit: SsoSettingsEdit): Promise<SsoSaveResult>;
   /** Reads an issuer's discovery document and keys. */
   testSsoIssuer(issuerUri: string): Promise<{ ok: boolean; checks: SsoIssuerCheck[] }>;
+  /** Clears a server cache: a GET of a /system/refresh endpoint or of a plugin's clear-cache URL. */
+  refreshCache(path: string): Promise<void>;
 }
 
 const BASE = '/userroledao';
@@ -369,6 +371,7 @@ export const httpAdminSource: AdminSource = {
     return mailTestPassed(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
+  refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
   async listSsoUsers(signal) {
     try {
       const body = await getJson(SSO_USERS, ssoUsers, signal);

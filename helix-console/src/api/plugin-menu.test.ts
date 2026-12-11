@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminPanelsOf, entriesOf, parseProperties, pluginAdminPanels, pluginNewItems, resolveLabel, urlFromCommand } from './plugin-menu';
+import { adminPanelsOf, entriesOf, parseProperties, pluginAdminPanels, pluginNewItems, pluginRefreshItems, refreshEntriesOf, resolveLabel, urlFromCommand } from './plugin-menu';
 import { createFixturePluginMenuSource, SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY } from './mock/plugin-menu-fixture';
 
 describe('plugin New-menu entries', () => {
@@ -97,5 +97,24 @@ describe('plugin Administration panels', () => {
     expect(await pluginAdminPanels(source, 'en')).toEqual([
       { id: 'helix-tray', label: 'Tray', url: '/pentaho/content/helix-tray/resources/web/index.html', priority: 20 },
     ]);
+  });
+});
+
+describe('plugin caches (Tools › Refresh)', () => {
+  it("reads a startup overlay's refreshmenu, nothing else", () => {
+    const cda = SAMPLE_OVERLAYS.find((o) => o.id === 'startup.cda')!;
+    expect(refreshEntriesOf(cda)).toEqual([{ label: 'CDA Cache', url: '/pentaho/plugin/cda/api/clearCache' }]);
+    // Not its Tools menu (the cache manager opens a page), and not the New menu.
+    expect(entriesOf(cda)).toEqual([]);
+    expect(refreshEntriesOf({ ...cda, id: 'launch' })).toEqual([]);
+    expect(refreshEntriesOf({ id: 'startup.x', source: `<overlay><menubar id="refreshmenu"><menuitem label="Evil" command="mantleXulHandler.openUrl('a','b','https://evil.example/x')"/></menubar></overlay>` })).toEqual([]);
+  });
+
+  it('lists each URL once, with its label resolved', async () => {
+    const source = createFixturePluginMenuSource([
+      ...SAMPLE_OVERLAYS,
+      { id: 'startup.cda2', source: `<overlay><menubar id="refreshmenu"><menuitem label="CDA again" command="mantleXulHandler.openUrl('a','b','plugin/cda/api/clearCache')"/></menubar></overlay>` },
+    ]);
+    expect(await pluginRefreshItems(source, 'en')).toEqual([{ label: 'CDA Cache', url: '/pentaho/plugin/cda/api/clearCache' }]);
   });
 });

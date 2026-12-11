@@ -35,6 +35,9 @@ export const SAMPLE_OVERLAYS: Overlay[] = [
       <menubar id="toolsmenu">
         <menuitem id="cdaCacheManager" label="CDA Cache Manager" command="mantleXulHandler.openUrl('CDA Cache Manager','CDA Cache Manager','plugin/cda/api/manageCache')"/>
       </menubar>
+      <menubar id="refreshmenu">
+        <menuitem id="cdaClearCache" insertafter="purgeReportingDataCacheMenuItem" label="CDA Cache" command="mantleXulHandler.openUrl('CDA Cache','CDA Cache','plugin/cda/api/clearCache')"/>
+      </menubar>
     </overlay>`,
   },
   {

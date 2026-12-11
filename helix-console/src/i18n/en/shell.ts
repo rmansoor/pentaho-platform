@@ -96,6 +96,9 @@ export const shell = {
     favorites: 'Favorites',
     view: 'View',
     toggleRail: 'Collapse or expand the menu',
+    admin: 'Administration',
+    refresh: 'Refresh {name}',
+    refreshAll: 'Refresh all caches',
   },
   bridge: {
     changePassword: 'Change your password from the account menu at the foot of the sidebar.',
