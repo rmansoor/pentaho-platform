@@ -28,6 +28,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -54,11 +55,13 @@ public class SystemRefreshResource extends AbstractJaxRSResource {
   @Facet ( name = "Unsupported" )
   @Produces( TEXT_PLAIN )
   public Response executeGlobalActions() {
-    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
-    if ( canAdminister() ) {
-      PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.core.system.GlobalListsPublisher.class
-        .getName() );
+    // [helix] Refuse, like the cache endpoints below, instead of answering 200 having done nothing (CWBA-362).
+    if ( !canAdminister() ) {
+      return Response.status( UNAUTHORIZED ).build();
     }
+    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
+    PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.core.system.GlobalListsPublisher.class
+      .getName() );
     return Response.ok().type( MediaType.TEXT_PLAIN ).build();
   }
 
@@ -67,14 +70,13 @@ public class SystemRefreshResource extends AbstractJaxRSResource {
   @Facet ( name = "Unsupported" )
   @Produces( TEXT_PLAIN )
   public String refreshMetadata() {
-    String result = null;
-    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
-    if ( canAdminister() ) {
-      result =
-          PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.services.metadata.MetadataPublisher.class
-            .getName() );
+    // [helix] Refuse instead of answering 204 having done nothing (CWBA-362).
+    if ( !canAdminister() ) {
+      throw new WebApplicationException( UNAUTHORIZED );
     }
-    return result;
+    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
+    return PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.services.metadata.MetadataPublisher.class
+      .getName() );
   }
 
   @GET
@@ -82,11 +84,13 @@ public class SystemRefreshResource extends AbstractJaxRSResource {
   @Facet ( name = "Unsupported" )
   @Produces( TEXT_PLAIN )
   public Response refreshSystemSettings() {
-    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
-    if ( canAdminister() ) {
-      PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.core.system
-        .SettingsPublisher.class.getName() );
+    // [helix] Refuse instead of answering 200 having done nothing (CWBA-362).
+    if ( !canAdminister() ) {
+      return Response.status( UNAUTHORIZED ).build();
     }
+    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
+    PentahoSystem.publish( pentahoSession, org.pentaho.platform.engine.core.system
+      .SettingsPublisher.class.getName() );
     return Response.ok().type( MediaType.TEXT_PLAIN ).build();
   }
 

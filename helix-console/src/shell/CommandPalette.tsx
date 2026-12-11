@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { PanelLeft, Search, Star, Trash2 } from 'lucide-react';
+import { PanelLeft, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
+import { useCacheRefresh } from '../features/admin/cache-refresh';
 import { t } from '../i18n';
 
 interface Command {
@@ -25,6 +26,8 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const favorites = usePickList('favorites');
   const session = useSession();
+  // Administrators can clear the server's caches from here too (CWBA-362).
+  const cacheRefresh = useCacheRefresh(open && session.data?.isAdministrator === true);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -60,13 +63,27 @@ export function CommandPalette() {
       icon: <Star size={16} aria-hidden="true" />,
       run: f.kind === 'folder' ? go('/files', { path: f.fullPath }) : go('/view', { path: f.fullPath, title: f.title }),
     }));
+    const refresh = cacheRefresh.caches.map((c) => ({
+      id: `refresh:${c.id}`,
+      label: t('shell.palette.refresh', { name: c.label }),
+      group: t('shell.palette.admin'),
+      keywords: 'cache clear reload',
+      icon: <RefreshCw size={16} aria-hidden="true" />,
+      run: () => void cacheRefresh.refresh(c),
+    }));
     return [
       ...areas,
       { id: 'go:trash', label: t('shell.palette.goToTrash'), group: t('shell.areas'), icon: <Trash2 size={16} aria-hidden="true" />, run: go('/files/trash') },
       ...favs,
       { id: 'rail', label: t('shell.palette.toggleRail'), group: t('shell.palette.view'), keywords: 'sidebar rail', icon: <PanelLeft size={16} aria-hidden="true" />, run: toggleRail },
+      ...(refresh.length
+        ? [
+            { id: 'refresh:all', label: t('shell.palette.refreshAll'), group: t('shell.palette.admin'), keywords: 'cache clear reload', icon: <RefreshCw size={16} aria-hidden="true" />, run: () => void cacheRefresh.refreshAll() },
+            ...refresh,
+          ]
+        : []),
     ];
-  }, [favorites.data, session.data, navigate, toggleRail]);
+  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

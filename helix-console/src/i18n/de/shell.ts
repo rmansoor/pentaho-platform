@@ -98,6 +98,9 @@ export const shell: Catalog['shell'] = {
     favorites: 'Favoriten',
     view: 'Ansicht',
     toggleRail: 'Menü ein- oder ausklappen',
+    admin: 'Verwaltung',
+    refresh: '{name} aktualisieren',
+    refreshAll: 'Alle Caches aktualisieren',
   },
   bridge: {
     changePassword: 'Ändern Sie Ihr Passwort über das Kontomenü unten in der Seitenleiste.',

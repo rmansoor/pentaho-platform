@@ -19,6 +19,10 @@ import { currentLocale } from '../i18n';
  * - overlays "admin.perspective.overlay.*" with <treechildren id="adminCatTreeChildren"><treeitem
  *   command="mantleXulHandler.loadAdminContent('id','url')"><treerow><treecell label/>: PUC's admin tree.
  *   The URL is relative to /pentaho/ and same-origin only; the label resolves as above.
+ *
+ * And the caches plugins let an administrator clear (CWBA-362), the same way:
+ * - overlays "startup.*" with <menubar id="refreshmenu"><menuitem label command/>: PUC's Tools › Refresh,
+ *   e.g. CDA's "CDA Cache" -> plugin/cda/api/clearCache.
  */
 
 export interface Overlay {
@@ -34,6 +38,13 @@ export interface PluginNewItem {
   /** Same-origin, under the context root (e.g. /pentaho/api/repos/wcdf/new). */
   url: string;
   priority: number;
+}
+
+/** A cache a plugin lets an administrator clear: a GET of `url` clears it. */
+export interface PluginRefreshItem {
+  label: string;
+  /** Same-origin, under the context root (e.g. /pentaho/plugin/cda/api/clearCache). */
+  url: string;
 }
 
 /** A panel a plugin adds to Administration. */
@@ -127,8 +138,17 @@ export function resolveLabel(label: string | null, bundle: Record<string, string
 
 /** The New-menu entries an overlay declares, before labels are resolved. */
 export function entriesOf(overlay: Overlay): Array<{ label: string; url: string }> {
-  const isMenu = overlay.id.startsWith('startup.');
-  if (!isMenu && overlay.id !== 'launch') return [];
+  if (overlay.id === 'launch') return itemsOf(overlay, 'button');
+  return overlay.id.startsWith('startup.') ? itemsOf(overlay, 'newmenu') : [];
+}
+
+/** The Tools › Refresh entries an overlay declares, before labels are resolved. */
+export function refreshEntriesOf(overlay: Overlay): Array<{ label: string; url: string }> {
+  return overlay.id.startsWith('startup.') ? itemsOf(overlay, 'refreshmenu') : [];
+}
+
+/** The menu items of one <menubar id>, or every <button> for 'button', that open a same-origin URL. */
+function itemsOf(overlay: Overlay, menubar: string): Array<{ label: string; url: string }> {
   let doc: Document;
   try {
     doc = new DOMParser().parseFromString(overlay.source, 'text/xml');
@@ -136,9 +156,10 @@ export function entriesOf(overlay: Overlay): Array<{ label: string; url: string 
     return [];
   }
   if (doc.getElementsByTagName('parsererror').length) return [];
-  const elements = isMenu
-    ? [...doc.getElementsByTagName('menubar')].filter((m) => m.getAttribute('id') === 'newmenu').flatMap((m) => [...m.getElementsByTagName('menuitem')])
-    : [...doc.getElementsByTagName('button')];
+  const elements =
+    menubar === 'button'
+      ? [...doc.getElementsByTagName('button')]
+      : [...doc.getElementsByTagName('menubar')].filter((m) => m.getAttribute('id') === menubar).flatMap((m) => [...m.getElementsByTagName('menuitem')]);
   return elements.flatMap((e) => {
     const url = urlFromCommand(e.getAttribute('command'));
     const label = e.getAttribute('label');
@@ -232,6 +253,25 @@ export async function pluginAdminPanels(source: PluginMenuSource, locale: string
   return [...byId.values()].sort((a, b) => a.priority - b.priority || a.label.localeCompare(b.label, collator(locale)));
 }
 
+/** Every plugin's Tools › Refresh caches, labels resolved in `locale`, one per URL, by label. */
+export async function pluginRefreshItems(source: PluginMenuSource, locale: string, signal?: AbortSignal): Promise<PluginRefreshItem[]> {
+  const overlays = await source.overlays(signal);
+  const found = await Promise.all(
+    overlays.map(async (o) => {
+      const entries = refreshEntriesOf(o);
+      if (!entries.length) return [];
+      const bundle = entries.some((e) => e.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
+      return entries.flatMap((e) => {
+        const label = resolveLabel(e.label, bundle);
+        return label ? [{ label, url: e.url }] : [];
+      });
+    }),
+  );
+  const byUrl = new Map<string, PluginRefreshItem>();
+  for (const item of found.flat()) if (!byUrl.has(item.url)) byUrl.set(item.url, item);
+  return [...byUrl.values()].sort((a, b) => a.label.localeCompare(b.label, collator(locale)));
+}
+
 /** A BCP 47 tag for sorting ("de_DE" -> "de-DE"); undefined, the default, when it isn't one. */
 function collator(locale: string): string | undefined {
   const tag = locale.replace(/_/g, '-');
@@ -267,5 +307,17 @@ export function usePluginAdminPanels() {
     queryKey: ['plugin-menu', 'admin', locale],
     queryFn: ({ signal }) => pluginAdminPanels(source, locale, signal).catch(() => [] as PluginAdminPanel[]),
     staleTime: Infinity,
+  });
+}
+
+/** The caches plugins let an administrator clear; none when the server can't say (the built-in ones still work). */
+export function usePluginRefreshItems(enabled = true) {
+  const source = useContext(Context);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'refresh', locale],
+    queryFn: ({ signal }) => pluginRefreshItems(source, locale, signal).catch(() => [] as PluginRefreshItem[]),
+    staleTime: Infinity,
+    enabled,
   });
 }
