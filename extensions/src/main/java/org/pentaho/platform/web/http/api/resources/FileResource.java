@@ -1961,6 +1961,8 @@ public class FileResource extends AbstractJaxRSResource {
    *                    one. Use for large folders: only the returned children are converted.
    * @param foldersFirst Optional. When true, every folder comes before every file, each group in the usual order, so
    *                    a client that shows folders first gets them on the first pages (default false).
+   * @param q           Optional. Only children whose title or file name contains every word of q, ignoring case and
+   *                    accents. Works with offset, limit and foldersFirst; only the matching page is converted.
    * @return A RepositoryFileTreeDto object containing the files at the selected repository path of the repository. Will return files but not folders under the "/" folder. The fields returned will include the name, filesize, description, id and title.
    *
    * <p><b>Example Response:</b></p>
@@ -1998,8 +2000,18 @@ public class FileResource extends AbstractJaxRSResource {
                                                 @DefaultValue( "false" ) @QueryParam( "includeAcls" ) Boolean includeAcls,
                                                 @QueryParam( "offset" ) Integer offset,
                                                 @QueryParam( "limit" ) Integer limit,
-                                                @QueryParam( "foldersFirst" ) Boolean foldersFirst ) {
+                                                @QueryParam( "foldersFirst" ) Boolean foldersFirst,
+                                                @QueryParam( "q" ) String q ) {
     boolean folders = Boolean.TRUE.equals( foldersFirst );
+    if ( q != null && !q.trim().isEmpty() ) {
+      try {
+        return new RepositoryFileDtoWrapper(
+          fileService.doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, folders, q ) );
+      } catch ( IllegalArgumentException e ) {
+        throw new WebApplicationException( Response.status( Response.Status.BAD_REQUEST ).entity( e.getMessage() )
+          .build() );
+      }
+    }
     if ( offset == null && limit == null ) {
       return folders
         ? new RepositoryFileDtoWrapper( fileService.doGetChildren( pathId, filter, showHidden, includeAcls, true ) )
@@ -2020,7 +2032,16 @@ public class FileResource extends AbstractJaxRSResource {
    */
   public RepositoryFileDtoWrapper doGetChildren( String pathId, String filter, Boolean showHidden,
                                                 Boolean includeAcls, Integer offset, Integer limit ) {
-    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, null );
+    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, null, null );
+  }
+
+  /**
+   * One page of a folder's children, folders first if asked; see the REST method above, without a search.
+   */
+  public RepositoryFileDtoWrapper doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, Integer offset, Integer limit,
+                                                Boolean foldersFirst ) {
+    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, foldersFirst, null );
   }
 
   /**

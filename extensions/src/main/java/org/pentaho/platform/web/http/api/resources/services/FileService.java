@@ -2136,13 +2136,27 @@ public class FileService {
   public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
                                                 Boolean includeAcls, Integer offset, Integer limit,
                                                 boolean foldersFirst ) {
+    return doGetChildren( pathId, filter, showHidden, includeAcls, offset, limit, foldersFirst, null );
+  }
+
+  /**
+   * One page of the children of a folder that match a name search (CWBA-172), in the order of
+   * {@link #doGetChildren(String, String, Boolean, Boolean, Integer, Integer, boolean)}. A child matches when its
+   * title or file name contains every word of {@code query}, ignoring case and accents ("resume" finds "Résumé").
+   * Children are matched before any is converted to a DTO, so only the page is converted. A blank query matches every
+   * child.
+   */
+  public List<RepositoryFileDto> doGetChildren( String pathId, String filter, Boolean showHidden,
+                                                Boolean includeAcls, Integer offset, Integer limit,
+                                                boolean foldersFirst, String query ) {
     if ( offset != null && offset < 0 ) {
       throw new IllegalArgumentException( "offset must not be negative" );
     }
     if ( limit != null && limit < 1 ) {
       throw new IllegalArgumentException( "limit must be at least 1" );
     }
-    if ( limit == null && ( offset == null || offset == 0 ) ) {
+    List<String> words = searchWords( query );
+    if ( limit == null && ( offset == null || offset == 0 ) && words.isEmpty() ) {
       return doGetChildren( pathId, filter, showHidden, includeAcls, foldersFirst );
     }
 
@@ -2153,6 +2167,9 @@ public class FileService {
     }
     RepositoryRequest repositoryRequest = getRepositoryRequest( repositoryFileDto, showHidden, filter, includeAcls );
     List<RepositoryFile> files = new ArrayList<RepositoryFile>( getRepository().getChildren( repositoryRequest ) );
+    if ( !words.isEmpty() ) {
+      files.removeIf( file -> !matchesAllWords( file, words ) );
+    }
 
     // Same order as the unpaged call: the repository's order, re-sorted by locale title when titles are shown
     // (BISERVER-9599). Sorting has to happen before the page is cut, or pages would overlap.
@@ -2179,6 +2196,36 @@ public class FileService {
       page.add( adapter.marshal( file ) );
     }
     return page;
+  }
+
+  /** The words of a search, folded; empty for a null or blank query. */
+  static List<String> searchWords( String query ) {
+    List<String> words = new ArrayList<String>();
+    if ( query != null ) {
+      for ( String word : fold( query ).split( "\\s+" ) ) {
+        if ( !word.isEmpty() ) {
+          words.add( word );
+        }
+      }
+    }
+    return words;
+  }
+
+  /** Lower case without accents, as the Helix console's own filter folds text. */
+  static String fold( String text ) {
+    return java.text.Normalizer.normalize( text, java.text.Normalizer.Form.NFD ).replaceAll( "\\p{M}+", "" )
+      .toLowerCase( java.util.Locale.ROOT );
+  }
+
+  private static boolean matchesAllWords( RepositoryFile file, List<String> words ) {
+    String text = ( file.getTitle() == null ? "" : fold( file.getTitle() ) ) + " "
+      + ( file.getName() == null ? "" : fold( file.getName() ) );
+    for ( String word : words ) {
+      if ( !text.contains( word ) ) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private static int compareTitles( Collator collator, String title1, String title2 ) {
