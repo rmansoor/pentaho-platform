@@ -99,18 +99,6 @@
 
   <profiles>
     <profile>
-      <id>platform-user-console</id>
-      <activation>
-        <property>
-          <name>!skipDefault</name>
-        </property>
-      </activation>
-      <modules>
-        <module>pentaho-user-console</module>
-      </modules>
-    </profile>
-
-    <profile>
       <id>platform-assemble</id>
       <activation>
         <property>

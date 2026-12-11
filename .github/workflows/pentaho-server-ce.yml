@@ -111,13 +111,13 @@ jobs:
           </settings>
           EOF
 
-      # -Pnew-console puts the Helix console in the zip at /pentaho/console/ (CWBA-340); the old console stays the
-      # default until cutover. Node and npm for its build come from the public sites, not Pentaho's mirror.
+      # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
+      # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
       - name: Build
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >-
-          mvn -B -ntp -DskipTests -Pnew-console
+          mvn -B -ntp -DskipTests
           -DnodeDownloadRoot=https://nodejs.org/dist/ -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/
           install
 

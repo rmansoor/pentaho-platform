@@ -12,15 +12,7 @@
  ******************************************************************************* -->
 <plugin title="BI Server default plugin">
 
-  <perspective id="home.perspective" title="${home}" layout-priority="-2"
-               resourcebundle="content/default-plugin/resources/messages/messages" content-url="mantle/home">
-  </perspective>
-
-  <perspective id="browser.perspective" title="${browse}" layout-priority="-1"
-               required-security-action="org.pentaho.repository.read"
-               resourcebundle="content/default-plugin/resources/messages/messages" content-url="mantle/browser">
-  </perspective>
-
+  <!-- The GWT console's Home and Browse pages (content-url mantle/home, mantle/browser) went with it (CWBA-58). -->
 
   <perspective id="opened.perspective" title="${opened}" layout-priority="-1"
                resourcebundle="content/default-plugin/resources/messages/messages">

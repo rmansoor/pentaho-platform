@@ -893,31 +893,20 @@
       <artifactId>activation</artifactId>
       <version>1.1</version>
     </dependency>
+    <!-- The Helix console (CWBA-58): only its console/** files go into the war, at /pentaho/console/. -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>helix-console</artifactId>
+      <version>${project.version}</version>
+      <type>war</type>
+      <scope>runtime</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
       <plugin>
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
-          <execution>
-            <id>prepare-webapp</id>
-            <phase>prepare-package</phase>
-            <goals>
-              <goal>unpack</goal>
-            </goals>
-            <configuration>
-              <artifactItems>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>pentaho-user-console-package</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <overWrite>false</overWrite>
-                  <outputDirectory>${prepared.war.directory}</outputDirectory>
-                </artifactItem>
-              </artifactItems>
-            </configuration>
-          </execution>
           <execution>
             <!--
               Two versions each of the XML Binding API, the JAXB runtime and the Transaction API, plus IStack Commons:
@@ -1016,6 +1005,19 @@
           </webResources>
           <webXml>${package.resources.directory}/WEB-INF/web.xml</webXml>
           <webappDirectory>${prepared.war.directory}</webappDirectory>
+          <overlays>
+            <overlay>
+              <groupId>pentaho</groupId>
+              <artifactId>helix-console</artifactId>
+              <includes>
+                <include>console/**</include>
+              </includes>
+              <!-- no source maps in the release -->
+              <excludes>
+                <exclude>console/**/*.map</exclude>
+              </excludes>
+            </overlay>
+          </overlays>
           <outputDirectory>${project.build.directory}</outputDirectory>
           <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**</packagingExcludes>
         </configuration>
@@ -1071,34 +1073,6 @@
             <configuration>
               <target>
                 <copy file="${project.build.directory}/webjars/META-INF/resources/webjars/jquery/${jquery.version}/dist/jquery.min.js" todir="${project.build.directory}/pentaho-server/tomcat/webapps/pentaho/docs/" />
-              </target>
-            </configuration>
-          </execution>
-          <execution>
-            <!--
-              [helix] Guard for the console's message bundles (mantle/messages/*.properties).
-              Upstream ships them inside org.pentaho:commons-gwt-widgets. Helix owns rebranded
-              copies in user-console/src/main/resources/org/pentaho/mantle/{public,login/public}/messages,
-              which the GWT compile picks over the jar's copies. This check fails the build if
-              the upstream text ever wins again (e.g. a new locale or a classpath-order change).
-              Runs in prepare-package after the console package is unpacked, before war:war.
-            -->
-            <id>helix-check-console-messages</id>
-            <phase>prepare-package</phase>
-            <goals>
-              <goal>run</goal>
-            </goals>
-            <configuration>
-              <target>
-                <fail message="[helix] console message bundles say 'Pentaho User Console' (upstream copy won over user-console's)">
-                  <condition>
-                    <resourcecount when="greater" count="0">
-                      <fileset dir="${prepared.war.directory}/mantle/messages" includes="*.properties">
-                        <contains text="Pentaho User Console"/>
-                      </fileset>
-                    </resourcecount>
-                  </condition>
-                </fail>
               </target>
             </configuration>
           </execution>
@@ -1169,45 +1143,4 @@
       </plugin>
     </plugins>
   </build>
-  <profiles>
-    <profile>
-      <!--
-        CWBA-340: the Helix console in the server zip, served at /pentaho/console/ (the Console Page Filter in
-        web.xml answers its deep links). The old console stays the default until cutover (CWBA-57/58). Only the
-        console's files are taken from the helix-console war; the root pom's profile of the same id builds it.
-      -->
-      <id>new-console</id>
-      <dependencies>
-        <dependency>
-          <groupId>pentaho</groupId>
-          <artifactId>helix-console</artifactId>
-          <version>${project.version}</version>
-          <type>war</type>
-          <scope>runtime</scope>
-        </dependency>
-      </dependencies>
-      <build>
-        <plugins>
-          <plugin>
-            <artifactId>maven-war-plugin</artifactId>
-            <configuration>
-              <overlays>
-                <overlay>
-                  <groupId>pentaho</groupId>
-                  <artifactId>helix-console</artifactId>
-                  <includes>
-                    <include>console/**</include>
-                  </includes>
-                  <!-- no source maps in the release -->
-                  <excludes>
-                    <exclude>console/**/*.map</exclude>
-                  </excludes>
-                </overlay>
-              </overlays>
-            </configuration>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-  </profiles>
 </project>

@@ -129,11 +129,16 @@ for id in "${EXPECTED[@]}"; do
   grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
 done
 [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
-# CWBA-340: the Helix console ships in the zip at /pentaho/console/; the old console stays the default
+# CWBA-340/58: the Helix console ships in the zip at /pentaho/console/, and the GWT console doesn't
 console=""
 if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   BASE="http://localhost:$PORT/pentaho"
-  [ -f "$SRV/tomcat/webapps/pentaho/console/index.html" ] || fail "no console/index.html in the webapp: was the zip built with -Pnew-console?"
+  [ -f "$SRV/tomcat/webapps/pentaho/console/index.html" ] || fail "no console/index.html in the webapp: did the helix-console module build?"
+  # CWBA-58: the GWT console is gone: no /mantle in the webapp, and no GWT SDK jars in WEB-INF/lib
+  # (gwt-servlet stays: the GWT-RPC endpoints plugins use).
+  [ ! -e "$SRV/tomcat/webapps/pentaho/mantle" ] || fail "the webapp still has /mantle: the GWT console is back in the zip"
+  gwtjars=$(ls "$SRV/tomcat/webapps/pentaho/WEB-INF/lib" | grep -iE '^(gwt-user|gwt-dev|gwtx|gwt-fx|gwt-incubator|commons-gwt-widgets|commons-xul-gwt)' || true)
+  [ -z "$gwtjars" ] || fail "GWT SDK jars in the webapp: $gwtjars"
   page=$(curl -sS --fail -u admin:password "$BASE/console/") || fail "GET /pentaho/console/ failed"
   grep -q '<div id="root">' <<< "$page" || fail "/pentaho/console/ is not the console's index.html"
   # a deep link gets the same page (Console Page Filter)

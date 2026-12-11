@@ -21,8 +21,8 @@ This module contains the Quartz based scheduler implementation of the pentaho pl
 ## extensions
 This module contains a variety of capabilities used for various purposes within the platform
 
-## user-console
-This module is a GWT front end for the pentaho platform, allowing users to navigate the repository, execute and schedule content, as well as administer the platform
+## helix-console
+The Helix console, the platform's web front end (React), served at `/pentaho/console/`: browse the repository, open, run and schedule content, and administer the server. It replaced the GWT `user-console`, which was removed in CWBA-58; see [docs/helix-console-cutover.md](docs/helix-console-cutover.md).
 
 ## assemblies
 This module creates the Pentaho Server archive and contains the samples and other content needed for the Pentaho Server.

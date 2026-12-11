@@ -23,19 +23,14 @@
 			      org.pentaho.platform.api.engine.IPluginManager,
             java.util.List,
             org.pentaho.platform.engine.core.system.PentahoSessionHolder,
-            java.util.ResourceBundle,
-            org.owasp.encoder.Encode,
-            java.net.URLClassLoader, java.net.URL"
+            org.owasp.encoder.Encode"
 %>
 
 <html>
   <head>
-  <%
-  URLClassLoader loader = new URLClassLoader( new URL[] { application.getResource( "/mantle/messages/" ) } );
-  ResourceBundle properties = ResourceBundle.getBundle( "mantleMessages", request.getLocale(), loader );
-%>
+  <%-- The title came from the GWT console's message bundle (/mantle/messages), deleted with it (CWBA-58). --%>
 
-    <title><%= properties.getString("pentahoBATitle") %></title>
+    <title>Helix</title>
 
     <script type="text/javascript" src="webcontext.js"></script>
 

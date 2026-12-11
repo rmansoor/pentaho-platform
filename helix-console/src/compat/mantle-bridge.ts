@@ -210,6 +210,10 @@ export function createMantleBridge(deps: BridgeDeps) {
         case 'ChangePasswordCommand':
           deps.changePassword();
           return;
+        case 'SessionExpiredCommand':
+          // common-ui's SessionExpiryCheckStartingPoint asks the console to watch for the session ending.
+          // The Helix console does that itself: the first call that finds it gone signs in again (CWBA-364).
+          return;
         default:
           warnOnce(`executeCommand("${commandName}")`);
       }
