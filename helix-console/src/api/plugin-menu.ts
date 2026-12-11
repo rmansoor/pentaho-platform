@@ -14,6 +14,15 @@ import { currentLocale } from '../i18n';
  * Home.openFile(…), relative to /pentaho/; commands that run anything else are skipped. A
  * "${key}" label comes from the overlay's resource bundle (/pentaho/<uri>[_<locale>].properties);
  * items whose label can't be resolved are skipped. Deduplicated by URL; ordered by priority, then label.
+ *
+ * And the panels plugins add to Administration, the same way (CWBA-41 PLG-02):
+ * - overlays "admin.perspective.overlay.*" with <treechildren id="adminCatTreeChildren"><treeitem
+ *   command="mantleXulHandler.loadAdminContent('id','url')"><treerow><treecell label/>: PUC's admin tree.
+ *   The URL is relative to /pentaho/ and same-origin only; the label resolves as above.
+ *
+ * And the caches plugins let an administrator clear (CWBA-362), the same way:
+ * - overlays "startup.*" with <menubar id="refreshmenu"><menuitem label command/>: PUC's Tools › Refresh,
+ *   e.g. CDA's "CDA Cache" -> plugin/cda/api/clearCache.
  */
 
 export interface Overlay {
@@ -27,6 +36,23 @@ export interface Overlay {
 export interface PluginNewItem {
   label: string;
   /** Same-origin, under the context root (e.g. /pentaho/api/repos/wcdf/new). */
+  url: string;
+  priority: number;
+}
+
+/** A cache a plugin lets an administrator clear: a GET of `url` clears it. */
+export interface PluginRefreshItem {
+  label: string;
+  /** Same-origin, under the context root (e.g. /pentaho/plugin/cda/api/clearCache). */
+  url: string;
+}
+
+/** A panel a plugin adds to Administration. */
+export interface PluginAdminPanel {
+  /** The plugin's panel id (the first argument of loadAdminContent). */
+  id: string;
+  label: string;
+  /** Same-origin, under the context root (e.g. /pentaho/content/helix-tray/resources/web/index.html). */
   url: string;
   priority: number;
 }
@@ -57,15 +83,24 @@ export const httpPluginMenuSource: PluginMenuSource = {
   },
 };
 
+/** The quoted arguments of the first call to `fn` in a XUL command; null when there is none. */
+function callArgs(command: string | null, fn: string): string[] | null {
+  // The arguments up to the call's closing parenthesis, which may appear inside a quoted argument.
+  const call = new RegExp(`\\b(?:${fn})\\s*\\(((?:'(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*"|[^'")])*)\\)`).exec(command ?? '');
+  if (!call) return null;
+  return [...call[1]!.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1] ?? m[2] ?? '');
+}
+
+/** A same-origin URL under the context root for a XUL command's relative URL; null for anything else. */
+function contextUrl(relative: string | undefined): string | null {
+  const url = relative?.trim();
+  if (!url || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return null;
+  return url.startsWith('/') ? url : `${CONTEXT_ROOT}/${url}`;
+}
+
 /** The URL a XUL command opens: the last quoted argument of openUrl(…) or openFile(…); null for anything else. */
 export function urlFromCommand(command: string | null): string | null {
-  // The arguments up to the call's closing parenthesis, which may appear inside a quoted argument.
-  const call = /\b(?:mantleXulHandler\.openUrl|Home\.openFile)\s*\(((?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^'")])*)\)/.exec(command ?? '');
-  if (!call) return null;
-  const args = [...call[1]!.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1] ?? m[2] ?? '');
-  const last = args.at(-1)?.trim();
-  if (!last || /^[a-z][a-z0-9+.-]*:/i.test(last) || last.startsWith('//')) return null;
-  return last.startsWith('/') ? last : `${CONTEXT_ROOT}/${last}`;
+  return contextUrl(callArgs(command, 'mantleXulHandler\\.openUrl|Home\\.openFile')?.at(-1));
 }
 
 /** A Java .properties file's entries (comments, continuations and \uXXXX escapes handled). */
@@ -103,8 +138,17 @@ export function resolveLabel(label: string | null, bundle: Record<string, string
 
 /** The New-menu entries an overlay declares, before labels are resolved. */
 export function entriesOf(overlay: Overlay): Array<{ label: string; url: string }> {
-  const isMenu = overlay.id.startsWith('startup.');
-  if (!isMenu && overlay.id !== 'launch') return [];
+  if (overlay.id === 'launch') return itemsOf(overlay, 'button');
+  return overlay.id.startsWith('startup.') ? itemsOf(overlay, 'newmenu') : [];
+}
+
+/** The Tools › Refresh entries an overlay declares, before labels are resolved. */
+export function refreshEntriesOf(overlay: Overlay): Array<{ label: string; url: string }> {
+  return overlay.id.startsWith('startup.') ? itemsOf(overlay, 'refreshmenu') : [];
+}
+
+/** The menu items of one <menubar id>, or every <button> for 'button', that open a same-origin URL. */
+function itemsOf(overlay: Overlay, menubar: string): Array<{ label: string; url: string }> {
   let doc: Document;
   try {
     doc = new DOMParser().parseFromString(overlay.source, 'text/xml');
@@ -112,14 +156,37 @@ export function entriesOf(overlay: Overlay): Array<{ label: string; url: string 
     return [];
   }
   if (doc.getElementsByTagName('parsererror').length) return [];
-  const elements = isMenu
-    ? [...doc.getElementsByTagName('menubar')].filter((m) => m.getAttribute('id') === 'newmenu').flatMap((m) => [...m.getElementsByTagName('menuitem')])
-    : [...doc.getElementsByTagName('button')];
+  const elements =
+    menubar === 'button'
+      ? [...doc.getElementsByTagName('button')]
+      : [...doc.getElementsByTagName('menubar')].filter((m) => m.getAttribute('id') === menubar).flatMap((m) => [...m.getElementsByTagName('menuitem')]);
   return elements.flatMap((e) => {
     const url = urlFromCommand(e.getAttribute('command'));
     const label = e.getAttribute('label');
     return url && label ? [{ label, url }] : [];
   });
+}
+
+/** The Administration panels an overlay declares, before labels are resolved. */
+export function adminPanelsOf(overlay: Overlay): Array<{ id: string; label: string; url: string }> {
+  if (!overlay.id.startsWith('admin.perspective.overlay.')) return [];
+  let doc: Document;
+  try {
+    doc = new DOMParser().parseFromString(overlay.source, 'text/xml');
+  } catch {
+    return [];
+  }
+  if (doc.getElementsByTagName('parsererror').length) return [];
+  return [...doc.getElementsByTagName('treechildren')]
+    .filter((c) => c.getAttribute('id') === 'adminCatTreeChildren')
+    .flatMap((c) => [...c.getElementsByTagName('treeitem')])
+    .flatMap((item) => {
+      const args = callArgs(item.getAttribute('command'), 'mantleXulHandler\\.loadAdminContent');
+      const id = args?.[0]?.trim();
+      const url = args && args.length >= 2 ? contextUrl(args.at(-1)) : null;
+      const label = item.getElementsByTagName('treecell')[0]?.getAttribute('label') ?? item.getAttribute('label');
+      return id && url && label ? [{ id, label, url }] : [];
+    });
 }
 
 /**
@@ -167,6 +234,44 @@ export async function pluginNewItems(source: PluginMenuSource, locale: string, s
     .sort((a, b) => a.priority - b.priority || a.label.localeCompare(b.label, collator(locale)));
 }
 
+/** Every plugin's Administration panels, labels resolved in `locale`, one per id, by priority then label. */
+export async function pluginAdminPanels(source: PluginMenuSource, locale: string, signal?: AbortSignal): Promise<PluginAdminPanel[]> {
+  const overlays = await source.overlays(signal);
+  const found = await Promise.all(
+    overlays.map(async (o) => {
+      const panels = adminPanelsOf(o);
+      if (!panels.length) return [];
+      const bundle = panels.some((p) => p.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
+      return panels.flatMap((p) => {
+        const label = resolveLabel(p.label, bundle);
+        return label ? [{ ...p, label, priority: o.priority ?? 9999 }] : [];
+      });
+    }),
+  );
+  const byId = new Map<string, PluginAdminPanel>();
+  for (const panel of found.flat()) if (!byId.has(panel.id) || panel.priority < byId.get(panel.id)!.priority) byId.set(panel.id, panel);
+  return [...byId.values()].sort((a, b) => a.priority - b.priority || a.label.localeCompare(b.label, collator(locale)));
+}
+
+/** Every plugin's Tools › Refresh caches, labels resolved in `locale`, one per URL, by label. */
+export async function pluginRefreshItems(source: PluginMenuSource, locale: string, signal?: AbortSignal): Promise<PluginRefreshItem[]> {
+  const overlays = await source.overlays(signal);
+  const found = await Promise.all(
+    overlays.map(async (o) => {
+      const entries = refreshEntriesOf(o);
+      if (!entries.length) return [];
+      const bundle = entries.some((e) => e.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
+      return entries.flatMap((e) => {
+        const label = resolveLabel(e.label, bundle);
+        return label ? [{ label, url: e.url }] : [];
+      });
+    }),
+  );
+  const byUrl = new Map<string, PluginRefreshItem>();
+  for (const item of found.flat()) if (!byUrl.has(item.url)) byUrl.set(item.url, item);
+  return [...byUrl.values()].sort((a, b) => a.label.localeCompare(b.label, collator(locale)));
+}
+
 /** A BCP 47 tag for sorting ("de_DE" -> "de-DE"); undefined, the default, when it isn't one. */
 function collator(locale: string): string | undefined {
   const tag = locale.replace(/_/g, '-');
@@ -191,5 +296,28 @@ export function usePluginNewItems() {
     queryKey: ['plugin-menu', 'new', locale],
     queryFn: ({ signal }) => pluginNewItems(source, locale, signal).catch(() => [] as PluginNewItem[]),
     staleTime: Infinity,
+  });
+}
+
+/** The panels plugins add to Administration; none when the server can't say (the built-in tabs still work). */
+export function usePluginAdminPanels() {
+  const source = useContext(Context);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'admin', locale],
+    queryFn: ({ signal }) => pluginAdminPanels(source, locale, signal).catch(() => [] as PluginAdminPanel[]),
+    staleTime: Infinity,
+  });
+}
+
+/** The caches plugins let an administrator clear; none when the server can't say (the built-in ones still work). */
+export function usePluginRefreshItems(enabled = true) {
+  const source = useContext(Context);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'refresh', locale],
+    queryFn: ({ signal }) => pluginRefreshItems(source, locale, signal).catch(() => [] as PluginRefreshItem[]),
+    staleTime: Infinity,
+    enabled,
   });
 }

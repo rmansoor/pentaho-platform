@@ -34,6 +34,15 @@
   </context-param>
 
   <!-- [BEGIN HSQLDB DATABASES] -->
+  <!--
+    The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
+    META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
+    SaaS) follow it at start-up, so a second server on the same machine needs only this changed.
+  -->
+  <context-param>
+    <param-name>hsqldb-port</param-name>
+    <param-value>9001</param-value>
+  </context-param>
   <context-param>
     <param-name>hsqldb-databases</param-name>
     <!--
@@ -307,14 +316,10 @@
     </init-param>
   </servlet>
 
+  <!-- [helix] The classic (GWT) console is retired (CWBA-57): its entry points redirect to the Helix console. -->
   <servlet>
     <servlet-name>Home</servlet-name>
-    <jsp-file>/mantle/Mantle.jsp</jsp-file>
-  </servlet>
-
-  <servlet>
-    <servlet-name>DebugHome</servlet-name>
-    <jsp-file>/mantle/MantleDebug.jsp</jsp-file>
+    <servlet-class>org.pentaho.platform.web.servlet.ClassicConsoleRedirectServlet</servlet-class>
   </servlet>
 
   <servlet>
@@ -497,12 +502,11 @@
   <servlet-mapping>
     <servlet-name>Home</servlet-name>
     <url-pattern>/Home</url-pattern>
+    <url-pattern>/DebugHome</url-pattern>
+    <url-pattern>/mantle/Mantle.jsp</url-pattern>
+    <url-pattern>/mantle/MantleDebug.jsp</url-pattern>
   </servlet-mapping>
 
-  <servlet-mapping>
-    <servlet-name>DebugHome</servlet-name>
-    <url-pattern>/DebugHome</url-pattern>
-  </servlet-mapping>
 
   <servlet-mapping>
     <servlet-name>InitFailure</servlet-name>

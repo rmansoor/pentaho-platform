@@ -130,16 +130,50 @@ export interface DataSourceSource {
    * models. False when the plugin isn't there, so the console shows no designer actions.
    */
   modelDesigner(signal?: AbortSignal): Promise<boolean>;
+  /**
+   * The analysis models and metadata domains this user may change in Studio Models, by name (CWBA-360): the check
+   * Studio Models makes on save. Asked only when {@link modelDesigner} is true.
+   */
+  editableModels(signal?: AbortSignal): Promise<EditableModels>;
+}
+
+export interface EditableModels {
+  analysis: ReadonlySet<string>;
+  metadata: ReadonlySet<string>;
+}
+
+/** Where Edit opens a data source in Studio Models, or nothing when it can't be edited there (CWBA-314, CWBA-360). */
+export function modelEditUrl(source: DataSource, editable: EditableModels | undefined): string | undefined {
+  if (!editable) return undefined;
+  if (source.kind === 'analysis') return editable.analysis.has(source.id) ? modelDesignerUrl(source.id) : undefined;
+  // a wizard data source is its metadata domain (with the analysis model made from it), by the domain's id
+  if (source.kind === 'metadata' || source.kind === 'dsw') return editable.metadata.has(source.id) ? metadataDesignerUrl(source.id) : undefined;
+  return undefined;
 }
 
 /** The model designer's page: the list of models, or one analysis model (CWBA-314). */
 export const modelDesignerUrl = (analysisModel?: string): string =>
   `${CONTEXT_ROOT}/content/studio-models/resources/web/index.html#/${analysisModel ? `analysis/${encodeURIComponent(analysisModel)}` : ''}`;
 
+/** The designer's page for one metadata domain (CWBA-360). */
+export const metadataDesignerUrl = (domainId: string): string =>
+  `${CONTEXT_ROOT}/content/studio-models/resources/web/index.html#/metadata/${encodeURIComponent(domainId)}`;
+
+// Studio Models' lists; canSave is there with ?access=true (a Studio Models without it gives none: then each model
+// counts as editable, and Studio Models still checks on save)
+const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
+  z.object({ [key]: z.array(z.object({ [id]: z.string(), canSave: z.boolean().optional() }).passthrough()) });
+
 export const httpDataSourceSource: DataSourceSource = {
   async list(signal) {
     const names = async (kind: DataSourceKind) => (await getJson(`${BASE}/${PATHS[kind]}`, itemsSchema, signal)).Item;
-    const [jdbc, analysis, metadata, dsw] = await Promise.all([names('jdbc'), names('analysis'), names('metadata'), names('dsw')]);
+    // data-access lists connections only to those who may manage data sources, and refuses others with an error:
+    // they still see the models they may use and edit (CWBA-360)
+    const connectionNames = names('jdbc').catch((e: unknown) => {
+      if (signal?.aborted) throw e;
+      return [] as string[];
+    });
+    const [jdbc, analysis, metadata, dsw] = await Promise.all([connectionNames, names('analysis'), names('metadata'), names('dsw')]);
     const dswSet = new Set(dsw);
     const connections = await Promise.all(
       jdbc.map(async (id) => {
@@ -198,6 +232,15 @@ export const httpDataSourceSource: DataSourceSource = {
       return false; // not installed, or not allowed
     }
   },
+  async editableModels(signal) {
+    const pick = (items: Array<Record<string, unknown>>, id: string) =>
+      new Set(items.filter((i) => i.canSave !== false).map((i) => String(i[id])));
+    const [a, m] = await Promise.all([
+      getJson(`${PLUGIN_ROOT}/studio-models/api/analysis/catalogs?access=true`, editableSchema('catalogs', 'name'), signal),
+      getJson(`${PLUGIN_ROOT}/studio-models/api/metadata/domains?access=true`, editableSchema('domains', 'id'), signal),
+    ]);
+    return { analysis: pick(a.catalogs as Array<Record<string, unknown>>, 'name'), metadata: pick(m.domains as Array<Record<string, unknown>>, 'id') };
+  },
   async remove(source) {
     const response = await send('DELETE', `${BASE}/${PATHS[source.kind]}/${enc(source.id)}`);
     // JDBC answers 304 when nothing was removed.
@@ -226,6 +269,12 @@ export function useDataSources() {
 export function useModelDesigner() {
   const source = useContext(Context);
   return useQuery({ queryKey: ['datasources', 'modelDesigner'], queryFn: ({ signal }) => source.modelDesigner(signal), staleTime: Infinity, retry: false });
+}
+
+/** The models this user may edit in Studio Models; not asked when the designer isn't there. */
+export function useEditableModels(enabled: boolean) {
+  const source = useContext(Context);
+  return useQuery({ queryKey: ['datasources', 'editableModels'], queryFn: ({ signal }) => source.editableModels(signal), enabled, retry: false });
 }
 
 export function useDatabaseTypes(enabled = true) {

@@ -108,9 +108,9 @@
   }
 %>
 <%
-  // [helix] Already signed in: go where the user was heading, or Home (the old page did this in script).
+  // [helix] Already signed in: go where the user was heading, or the Helix console's Home (CWBA-57).
   if (loggedIn) {
-    response.sendRedirect(requestedURL != null && !requestedURL.isEmpty() ? requestedURL : path + "/Home");
+    response.sendRedirect(requestedURL != null && !requestedURL.isEmpty() ? requestedURL : path + "/console/home");
     return;
   }
 %>

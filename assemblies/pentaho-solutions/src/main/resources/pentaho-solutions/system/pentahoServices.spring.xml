@@ -186,6 +186,8 @@
   </bean>
   <!-- [helix] GET /api/auth/methods: the ways to sign in, for the sign-in screens -->
   <bean class="org.pentaho.platform.web.http.api.resources.AuthenticationMethodsResource" scope="request"/>
+  <!-- [helix] GET /api/helix/bootstrap: what the Helix console needs to start, for the current session (CWBA-9) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ConsoleBootstrapResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.GeneratorStreamingOutputProvider" scope="singleton"/>
   <bean class="org.pentaho.platform.web.http.api.resources.ThemeResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRefreshResource" scope="request"/>

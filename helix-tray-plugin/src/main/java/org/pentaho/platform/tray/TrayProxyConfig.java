@@ -11,7 +11,7 @@
  ******************************************************************************/
 
 
-package org.pentaho.platform.web.http.api.resources;
+package org.pentaho.platform.tray;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,7 +23,7 @@ import java.util.Properties;
 import java.util.function.UnaryOperator;
 
 /**
- * Settings for the Tray proxy, from {@code pentaho-solutions/system/tray.properties}:
+ * Settings for the Tray proxy, from {@code pentaho-solutions/system/helix-tray/tray.properties}:
  *
  * <pre>
  * tray.enabled=true
@@ -36,7 +36,7 @@ import java.util.function.UnaryOperator;
  */
 public final class TrayProxyConfig {
 
-  public static final String FILE = "system/tray.properties";
+  public static final String FILE = "system/helix-tray/tray.properties";
   static final int DEFAULT_TIMEOUT_MS = 5000;
 
   private static final TrayProxyConfig DISABLED = new TrayProxyConfig( false, null, null, DEFAULT_TIMEOUT_MS, null );

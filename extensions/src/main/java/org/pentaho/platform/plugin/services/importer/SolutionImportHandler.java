@@ -21,6 +21,7 @@ import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.metadata.repository.DomainAlreadyExistsException;
 import org.pentaho.metadata.repository.DomainIdNullException;
 import org.pentaho.metadata.repository.DomainStorageException;
+import org.pentaho.platform.web.hsqldb.BundledHsqldb;
 import org.pentaho.platform.api.engine.security.userroledao.AlreadyExistsException;
 import org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao;
 import org.pentaho.platform.api.importexport.IImportHelper;
@@ -392,6 +393,7 @@ public class SolutionImportHandler implements IPlatformImportHandler {
               .getString( "SolutionImportHandler.ConnectionWithoutDatabaseType", connectionName ) );
           continue;
         }
+        followBundledHsqldbPort( databaseConnection );
         try {
           IDatabaseConnection existingDBConnection =
               datasourceMgmtSvc.getDatasourceByName( databaseConnection.getName() );
@@ -417,6 +419,19 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     }
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_END_IMPORT_DATASOURCE" ) );
+    }
+  }
+
+  /**
+   * CWBA-341: a connection to the bundled HSQLDB (the samples' SampleData, Healthcare and SaaS) gets the port
+   * the server runs on (web.xml hsqldb-port), not the one written in the export.
+   */
+  public static void followBundledHsqldbPort( DatabaseConnection connection ) {
+    String port = BundledHsqldb.portFor(
+      connection.getDatabaseType() == null ? null : connection.getDatabaseType().getShortName(),
+      connection.getHostname(), connection.getDatabasePort(), connection.getDatabaseName() );
+    if ( port != null ) {
+      connection.setDatabasePort( port );
     }
   }
 

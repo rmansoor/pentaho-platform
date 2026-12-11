@@ -62,6 +62,7 @@
                                    authenticationExtensionFilter,
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -76,6 +77,7 @@
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -91,6 +93,7 @@
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -105,6 +108,7 @@
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -120,6 +124,7 @@
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -137,6 +142,7 @@
                                    basicProcessingFilter,
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
+                                   reservedUserNameFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -154,9 +160,26 @@
     <pen:publish as-type="org.springframework.security.authentication.AuthenticationEventPublisher"/>
   </bean>
 
+  <!-- [helix] CWBA-183: the repository admin's name (repositoryAdminUsername) logs into the repository as its admin
+       principal, bypassing every ACL. Pentaho's startup uses it; no person may sign in with it. The provider refuses it
+       in the authenticationManager; the filter, after every sign-in filter, refuses it whichever way a request signed
+       in (SSO, bearer tokens, a trusted proxy). -->
+  <bean id="reservedUserNames" class="org.pentaho.platform.web.http.security.ReservedUserNames">
+    <constructor-arg ref="repositoryAdminUsername" />
+  </bean>
+  <bean id="reservedUserNameAuthenticationProvider"
+        class="org.pentaho.platform.web.http.security.ReservedUserNameAuthenticationProvider">
+    <constructor-arg ref="reservedUserNames" />
+  </bean>
+  <bean id="reservedUserNameFilter" class="org.pentaho.platform.web.http.security.ReservedUserNameFilter">
+    <constructor-arg ref="reservedUserNames" />
+  </bean>
+
   <bean id="authenticationManager" class="org.springframework.security.authentication.ProviderManager">
     <constructor-arg>
       <util:list>
+        <!-- [helix] CWBA-183: first, so no directory signs in the reserved repository admin name -->
+        <ref bean="reservedUserNameAuthenticationProvider" />
         <pen:bean class="org.springframework.security.authentication.AuthenticationProvider"/>
         <!-- [helix] the "authentication provider" slot: providers a plugin publishes with
              helix.auth-provider=true, e.g. SSO access tokens -->
@@ -389,7 +412,7 @@
   </bean>
 
   <bean id="httpSessionRequestCache" class="org.springframework.security.web.savedrequest.HttpSessionRequestCache">
-    <!-- After login, only send the user back to "user navigation" requests. Otherwise, go back /Home -->
+    <!-- After login, only send the user back to "user navigation" requests. Otherwise, go to the Helix console (defaultTargetUrl) -->
     <property name="requestMatcher" ref="userNavigationRequestMatcher" />
   </bean>
 
@@ -416,7 +439,8 @@
   <bean id="authenticationSuccessHandler"
         class="org.pentaho.platform.web.http.security.PreventBruteForceSavedRequestAwareAuthenticationSuccessHandler">
     <constructor-arg ref="loginAttemptService"/>
-    <property name="defaultTargetUrl" value="/Home" />
+    <!-- [helix] Signing in lands in the Helix console (CWBA-57); the classic console is retired. -->
+    <property name="defaultTargetUrl" value="/console/home" />
     <property name="requestCache" ref="httpSessionRequestCache"/>
   </bean>
   <bean id="authenticationFailureHandler"

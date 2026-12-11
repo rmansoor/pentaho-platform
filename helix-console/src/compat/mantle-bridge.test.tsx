@@ -26,6 +26,7 @@ const deps = (over: Partial<BridgeDeps> = {}): BridgeDeps => ({
   changePassword: vi.fn(),
   runAdhocInBackground: vi.fn(),
   warn: vi.fn(),
+  contentState: vi.fn(),
   ...over,
 });
 
@@ -63,12 +64,21 @@ describe('createMantleBridge', () => {
     expect(bridge.mantle_initialized).toBe(true);
   });
 
-  it('keeps data-access edit state, and refreshes the repository when asked', () => {
+  it('passes edit and save state on to the content toolbar, and refreshes the repository when asked', () => {
     const d = deps();
     const bridge = createMantleBridge(d);
     bridge.enableContentEdit(true);
     bridge.setContentEditSelected(true);
-    expect(bridge.__helixEditState).toMatchObject({ contentEdit: true, contentEditSelected: true });
+    bridge.enableSave(true);
+    bridge.enableSaveForFrame('frame-1', false);
+    bridge.enableContentEdit(false);
+    expect(vi.mocked(d.contentState).mock.calls.map((c) => c[0])).toEqual([
+      { contentEdit: true },
+      { editSelected: true },
+      { save: true },
+      { save: false },
+      { contentEdit: false, editSelected: false },
+    ]);
     bridge.mantle_refreshRepository();
     expect(d.refreshRepository).toHaveBeenCalled();
   });

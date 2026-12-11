@@ -47,6 +47,14 @@ import java.util.function.UnaryOperator;
  * sso.registration.keycloak.scopes=openid,profile,email
  * sso.registration.keycloak.bearer-audience=helix-server
  * sso.registration.keycloak.service-account.&lt;client id&gt;=&lt;Helix user&gt;
+ * sso.registration.entra.provider=entra             (a preset: entra, google, okta, auth0, cognito, keycloak, oidc)
+ * sso.registration.entra.tenant=organizations       (preset settings: tenant, authority-host, domain,
+ *                                                    authorization-server, user-pool-id, region, base-url, realm)
+ * sso.registration.entra.allowed-tenants=&lt;tid&gt;,...  (required for multi-tenant Entra; * = any)
+ * sso.registration.google.allowed-domains=example.com
+ * sso.registration.&lt;id&gt;.user-name-claim=email      (per provider; else the preset's, else sso.user-name-claim)
+ * sso.registration.&lt;id&gt;.groups-claim=cognito:groups
+ * sso.registration.&lt;id&gt;.trust-unverified-email=false
  * sso.user-name-claim=preferred_username
  * sso.groups-claim=groups
  * sso.default-role=Authenticated
@@ -59,7 +67,7 @@ import java.util.function.UnaryOperator;
  * sso.tokens.default-days=90
  * sso.tokens.max-days=365
  * sso.tokens.max-per-user=10
- * sso.post-login-url=/Home
+ * sso.post-login-url=/console/home
  * </pre>
  * A client secret written {@code env:NAME} is read from the environment variable {@code NAME}; one
  * written {@code ENC:...} (as the console stores it) is decrypted with the platform's password service.
@@ -78,6 +86,18 @@ public class SsoSettings {
     public final String bearerAudience;
     /** Client id of a client-credentials token -> the Helix user it acts as. */
     public final Map<String, String> serviceAccounts;
+    /** The provider preset ({@code provider}); {@link IdentityProviders.Kind#OIDC} when none is named. */
+    public final IdentityProviders.Kind kind;
+    /** The claim that names the user: this registration's, else the preset's, else {@code sso.user-name-claim}. */
+    public final String userNameClaim;
+    /** The claim holding the groups: this registration's, else the preset's, else {@code sso.groups-claim}. */
+    public final String groupsClaim;
+    /** Lower-case email domains (or Google Workspace {@code hd}) allowed to sign in; empty = any. */
+    public final Set<String> allowedDomains;
+    /** Entra tenant ids ({@code tid}) allowed to sign in; empty = any; {@code *} = any, said explicitly. */
+    public final Set<String> allowedTenants;
+    /** Accept an {@code email} user name that the provider does not mark {@code email_verified}. */
+    public final boolean trustUnverifiedEmail;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -86,6 +106,14 @@ public class SsoSettings {
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
+      this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false );
+    }
+
+    Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
+                  Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts,
+                  IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
+                  Set<String> allowedTenants, boolean trustUnverifiedEmail ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -94,11 +122,25 @@ public class SsoSettings {
       this.scopes = scopes;
       this.bearerAudience = bearerAudience;
       this.serviceAccounts = serviceAccounts;
+      this.kind = kind;
+      this.userNameClaim = userNameClaim;
+      this.groupsClaim = groupsClaim;
+      this.allowedDomains = allowedDomains;
+      this.allowedTenants = allowedTenants;
+      this.trustUnverifiedEmail = trustUnverifiedEmail;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
     public String startUrl() {
       return "oauth2/authorization/" + id;
+    }
+
+    /**
+     * True for Microsoft Entra ID with {@code tenant=organizations} or {@code common}: ID tokens carry
+     * the issuer of the user's own tenant, checked against {@link #allowedTenants}.
+     */
+    public boolean entraMultiTenant() {
+      return IdentityProviders.isEntraMultiTenant( issuerUri );
     }
   }
 
@@ -126,7 +168,7 @@ public class SsoSettings {
       this.userNameClaim = reader.get( "sso.user-name-claim", "preferred_username" );
       this.groupsClaim = reader.get( "sso.groups-claim", "groups" );
       this.defaultRole = reader.get( "sso.default-role", "Authenticated" );
-      this.postLoginUrl = reader.get( "sso.post-login-url", "/Home" );
+      this.postLoginUrl = reader.get( "sso.post-login-url", "/console/home" );
       if ( !postLoginUrl.startsWith( "/" ) || postLoginUrl.startsWith( "//" ) || postLoginUrl.contains( ".." ) ) {
         throw invalid( "sso.post-login-url must be a path in the server, starting with one '/'" );
       }
@@ -141,7 +183,7 @@ public class SsoSettings {
         throw invalid( "sso.user-store must be 'repository' or 'none', not '" + store + "'" );
       }
       this.userStoreEnabled = store.equals( "repository" );
-      this.registrations = Collections.unmodifiableList( reader.registrations( environment, decrypt ) );
+      this.registrations = Collections.unmodifiableList( reader.registrations( environment, decrypt, userNameClaim, groupsClaim ) );
       this.links = Collections.unmodifiableMap( reader.links( registrations ) );
       this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
       if ( autoRedirect && registrations.size() != 1 ) {
@@ -310,7 +352,8 @@ public class SsoSettings {
       this.properties = properties;
     }
 
-    List<Registration> registrations( UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
+    List<Registration> registrations( UnaryOperator<String> environment, UnaryOperator<String> decrypt,
+                                      String defaultUserNameClaim, String defaultGroupsClaim ) {
       List<Registration> out = new ArrayList<>();
       Set<String> seen = new LinkedHashSet<>();
       for ( String id : listOr( "sso.registrations", List.of() ) ) {
@@ -321,7 +364,16 @@ public class SsoSettings {
           throw invalid( "registration id '" + id + "' is listed twice" );
         }
         String prefix = "sso.registration." + id + ".";
-        String issuer = required( prefix + "issuer-uri" );
+        String providerName = get( prefix + "provider", "oidc" );
+        IdentityProviders.Kind kind = IdentityProviders.Kind.of( providerName );
+        if ( kind == null ) {
+          throw invalid( prefix + "provider must be one of oidc, entra, google, okta, auth0, cognito or keycloak, not '"
+            + providerName + "'" );
+        }
+        String issuer = get( prefix + "issuer-uri", null );
+        if ( issuer == null ) {
+          issuer = IdentityProviders.issuer( kind, prefix, name -> get( prefix + name, null ) );
+        }
         checkIssuer( prefix + "issuer-uri", issuer );
         Set<String> scopes = new LinkedHashSet<>( listOr( prefix + "scopes", List.of( "openid", "profile", "email" ) ) );
         if ( !scopes.contains( "openid" ) ) {
@@ -342,12 +394,46 @@ public class SsoSettings {
         if ( audience == null && !serviceAccounts.isEmpty() ) {
           throw invalid( prefix + "service-account.* needs " + prefix + "bearer-audience" );
         }
+        String userNameClaim = get( prefix + "user-name-claim",
+          kind.userNameClaim != null ? kind.userNameClaim : defaultUserNameClaim );
+        String groupsClaim = get( prefix + "groups-claim", kind.groupsClaim != null ? kind.groupsClaim : defaultGroupsClaim );
+        Set<String> domains = new LinkedHashSet<>();
+        for ( String domain : listOr( prefix + "allowed-domains", List.of() ) ) {
+          String d = domain.toLowerCase( Locale.ROOT );
+          if ( d.startsWith( "@" ) ) {
+            d = d.substring( 1 );
+          }
+          if ( !d.equals( "*" ) && !d.matches( "[a-z0-9.-]+\\.[a-z0-9-]+" ) ) {
+            throw invalid( prefix + "allowed-domains: '" + domain + "' is not a domain name" );
+          }
+          domains.add( d );
+        }
+        Set<String> tenants = new LinkedHashSet<>();
+        for ( String tenant : listOr( prefix + "allowed-tenants", List.of() ) ) {
+          tenants.add( tenant.toLowerCase( Locale.ROOT ) );
+        }
+        // Every Google account shares one issuer: without a domain list, anyone with a Google account signs in
+        if ( IdentityProviders.isGoogle( issuer ) && domains.isEmpty() ) {
+          throw invalid( prefix + "allowed-domains is required for Google sign-in (" + issuer + "): list your Google"
+            + " Workspace domains, or * to let any Google account sign in" );
+        }
+        boolean multiTenant = IdentityProviders.isEntraMultiTenant( issuer );
+        if ( multiTenant && tenants.isEmpty() ) {
+          throw invalid( prefix + "allowed-tenants is required with a multi-tenant Microsoft Entra issuer ("
+            + issuer + "): list the directory (tenant) ids whose users may sign in, or * for any organization" );
+        }
+        if ( multiTenant && audience != null ) {
+          throw invalid( prefix + "bearer-audience is not supported with a multi-tenant Microsoft Entra issuer yet;"
+            + " use a single-tenant registration for bearer tokens" );
+        }
         out.add( new Registration( id,
           get( prefix + "display-name", id ),
           issuer,
           required( prefix + "client-id" ),
           secret( prefix + "client-secret", environment, decrypt ),
-          Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ) ) );
+          Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ),
+          kind, userNameClaim, groupsClaim, Collections.unmodifiableSet( domains ), Collections.unmodifiableSet( tenants ),
+          Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ) ) );
       }
       return out;
     }

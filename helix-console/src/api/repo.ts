@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
 import { ApiError, getJson, getText, send, sendOk } from './http';
 import { t } from '../i18n';
 
@@ -352,6 +353,8 @@ export interface RepoSource {
   getSession(signal?: AbortSignal): Promise<Session>;
   /** Which file extensions open in the console, and how. */
   getOpeners(signal?: AbortSignal): Promise<Openers>;
+  /** Which file extensions have an editor, and its perspective. */
+  getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
   /** Creates a folder; ApiError 409 when the name is taken. */
@@ -465,6 +468,25 @@ export function parseOpeners(json: unknown): Openers {
   return openers;
 }
 
+/**
+ * The EDIT perspective of each type that has one, from the same settings: plugin-content-type-N-command-M
+ * = "EDIT" (CDE's .wcdf -> wcdf.edit, CDA's .cda -> cda.edit, Studio's .xboard -> xboard.edit). The
+ * content toolbar's Edit switches the frame to it (CWBA-361). Exported for tests.
+ */
+export function parseEditors(json: unknown): Openers {
+  const settings = new Map(mantleSettingsSchema.parse(json).setting.map((s) => [s.name, s.value ?? '']));
+  const editors: Openers = {};
+  for (let i = 0; settings.has(`plugin-content-type-${i}`); i++) {
+    const ext = settings.get(`plugin-content-type-${i}`)!.replace(/^\.+/, '').toLowerCase();
+    for (let c = 0; settings.has(`plugin-content-type-${i}-command-${c}`); c++) {
+      if (settings.get(`plugin-content-type-${i}-command-${c}`) !== 'EDIT') continue;
+      const perspective = settings.get(`plugin-content-type-${i}-command-perspective-${c}`) ?? '';
+      if (perspective && perspective !== 'None') editors[ext] = perspective;
+    }
+  }
+  return editors;
+}
+
 /** URL that renders a repository file with its plugin, as the GWT console opens it. */
 export function openUrl(path: string, perspective: string): string {
   return `/pentaho/api/repos/${toPathId(path)}/${perspective}`;
@@ -476,10 +498,7 @@ export function extensionOfPath(path: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
 
-export interface Session {
-  userName: string;
-  isAdministrator: boolean;
-}
+export type { Session } from './bootstrap';
 
 // The file endpoints take a comma-separated list of ids as a plain-text body.
 const idList = (ids: string[]) => ({ body: ids.join(','), contentType: 'text/plain' });
@@ -595,6 +614,9 @@ export const httpRepoSource: RepoSource = {
   async getOpeners(signal) {
     return parseOpeners(await getJson('/mantle/settings', z.unknown(), signal));
   },
+  async getEditors(signal) {
+    return parseEditors(await getJson('/mantle/settings', z.unknown(), signal));
+  },
   async reportPrompt(file, body) {
     const path = `/repos/${toPathId(file)}/parameter`;
     const response = await send('POST', path, { body, contentType: 'application/x-www-form-urlencoded', accept: 'text/xml' });
@@ -602,10 +624,16 @@ export const httpRepoSource: RepoSource = {
     return response.text();
   },
   async getSession(signal) {
+    try {
+      return sessionFromBootstrap(await getJson('/helix/bootstrap', z.unknown(), signal));
+    } catch (e) {
+      // A server from before CWBA-9 has no bootstrap endpoint: fall back to the two old calls.
+      if (!(e instanceof ApiError) || e.status !== 404) throw e;
+    }
     const [userName, admin] = await Promise.all([
       getText('/session/userName', signal, 'text/plain'),
       getText('/mantle/isAdministrator', signal, 'text/plain').catch(() => 'false'),
     ]);
-    return { userName: userName.trim(), isAdministrator: admin.trim() === 'true' };
+    return legacySession(userName.trim(), admin.trim() === 'true');
   },
 };

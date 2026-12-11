@@ -6,7 +6,9 @@ import {
   dataSourceLabel,
   dataSourceKeys,
   modelDesignerUrl,
+  modelEditUrl,
   useDataSources,
+  useEditableModels,
   useModelDesigner,
   useDataSourceSource,
   type DataSource,
@@ -19,11 +21,13 @@ import { t } from '../../i18n';
 const ICON: Record<DataSourceKind, LucideIcon> = { jdbc: Cable, analysis: Boxes, metadata: FileCode2, dsw: Database };
 const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
 
-/** Data sources: database connections, analysis schemas and metadata models, with export and delete. */
+/** Data sources: database connections, analysis schemas and metadata models, with export, edit (in Studio Models) and delete. */
 export function DataSourcesPage() {
   const sources = useDataSources();
   // The analysis model designer (Studio Models, CWBA-314), when it is installed and the user may design models.
   const designer = useModelDesigner().data === true;
+  // Which of them this user may change there (CWBA-360): Edit shows only on those.
+  const editable = useEditableModels(designer).data;
   const api = useDataSourceSource();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
@@ -143,16 +147,21 @@ export function DataSourcesPage() {
                       <Download size={16} aria-hidden="true" />
                     </a>
                   )}
-                  {designer && source.kind === 'analysis' && (
-                    <a
-                      href={modelDesignerUrl(source.id)}
-                      aria-label={t('datasources.editModelNamed', { name: source.id })}
-                      title={t('datasources.editModel')}
-                      className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
-                    >
-                      <PencilRuler size={16} aria-hidden="true" />
-                    </a>
-                  )}
+                  {(() => {
+                    const href = modelEditUrl(source, editable);
+                    return (
+                      href && (
+                        <a
+                          href={href}
+                          aria-label={t('datasources.editModelNamed', { name: source.id })}
+                          title={t('datasources.editModel')}
+                          className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
+                        >
+                          <PencilRuler size={16} aria-hidden="true" />
+                        </a>
+                      )
+                    );
+                  })()}
                   {source.kind === 'jdbc' && (
                     <IconButton size="sm" variant="ghost" aria-label={t('datasources.editNamed', { name: source.id })} title={t('common.edit')} onClick={() => setEditing({ kind: 'edit', name: source.id })}>
                       <Pencil size={16} aria-hidden="true" />

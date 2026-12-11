@@ -102,7 +102,10 @@ export function createFixtureAdminSource(
   tokenValues: Map<string, string>;
   /** Secrets the fixture has stored, by provider id: the server's file, which the screen never reads. */
   ssoSecrets: Map<string, string>;
+  /** The caches cleared, in order. */
+  refreshed: string[];
 } {
+  const refreshed: string[] = [];
   let ssoSettings = options.ssoSettings == null ? null : structuredClone(options.ssoSettings);
   let ssoVersion = 1;
   const ssoSecrets = new Map<string, string>();
@@ -192,6 +195,12 @@ export function createFixtureAdminSource(
     // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
     testMail: async (config) => config.smtpHost === 'smtp.example.com',
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    refreshed,
+    // A path with "broken" in it fails, like a cache whose plugin errors.
+    async refreshCache(path) {
+      if (path.includes('broken')) throw new ApiError(500, path, '500 Internal Server Error');
+      refreshed.push(path);
+    },
     listMyTokens: async () =>
       tokenOwner == null
         ? null

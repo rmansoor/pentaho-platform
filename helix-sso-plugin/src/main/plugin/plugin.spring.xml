@@ -69,6 +69,12 @@
             <bean class="org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient"/>
           </constructor-arg>
           <constructor-arg ref="oidcUserService"/>
+          <!-- Spring's ID token checks; multi-tenant Microsoft Entra ID: the issuer of the user's own tenant -->
+          <property name="jwtDecoderFactory">
+            <bean class="org.pentaho.platform.security.sso.EntraIdTokenValidators" factory-method="decoderFactory">
+              <constructor-arg ref="ssoSettings"/>
+            </bean>
+          </property>
         </bean>
       </list>
     </constructor-arg>

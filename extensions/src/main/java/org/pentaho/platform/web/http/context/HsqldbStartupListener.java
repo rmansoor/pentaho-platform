@@ -17,6 +17,7 @@ package org.pentaho.platform.web.http.context;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.web.hsqldb.BundledHsqldb;
 import org.pentaho.platform.web.hsqldb.HsqlDatabaseStarterBean;
 import org.pentaho.platform.web.hsqldb.messages.Messages;
 
@@ -27,18 +28,71 @@ import jakarta.servlet.ServletContextListener;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import javax.naming.Binding;
+import javax.naming.InitialContext;
+import javax.naming.NamingEnumeration;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
+import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class HsqldbStartupListener implements ServletContextListener {
 
   private static final Log logger = LogFactory.getLog( HsqldbStartupListener.class );
   private int dbPort = 9001; // default
+
+  /**
+   * Points each data source whose URL reaches the bundled server on another port at the configured one. The
+   * data sources are Tomcat's (DBCP) pools, not yet opened: listeners run before anything connects.
+   *
+   * @return the names of the data sources changed
+   */
+  public static List<String> pointAtBundledPort( Map<String, Object> dataSources ) {
+    List<String> moved = new ArrayList<>();
+    for ( Map.Entry<String, Object> e : dataSources.entrySet() ) {
+      Object ds = e.getValue();
+      try {
+        Method getUrl = ds.getClass().getMethod( "getUrl" );
+        Method setUrl = ds.getClass().getMethod( "setUrl", String.class );
+        String url = BundledHsqldb.urlFor( (String) getUrl.invoke( ds ) );
+        if ( url != null ) {
+          setUrl.invoke( ds, url );
+          moved.add( e.getKey() );
+        }
+      } catch ( NoSuchMethodException | ClassCastException ignored ) {
+        // not a pool with a URL (e.g. a JNDI link elsewhere): left alone
+      } catch ( ReflectiveOperationException | RuntimeException ex ) {
+        logger.warn( String.format( "HsqldbStartupListener: could not check data source %s: %s", e.getKey(), ex ) ); //$NON-NLS-1$
+      }
+    }
+    return moved;
+  }
+
+  /** The webapp's JNDI data sources under java:comp/env/jdbc, by name; empty outside a container. */
+  private static Map<String, Object> jndiDataSources() {
+    Map<String, Object> out = new LinkedHashMap<>();
+    try {
+      InitialContext ic = new InitialContext();
+      NamingEnumeration<Binding> bindings = ic.listBindings( "java:comp/env/jdbc" ); //$NON-NLS-1$
+      while ( bindings.hasMore() ) {
+        Binding b = bindings.next();
+        if ( b.getObject() instanceof DataSource ) {
+          out.put( "jdbc/" + b.getName(), b.getObject() ); //$NON-NLS-1$
+        }
+      }
+    } catch ( NamingException | RuntimeException e ) {
+      logger.debug( "HsqldbStartupListener: no JNDI data sources to check: " + e ); //$NON-NLS-1$
+    }
+    return out;
+  }
 
   public void contextDestroyed( ServletContextEvent sce ) {
     ServletContext ctx = sce.getServletContext();
@@ -282,6 +336,14 @@ public class HsqldbStartupListener implements ServletContextListener {
 
     Map<String, String> databases = getDatabases( ctx );
     starterBean.setDatabases( databases );
+
+    // CWBA-341: hsqldb-port is the one setting. The webapp's data sources (META-INF/context.xml) and the
+    // repository's sample connections follow it, so moving the port means changing web.xml only.
+    BundledHsqldb.configure( dbPort, databases.keySet() );
+    for ( String moved : pointAtBundledPort( jndiDataSources() ) ) {
+      logger.info( String.format( "HsqldbStartupListener: data source %s now uses HSQLDB port %d (web.xml hsqldb-port)", //$NON-NLS-1$
+        moved, dbPort ) );
+    }
 
     String sampleDataAllowPortFailover = ctx.getInitParameter( "hsqldb-allow-port-failover" ); //$NON-NLS-1$
     if ( ( sampleDataAllowPortFailover != null ) && ( sampleDataAllowPortFailover.equalsIgnoreCase( "true" ) ) ) { //$NON-NLS-1$

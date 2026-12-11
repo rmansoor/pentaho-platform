@@ -12,11 +12,12 @@ import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
+import { RefreshCachesCard } from './RefreshCachesCard';
 import { t } from '../../i18n';
 
 const inputClass = 'h-10 rounded-control border border-border-strong bg-surface px-3 text-fg';
 
-/** Settings: clean up generated content (report output, background runs) now or every day. */
+/** Settings: clear the server's caches; clean up generated content (report output, background runs) now or every day; and the cards below. */
 export function SettingsTab() {
   const jobs = useJobs();
   const scheduler = useSchedulerSource();
@@ -71,6 +72,8 @@ export function SettingsTab() {
 
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
+      <RefreshCachesCard />
+
       <Card className="flex flex-col gap-4 p-6">
         <div>
           <h2 className="m-0 text-[17px] font-extrabold">{t('admin.settings.deleteTitle')}</h2>

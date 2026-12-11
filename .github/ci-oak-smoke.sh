@@ -50,17 +50,14 @@ echo "Backend: $(grep -E '^(backend|oak.store)=' "$PROPS" | tr '\n' ' ')"
 sed -i.bak -e "s/port=\"8080\"/port=\"$PORT\"/" -e "s/port=\"8005\"/port=\"$SHUTDOWN_PORT\"/" \
   "$SRV/tomcat/conf/server.xml"
 
-# On a machine already running a Pentaho server, the bundled HSQLDB must move too: with 9001 taken, the datasources
-# (localhost:9001) would reach the other server's databases. PENTAHO_SMOKE_HSQLDB_PORT moves all of it.
+# On a machine already running a Pentaho server, the bundled HSQLDB must move too. Its port is one setting,
+# web.xml's hsqldb-port (CWBA-341): the datasources in context.xml and the sample connections follow it.
 HSQLDB_PORT=${PENTAHO_SMOKE_HSQLDB_PORT:-9001}
 if [ "$HSQLDB_PORT" != 9001 ]; then
   WEBXML="$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml"
-  CONTEXT="$SRV/tomcat/webapps/pentaho/META-INF/context.xml"
-  sed -i.bak -e "s#<!-- \[BEGIN HSQLDB DATABASES\] -->#&<context-param><param-name>hsqldb-port</param-name><param-value>$HSQLDB_PORT</param-value></context-param><context-param><param-name>hsqldb-allow-port-failover</param-name><param-value>false</param-value></context-param>#" "$WEBXML"
-  sed -i.bak -e "s#localhost:9001/#localhost:$HSQLDB_PORT/#g" "$CONTEXT"
-  sed -i.bak -e "s#<port>9001</port>#<port>$HSQLDB_PORT</port>#" "$SRV/pentaho-solutions/system/pentaho.xml"
-  grep -q "<param-value>$HSQLDB_PORT</param-value>" "$WEBXML" || fail "could not set hsqldb-port in $WEBXML"
-  ! grep -q 'localhost:9001' "$CONTEXT" || fail "datasources still on localhost:9001 in $CONTEXT"
+  sed -i.bak -e "/<param-name>hsqldb-port<\/param-name>/{n;s#<param-value>[0-9]*</param-value>#<param-value>$HSQLDB_PORT</param-value>#;}" "$WEBXML"
+  grep -A1 '<param-name>hsqldb-port</param-name>' "$WEBXML" | grep -q "<param-value>$HSQLDB_PORT</param-value>" \
+    || fail "could not set hsqldb-port in $WEBXML (a zip from before CWBA-341?)"
 fi
 
 LOGS="$SRV/tomcat/logs"
@@ -146,9 +143,9 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   [ -n "$script" ] || fail "no main script in the console's index.html"
   ctype=$(curl -sS --fail -u admin:password -o /dev/null -w '%{content_type}' "$BASE$script") || fail "GET /pentaho$script failed"
   grep -q javascript <<< "$ctype" || fail "/pentaho$script is served as '$ctype', not JavaScript"
-  # the old console is still where sign-in lands
-  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code}' "$BASE/Home") || fail "GET /pentaho/Home failed"
-  [ "$home" = 200 ] || fail "the old console (/pentaho/Home) answered $home"
+  # the classic console is retired (CWBA-57): /Home redirects to the Helix console
+  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/Home") || fail "GET /pentaho/Home failed"
+  [[ "$home" == "302 "*"/pentaho/console/home" ]] || fail "/pentaho/Home should redirect to /pentaho/console/home, got: $home"
   console="; Helix console loads at /pentaho/console/ ($script)"
 fi
 

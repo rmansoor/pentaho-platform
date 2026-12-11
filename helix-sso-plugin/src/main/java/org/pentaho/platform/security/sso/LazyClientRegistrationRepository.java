@@ -20,7 +20,12 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.net.URI;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -39,8 +44,16 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
   private record Resolved( SsoSettings.Registration from, ClientRegistration registration ) {
   }
 
+  /** Reads a discovery document (used for multi-tenant Microsoft Entra ID); null or throws when it cannot. */
+  private final Function<URI, Map<String, Object>> discovery;
+
   public LazyClientRegistrationRepository( SsoSettings settings ) {
+    this( settings, LazyClientRegistrationRepository::fetchDiscovery );
+  }
+
+  LazyClientRegistrationRepository( SsoSettings settings, Function<URI, Map<String, Object>> discovery ) {
     this.settings = settings;
+    this.discovery = discovery;
   }
 
   @Override
@@ -55,14 +68,15 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
       return cached.registration();
     }
     try {
-      ClientRegistration.Builder builder = ClientRegistrations.fromIssuerLocation( r.issuerUri )
+      ClientRegistration.Builder builder = ( r.entraMultiTenant() ? multiTenant( r ) : ClientRegistrations.fromIssuerLocation( r.issuerUri ) )
         .registrationId( r.id )
         .clientName( r.displayName )
         .clientId( r.clientId )
         .authorizationGrantType( AuthorizationGrantType.AUTHORIZATION_CODE )
         .redirectUri( "{baseUrl}/login/oauth2/code/{registrationId}" )
         .scope( r.scopes )
-        .userNameAttributeName( settings.userNameClaim() );
+        // sub is always there; the user name claim is checked, with a clear refusal, by HelixOidcUserService
+        .userNameAttributeName( "sub" );
       if ( r.clientSecret == null ) {
         // A public client: no secret, PKCE protects the code exchange.
         builder.clientAuthenticationMethod( ClientAuthenticationMethod.NONE );
@@ -80,4 +94,40 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
       return null;
     }
   }
+
+  /**
+   * Microsoft Entra ID with {@code organizations} or {@code common}: the discovery document names the
+   * issuer as a template ({@code https://login.microsoftonline.com/{tenantid}/v2.0}), which Spring's
+   * issuer lookup refuses because it is not the address asked. The document is read here instead and
+   * its issuer checked against the template; {@link EntraIdTokenValidators} then checks each ID token's
+   * issuer against the user's own tenant.
+   */
+  private ClientRegistration.Builder multiTenant( SsoSettings.Registration r ) {
+    String base = r.issuerUri.endsWith( "/" ) ? r.issuerUri.substring( 0, r.issuerUri.length() - 1 ) : r.issuerUri;
+    Map<String, Object> config = discovery.apply( URI.create( base + "/.well-known/openid-configuration" ) );
+    if ( config == null ) {
+      throw new IllegalStateException( "no discovery document" );
+    }
+    String expected = IdentityProviders.entraIssuerFor( base, IdentityProviders.ENTRA_TENANT_PLACEHOLDER );
+    if ( !expected.equals( config.get( "issuer" ) ) ) {
+      throw new IllegalStateException( "the discovery document names issuer " + config.get( "issuer" )
+        + ", not " + expected );
+    }
+    // the template is not a valid URL (braces): the registration keeps the configured issuer, and each
+    // ID token is checked against its own tenant's issuer
+    Map<String, Object> usable = new HashMap<>( config );
+    usable.put( "issuer", base );
+    return ClientRegistrations.fromOidcConfiguration( usable );
+  }
+
+  @SuppressWarnings( "unchecked" )
+  private static Map<String, Object> fetchDiscovery( URI uri ) {
+    SsoSettingsResource.Fetched fetched = SsoSettingsResource.httpGet( uri );
+    if ( fetched.json() == null || !fetched.json().isObject() ) {
+      throw new IllegalStateException( fetched.problem() != null ? fetched.problem() : "the answer is not a JSON object" );
+    }
+    return JSON.convertValue( fetched.json(), Map.class );
+  }
+
+  private static final ObjectMapper JSON = new ObjectMapper();
 }

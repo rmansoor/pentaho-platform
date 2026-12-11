@@ -5,6 +5,7 @@ import { useToasts } from '@helix/ui';
 import { resetCsrfCache } from '../api/http';
 import { useBridgeUi } from '../compat/BridgeHost';
 import { useLayoutStore } from '../shell/layout-store';
+import { useTabsStore } from '../shell/tabs-store';
 
 // jsdom has no modal <dialog>; enough of it for open/close and the cancel (Escape) event.
 if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
@@ -20,9 +21,11 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   useToasts.setState({ toasts: [] });
   resetCsrfCache();
   // Module-level stores outlive a test's render; start each test from a clean shell.
   useBridgeUi.setState({ busy: 0, schedule: null, adhoc: null, confirm: null });
   useLayoutStore.setState({ drawerOpen: false, paletteOpen: false });
+  useTabsStore.setState({ tabs: [], used: [], reloads: {} });
 });

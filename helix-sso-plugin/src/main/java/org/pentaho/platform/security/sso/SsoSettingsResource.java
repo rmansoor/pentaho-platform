@@ -65,6 +65,8 @@ import java.util.function.UnaryOperator;
  *   since it was read. Saved settings apply at once, without a restart.</li>
  *   <li>{@code POST settings/test {"issuerUri"}}: reads the issuer's discovery document and keys,
  *   and reports each check (never the documents themselves).</li>
+ *   <li>Provider presets ({@code provider}, {@code tenant}, {@code domain}...), claims and sign-in
+ *   restrictions are kept as written; GET shows the issuer a preset works out.</li>
  * </ul>
  * A client secret entered on the screen is stored as {@code ENC:...}. PUT and POST are CSRF-protected
  * (system/applicationContext-spring-security-csrf.xml) and refuse requests a browser marks as started
@@ -202,7 +204,10 @@ public class SsoSettingsResource {
     }
     check( checks, "discovery", true, discovery.toString() );
     String named = config.path( "issuer" ).asText( "" );
-    if ( !named.equals( issuer ) ) {
+    // multi-tenant Microsoft Entra ID names a template: each token's issuer is the user's own tenant
+    String expected = IdentityProviders.isEntraMultiTenant( issuer )
+      ? IdentityProviders.entraIssuerFor( issuer, IdentityProviders.ENTRA_TENANT_PLACEHOLDER ) : issuer;
+    if ( !named.equals( expected ) ) {
       // name it only when it is a short URL: the commonest mistake is a missing or extra '/'
       boolean url = named.length() <= 200 && named.matches( "https?://[^\\s\"'<>]+" );
       check( checks, "issuer", false, url ? "the document names " + named : "the document names another issuer" );
@@ -313,6 +318,7 @@ public class SsoSettingsResource {
   /** The screen's settings as the file holds them, never a secret's value. */
   private static ObjectNode describe( SsoSettingsFile.Snapshot snapshot ) {
     Properties p = snapshot.properties();
+    SsoSettings effective = effective( p );
     ObjectNode out = JSON.createObjectNode();
     out.put( "version", snapshot.version() );
     ArrayNode registrations = out.putArray( "registrations" );
@@ -321,7 +327,11 @@ public class SsoSettingsResource {
       ObjectNode r = registrations.addObject();
       r.put( "id", id );
       r.put( "displayName", value( p, prefix + "display-name" ) );
-      r.put( "issuerUri", value( p, prefix + "issuer-uri" ) );
+      // a provider preset (provider=entra, tenant=...) works the issuer out: show it, so the screen can save
+      SsoSettings.Registration resolved = effective == null ? null : effective.registration( id );
+      String issuer = value( p, prefix + "issuer-uri" );
+      r.put( "issuerUri", issuer == null && resolved != null ? resolved.issuerUri : issuer );
+      r.put( "provider", resolved != null ? resolved.kind.id() : value( p, prefix + "provider" ) );
       r.put( "clientId", value( p, prefix + "client-id" ) );
       ArrayNode scopes = r.putArray( "scopes" );
       String scopeList = value( p, prefix + "scopes" );
@@ -359,6 +369,25 @@ public class SsoSettingsResource {
     return out;
   }
 
+  /** The file's settings as they would load, to show worked-out values; null when the file has a mistake. */
+  private static SsoSettings effective( Properties p ) {
+    try {
+      // secrets are not needed to show the settings: never read the environment or decrypt here
+      return new SsoSettings( p, name -> "unused", value -> "unused" );
+    } catch ( RuntimeException e ) {
+      return null;
+    }
+  }
+
+  /** The registration, when the file names it by a provider preset without an issuer-uri; else null. */
+  private static SsoSettings.Registration presetOnly( Properties current, String id ) {
+    if ( value( current, "sso.registration." + id + ".issuer-uri" ) != null ) {
+      return null;
+    }
+    SsoSettings settings = effective( current );
+    return settings == null ? null : settings.registration( id );
+  }
+
   /** The changes the request asks for; {@code keep} receives the identity providers that stay. */
   private static void collect( JsonNode in, Properties current, Map<String, String> changes, Set<String> keep,
                                UnaryOperator<String> encrypt ) {
@@ -374,7 +403,10 @@ public class SsoSettingsResource {
       ids.add( id );
       String prefix = "sso.registration." + id + ".";
       changes.put( prefix + "display-name", text( r, "displayName" ) );
-      changes.put( prefix + "issuer-uri", text( r, "issuerUri" ) );
+      String issuer = text( r, "issuerUri" );
+      SsoSettings.Registration preset = presetOnly( current, id );
+      // the issuer a preset works out, sent back unchanged: keep following the preset (its tenant, domain...)
+      changes.put( prefix + "issuer-uri", preset != null && preset.issuerUri.equals( issuer ) ? null : issuer );
       changes.put( prefix + "client-id", text( r, "clientId" ) );
       List<String> scopes = new ArrayList<>();
       r.path( "scopes" ).forEach( s -> {

@@ -102,7 +102,7 @@ public class BearerTokenAuthenticator {
     }
 
     String client = jwt.getClaimAsString( "client_id" ) != null ? jwt.getClaimAsString( "client_id" ) : jwt.getClaimAsString( "azp" );
-    String named = jwt.getClaimAsString( settings.userNameClaim() );
+    String named = Claims.string( jwt.getClaims(), registration.userNameClaim );
     String user;
     Collection<? extends GrantedAuthority> authorities;
     if ( client != null && registration.serviceAccounts.containsKey( client )
@@ -128,6 +128,12 @@ public class BearerTokenAuthenticator {
       if ( settings.isReservedUserName( named ) || !HelixOidcUserService.isUsableUserName( named ) ) {
         throw new BadCredentialsException( "The bearer token's user name '" + named + "' is not allowed" );
       }
+      // the browser sign-in's rules, applied again: a later-tightened allow list also cuts off API access
+      try {
+        SignInRules.check( registration, jwt.getClaims(), named );
+      } catch ( SignInRules.Refused e ) {
+        throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
+      }
       FederatedUserStore.Binding bound = store.binding( named );
       if ( bound == null || !registration.id.equals( bound.idp ) || bound.sub == null || !bound.sub.equals( jwt.getSubject() ) ) {
         throw new BadCredentialsException( "'" + named + "' has not signed in to Helix through '" + registration.id
@@ -135,7 +141,7 @@ public class BearerTokenAuthenticator {
       }
       user = named;
       List<GrantedAuthority> mapped = new ArrayList<>();
-      for ( String role : roleMapper.map( groups( jwt ) ) ) {
+      for ( String role : roleMapper.map( Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }
       authorities = mapped;
@@ -178,18 +184,6 @@ public class BearerTokenAuthenticator {
 
   private static String strip( String s ) {
     return s.endsWith( "/" ) ? s.substring( 0, s.length() - 1 ) : s;
-  }
-
-  private Collection<String> groups( Jwt jwt ) {
-    Object value = jwt.getClaims().get( settings.groupsClaim() );
-    if ( value instanceof Collection<?> c ) {
-      List<String> out = new ArrayList<>();
-      for ( Object o : c ) {
-        out.add( String.valueOf( o ) );
-      }
-      return out;
-    }
-    return value instanceof String s ? List.of( s ) : List.of();
   }
 
   private static UserDetails platformUser( String name ) {

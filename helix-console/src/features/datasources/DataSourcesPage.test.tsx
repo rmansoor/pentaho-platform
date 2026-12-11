@@ -5,7 +5,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { describeConnection, modelDesignerUrl } from '../../api/datasources';
+import { describeConnection, metadataDesignerUrl, modelDesignerUrl } from '../../api/datasources';
 
 const open = () => renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource());
 const items = () => within(screen.getByRole('list', { name: 'Data sources' })).getAllByRole('listitem');
@@ -50,16 +50,39 @@ describe('Data sources', () => {
   });
 });
 
-describe('Model designer (CWBA-314)', () => {
-  it('offers Edit model on analysis data sources, and a new model, when Studio Models is there', async () => {
-    await open();
+describe('Model designer (CWBA-314, CWBA-360)', () => {
+  const D = '/pentaho/content/studio-models/resources/web/index.html#/';
+  const WITH_WIZARD = [
+    { kind: 'jdbc' as const, id: 'SampleData', detail: 'Hypersonic' },
+    { kind: 'analysis' as const, id: 'SampleData' },
+    { kind: 'analysis' as const, id: 'SteelWheels' },
+    { kind: 'metadata' as const, id: 'steel-wheels.xmi' },
+    { kind: 'dsw' as const, id: 'Sample_CSV.xmi' },
+  ];
+  const editLink = (i: number) => within(items()[i]!).queryByRole('link', { name: /Edit the model/ });
+
+  it('offers Edit on analysis, metadata and wizard data sources, opening each in Studio Models', async () => {
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD));
     await screen.findByRole('list', { name: 'Data sources' });
-    const edit = await within(items()[3]!).findByRole('link', { name: 'Edit the model SteelWheels' });
-    expect(edit).toHaveAttribute('href', '/pentaho/content/studio-models/resources/web/index.html#/analysis/SteelWheels');
-    // Only analysis data sources: not connections or metadata models.
-    expect(within(items()[0]!).queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
-    expect(within(items()[4]!).queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', '/pentaho/content/studio-models/resources/web/index.html#/');
+    expect(await within(items()[2]!).findByRole('link', { name: 'Edit the model SteelWheels' })).toHaveAttribute('href', `${D}analysis/SteelWheels`);
+    expect(within(items()[3]!).getByRole('link', { name: 'Edit the model steel-wheels.xmi' })).toHaveAttribute('href', `${D}metadata/steel-wheels.xmi`);
+    // a wizard data source opens its metadata domain
+    expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV.xmi' })).toHaveAttribute('href', `${D}metadata/Sample_CSV.xmi`);
+    // not connections
+    expect(editLink(0)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', D);
+  });
+
+  it('offers Edit only on the models this user may change', async () => {
+    const mine = { analysis: new Set(['SteelWheels']), metadata: new Set<string>() };
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD, true, mine));
+    await screen.findByRole('list', { name: 'Data sources' });
+    await within(items()[2]!).findByRole('link', { name: 'Edit the model SteelWheels' });
+    expect(editLink(1)).not.toBeInTheDocument();
+    expect(editLink(3)).not.toBeInTheDocument();
+    expect(editLink(4)).not.toBeInTheDocument();
+    // the other actions are still there
+    expect(within(items()[3]!).getByRole('button', { name: 'Delete steel-wheels.xmi' })).toBeInTheDocument();
   });
 
   it('shows no designer actions when the plugin is missing or the user may not design models', async () => {
@@ -70,7 +93,8 @@ describe('Model designer (CWBA-314)', () => {
   });
 
   it('names a model with spaces safely in the link', () => {
-    expect(modelDesignerUrl('Sales 2026/Q1')).toBe('/pentaho/content/studio-models/resources/web/index.html#/analysis/Sales%202026%2FQ1');
+    expect(modelDesignerUrl('Sales 2026/Q1')).toBe(`${D}analysis/Sales%202026%2FQ1`);
+    expect(metadataDesignerUrl('my domain.xmi')).toBe(`${D}metadata/my%20domain.xmi`);
   });
 });
 

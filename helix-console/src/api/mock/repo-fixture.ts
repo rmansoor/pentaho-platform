@@ -10,6 +10,7 @@ import {
   type RepoSource,
 } from '../repo';
 import { ApiError } from '../http';
+import { legacySession, type Permissions } from '../bootstrap';
 
 /*
  * A small sample repository in the JSON shape the server returns, so the fixture exercises the
@@ -125,6 +126,8 @@ export interface FixtureOptions {
   settings?: Record<string, string>;
   /** Whether the signed-in user is an administrator (default true). */
   administrator?: boolean;
+  /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
+  permissions?: Partial<Permissions>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
   /** Behave like a server without paging: /children ignores offset and limit. */
@@ -357,11 +360,15 @@ export function createFixtureRepoSource(
       reportRequests.push({ file, body });
       return fixtureReportPrompt(file, body);
     },
+    async getEditors() {
+      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit' };
+    },
     async getOpeners() {
       return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent' };
     },
     async getSession() {
-      return { userName: user, isAdministrator: options.administrator ?? true };
+      const session = legacySession(user, options.administrator ?? true);
+      return options.permissions ? { ...session, permissions: { ...session.permissions, ...options.permissions } } : session;
     },
   };
 }

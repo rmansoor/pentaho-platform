@@ -78,6 +78,33 @@ public class SystemRefreshResourceTest {
   }
 
   @Test
+  public void refreshSystemSettingsAndGlobalActionsRefuseNonAdmin() {
+    pentahoSystemMock.clearInvocations();
+    when( SystemUtils.canAdminister() ).thenReturn( false );
+    assertEquals( UNAUTHORIZED.getStatusCode(), resource.refreshSystemSettings().getStatus() );
+    assertEquals( UNAUTHORIZED.getStatusCode(), resource.executeGlobalActions().getStatus() );
+    pentahoSystemMock.verify( () -> PentahoSystem.publish( org.mockito.ArgumentMatchers.any( IPentahoSession.class ), org.mockito.ArgumentMatchers.anyString() ), times( 0 ) );
+  }
+
+  @Test
+  public void refreshMetadataRefusesNonAdmin() {
+    when( SystemUtils.canAdminister() ).thenReturn( false );
+    try {
+      resource.refreshMetadata();
+      fail( "expected 401" );
+    } catch ( jakarta.ws.rs.WebApplicationException e ) {
+      assertEquals( UNAUTHORIZED.getStatusCode(), e.getResponse().getStatus() );
+    }
+  }
+
+  @Test
+  public void refreshSystemSettingsAndGlobalActionsAsAdmin() {
+    when( SystemUtils.canAdminister() ).thenReturn( true );
+    assertEquals( OK.getStatusCode(), resource.refreshSystemSettings().getStatus() );
+    assertEquals( OK.getStatusCode(), resource.executeGlobalActions().getStatus() );
+  }
+
+  @Test
   public void flushMondrianSchemaCacheNotAdmin() {
     when( SystemUtils.canAdminister() ).thenReturn( false );
 

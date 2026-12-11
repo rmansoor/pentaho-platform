@@ -295,4 +295,48 @@ public class SsoSettingsResourceTest {
     assertFalse( out, out.contains( "do-not-echo" ) );
     assertTrue( out, out.contains( "another issuer" ) );
   }
+
+  @Test
+  public void aProviderPresetShowsItsIssuerAndKeepsFollowingThePreset() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=ms",
+      "sso.registration.ms.provider=entra",
+      "sso.registration.ms.tenant=organizations",
+      "sso.registration.ms.allowed-tenants=*",
+      "sso.registration.ms.client-id=helix",
+      "sso.registration.ms.client-secret=env:NEW_SECRET",
+      "sso.registration.ms.user-name-claim=upn",
+      "" ), StandardCharsets.UTF_8 );
+    JsonNode got = body( resource.get() );
+    JsonNode reg = got.path( "registrations" ).get( 0 );
+    assertEquals( "https://login.microsoftonline.com/organizations/v2.0", reg.path( "issuerUri" ).asText() );
+    assertEquals( "entra", reg.path( "provider" ).asText() );
+
+    // the screen sends the issuer back unchanged: the file keeps the preset, not a copied issuer
+    String put = "{\"version\":\"" + got.path( "version" ).asText() + "\",\"registrations\":["
+      + "{\"id\":\"ms\",\"displayName\":\"Microsoft\",\"issuerUri\":\"https://login.microsoftonline.com/organizations/v2.0\","
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\"],\"secret\":{\"kind\":\"keep\"}}],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":true}";
+    JsonNode out = body( resource.put( null, put ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "issuer-uri" ) );
+    assertTrue( text, text.contains( "sso.registration.ms.tenant=organizations" ) );
+    assertTrue( text, text.contains( "sso.registration.ms.user-name-claim=upn" ) );
+    assertTrue( live.registration( "ms" ).entraMultiTenant() );
+    assertEquals( "upn", live.registration( "ms" ).userNameClaim );
+  }
+
+  @Test
+  public void testConnectionAcceptsEntrasMultiTenantIssuerTemplate() throws Exception {
+    String issuer = "https://login.microsoftonline.com/organizations/v2.0";
+    String base = "https://login.microsoftonline.com/organizations";
+    documents.put( issuer + "/.well-known/openid-configuration", new SsoSettingsResource.Fetched( JSON.readTree(
+      "{\"issuer\":\"https://login.microsoftonline.com/{tenantid}/v2.0\",\"authorization_endpoint\":\"" + base
+        + "/oauth2/v2.0/authorize\",\"token_endpoint\":\"" + base + "/oauth2/v2.0/token\",\"jwks_uri\":\"" + base
+        + "/discovery/v2.0/keys\"}" ), null ) );
+    documents.put( base + "/discovery/v2.0/keys", new SsoSettingsResource.Fetched( JSON.readTree( "{\"keys\":[{}]}" ), null ) );
+    JsonNode out = body( resource.test( null, "{\"issuerUri\":\"" + issuer + "\"}" ) );
+    assertTrue( out.toString(), out.path( "ok" ).asBoolean() );
+  }
 }
