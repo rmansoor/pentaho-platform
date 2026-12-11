@@ -159,15 +159,19 @@ export function promptBody(values: ReportValues, mode: 'PARAMETER' | 'XML', page
   return form(values, mode === 'XML' ? { renderMode: 'XML', 'accepted-page': String(page) } : { renderMode: 'PARAMETER' }).toString();
 }
 
-/** The URL of the rendered report: shown in a frame, or downloaded. */
-export function reportUrl(file: string, values: ReportValues, options: { format: string; page?: number }): string {
-  const query = form(values, {
+/** The query (or form body) that renders the report: the values, the format and the page. */
+export function reportQuery(values: ReportValues, options: { format: string; page?: number }): URLSearchParams {
+  return form(values, {
     'output-target': options.format,
     'accepted-page': String(options.page ?? 0),
     renderMode: 'REPORT',
     htmlProportionalWidth: 'false',
   });
-  return `/pentaho/api/repos/${toPathId(file)}/report?${query.toString()}`;
+}
+
+/** The URL of the rendered report: shown in a frame, or downloaded. */
+export function reportUrl(file: string, values: ReportValues, options: { format: string; page?: number }): string {
+  return `/pentaho/api/repos/${toPathId(file)}/report?${reportQuery(values, options).toString()}`;
 }
 
 /** File extension for a download in `format` ("pdf", "xlsx"…). */

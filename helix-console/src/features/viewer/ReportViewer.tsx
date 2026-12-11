@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Download, Play, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { Button, cn, IconButton, Menu } from '@helix/ui';
 import { useRepoSource } from '../../api/repo-context';
@@ -15,6 +16,8 @@ import {
   type ReportValues,
 } from '../../api/reports';
 import { ParameterField } from './ParameterField';
+import { useReportRun, type RunView } from './report-run';
+import { clearReportDataCache } from '../../api/report-jobs';
 import { t } from '../../i18n';
 
 /*
@@ -115,8 +118,16 @@ export function ReportViewer({ file, title }: { file: string; title: string }) {
   });
   const pageCount = run?.format === PAGED_HTML ? pages.data : undefined;
 
-  const src = run ? `${reportUrl(file, run.values, { format: run.format, page: run.page })}${run.nonce ? `&_=${run.nonce}` : ''}` : null;
+  // The run goes through the reporting plugin's background jobs: progress, Cancel (CWBA-365).
+  const { view, cancel } = useReportRun(file, run);
+  const src = view?.kind === 'done' || view?.kind === 'direct' ? view.src : null;
   useEffect(() => setFrameLoaded(false), [src]);
+  const navigate = useNavigate();
+  const onFrameLoad = () => {
+    setFrameLoaded(true);
+    wireLinks(frame.current, (url, linkTitle) => void navigate({ to: '/content', search: { url, title: linkTitle } } as never));
+  };
+  const runAgain = () => run && setRun({ ...run, nonce: run.nonce + 1 });
 
   const goTo = (page: number) => run && pageCount && setRun({ ...run, page: Math.max(0, Math.min(pageCount - 1, page)) });
   const chooseFormat = (next: string) => {
@@ -227,7 +238,8 @@ export function ReportViewer({ file, title }: { file: string; title: string }) {
             title={t('common.refresh')}
             onClick={() => {
               void reload();
-              if (run) setRun({ ...run, nonce: run.nonce + 1 });
+              // Fresh data, as the classic viewer's Refresh: drop the cached query results, then run again.
+              if (run) void clearReportDataCache().catch(() => undefined).then(runAgain);
             }}
           >
             <RefreshCw size={16} aria-hidden="true" className={loading ? 'animate-spin motion-reduce:animate-none' : undefined} />
@@ -254,20 +266,34 @@ export function ReportViewer({ file, title }: { file: string; title: string }) {
           )}
         </div>
 
-        <div className="relative min-h-0 flex-1 bg-surface">
+        <div className="relative flex min-h-0 flex-1 flex-col bg-surface">
+          {view?.kind === 'done' && view.rowLimitReached && (
+            <p role="note" className="m-0 border-b border-divider bg-warning-bg px-4 py-2 text-[13px] text-warning-fg">
+              {t('files.report.rowLimit')}
+            </p>
+          )}
           {src && !error && (!prompt?.promptNeeded || loading) && (
             <iframe
               key={src}
               ref={frame}
               src={src}
               title={title}
-              onLoad={() => setFrameLoaded(true)}
-              className={cn('block h-full w-full border-0 transition-opacity', frameLoaded ? 'opacity-100' : 'opacity-40')}
+              onLoad={onFrameLoad}
+              className={cn('block min-h-0 w-full flex-1 border-0 transition-opacity', frameLoaded ? 'opacity-100' : 'opacity-40')}
               // HTML output is sandboxed like plugin content (it can't navigate the console away).
               // Chrome refuses to show a PDF in any sandboxed frame, so PDFs get none; the output
               // is the server's own and same-origin either way.
               sandbox={run?.format.startsWith('pageable/pdf') ? undefined : 'allow-scripts allow-same-origin allow-popups allow-downloads allow-modals'}
             />
+          )}
+          {!message && view?.kind === 'running' && <RunProgress view={view} onCancel={cancel} />}
+          {!message && (view?.kind === 'failed' || view?.kind === 'cancelled') && (
+            <div role={view.kind === 'failed' ? 'alert' : 'status'} className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-fg-muted">
+              <p className="m-0">{view.kind === 'failed' ? t('files.report.failed', { message: view.message || t('files.report.failedUnknown') }) : t('files.report.cancelled')}</p>
+              <Button size="sm" icon={<Play size={15} aria-hidden="true" />} onClick={runAgain}>
+                {t('files.report.runAgain')}
+              </Button>
+            </div>
           )}
           {(message || (src && !frameLoaded)) && (
             <p role="status" className={cn('m-0 grid place-items-center p-8 text-center text-fg-muted', src && !message ? 'absolute inset-0' : 'h-full')}>
@@ -302,4 +328,69 @@ function PageInput({ page, count, onGo }: { page: number; count: number; onGo: (
       <span aria-hidden="true">{t('files.report.pageOf', { count })}</span>
     </label>
   );
+}
+
+const ACTIVITIES: Record<string, Parameters<typeof t>[0]> = {
+  AsyncComputingLayoutTitle: 'files.report.activity.layout',
+  AsyncPrecomputingValuesTitle: 'files.report.activity.precompute',
+  AsyncPaginatingTitle: 'files.report.activity.paginate',
+  AsyncGeneratingContentTitle: 'files.report.activity.content',
+};
+
+/** A run in progress: what it is doing, how far it is, and Cancel (RPT-08). */
+function RunProgress({ view, onCancel }: { view: Extract<RunView, { kind: 'running' }>; onCancel: () => void }) {
+  if (!view.showProgress) {
+    return (
+      <p role="status" className="m-0 grid h-full place-items-center p-8 text-center text-fg-muted">
+        {t('files.report.running')}
+      </p>
+    );
+  }
+  const s = view.status;
+  const activity = s?.activity && ACTIVITIES[s.activity] ? t(ACTIVITIES[s.activity]!) : t('files.report.activity.query');
+  return (
+    <div className="absolute inset-0 grid place-items-center p-8">
+      <div role="status" aria-live="polite" className="flex w-[min(360px,100%)] flex-col gap-3 rounded-card border border-divider bg-surface p-5 shadow-overlay">
+        <p className="m-0 font-semibold">{activity}</p>
+        <progress max={100} value={s?.progress || undefined} aria-label={t('files.report.progress')} className="h-2 w-full accent-[var(--hx-accent,currentColor)]" />
+        {s && s.totalRows > 0 && <p className="m-0 text-[13px] text-fg-muted">{t('files.report.rows', { row: s.row, total: s.totalRows })}</p>}
+        {s && s.pages > 0 && <p className="m-0 text-[13px] text-fg-muted">{t('files.report.pagesDone', { count: s.pages })}</p>}
+        <Button size="sm" onClick={onCancel} className="self-end">
+          {t('common.cancel')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Links in the report's HTML (RPT-12). Drill-down links call the console (top.mantle_openTab, which
+ * the bridge opens in a console tab) and are left alone; a plain link to this server opens in a
+ * console tab, and one to another site in a new browser tab, instead of replacing the report in its
+ * frame (where most sites refuse to show).
+ */
+export function wireLinks(frame: HTMLIFrameElement | null, openInConsole: (url: string, title: string) => void) {
+  let doc: Document | null | undefined;
+  try {
+    doc = frame?.contentDocument;
+  } catch {
+    return;
+  }
+  if (!doc?.body || doc.body.dataset.helixLinks) return;
+  doc.body.dataset.helixLinks = 'on';
+  doc.addEventListener('click', (e) => {
+    const link = (e.target as Element | null)?.closest?.('a[href]');
+    const href = link?.getAttribute('href')?.trim();
+    if (!link || !href || href.startsWith('#') || /^javascript:/i.test(href)) return;
+    let url: URL;
+    try {
+      url = new URL(href, doc!.baseURI);
+    } catch {
+      return;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    e.preventDefault();
+    if (url.origin === window.location.origin) openInConsole(url.pathname + url.search, link.textContent?.trim() ?? '');
+    else window.open(url.href, '_blank', 'noopener');
+  });
 }
