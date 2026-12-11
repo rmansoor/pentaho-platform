@@ -8,6 +8,7 @@ import { CommandPalette } from './CommandPalette';
 import { DocumentTabs, TABS_HEIGHT } from './DocumentTabs';
 import { useTabsStore } from './tabs-store';
 import { BridgeHost } from '../compat/BridgeHost';
+import { SessionExpiredDialog } from './SessionExpiredDialog';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Toaster dismissLabel={t('common.dismiss')} />
       <CommandPalette />
       <BridgeHost />
+      <SessionExpiredDialog />
     </div>
   );
 }

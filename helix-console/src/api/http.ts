@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { t } from '../i18n';
+import { recoverSession, setRecoveryContextRoot } from './session-recovery';
 
 /** Platform REST root. The console is served from /pentaho/console/, the API from /pentaho/api. */
 export const API_ROOT: string = import.meta.env.VITE_API_ROOT ?? '/pentaho/api';
@@ -43,7 +44,12 @@ export class ApiError extends Error {
   }
 }
 
-async function doFetch(url: string, init: RequestInit): Promise<Response> {
+/** The server's answer for a call made without a session: a 401, or its sign-in page after a redirect. */
+function signedOutResponse(response: Response): boolean {
+  return response.status === 401 || (response.redirected && /\/Login\b/i.test(response.url));
+}
+
+async function doFetch(url: string, init: RequestInit, retried = false): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...init });
@@ -51,6 +57,8 @@ async function doFetch(url: string, init: RequestInit): Promise<Response> {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
     throw new ApiError(0, url, t('common.errors.serverUnreachable'));
   }
+  // The session ended while the console was open: sign in again in place, then repeat the call.
+  if (!retried && signedOutResponse(response) && (await recoverSession(url))) return doFetch(url, init, true);
   // Without a session the server redirects to its login page and fetch follows the redirect,
   // so a signed-out call "succeeds" with HTML. Treat that as 401.
   if (response.redirected && /\/Login\b/i.test(response.url)) {
@@ -92,6 +100,7 @@ function xhrFetch(url: string, method: string, body: XMLHttpRequestBodyInit | un
 /** Paths are relative to API_ROOT unless already rooted at the API or plugin root. */
 /** The web application's root (/pentaho); servlets such as UploadService live directly under it. */
 export const CONTEXT_ROOT = API_ROOT.replace(/\/api$/, '');
+setRecoveryContextRoot(CONTEXT_ROOT);
 
 const resolve = (path: string) =>
   path.startsWith(PLUGIN_ROOT) || path.startsWith(`${API_ROOT}/`) || path.startsWith(`${CONTEXT_ROOT}/`) ? path : `${API_ROOT}${path}`;
@@ -193,8 +202,13 @@ export async function send(
     };
     return onUploadProgress ? xhrFetch(url, method, body, all, onUploadProgress) : doFetch(url, { method, body, headers: all, signal });
   };
-  let response = await attempt(false);
-  // A stale or missing token is rejected with 403; refetch it once.
+  let response = await attempt(false).catch(async (e: unknown) => {
+    // An upload (XMLHttpRequest) that found the session gone: sign in again, then send it again.
+    if (e instanceof ApiError && e.signedOut && onUploadProgress && (await recoverSession(url))) return attempt(true);
+    throw e;
+  });
+  if (onUploadProgress && response.status === 401 && (await recoverSession(url))) response = await attempt(true);
+  // A stale or missing token is rejected with 403 (as after signing in again); refetch it once.
   if (response.status === 403) response = await attempt(true);
   if (response.status === 401 || response.status >= 500) {
     throw new ApiError(response.status, url, `${response.status} ${response.statusText}`.trim());
