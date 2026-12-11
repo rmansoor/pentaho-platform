@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import type { ContentState } from './content-state';
 /*
  * Compatibility layer for plugin pages written for the GWT console (Mantle).
  *
@@ -58,6 +59,8 @@ export interface BridgeDeps {
   /** The report viewer's feedback screen moving a running report to the background. */
   runAdhocInBackground(solutionPath: string, jobId: string, recalculateFinished: string): void;
   warn(message: string): void;
+  /** What the page says it can do, for the content toolbar's Edit and Save. */
+  contentState(patch: Partial<ContentState>): void;
 }
 
 const PERSPECTIVES: Record<string, 'home' | 'files' | 'schedules' | 'admin'> = {
@@ -115,7 +118,6 @@ export function createMantleBridge(deps: BridgeDeps) {
     warned.add(name);
     deps.warn(`[helix] ${name} is not supported by the Helix console yet; the calling plugin may not work fully.`);
   };
-  const editState = { contentEdit: false, contentEditSelected: false, save: false };
 
   // Same contract as GWT's GlassPane: dialogs nest, so listeners hear "shown" when the first one
   // opens and "hidden" when the last one closes. A listener that throws is dropped, as GWT did.
@@ -268,19 +270,19 @@ export function createMantleBridge(deps: BridgeDeps) {
       return deps.isSupportedExtension(String(extension).replace(/^\./, '').toLowerCase());
     },
 
-    // Edit/save state: the GWT toolbar had Edit and Save buttons for plugin content. The Helix
-    // viewer has no such toolbar yet, so the state is kept for when it does.
+    // Edit and Save on the content toolbar (CWBA-361), as the GWT toolbar's buttons: the page
+    // turns them on, and the toolbar calls back editContentToggled / handle_puc_save.
     enableContentEdit(enable: boolean) {
-      editState.contentEdit = !!enable;
+      deps.contentState(enable ? { contentEdit: true } : { contentEdit: false, editSelected: false });
     },
     setContentEditSelected(selected: boolean) {
-      editState.contentEditSelected = !!selected;
+      deps.contentState({ editSelected: !!selected });
     },
     enableSave(enable: boolean) {
-      editState.save = !!enable;
+      deps.contentState({ save: !!enable });
     },
     enableSaveForFrame(_id: string, enable: boolean) {
-      editState.save = !!enable;
+      deps.contentState({ save: !!enable });
     },
     mantle_setIsRepoDirty(dirty: boolean) {
       if (dirty) deps.refreshRepository();
@@ -323,8 +325,6 @@ export function createMantleBridge(deps: BridgeDeps) {
       },
     },
 
-    /** Read-only view of what plugins set, for tests and a future content toolbar. */
-    __helixEditState: editState,
   };
 
   const stubs = Object.fromEntries(UNSUPPORTED.map((name) => [name, () => warnOnce(name)]));

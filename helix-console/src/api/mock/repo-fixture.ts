@@ -360,6 +360,9 @@ export function createFixtureRepoSource(
       reportRequests.push({ file, body });
       return fixtureReportPrompt(file, body);
     },
+    async getEditors() {
+      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit' };
+    },
     async getOpeners() {
       return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent' };
     },
