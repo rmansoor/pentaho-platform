@@ -42,6 +42,8 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
 
   private Map<String, String> configurations = Collections.emptyMap();
 
+  private boolean required;
+
   /** @param backend the selected backend's name ({@code jackrabbit2} by default) */
   public void setBackend( String backend ) {
     if ( backend != null && !backend.trim().isEmpty() ) {
@@ -54,6 +56,14 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
     this.configurations = configurations == null ? Collections.emptyMap() : new HashMap<>( configurations );
   }
 
+  /**
+   * @param required true when every backend must have a Spring file here: a backend without one is refused at start
+   *                 instead of keeping this file's own beans (CWBA-182: the server ships Oak only)
+   */
+  public void setRequired( boolean required ) {
+    this.required = required;
+  }
+
   public String getBackend() {
     return backend;
   }
@@ -62,6 +72,9 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
   public void postProcessBeanFactory( ConfigurableListableBeanFactory beanFactory ) throws BeansException {
     String location = configurations.get( backend );
     if ( location == null ) {
+      if ( required ) {
+        throw new IllegalStateException( unavailable( backend, configurations.keySet() ) );
+      }
       return;
     }
     if ( !( beanFactory instanceof BeanDefinitionRegistry ) ) {
@@ -78,6 +91,20 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
       .values() ) {
       placeholders.postProcessBeanFactory( beanFactory );
     }
+  }
+
+  /** Why {@code backend} cannot start, and what to do instead. */
+  static String unavailable( String backend, java.util.Set<String> available ) {
+    String message = "Repository backend \"" + backend + "\" (backend in pentaho-solutions/system/"
+      + "repository.spring.properties) is not available in this release; available: "
+      + String.join( ", ", new java.util.TreeSet<>( available ) ) + ".";
+    if ( Jackrabbit2RepositoryBackend.NAME.equalsIgnoreCase( backend ) ) {
+      message += " Jackrabbit 2 was retired (CWBA-182). Move its content to Oak: stop the server, back up "
+        + "pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database, run ./migrate-repository.sh "
+        + "(migrate-repository.bat on Windows) from the server folder, then set backend=oak. To stay on Jackrabbit 2, "
+        + "keep running the previous release.";
+    }
+    return message;
   }
 
   @Override

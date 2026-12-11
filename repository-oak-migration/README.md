@@ -81,12 +81,12 @@ is `pentaho-solutions/system/jackrabbit/oak`). Then start the server.
 ## Rolling back (CWBA-127)
 
 The migration only reads Jackrabbit 2: its directory (`pentaho-solutions/system/jackrabbit/repository`) and its tables
-are left as they were. To go back:
+are left as they were. The server runs Oak only since CWBA-182, so going back means the previous release:
 
 1. Stop the server.
-2. Set `backend=jackrabbit2` in `pentaho-solutions/system/repository.spring.properties` (and point `jdbc/jackrabbit`
-   back at the Jackrabbit 2 database, if it was moved to a new one for Oak).
-3. Start the server.
+2. Start the previous release's server with `backend=jackrabbit2` in
+   `pentaho-solutions/system/repository.spring.properties`, on the same Jackrabbit 2 directory and database (point
+   `jdbc/jackrabbit` back at the Jackrabbit 2 database, if it was moved to a new one for Oak).
 
 The server comes up with the content as it was at the migration. **Anything created, changed or deleted on Oak since is
 not carried back**: rolling back is for the first days after a cutover, before people rely on new work. Export what

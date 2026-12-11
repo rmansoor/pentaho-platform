@@ -528,9 +528,10 @@ public class OakRepositoryBackend implements RepositoryBackend {
       throw new IllegalStateException( "The Oak repository is empty, but this server's Jackrabbit 2 repository holds "
         + "content (" + found + "). To move it to Oak: stop the server, back up pentaho-solutions/system/jackrabbit "
         + "and the Jackrabbit 2 database (on the bundled server: tomcat/bin/data/hsqldb), then run the migration tool "
-        + "from the server folder: ./migrate-repository.sh (migrate-repository.bat on Windows). To stay on Jackrabbit 2 "
-        + "for now, set backend=jackrabbit2 in pentaho-solutions/system/repository.spring.properties. To start an "
-        + "empty Oak repository anyway, set oak.allowEmptyOverJackrabbit2=true there." );
+        + "from the server folder: ./migrate-repository.sh (migrate-repository.bat on Windows). Jackrabbit 2 was "
+        + "retired in this release (CWBA-182): to stay on it, keep running the previous release. To start an empty "
+        + "Oak repository anyway, set oak.allowEmptyOverJackrabbit2=true in "
+        + "pentaho-solutions/system/repository.spring.properties." );
     }
   }
 
@@ -588,7 +589,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     if ( product != null && product.toUpperCase( java.util.Locale.ROOT ).contains( "HSQL" ) ) {
       throw new IllegalStateException( "The Oak repository cannot be stored in " + product + " (jdbc/jackrabbit). Use "
-        + "H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, or backend=jackrabbit2 in repository.spring.properties" );
+        + "H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, or oak.store=segment in repository.spring.properties" );
     }
   }
 

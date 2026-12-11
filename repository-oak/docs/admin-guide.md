@@ -10,9 +10,9 @@ All settings below are in `pentaho-solutions/system/repository.spring.properties
 
 | Setting | Meaning |
 | --- | --- |
-| `backend=oak` | Oak (shipped). |
-| `backend=jackrabbit2` | Jackrabbit 2, configured in `pentaho-solutions/system/jackrabbit/repository.xml`. |
-| no `backend` line | Jackrabbit 2. A `repository.spring.properties` from before Oak has no such line, so a server upgraded with its own settings stays on Jackrabbit 2 until you change it. |
+| `backend=oak` | Oak (shipped, and the only engine). |
+| no `backend` line | Oak. A `repository.spring.properties` from before Oak has no such line; a server upgraded with its own settings starts on Oak, and stops if its content is still in Jackrabbit 2 (see below). |
+| `backend=jackrabbit2` | Refused: the server stops at startup and says how to move the content. Jackrabbit 2 was retired in this release (CWBA-182). |
 | `oak.store=segment` | Oak's file store in `pentaho-solutions/system/jackrabbit/oak`: one server, no database (shipped; the bundled server's choice). |
 | `oak.store=document` | Oak's tables (`oak_*`) in the `jdbc/jackrabbit` database: H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, **not HSQLDB**. Use it for an external database, and for several servers sharing one repository (each with its own `oak.clusterId`). |
 
@@ -27,7 +27,8 @@ JDBC URL (CWBA-185) and create the database with `utf8mb4` / `utf8mb4_bin`.
 
 Oak never starts empty over Jackrabbit 2 content. If `backend=oak` is set while the Oak store is empty and Jackrabbit 2
 data exists (workspaces in `jackrabbit/repository`, or Jackrabbit 2's tables in the `jdbc/jackrabbit` database), the
-server stops at startup and says what to do. You then either move the content, or stay on Jackrabbit 2 for now.
+server stops at startup and says what to do: move the content, or keep running the previous release, which still
+has Jackrabbit 2.
 
 To move it:
 
@@ -49,15 +50,14 @@ To move it:
 
 Details and options: `repository-oak-migration/README.md`.
 
-To stay on Jackrabbit 2 for now: set `backend=jackrabbit2` and start the server. Nothing else changes.
-
 ## Going back to Jackrabbit 2
 
-The migration only reads Jackrabbit 2: its directory and tables are left as they were. To go back:
+This release runs Oak only (CWBA-182). The migration only reads Jackrabbit 2: its directory and tables are left as
+they were, so the previous release can still open them. To go back:
 
 1. Stop the server.
-2. Set `backend=jackrabbit2` (and point `jdbc/jackrabbit` back at the Jackrabbit 2 database, if it was moved).
-3. Start the server.
+2. Start the previous release's server with `backend=jackrabbit2`, on the same `pentaho-solutions/system/jackrabbit`
+   directory and Jackrabbit 2 database (point its `jdbc/jackrabbit` back at that database, if it was moved).
 
 The server comes up with the content as it was when it was migrated. **Anything created, changed or deleted on Oak
 since is not carried back**: export what must be kept first (import-export or the console's download) and import it

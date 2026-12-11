@@ -1,8 +1,8 @@
 # Repository on Jackrabbit Oak — differences from Jackrabbit 2
 
-Oak is the default repository engine (`backend=oak` in `pentaho-solutions/system/repository.spring.properties`,
-CWBA-181); `backend=jackrabbit2` keeps Jackrabbit 2. For administrators: `docs/admin-guide.md` (settings, upgrading
-and migrating, rollback, operations) and `docs/release-notes.md`. What behaves differently from the Jackrabbit 2
+Oak is the repository engine (`backend=oak` in `pentaho-solutions/system/repository.spring.properties`, CWBA-181).
+Jackrabbit 2 was retired from the server (CWBA-182); the migration tool still reads it. For administrators:
+`docs/admin-guide.md` (settings, upgrading and migrating, going back, operations) and `docs/release-notes.md`. What behaves differently from the Jackrabbit 2
 backend, for upgrade notes and support:
 
 ## Transactions: save as you go, plus cleanup (CWBA-124)

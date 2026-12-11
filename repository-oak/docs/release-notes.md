@@ -52,3 +52,16 @@ longer belong to a user. On Oak, a user with that name would have signed in to t
 - **Before upgrading**, check your directory (LDAP, Active Directory, JDBC, SSO provider) for an account named
   `pentahoRepoAdmin` in any case, and rename it: after the upgrade it can't sign in. The repository's own logins are
   unaffected.
+
+## Jackrabbit 2 retired: the server runs Oak only (CWBA-182)
+
+This follows the release above, in which Oak became the default and Jackrabbit 2 stayed available for going back.
+
+- **`backend=jackrabbit2` is refused.** The server stops at startup and says how to move the content to Oak. A
+  `repository.spring.properties` with no `backend` line now means Oak, not Jackrabbit 2.
+- **Content still in Jackrabbit 2 is never lost or hidden.** Oak still refuses to start empty over it, and the
+  migration tool (`./migrate-repository.sh`, `.bat` on Windows) still reads Jackrabbit 2 and moves it into Oak.
+- **Going back** means running the previous release with `backend=jackrabbit2`: the migration leaves Jackrabbit 2's
+  directory and tables as they were. Content created or changed on Oak since is not carried back.
+- **Before upgrading** a server that is still on Jackrabbit 2, migrate it on the previous release first, or run the
+  migration tool from this release with the server stopped.
