@@ -24,7 +24,7 @@ function bootstrapJson(overrides: Record<string, unknown> = {}) {
     perspectives: [{ id: 'test.perspective', title: 'Test', contentUrl: 'x', layoutPriority: 500, resourceBundleUri: null }],
     overlays: [],
     userSettings: { MANTLE_SHOW_HIDDEN_FILES: 'false' },
-    system: { 'documentation-url': '' },
+    system: { 'documentation-url': 'https://docs.example.com/pba', 'startup-perspective': '' },
     ...overrides,
   };
 }
@@ -38,6 +38,7 @@ describe('sessionFromBootstrap', () => {
     expect(session.permissions.canCreate).toBe(true);
     expect(session.canChangePassword).toBe(false);
     expect(session.productVersion).toBe('11.1.0.0-SNAPSHOT');
+    expect(session.documentationUrl).toBe('https://docs.example.com/pba');
   });
 
   it('rejects a response without the permission flags', () => {

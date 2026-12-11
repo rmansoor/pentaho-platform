@@ -42,6 +42,8 @@ export const bootstrapSchema = z.object({
     z.object({ id: z.string(), title: z.string().nullish(), contentUrl: z.string().nullish(), layoutPriority: z.number().nullish() }),
   ),
   userSettings: z.record(z.string(), z.string().nullish()),
+  /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
+  system: z.record(z.string(), z.string().nullish()).nullish(),
 });
 
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
@@ -53,6 +55,8 @@ export interface Session {
   /** False for LDAP and other external user stores: their passwords are changed elsewhere. */
   canChangePassword: boolean;
   productVersion: string;
+  /** Help's Documentation link (pentaho.xml documentation-url); '' for none. */
+  documentationUrl: string;
 }
 
 export function sessionFromBootstrap(json: unknown): Session {
@@ -67,6 +71,7 @@ export function sessionFromBootstrap(json: unknown): Session {
     permissions: b.permissions,
     canChangePassword: b.authentication.canChangePassword,
     productVersion: b.productVersion,
+    documentationUrl: b.system?.['documentation-url'] ?? '',
   };
 }
 
@@ -90,5 +95,6 @@ export function legacySession(userName: string, isAdministrator: boolean): Sessi
     },
     canChangePassword: true,
     productVersion: '',
+    documentationUrl: '',
   };
 }

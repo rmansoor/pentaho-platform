@@ -128,6 +128,8 @@ export interface FixtureOptions {
   administrator?: boolean;
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
   permissions?: Partial<Permissions>;
+  /** What the bootstrap would add: the server's version and the documentation link. */
+  about?: { productVersion?: string; documentationUrl?: string };
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
   /** Behave like a server without paging: /children ignores offset and limit. */
@@ -367,7 +369,7 @@ export function createFixtureRepoSource(
       return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent' };
     },
     async getSession() {
-      const session = legacySession(user, options.administrator ?? true);
+      const session = { ...legacySession(user, options.administrator ?? true), ...options.about };
       return options.permissions ? { ...session, permissions: { ...session.permissions, ...options.permissions } } : session;
     },
   };

@@ -1,10 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { KeyRound, KeySquare, Languages, LogOut } from 'lucide-react';
+import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
 import { AccessTokensDialog } from './AccessTokensDialog';
+import { AboutDialog, documentationLink } from './AboutDialog';
 import { LOGOUT_URL } from '../api/http';
 import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
 import { saveServerLocale } from '../i18n/server';
@@ -17,12 +18,15 @@ const initials = (name: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join('') || '?';
 
-/** Signed-in user at the foot of the rail: change password, sign out. */
+/** Signed-in user at the foot of the rail: language, password, tokens, documentation, about, sign out. */
 export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const session = useSession();
   const [changing, setChanging] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  // Help › Documentation, as the GWT console had it: pentaho.xml's documentation-url.
+  const docs = documentationLink(session.data?.documentationUrl);
   // The menu item shows only where the SSO plugin offers access tokens.
   const tokens = useMyTokens();
   const name = session.data?.userName ?? '';
@@ -45,6 +49,10 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           ...(tokens.data
             ? [{ label: t('shell.account.accessTokens'), icon: <KeySquare size={15} aria-hidden="true" />, onSelect: () => setTokensOpen(true), disabled: !name }]
             : []),
+          ...(docs
+            ? [{ label: t('shell.account.documentation'), icon: <BookOpen size={15} aria-hidden="true" />, onSelect: () => void window.open(docs, '_blank', 'noopener') }]
+            : []),
+          { label: t('shell.account.about'), icon: <Info size={15} aria-hidden="true" />, onSelect: () => setAboutOpen(true) },
           {
             label: t('shell.account.signOut'),
             icon: <LogOut size={15} aria-hidden="true" />,
@@ -74,6 +82,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
       <ChangeOwnPasswordDialog open={changing} user={name} onClose={() => setChanging(false)} />
       <LanguageDialog open={choosingLanguage} onClose={() => setChoosingLanguage(false)} />
       <AccessTokensDialog open={tokensOpen} user={name} onClose={() => setTokensOpen(false)} />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </>
   );
 }
