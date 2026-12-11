@@ -135,7 +135,11 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` accepts every organization; use it only with `sso.link` and role mapping you
-have thought through. Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+have thought through. With `*`, **any organization chooses its users' `preferred_username`**: a
+foreign tenant can send a name that matches one of your users. Helix binds each SSO name to the
+first provider and account (`sub`) that signs in with it and refuses any other, so a foreign tenant
+can't take over a name that has already signed in. It *can* claim a name that hasn't signed in yet.
+Prefer listing tenant ids. Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
 
 ### Google
 
@@ -275,7 +279,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: Google's Workspace domain (`hd`), otherwise the domain of a verified email. `*` accepts any. |
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
-| `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. |
+| `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
@@ -289,7 +293,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name, for IdPs whose preset or registration doesn't name one. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
 | `sso.groups-claim` | `groups` | The claim that lists the user's groups, for IdPs whose preset or registration doesn't name one. |
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
-| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
+| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. **The map is shared by every IdP:** any configured IdP that sends a group with a mapped name gets those roles, so use several IdPs only if you trust each one equally to name groups. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
 | `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
 | `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |
@@ -436,6 +440,11 @@ How these requests are handled:
   `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
 - A person's own access token works only once that person has signed in to Helix through the
   browser with the same IdP account.
+- The IdP's sign-in rules apply to a person's access token too: a verified email when the user name
+  is `email`, plus `allowed-domains` and `allowed-tenants`. The access token must carry the claims
+  they check (`email` and `email_verified`, Google's `hd`, Entra's `tid`), or it is refused. Some IdPs
+  leave these out of access tokens by default (Auth0 and Okta, for example): add them with a claim
+  mapper. Removing a domain or tenant from the list also ends its users' API access.
 - Bearer requests are stateless. Send the token on every request, and **no session cookie**: a
   request that brings both is refused with `400`.
 

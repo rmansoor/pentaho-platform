@@ -128,6 +128,12 @@ public class BearerTokenAuthenticator {
       if ( settings.isReservedUserName( named ) || !HelixOidcUserService.isUsableUserName( named ) ) {
         throw new BadCredentialsException( "The bearer token's user name '" + named + "' is not allowed" );
       }
+      // the browser sign-in's rules, applied again: a later-tightened allow list also cuts off API access
+      try {
+        SignInRules.check( registration, jwt.getClaims(), named );
+      } catch ( SignInRules.Refused e ) {
+        throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
+      }
       FederatedUserStore.Binding bound = store.binding( named );
       if ( bound == null || !registration.id.equals( bound.idp ) || bound.sub == null || !bound.sub.equals( jwt.getSubject() ) ) {
         throw new BadCredentialsException( "'" + named + "' has not signed in to Helix through '" + registration.id

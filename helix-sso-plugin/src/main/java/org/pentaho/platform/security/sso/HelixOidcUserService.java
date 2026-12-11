@@ -138,12 +138,11 @@ public class HelixOidcUserService extends OidcUserService {
     if ( name == null || name.isBlank() ) {
       throw refuse( MISSING_USER_NAME, "The identity provider sent no '" + nameClaim + "' claim", registrationId, null );
     }
-    boolean emailTrusted = registration.trustUnverifiedEmail || Claims.isTrue( claims, "email_verified" );
-    if ( nameClaim.equals( "email" ) && !emailTrusted ) {
-      throw refuse( UNVERIFIED_EMAIL, "the identity provider has not verified the email address '" + name
-        + "' (see sso.registration." + registrationId + ".trust-unverified-email)", registrationId, name );
+    try {
+      SignInRules.check( registration, claims, name );
+    } catch ( SignInRules.Refused e ) {
+      throw refuse( e.code, e.getMessage(), registrationId, name );
     }
-    checkAllowed( registration, claims, emailTrusted, name );
     if ( settings.isReservedUserName( name ) ) {
       throw refuse( RESERVED_USER_NAME, "'" + name + "' is reserved for a local account", registrationId, name );
     }
@@ -226,33 +225,6 @@ public class HelixOidcUserService extends OidcUserService {
   private OAuth2AuthenticationException refuse( String code, String message, String registrationId, String name ) {
     logger.warn( "SSO sign-in through '" + registrationId + "' refused: " + message );
     return new OAuth2AuthenticationException( new OAuth2Error( code, message, null ) );
-  }
-
-  /**
-   * The registration's sign-in restrictions: Entra tenants ({@code tid}) and domains (Google's
-   * {@code hd}, else the domain of a verified email).
-   */
-  private void checkAllowed( SsoSettings.Registration r, Map<String, Object> claims, boolean emailTrusted, String name ) {
-    if ( !r.allowedTenants.isEmpty() && !r.allowedTenants.contains( "*" ) ) {
-      String tenant = Claims.string( claims, "tid" );
-      if ( tenant == null || !r.allowedTenants.contains( tenant.toLowerCase( Locale.ROOT ) ) ) {
-        throw refuse( TENANT_NOT_ALLOWED, "the user's directory (tenant " + tenant + ") is not in sso.registration."
-          + r.id + ".allowed-tenants", r.id, name );
-      }
-    }
-    if ( !r.allowedDomains.isEmpty() && !r.allowedDomains.contains( "*" ) ) {
-      // hd: the Google Workspace domain, which Google sets only for Workspace accounts
-      String domain = r.kind == IdentityProviders.Kind.GOOGLE ? Claims.string( claims, "hd" ) : null;
-      if ( domain == null ) {
-        String email = Claims.string( claims, "email" );
-        int at = email == null ? -1 : email.lastIndexOf( '@' );
-        domain = at > 0 && emailTrusted ? email.substring( at + 1 ) : null;
-      }
-      if ( domain == null || !r.allowedDomains.contains( domain.toLowerCase( Locale.ROOT ) ) ) {
-        throw refuse( DOMAIN_NOT_ALLOWED, "the user's domain (" + ( domain == null ? "none verified" : domain )
-          + ") is not in sso.registration." + r.id + ".allowed-domains", r.id, name );
-      }
-    }
   }
 
 }
