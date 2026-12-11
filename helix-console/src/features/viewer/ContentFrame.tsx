@@ -1,5 +1,6 @@
 import { useEffect, useId } from 'react';
 import type { MantleEvent } from '../../compat/mantle-bridge';
+import { resetContentState } from '../../compat/content-state';
 
 /**
  * The single frame that shows plugin content. Gives the frame an id and, when it goes away,
@@ -8,6 +9,11 @@ import type { MantleEvent } from '../../compat/mantle-bridge';
  */
 export function ContentFrame({ src, title }: { src: string; title: string }) {
   const id = `helix-content-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  // A new page starts with no Edit or Save until it asks for them (enableContentEdit, enableSave).
+  useEffect(() => {
+    resetContentState();
+    return resetContentState;
+  }, [src]);
   useEffect(
     () => () => {
       const fire = (window as unknown as { mantle_fireEvent?: (t: string, e: MantleEvent) => void }).mantle_fireEvent;
@@ -29,3 +35,4 @@ export function ContentFrame({ src, title }: { src: string; title: string }) {
     />
   );
 }
+

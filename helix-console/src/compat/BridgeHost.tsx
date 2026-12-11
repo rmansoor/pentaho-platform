@@ -13,6 +13,7 @@ import { installMantleBridge, type BridgeDeps, type MantleEvent } from './mantle
 import { scheduleRunningReport } from '../api/reporting';
 import { useSession } from '../api/repo-context';
 import { displayFolder } from '../features/files/columns';
+import { useContentState } from './content-state';
 import { t } from '../i18n';
 
 interface BridgeUi {
@@ -71,6 +72,7 @@ export function BridgeHost() {
       changePassword: () => toast(t('shell.bridge.changePassword')),
       runAdhocInBackground: (solutionPath, jobId, recalculateFinished) => useBridgeUi.setState({ adhoc: { solutionPath, jobId, recalculateFinished } }),
       warn: (message) => console.warn(message),
+      contentState: (patch) => useContentState.setState(patch),
     };
     const uninstall = installMantleBridge(window, deps);
     return uninstall;

@@ -13,7 +13,8 @@ export interface FolderTreeProps {
   /** The folder shown in the table, or TRASH_NODE. */
   currentPath: string;
   onSelect: (path: string) => void;
-  onOpenTrash: () => void;
+  /** Without it there is no Trash node: the tree is a folder picker (Save as). */
+  onOpenTrash?: () => void;
 }
 
 /**
@@ -86,7 +87,7 @@ export function FolderTree({ currentPath, onSelect, onOpenTrash }: FolderTreePro
         break;
       case 'Enter':
       case ' ':
-        if (path === TRASH_NODE) onOpenTrash();
+        if (path === TRASH_NODE) onOpenTrash?.();
         else onSelect(path);
         break;
       default:
@@ -111,7 +112,7 @@ export function FolderTree({ currentPath, onSelect, onOpenTrash }: FolderTreePro
           onFocusPath={setFocusPath}
         />
       ))}
-      <li
+      {onOpenTrash && (<li
         role="treeitem"
         aria-level={1}
         aria-selected={currentPath === TRASH_NODE}
@@ -135,7 +136,7 @@ export function FolderTree({ currentPath, onSelect, onOpenTrash }: FolderTreePro
           </span>
           <span>{t('files.trash')}</span>
         </div>
-      </li>
+      </li>)}
     </ul>
   );
 }

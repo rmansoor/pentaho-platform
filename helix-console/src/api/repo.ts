@@ -351,6 +351,8 @@ export interface RepoSource {
   getSession(signal?: AbortSignal): Promise<Session>;
   /** Which file extensions open in the console, and how. */
   getOpeners(signal?: AbortSignal): Promise<Openers>;
+  /** Which file extensions have an editor, and its perspective. */
+  getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
   /** Creates a folder; ApiError 409 when the name is taken. */
@@ -462,6 +464,25 @@ export function parseOpeners(json: unknown): Openers {
     }
   }
   return openers;
+}
+
+/**
+ * The EDIT perspective of each type that has one, from the same settings: plugin-content-type-N-command-M
+ * = "EDIT" (CDE's .wcdf -> wcdf.edit, CDA's .cda -> cda.edit, Studio's .xboard -> xboard.edit). The
+ * content toolbar's Edit switches the frame to it (CWBA-361). Exported for tests.
+ */
+export function parseEditors(json: unknown): Openers {
+  const settings = new Map(mantleSettingsSchema.parse(json).setting.map((s) => [s.name, s.value ?? '']));
+  const editors: Openers = {};
+  for (let i = 0; settings.has(`plugin-content-type-${i}`); i++) {
+    const ext = settings.get(`plugin-content-type-${i}`)!.replace(/^\.+/, '').toLowerCase();
+    for (let c = 0; settings.has(`plugin-content-type-${i}-command-${c}`); c++) {
+      if (settings.get(`plugin-content-type-${i}-command-${c}`) !== 'EDIT') continue;
+      const perspective = settings.get(`plugin-content-type-${i}-command-perspective-${c}`) ?? '';
+      if (perspective && perspective !== 'None') editors[ext] = perspective;
+    }
+  }
+  return editors;
 }
 
 /** URL that renders a repository file with its plugin, as the GWT console opens it. */
@@ -590,6 +611,9 @@ export const httpRepoSource: RepoSource = {
   },
   async getOpeners(signal) {
     return parseOpeners(await getJson('/mantle/settings', z.unknown(), signal));
+  },
+  async getEditors(signal) {
+    return parseEditors(await getJson('/mantle/settings', z.unknown(), signal));
   },
   async reportPrompt(file, body) {
     const path = `/repos/${toPathId(file)}/parameter`;

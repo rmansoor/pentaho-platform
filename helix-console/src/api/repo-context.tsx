@@ -18,6 +18,7 @@ export const repoKeys = {
   recipients: ['repo', 'recipients'] as const,
   session: ['session'] as const,
   openers: ['openers'] as const,
+  editors: ['editors'] as const,
   schedulable: ['schedulable'] as const,
   canDownload: (path: string) => ['repo', 'can-download', path] as const,
 };
@@ -128,6 +129,12 @@ export function useSession() {
 export function useOpeners() {
   const source = useContext(RepoSourceContext);
   return useQuery({ queryKey: repoKeys.openers, queryFn: ({ signal }) => source.getOpeners(signal), staleTime: Infinity });
+}
+
+/** Extension -> EDIT perspective, for the types that have an editor. */
+export function useEditors() {
+  const source = useContext(RepoSourceContext);
+  return useQuery({ queryKey: repoKeys.editors, queryFn: ({ signal }) => source.getEditors(signal), staleTime: Infinity });
 }
 
 /** Whether the user may download `path`; the server decides (download role, admin, own home folder). */

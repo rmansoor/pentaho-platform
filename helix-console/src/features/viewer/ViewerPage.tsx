@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, ExternalLink, LayoutPanelLeft, Share2, Star } from 'lucide-react';
 import { Button, IconButton } from '@helix/ui';
-import { useOpeners, useRepoSource, useSchedulableExtensions } from '../../api/repo-context';
+import { useEditors, useOpeners, useRepoSource, useSchedulableExtensions } from '../../api/repo-context';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
 import { parsePickList, recordRecent, serializePickList, usePickList, useToggleFavorite } from '../../api/pick-lists';
@@ -10,6 +10,8 @@ import { API_ROOT } from '../../api/http';
 import { displayFolder } from '../files/columns';
 import { PropertiesSheet } from '../files/PropertiesSheet';
 import { ContentFrame } from './ContentFrame';
+import { ContentActions } from './ContentActions';
+import type { SaveAsTarget } from './SaveAsDialog';
 import { ReportViewer } from './ReportViewer';
 import { t } from '../../i18n';
 
@@ -38,6 +40,13 @@ const writeClassic = (on: boolean) => {
   }
 };
 
+/** Where Save writes the open file: its folder and its name without the extension, as GWT passed them. */
+const targetOf = (path: string): SaveAsTarget => {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return { folder: path.slice(0, path.lastIndexOf('/')) || '/', name: dot > 0 ? name.slice(0, dot) : name };
+};
+
 const titleOf = (path: string) => {
   const name = path.slice(path.lastIndexOf('/') + 1);
   const dot = name.lastIndexOf('.');
@@ -59,12 +68,24 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
   const schedulable = useSchedulableExtensions();
   const recorded = useRef<string | null>(null);
   const [classic, setClassic] = useState(readClassic);
+  const editors = useEditors();
+  const frameHost = useRef<HTMLDivElement>(null);
+  const [reloads, setReloads] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [saveTarget, setSaveTarget] = useState<SaveAsTarget>(() => targetOf(path));
+  // Another file in this page (a tab switch keeps the page): back to viewing it.
+  useEffect(() => {
+    setEditing(false);
+    setSaveTarget(targetOf(path));
+  }, [path]);
 
   const folder = path.slice(0, path.lastIndexOf('/')) || '/';
   const title = givenTitle || titleOf(path);
   const ext = extensionOfPath(path);
   const perspective = openers.data?.[ext];
-  const url = perspective ? openUrl(path, perspective) : undefined;
+  const editPerspective = editors.data?.[ext];
+  // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit) in the same frame.
+  const url = perspective || editPerspective ? openUrl(path, editing && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
   const isFavorite = !!favorites.data?.some((f) => f.fullPath === path);
   // Pentaho reports get the console's own viewer; everything else the plugin's page.
   const isReport = ext === 'prpt' && !!url;
@@ -104,6 +125,18 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
           </nav>
           <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title}</h1>
         </div>
+        {url && (
+          <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
+            <ContentActions
+              frameHost={frameHost}
+              onRefresh={() => setReloads((n) => n + 1)}
+              editor={editPerspective && !builtIn ? { editing, toggle: () => setEditing((on) => !on) } : undefined}
+              saveTarget={saveTarget}
+              onSaved={(target) => setSaveTarget(target)}
+              print={!builtIn}
+            />
+          </div>
+        )}
         <IconButton
           size="sm"
           variant="ghost"
@@ -149,14 +182,14 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
         )}
       </header>
 
-      <div className="min-h-0 flex-1 border-t border-divider bg-surface">
+      <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
         {openers.isPending ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
-          <ReportViewer key={path} file={path} title={title} />
+          <ReportViewer key={`${path}#${reloads}`} file={path} title={title} />
         ) : url ? (
           <ContentFrame
-            key={url}
+            key={`${url}#${reloads}`}
             src={url}
             title={title}
           />
