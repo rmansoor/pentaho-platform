@@ -154,14 +154,14 @@ public class RepositoryTreeBenchmarkIT extends DefaultUnifiedRepositoryBase {
       return n;
     } );
 
-    // the same page with foldersFirst=true (CWBA-171): one more stable sort of every child before the page is cut
+    // the same page with foldersFirst=true (CWBA-171): one sort on (folder, title) before the page is cut
     time( "children of one leaf folder, first page of 200 folders first as REST DTOs", objects, runs, () -> {
       List<RepositoryFile> children = new ArrayList<>(
         repo.getChildren( new RepositoryRequest( leafFolder.getId().toString(), false, 1, null ) ) );
       Collator collator = Collator.getInstance( Locale.ENGLISH );
       collator.setStrength( Collator.PRIMARY );
-      children.sort( ( a, b ) -> collator.compare( a.getTitle(), b.getTitle() ) );
-      children.sort( java.util.Comparator.comparing( child -> !child.isFolder() ) );
+      children.sort( ( a, b ) -> a.isFolder() != b.isFolder() ? Boolean.compare( b.isFolder(), a.isFolder() )
+        : collator.compare( a.getTitle(), b.getTitle() ) );
       int n = 0;
       for ( RepositoryFile child : children.subList( 0, Math.min( 200, children.size() ) ) ) {
         if ( RepositoryFileAdapter.toFileDto( child, null, false ) != null ) {
