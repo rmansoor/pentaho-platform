@@ -225,4 +225,93 @@ public class HelixOidcUserServiceTest {
     // evicted after the user is recorded, so the next lookup finds them
     assertEquals( List.of( "check newbie", "evict newbie known=true" ), order );
   }
+
+  // --- provider presets, per-provider claims and sign-in restrictions ---
+
+  private static final String TENANT = "72f988bf-86f1-41af-91ab-2d7cd011db47";
+
+  private HelixOidcUserService withProviders() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc,entra,google,cognito,ms" );
+    p.setProperty( "sso.registration.google.provider", "google" );
+    p.setProperty( "sso.registration.google.client-id", "helix" );
+    p.setProperty( "sso.registration.google.allowed-domains", "example.com" );
+    p.setProperty( "sso.registration.cognito.provider", "cognito" );
+    p.setProperty( "sso.registration.cognito.user-pool-id", "eu-west-1_Pool1" );
+    p.setProperty( "sso.registration.cognito.client-id", "helix" );
+    p.setProperty( "sso.registration.ms.provider", "entra" );
+    p.setProperty( "sso.registration.ms.tenant", "organizations" );
+    p.setProperty( "sso.registration.ms.allowed-tenants", TENANT );
+    p.setProperty( "sso.registration.ms.client-id", "helix" );
+    p.setProperty( "sso.registration.kc.groups-claim", "realm_access.roles" );
+    return service( p );
+  }
+
+  @Test
+  public void googleSignsInByVerifiedEmailFromAnAllowedWorkspace() {
+    HelixOidcUserService s = withProviders();
+    OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "g-1", "email", "gina@example.com", "email_verified", true,
+      "hd", "example.com" ) ), "google" );
+    assertEquals( "gina@example.com", user.getName() );
+    assertRefused( s, Map.of( "sub", "g-2", "email", "eve@example.com", "email_verified", false, "hd", "example.com" ),
+      "google", HelixOidcUserService.UNVERIFIED_EMAIL );
+    // a consumer Gmail account has no hd: its email's domain is not the Workspace's
+    assertRefused( s, Map.of( "sub", "g-3", "email", "eve@gmail.com", "email_verified", true ),
+      "google", HelixOidcUserService.DOMAIN_NOT_ALLOWED );
+    assertRefused( s, Map.of( "sub", "g-4", "email", "eve@example.com", "email_verified", true, "hd", "other.com" ),
+      "google", HelixOidcUserService.DOMAIN_NOT_ALLOWED );
+    assertFalse( store.knows( "eve@example.com" ) );
+  }
+
+  @Test
+  public void cognitoNamesAndGroups() {
+    HelixOidcUserService s = withProviders();
+    OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "c-1", "cognito:username", "carl",
+      "cognito:groups", List.of( "analysts" ) ) ), "cognito" );
+    assertEquals( "carl", user.getName() );
+    assertEquals( Set.of( "Business Analyst", "Authenticated" ), roles( user ) );
+  }
+
+  @Test
+  public void nestedGroupsClaim() {
+    HelixOidcUserService s = withProviders();
+    OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "k-1", "preferred_username", "kim",
+      "realm_access", Map.of( "roles", List.of( "analysts", "offline_access" ) ) ) ), "kc" );
+    assertEquals( Set.of( "Business Analyst", "Authenticated" ), roles( user ) );
+  }
+
+  @Test
+  public void entraMultiTenantChecksTheTenant() {
+    HelixOidcUserService s = withProviders();
+    OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "m-1", "preferred_username", "max@contoso.com",
+      "tid", TENANT ) ), "ms" );
+    assertEquals( "max@contoso.com", user.getName() );
+    assertRefused( s, Map.of( "sub", "m-2", "preferred_username", "mallory@contoso.com",
+      "tid", "0000aaaa-0000-0000-0000-000000000000" ), "ms", HelixOidcUserService.TENANT_NOT_ALLOWED );
+    assertRefused( s, Map.of( "sub", "m-3", "preferred_username", "mallory@contoso.com" ), "ms",
+      HelixOidcUserService.TENANT_NOT_ALLOWED );
+    assertFalse( store.knows( "mallory@contoso.com" ) );
+  }
+
+  @Test
+  public void anEmailUserNameMustBeVerifiedUnlessTrusted() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registration.kc.user-name-claim", "email" );
+    assertRefused( service( p ), Map.of( "email", "ann@example.test" ), "kc", HelixOidcUserService.UNVERIFIED_EMAIL );
+    p.setProperty( "sso.registration.kc.trust-unverified-email", "true" );
+    assertEquals( "ann@example.test", service( p ).toPentahoUser( idpUser( Map.of( "email", "ann@example.test" ) ), "kc" ).getName() );
+  }
+
+  @Test
+  public void aNestedUserNameClaimNamesTheUser() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registration.kc.user-name-claim", "ext.login" );
+    OidcUser user = service( p ).toPentahoUser( idpUser( Map.of( "ext", Map.of( "login", "nina" ) ) ), "kc" );
+    assertEquals( "nina", user.getName() );
+  }
+
+  @Test
+  public void anUnknownProviderIsRefused() {
+    assertRefused( service, Map.of( "preferred_username", "zed" ), "gone", HelixOidcUserService.UNKNOWN_PROVIDER );
+  }
 }

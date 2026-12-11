@@ -91,23 +91,145 @@ You also need a **groups claim** in the ID token, so roles can be mapped.
    Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
 5. The issuer URI is `https://<keycloak>/realms/<realm>`.
 
-### Microsoft Entra ID
+### Microsoft Entra ID (Azure AD)
 
 1. **App registrations > New registration**. Choose a **Web** platform and enter the redirect URI
    above. Under **Authentication**, add the post-logout URI as a second redirect URI: Entra checks
    the address it returns to after sign-out against that list.
+   - *Accounts in this organizational directory only* for your own staff (single tenant).
+   - *Accounts in any organizational directory* only if people from other organizations must sign in
+     (multi-tenant; see below).
 2. **Certificates & secrets**: create a client secret.
-3. **Token configuration > Add groups claim**: choose *Security groups*, emitted in the ID token.
-   Entra sends group **object IDs**, not names, so map those IDs in `sso.role-map`
-   (`sso.role-map.6f1d...=Administrator`).
-4. The issuer URI is `https://login.microsoftonline.com/<tenant id>/v2.0`.
+3. **Token configuration > Add groups claim**: choose *Security groups* (or *Groups assigned to the
+   application*), emitted in the ID token. Entra sends group **object IDs**, not names, so map those
+   IDs in `sso.role-map` (`sso.role-map.6f1d...=Administrator`). Alternatively define **app roles**
+   on the registration, assign them to groups, and set `groups-claim=roles`: then the role map uses
+   the app roles' values, which read better than IDs.
+4. In `sso.properties`:
+
+   ```properties
+   sso.registration.entra.provider=entra
+   sso.registration.entra.tenant=<directory (tenant) id>
+   sso.registration.entra.client-id=<application (client) id>
+   sso.registration.entra.client-secret=env:HELIX_SSO_ENTRA_SECRET
+   ```
+
+   This is the same as `issuer-uri=https://login.microsoftonline.com/<tenant id>/v2.0`. For a
+   national cloud, add `authority-host=login.microsoftonline.us` (US Government) or
+   `login.partner.microsoftonline.cn` (China).
 5. `preferred_username` is the user's UPN (`alice@example.com`). That becomes the Helix user name,
    so see [Moving an existing site to SSO](#moving-an-existing-site-to-sso) if your users currently
-   sign in with short names.
+   sign in with short names. Don't use `email` as the user name with Entra: Entra doesn't verify it,
+   so Helix refuses it unless you set `trust-unverified-email=true`.
+6. **Many groups:** a user in more than 200 groups gets no groups claim at all (Entra's "overage").
+   Helix then gives only the default role and logs it. Choose *Groups assigned to the application*
+   in step 3, or use app roles, to keep the list short.
 
-Other IdPs (Okta, Auth0, Google): create a web OIDC application with the values in the table above.
-The issuer URI is the address its discovery document lives under, without
-`/.well-known/openid-configuration`.
+**Multi-tenant** (`tenant=organizations`, or `common` to include personal Microsoft accounts): any
+organization's Entra users could reach your sign-in, so you must say which directories may sign in.
+Helix checks each ID token's issuer against the user's own tenant and refuses everyone else:
+
+```properties
+sso.registration.entra.tenant=organizations
+sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
+```
+
+`allowed-tenants=*` accepts every organization; use it only with `sso.link` and role mapping you
+have thought through. With `*`, **any organization chooses its users' `preferred_username`**: a
+foreign tenant can send a name that matches one of your users. Helix binds each SSO name to the
+first provider and account (`sub`) that signs in with it and refuses any other, so a foreign tenant
+can't take over a name that has already signed in. It *can* claim a name that hasn't signed in yet.
+Prefer listing tenant ids. Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+
+### Google
+
+1. Google Cloud console: **APIs & Services > Credentials > Create credentials > OAuth client ID**,
+   type *Web application*. Add the redirect URI above. Configure the consent screen first; for
+   staff only, make it *Internal* (Google Workspace).
+2. In `sso.properties`:
+
+   ```properties
+   sso.registration.google.provider=google
+   sso.registration.google.display-name=Google
+   sso.registration.google.client-id=<client id>.apps.googleusercontent.com
+   sso.registration.google.client-secret=env:HELIX_SSO_GOOGLE_SECRET
+   sso.registration.google.allowed-domains=example.com
+   ```
+
+3. The user name is the verified email address (Google sends no `preferred_username`).
+4. **`allowed-domains` is required** for Google: every Google account shares one issuer, so without
+   it anyone with a Google account could sign in. Helix refuses to load a Google registration without
+   it. Helix checks Google's Workspace domain (`hd`); a personal Gmail account has none and is refused.
+   `allowed-domains=*` lets any Google account sign in (with the default role only): use it only on
+   purpose.
+5. Google sends **no groups**, so every Google user gets `sso.default-role`. Give more roles by
+   hand in **Administration > Users**, or federate Google Workspace through another IdP that sends
+   groups.
+6. Google has no sign-out endpoint: signing out of Helix doesn't sign the user out of Google.
+
+### Okta
+
+1. **Applications > Create App Integration > OIDC > Web Application**. Add the redirect URI and the
+   sign-out redirect URI above.
+2. Groups: on your authorization server (**Security > API > default > Claims**) add a claim `groups`,
+   included in the ID token, value type *Groups*, with a filter such as *Starts with* `helix-`.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.okta.provider=okta
+   sso.registration.okta.domain=example.okta.com
+   sso.registration.okta.authorization-server=default
+   sso.registration.okta.client-id=<client id>
+   sso.registration.okta.client-secret=env:HELIX_SSO_OKTA_SECRET
+   ```
+
+   Leave out `authorization-server` to use the org authorization server (`https://example.okta.com`);
+   then add the groups claim on the app's **Sign On** tab instead and add `groups` to `scopes`.
+
+### Auth0
+
+1. **Applications > Create Application > Regular Web Application**. Add the redirect URI to
+   *Allowed Callback URLs* and the post-logout URI to *Allowed Logout URLs*.
+2. Auth0 sends no groups by default. Add a post-login Action that sets a namespaced claim, for
+   example `api.idToken.setCustomClaim('https://helix.example.com/groups', event.authorization.roles)`.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.auth0.provider=auth0
+   sso.registration.auth0.domain=example.eu.auth0.com
+   sso.registration.auth0.client-id=<client id>
+   sso.registration.auth0.client-secret=env:HELIX_SSO_AUTH0_SECRET
+   sso.registration.auth0.groups-claim=https://helix.example.com/groups
+   ```
+
+   The user name is the verified email. Use your custom domain in `domain` if you have one.
+
+### Amazon Cognito
+
+1. In the user pool: **App integration > App clients > Create app client**, type *Confidential*,
+   with a client secret. Add the redirect URI to *Allowed callback URLs* and the post-logout URI to
+   *Allowed sign-out URLs*, and allow the scopes `openid profile email`.
+2. Cognito puts the user's groups in `cognito:groups` and the user name in `cognito:username`; the
+   preset uses both.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.cognito.provider=cognito
+   sso.registration.cognito.user-pool-id=eu-west-1_AbCdEf123
+   sso.registration.cognito.client-id=<app client id>
+   sso.registration.cognito.client-secret=env:HELIX_SSO_COGNITO_SECRET
+   ```
+
+   The region comes from the pool id. Cognito's hosted sign-out is not OpenID Connect sign-out, so
+   signing out of Helix doesn't end the Cognito session.
+
+### Any other OpenID Connect provider
+
+Ping, OneLogin, JumpCloud, IBM Security Verify, Salesforce, GitLab and others: create a web OIDC
+application with the values in the table above and set `issuer-uri`: the address its discovery
+document lives under, without `/.well-known/openid-configuration`. If the provider names users or
+groups with other claims, set `user-name-claim` and `groups-claim` for that provider. Providers
+that only do OAuth 2.0, without OpenID Connect (GitHub, for example), are not supported.
 
 ## Configure in the console
 
@@ -145,7 +267,19 @@ server. The console screen above applies its own changes at once. Two settings a
 | --- | --- | --- |
 | `sso.registrations` | (none) | Comma-separated ids of the IdPs, using letters, digits, `_` and `-`. Each id appears in the URLs above and gets its own **Sign in with** button. |
 | `sso.registration.<id>.display-name` | the id | The name on the button: "Sign in with *Company sign-in*". |
-| `sso.registration.<id>.issuer-uri` | required | The IdP's issuer (http or https). Helix reads its discovery document on first use, so the server starts even while the IdP is down. |
+| `sso.registration.<id>.provider` | `oidc` | A preset: `entra` (also `azure`), `google`, `okta`, `auth0`, `cognito`, `keycloak`, or `oidc` for any other provider. A preset works out the issuer from the settings below and picks the claims that provider sends. |
+| `sso.registration.<id>.issuer-uri` | from the preset; else required | The IdP's issuer (http or https). Helix reads its discovery document on first use, so the server starts even while the IdP is down. Set, it wins over the preset. |
+| `sso.registration.<id>.tenant` | (entra: required) | The Entra directory (tenant) id or a verified domain; `organizations` or `common` for multi-tenant. |
+| `sso.registration.<id>.authority-host` | `login.microsoftonline.com` | Entra national clouds: `login.microsoftonline.us`, `login.partner.microsoftonline.cn`. |
+| `sso.registration.<id>.domain` | (okta, auth0: required) | The Okta or Auth0 domain, such as `example.okta.com`. |
+| `sso.registration.<id>.authorization-server` | (none) | Okta: a custom authorization server, such as `default`. |
+| `sso.registration.<id>.user-pool-id` | (cognito: required) | The Cognito user pool id, such as `eu-west-1_AbCdEf123`. `region` overrides the region taken from it. |
+| `sso.registration.<id>.base-url`, `.realm` | (keycloak: required) | The Keycloak server's address and the realm. |
+| `sso.registration.<id>.user-name-claim` | the preset's, else `sso.user-name-claim` | The claim that becomes the user name for this IdP (Google, Auth0: `email`; Cognito: `cognito:username`). |
+| `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
+| `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: Google's Workspace domain (`hd`), otherwise the domain of a verified email. `*` accepts any. |
+| `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
+| `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
@@ -156,10 +290,10 @@ server. The console screen above applies its own changes at once. Two settings a
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
-| `sso.groups-claim` | `groups` | The claim that lists the user's groups. |
+| `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name, for IdPs whose preset or registration doesn't name one. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
+| `sso.groups-claim` | `groups` | The claim that lists the user's groups, for IdPs whose preset or registration doesn't name one. |
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
-| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
+| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. **The map is shared by every IdP:** any configured IdP that sends a group with a mapped name gets those roles, so use several IdPs only if you trust each one equally to name groups. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
 | `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
 | `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |
@@ -306,6 +440,11 @@ How these requests are handled:
   `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
 - A person's own access token works only once that person has signed in to Helix through the
   browser with the same IdP account.
+- The IdP's sign-in rules apply to a person's access token too: a verified email when the user name
+  is `email`, plus `allowed-domains` and `allowed-tenants`. The access token must carry the claims
+  they check (`email` and `email_verified`, Google's `hd`, Entra's `tid`), or it is refused. Some IdPs
+  leave these out of access tokens by default (Auth0 and Okta, for example): add them with a claim
+  mapper. Removing a domain or tenant from the list also ends its users' API access.
 - Bearer requests are stateless. Send the token on every request, and **no session cookie**: a
   request that brings both is refused with `400`.
 
@@ -317,6 +456,8 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | --- | --- | --- |
 | "Sign-in through &lt;provider&gt; is not available right now" | The IdP is down or unreachable from the server, or the issuer URI is wrong. Helix checks the discovery document before redirecting (2-second timeout). | `could not read the issuer at ...` |
 | "Single sign-on could not sign you in" | The name is reserved, belongs to an unlinked local account, or is bound to another IdP account; or the name claim is missing. | `SSO sign-in through '<id>' refused: ...` |
+| "Single sign-on could not sign you in" with Google, Auth0 or Entra | The email isn't verified, or the user's domain or tenant isn't in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` or `has not verified the email address` |
+| Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. | `Entra group overage` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | Everyone is refused after the realm was re-created | A new realm gives users new subjects, and their names are still bound to the old ones. | `belongs to another account at the identity provider` |
 | "Too many failed sign-ins" on the password form | 10 failed password sign-ins from one address within 24 hours lock form sign-in from that address. | A server restart clears it. |

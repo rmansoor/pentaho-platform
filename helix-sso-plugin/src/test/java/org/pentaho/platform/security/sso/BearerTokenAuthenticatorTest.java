@@ -62,7 +62,7 @@ public class BearerTokenAuthenticatorTest {
     otherKey = new RSAKeyGenerator( 2048 ).keyID( "k2" ).generate();
   }
 
-  private static SsoSettings settings( boolean bearer ) {
+  private static SsoSettings settings( boolean bearer, String... extra ) {
     Properties p = new Properties();
     p.setProperty( "sso.registrations", "kc" );
     p.setProperty( "sso.registration.kc.issuer-uri", ISSUER );
@@ -73,11 +73,14 @@ public class BearerTokenAuthenticatorTest {
       p.setProperty( "sso.registration.kc.bearer-audience", "helix-server" );
       p.setProperty( "sso.registration.kc.service-account.helix-automation", "svc-automation" );
     }
+    for ( int i = 0; i < extra.length; i += 2 ) {
+      p.setProperty( "sso.registration.kc." + extra[ i ], extra[ i + 1 ] );
+    }
     return new SsoSettings( p, n -> null );
   }
 
-  private BearerTokenAuthenticator authenticator( boolean bearer ) throws Exception {
-    SsoSettings s = settings( bearer );
+  private BearerTokenAuthenticator authenticator( boolean bearer, String... extra ) throws Exception {
+    SsoSettings s = settings( bearer, extra );
     NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey( key.toRSAPublicKey() ).build();
     decoder.setJwtValidator( new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefaultWithIssuer( ISSUER ),
       BearerTokenAuthenticator.audience( "helix-server" ) ) );
@@ -156,6 +159,45 @@ public class BearerTokenAuthenticatorTest {
     store.record( "bob", List.of( "Authenticated" ), "kc", "bob-sub", null );
     assertRefused( a, sign( claims().subject( "someone-else" ).claim( "preferred_username", "bob" ).build(), key ), "another subject" );
     assertRefused( a, sign( claims().subject( "a" ).claim( "preferred_username", "admin" ).build(), key ), "reserved name" );
+  }
+
+  @Test
+  public void anEmailUserNameMustBeVerifiedOnTheBearerPathToo() throws Exception {
+    BearerTokenAuthenticator a = authenticator( true, "user-name-claim", "email" );
+    store.record( "alice@example.com", List.of( "Authenticated" ), "kc", "alice-sub", null );
+    JWTClaimsSet.Builder alice = claims().subject( "alice-sub" ).claim( "email", "alice@example.com" );
+    assertRefused( a, sign( alice.build(), key ), "no email_verified" );
+    assertRefused( a, sign( alice.claim( "email_verified", false ).build(), key ), "email_verified=false" );
+    assertEquals( "alice@example.com", a.authenticate( sign( alice.claim( "email_verified", true ).build(), key ) ).getName() );
+    // trust-unverified-email lifts the rule, as at browser sign-in
+    BearerTokenAuthenticator trusting = authenticator( true, "user-name-claim", "email", "trust-unverified-email", "true" );
+    assertEquals( "alice@example.com", trusting.authenticate( sign( claims().subject( "alice-sub" )
+      .claim( "email", "alice@example.com" ).build(), key ) ).getName() );
+  }
+
+  @Test
+  public void aDomainOrTenantRemovedFromTheAllowListLosesApiAccess() throws Exception {
+    // alice signed in while her domain and tenant were allowed: her binding stays, the rules still apply
+    store.record( "alice", List.of( "Authenticated" ), "kc", "alice-sub", null );
+    JWTClaimsSet.Builder alice = claims().subject( "alice-sub" ).claim( "preferred_username", "alice" )
+      .claim( "email", "alice@example.com" ).claim( "email_verified", true ).claim( "tid", "tenant-a" );
+    String token = sign( alice.build(), key );
+
+    assertEquals( "alice", authenticator( true, "allowed-domains", "example.com" ).authenticate( token ).getName() );
+    assertRefused( authenticator( true, "allowed-domains", "example.org" ), token, "domain no longer allowed" );
+    assertRefused( authenticator( true, "allowed-domains", "example.com" ),
+      sign( alice.claim( "email_verified", false ).build(), key ), "an unverified email's domain does not count" );
+
+    assertEquals( "alice", authenticator( true, "allowed-tenants", "TENANT-A" ).authenticate( token ).getName() );
+    assertRefused( authenticator( true, "allowed-tenants", "tenant-b" ), token, "tenant no longer allowed" );
+    assertRefused( authenticator( true, "allowed-tenants", "tenant-a" ),
+      sign( claims().subject( "alice-sub" ).claim( "preferred_username", "alice" ).build(), key ), "no tid in the token" );
+  }
+
+  @Test
+  public void serviceAccountsAreNotSubjectToTheUserRules() throws Exception {
+    // a client-credentials token has no user email or tenant: the admin mapped the client to a Helix user
+    assertEquals( "svc-automation", authenticator( true, "allowed-domains", "example.com" ).authenticate( serviceToken() ).getName() );
   }
 
   @Test
