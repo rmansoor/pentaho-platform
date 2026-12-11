@@ -38,3 +38,17 @@ See `repository-oak/docs/admin-guide.md` for the settings, the upgrade and rollb
   repositories take the node-type update at startup.
 - Studio files (`.xview`, `.xtable`, `.xboard`) can be imported (CWBA-283).
 - The server logs through log4j2 on every start (a second SLF4J binding is gone).
+
+## Security: the repository admin's name is reserved (CWBA-183)
+
+The name the repository uses for its own admin login (`repositoryAdminUsername`, `pentahoRepoAdmin` by default) can no
+longer belong to a user. On Oak, a user with that name would have signed in to the repository as its admin.
+
+- Creating a user with that name, in any case or tenant, fails with "The user name … is reserved for the
+  repository".
+- Signing in with that name is refused for every source of users: the built-in user store, LDAP, JDBC, SSO, bearer
+  tokens and trusted-proxy requests. The sign-in is refused (DisabledException) or the request gets 403, and the
+  server logs a WARN from `ReservedUserNameAuthenticationProvider` or `ReservedUserNameFilter`.
+- **Before upgrading**, check your directory (LDAP, Active Directory, JDBC, SSO provider) for an account named
+  `pentahoRepoAdmin` in any case, and rename it: after the upgrade it can't sign in. The repository's own logins are
+  unaffected.
