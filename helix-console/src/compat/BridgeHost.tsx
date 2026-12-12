@@ -14,6 +14,7 @@ import { scheduleRunningReport } from '../api/reporting';
 import { useSession } from '../api/repo-context';
 import { displayFolder } from '../features/files/columns';
 import { useContentState } from './content-state';
+import { usePluginAreas } from '../api/plugin-menu';
 import { t } from '../i18n';
 
 interface BridgeUi {
@@ -35,6 +36,10 @@ export function BridgeHost() {
   openersRef.current = openers.data;
   const { busy, schedule, confirm, adhoc } = useBridgeUi();
 
+  // Plugin perspectives (CWBA-41), for mantle_setPerspective and mantle_getPerspectives.
+  const areas = usePluginAreas(useSession().data?.perspectives).data ?? [];
+  const areasRef = useRef(areas);
+  areasRef.current = areas;
   useEffect(() => {
     const setFavorites = async (update: (list: ReturnType<typeof parsePickList>) => ReturnType<typeof parsePickList>) => {
       const next = update(parsePickList(await source.getUserSetting('favorites')));
@@ -73,6 +78,13 @@ export function BridgeHost() {
       runAdhocInBackground: (solutionPath, jobId, recalculateFinished) => useBridgeUi.setState({ adhoc: { solutionPath, jobId, recalculateFinished } }),
       warn: (message) => console.warn(message),
       contentState: (patch) => useContentState.setState(patch),
+      openPerspective: (id) => {
+        if (!areasRef.current.some((a) => a.id === id)) return false;
+        void navigate({ to: '/p/$id', params: { id } } as never);
+        return true;
+      },
+      pluginPerspectives: () => areasRef.current.map((a) => a.id),
+      addContentOverlay: (id) => useContentState.setState((s) => (s.overlays.includes(id) ? s : { overlays: [...s.overlays, id] })),
     };
     const uninstall = installMantleBridge(window, deps);
     return uninstall;

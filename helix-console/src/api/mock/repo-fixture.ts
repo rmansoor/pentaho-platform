@@ -10,7 +10,7 @@ import {
   type RepoSource,
 } from '../repo';
 import { ApiError } from '../http';
-import { legacySession, type Permissions } from '../bootstrap';
+import { legacySession, type Permissions, type Session } from '../bootstrap';
 
 /*
  * A small sample repository in the JSON shape the server returns, so the fixture exercises the
@@ -129,7 +129,7 @@ export interface FixtureOptions {
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
   permissions?: Partial<Permissions>;
   /** What the bootstrap would add: the server's version and the documentation link. */
-  about?: { productVersion?: string; documentationUrl?: string };
+  about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives'>>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
   /** Behave like a server without paging: /children ignores offset and limit. */

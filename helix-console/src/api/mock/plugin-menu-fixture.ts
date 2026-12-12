@@ -77,7 +77,7 @@ export const TRAY_ADMIN_OVERLAY: Overlay = {
     </overlay>`,
 };
 
-const SAMPLE_BUNDLES: Record<string, string> = {
+export const SAMPLE_BUNDLES: Record<string, string> = {
   'content/helix-tray/resources/messages.properties': 'admin.tray=Tray\n',
   'content/pentaho-cdf-dd/lang/messages.properties': 'Launcher.CDE=CDE Dashboard\nLauncher.CDE_TOOLTIP=New CDE dashboard\n',
   'content/pentaho-cdf-dd/lang/messages_de.properties': 'Launcher.CDE=CDE-Dashboard\n',

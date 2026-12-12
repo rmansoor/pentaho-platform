@@ -1,12 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { PanelLeft, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
+import { usePluginAreas, usePluginCommands } from '../api/plugin-menu';
+import { useLoadedOverlays } from '../compat/plugin-state';
 import { t } from '../i18n';
 
 interface Command {
@@ -27,6 +29,9 @@ export function CommandPalette() {
   const favorites = usePickList('favorites');
   const session = useSession();
   // Administrators can clear the server's caches from here too (CWBA-362).
+  const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
+  const loadedOverlays = useLoadedOverlays((s) => s.loaded);
+  const pluginCommands = usePluginCommands(loadedOverlays, open).data ?? [];
   const cacheRefresh = useCacheRefresh(open && session.data?.isAdministrator === true);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -71,10 +76,27 @@ export function CommandPalette() {
       icon: <RefreshCw size={16} aria-hidden="true" />,
       run: () => void cacheRefresh.refresh(c),
     }));
+    const plugins = pluginAreas.map((a) => ({
+      id: `go:plugin:${a.id}`,
+      label: t('shell.palette.goTo', { area: a.label }),
+      group: t('shell.areas'),
+      icon: <Puzzle size={16} aria-hidden="true" />,
+      run: () => void navigate({ to: '/p/$id', params: { id: a.id } } as never),
+    }));
+    // Plugins' menu items that open a page (CWBA-41, PLG-03), e.g. CDA's Cache Manager.
+    const fromPlugins = pluginCommands.map((c) => ({
+      id: `plugin-cmd:${c.url}`,
+      label: c.label,
+      group: t('shell.palette.plugins'),
+      icon: <Puzzle size={16} aria-hidden="true" />,
+      run: go('/content', { url: c.url, title: c.label }),
+    }));
     return [
       ...areas,
+      ...plugins,
       { id: 'go:trash', label: t('shell.palette.goToTrash'), group: t('shell.areas'), icon: <Trash2 size={16} aria-hidden="true" />, run: go('/files/trash') },
       ...favs,
+      ...fromPlugins,
       { id: 'rail', label: t('shell.palette.toggleRail'), group: t('shell.palette.view'), keywords: 'sidebar rail', icon: <PanelLeft size={16} aria-hidden="true" />, run: toggleRail },
       ...(refresh.length
         ? [
@@ -83,7 +105,7 @@ export function CommandPalette() {
           ]
         : []),
     ];
-  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh]);
+  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

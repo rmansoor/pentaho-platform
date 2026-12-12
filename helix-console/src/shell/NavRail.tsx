@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Puzzle } from 'lucide-react';
 import { cn, HelixMark } from '@helix/ui';
 import { visibleNavItems } from './nav-items';
 import { UserMenu } from './UserMenu';
 import { useSession } from '../api/repo-context';
+import { usePluginAreas } from '../api/plugin-menu';
 import { t } from '../i18n';
 
 export const NAV_RAIL_ID = 'helix-nav-rail';
@@ -33,6 +34,14 @@ export function NavRail({
   const collapsed = variant === 'docked' && collapsedProp;
   const session = useSession();
   const items = visibleNavItems(session.data);
+  // Plugin perspectives with a page of their own, after the console's areas (CWBA-41).
+  const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
+  const linkClass = cn(
+    'flex h-11 items-center gap-3 rounded-control text-rail-fg no-underline',
+    'hover:bg-rail-hover hover:text-rail-fg-strong',
+    'data-[status=active]:bg-rail-active data-[status=active]:font-semibold data-[status=active]:text-rail-fg-strong',
+    collapsed ? 'justify-center px-0' : 'px-3',
+  );
 
   return (
     <nav
@@ -72,6 +81,14 @@ export function NavRail({
           </li>
           );
         })}
+        {pluginAreas.map((area) => (
+          <li key={`plugin:${area.id}`}>
+            <Link to="/p/$id" params={{ id: area.id }} onClick={onNavigate} title={collapsed ? area.label : undefined} className={linkClass}>
+              <Puzzle size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className={cn('truncate', collapsed && 'sr-only')}>{area.label}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
 
       <div className="mt-auto flex flex-col gap-2 border-t border-rail-divider pt-3">

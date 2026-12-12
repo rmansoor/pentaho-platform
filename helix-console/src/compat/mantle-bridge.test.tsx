@@ -27,6 +27,9 @@ const deps = (over: Partial<BridgeDeps> = {}): BridgeDeps => ({
   runAdhocInBackground: vi.fn(),
   warn: vi.fn(),
   contentState: vi.fn(),
+  openPerspective: vi.fn(() => false),
+  pluginPerspectives: () => [],
+  addContentOverlay: vi.fn(),
   ...over,
 });
 
