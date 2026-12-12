@@ -58,6 +58,46 @@ public class RepositoryBackendSpringLoaderTest {
     assertEquals( Jackrabbit2RepositoryBackend.NAME, loader.getBackend() );
   }
 
+  /** CWBA-182: the shipped server requires a Spring file; a retired backend stops the start and says what to do. */
+  @Test
+  public void requiredRefusesJackrabbit2WithTheWayToMoveItsContent() {
+    RepositoryBackendSpringLoader loader = loader( "jackrabbit2" );
+    loader.setRequired( true );
+    DefaultListableBeanFactory beans = jackrabbit2Beans();
+    try {
+      loader.postProcessBeanFactory( beans );
+      org.junit.Assert.fail( "a retired backend must stop the start" );
+    } catch ( IllegalStateException expected ) {
+      String message = expected.getMessage();
+      org.junit.Assert.assertTrue( message, message.contains( "\"jackrabbit2\"" ) );
+      org.junit.Assert.assertTrue( message, message.contains( "available: other." ) );
+      org.junit.Assert.assertTrue( message, message.contains( "./migrate-repository.sh" ) );
+      org.junit.Assert.assertTrue( message, message.contains( "set backend=oak" ) );
+    }
+  }
+
+  @Test
+  public void requiredRefusesAnUnknownBackendWithoutTheJackrabbit2Advice() {
+    RepositoryBackendSpringLoader loader = loader( "nosuch" );
+    loader.setRequired( true );
+    try {
+      loader.postProcessBeanFactory( jackrabbit2Beans() );
+      org.junit.Assert.fail( "an unknown backend must stop the start" );
+    } catch ( IllegalStateException expected ) {
+      org.junit.Assert.assertTrue( expected.getMessage(), expected.getMessage().contains( "\"nosuch\"" ) );
+      org.junit.Assert.assertFalse( expected.getMessage(), expected.getMessage().contains( "migrate-repository" ) );
+    }
+  }
+
+  @Test
+  public void requiredStillLoadsAnAvailableBackend() {
+    RepositoryBackendSpringLoader loader = loader( "other" );
+    loader.setRequired( true );
+    DefaultListableBeanFactory beans = jackrabbit2Beans();
+    loader.postProcessBeanFactory( beans );
+    assertEquals( "other", beans.getBean( "storage" ) );
+  }
+
   /** The setting comes through a placeholder, resolved before the loader runs. */
   @Test
   public void selectedThroughAPlaceholderInAContext() {

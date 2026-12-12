@@ -182,8 +182,8 @@ final class InstallDefaults {
     out.println( "Next, in pentaho-solutions/system/repository.spring.properties:" );
     out.println( "  backend=oak" );
     out.println( "  oak.store=" + ( opts.containsKey( "target-segment" ) ? "segment" : "document" ) );
-    out.println( "then start the server. To go back to Jackrabbit 2, set backend=jackrabbit2 again: its data was not"
-      + " changed (content created on Oak in the meantime stays on Oak)." );
+    out.println( "then start the server. To go back to Jackrabbit 2, run the previous release again: this tool did not"
+      + " change its data (content created on Oak in the meantime stays on Oak)." );
   }
 
   private void refuseWhileRunning() {

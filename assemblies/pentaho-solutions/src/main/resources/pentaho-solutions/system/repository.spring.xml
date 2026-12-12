@@ -617,11 +617,13 @@
   </bean>
 
   <!--
-    Backend selection (CWBA-124): "backend" in repository.spring.properties. The beans in this file are Jackrabbit 2's;
-    another backend's jar ships a Spring file whose beans replace them, loaded here when that backend is selected.
+    Backend selection (CWBA-124): "backend" in repository.spring.properties. The backend's jar ships a Spring file
+    whose beans replace this file's ones of the same name, loaded here. Oak is the only backend: Jackrabbit 2 was
+    retired (CWBA-182), and "required" stops the start, saying how to move the content, when another is set.
   -->
   <bean class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader">
-    <property name="backend" value="${repository.backend:jackrabbit2}"/>
+    <property name="backend" value="${repository.backend:oak}"/>
+    <property name="required" value="true"/>
     <property name="configurations">
       <map>
         <entry key="oak" value="classpath:repository-oak.spring.xml"/>
@@ -630,20 +632,9 @@
   </bean>
 
   <!--
-    The repository, started by the backend named in "backend" (CWBA-118). For "oak", repository-oak.spring.xml
-    replaces this bean. It is shut down when the Spring application context closes.
+    The repository (CWBA-118) is the bean "jcrRepository" of repository-oak.spring.xml, loaded above. It is shut down
+    when the Spring application context closes.
   -->
-  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
-    <property name="backend" value="${repository.backend:jackrabbit2}"/>
-    <property name="backends">
-      <list>
-        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.Jackrabbit2RepositoryBackend">
-          <property name="configuration" value="/jackrabbit/repository.xml"/>
-          <property name="homeDir" value="/jackrabbit/repository"/>
-        </bean>
-      </list>
-    </property>
-  </bean>
 
   <!-- 
   	This bean always passes back the credentials of the jcr admin.
