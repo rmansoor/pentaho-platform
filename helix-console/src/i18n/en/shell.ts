@@ -40,9 +40,17 @@ export const shell = {
     switchLanguage: 'Switch language',
     changePassword: 'Change password',
     accessTokens: 'Access tokens',
+    documentation: 'Documentation',
+    about: 'About Helix',
     signOut: 'Sign out',
     languageChanged: 'Switching to {language}…',
     languageFailed: "Couldn't change the language: {message}",
+  },
+  about: {
+    title: 'About Helix',
+    version: 'Version',
+    unknown: 'Not known',
+    licence: 'Pentaho Developer Edition, licensed under the Business Source License 1.1. Third-party components are licensed by their copyright owners; the licence and notices are in LICENSE.TXT in the server installation folder.',
   },
   tokens: {
     title: 'Access tokens',

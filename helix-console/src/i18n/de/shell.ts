@@ -42,9 +42,17 @@ export const shell: Catalog['shell'] = {
     switchLanguage: 'Sprache wechseln',
     changePassword: 'Passwort ändern',
     accessTokens: 'Zugriffstoken',
+    documentation: 'Dokumentation',
+    about: 'Über Helix',
     signOut: 'Abmelden',
     languageChanged: 'Wechsel zu {language}…',
     languageFailed: 'Die Sprache konnte nicht geändert werden: {message}',
+  },
+  about: {
+    title: 'Über Helix',
+    version: 'Version',
+    unknown: 'Unbekannt',
+    licence: 'Pentaho Developer Edition, lizenziert unter der Business Source License 1.1. Komponenten Dritter sind von ihren Urhebern lizenziert; Lizenz und Hinweise stehen in LICENSE.TXT im Installationsordner des Servers.',
   },
   tokens: {
     title: 'Zugriffstoken',
