@@ -1,8 +1,8 @@
 #!/bin/bash
 # CWBA-281: start a fresh Pentaho Server CE with the plugins, and fail on a startup error or a plugin that is not
 # registered. By default on the zip's own repository settings, which must be Oak on its file store (backend=oak,
-# oak.store=segment, CWBA-181); PENTAHO_SMOKE_BACKEND=jackrabbit2 starts it on Jackrabbit 2 instead, as an
-# administrator staying on (or rolling back to) Jackrabbit 2 would.
+# oak.store=segment, CWBA-181). PENTAHO_SMOKE_BACKEND=jackrabbit2 sets what an administrator staying on Jackrabbit 2
+# would: since CWBA-182 the server must refuse to start, say why and how to move to Oak, and touch no repository.
 #
 #   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugin zips> <work folder> [plugin id ...]
 #
@@ -41,7 +41,7 @@ if [ "$BACKEND" = oak ]; then
   grep -q '^backend=oak$' "$PROPS" && grep -q '^oak.store=segment$' "$PROPS" \
     || fail "the zip does not ship backend=oak and oak.store=segment in repository.spring.properties"
 else
-  # what an administrator sets to stay on (or go back to) Jackrabbit 2
+  # what an administrator sets to stay on (or go back to) Jackrabbit 2: refused since CWBA-182
   sed -i.bak -e "s/^backend=.*/backend=$BACKEND/" "$PROPS"
   grep -q "^backend=$BACKEND$" "$PROPS" || fail "could not set backend=$BACKEND in $PROPS"
 fi
@@ -86,6 +86,23 @@ for (( i = 0; i < TIMEOUT; i += 5 )); do
   sleep 5
 done
 
+if [ "$BACKEND" = jackrabbit2 ]; then
+  # CWBA-182: Jackrabbit 2 is retired. The webapp must stop with the message that says how to move to Oak, having
+  # created no repository: no Jackrabbit 2 workspace, no Oak store.
+  [ -z "$ready" ] || fail "the server started on backend=jackrabbit2: Jackrabbit 2 is retired (CWBA-182) and must be refused"
+  grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null \
+    || { tail -80 "$LOGS/catalina.out" 2>/dev/null; fail "backend=jackrabbit2: the webapp neither started nor failed within ${TIMEOUT}s"; }
+  said=$(cat "$LOGS/catalina.out" "$LOGS/pentaho.log" 2>/dev/null)
+  for text in 'Repository backend "jackrabbit2"' 'is not available in this release; available: oak' \
+              'Jackrabbit 2 was retired (CWBA-182)' 'migrate-repository.sh'; do
+    grep -qF "$text" <<< "$said" || { tail -80 "$LOGS/catalina.out" 2>/dev/null; fail "backend=jackrabbit2 was refused, but the logs don't say: $text"; }
+  done
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] || fail "backend=jackrabbit2 created Jackrabbit 2 workspaces"
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/oak" ] || fail "backend=jackrabbit2 created an Oak store"
+  echo "Smoke test passed: backend=jackrabbit2 is refused at startup with the move-to-Oak message, and no repository was created"
+  exit 0
+fi
+
 errors=0
 # Tomcat's SEVERE lines and Pentaho's ERROR/FATAL lines written while starting
 sev=$(grep -n 'SEVERE' "$LOGS/catalina.out" 2>/dev/null | head -40)
@@ -112,11 +129,6 @@ if [ "$BACKEND" = oak ]; then
     || fail "no Oak file store in pentaho-solutions/system/jackrabbit/oak: is backend=oak in effect?"
   [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] \
     || fail "Jackrabbit 2 created workspaces: the server did not run on Oak"
-else
-  # on Jackrabbit 2, and Oak left alone
-  [ -f "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces/default/workspace.xml" ] \
-    || fail "no Jackrabbit 2 workspace: is backend=jackrabbit2 in effect?"
-  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/oak" ] || fail "an Oak store was created on backend=$BACKEND"
 fi
 
 # one request, after startup: the registered plugins. The fresh server's own default administrator; the
