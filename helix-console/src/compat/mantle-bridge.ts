@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import type { ContentState } from './content-state';
+import { answerAdminPanelLeave, loadOverlay, registerAdminPanel, removeOverlay, type SysAdminPanel } from './plugin-state';
 /*
  * Compatibility layer for plugin pages written for the GWT console (Mantle).
  *
@@ -61,6 +62,12 @@ export interface BridgeDeps {
   warn(message: string): void;
   /** What the page says it can do, for the content toolbar's Edit and Save. */
   contentState(patch: Partial<ContentState>): void;
+  /** A plugin perspective's area: false when there is none with that id. */
+  openPerspective(id: string): boolean;
+  /** The ids of the plugin perspectives that are areas of the console. */
+  pluginPerspectives(): string[];
+  /** A content page registered an overlay for its toolbar. */
+  addContentOverlay(id: string): void;
 }
 
 const PERSPECTIVES: Record<string, 'home' | 'files' | 'schedules' | 'admin'> = {
@@ -75,7 +82,6 @@ const PERSPECTIVES: Record<string, 'home' | 'files' | 'schedules' | 'admin'> = {
 const UNSUPPORTED = [
   'PluginOptionHelper_hasPlugin',
   'closeUserDropDownMenu',
-  'mantle_activateWaitingSecurityPanel',
   'mantle_buildFavoritesAndRecent',
   'mantle_doesMenuItemExist',
   'mantle_doesToolbarButtonExist',
@@ -84,7 +90,6 @@ const UNSUPPORTED = [
   'mantle_isMenuItemEnabled',
   'mantle_isNavigatorShowing',
   'mantle_isToolbarButtonEnabled',
-  'mantle_registerSysAdminPanel',
   'mantle_selectAdminCatTreeTreeItem',
   'mantle_setDashboardsFilter',
   'mantle_setMenuBarEnabled',
@@ -94,7 +99,6 @@ const UNSUPPORTED = [
   'mantle_showPluginError',
   'openFileDialog',
   'openFileDialogWithPath',
-  'registerContentOverlay',
 ] as const;
 
 /** Repository path from the forms plugins pass: "/a/b.prpt", ":a:b.prpt" or URL-encoded. */
@@ -188,8 +192,25 @@ export function createMantleBridge(deps: BridgeDeps) {
     // XUL overlays added items to the GWT menu bar; data-access loads 'startup.dataaccess' on every
     // start. The Helix console builds its menus itself (Data sources area, New menu from the
     // plugin-manager overlays), so these are accepted and do nothing, without a warning.
-    mantle_loadOverlay(_id: string) {},
-    mantle_removeOverlay(_id: string) {},
+    // CWBA-41: a loaded overlay's menu items that open a page join the command palette.
+    mantle_loadOverlay(id: string) {
+      if (typeof id === 'string' && id) loadOverlay(id);
+    },
+    mantle_removeOverlay(id: string) {
+      if (typeof id === 'string') removeOverlay(id);
+    },
+    /** A content page's overlay: its commands show on that page's toolbar. */
+    registerContentOverlay(id: string) {
+      if (typeof id === 'string' && id) deps.addContentOverlay(id);
+    },
+    /** A plugin admin page: shown (activate) and asked before it is left (passivate). */
+    mantle_registerSysAdminPanel(panel: SysAdminPanel) {
+      registerAdminPanel(panel);
+    },
+    /** The registered admin panel's answer to passivate: true lets the console leave it. */
+    mantle_activateWaitingSecurityPanel(ok: boolean) {
+      answerAdminPanelLeave(ok);
+    },
 
     executeCommand(commandName: string, parameterMap: Record<string, unknown> = {}) {
       const path = typeof parameterMap.solutionPath === 'string' ? normalizeRepoPath(parameterMap.solutionPath) : null;
@@ -254,10 +275,10 @@ export function createMantleBridge(deps: BridgeDeps) {
     mantle_setPerspective(perspectiveId: string) {
       const area = PERSPECTIVES[perspectiveId];
       if (area) deps.goToArea(area);
-      else warnOnce(`mantle_setPerspective("${perspectiveId}")`);
+      else if (!deps.openPerspective(perspectiveId)) warnOnce(`mantle_setPerspective("${perspectiveId}")`);
     },
     mantle_getPerspectives() {
-      return Object.keys(PERSPECTIVES);
+      return [...Object.keys(PERSPECTIVES), ...deps.pluginPerspectives()];
     },
 
     mantle_refreshRepository() {

@@ -108,6 +108,10 @@ export const shell = {
     notNow: 'Not now',
     fullPage: 'Use the full sign-in page instead',
   },
+  plugins: {
+    notFoundTitle: 'Not found',
+    notFound: 'No plugin area "{id}" on this server. The plugin may have been removed.',
+  },
   palette: {
     label: 'Command palette',
     search: 'Search commands',
@@ -122,6 +126,7 @@ export const shell = {
     admin: 'Administration',
     refresh: 'Refresh {name}',
     refreshAll: 'Refresh all caches',
+    plugins: 'From plugins',
   },
   bridge: {
     changePassword: 'Change your password from the account menu at the foot of the sidebar.',

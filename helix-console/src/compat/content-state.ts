@@ -13,9 +13,11 @@ export interface ContentState {
   editSelected: boolean;
   /** The page can save: Save and Save as call its handle_puc_save. */
   save: boolean;
+  /** Overlays the page registered (registerContentOverlay): their commands show on its toolbar. */
+  overlays: string[];
 }
 
-export const NO_CONTENT_STATE: ContentState = { contentEdit: false, editSelected: false, save: false };
+export const NO_CONTENT_STATE: ContentState = { contentEdit: false, editSelected: false, save: false, overlays: [] };
 
 export const useContentState = create<ContentState>()(() => ({ ...NO_CONTENT_STATE }));
 

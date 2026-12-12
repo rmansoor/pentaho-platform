@@ -1,6 +1,8 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Printer, RefreshCw, Save, SaveAll } from 'lucide-react';
+import { Pencil, Printer, Puzzle, RefreshCw, Save, SaveAll } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { usePluginCommands } from '../../api/plugin-menu';
 import { Button, toast } from '@helix/ui';
 import { repoKeys, useRepoSource } from '../../api/repo-context';
 import { useBridgeUi } from '../../compat/BridgeHost';
@@ -32,7 +34,10 @@ const EDIT_SETTLE_MS = 1800;
  * and Print.
  */
 export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSaved, print = true }: ContentActionsProps) {
-  const { contentEdit, editSelected, save } = useContentState();
+  const { contentEdit, editSelected, save, overlays } = useContentState();
+  // Commands from overlays the page registered (registerContentOverlay, CWBA-41 PLG-03).
+  const overlayCommands = (usePluginCommands(overlays, overlays.length > 0).data ?? []).filter((c) => overlays.includes(c.overlay));
+  const navigate = useNavigate();
   const source = useRepoSource();
   const queryClient = useQueryClient();
   const [saveAsOpen, setSaveAsOpen] = useState(false);
@@ -130,6 +135,11 @@ export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSav
           </Button>
         </>
       )}
+      {overlayCommands.map((c) => (
+        <Button key={c.url} size="sm" variant="ghost" icon={<Puzzle size={15} aria-hidden="true" />} onClick={() => void navigate({ to: '/content', search: { url: c.url, title: c.label } } as never)}>
+          {c.label}
+        </Button>
+      ))}
       {print && (
         <Button
           size="sm"

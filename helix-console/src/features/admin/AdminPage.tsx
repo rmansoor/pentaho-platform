@@ -11,6 +11,7 @@ import { MailTab } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
+import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { SettingsTab } from './SettingsTab';
 import { SsoTab } from './SsoTab';
 import { t } from '../../i18n';
@@ -45,7 +46,12 @@ export function AdminPage() {
           ...(sso.data ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          // A plugin panel that registered (mantle_registerSysAdminPanel) may keep the user, e.g. with unsaved changes.
+          if (next === tab) return;
+          if (!tab.startsWith('plugin:')) return setTab(next);
+          void askToLeaveAdminPanel(tab.slice('plugin:'.length)).then((ok) => ok && setTab(next));
+        }}
       >
         {(current) =>
           panelOf(current) ? (

@@ -39,7 +39,13 @@ export const bootstrapSchema = z.object({
     }),
   ),
   perspectives: z.array(
-    z.object({ id: z.string(), title: z.string().nullish(), contentUrl: z.string().nullish(), layoutPriority: z.number().nullish() }),
+    z.object({
+      id: z.string(),
+      title: z.string().nullish(),
+      contentUrl: z.string().nullish(),
+      layoutPriority: z.number().nullish(),
+      resourceBundleUri: z.string().nullish(),
+    }),
   ),
   userSettings: z.record(z.string(), z.string().nullish()),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
@@ -48,6 +54,17 @@ export const bootstrapSchema = z.object({
 
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
 
+/** A perspective a plugin registers (plugin.xml <perspective content-url>). */
+export interface PluginPerspective {
+  id: string;
+  /** As declared: "${key}" labels come from the resource bundle. */
+  title: string;
+  /** Relative to /pentaho/ (e.g. content/test-plugin-perspective/resources/html/index.html). */
+  contentUrl: string;
+  resourceBundleUri?: string;
+  priority: number;
+}
+
 export interface Session {
   userName: string;
   isAdministrator: boolean;
@@ -55,6 +72,12 @@ export interface Session {
   /** False for LDAP and other external user stores: their passwords are changed elsewhere. */
   canChangePassword: boolean;
   productVersion: string;
+  /**
+   * Plugin perspectives with a page of their own (CWBA-41, PLG-01), by layout priority: each is an area
+   * of the console. The classic console's built-in perspectives (Home, Browse, Opened, Schedules,
+   * Administration) have no content URL and are not among them.
+   */
+  perspectives: PluginPerspective[];
   /** Help's Documentation link (pentaho.xml documentation-url); '' for none. */
   documentationUrl: string;
 }
@@ -72,6 +95,10 @@ export function sessionFromBootstrap(json: unknown): Session {
     canChangePassword: b.authentication.canChangePassword,
     productVersion: b.productVersion,
     documentationUrl: b.system?.['documentation-url'] ?? '',
+    perspectives: b.perspectives
+      .filter((p) => !!p.contentUrl?.trim())
+      .map((p) => ({ id: p.id, title: p.title ?? p.id, contentUrl: p.contentUrl!.trim(), resourceBundleUri: p.resourceBundleUri ?? undefined, priority: p.layoutPriority ?? 0 }))
+      .sort((a, b) => a.priority - b.priority),
   };
 }
 
@@ -96,5 +123,6 @@ export function legacySession(userName: string, isAdministrator: boolean): Sessi
     canChangePassword: true,
     productVersion: '',
     documentationUrl: '',
+    perspectives: [],
   };
 }

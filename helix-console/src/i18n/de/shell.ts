@@ -110,6 +110,10 @@ export const shell: Catalog['shell'] = {
     notNow: 'Nicht jetzt',
     fullPage: 'Stattdessen die Anmeldeseite verwenden',
   },
+  plugins: {
+    notFoundTitle: 'Nicht gefunden',
+    notFound: 'Auf diesem Server gibt es keinen Plugin-Bereich „{id}“. Das Plugin wurde möglicherweise entfernt.',
+  },
   palette: {
     label: 'Befehlspalette',
     search: 'Befehle suchen',
@@ -124,6 +128,7 @@ export const shell: Catalog['shell'] = {
     admin: 'Verwaltung',
     refresh: '{name} aktualisieren',
     refreshAll: 'Alle Caches aktualisieren',
+    plugins: 'Aus Plugins',
   },
   bridge: {
     changePassword: 'Ändern Sie Ihr Passwort über das Kontomenü unten in der Seitenleiste.',

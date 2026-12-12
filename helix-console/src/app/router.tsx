@@ -15,6 +15,7 @@ import { HomePage } from '../features/home/HomePage';
 import { ContentPage } from '../features/viewer/ContentPage';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
 import { t } from '../i18n';
+import { PluginAreaPage } from '../features/plugins/PluginAreaPage';
 import { tabId, useTabsStore } from '../shell/tabs-store';
 
 // Home and Files are in the first download; the other areas load the first time they are opened
@@ -169,6 +170,16 @@ const contentRoute = createRoute({
   },
 });
 
+// A plugin perspective as an area (CWBA-41).
+const pluginAreaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/p/$id',
+  component: function PluginAreaRoute() {
+    const { id } = pluginAreaRoute.useParams();
+    return <PluginAreaPage key={id} id={id} />;
+  },
+});
+
 // Servers without ConsolePageFilter can only open the console at /console/index.html: start at Home.
 const indexHtmlRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -192,6 +203,7 @@ const routeTree = rootRoute.addChildren([
   adminRoute,
   viewRoute,
   contentRoute,
+  pluginAreaRoute,
 ]);
 
 /** The console is served from /pentaho/console/ (vite `base`). */

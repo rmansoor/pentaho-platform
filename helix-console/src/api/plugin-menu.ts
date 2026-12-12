@@ -92,7 +92,7 @@ function callArgs(command: string | null, fn: string): string[] | null {
 }
 
 /** A same-origin URL under the context root for a XUL command's relative URL; null for anything else. */
-function contextUrl(relative: string | undefined): string | null {
+export function contextUrl(relative: string | undefined): string | null {
   const url = relative?.trim();
   if (!url || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return null;
   return url.startsWith('/') ? url : `${CONTEXT_ROOT}/${url}`;
@@ -193,7 +193,7 @@ export function adminPanelsOf(overlay: Overlay): Array<{ id: string; label: stri
  * Reads a bundle: the base file, overridden by the language's. Only when there is no language file
  * is the locale's tried (bundles like messages_zh_CN), so most lookups make no request that 404s.
  */
-async function loadBundle(source: PluginMenuSource, uri: string, locale: string, signal?: AbortSignal): Promise<Record<string, string>> {
+export async function loadBundle(source: PluginMenuSource, uri: string, locale: string, signal?: AbortSignal): Promise<Record<string, string>> {
   const base = uri.replace(/^\/+/, '').replace(/\.properties$/, '');
   const tag = locale.replace('-', '_');
   const language = tag.split('_')[0]!;
@@ -272,6 +272,67 @@ export async function pluginRefreshItems(source: PluginMenuSource, locale: strin
   return [...byUrl.values()].sort((a, b) => a.label.localeCompare(b.label, collator(locale)));
 }
 
+/** A plugin's menu item or toolbar button that opens a page: a command for the palette (PLG-03). */
+export interface PluginCommand {
+  /** The overlay it comes from. */
+  overlay: string;
+  label: string;
+  /** Same-origin, under the context root. */
+  url: string;
+}
+
+/** Menus handled elsewhere: File › New (the New menu) and Tools › Refresh (Refresh caches). */
+const OWN_MENUS = new Set(['newmenu', 'refreshmenu']);
+
+/**
+ * The menu items and toolbar buttons an overlay declares that open a page (mantleXulHandler.openUrl).
+ * Items that run script (js-command, pho.*, executeMantleFunc) are left out: they need the classic
+ * console's own objects.
+ */
+export function commandsOf(overlay: Overlay): Array<{ label: string; url: string }> {
+  let doc: Document;
+  try {
+    doc = new DOMParser().parseFromString(overlay.source, 'text/xml');
+  } catch {
+    return [];
+  }
+  if (doc.getElementsByTagName('parsererror').length) return [];
+  const items = [...doc.getElementsByTagName('menubar')]
+    .filter((m) => !OWN_MENUS.has(m.getAttribute('id') ?? ''))
+    .flatMap((m) => [...m.children].filter((c) => c.tagName === 'menuitem'));
+  const buttons = [...doc.getElementsByTagName('toolbarbutton')];
+  return [...items, ...buttons].flatMap((e) => {
+    const url = urlFromCommand(e.getAttribute('command'));
+    const label = e.getAttribute('label') || e.getAttribute('tooltiptext');
+    return url && label ? [{ label, url }] : [];
+  });
+}
+
+/**
+ * The commands of the overlays in effect: every "startup.*" overlay (the classic console applied those
+ * at start), and those a page loaded with mantle_loadOverlay or registerContentOverlay. Labels
+ * resolved in `locale`; one per URL.
+ */
+export async function pluginCommands(source: PluginMenuSource, locale: string, loaded: readonly string[], signal?: AbortSignal): Promise<PluginCommand[]> {
+  const overlays = await source.overlays(signal);
+  const found = await Promise.all(
+    overlays
+      .filter((o) => o.id.startsWith('startup.') || loaded.includes(o.id))
+      .map(async (o) => {
+        const entries = commandsOf(o);
+        if (!entries.length) return [];
+        const bundle = entries.some((e) => e.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
+        return entries.flatMap((e) => {
+          const label = resolveLabel(e.label, bundle);
+          return label ? [{ overlay: o.id, label, url: e.url }] : [];
+        });
+      }),
+  );
+  const byUrl = new Map<string, PluginCommand>();
+  for (const c of found.flat()) if (!byUrl.has(c.url)) byUrl.set(c.url, c);
+  return [...byUrl.values()].sort((a, b) => a.label.localeCompare(b.label, collator(locale)));
+}
+
 /** A BCP 47 tag for sorting ("de_DE" -> "de-DE"); undefined, the default, when it isn't one. */
 function collator(locale: string): string | undefined {
   const tag = locale.replace(/_/g, '-');
@@ -319,5 +380,55 @@ export function usePluginRefreshItems(enabled = true) {
     queryFn: ({ signal }) => pluginRefreshItems(source, locale, signal).catch(() => [] as PluginRefreshItem[]),
     staleTime: Infinity,
     enabled,
+  });
+}
+
+/** The commands of the overlays in effect (`loaded`: overlays pages asked for); none when the server can't say. */
+export function usePluginCommands(loaded: readonly string[], enabled = true) {
+  const source = useContext(Context);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'commands', locale, [...loaded].sort()],
+    queryFn: ({ signal }) => pluginCommands(source, locale, loaded, signal).catch(() => [] as PluginCommand[]),
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+/** A plugin perspective as an area of the console: its label resolved, its page same-origin. */
+export interface PluginArea {
+  id: string;
+  label: string;
+  url: string;
+}
+
+/** The perspectives' labels ("${key}" from their bundles) and pages; one per id, those outside the server left out. */
+export async function pluginAreas(
+  source: PluginMenuSource,
+  perspectives: ReadonlyArray<{ id: string; title: string; contentUrl: string; resourceBundleUri?: string }>,
+  locale: string,
+  signal?: AbortSignal,
+): Promise<PluginArea[]> {
+  const out = await Promise.all(
+    perspectives.map(async (p) => {
+      const url = contextUrl(p.contentUrl);
+      if (!url) return null;
+      const bundle = p.title.includes('${') && p.resourceBundleUri ? await loadBundle(source, p.resourceBundleUri, locale, signal) : {};
+      return { id: p.id, label: resolveLabel(p.title, bundle) ?? p.id, url };
+    }),
+  );
+  const seen = new Set<string>();
+  return out.filter((a): a is PluginArea => !!a && !seen.has(a.id) && !!seen.add(a.id));
+}
+
+/** The plugin perspectives that are areas of the console, labels resolved; none while the session loads. */
+export function usePluginAreas(perspectives: ReadonlyArray<{ id: string; title: string; contentUrl: string; resourceBundleUri?: string }> | undefined) {
+  const source = useContext(Context);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'areas', locale, perspectives?.map((p) => `${p.id}|${p.contentUrl}|${p.title}`) ?? []],
+    queryFn: ({ signal }) => pluginAreas(source, perspectives ?? [], locale, signal).catch(() => [] as PluginArea[]),
+    staleTime: Infinity,
+    enabled: !!perspectives?.length,
   });
 }
