@@ -483,6 +483,16 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
         contentInfo.setExtension( extension );
         contentInfo.setMimeType( mimeType );
         contentInfo.setIconUrl( iconUrl );
+        // Several plugins may register one type (Studio Pipelines and the PDI plugin both open .ktr): the highest
+        // priority wins. Invalid values are ignored, as an overlay's priority is.
+        String priority = node.attributeValue( "priority" ); //$NON-NLS-1$
+        if ( StringUtils.isNotEmpty( priority ) ) {
+          try {
+            contentInfo.setPriority( Integer.parseInt( priority.trim() ) );
+          } catch ( NumberFormatException e ) {
+            // keep 0
+          }
+        }
 
         List<?> operationNodes = node.selectNodes( "operations/operation" ); //$NON-NLS-1$
         for ( Object operationObj : operationNodes ) {
