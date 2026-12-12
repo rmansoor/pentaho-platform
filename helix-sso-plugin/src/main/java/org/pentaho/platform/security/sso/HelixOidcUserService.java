@@ -103,6 +103,18 @@ public class HelixOidcUserService extends OidcUserService {
       logger.warn( "sso.link." + id + "=* is on: an SSO sign-in through '" + id + "' may take over ANY existing local"
         + " account of the same name (reserved names excepted). Turn it off once your accounts are linked." );
     }
+    warnIfSharingTheGlobalRoleMap( settings );
+    settings.onChange( () -> warnIfSharingTheGlobalRoleMap( settings ) );
+  }
+
+  /** Several providers on one global role map: any of them can send a mapped group name and get its roles. */
+  static void warnIfSharingTheGlobalRoleMap( SsoSettings settings ) {
+    List<String> sharing = settings.sharingTheGlobalRoleMap();
+    if ( !sharing.isEmpty() ) {
+      logger.warn( "SSO: identity providers " + sharing + " use the global sso.role-map, so any of them can grant its"
+        + " roles (Administrator included) by sending a group of that name. Give each provider its own map:"
+        + " sso.registration.<id>.role-map.<group>=<roles>." );
+    }
   }
 
   /**
@@ -159,7 +171,7 @@ public class HelixOidcUserService extends OidcUserService {
         + " user's groups because there are too many (Entra group overage); only the default role is given. Send app"
         + " roles or only the groups assigned to the application instead." );
     }
-    Set<String> roles = roleMapper.map( groups );
+    Set<String> roles = roleMapper.map( registrationId, groups );
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {
       authorities.add( new SimpleGrantedAuthority( role ) );

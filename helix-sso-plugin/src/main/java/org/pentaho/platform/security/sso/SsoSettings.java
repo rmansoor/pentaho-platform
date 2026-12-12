@@ -98,6 +98,11 @@ public class SsoSettings {
     public final Set<String> allowedTenants;
     /** Accept an {@code email} user name that the provider does not mark {@code email_verified}. */
     public final boolean trustUnverifiedEmail;
+    /**
+     * This provider's own group-to-role map ({@code role-map.<group>}); empty = the global
+     * {@code sso.role-map}. A provider with its own map uses only that one.
+     */
+    public final Map<String, List<String>> roleMap;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -107,13 +112,13 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of() );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts,
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
-                  Set<String> allowedTenants, boolean trustUnverifiedEmail ) {
+                  Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -128,6 +133,7 @@ public class SsoSettings {
       this.allowedDomains = allowedDomains;
       this.allowedTenants = allowedTenants;
       this.trustUnverifiedEmail = trustUnverifiedEmail;
+      this.roleMap = roleMap;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -273,9 +279,28 @@ public class SsoSettings {
     return v.postLoginUrl;
   }
 
-  /** Group (as the IdP names it) to Pentaho roles. */
+  /** Group (as the IdP names it) to Pentaho roles: the global map, for providers without their own. */
   public Map<String, List<String>> roleMap() {
     return v.roleMap;
+  }
+
+  /** The map that applies to a provider: its own when it has one, else the global map. */
+  public Map<String, List<String>> roleMapFor( String registrationId ) {
+    Registration r = registrationId == null ? null : registration( registrationId );
+    return r != null && !r.roleMap.isEmpty() ? r.roleMap : v.roleMap;
+  }
+
+  /**
+   * The providers that share the global map: two or more without a map of their own, so any of them
+   * can grant the mapped roles by sending a group of that name. Empty without a global map, or when at
+   * most one provider uses it.
+   */
+  public List<String> sharingTheGlobalRoleMap() {
+    if ( v.roleMap.isEmpty() ) {
+      return List.of();
+    }
+    List<String> sharing = v.registrations.stream().filter( r -> r.roleMap.isEmpty() ).map( r -> r.id ).toList();
+    return sharing.size() < 2 ? List.of() : sharing;
   }
 
   /**
@@ -433,7 +458,8 @@ public class SsoSettings {
           secret( prefix + "client-secret", environment, decrypt ),
           Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ),
           kind, userNameClaim, groupsClaim, Collections.unmodifiableSet( domains ), Collections.unmodifiableSet( tenants ),
-          Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ) ) );
+          Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
+          roleMap( prefix + "role-map." ) ) );
       }
       return out;
     }
@@ -454,10 +480,15 @@ public class SsoSettings {
     }
 
     Map<String, List<String>> roleMap() {
+      return roleMap( "sso.role-map." );
+    }
+
+    /** Group to roles, from the keys starting with {@code prefix}. */
+    Map<String, List<String>> roleMap( String prefix ) {
       Map<String, List<String>> map = new LinkedHashMap<>();
       for ( String key : properties.stringPropertyNames() ) {
-        if ( key.startsWith( "sso.role-map." ) ) {
-          map.put( key.substring( "sso.role-map.".length() ), listOr( key, List.of() ) );
+        if ( key.startsWith( prefix ) ) {
+          map.put( key.substring( prefix.length() ), listOr( key, List.of() ) );
         }
       }
       return Collections.unmodifiableMap( map );

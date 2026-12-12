@@ -192,6 +192,54 @@ describe('Single sign-on settings', () => {
     expect(d.getByLabelText('Issuer URL')).toHaveValue('https://idp.example.com/realms/helix');
   });
 
+  it('scopes role rows to a provider when there are several, and warns about a shared map', async () => {
+    const two = structuredClone(SAMPLE_SSO_SETTINGS);
+    two.registrations.push({ ...structuredClone(two.registrations[0]!), id: 'google', displayName: 'Google', provider: 'google', allowedDomains: ['example.com'] });
+    const { user, admin } = await openSso(createFixtureAdminSource({ ssoSettings: two }));
+    // one map for both: either provider can send helix-admins and become Administrator
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Company sign-in, Google use the rows for all providers, so any of them can grant those roles',
+    );
+    expect(screen.getByLabelText('Provider for helix-admins')).toHaveValue('');
+    await user.selectOptions(screen.getByLabelText('Provider for helix-admins'), 'keycloak');
+    // Google now has no rows at all: it uses the (now empty) map for all providers, and nothing is shared
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    // the same group may be mapped once per provider
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    await user.type(screen.getByLabelText('Group, row 2'), 'helix-admins');
+    await user.selectOptions(screen.getAllByLabelText('Add a role for helix-admins')[1]!, 'Power User');
+    await user.selectOptions(screen.getAllByLabelText('Provider for helix-admins')[1]!, 'google');
+    expect(screen.queryByText('A group is mapped twice.')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getAllByLabelText('Provider for helix-admins')[1]!, 'keycloak');
+    expect(screen.getByText('A group is mapped twice.')).toBeInTheDocument();
+    await user.selectOptions(screen.getAllByLabelText('Provider for helix-admins')[1]!, 'google');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    const saved = await admin.getSsoSettings();
+    expect(saved?.roleMap).toEqual([]);
+    expect(saved?.registrations.find((r) => r.id === 'keycloak')?.roleMap).toEqual([{ group: 'helix-admins', roles: ['Administrator'] }]);
+    expect(saved?.registrations.find((r) => r.id === 'google')?.roleMap).toEqual([{ group: 'helix-admins', roles: ['Power User'] }]);
+  });
+
+  it('hides the provider column with one provider', async () => {
+    await openSso();
+    expect(screen.getByLabelText('Group, row 1')).toHaveValue('helix-admins');
+    expect(screen.queryByLabelText('Provider for helix-admins')).not.toBeInTheDocument();
+  });
+
+  it('removing a provider removes its own role rows', async () => {
+    const two = structuredClone(SAMPLE_SSO_SETTINGS);
+    two.registrations.push({ ...structuredClone(two.registrations[0]!), id: 'google', displayName: 'Google', provider: 'google', roleMap: [{ group: 'g-admins', roles: ['Administrator'] }] });
+    const { user } = await openSso(createFixtureAdminSource({ ssoSettings: two }));
+    expect(screen.getByLabelText('Provider for g-admins')).toHaveValue('google');
+    await user.click(screen.getByRole('button', { name: 'Remove Google' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Remove google?' })).getByRole('button', { name: 'Remove' }));
+    expect(screen.queryByLabelText('Group, row 2')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Group, row 1')).toHaveValue('helix-admins');
+  });
+
   it('sends only what the server reads', () => {
     const body = JSON.parse(
       ssoSettingsBody({
@@ -219,11 +267,16 @@ describe('Single sign-on settings', () => {
             serviceAccounts: 2,
           },
         ],
-        roleMap: [],
+        roleMap: [
+          { group: 'helix-admins', roles: ['Administrator'], scope: null },
+          { group: '6f1d', roles: ['Administrator'], scope: 'kc' },
+        ],
         defaultRole: 'Authenticated',
         autoRedirect: false,
       }),
     );
+    // the table's rows are split again: for all providers, and kc's own
+    expect(body.roleMap).toEqual([{ group: 'helix-admins', roles: ['Administrator'] }]);
     // a preset sends its override (none), never the issuer it works out
     expect(body.registrations[0]).toEqual({
       id: 'kc',
@@ -236,6 +289,7 @@ describe('Single sign-on settings', () => {
       allowedDomains: [],
       allowedTenants: ['t1'],
       trustUnverifiedEmail: false,
+      roleMap: [{ group: '6f1d', roles: ['Administrator'] }],
       clientId: 'c',
       scopes: ['openid'],
       bearerAudience: null,

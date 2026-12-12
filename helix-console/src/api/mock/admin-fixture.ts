@@ -86,6 +86,7 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
       allowedDomains: [],
       allowedTenants: [],
       trustUnverifiedEmail: false,
+      roleMap: [],
       clientId: 'helix-server',
       scopes: ['openid', 'profile', 'email'],
       bearerAudience: null,
@@ -279,9 +280,11 @@ export function createFixtureAdminSource(
           bearerAudience: r.bearerAudience,
           secret,
           serviceAccounts: before.get(r.id)?.serviceAccounts ?? 0,
+          roleMap: edit.roleMap.filter((m) => m.scope === r.id).map(({ group, roles }) => ({ group, roles: [...roles] })),
         });
       }
-      ssoSettings = { version: `v${++ssoVersion}`, registrations, roleMap: structuredClone(edit.roleMap), defaultRole: edit.defaultRole, autoRedirect: edit.autoRedirect };
+      const globalMap = edit.roleMap.filter((m) => m.scope == null).map(({ group, roles }) => ({ group, roles: [...roles] }));
+      ssoSettings = { version: `v${++ssoVersion}`, registrations, roleMap: globalMap, defaultRole: edit.defaultRole, autoRedirect: edit.autoRedirect };
       return { saved: true, settings: structuredClone(ssoSettings) };
     },
     // An issuer on idp.example.com, Google or Microsoft answers; anything else cannot be reached.

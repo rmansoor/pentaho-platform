@@ -112,7 +112,8 @@ Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet 
 2. **Certificates & secrets**: Erstellen Sie ein Client-Geheimnis.
 3. **Token configuration > Add groups claim**: Wählen Sie *Security groups* (oder *Groups assigned to
    the application*), ausgegeben im ID-Token. Entra sendet die **Objekt-IDs** der Gruppen, nicht ihre
-   Namen; ordnen Sie diese IDs in `sso.role-map` zu (`sso.role-map.6f1d...=Administrator`). Alternativ
+   Namen; ordnen Sie diese IDs in der eigenen Rollenzuordnung von Entra zu
+   (`sso.registration.entra.role-map.6f1d...=Administrator`). Alternativ
    definieren Sie **App-Rollen** an der Registrierung, weisen sie Gruppen zu und setzen
    `groups-claim=roles`: Dann verwendet die Rollenzuordnung die Werte der App-Rollen, die besser lesbar
    sind als IDs.
@@ -272,7 +273,9 @@ installiert ist, und nur für Benutzer mit der Berechtigung „Sicherheit verwal
     angezeigt;
   - keines, für einen öffentlichen Client.
 - **Rollen:** die Rolle, die jede Single-Sign-on-Person erhält, und welche Helix-Rollen jede Gruppe beim
-  Identitätsanbieter vergibt.
+  Identitätsanbieter vergibt. Bei mehr als einem Anbieter wählen Sie für jede Zeile den **Anbieter**
+  oder *Alle Anbieter*. Ein Anbieter mit eigenen Zeilen verwendet nur diese; die Seite warnt, wenn sich
+  zwei oder mehr Anbieter die Zeilen für alle Anbieter teilen.
 - **Anmeldeseite:** direkt zum Identitätsanbieter weiterleiten (bei genau einem Anbieter).
 
 **Speichern** prüft die Einstellungen so, wie es der Server beim Start täte. Ist etwas falsch, sagt es,
@@ -324,7 +327,8 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.user-name-claim` | `preferred_username` | Der Claim, der zum Helix-Benutzernamen wird, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. **Er ist dauerhaft:** Basisordner, Dateibesitzer, Zeitpläne und Berechtigungen verwenden ihn; ändern Sie ihn also nicht, nachdem sich Personen angemeldet haben. |
 | `sso.groups-claim` | `groups` | Der Claim mit den Gruppen der Person, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. |
 | `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
-| `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt. **Die Zuordnung gilt für alle Anbieter:** Jeder konfigurierte Anbieter, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen; verwenden Sie mehrere Anbieter also nur, wenn Sie jedem gleichermaßen bei der Benennung von Gruppen vertrauen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
+| `sso.registration.<id>.role-map.<group>` | (keine) | Die eigene Rollenzuordnung dieses Anbieters, geschrieben wie `sso.role-map`. **Ein Anbieter mit eigener Zuordnung verwendet nur diese**, sodass ein Gruppenname, den ein anderer Anbieter senden kann, nie Rollen vergibt, die für diesen gedacht sind. Verwenden Sie sie, sobald Sie mehr als einen Anbieter haben. |
+| `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt, für jeden Anbieter ohne eigene Zuordnung. **Diese Anbieter teilen sie sich:** Jeder von ihnen, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen, und Helix protokolliert beim Start eine Warnung, wenn sich zwei oder mehr sie teilen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** |
 | `sso.link.<id>` | (keine) | Bestehende lokale Konten, als die sich dieser Anbieter anmelden darf. Siehe [Eine bestehende Installation umstellen](#eine-bestehende-installation-auf-sso-umstellen). |
 | `sso.user-store` | `repository` | Wo SSO-Benutzer gespeichert werden, damit Zeitpläne, Freigaben und Benutzerauswahlen sie auch kennen, während sie abgemeldet sind. Verwenden Sie `none` nur, wenn Ihr konfigurierter Anbieter (zum Beispiel LDAP) bereits jeden SSO-Benutzer und seine Rollen kennt. |

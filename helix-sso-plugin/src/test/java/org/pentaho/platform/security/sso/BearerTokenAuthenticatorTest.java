@@ -84,7 +84,8 @@ public class BearerTokenAuthenticatorTest {
     NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey( key.toRSAPublicKey() ).build();
     decoder.setJwtValidator( new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefaultWithIssuer( ISSUER ),
       BearerTokenAuthenticator.audience( "helix-server" ) ) );
-    return new BearerTokenAuthenticator( s, new RoleMapper( s.roleMap(), s.defaultRole() ), store, name -> {
+    // the settings' own mapper: a provider with its own role map uses that one
+    return new BearerTokenAuthenticator( s, new RoleMapper( s ), store, name -> {
       UserDetails u = users.get( name );
       if ( u == null ) {
         throw new UsernameNotFoundException( name );
@@ -212,5 +213,18 @@ public class BearerTokenAuthenticatorTest {
   public void issuersMatchWithOrWithoutATrailingSlash() {
     assertTrue( BearerTokenAuthenticator.sameIssuer( ISSUER, ISSUER + "/" ) );
     assertFalse( BearerTokenAuthenticator.sameIssuer( ISSUER, ISSUER + "x" ) );
+  }
+
+  @Test
+  public void aUserTokenIsMappedWithItsProvidersOwnRoleMap() throws Exception {
+    // the global map has helix-analysts -> Business Analyst; kc's own map replaces it for kc
+    BearerTokenAuthenticator a = authenticator( true, "role-map.kc-admins", "Administrator" );
+    store.record( "alice", List.of( "Authenticated" ), "kc", "alice-sub", null );
+    Authentication global = a.authenticate( sign( claims().subject( "alice-sub" ).claim( "preferred_username", "alice" )
+      .claim( "groups", List.of( "helix-analysts" ) ).build(), key ) );
+    assertEquals( Set.of( "Authenticated" ), roles( global ) );
+    Authentication own = a.authenticate( sign( claims().subject( "alice-sub" ).claim( "preferred_username", "alice" )
+      .claim( "groups", List.of( "kc-admins" ) ).build(), key ) );
+    assertEquals( Set.of( "Administrator", "Authenticated" ), roles( own ) );
   }
 }
