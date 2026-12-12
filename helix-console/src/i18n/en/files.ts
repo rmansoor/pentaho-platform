@@ -31,6 +31,7 @@ export const files = {
   open: 'Open',
   share: 'Share',
   schedule: 'Schedule',
+  runInBackground: 'Run in background',
   properties: 'Properties',
   openInWebDesigner: 'Open in web designer',
   addFavorite: 'Add to favorites',
@@ -253,6 +254,7 @@ export const files = {
   },
   reasons: {
     scheduleSelect: 'Select one report or transformation to schedule it',
+    runInBackground: 'Running reports in the background needs the Execute Schedules permission',
     scheduleFolder: "Folders can't be scheduled",
     scheduleType: "This type of file can't be scheduled",
     open: 'Select one item to open it',

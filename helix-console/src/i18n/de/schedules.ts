@@ -47,6 +47,22 @@ export const schedules: Catalog['schedules'] = {
   deleteDescription: 'Der Zeitplan wird beendet und entfernt. Bereits erzeugte Ausgaben bleiben, wo sie sind.',
   deleteSchedule: 'Zeitplan löschen',
 
+  background: {
+    title: 'Im Hintergrund ausführen',
+    name: 'Name der Ausgabe',
+    nameHint: 'Die Datei, die der Bericht speichert; die Endung ergibt sich aus dem Ausgabeformat.',
+    nameMissing: 'Geben Sie einen Namen für die Ausgabe ein',
+    nameInvalid: 'Ein Name darf weder / noch \\ enthalten',
+    dateSuffix: 'Datum an den Namen anhängen',
+    noDate: 'Kein Datum anhängen',
+    folder: 'Speichern in',
+    overwrite: 'Datei mit gleichem Namen ersetzen',
+    run: 'Ausführen',
+    starting: 'Wird gestartet…',
+    started: '„{name}“ läuft im Hintergrund; die Ausgabe wird in {folder} gespeichert',
+    openFolder: 'Ordner öffnen',
+    failed: 'Der Lauf konnte nicht gestartet werden: {message}',
+  },
   sheet: {
     new: 'Neuer Zeitplan',
     edit: '„{name}“ bearbeiten',

@@ -24,8 +24,7 @@ import {
 } from './schedule-form';
 
 export type ScheduleTarget =
-  /** `once`: "run in background" from plugin content, a single run starting now. */
-  | { kind: 'new'; file: string; title?: string; once?: boolean }
+  | { kind: 'new'; file: string; title?: string }
   | { kind: 'edit'; job: ScheduledJob };
 
 export interface ScheduleSheetProps {
@@ -34,22 +33,10 @@ export interface ScheduleSheetProps {
   onSaved?: () => void;
 }
 
-/** A single run, starting now. */
-function runNowForm(form: ScheduleForm): ScheduleForm {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return {
-    ...form,
-    repeat: 'once',
-    startDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    startTime: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
-  };
-}
-
 /** New schedule for a file, or edit an existing one, in a side sheet. */
 export function ScheduleSheet({ target, onClose, onSaved }: ScheduleSheetProps) {
   const file = target?.kind === 'new' ? target.file : target?.job.inputFile;
-  const title = target?.kind === 'edit' ? t('schedules.sheet.edit', { name: target.job.name }) : target?.once ? t('schedules.sheet.runInBackground') : t('schedules.sheet.new');
+  const title = target?.kind === 'edit' ? t('schedules.sheet.edit', { name: target.job.name }) : t('schedules.sheet.new');
   return (
     <Dialog
       variant="sheet"
@@ -72,11 +59,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const user = session.data?.userName ?? 'admin';
   const home = `/home/${user}`;
   const [form, setForm] = useState<ScheduleForm>(() =>
-    target.kind === 'edit'
-      ? formFromJob(target.job, home)
-      : target.once
-        ? runNowForm(newScheduleForm(file, home, new Date(), target.title))
-        : newScheduleForm(file, home, new Date(), target.title),
+    target.kind === 'edit' ? formFromJob(target.job, home) : newScheduleForm(file, home, new Date(), target.title),
   );
   // The home folder becomes known once the session loads.
   useEffect(() => {
