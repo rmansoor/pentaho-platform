@@ -155,4 +155,15 @@ describe('Tray page', () => {
     expect(screen.getByText(/1 Worker hat Lebenszeichen verpasst/)).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Carte-Statusseite von worker-01 öffnen' })).toBeInTheDocument();
   });
+
+  it('flags workers whose plugin still needs the shared Carte login (CWDI-217)', async () => {
+    await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    const old = within(table).getByRole('rowheader', { name: /worker-04/ }).closest('tr')!;
+    expect(within(old).getByText('Shared login')).toHaveAttribute('title', expect.stringContaining('tray.carte.username'));
+    const signing = within(table).getByRole('rowheader', { name: /worker-01/ }).closest('tr')!;
+    expect(within(signing).queryByText('Shared login')).toBeNull();
+    const legacy = within(table).getByRole('rowheader', { name: /etl-box/ }).closest('tr')!;
+    expect(within(legacy).queryByText('Shared login')).toBeNull();
+  });
 });

@@ -78,6 +78,8 @@ export const de: Catalog = {
     state: { PENDING: 'Ausstehend', ONLINE: 'Online', DRAINING: 'Wird geleert', STALE: 'Verzögert', OFFLINE: 'Offline', DEREGISTERED: 'Abgemeldet' },
     legacy: 'Alt',
     legacyHint: 'Über die alte \'<masters>\'-Einstellung angemeldet: keine Live-Werte.',
+    sharedLogin: 'Gemeinsame Anmeldung',
+    sharedLoginHint: 'Das Tray-Plugin dieses Workers kann die Signatur von Tray nicht prüfen, daher meldet sich Tray mit dem gemeinsamen Carte-Konto an (tray.carte.username). Aktualisieren Sie sein Tray-Plugin, damit kein gemeinsames Passwort nötig ist.',
     never: 'Nie',
     late: 'Verspätet: {count} Lebenszeichen verpasst',
     open: 'Details zu {name} öffnen',

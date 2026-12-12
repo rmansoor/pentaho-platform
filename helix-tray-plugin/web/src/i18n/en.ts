@@ -76,6 +76,8 @@ export const en = {
     state: { PENDING: 'Pending', ONLINE: 'Online', DRAINING: 'Draining', STALE: 'Stale', OFFLINE: 'Offline', DEREGISTERED: 'Deregistered' },
     legacy: 'Legacy',
     legacyHint: 'Registered through the old \'<masters>\' setting: no live figures.',
+    sharedLogin: 'Shared login',
+    sharedLoginHint: 'This worker’s Tray plugin can’t check Tray’s signature, so Tray signs in with the shared Carte account (tray.carte.username). Upgrade its Tray plugin so it has no shared password.',
     never: 'Never',
     late: 'Late: missed {count} heartbeats',
     open: 'Open details for {name}',
