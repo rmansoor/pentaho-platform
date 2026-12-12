@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Download, Ellipsis, FolderOpen, Hourglass, Info, PencilRuler, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
-import { Button, IconButton, Menu, toast } from '@helix/ui';
+import { CalendarPlus, ClipboardPaste, Copy, Download, Ellipsis, ExternalLink, FolderOpen, Hourglass, Info, Pencil, PencilLine, PencilRuler, RefreshCw, Scissors, Search, Share2, Star, Trash2 } from 'lucide-react';
+import { Button, ContextMenu, IconButton, Menu, toast, type MenuItem } from '@helix/ui';
 import { useCanDownload, useFolderListing, useSchedulableExtensions, useSession } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload, webDesignerUrl } from '../../api/repo';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
@@ -17,6 +17,7 @@ import { PropertiesSheet, type PropertiesTab } from './PropertiesSheet';
 import { QueryError } from './QueryError';
 import { DEFAULT_SORT, nextSort, sortItems, type Sort } from './sorting';
 import { useTrashActions } from './use-trash-actions';
+import { useFileActions } from './use-file-actions';
 import { t } from '../../i18n';
 
 export interface FilesPageProps {
@@ -39,6 +40,12 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
   const [background, setBackground] = useState<RepoItem | null>(null);
   const [dropped, setDropped] = useState<File[] | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const actions = useFileActions();
+  const [menu, setMenu] = useState<{ at: { x: number; y: number } } | null>(null);
+  const schedulable = useSchedulableExtensions();
+  const session = useSession();
+  const favorites = usePickList('favorites');
+  const toggleFavorite = useToggleFavorite();
   // The filter belongs to one folder, like the selection.
   const [filter, setFilter] = useState<{ path: string; query: string }>({ path, query: '' });
   const query = filter.path === path ? filter.query : '';
@@ -68,6 +75,61 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
     if (!itemsToTrash.length) return;
     moveToTrash.mutate(itemsToTrash, { onSuccess: () => setSelection({ path, ...NO_SELECTION }) });
   }
+
+  /*
+   * Cut, Copy, Paste, Rename, Edit and Open in new window (CWBA-24), for the toolbar's More menu and the context
+   * menu. Disabled ones say why (G-07).
+   */
+  const editItems = (sel: RepoItem[]): MenuItem[] => {
+    const one = sel.length === 1 ? sel[0] : undefined;
+    return [
+      {
+        label: t('files.ops.cut'),
+        icon: <Scissors size={15} aria-hidden="true" />,
+        onSelect: () => actions.cut(sel),
+        disabled: !sel.length,
+        reason: t('files.reasons.cutCopy'),
+        separatorBefore: true,
+      },
+      { label: t('files.ops.copy'), icon: <Copy size={15} aria-hidden="true" />, onSelect: () => actions.copy(sel), disabled: !sel.length, reason: t('files.reasons.cutCopy') },
+      {
+        label: t('files.ops.paste', { count: actions.clipboard.items.length }),
+        icon: <ClipboardPaste size={15} aria-hidden="true" />,
+        onSelect: () => void actions.paste(path),
+        disabled: !actions.canPaste || actions.pasting,
+        reason: t('files.reasons.paste'),
+      },
+      {
+        label: t('files.ops.rename'),
+        icon: <PencilLine size={15} aria-hidden="true" />,
+        onSelect: () => one && actions.rename(one),
+        disabled: !one,
+        reason: t('files.reasons.renameOne'),
+      },
+    ];
+  };
+
+  const contextItems = (sel: RepoItem[]): MenuItem[] => {
+    const one = sel.length === 1 ? sel[0] : undefined;
+    const schedulableOne = !!one && !one.folder && !!schedulable.data?.includes(extensionOfPath(one.path));
+    const mayRun = session.data?.permissions.canExecuteSchedules !== false;
+    const isFavorite = !!one && !!favorites.data?.some((f) => f.fullPath === one.path);
+    return [
+      { label: t('files.open'), icon: <FolderOpen size={15} aria-hidden="true" />, onSelect: () => one && open(one), disabled: !one, reason: t('files.reasons.open') },
+      ...(one && actions.canOpenInNewWindow(one) ? [{ label: t('files.ops.openNewWindow'), icon: <ExternalLink size={15} aria-hidden="true" />, onSelect: () => actions.openInNewWindow(one) }] : []),
+      ...(one && schedulableOne && mayRun ? [{ label: t('files.runInBackground'), icon: <Hourglass size={15} aria-hidden="true" />, onSelect: () => setBackground(one) }] : []),
+      ...(one && actions.canEdit(one) ? [{ label: t('files.ops.edit'), icon: <Pencil size={15} aria-hidden="true" />, onSelect: () => actions.edit(one) }] : []),
+      ...editItems(sel),
+      { label: t('files.moveToTrash', { count: sel.length }), icon: <Trash2 size={15} aria-hidden="true" />, onSelect: () => trash(sel), disabled: !sel.length, tone: 'danger' },
+      ...(one && !one.folder
+        ? [{ label: t('files.download', { name: one.title }), icon: <Download size={15} aria-hidden="true" />, onSelect: () => { startDownload(downloadUrl(one.path)); toast(t('files.downloadStarted', { name: one.title })); }, separatorBefore: true }]
+        : []),
+      { label: t('files.share'), icon: <Share2 size={15} aria-hidden="true" />, onSelect: () => one && setProperties({ item: one, tab: 'sharing' }), disabled: !one, reason: t('files.reasons.share'), separatorBefore: !one || one.folder },
+      ...(schedulableOne ? [{ label: t('files.schedule'), icon: <CalendarPlus size={15} aria-hidden="true" />, onSelect: () => setScheduling(one!) }] : []),
+      ...(one ? [{ label: isFavorite ? t('files.removeFavorite') : t('files.addFavorite'), icon: <Star size={15} aria-hidden="true" />, onSelect: () => toggleFavorite.mutate({ path: one.path, title: one.title, kind: one.kind }) }] : []),
+      { label: t('files.properties'), icon: <Info size={15} aria-hidden="true" />, onSelect: () => one && setProperties({ item: one, tab: 'general' }), disabled: !one, reason: t('files.reasons.properties') },
+    ];
+  };
 
   const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
 
@@ -112,6 +174,11 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           onProperties={(item, tab) => setProperties({ item, tab })}
           onSchedule={(item) => setScheduling(item)}
           onRunInBackground={(item) => setBackground(item)}
+          editItems={editItems(selectedItems)}
+          canEdit={actions.canEdit}
+          onEdit={actions.edit}
+          canOpenInNewWindow={actions.canOpenInNewWindow}
+          onOpenInNewWindow={actions.openInNewWindow}
         />
       }
     >
@@ -143,6 +210,11 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           onSelectionChange={(next) => setSelection({ path, ...next })}
           onOpen={open}
           onDelete={() => trash(selectedItems.length ? selectedItems : [])}
+          onRename={(item) => actions.rename(item)}
+          onCut={() => actions.cut(selectedItems)}
+          onCopy={() => actions.copy(selectedItems)}
+          onPaste={() => void actions.paste(path)}
+          onContextMenu={(_item, at) => setMenu({ at })}
         />
       )}
       {folder.data && folder.hasMore && (
@@ -164,6 +236,8 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       <PropertiesSheet item={properties?.item ?? null} initialTab={properties?.tab} onClose={() => setProperties(null)} />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: scheduling.path, title: scheduling.title } : null} onClose={() => setScheduling(null)} />
       <RunInBackgroundDialog target={background ? { file: background.path, title: background.title } : null} onClose={() => setBackground(null)} />
+      <ContextMenu at={menu?.at ?? null} label={t('files.ops.menu')} items={menu ? contextItems(selectedItems) : []} onClose={() => setMenu(null)} />
+      {actions.dialogs}
       <UploadDialog open={dropped !== null} folder={path} initialFiles={dropped ?? undefined} onClose={() => setDropped(null)} />
     </FilesLayout>
     </div>
@@ -221,6 +295,11 @@ function Toolbar({
   onProperties,
   onSchedule,
   onRunInBackground,
+  editItems,
+  canEdit,
+  onEdit,
+  canOpenInNewWindow,
+  onOpenInNewWindow,
 }: {
   /** The folder being browsed: what Download exports when nothing is selected. */
   folder: { path: string; title: string };
@@ -239,6 +318,12 @@ function Toolbar({
   onProperties: (item: RepoItem, tab: PropertiesTab) => void;
   onSchedule: (item: RepoItem) => void;
   onRunInBackground: (item: RepoItem) => void;
+  /** Cut, Copy, Paste and Rename (CWBA-24). */
+  editItems: MenuItem[];
+  canEdit: (item: RepoItem | undefined) => boolean;
+  onEdit: (item: RepoItem) => void;
+  canOpenInNewWindow: (item: RepoItem | undefined) => boolean;
+  onOpenInNewWindow: (item: RepoItem) => void;
 }) {
   const single = selected.length === 1 ? selected[0] : undefined;
   const canOpen = !!single;
@@ -321,6 +406,10 @@ function Toolbar({
       </Button>
       <Menu
         items={[
+          ...(single && canOpenInNewWindow(single)
+            ? [{ label: t('files.ops.openNewWindow'), icon: <ExternalLink size={15} aria-hidden="true" />, onSelect: () => onOpenInNewWindow(single) }]
+            : []),
+          ...(single && canEdit(single) ? [{ label: t('files.ops.edit'), icon: <Pencil size={15} aria-hidden="true" />, onSelect: () => onEdit(single) }] : []),
           // a Report Designer report (.prpt) can also be edited in the web Report Designer (studio-reporting)
           ...(single && single.kind !== 'folder' && extensionOfPath(single.path) === 'prpt'
             ? [{
@@ -338,8 +427,10 @@ function Toolbar({
                 reason: backgroundReason,
               }]
             : []),
+          ...editItems,
           {
             label: t('files.properties'),
+            separatorBefore: true,
             icon: <Info size={15} aria-hidden="true" />,
             onSelect: () => single && onProperties(single, 'general'),
             disabled: !single,

@@ -20,6 +20,8 @@ export interface ViewerPageProps {
   path: string;
   /** Display title from where the file was opened; falls back to the file name. */
   title?: string;
+  /** Open in the type's editor (Edit in Files). */
+  startEditing?: boolean;
   onOpenFolder: (path: string) => void;
 }
 
@@ -58,7 +60,7 @@ const titleOf = (path: string) => {
  * Opens a repository file with the plugin that renders it, in one frame inside the shell (the
  * plan's "one frame deep"). The URL is the one the GWT console uses: /api/repos/{id}/{perspective}.
  */
-export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPageProps) {
+export function ViewerPage({ path, title: givenTitle, startEditing = false, onOpenFolder }: ViewerPageProps) {
   const openers = useOpeners();
   const source = useRepoSource();
   const queryClient = useQueryClient();
@@ -76,13 +78,13 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
   const editors = useEditors();
   const frameHost = useRef<HTMLDivElement>(null);
   const [reloads, setReloads] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [saveTarget, setSaveTarget] = useState<SaveAsTarget>(() => targetOf(path));
   // Another file in this page (a tab switch keeps the page): back to viewing it.
   useEffect(() => {
-    setEditing(false);
+    setEditing(startEditing);
     setSaveTarget(targetOf(path));
-  }, [path]);
+  }, [path, startEditing]);
 
   const folder = path.slice(0, path.lastIndexOf('/')) || '/';
   const title = givenTitle || titleOf(path);

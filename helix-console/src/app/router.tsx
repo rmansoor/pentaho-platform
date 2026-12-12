@@ -143,16 +143,18 @@ const adminRoute = createRoute({
 const viewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/view',
-  validateSearch: (search: Record<string, unknown>): { path: string; title?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { path: string; title?: string; edit?: boolean } => ({
     path: typeof search.path === 'string' ? normalizePath(search.path) : '/',
     ...(typeof search.title === 'string' && search.title ? { title: search.title } : {}),
+    // Files' Edit (CWBA-24): open in the type's editor.
+    ...(search.edit === true || search.edit === 'true' ? { edit: true } : {}),
   }),
   component: function ViewRoute() {
-    const { path, title } = viewRoute.useSearch();
+    const { path, title, edit } = viewRoute.useSearch();
     const navigate = viewRoute.useNavigate();
     // Reload on the document's tab mounts the page again.
     const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'view', path })] ?? 0);
-    return <ViewerPage key={`${path}#${reloads}`} path={path} title={title} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
+    return <ViewerPage key={`${path}#${reloads}`} path={path} title={title} startEditing={edit} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
   },
 });
 

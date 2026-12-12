@@ -6,6 +6,8 @@ export { HelixMark } from './components/HelixMark';
 export { Dialog } from './components/Dialog';
 export type { DialogProps } from './components/Dialog';
 export { Menu } from './components/Menu';
+export { ContextMenu } from './components/ContextMenu';
+export type { ContextMenuProps } from './components/ContextMenu';
 export type { MenuItem, MenuProps } from './components/Menu';
 export { Toaster, toast, useToasts } from './components/Toast';
 export type { Toast } from './components/Toast';
