@@ -1,5 +1,7 @@
 # Signing in to Helix with single sign-on
 
+*[Deutsch](user-guide.de.md)*
+
 Your organisation signs you in to Helix through its own sign-in service (the *identity provider*),
 the same one you use for other work applications.
 

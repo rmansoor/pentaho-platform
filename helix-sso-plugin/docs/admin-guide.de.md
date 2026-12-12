@@ -1,0 +1,535 @@
+# Helix Single Sign-on: Administratorhandbuch
+
+*[English](admin-guide.md)*
+
+Mit dem Helix-SSO-Plugin melden sich Personen über den Identitätsanbieter (IdP) Ihrer Organisation per
+OpenID Connect bei Helix an: Keycloak, Microsoft Entra ID, Okta, Auth0, Google und andere. Außerdem
+erhalten Desktop- und Befehlszeilenwerkzeuge einen Zugang (persönliche Zugriffstoken), und Dienste
+können die REST-API mit den Token des Identitätsanbieters aufrufen.
+
+Sonst ändert sich an Helix nichts. Lokale Konten funktionieren weiter, und ein lokaler Administrator
+kann sich jederzeit mit Passwort anmelden (das „Notfallkonto“), wenn der Identitätsanbieter ausgefallen
+oder falsch konfiguriert ist.
+
+> **Für einige Seiten wird die Helix-Konsole benötigt.** Die Verwaltung der SSO-Benutzer
+> (Verwaltung > Benutzer) und das Erstellen von Zugriffstoken (Benutzermenü > Zugriffstoken) sind Seiten
+> der neuen Helix-Konsole unter `/pentaho/console/`. Ohne die Konsole funktionieren Anmeldung, Abmeldung,
+> Rollen und Zeitpläne wie hier beschrieben; für SSO-Benutzer und den Widerruf von Token gibt es die
+> [REST-Aufrufe](#ohne-die-helix-konsole), aber Benutzer können keine Zugriffstoken erstellen.
+
+- [Was sich für Benutzer ändert](#was-sich-für-benutzer-ändert)
+- [Plugin installieren](#plugin-installieren)
+- [Helix beim Identitätsanbieter registrieren](#helix-beim-identitätsanbieter-registrieren)
+- [In der Konsole konfigurieren](#in-der-konsole-konfigurieren)
+- [Das Plugin konfigurieren: alle Einstellungen](#das-plugin-konfigurieren-alle-einstellungen)
+- [Rollen und Berechtigungen](#rollen-und-berechtigungen)
+- [Eine bestehende Installation auf SSO umstellen](#eine-bestehende-installation-auf-sso-umstellen)
+- [SSO-Benutzer verwalten](#sso-benutzer-verwalten)
+- [Zugriffstoken](#zugriffstoken)
+- [Dienste, die die API mit Token des Identitätsanbieters aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen)
+- [Fehlerbehebung](#fehlerbehebung)
+- [Sicherheitshinweise](#sicherheitshinweise)
+
+## Was sich für Benutzer ändert
+
+- Die Anmeldeseite zeigt **Mit &lt;Anbieter&gt; anmelden** über einem eingeklappten Passwortformular.
+  Personen melden sich beim Identitätsanbieter an und kommen angemeldet zu Helix zurück, mit Rollen aus
+  ihren Gruppen beim Identitätsanbieter.
+- Wer sich von Helix abmeldet, wird auch vom Identitätsanbieter abgemeldet.
+- Basisordner, Zeitpläne und Freigaben funktionieren wie für jeden Helix-Benutzer. Geplante Berichte
+  laufen auch, während die Person abgemeldet ist.
+- Für Spoon, Kitchen, Pan, Report Designer und die Import- und Exportwerkzeuge erstellen Personen in
+  der Konsole ein Zugriffstoken (Benutzermenü > **Zugriffstoken**) und verwenden es als Passwort. Siehe
+  das [Benutzerhandbuch](user-guide.de.md).
+
+## Plugin installieren
+
+Das Plugin ist nicht Teil des ZIP-Archivs des Helix-CE-Servers.
+
+1. Besorgen Sie `helix-sso-plugin-<version>.zip`:
+   - **Aus der CI (am einfachsten):** Jeder Lauf des Workflows *Helix SSO* auf `helix-rebrand` hängt es
+     als Artefakt `helix-sso-plugin` an. Laden Sie es von der Seite des Laufs herunter oder mit
+     `gh run download <run id> -R rmansoor/pentaho-platform -n helix-sso-plugin`. GitHub bewahrt
+     Artefakte 90 Tage lang auf.
+   - **Selbst bauen:** `mvn -o package -pl extensions,helix-sso-plugin -DskipTests` in einem Checkout
+     desselben Branches wie Ihr Server. Dafür müssen alle Pentaho-Abhängigkeiten bereits in Ihrem
+     lokalen Maven-Repository liegen (`-o`); ein Online-Build braucht außerdem Zugriff auf die
+     Pentaho-Paket-Registry (`PACKAGES_READ_TOKEN`, siehe `.github/ci-maven-settings.sh`).
+2. Stoppen Sie den Server und entpacken Sie das Archiv nach `pentaho-solutions/system/`. Dabei
+   entsteht `system/helix-sso/`.
+3. Bearbeiten Sie `system/helix-sso/sso.properties` (siehe unten).
+4. Starten Sie den Server und suchen Sie in `tomcat/logs/pentaho.log` eine Zeile je Identitätsanbieter:
+
+   ```
+   INFO  [...SsoAuthenticationMethods] SSO sign-in method published: AuthenticationMethod{id='keycloak', ...}
+   ```
+
+   Öffnen Sie dann `https://<server>/pentaho/Login`: Dort sollte **Mit &lt;Anzeigename&gt; anmelden**
+   stehen. Ein Fehler in `sso.properties` hält das Plugin beim Start an, mit einer Meldung, die die
+   Einstellung nennt (und ohne „published“-Zeile).
+
+Um SSO zu entfernen, stoppen Sie den Server und löschen `system/helix-sso/`. Die erfassten Benutzer
+bleiben im Repository unter `/etc/helix-sso`, bis Sie sie entfernen (siehe
+[SSO-Benutzer verwalten](#sso-benutzer-verwalten)).
+
+## Helix beim Identitätsanbieter registrieren
+
+Jeder Identitätsanbieter braucht dieselben vier Angaben. `<server>` ist die Adresse, unter der Helix
+erreichbar ist, etwa `https://bi.example.com`, und `<id>` ist der Name, den Sie dem Anbieter in
+`sso.registrations` geben.
+
+| Was | Wert |
+| --- | --- |
+| Anwendungstyp | Webanwendung, vertraulich (confidential), Authorization-Code-Flow |
+| Weiterleitungs-URI | `https://<server>/pentaho/login/oauth2/code/<id>` |
+| Weiterleitungs-URI nach der Abmeldung | `https://<server>/pentaho/index.jsp` |
+| Scopes | `openid profile email` |
+
+Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet werden können.
+
+### Keycloak
+
+1. In Ihrem Realm: **Clients > Create client**. Wählen Sie OpenID Connect, Client-ID `helix-server`,
+   und schalten Sie **Client authentication** ein.
+2. **Valid redirect URIs:** `https://<server>/pentaho/*`. **Valid post logout redirect URIs:**
+   `https://<server>/pentaho/*`.
+3. Reiter **Credentials**: Kopieren Sie das Client-Geheimnis.
+4. **Client scopes > helix-server-dedicated > Add mapper > By configuration > Group Membership**.
+   Verwenden Sie den Token-Claim-Namen `groups`, schalten Sie **Full group path** aus und fügen Sie ihn
+   dem ID-Token hinzu.
+5. In `sso.properties` entweder `provider=keycloak` mit `base-url=https://<keycloak>` und
+   `realm=<realm>`, oder die Aussteller-URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+
+### Microsoft Entra ID (Azure AD)
+
+1. **App registrations > New registration**. Wählen Sie die Plattform **Web** und geben Sie die
+   Weiterleitungs-URI von oben ein. Fügen Sie unter **Authentication** die URI für nach der Abmeldung als
+   zweite Weiterleitungs-URI hinzu: Entra prüft die Adresse, zu der es nach der Abmeldung zurückkehrt,
+   gegen diese Liste.
+   - *Accounts in this organizational directory only* für Ihre eigenen Mitarbeitenden (ein Mandant).
+   - *Accounts in any organizational directory* nur, wenn sich Personen aus anderen Organisationen
+     anmelden müssen (mehrere Mandanten; siehe unten).
+2. **Certificates & secrets**: Erstellen Sie ein Client-Geheimnis.
+3. **Token configuration > Add groups claim**: Wählen Sie *Security groups* (oder *Groups assigned to
+   the application*), ausgegeben im ID-Token. Entra sendet die **Objekt-IDs** der Gruppen, nicht ihre
+   Namen; ordnen Sie diese IDs in `sso.role-map` zu (`sso.role-map.6f1d...=Administrator`). Alternativ
+   definieren Sie **App-Rollen** an der Registrierung, weisen sie Gruppen zu und setzen
+   `groups-claim=roles`: Dann verwendet die Rollenzuordnung die Werte der App-Rollen, die besser lesbar
+   sind als IDs.
+4. In `sso.properties`:
+
+   ```properties
+   sso.registration.entra.provider=entra
+   sso.registration.entra.tenant=<directory (tenant) id>
+   sso.registration.entra.client-id=<application (client) id>
+   sso.registration.entra.client-secret=env:HELIX_SSO_ENTRA_SECRET
+   ```
+
+   Das entspricht `issuer-uri=https://login.microsoftonline.com/<tenant id>/v2.0`. Für eine nationale
+   Cloud ergänzen Sie `authority-host=login.microsoftonline.us` (US Government) oder
+   `login.partner.microsoftonline.cn` (China).
+5. `preferred_username` ist der UPN der Person (`alice@example.com`). Er wird zum Helix-Benutzernamen;
+   lesen Sie daher [Eine bestehende Installation auf SSO umstellen](#eine-bestehende-installation-auf-sso-umstellen),
+   wenn sich Ihre Benutzer bisher mit Kurznamen anmelden. Verwenden Sie bei Entra nicht `email` als
+   Benutzernamen: Entra bestätigt die Adresse nicht, deshalb lehnt Helix sie ab, sofern Sie nicht
+   `trust-unverified-email=true` setzen.
+6. **Viele Gruppen:** Wer in mehr als 200 Gruppen ist, erhält gar keinen Gruppen-Claim („Overage“ bei
+   Entra). Helix vergibt dann nur die Standardrolle und protokolliert das. Wählen Sie in Schritt 3
+   *Groups assigned to the application* oder verwenden Sie App-Rollen, damit die Liste kurz bleibt.
+
+**Mehrere Mandanten** (`tenant=organizations`, oder `common`, um auch private Microsoft-Konten
+einzuschließen): Die Entra-Benutzer jeder Organisation könnten Ihre Anmeldung erreichen, daher müssen
+Sie angeben, welche Verzeichnisse sich anmelden dürfen. Helix prüft den Aussteller jedes ID-Tokens gegen
+den eigenen Mandanten der Person und lehnt alle anderen ab:
+
+```properties
+sso.registration.entra.tenant=organizations
+sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
+```
+
+`allowed-tenants=*` lässt jede Organisation zu; verwenden Sie das nur mit gut durchdachtem `sso.link`
+und gut durchdachter Rollenzuordnung. Mit `*` **wählt jede Organisation den `preferred_username` ihrer
+Benutzer**: Ein fremder Mandant kann einen Namen senden, der zu einem Ihrer Benutzer passt. Helix bindet
+jeden SSO-Namen an den ersten Anbieter und das erste Konto (`sub`), mit dem er sich anmeldet, und lehnt
+alle anderen ab. Ein fremder Mandant kann also keinen Namen übernehmen, der sich schon angemeldet hat,
+wohl aber einen, der sich noch nie angemeldet hat. Listen Sie besser Mandanten-IDs auf. Bearer-Token
+(`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+
+### Google
+
+1. Google Cloud Console: **APIs & Services > Credentials > Create credentials > OAuth client ID**, Typ
+   *Web application*. Fügen Sie die Weiterleitungs-URI von oben hinzu. Richten Sie zuerst den
+   Zustimmungsbildschirm ein; nur für Mitarbeitende stellen Sie ihn auf *Internal* (Google Workspace).
+2. In `sso.properties`:
+
+   ```properties
+   sso.registration.google.provider=google
+   sso.registration.google.display-name=Google
+   sso.registration.google.client-id=<client id>.apps.googleusercontent.com
+   sso.registration.google.client-secret=env:HELIX_SSO_GOOGLE_SECRET
+   sso.registration.google.allowed-domains=example.com
+   ```
+
+3. Der Benutzername ist die bestätigte E-Mail-Adresse (Google sendet keinen `preferred_username`).
+4. **`allowed-domains` ist bei Google Pflicht:** Alle Google-Konten haben denselben Aussteller, ohne die
+   Liste könnte sich also jede Person mit einem Google-Konto anmelden. Helix lädt eine
+   Google-Registrierung ohne diese Einstellung nicht. Helix prüft die Workspace-Domain von Google
+   (`hd`); ein privates Gmail-Konto hat keine und wird abgelehnt. `allowed-domains=*` lässt jedes
+   Google-Konto zu (nur mit der Standardrolle): Verwenden Sie das nur bewusst.
+5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role`. Weitere
+   Rollen vergeben Sie von Hand unter **Verwaltung > Benutzer**, oder Sie binden Google Workspace über
+   einen anderen Identitätsanbieter an, der Gruppen sendet.
+6. Google hat keinen Abmelde-Endpunkt: Die Abmeldung von Helix meldet die Person nicht von Google ab.
+
+### Okta
+
+1. **Applications > Create App Integration > OIDC > Web Application**. Fügen Sie die
+   Weiterleitungs-URI und die Weiterleitungs-URI nach der Abmeldung von oben hinzu.
+2. Gruppen: Fügen Sie auf Ihrem Autorisierungsserver (**Security > API > default > Claims**) einen
+   Claim `groups` hinzu, im ID-Token enthalten, Werttyp *Groups*, mit einem Filter wie *Starts with*
+   `helix-`.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.okta.provider=okta
+   sso.registration.okta.domain=example.okta.com
+   sso.registration.okta.authorization-server=default
+   sso.registration.okta.client-id=<client id>
+   sso.registration.okta.client-secret=env:HELIX_SSO_OKTA_SECRET
+   ```
+
+   Lassen Sie `authorization-server` weg, um den Org-Autorisierungsserver
+   (`https://example.okta.com`) zu verwenden; fügen Sie den Gruppen-Claim dann stattdessen auf dem
+   Reiter **Sign On** der App hinzu und ergänzen Sie `groups` in `scopes`.
+
+### Auth0
+
+1. **Applications > Create Application > Regular Web Application**. Tragen Sie die Weiterleitungs-URI
+   unter *Allowed Callback URLs* und die URI für nach der Abmeldung unter *Allowed Logout URLs* ein.
+2. Auth0 sendet standardmäßig keine Gruppen. Fügen Sie eine Post-Login-Action hinzu, die einen Claim mit
+   Namensraum setzt, zum Beispiel
+   `api.idToken.setCustomClaim('https://helix.example.com/groups', event.authorization.roles)`.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.auth0.provider=auth0
+   sso.registration.auth0.domain=example.eu.auth0.com
+   sso.registration.auth0.client-id=<client id>
+   sso.registration.auth0.client-secret=env:HELIX_SSO_AUTH0_SECRET
+   sso.registration.auth0.groups-claim=https://helix.example.com/groups
+   ```
+
+   Der Benutzername ist die bestätigte E-Mail-Adresse. Tragen Sie Ihre eigene Domain in `domain` ein,
+   falls Sie eine haben.
+
+### Amazon Cognito
+
+1. Im User Pool: **App integration > App clients > Create app client**, Typ *Confidential*, mit
+   Client-Geheimnis. Tragen Sie die Weiterleitungs-URI unter *Allowed callback URLs* und die URI für nach
+   der Abmeldung unter *Allowed sign-out URLs* ein und erlauben Sie die Scopes `openid profile email`.
+2. Cognito legt die Gruppen der Person in `cognito:groups` und den Benutzernamen in
+   `cognito:username` ab; die Voreinstellung verwendet beide.
+3. In `sso.properties`:
+
+   ```properties
+   sso.registration.cognito.provider=cognito
+   sso.registration.cognito.user-pool-id=eu-west-1_AbCdEf123
+   sso.registration.cognito.client-id=<app client id>
+   sso.registration.cognito.client-secret=env:HELIX_SSO_COGNITO_SECRET
+   ```
+
+   Die Region ergibt sich aus der Pool-ID. Die gehostete Abmeldung von Cognito ist keine
+   OpenID-Connect-Abmeldung, daher beendet die Abmeldung von Helix die Cognito-Sitzung nicht.
+
+### Jeder andere OpenID-Connect-Anbieter
+
+Ping, OneLogin, JumpCloud, IBM Security Verify, Salesforce, GitLab und andere: Legen Sie eine
+OIDC-Webanwendung mit den Werten aus der Tabelle oben an und setzen Sie `issuer-uri`: die Adresse, unter
+der das Discovery-Dokument liegt, ohne `/.well-known/openid-configuration`. Wenn der Anbieter Benutzer
+oder Gruppen in anderen Claims liefert, setzen Sie für diesen Anbieter `user-name-claim` und
+`groups-claim`. Anbieter, die nur OAuth 2.0 ohne OpenID Connect beherrschen (zum Beispiel GitHub),
+werden nicht unterstützt.
+
+## In der Konsole konfigurieren
+
+Unter **Verwaltung > Single Sign-on** ändern Sie in der Helix-Konsole die gängigsten Einstellungen, ohne
+Dateien zu bearbeiten oder den Server neu zu starten. Der Reiter erscheint nur, wenn das Plugin
+installiert ist, und nur für Benutzer mit der Berechtigung „Sicherheit verwalten“.
+
+- **Identitätsanbieter:** hinzufügen, bearbeiten und entfernen. **Verbindung testen** prüft, ob der
+  Server das Discovery-Dokument und die Signaturschlüssel des Ausstellers lesen kann. Client-ID und
+  Client-Geheimnis prüft es nicht: Melden Sie sich dafür einmal an.
+- **Client-Geheimnis:** eine von drei Möglichkeiten:
+  - eine Umgebungsvariable auf dem Server; empfohlen, weil das Geheimnis so in keiner Datei steht.
+    Setzen Sie sie vor dem Start des Servers;
+  - das Geheimnis selbst, verschlüsselt (`ENC:…`) in `sso.properties` gespeichert und nie wieder
+    angezeigt;
+  - keines, für einen öffentlichen Client.
+- **Rollen:** die Rolle, die jede Single-Sign-on-Person erhält, und welche Helix-Rollen jede Gruppe beim
+  Identitätsanbieter vergibt.
+- **Anmeldeseite:** direkt zum Identitätsanbieter weiterleiten (bei genau einem Anbieter).
+
+**Speichern** prüft die Einstellungen so, wie es der Server beim Start täte. Ist etwas falsch, sagt es,
+was, und speichert nichts. Gespeicherte Einstellungen gelten ab der nächsten Anmeldung; bereits
+angemeldete Personen bleiben angemeldet. Hat zwischendurch jemand anderes gespeichert, fordert Helix Sie
+auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
+
+Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
+wie Sie ihn geschrieben haben, einschließlich Kommentaren. Alle weiteren Einstellungen unten bearbeiten
+Sie in der Datei.
+
+## Das Plugin konfigurieren: alle Einstellungen
+
+Alle Einstellungen stehen in `system/helix-sso/sso.properties`. Nach dem Bearbeiten der Datei von Hand
+starten Sie den Server neu. Die Konsolenseite oben wendet ihre eigenen Änderungen sofort an. Zwei
+Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-login-url`.
+
+### Identitätsanbieter
+
+| Einstellung | Standard | Wirkung |
+| --- | --- | --- |
+| `sso.registrations` | (keine) | Durch Kommas getrennte IDs der Identitätsanbieter, aus Buchstaben, Ziffern, `_` und `-`. Jede ID erscheint in den URLs oben und erhält eine eigene Schaltfläche **Mit … anmelden**. |
+| `sso.registration.<id>.display-name` | die ID | Der Name auf der Schaltfläche: „Mit *Firmenanmeldung* anmelden“. |
+| `sso.registration.<id>.provider` | `oidc` | Eine Voreinstellung: `entra` (auch `azure`), `google`, `okta`, `auth0`, `cognito`, `keycloak` oder `oidc` für jeden anderen Anbieter. Eine Voreinstellung ermittelt den Aussteller aus den Einstellungen unten und wählt die Claims, die dieser Anbieter sendet. |
+| `sso.registration.<id>.issuer-uri` | aus der Voreinstellung; sonst Pflicht | Der Aussteller des Identitätsanbieters (http oder https). Helix liest sein Discovery-Dokument bei der ersten Verwendung, der Server startet also auch, wenn der Anbieter nicht erreichbar ist. Wenn gesetzt, hat sie Vorrang vor der Voreinstellung. |
+| `sso.registration.<id>.tenant` | (entra: Pflicht) | Die Entra-Verzeichnis-ID (Mandanten-ID) oder eine bestätigte Domain; `organizations` oder `common` für mehrere Mandanten. |
+| `sso.registration.<id>.authority-host` | `login.microsoftonline.com` | Nationale Entra-Clouds: `login.microsoftonline.us`, `login.partner.microsoftonline.cn`. |
+| `sso.registration.<id>.domain` | (okta, auth0: Pflicht) | Die Okta- oder Auth0-Domain, etwa `example.okta.com`. |
+| `sso.registration.<id>.authorization-server` | (keiner) | Okta: ein eigener Autorisierungsserver, etwa `default`. |
+| `sso.registration.<id>.user-pool-id` | (cognito: Pflicht) | Die Cognito-User-Pool-ID, etwa `eu-west-1_AbCdEf123`. `region` ersetzt die daraus entnommene Region. |
+| `sso.registration.<id>.base-url`, `.realm` | (keycloak: Pflicht) | Die Adresse des Keycloak-Servers und der Realm. |
+| `sso.registration.<id>.user-name-claim` | der der Voreinstellung, sonst `sso.user-name-claim` | Der Claim, der für diesen Anbieter zum Benutzernamen wird (Google, Auth0: `email`; Cognito: `cognito:username`). |
+| `sso.registration.<id>.groups-claim` | der der Voreinstellung, sonst `sso.groups-claim` | Der Gruppen-Claim für diesen Anbieter (Cognito: `cognito:groups`). Ein Name mit Namensraum (`https://example.com/groups`) wird unverändert gelesen; ein Name mit Punkten, der kein Claim ist, wird in verschachtelte Claims verfolgt (`realm_access.roles`). |
+| `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: die Workspace-Domain von Google (`hd`), sonst die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
+| `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
+| `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
+| `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
+| `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
+| `sso.registration.<id>.scopes` | `openid,profile,email` | Muss `openid` enthalten. |
+| `sso.registration.<id>.bearer-audience` | aus | Zugriffstoken dieses Anbieters an der REST-API akzeptieren. Siehe [Dienste, die die API aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen). |
+| `sso.registration.<id>.service-account.<client id>` | (keiner) | Der Helix-Benutzer, als der das Client-Credentials-Token eines Dienstes handelt. Erfordert `bearer-audience`. |
+
+### Benutzer und Rollen
+
+| Einstellung | Standard | Wirkung |
+| --- | --- | --- |
+| `sso.user-name-claim` | `preferred_username` | Der Claim, der zum Helix-Benutzernamen wird, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. **Er ist dauerhaft:** Basisordner, Dateibesitzer, Zeitpläne und Berechtigungen verwenden ihn; ändern Sie ihn also nicht, nachdem sich Personen angemeldet haben. |
+| `sso.groups-claim` | `groups` | Der Claim mit den Gruppen der Person, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. |
+| `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
+| `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt. **Die Zuordnung gilt für alle Anbieter:** Jeder konfigurierte Anbieter, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen; verwenden Sie mehrere Anbieter also nur, wenn Sie jedem gleichermaßen bei der Benennung von Gruppen vertrauen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
+| `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** |
+| `sso.link.<id>` | (keine) | Bestehende lokale Konten, als die sich dieser Anbieter anmelden darf. Siehe [Eine bestehende Installation umstellen](#eine-bestehende-installation-auf-sso-umstellen). |
+| `sso.user-store` | `repository` | Wo SSO-Benutzer gespeichert werden, damit Zeitpläne, Freigaben und Benutzerauswahlen sie auch kennen, während sie abgemeldet sind. Verwenden Sie `none` nur, wenn Ihr konfigurierter Anbieter (zum Beispiel LDAP) bereits jeden SSO-Benutzer und seine Rollen kennt. |
+
+### Anmeldeseite
+
+| Einstellung | Standard | Wirkung |
+| --- | --- | --- |
+| `sso.auto-redirect` | `false` | Bei genau einem Anbieter führt `/pentaho/Login` direkt zu ihm. `/pentaho/Login?local=1` zeigt immer das Passwortformular. |
+| `sso.post-login-url` | `/console/home` | Wohin Personen nach der Anmeldung kommen, wenn sie nicht auf dem Weg zu einer anderen Seite waren. Das klassische `/Home` funktioniert weiter: Es leitet zur Helix-Konsole weiter. |
+
+### Einstellungen für Zugriffstoken
+
+| Einstellung | Standard | Wirkung |
+| --- | --- | --- |
+| `sso.tokens.enabled` | `true` | Benutzer dürfen persönliche Zugriffstoken erstellen. |
+| `sso.tokens.default-days` | `90` | Die standardmäßig angebotene Laufzeit. |
+| `sso.tokens.max-days` | `365` | Die längste erlaubte Laufzeit (1 bis 3650). |
+| `sso.tokens.max-per-user` | `10` | Wie viele Token ein Benutzer haben darf. |
+
+### Beispiel
+
+```properties
+sso.registrations=company
+sso.registration.company.display-name=Firmenanmeldung
+sso.registration.company.issuer-uri=https://idp.example.com/realms/staff
+sso.registration.company.client-id=helix-server
+sso.registration.company.client-secret=env:HELIX_SSO_COMPANY_SECRET
+sso.role-map.bi-admins=Administrator
+sso.role-map.bi-authors=Report Author,Power User
+sso.role-map.bi-readers=Business Analyst
+sso.reserved-user-names=admin,breakglass
+```
+
+Setzen Sie die Umgebungsvariable für den Serverprozess, etwa in `start-pentaho.sh` oder in Ihrem
+Dienstmanager, statt das Geheimnis in die Datei zu schreiben.
+
+## Rollen und Berechtigungen
+
+Zugeordnete Rollen haben genau die Berechtigungen, die sie unter **Verwaltung > Berechtigungen** haben;
+SSO fügt keine hinzu. Die Standardberechtigungen der Rollen überraschen viele:
+
+- **Business Analyst** kann keine Inhalte planen („Inhalt planen“).
+- Weder **Business Analyst** noch **Report Author** hat „Inhalt erstellen“, daher kann ein geplanter
+  Bericht seine Ausgabe nicht speichern.
+
+Ordnen Sie Ihre Gruppen also Rollen mit den nötigen Berechtigungen zu, oder geben Sie diesen Rollen die
+Berechtigungen. Rollen werden bei jeder Anmeldung aktualisiert: Eine Gruppenänderung beim
+Identitätsanbieter gilt ab der nächsten Anmeldung, für Zugriffstoken der Person sofort.
+
+## Eine bestehende Installation auf SSO umstellen
+
+Standardmäßig lehnt Helix eine SSO-Anmeldung ab, deren Name zu einem bestehenden lokalen Konto gehört
+(einem Repository-, LDAP- oder JDBC-Benutzer). Sonst könnte jeder, der seinen Namen beim
+Identitätsanbieter selbst wählen kann, die Dateien, Zeitpläne und Berechtigungen dieses Kontos
+übernehmen. Die Person sieht „Die Anmeldung per Single Sign-on war nicht möglich“, und `pentaho.log`
+nennt den Grund.
+
+So stellen Sie bestehende Benutzer auf SSO um und behalten ihre Basisordner und Dateien:
+
+1. Stellen Sie sicher, dass der Benutzernamen-Claim des Identitätsanbieters **dieselben Namen** liefert,
+   die heute verwendet werden. Falls nicht (zum Beispiel UPNs statt Kurznamen), wählen Sie mit
+   `sso.user-name-claim` einen anderen Claim oder benennen Sie beim Identitätsanbieter um.
+2. Verknüpfen Sie die Konten:
+   - einige wenige: `sso.link.<id>=suzy,pat`
+   - alle, während der Umstellung: `sso.link.<id>=*`. Das wird bei jedem Start als Warnung
+     protokolliert. Reservierte Namen bleiben abgelehnt.
+3. Jedes verknüpfte Konto wird an das Konto beim Identitätsanbieter **gebunden**, das sich zuerst damit
+   anmeldet (Anbieter und Subjekt). Danach kann niemand sonst den Namen beanspruchen, auch nicht, solange
+   die Verknüpfung besteht.
+4. Wenn sich alle einmal angemeldet haben, entfernen Sie die Verknüpfung mit `*`.
+
+Verknüpfte Konten behalten ihr lokales Passwort. Entfernen Sie es oder deaktivieren Sie das Konto, wenn
+Personen nur noch SSO verwenden sollen.
+
+## SSO-Benutzer verwalten
+
+**Verwaltung > Benutzer** in der Helix-Konsole listet SSO-Benutzer unter **Single-Sign-on-Benutzer** auf.
+Bei Auswahl eines Benutzers sehen Sie den verwendeten Identitätsanbieter, die E-Mail-Adresse, die letzte
+Anmeldung, die bei der letzten Anmeldung zugeordneten Rollen und die Zugriffstoken.
+
+![Ein SSO-Benutzer unter Verwaltung > Benutzer](images/admin-sso-user.png)
+
+**Entfernen** vergisst einen Benutzer:
+
+- er verschwindet aus den Benutzerlisten;
+- seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet;
+- seine Zugriffstoken werden widerrufen;
+- der Name wird von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich
+  damit anmeldet, ihn übernimmt.
+
+Um jemanden auszusperren, entfernen oder deaktivieren Sie ihn auch beim Identitätsanbieter. Seine
+Dateien bleiben im Repository.
+
+SSO-Benutzer werden im Repository unter `/etc/helix-sso/users` gespeichert und sind in
+Repository-Sicherungen und -Exporten enthalten.
+
+### Ohne die Helix-Konsole
+
+Als Administrator (Basic-Authentifizierung mit einem lokalen Administratorkonto):
+
+```sh
+# SSO-Benutzer auflisten
+curl -u admin https://<server>/pentaho/plugin/helix-sso/api/users
+# einen entfernen (gibt den Namen frei und widerruft seine Token)
+curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/users/<name>
+# die Zugriffstoken eines Benutzers auflisten und eines widerrufen
+curl -u admin "https://<server>/pentaho/plugin/helix-sso/api/tokens/all?user=<name>"
+curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/tokens/<token id>
+```
+
+Wenn der CSRF-Schutz des Helix-Security-Web-Plugins aktiv ist, brauchen `DELETE`-Aufrufe zusätzlich ein
+CSRF-Token von `GET /pentaho/api/csrf/token?url=<die DELETE-Adresse>` (gesendet in dem Header, den die
+Antwort nennt).
+
+## Zugriffstoken
+
+Desktop- und Befehlszeilenwerkzeuge können keine Browser-Anmeldung durchführen. Personen erstellen in der
+Konsole **persönliche Zugriffstoken** und verwenden sie zusammen mit ihrem Benutzernamen als Passwort.
+
+- Token beginnen mit `hlx_` und werden nur einmal angezeigt, beim Erstellen. Helix speichert nur einen
+  Hash.
+- Ein Token gilt nur für den Benutzernamen seines Besitzers und nur bis zum Ablauf. Es wird bei
+  API-Anfragen mit Basic-Authentifizierung akzeptiert, nie im Anmeldeformular.
+- Es verwendet die aktuellen Rollen des Besitzers: Eine Gruppenänderung oder das Entfernen des Benutzers
+  gilt sofort.
+- Nach 10 fehlgeschlagenen Token-Anmeldungen für einen Benutzer von einer Adresse innerhalb von 15
+  Minuten werden Token-Anmeldungen von dieser Adresse abgelehnt, bis die 15 Minuten vorbei sind.
+- Mit einem Token lassen sich keine weiteren Token erstellen.
+
+Administratoren können die Token jedes Benutzers auf dessen Karte unter **Verwaltung > Benutzer**
+widerrufen. Die Verwendung eines Tokens wird höchstens einmal pro Stunde je Token protokolliert
+(`Access token '<name>' used by <user>`), jede Ablehnung mit Benutzer und Adresse. Token-Werte werden
+nie protokolliert.
+
+## Dienste, die die API mit Token des Identitätsanbieters aufrufen
+
+Ein Dienst, der bereits Zugangsdaten bei Ihrem Identitätsanbieter hat, kann `/pentaho/api/**` und
+`/pentaho/plugin/**` mit `Authorization: Bearer <access token>` aufrufen.
+
+1. Stellen Sie beim Identitätsanbieter sicher, dass die Zugriffstoken des Dienstes eine **Zielgruppe**
+   (Audience) für Helix enthalten. In Keycloak fügen Sie dem Client einen *Audience*-Mapper mit der
+   eingeschlossenen Client-Zielgruppe `helix-server` hinzu.
+2. Setzen Sie `sso.registration.<id>.bearer-audience=helix-server`.
+3. Für einen Client-Credentials-Client (Dienstkonto) wählen Sie den Helix-Benutzer, als der er handelt:
+   `sso.registration.<id>.service-account.<client id>=svc-reports`. Dieser Benutzer muss existieren (ein
+   lokaler Benutzer genügt), und seine Rollen bestimmen, was der Dienst darf.
+
+So werden diese Anfragen behandelt:
+
+- Token werden gegen die Signaturschlüssel, den Aussteller, die Zielgruppe und den Ablauf des
+  Identitätsanbieters geprüft. Alles andere erhält `401` mit
+  `WWW-Authenticate: Bearer error="invalid_token"`.
+- Das eigene Zugriffstoken einer Person funktioniert erst, wenn sich diese Person einmal mit demselben
+  Konto beim Identitätsanbieter im Browser bei Helix angemeldet hat.
+- Die Anmelderegeln des Anbieters gelten auch für das Zugriffstoken einer Person: eine bestätigte
+  E-Mail-Adresse, wenn der Benutzername `email` ist, sowie `allowed-domains` und `allowed-tenants`. Das
+  Zugriffstoken muss die geprüften Claims enthalten (`email` und `email_verified`, `hd` bei Google,
+  `tid` bei Entra), sonst wird es abgelehnt. Manche Anbieter lassen diese Claims in Zugriffstoken
+  standardmäßig weg (zum Beispiel Auth0 und Okta): Fügen Sie sie mit einem Claim-Mapper hinzu. Wird eine
+  Domain oder ein Mandant aus der Liste entfernt, endet auch der API-Zugriff seiner Benutzer.
+- Bearer-Anfragen sind zustandslos. Senden Sie das Token bei jeder Anfrage und **kein
+  Sitzungs-Cookie**: Eine Anfrage mit beidem wird mit `400` abgelehnt.
+
+## Fehlerbehebung
+
+Alle SSO-Meldungen stehen in `tomcat/logs/pentaho.log` unter `org.pentaho.platform.security.sso`.
+Die Protokollzeilen sind englisch.
+
+| Was Personen sehen | Wahrscheinliche Ursache | Im Protokoll suchen |
+| --- | --- | --- |
+| „Die Anmeldung über &lt;Anbieter&gt; ist gerade nicht verfügbar“ | Der Identitätsanbieter ist ausgefallen oder vom Server aus nicht erreichbar, oder die Aussteller-URI ist falsch. Helix prüft das Discovery-Dokument vor der Weiterleitung (2 Sekunden Zeitlimit). | `could not read the issuer at ...` |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ | Der Name ist reserviert, gehört zu einem nicht verknüpften lokalen Konto oder ist an ein anderes Konto beim Identitätsanbieter gebunden; oder der Namens-Claim fehlt. | `SSO sign-in through '<id>' refused: ...` |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei Google, Auth0 oder Entra | Die E-Mail-Adresse ist nicht bestätigt, oder die Domain bzw. der Mandant der Person steht nicht in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` oder `has not verified the email address` |
+| Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. | `Entra group overage` |
+| Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
+| Nach dem Neuanlegen des Realms werden alle abgelehnt | Ein neuer Realm gibt Benutzern neue Subjekte, ihre Namen sind aber noch an die alten gebunden. | `belongs to another account at the identity provider` |
+| „Zu viele fehlgeschlagene Anmeldungen“ im Passwortformular | 10 fehlgeschlagene Passwort-Anmeldungen von einer Adresse innerhalb von 24 Stunden sperren die Formularanmeldung von dieser Adresse. | Ein Neustart des Servers hebt die Sperre auf. |
+| Anmeldung schlägt direkt nach dem Identitätsanbieter fehl, mit „war nicht möglich“ | Die Uhren von Server und Identitätsanbieter weichen um mehr als eine Minute ab, daher wirken die Token abgelaufen oder noch nicht gültig. | Auf INFO-Ebene nichts: Prüfen Sie beide Uhren (NTP). Bearer-Aufrufe protokollieren `The bearer token is not valid`. |
+| Werkzeuge erhalten `401` mit einem Token | Das Token ist falsch, abgelaufen, widerrufen oder gehört jemand anderem, oder die Adresse ist gedrosselt. | `Access token sign-in refused for '<user>' from <address>: ...` |
+
+Bei einem neu angelegten Realm: Entfernen Sie die betroffenen Benutzer unter **Verwaltung > Benutzer >
+Single-Sign-on-Benutzer**. Ihre Namen werden freigegeben, und ihre nächste Anmeldung bindet das neue
+Konto.
+
+Der Notfallzugang ist immer `https://<server>/pentaho/Login?local=1`.
+
+## Sicherheitshinweise
+
+- **Was Helix speichert:**
+  - SSO-Benutzer (Name, Rollen, Identitätsanbieter, Subjekt, E-Mail-Adresse, letzte Anmeldung) unter
+    `/etc/helix-sso/users`;
+  - Hashes der Zugriffstoken, nie die Token selbst, unter `/etc/helix-sso/tokens`.
+
+  Beides ist verborgen und nur für Administratoren zugänglich.
+- **Nicht gespeichert:** Zugriffs- und Aktualisierungstoken des Identitätsanbieters werden nicht
+  aufbewahrt. Das ID-Token liegt nur für die Abmeldung in der HTTP-Sitzung.
+- **Cluster:** Der Anmeldestatus liegt in der HTTP-Sitzung; verwenden Sie daher Sticky Sessions, wie es
+  Clustering ohnehin erfordert. Server mit gemeinsamem Repository sehen die SSO-Benutzer der anderen
+  innerhalb von 5 Minuten, neue oder widerrufene Token innerhalb einer Minute.
+- **Session Fixation:** Die Sitzungs-ID ändert sich bei jeder SSO-Anmeldung.
+- **Die Einstellungsdatei:** Wenn die Konsole `sso.properties` speichert, ist die Datei danach nur noch
+  für das Konto des Servers lesbar und schreibbar. Ein in der Konsole eingegebenes Client-Geheimnis wird
+  als `ENC:…` gespeichert, verschlüsselt mit dem Passwortdienst der Plattform, wie bei
+  `tray.properties`. Das hält es aus Sicherungen und Bildschirmfotos heraus. Gegen jemanden, der die
+  Dateien des Servers lesen kann, ist es kein starker Schutz; verwenden Sie daher besser eine
+  Umgebungsvariable. Von Hand geschriebene `ENC:`-Werte funktionieren auch; Sie erhalten einen von
+  `/pentaho/api/password/encrypt`. Geheimnisse erscheinen nie in den Antworten der Einstellungs-API oder
+  in den Protokollen. Jedes Speichern wird mit dem Namen des Administrators protokolliert.
+- **Einstellungen ändern:** Speichern und Testen (PUT und POST unter `/plugin/helix-sso/api/settings`)
+  erfordern die Berechtigung „Sicherheit verwalten“. Sie sind CSRF-geschützt, wenn das
+  Helix-Security-Web-Plugin CSRF erzwingt, und werden abgelehnt, wenn ein Browser die Anfrage als von
+  einer anderen Website stammend kennzeichnet. „Verbindung testen“ meldet nur Prüfergebnisse und folgt
+  Weiterleitungen nur auf demselben Server.
+- **Das Notfallkonto:** Halten Sie es lokal, tragen Sie es in `sso.reserved-user-names` ein und bewahren
+  Sie sein Passwort sicher auf.
