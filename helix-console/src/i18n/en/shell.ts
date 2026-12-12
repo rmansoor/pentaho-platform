@@ -112,6 +112,17 @@ export const shell = {
     notFoundTitle: 'Not found',
     notFound: 'No plugin area "{id}" on this server. The plugin may have been removed.',
   },
+  states: {
+    noPermissionTitle: "You don't have access to this area",
+    noPermission: '{area} needs a permission your account doesn\'t have. Ask an administrator if you need it.',
+    areaFailedTitle: 'This area ran into a problem',
+    areaFailed: 'The rest of the console still works. Reload the area to try again; if it happens again, report the error ID.',
+    errorId: 'Error ID',
+    reloadArea: 'Reload area',
+    unreachableTitle: "Can't reach the server.",
+    unreachable: 'It may be restarting. The console checks every few seconds and carries on when it answers.',
+    checking: 'Checking…',
+  },
   palette: {
     label: 'Command palette',
     search: 'Search commands',
