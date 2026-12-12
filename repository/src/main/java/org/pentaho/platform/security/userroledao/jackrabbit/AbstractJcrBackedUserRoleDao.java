@@ -21,7 +21,6 @@ import org.apache.jackrabbit.api.security.user.AuthorizableExistsException;
 import org.apache.jackrabbit.api.security.user.Group;
 import org.apache.jackrabbit.api.security.user.User;
 import org.apache.jackrabbit.api.security.user.UserManager;
-import org.apache.jackrabbit.core.SessionImpl;
 import org.apache.jackrabbit.spi.Name;
 import org.apache.jackrabbit.spi.NameFactory;
 import org.apache.jackrabbit.spi.commons.name.NameFactoryImpl;
@@ -53,7 +52,6 @@ import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileAclUtils;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils;
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory;
 import org.pentaho.platform.security.userroledao.PentahoRole;
 import org.pentaho.platform.security.userroledao.PentahoUser;
 import org.pentaho.platform.security.userroledao.messages.Messages;
@@ -66,8 +64,6 @@ import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.Value;
 import java.io.Serializable;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -664,27 +660,6 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
   }
 
 
-  /**
-   * Our Sessions should be wrapped in a JDK Dynamic Proxy. Unfortunately some Jackrabbit code is written against the
-   * SessionImpl concrete class. This utility unwraps the proxy.
-   *
-   * @param session
-   * @return
-   */
-  protected static SessionImpl getSessionImpl( Session session ) {
-    if ( session instanceof SessionImpl ) {
-      return (SessionImpl) session;
-    } else if ( Proxy.isProxyClass( session.getClass() ) ) {
-      InvocationHandler invocationHandler = Proxy.getInvocationHandler( session );
-      if ( invocationHandler instanceof CredentialsStrategySessionFactory.LogoutSuppressingInvocationHandler ) {
-        return ( (CredentialsStrategySessionFactory.LogoutSuppressingInvocationHandler) invocationHandler )
-          .getSession();
-      }
-    }
-    throw new IllegalStateException( "Session is not a SessionImpl or a proxy of one." );
-  }
-
-
   private String getJcrName( Session session ) throws RepositoryException {
     return userManagers().getPrincipalNameProperty( session );
   }
@@ -729,21 +704,44 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     return userManagers().getUserManager( theTenant, session );
   }
 
-  private static final UserManagerProvider JACKRABBIT2 = new Jackrabbit2UserManagerProvider();
-
-  private UserManagerProvider userManagerProvider = JACKRABBIT2;
+  private UserManagerProvider userManagerProvider;
 
   /**
-   * @param userManagerProvider how users and roles are kept in the repository engine; Jackrabbit 2's by default, the
-   *                            Oak backend's on Oak (CWBA-121)
+   * @param userManagerProvider how users and roles are kept in the repository engine: the Oak backend's on the server
+   *                            (CWBA-121); null for the default, see {@link #userManagers()}
    */
   public void setUserManagerProvider( UserManagerProvider userManagerProvider ) {
-    this.userManagerProvider = userManagerProvider == null ? JACKRABBIT2 : userManagerProvider;
+    this.userManagerProvider = userManagerProvider;
   }
 
-  /** Private, so it also works on Mockito mocks of this class (no field initialisers there). */
+  /**
+   * The provider set, or else the one a jar on the classpath registers as the default
+   * ({@code META-INF/services/org.pentaho.platform.security.userroledao.jackrabbit.UserManagerProvider}): Jackrabbit
+   * 2's, which the server no longer ships (CWBA-182), for its tests and the migration tool. Private, so it also works
+   * on Mockito mocks of this class (no field initialisers there).
+   */
   private UserManagerProvider userManagers() {
-    return userManagerProvider == null ? JACKRABBIT2 : userManagerProvider;
+    if ( userManagerProvider != null ) {
+      return userManagerProvider;
+    }
+    UserManagerProvider registered = DefaultUserManagerProvider.INSTANCE;
+    if ( registered == null ) {
+      throw new IllegalStateException( "No UserManagerProvider: set one on the user role DAO (the Oak backend does, "
+        + "OakUserRoleDaoConfigurer), or put a jar that registers a default on the classpath" );
+    }
+    return registered;
+  }
+
+  /** Looked up once, on first use. */
+  private static final class DefaultUserManagerProvider {
+    static final UserManagerProvider INSTANCE = load();
+
+    private static UserManagerProvider load() {
+      java.util.Iterator<UserManagerProvider> found =
+        java.util.ServiceLoader.load( UserManagerProvider.class, AbstractJcrBackedUserRoleDao.class.getClassLoader() )
+          .iterator();
+      return found.hasNext() ? found.next() : null;
+    }
   }
 
   public IPentahoUser getUser( Session session, final ITenant tenant, final String name ) throws RepositoryException {

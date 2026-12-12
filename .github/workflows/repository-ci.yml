@@ -1,5 +1,6 @@
-# Repository CI for the Jackrabbit Oak work (CWBA-115): the repository module on Jackrabbit 2, and, where the branch has
-# them, the Oak backend (repository-oak, on both of its stores) and the migration tool (repository-oak-migration).
+# Repository CI for the Jackrabbit Oak work (CWBA-115): the repository module's ITs on Jackrabbit 2 (run from
+# repository-jackrabbit2 since CWBA-182, which took Jackrabbit 2 out of the server), the Oak backend (repository-oak, on
+# both of its stores) and the migration tool (repository-oak-migration).
 #
 # Dependencies as in pentaho-server-ce.yml (.github/ci-maven-settings.sh): Maven Central, and Pentaho's 11.1 artifacts
 # from rmansoor's GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
@@ -14,7 +15,7 @@ on:
   push:
     branches: [ 'helix-rebrand' ]
   pull_request:
-    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
+    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
              'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh' ]
   workflow_dispatch:
 
@@ -51,9 +52,14 @@ jobs:
       - name: Maven settings
         run: bash .github/ci-maven-settings.sh
       - name: Build
-        run: mvn $MAVEN_ARGS -pl api,repository,extensions -am install -DskipTests
-      - name: Repository unit tests and ITs (Jackrabbit 2)
-        run: mvn $MAVEN_ARGS -pl api,repository verify -DrunITs -DfailIfNoTests=false -Dit.test="$IT_TESTS"
+        run: mvn $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions -am install -DskipTests
+      - name: Repository unit tests
+        run: mvn $MAVEN_ARGS -pl api,repository test
+      # the repository module has no backend of its own since CWBA-182: its ITs run from the backends' modules
+      - name: Jackrabbit 2 unit tests and the repository ITs on Jackrabbit 2
+        run: >
+          mvn $MAVEN_ARGS -pl repository-jackrabbit2 test -Pjackrabbit2-its
+          -Dtest="*Test,$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - name: Extensions unit tests
         run: mvn $MAVEN_ARGS -pl extensions test
       - uses: actions/upload-artifact@v4
@@ -62,7 +68,7 @@ jobs:
           name: jackrabbit2-reports
           path: |
             repository/target/surefire-reports
-            repository/target/failsafe-reports
+            repository-jackrabbit2/target/surefire-reports
             extensions/target/surefire-reports
 
   oak:

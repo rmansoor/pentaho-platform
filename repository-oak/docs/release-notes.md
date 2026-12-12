@@ -63,5 +63,8 @@ This follows the release above, in which Oak became the default and Jackrabbit 2
   migration tool (`./migrate-repository.sh`, `.bat` on Windows) still reads Jackrabbit 2 and moves it into Oak.
 - **Going back** means running the previous release with `backend=jackrabbit2`: the migration leaves Jackrabbit 2's
   directory and tables as they were. Content created or changed on Oak since is not carried back.
+- **The WAR no longer has `jackrabbit-core`.** Jackrabbit 2's code moved to `pentaho-platform-repository-jackrabbit2`,
+  shipped with the migration tool in `migrate-repository/lib`. A plugin that used Jackrabbit 2's internal classes
+  (`org.apache.jackrabbit.core.*`) has to stop doing so; the JCR API and `org.apache.jackrabbit.api` are still there.
 - **Before upgrading** a server that is still on Jackrabbit 2, migrate it on the previous release first, or run the
   migration tool from this release with the server stopped.

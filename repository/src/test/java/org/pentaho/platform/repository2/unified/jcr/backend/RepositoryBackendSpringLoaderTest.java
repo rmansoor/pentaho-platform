@@ -55,7 +55,7 @@ public class RepositoryBackendSpringLoaderTest {
   @Test
   public void blankMeansJackrabbit2() {
     RepositoryBackendSpringLoader loader = loader( " " );
-    assertEquals( Jackrabbit2RepositoryBackend.NAME, loader.getBackend() );
+    assertEquals( RepositoryBackend.JACKRABBIT2, loader.getBackend() );
   }
 
   /** CWBA-182: the shipped server requires a Spring file; a retired backend stops the start and says what to do. */

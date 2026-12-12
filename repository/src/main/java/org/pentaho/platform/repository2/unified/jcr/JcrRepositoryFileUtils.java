@@ -50,7 +50,6 @@ import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.jackrabbit.JcrConstants;
-import org.apache.jackrabbit.core.VersionManagerImpl;
 import org.apache.jackrabbit.util.ChildrenCollectorFilter;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.locale.IPentahoLocale;
@@ -912,6 +911,18 @@ public class JcrRepositoryFileUtils {
   }
 
   /**
+   * Jackrabbit 2's {@code VersionManagerImpl.checkin(String, Calendar)}, which dates the version, or null on standard
+   * JCR (Oak). Found by reflection: the server no longer ships Jackrabbit 2 (CWBA-182).
+   */
+  static java.lang.reflect.Method datedCheckin( javax.jcr.version.VersionManager versionManager ) {
+    try {
+      return versionManager.getClass().getMethod( "checkin", String.class, Calendar.class );
+    } catch ( NoSuchMethodException e ) {
+      return null;
+    }
+  }
+
+  /**
    * Conditionally checks in node if node is versionable.
    * <p/>
    * TODO mlowery move commented out version labeling to its own method
@@ -955,9 +966,19 @@ public class JcrRepositoryFileUtils {
         cal.setTime( new Date() );
       }
       javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
-      if ( versionManager instanceof VersionManagerImpl ) {
+      java.lang.reflect.Method datedCheckin = datedCheckin( versionManager );
+      if ( datedCheckin != null ) {
         // Jackrabbit 2 can date the version (imports and restores keep the original date)
-        ( (VersionManagerImpl) versionManager ).checkin( versionableNode.getPath(), cal );
+        try {
+          datedCheckin.invoke( versionManager, versionableNode.getPath(), cal );
+        } catch ( java.lang.reflect.InvocationTargetException e ) {
+          if ( e.getCause() instanceof RepositoryException ) {
+            throw (RepositoryException) e.getCause();
+          }
+          throw new RepositoryException( e.getCause() );
+        } catch ( IllegalAccessException e ) {
+          throw new RepositoryException( e );
+        }
       } else {
         // standard JCR (Oak) dates the version itself; JcrIntendedValues has the backend use this date (CWBA-122)
         final String versionablePath = versionableNode.getPath();

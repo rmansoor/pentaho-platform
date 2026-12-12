@@ -24,7 +24,7 @@ import org.springframework.extensions.jcr.jackrabbit.RepositoryFactoryBean;
  */
 public class Jackrabbit2RepositoryBackend implements RepositoryBackend {
 
-  public static final String NAME = "jackrabbit2";
+  public static final String NAME = RepositoryBackend.JACKRABBIT2;
 
   private Resource configuration;
 

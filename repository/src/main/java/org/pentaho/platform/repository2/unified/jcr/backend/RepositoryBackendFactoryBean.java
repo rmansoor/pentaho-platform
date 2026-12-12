@@ -26,7 +26,7 @@ import org.springframework.beans.factory.InitializingBean;
 
 /**
  * Provides the platform's JCR {@link Repository} (the {@code jcrRepository} bean) from the {@link RepositoryBackend}
- * named by {@link #setBackend(String) backend}, which defaults to {@value Jackrabbit2RepositoryBackend#NAME}. Only the
+ * named by {@link #setBackend(String) backend}, which defaults to {@value RepositoryBackend#JACKRABBIT2}. Only the
  * selected backend is started; an unknown name stops the context from starting rather than falling back.
  * <p>
  * The repository is stopped when the application context closes.
@@ -35,7 +35,7 @@ public class RepositoryBackendFactoryBean implements FactoryBean<Repository>, In
 
   private static final Log logger = LogFactory.getLog( RepositoryBackendFactoryBean.class );
 
-  private String backend = Jackrabbit2RepositoryBackend.NAME;
+  private String backend = RepositoryBackend.JACKRABBIT2;
 
   private List<RepositoryBackend> backends = new ArrayList<>();
 
@@ -47,7 +47,7 @@ public class RepositoryBackendFactoryBean implements FactoryBean<Repository>, In
    * @param backend the name of the backend to start; blank means the default
    */
   public void setBackend( String backend ) {
-    this.backend = backend == null || backend.trim().isEmpty() ? Jackrabbit2RepositoryBackend.NAME : backend.trim();
+    this.backend = backend == null || backend.trim().isEmpty() ? RepositoryBackend.JACKRABBIT2 : backend.trim();
   }
 
   public String getBackend() {

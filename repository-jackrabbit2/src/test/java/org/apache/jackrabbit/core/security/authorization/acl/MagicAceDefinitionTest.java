@@ -38,7 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 public class MagicAceDefinitionTest {
   @Test
   public void parseYamlMagicAceDefinitionsTest() throws Exception {
-    List<MagicAceDefinition> aces = parseYamlFile( "./src/test/resources/MagicAceTest.yaml" );
+    List<MagicAceDefinition> aces = parseYamlFile( "../repository/src/test/resources/MagicAceTest.yaml" );
     assertEquals( 3, aces.size() );
     boolean[] caseHit = new boolean[3];
     for ( MagicAceDefinition ace : aces ) {
@@ -90,7 +90,7 @@ public class MagicAceDefinitionTest {
    * This test ensures the actual yaml file in use will parse properly
    */
   public void parseActualYamlMagicAceDefinitionsTest() throws Exception {
-    parseYamlFile( "./src/main/resources/jcr/config.yaml" );
+    parseYamlFile( "../repository/src/main/resources/jcr/config.yaml" );
   }
 
   private List<MagicAceDefinition> parseYamlFile( String filePath ) throws Exception {

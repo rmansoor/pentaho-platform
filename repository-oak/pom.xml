@@ -155,6 +155,13 @@
       <version>${oak.h2.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <!-- Jackrabbit 2, for tests only (CWBA-182): the upgrade probes, the password hash check, and the repository ITs' Jackrabbit 2 branches -->
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- the repository's own IT harness (DefaultUnifiedRepositoryBase) and what it needs, to run Pentaho's Spring
          context on Oak (CWBA-124) -->
     <dependency>

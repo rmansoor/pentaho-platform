@@ -15,19 +15,25 @@
 package org.pentaho.platform.repository2.userroledao.jackrabbit.security;
 
 import org.apache.commons.lang3.Validate;
-import org.apache.jackrabbit.core.security.authentication.CryptedSimpleCredentials;
 import org.pentaho.platform.engine.security.messages.Messages;
 import org.pentaho.platform.util.StringUtil;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import javax.jcr.SimpleCredentials;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 
 /**
  * Default password encoder for the BI Server.
  *
  * <p>
- * This encoder uses Jackrabbit to encode the raw password.
+ * Hashes in the repository's own format, as Jackrabbit 2 ({@code CryptedSimpleCredentials}) and Oak
+ * ({@code PasswordUtil}) both write and read it: {@code {SHA-256}salt-iterations-hash}, with an 8-byte salt and 1000
+ * iterations. It also checks the older forms those accept: {@code {alg}salt-hash} and {@code {alg}hash}, and a password
+ * stored as plain text (Jackrabbit 2 accepted those). Written here rather than borrowed from Jackrabbit 2, which the
+ * server no longer ships (CWBA-182); {@code DefaultPentahoPasswordEncoderCompatibilityTest} holds it to both.
  * </p>
  *
  * <p>
@@ -51,13 +57,9 @@ public class DefaultPentahoPasswordEncoder implements PasswordEncoder {
     if ( StringUtil.isEmpty( rawPass ) ) {
       return rawPass;
     }
-    CryptedSimpleCredentials cryptedCredentials;
-    try {
-      cryptedCredentials = new CryptedSimpleCredentials( new SimpleCredentials( "dummyUser", rawPass.toCharArray() ) );
-      return cryptedCredentials.getPassword();
-    } catch ( Exception e ) {
-      throw new RuntimeException( e );
-    }
+    byte[] saltBytes = new byte[ SALT_SIZE ];
+    RANDOM.nextBytes( saltBytes );
+    return hash( rawPass, DEFAULT_ALGORITHM, hex( saltBytes ), DEFAULT_ITERATIONS );
   }
 
   public boolean isPasswordValid( final String encPass, final String rawPass, final Object salt )
@@ -70,12 +72,82 @@ public class DefaultPentahoPasswordEncoder implements PasswordEncoder {
     } catch ( IllegalArgumentException | NullPointerException e ) {
       return false;
     }
-    try {
-      CryptedSimpleCredentials credentials = new CryptedSimpleCredentials( "dummyUser", encPass );
-      return credentials.matches( new SimpleCredentials( "dummyUser", rawPass.toCharArray() ) );
-    } catch ( Exception e ) {
-      throw new RuntimeException( e );
+    String expected = rehash( encPass, rawPass );
+    return MessageDigest.isEqual( encPass.getBytes( StandardCharsets.UTF_8 ),
+      expected.getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  static final String DEFAULT_ALGORITHM = "SHA-256";
+
+  static final int SALT_SIZE = 8;
+
+  static final int DEFAULT_ITERATIONS = 1000;
+
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  /**
+   * {@code rawPass} hashed the way {@code encPass} was: its algorithm, salt and iterations. A stored value that is not
+   * a hash of a known algorithm is plain text, compared as it is.
+   */
+  static String rehash( String encPass, String rawPass ) {
+    int end = encPass.startsWith( "{" ) ? encPass.indexOf( '}' ) : -1;
+    if ( end < 0 ) {
+      return rawPass;
     }
+    String algorithm = encPass.substring( 1, end );
+    try {
+      MessageDigest.getInstance( algorithm );
+    } catch ( NoSuchAlgorithmException e ) {
+      return rawPass;
+    }
+    String rest = encPass.substring( end + 1 );
+    int dash = rest.indexOf( '-' );
+    if ( dash < 0 ) {
+      return hash( rawPass, algorithm, null, 1 );
+    }
+    String salt = rest.substring( 0, dash );
+    int second = rest.indexOf( '-', dash + 1 );
+    int iterations = 1;
+    if ( second > 0 ) {
+      try {
+        iterations = Integer.parseInt( rest.substring( dash + 1, second ) );
+      } catch ( NumberFormatException e ) {
+        return rawPass;
+      }
+    }
+    return hash( rawPass, algorithm, salt, iterations );
+  }
+
+  /** {@code {algorithm}[salt-][iterations-]digest}, the digest taken {@code iterations} times over salt + password. */
+  static String hash( String password, String algorithm, String salt, int iterations ) {
+    StringBuilder result = new StringBuilder( "{" ).append( algorithm ).append( '}' );
+    String data = password;
+    if ( salt != null && !salt.isEmpty() ) {
+      data = salt + password;
+      result.append( salt ).append( '-' );
+      if ( iterations > 1 ) {
+        result.append( iterations ).append( '-' );
+      }
+    }
+    try {
+      MessageDigest digest = MessageDigest.getInstance( algorithm );
+      byte[] bytes = data.getBytes( StandardCharsets.UTF_8 );
+      for ( int i = 0; i < iterations; i++ ) {
+        digest.reset();
+        bytes = digest.digest( bytes );
+      }
+      return result.append( hex( bytes ) ).toString();
+    } catch ( NoSuchAlgorithmException e ) {
+      throw new IllegalStateException( e );
+    }
+  }
+
+  private static String hex( byte[] bytes ) {
+    StringBuilder hex = new StringBuilder( bytes.length * 2 );
+    for ( byte b : bytes ) {
+      hex.append( Character.forDigit( ( b >> 4 ) & 0xf, 16 ) ).append( Character.forDigit( b & 0xf, 16 ) );
+    }
+    return hex.toString();
   }
 
   @Override public String encode( CharSequence charSequence ) {
