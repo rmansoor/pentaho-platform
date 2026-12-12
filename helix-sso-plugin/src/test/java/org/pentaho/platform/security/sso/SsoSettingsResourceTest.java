@@ -339,4 +339,107 @@ public class SsoSettingsResourceTest {
     JsonNode out = body( resource.test( null, "{\"issuerUri\":\"" + issuer + "\"}" ) );
     assertTrue( out.toString(), out.path( "ok" ).asBoolean() );
   }
+
+  private String put( String version, String registration ) {
+    return "{\"version\":\"" + version + "\",\"registrations\":[" + registration + "],"
+      + "\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}";
+  }
+
+  @Test
+  public void getReturnsThePresetFieldsClaimsAndRestrictionsAsWritten() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=ms",
+      "sso.registration.ms.provider=azure",
+      "sso.registration.ms.tenant=organizations",
+      "sso.registration.ms.authority-host=login.microsoftonline.us",
+      "sso.registration.ms.allowed-tenants=t1, t2",
+      "sso.registration.ms.client-id=helix",
+      "sso.registration.ms.groups-claim=roles",
+      "sso.registration.ms.trust-unverified-email=true",
+      "" ), StandardCharsets.UTF_8 );
+    JsonNode reg = body( resource.get() ).path( "registrations" ).get( 0 );
+    assertEquals( "entra", reg.path( "provider" ).asText() );
+    assertTrue( reg.path( "issuerUriOverride" ).isNull() );
+    assertEquals( "https://login.microsoftonline.us/organizations/v2.0", reg.path( "issuerUri" ).asText() );
+    assertEquals( "organizations", reg.path( "preset" ).path( "tenant" ).asText() );
+    assertEquals( "login.microsoftonline.us", reg.path( "preset" ).path( "authorityHost" ).asText() );
+    assertTrue( reg.path( "preset" ).path( "domain" ).isNull() );
+    assertTrue( reg.path( "userNameClaim" ).isNull() );
+    assertEquals( "preferred_username", reg.path( "effectiveUserNameClaim" ).asText() );
+    assertEquals( "roles", reg.path( "groupsClaim" ).asText() );
+    assertEquals( "[\"t1\",\"t2\"]", reg.path( "allowedTenants" ).toString() );
+    assertEquals( "[]", reg.path( "allowedDomains" ).toString() );
+    assertTrue( reg.path( "trustUnverifiedEmail" ).asBoolean() );
+  }
+
+  @Test
+  public void aScreenThatNamesTheProviderOwnsThePresetSettings() throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    // kc becomes a Google preset: its issuer-uri goes, the preset and its domain list come in
+    JsonNode out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"google\",\"issuerUri\":null,"
+      + "\"preset\":{\"tenant\":\"ignored\"},\"allowedDomains\":[\"example.com\",\" \"],\"allowedTenants\":[],"
+      + "\"clientId\":\"g-client\",\"scopes\":[\"openid\",\"email\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    String text = Files.readString( path );
+    assertTrue( text, text.contains( "sso.registration.kc.provider=google" ) );
+    assertTrue( text, text.contains( "sso.registration.kc.allowed-domains=example.com" ) );
+    assertFalse( text, text.contains( "issuer-uri" ) );
+    assertFalse( "Google has no tenant field: a stray one is not written", text.contains( ".tenant=" ) );
+    assertTrue( "service accounts and links stay", text.contains( "service-account.robot=svc" ) && text.contains( "sso.link.kc=suzy" ) );
+    assertEquals( "https://accounts.google.com", live.registration( "kc" ).issuerUri );
+    assertEquals( "email", live.registration( "kc" ).userNameClaim );
+    JsonNode reg = out.path( "registrations" ).get( 0 );
+    assertEquals( "google", reg.path( "provider" ).asText() );
+    assertEquals( "[\"example.com\"]", reg.path( "allowedDomains" ).toString() );
+
+    // and back to a plain OpenID Connect provider: every preset setting is removed
+    version = out.path( "version" ).asText();
+    out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"oidc\",\"issuerUri\":\"https://idp.example.com/realms/helix\","
+      + "\"userNameClaim\":\"upn\",\"clientId\":\"helix\",\"scopes\":[\"openid\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    text = Files.readString( path );
+    assertFalse( text, text.contains( "provider=" ) || text.contains( "allowed-domains" ) );
+    assertTrue( text, text.contains( "sso.registration.kc.issuer-uri=https://idp.example.com/realms/helix" ) );
+    assertEquals( "upn", live.registration( "kc" ).userNameClaim );
+  }
+
+  @Test
+  public void aPresetMistakeIsReportedAndNothingIsWritten() throws Exception {
+    String before = Files.readString( path );
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"google\",\"clientId\":\"g\","
+      + "\"scopes\":[\"openid\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertFalse( out.path( "saved" ).asBoolean() );
+    assertTrue( out.toString(), out.path( "problem" ).asText().contains( "allowed-domains is required for Google" ) );
+    out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"entra\",\"clientId\":\"g\","
+      + "\"scopes\":[\"openid\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "problem" ).asText().contains( "tenant is required" ) );
+    out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"github\",\"clientId\":\"g\","
+      + "\"scopes\":[\"openid\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "problem" ).asText().contains( "known kind of identity provider" ) );
+    out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"provider\":\"google\",\"allowedDomains\":[\"a.com,b.com\"],"
+      + "\"clientId\":\"g\",\"scopes\":[\"openid\"],\"bearerAudience\":\"helix\",\"secret\":{\"kind\":\"keep\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "problem" ).asText().contains( "cannot contain a comma" ) );
+    assertEquals( before, Files.readString( path ) );
+  }
+
+  @Test
+  public void testConnectionWorksOutAPresetsIssuer() throws Exception {
+    String issuer = "https://example.okta.com/oauth2/default";
+    documents.put( issuer + "/.well-known/openid-configuration", new SsoSettingsResource.Fetched( JSON.readTree(
+      "{\"issuer\":\"" + issuer + "\",\"authorization_endpoint\":\"" + issuer + "/v1/authorize\",\"token_endpoint\":\"" + issuer
+        + "/v1/token\",\"jwks_uri\":\"" + issuer + "/v1/keys\"}" ), null ) );
+    documents.put( issuer + "/v1/keys", new SsoSettingsResource.Fetched( JSON.readTree( "{\"keys\":[{}]}" ), null ) );
+    JsonNode out = body( resource.test( null,
+      "{\"provider\":\"okta\",\"preset\":{\"domain\":\"example.okta.com\",\"authorizationServer\":\"default\"}}" ) );
+    assertTrue( out.toString(), out.path( "ok" ).asBoolean() );
+    assertEquals( issuer, out.path( "issuer" ).asText() );
+
+    // a missing or unsafe preset field is a failed check, and nothing is fetched
+    out = body( resource.test( null, "{\"provider\":\"okta\",\"preset\":{\"domain\":\"https://evil/x\"}}" ) );
+    assertFalse( out.path( "ok" ).asBoolean() );
+    assertTrue( out.toString(), out.path( "checks" ).get( 0 ).path( "detail" ).asText().contains( "must be a host name" ) );
+    out = body( resource.test( null, "{\"provider\":\"entra\",\"preset\":{}}" ) );
+    assertTrue( out.toString(), out.path( "checks" ).get( 0 ).path( "detail" ).asText().contains( "tenant is required" ) );
+  }
 }

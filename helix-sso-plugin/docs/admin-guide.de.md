@@ -256,8 +256,14 @@ Unter **Verwaltung > Single Sign-on** ändern Sie in der Helix-Konsole die gäng
 Dateien zu bearbeiten oder den Server neu zu starten. Der Reiter erscheint nur, wenn das Plugin
 installiert ist, und nur für Benutzer mit der Berechtigung „Sicherheit verwalten“.
 
-- **Identitätsanbieter:** hinzufügen, bearbeiten und entfernen. **Verbindung testen** prüft, ob der
-  Server das Discovery-Dokument und die Signaturschlüssel des Ausstellers lesen kann. Client-ID und
+- **Identitätsanbieter:** hinzufügen, bearbeiten und entfernen. Wählen Sie den **Anbieter**
+  (Microsoft Entra ID, Google, Okta, Auth0, Amazon Cognito, Keycloak oder ein anderer
+  OpenID-Connect-Anbieter) und füllen Sie seine eigenen Felder aus, etwa den Entra-Mandanten oder die
+  Okta-Domain: Helix ermittelt den Aussteller und zeigt ihn an. **Wer sich anmelden darf** legt die
+  zulässigen Domains (bei Google Pflicht) und die zulässigen Entra-Mandanten (mit `organizations` oder
+  `common` Pflicht) fest. **Erweitert** enthält die Benutzernamen- und Gruppen-Claims, das Ersetzen der
+  Aussteller-URL und `trust-unverified-email`. **Verbindung testen** prüft, ob der Server das
+  Discovery-Dokument und die Signaturschlüssel des Ausstellers lesen kann. Client-ID und
   Client-Geheimnis prüft es nicht: Melden Sie sich dafür einmal an.
 - **Client-Geheimnis:** eine von drei Möglichkeiten:
   - eine Umgebungsvariable auf dem Server; empfohlen, weil das Geheimnis so in keiner Datei steht.
@@ -275,8 +281,10 @@ angemeldete Personen bleiben angemeldet. Hat zwischendurch jemand anderes gespei
 auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
-wie Sie ihn geschrieben haben, einschließlich Kommentaren. Alle weiteren Einstellungen unten bearbeiten
-Sie in der Datei.
+wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link` sowie die
+Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
+eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
+verwendet.
 
 ## Das Plugin konfigurieren: alle Einstellungen
 

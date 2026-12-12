@@ -7,6 +7,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource, SAMPLE_SSO_SETTINGS } from '../../api/mock/admin-fixture';
 import { ssoSettingsBody } from '../../api/admin';
+import { EMPTY_PRESET } from '../../api/sso-providers';
 
 async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS })) {
   const user = userEvent.setup();
@@ -103,6 +104,94 @@ describe('Single sign-on settings', () => {
     expect(auto).toBeDisabled();
   });
 
+  it('adds a Google provider: allowed domains are required, and the issuer is worked out', async () => {
+    const { user, admin } = await openSso();
+    await user.click(screen.getByRole('button', { name: 'Add identity provider' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Add identity provider' }));
+    await user.selectOptions(d.getByLabelText('Provider'), 'google');
+    expect(d.queryByLabelText('Issuer URL')).not.toBeInTheDocument();
+    expect(d.getByText(/Google sends no groups/)).toBeInTheDocument();
+    expect(d.getByText('Helix works out the issuer: https://accounts.google.com')).toBeInTheDocument();
+    await user.type(d.getByLabelText('ID'), 'google');
+    await user.type(d.getByLabelText('Client ID'), 'g-123.apps.googleusercontent.com');
+    await user.click(d.getByRole('radio', { name: 'Enter the secret' }));
+    await user.type(d.getByLabelText('Client secret'), 's3cret');
+    expect(d.getByText('Google needs at least one allowed domain, or * for any Google account.')).toBeInTheDocument();
+    await user.type(d.getByLabelText('Allowed domains'), 'example.com, example.org');
+    expect(d.queryByText(/Google needs at least one allowed domain/)).not.toBeInTheDocument();
+    // the email default shows where the user-name claim is left empty
+    expect(d.getByLabelText('User-name claim')).toHaveAttribute('placeholder', 'email');
+    await user.click(d.getByRole('button', { name: 'Test connection' }));
+    expect(await d.findByText(/can reach this provider/)).toBeInTheDocument();
+    await user.click(d.getByRole('button', { name: 'Done' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    const google = (await admin.getSsoSettings())?.registrations.find((r) => r.id === 'google');
+    expect(google).toMatchObject({
+      provider: 'google',
+      issuerUri: 'https://accounts.google.com',
+      issuerUriOverride: null,
+      allowedDomains: ['example.com', 'example.org'],
+      effectiveUserNameClaim: 'email',
+    });
+    expect(screen.getAllByText('Google').length).toBeGreaterThan(0);
+  });
+
+  it('adds a multi-tenant Entra provider only with its allowed tenants', async () => {
+    const { user, admin } = await openSso();
+    await user.click(screen.getByRole('button', { name: 'Add identity provider' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Add identity provider' }));
+    await user.selectOptions(d.getByLabelText('Provider'), 'entra');
+    await user.type(d.getByLabelText('ID'), 'entra');
+    await user.type(d.getByLabelText('Client ID'), 'app-1');
+    await user.type(d.getByLabelText('Environment variable name'), 'NEW_SECRET');
+    expect(d.getByText('Directory (tenant) ID: required for this provider.')).toBeInTheDocument();
+    expect(d.getByText('Fill in the fields above and Helix works out the issuer.')).toBeInTheDocument();
+    await user.type(d.getByLabelText('Directory (tenant) ID'), 'organizations');
+    expect(d.getByText('Helix works out the issuer: https://login.microsoftonline.com/organizations/v2.0')).toBeInTheDocument();
+    expect(d.getByText(/With organizations or common, list the allowed tenants/)).toBeInTheDocument();
+    await user.type(d.getByLabelText('Allowed tenants'), 'tenant-a, tenant-b');
+    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    const entra = (await admin.getSsoSettings())?.registrations.find((r) => r.id === 'entra');
+    expect(entra).toMatchObject({
+      provider: 'entra',
+      issuerUri: 'https://login.microsoftonline.com/organizations/v2.0',
+      allowedTenants: ['tenant-a', 'tenant-b'],
+      preset: expect.objectContaining({ tenant: 'organizations', domain: null }),
+    });
+  });
+
+  it('names a preset field that is not valid', async () => {
+    const { user } = await openSso();
+    await user.click(screen.getByRole('button', { name: 'Add identity provider' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Add identity provider' }));
+    await user.selectOptions(d.getByLabelText('Provider'), 'okta');
+    await user.type(d.getByLabelText('ID'), 'okta');
+    await user.type(d.getByLabelText('Domain'), 'https://example.okta.com/');
+    expect(d.getByText('Domain: a host name, without https:// or a path.')).toBeInTheDocument();
+    expect(d.getByRole('button', { name: 'Test connection' })).toHaveAttribute('aria-disabled', 'true');
+    await user.clear(d.getByLabelText('Domain'));
+    await user.type(d.getByLabelText('Domain'), 'example.okta.com');
+    await user.type(d.getByLabelText('Authorization server'), 'default');
+    expect(d.getByText('Helix works out the issuer: https://example.okta.com/oauth2/default')).toBeInTheDocument();
+  });
+
+  it('switching a provider back to plain OpenID Connect asks for its issuer again', async () => {
+    const { user } = await openSso();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Edit Company sign-in' }));
+    expect(d.getByLabelText('Provider')).toHaveValue('oidc');
+    await user.selectOptions(d.getByLabelText('Provider'), 'keycloak');
+    await user.type(d.getByLabelText('Keycloak address'), 'https://sso.example.com/');
+    await user.type(d.getByLabelText('Realm'), 'helix');
+    expect(d.getByText('Helix works out the issuer: https://sso.example.com/realms/helix')).toBeInTheDocument();
+    await user.selectOptions(d.getByLabelText('Provider'), 'oidc');
+    expect(d.getByLabelText('Issuer URL')).toHaveValue('https://idp.example.com/realms/helix');
+  });
+
   it('sends only what the server reads', () => {
     const body = JSON.parse(
       ssoSettingsBody({
@@ -111,7 +200,17 @@ describe('Single sign-on settings', () => {
           {
             id: 'kc',
             displayName: null,
-            issuerUri: 'https://i',
+            issuerUri: 'https://login.microsoftonline.com/t1/v2.0',
+            provider: 'entra',
+            issuerUriOverride: null,
+            preset: { ...EMPTY_PRESET, tenant: 't1' },
+            userNameClaim: null,
+            groupsClaim: 'roles',
+            effectiveUserNameClaim: 'preferred_username',
+            effectiveGroupsClaim: 'roles',
+            allowedDomains: [],
+            allowedTenants: ['t1'],
+            trustUnverifiedEmail: false,
             clientId: 'c',
             scopes: ['openid'],
             bearerAudience: null,
@@ -125,6 +224,22 @@ describe('Single sign-on settings', () => {
         autoRedirect: false,
       }),
     );
-    expect(body.registrations[0]).toEqual({ id: 'kc', displayName: null, issuerUri: 'https://i', clientId: 'c', scopes: ['openid'], bearerAudience: null, secret: { kind: 'keep' } });
+    // a preset sends its override (none), never the issuer it works out
+    expect(body.registrations[0]).toEqual({
+      id: 'kc',
+      displayName: null,
+      provider: 'entra',
+      issuerUri: null,
+      preset: { ...EMPTY_PRESET, tenant: 't1' },
+      userNameClaim: null,
+      groupsClaim: 'roles',
+      allowedDomains: [],
+      allowedTenants: ['t1'],
+      trustUnverifiedEmail: false,
+      clientId: 'c',
+      scopes: ['openid'],
+      bearerAudience: null,
+      secret: { kind: 'keep' },
+    });
   });
 });

@@ -240,7 +240,12 @@ that only do OAuth 2.0, without OpenID Connect (GitHub, for example), are not su
 editing files or restarting. The tab appears only when the plugin is installed, and only for users
 with the Administer Security permission.
 
-- **Identity providers:** add, edit and remove them. **Test connection** checks that the server can
+- **Identity providers:** add, edit and remove them. Choose the **Provider** (Microsoft Entra ID,
+  Google, Okta, Auth0, Amazon Cognito, Keycloak, or another OpenID Connect provider) and fill in its
+  own fields, such as the Entra tenant or the Okta domain: Helix works out the issuer and shows it.
+  **Who may sign in** sets the allowed domains (required for Google) and the allowed Entra tenants
+  (required with `organizations` or `common`). **Advanced** has the user-name and groups claims, an
+  issuer override and `trust-unverified-email`. **Test connection** checks that the server can
   read the issuer's discovery document and signing keys. It doesn't check the client ID or secret:
   sign in once to check those.
 - **Client secret:** choose one of three:
@@ -256,7 +261,9 @@ and saves nothing. Saved settings apply to the next sign-in. People already sign
 If someone else saved in between, Helix asks you to reload instead of overwriting their changes.
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
-including comments. Every other setting below is edited in the file.
+including comments: service accounts, `sso.link` and the user, token and reserved-name settings are
+edited in the file. Saving a provider from the screen removes any preset field that provider doesn't
+use.
 
 ## Configure the plugin: every setting
 

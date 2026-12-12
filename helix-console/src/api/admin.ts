@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
+import { EMPTY_PRESET, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
 import { t } from '../i18n';
 
 /*
@@ -126,7 +127,24 @@ export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; en
 export interface SsoProvider {
   id: string;
   displayName: string | null;
+  /** The issuer that applies: the one written, or the one a preset works out. */
   issuerUri: string | null;
+  /** The preset (sso.registration.<id>.provider); oidc for any other provider. */
+  provider: SsoProviderKind;
+  /** The issuer-uri written in the file: the issuer for oidc, an override for a preset. */
+  issuerUriOverride: string | null;
+  /** The preset's own settings, as written. */
+  preset: SsoPreset;
+  /** The user-name and groups claims written for this provider; null = the preset's or the global one. */
+  userNameClaim: string | null;
+  groupsClaim: string | null;
+  /** The claims that apply, for placeholders; null when the file has a mistake. */
+  effectiveUserNameClaim: string | null;
+  effectiveGroupsClaim: string | null;
+  /** Only users of these domains / Entra tenants may sign in; empty = any. */
+  allowedDomains: string[];
+  allowedTenants: string[];
+  trustUnverifiedEmail: boolean;
   clientId: string | null;
   scopes: string[];
   /** Accept this provider's access tokens on the REST API with this audience; null = off. */
@@ -177,6 +195,29 @@ export interface SsoIssuerCheck {
   detail: string;
 }
 
+/** What "Test connection" checks: an issuer, or a preset whose issuer the server works out. */
+export type SsoTestRequest = { issuerUri: string } | { provider: SsoProviderKind; preset: SsoPreset };
+
+export interface SsoTestResult {
+  ok: boolean;
+  checks: SsoIssuerCheck[];
+  /** The issuer tested, as the server worked it out. */
+  issuer: string | null;
+}
+
+const presetSchema = z
+  .object({
+    tenant: z.string().nullish(),
+    authorityHost: z.string().nullish(),
+    domain: z.string().nullish(),
+    authorizationServer: z.string().nullish(),
+    userPoolId: z.string().nullish(),
+    region: z.string().nullish(),
+    baseUrl: z.string().nullish(),
+    realm: z.string().nullish(),
+  })
+  .nullish();
+
 const ssoSettingsSchema = z.object({
   version: z.string(),
   registrations: z.array(
@@ -184,6 +225,17 @@ const ssoSettingsSchema = z.object({
       id: z.string(),
       displayName: z.string().nullish(),
       issuerUri: z.string().nullish(),
+      // an older plugin sends none of these: then the issuer is the one written
+      provider: z.string().nullish(),
+      issuerUriOverride: z.string().nullish(),
+      preset: presetSchema,
+      userNameClaim: z.string().nullish(),
+      groupsClaim: z.string().nullish(),
+      effectiveUserNameClaim: z.string().nullish(),
+      effectiveGroupsClaim: z.string().nullish(),
+      allowedDomains: z.array(z.string()).nullish(),
+      allowedTenants: z.array(z.string()).nullish(),
+      trustUnverifiedEmail: z.boolean().nullish(),
       clientId: z.string().nullish(),
       scopes: z.array(z.string()),
       bearerAudience: z.string().nullish(),
@@ -203,6 +255,16 @@ function toSsoSettings(body: z.infer<typeof ssoSettingsSchema>): SsoSettings {
       id: r.id,
       displayName: r.displayName ?? null,
       issuerUri: r.issuerUri ?? null,
+      provider: toProviderKind(r.provider),
+      issuerUriOverride: r.issuerUriOverride !== undefined ? (r.issuerUriOverride ?? null) : (r.issuerUri ?? null),
+      preset: { ...EMPTY_PRESET, ...Object.fromEntries(Object.entries(r.preset ?? {}).map(([k, v]) => [k, v ?? null])) },
+      userNameClaim: r.userNameClaim ?? null,
+      groupsClaim: r.groupsClaim ?? null,
+      effectiveUserNameClaim: r.effectiveUserNameClaim ?? null,
+      effectiveGroupsClaim: r.effectiveGroupsClaim ?? null,
+      allowedDomains: r.allowedDomains ?? [],
+      allowedTenants: r.allowedTenants ?? [],
+      trustUnverifiedEmail: r.trustUnverifiedEmail ?? false,
       clientId: r.clientId ?? null,
       scopes: r.scopes,
       bearerAudience: r.bearerAudience ?? null,
@@ -222,7 +284,15 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
     registrations: edit.registrations.map((r) => ({
       id: r.id,
       displayName: r.displayName,
-      issuerUri: r.issuerUri,
+      provider: r.provider,
+      // oidc: the issuer; a preset: an optional override (null = the issuer the preset works out)
+      issuerUri: r.provider === 'oidc' ? r.issuerUri : r.issuerUriOverride,
+      preset: r.preset,
+      userNameClaim: r.userNameClaim,
+      groupsClaim: r.groupsClaim,
+      allowedDomains: r.allowedDomains,
+      allowedTenants: r.allowedTenants,
+      trustUnverifiedEmail: r.trustUnverifiedEmail,
       clientId: r.clientId,
       scopes: r.scopes,
       bearerAudience: r.bearerAudience,
@@ -325,8 +395,8 @@ export interface AdminSource {
   getSsoSettings(signal?: AbortSignal): Promise<SsoSettings | null>;
   /** Saves them; the server checks them first and applies them at once. */
   saveSsoSettings(edit: SsoSettingsEdit): Promise<SsoSaveResult>;
-  /** Reads an issuer's discovery document and keys. */
-  testSsoIssuer(issuerUri: string): Promise<{ ok: boolean; checks: SsoIssuerCheck[] }>;
+  /** Reads an issuer's discovery document and keys; a preset's issuer is worked out first. */
+  testSsoIssuer(request: SsoTestRequest): Promise<SsoTestResult>;
   /** Clears a server cache: a GET of a /system/refresh endpoint or of a plugin's clear-cache URL. */
   refreshCache(path: string): Promise<void>;
 }
@@ -412,10 +482,13 @@ export const httpAdminSource: AdminSource = {
       .parse(await response.json());
     return body.saved ? { saved: true, settings: toSsoSettings(body) } : { saved: false, problem: body.problem };
   },
-  async testSsoIssuer(issuerUri) {
-    const response = await send('POST', `${SSO_SETTINGS}/test`, { body: JSON.stringify({ issuerUri }), contentType: 'application/json' });
+  async testSsoIssuer(request) {
+    const response = await send('POST', `${SSO_SETTINGS}/test`, { body: JSON.stringify(request), contentType: 'application/json' });
     if (!response.ok) throw new ApiError(response.status, SSO_SETTINGS, t('admin.sso.test.notAUrl'));
-    return z.object({ ok: z.boolean(), checks: z.array(z.object({ id: z.string(), ok: z.boolean(), detail: z.string() })) }).parse(await response.json());
+    const body = z
+      .object({ ok: z.boolean(), issuer: z.string().nullish(), checks: z.array(z.object({ id: z.string(), ok: z.boolean(), detail: z.string() })) })
+      .parse(await response.json());
+    return { ok: body.ok, checks: body.checks, issuer: body.issuer ?? ('issuerUri' in request ? request.issuerUri : null) };
   },
   async listMyTokens(signal) {
     try {

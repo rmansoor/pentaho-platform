@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
 import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
+import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus } from '../pdi-status';
 
 /** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
@@ -75,6 +76,16 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
       id: 'keycloak',
       displayName: 'Company sign-in',
       issuerUri: 'https://idp.example.com/realms/helix',
+      provider: 'oidc',
+      issuerUriOverride: 'https://idp.example.com/realms/helix',
+      preset: EMPTY_PRESET,
+      userNameClaim: null,
+      groupsClaim: null,
+      effectiveUserNameClaim: 'preferred_username',
+      effectiveGroupsClaim: 'groups',
+      allowedDomains: [],
+      allowedTenants: [],
+      trustUnverifiedEmail: false,
       clientId: 'helix-server',
       scopes: ['openid', 'profile', 'email'],
       bearerAudience: null,
@@ -90,8 +101,9 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
 /**
  * `sso`: the SSO plugin's users, or null (the default) when the plugin is not installed.
  * `ssoSettings`: its settings screen (null by default). Saving checks what the server checks first:
- * automatic redirect needs exactly one provider, and an environment variable must be set (only
- * `HELIX_SSO_KEYCLOAK_SECRET` and `NEW_SECRET` are).
+ * automatic redirect needs exactly one provider, an environment variable must be set (only
+ * `HELIX_SSO_KEYCLOAK_SECRET` and `NEW_SECRET` are), a preset needs its fields, Google its allowed
+ * domains and multi-tenant Entra its allowed tenants.
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
 export function createFixtureAdminSource(
@@ -236,11 +248,32 @@ export function createFixtureAdminSource(
           return { saved: false, problem: `sso.properties: sso.registration.${r.id}.client-secret names environment variable ${r.secret.env}, which is not set` };
         const secret: SsoSecret =
           r.secret.kind === 'keep' ? (before.get(r.id)?.secret ?? { kind: 'none' }) : r.secret.kind === 'env' ? { kind: 'env', env: r.secret.env } : { kind: r.secret.kind };
+        const prefix = `sso.properties: sso.registration.${r.id}.`;
+        const missing = REQUIRED_FIELDS[r.provider].find((f) => !r.preset[f]?.trim());
+        if (missing) return { saved: false, problem: `${prefix}${missing} is required for this provider` };
+        if (r.provider === 'google' && r.allowedDomains.length === 0)
+          return { saved: false, problem: `${prefix}allowed-domains is required for Google sign-in` };
+        if (isEntraMultiTenant(r.provider, r.preset) && r.allowedTenants.length === 0)
+          return { saved: false, problem: `${prefix}allowed-tenants is required with a multi-tenant Microsoft Entra issuer` };
+        const override = r.provider === 'oidc' ? r.issuerUri : r.issuerUriOverride;
+        const issuer = override || presetIssuer(r.provider, r.preset);
+        if (!issuer) return { saved: false, problem: `${prefix}issuer-uri is required` };
         if (r.secret.kind === 'value') ssoSecrets.set(r.id, r.secret.value);
+        const used = PRESET_FIELDS[r.provider];
         registrations.push({
           id: r.id,
           displayName: r.displayName,
-          issuerUri: r.issuerUri,
+          issuerUri: issuer,
+          provider: r.provider,
+          issuerUriOverride: override || null,
+          preset: Object.fromEntries(Object.entries(r.preset).map(([k, v]) => [k, used.includes(k as keyof typeof r.preset) ? v : null])) as typeof r.preset,
+          userNameClaim: r.userNameClaim,
+          groupsClaim: r.groupsClaim,
+          effectiveUserNameClaim: r.userNameClaim ?? PRESET_CLAIMS[r.provider]?.userName ?? 'preferred_username',
+          effectiveGroupsClaim: r.groupsClaim ?? PRESET_CLAIMS[r.provider]?.groups ?? 'groups',
+          allowedDomains: [...r.allowedDomains],
+          allowedTenants: [...r.allowedTenants],
+          trustUnverifiedEmail: r.trustUnverifiedEmail,
           clientId: r.clientId,
           scopes: r.scopes,
           bearerAudience: r.bearerAudience,
@@ -251,9 +284,13 @@ export function createFixtureAdminSource(
       ssoSettings = { version: `v${++ssoVersion}`, registrations, roleMap: structuredClone(edit.roleMap), defaultRole: edit.defaultRole, autoRedirect: edit.autoRedirect };
       return { saved: true, settings: structuredClone(ssoSettings) };
     },
-    // An issuer on example.com answers; anything else cannot be reached.
-    testSsoIssuer: async (issuerUri) =>
-      /^https:\/\/idp\.example\.com\//.test(issuerUri)
+    // An issuer on idp.example.com, Google or Microsoft answers; anything else cannot be reached.
+    testSsoIssuer: async (request) => {
+      const issuerUri = 'issuerUri' in request ? request.issuerUri : presetIssuer(request.provider, request.preset);
+      if (!issuerUri) return { ok: false, issuer: null, checks: [{ id: 'issuer', ok: false, detail: 'a required field is missing' }] };
+      return {
+        issuer: issuerUri,
+        ...(/^https:\/\/(idp\.example\.com\/|accounts\.google\.com$|login\.microsoftonline\.com\/)/.test(issuerUri)
         ? {
             ok: true,
             checks: [
@@ -263,7 +300,9 @@ export function createFixtureAdminSource(
               { id: 'keys', ok: true, detail: '2 keys' },
             ],
           }
-        : { ok: false, checks: [{ id: 'discovery', ok: false, detail: `cannot reach ${new URL(issuerUri).host}: Connection refused` }] },
+          : { ok: false, checks: [{ id: 'discovery', ok: false, detail: `cannot reach ${new URL(issuerUri).host}: Connection refused` }] }),
+      };
+    },
     listSsoUsers: async () => (sso ? [...sso.values()].sort((a, b) => a.name.localeCompare(b.name)) : null),
     async removeSsoUser(name) {
       if (!sso?.delete(name)) throw new ApiError(404, name, `No SSO user ${name}`);
