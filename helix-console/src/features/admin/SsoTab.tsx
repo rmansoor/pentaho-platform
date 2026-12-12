@@ -15,10 +15,23 @@ import {
   useSsoSettings,
   type SsoIssuerCheck,
   type SsoProviderEdit,
+  type SsoTestRequest,
   type SsoSecretChoice,
   type SsoSettings,
   type SsoSettingsEdit,
 } from "../../api/admin";
+import {
+  EMPTY_PRESET,
+  PRESET_CLAIMS,
+  PRESET_FIELDS,
+  REQUIRED_FIELDS,
+  SSO_PROVIDER_KINDS,
+  isEntraMultiTenant,
+  presetFieldProblem,
+  presetIssuer,
+  type SsoPreset,
+  type SsoProviderKind,
+} from "../../api/sso-providers";
 import { QueryError } from "../files/QueryError";
 import { t } from "../../i18n";
 
@@ -63,6 +76,16 @@ function toEdit(s: SsoSettings): SsoSettingsEdit {
     autoRedirect: s.autoRedirect,
   };
 }
+
+/** A comma-separated field as a list, and back. */
+const splitList = (text: string) =>
+  text
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const kindLabel = (k: SsoProviderKind) => t(`admin.sso.provider.kinds.${k}`);
+const fieldLabel = (f: keyof SsoPreset) => t(`admin.sso.provider.fields.${f}`);
 
 function secretText(p: SsoProviderEdit): string {
   const s = p.secret;
@@ -188,6 +211,16 @@ export function SsoTab() {
                     id: "",
                     displayName: "",
                     issuerUri: "",
+                    provider: "oidc",
+                    issuerUriOverride: null,
+                    preset: EMPTY_PRESET,
+                    userNameClaim: null,
+                    groupsClaim: null,
+                    effectiveUserNameClaim: null,
+                    effectiveGroupsClaim: null,
+                    allowedDomains: [],
+                    allowedTenants: [],
+                    trustUnverifiedEmail: false,
                     clientId: "",
                     scopes: ["openid", "profile", "email"],
                     bearerAudience: null,
@@ -218,6 +251,10 @@ export function SsoTab() {
                       </span>
                     </p>
                     <dl className="m-0 mt-1.5 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[13px]">
+                      <dt className="text-fg-muted">
+                        {t("admin.sso.provider.kind")}
+                      </dt>
+                      <dd className="m-0">{kindLabel(p.provider)}</dd>
                       <dt className="text-fg-muted">
                         {t("admin.sso.provider.issuer")}
                       </dt>
@@ -535,53 +572,117 @@ function ProviderDialog({
   const formId = useId();
   const [p, setP] = useState<SsoProviderEdit>(initial);
   const [scopes, setScopes] = useState(initial.scopes.join(", "));
+  const [domains, setDomains] = useState(initial.allowedDomains.join(", "));
+  const [tenants, setTenants] = useState(initial.allowedTenants.join(", "));
   const [checks, setChecks] = useState<SsoIssuerCheck[] | null>(null);
   const hasCurrent =
     !isNew && initial.current != null && initial.current.kind !== "none";
-  const set = (next: Partial<SsoProviderEdit>) => setP({ ...p, ...next });
-  const setSecret = (secret: SsoSecretChoice) => set({ secret });
+  const set = (next: Partial<SsoProviderEdit>) => {
+    setP({ ...p, ...next });
+    setChecks(null);
+  };
+  const setSecret = (secret: SsoSecretChoice) => setP({ ...p, secret });
+  const kind = p.provider;
+  const isPreset = kind !== "oidc";
+  const setField = (f: keyof SsoPreset, value: string) =>
+    set({ preset: { ...p.preset, [f]: value } });
 
   const test = useMutation({
-    mutationFn: (issuer: string) => source.testSsoIssuer(issuer),
+    mutationFn: (request: SsoTestRequest) => source.testSsoIssuer(request),
     onSuccess: (r) => setChecks(r.checks),
     onError: (e: Error) => toast(e.message, { tone: "danger" }),
   });
 
-  const scopeList = scopes
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const scopeList = splitList(scopes);
+  const domainList = splitList(domains);
+  const tenantList = splitList(tenants);
+  const override = p.issuerUriOverride?.trim() ?? "";
   const issuerOk = /^https?:\/\/[^/\s]+/.test(p.issuerUri ?? "");
+  const overrideOk = !override || /^https?:\/\/[^/\s]+/.test(override);
+  const fields = PRESET_FIELDS[kind];
+  const missing = REQUIRED_FIELDS[kind].find((f) => !p.preset[f]?.trim());
+  const invalid = fields.find((f) => {
+    const v = p.preset[f]?.trim();
+    return !!v && !!presetFieldProblem(f, v);
+  });
+  const workedOut = isPreset ? presetIssuer(kind, p.preset) : null;
+  const multiTenant = isEntraMultiTenant(kind, p.preset);
+  const testable = isPreset ? (override ? overrideOk : !!workedOut) : issuerOk;
+  const sameKind = kind === initial.provider;
+  const defaultUserNameClaim =
+    (sameKind && !initial.userNameClaim && initial.effectiveUserNameClaim) ||
+    PRESET_CLAIMS[kind]?.userName ||
+    "preferred_username";
+  const defaultGroupsClaim =
+    (sameKind && !initial.groupsClaim && initial.effectiveGroupsClaim) ||
+    PRESET_CLAIMS[kind]?.groups ||
+    "groups";
+
+  const invalidWhy = invalid
+    ? presetFieldProblem(invalid, p.preset[invalid]?.trim() ?? "")
+    : null;
   const problem =
     isNew && !ID.test(p.id)
       ? t("admin.sso.problems.id")
       : isNew && takenIds.includes(p.id)
         ? t("admin.sso.problems.idTaken")
-        : !issuerOk
+        : !isPreset && !issuerOk
           ? t("admin.sso.problems.issuer")
-          : !p.clientId?.trim()
-            ? t("admin.sso.problems.clientId")
-            : !scopeList.includes("openid")
-              ? t("admin.sso.problems.openid")
-              : p.secret.kind === "env" && !ENV.test(p.secret.env)
-                ? t("admin.sso.problems.env")
-                : p.secret.kind === "value" && !p.secret.value.trim()
-                  ? t("admin.sso.problems.secret")
-                  : null;
+          : missing
+            ? t("admin.sso.problems.presetField", { field: fieldLabel(missing) })
+            : invalid && invalidWhy
+              ? t("admin.sso.problems.presetInvalid", {
+                  field: fieldLabel(invalid),
+                  why: t(`admin.sso.problems.why.${invalidWhy}`),
+                })
+              : !overrideOk
+                ? t("admin.sso.problems.issuer")
+                : !p.clientId?.trim()
+                  ? t("admin.sso.problems.clientId")
+                  : !scopeList.includes("openid")
+                    ? t("admin.sso.problems.openid")
+                    : kind === "google" && domainList.length === 0
+                      ? t("admin.sso.problems.googleDomains")
+                      : multiTenant && tenantList.length === 0
+                        ? t("admin.sso.problems.entraTenants")
+                        : p.secret.kind === "env" && !ENV.test(p.secret.env)
+                          ? t("admin.sso.problems.env")
+                          : p.secret.kind === "value" && !p.secret.value.trim()
+                            ? t("admin.sso.problems.secret")
+                            : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (problem) return;
+    const trimmed = (v: string | null | undefined) => v?.trim() || null;
+    // only the fields this provider uses: the server drops the rest too
+    const preset = { ...EMPTY_PRESET };
+    for (const f of fields) preset[f] = trimmed(p.preset[f]);
     onDone({
       ...p,
       id: p.id.trim(),
-      displayName: p.displayName?.trim() || null,
-      issuerUri: p.issuerUri?.trim() ?? null,
-      clientId: p.clientId?.trim() ?? null,
-      bearerAudience: p.bearerAudience?.trim() || null,
+      displayName: trimmed(p.displayName),
+      issuerUri: isPreset ? override || workedOut : (p.issuerUri?.trim() ?? null),
+      issuerUriOverride: isPreset ? override || null : (p.issuerUri?.trim() ?? null),
+      preset,
+      userNameClaim: trimmed(p.userNameClaim),
+      groupsClaim: trimmed(p.groupsClaim),
+      allowedDomains: domainList,
+      allowedTenants: kind === "entra" ? tenantList : [],
+      clientId: trimmed(p.clientId),
+      bearerAudience: trimmed(p.bearerAudience),
       scopes: scopeList,
     });
+  };
+
+  const runTest = () => {
+    if (!testable || test.isPending) return;
+    test.mutate(
+      isPreset && !override
+        ? { provider: kind, preset: p.preset }
+        : { issuerUri: isPreset ? override : (p.issuerUri ?? "").trim() },
+    );
   };
 
   const choice = (
@@ -650,6 +751,29 @@ function ProviderDialog({
       }
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+        <Field label={t("admin.sso.provider.kind")} hint={t(`admin.sso.provider.kindHints.${kind}`)}>
+          {(id) => (
+            <select
+              id={id}
+              value={kind}
+              onChange={(e) => {
+                const next = e.target.value as SsoProviderKind;
+                // a plain provider's issuer is not an override for a preset: the preset works its own out
+                set({
+                  provider: next,
+                  issuerUriOverride: kind === "oidc" && next !== "oidc" ? null : p.issuerUriOverride,
+                });
+              }}
+              className={inputClass}
+            >
+              {SSO_PROVIDER_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {kindLabel(k)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
         <Field
           label={t("admin.sso.provider.id")}
           hint={
@@ -682,39 +806,67 @@ function ProviderDialog({
             />
           )}
         </Field>
-        <Field
-          label={t("admin.sso.provider.issuer")}
-          hint={t("admin.sso.provider.issuerHint")}
-        >
-          {(id) => (
-            <div className="flex gap-2">
-              <input
-                id={id}
-                value={p.issuerUri ?? ""}
-                placeholder="https://idp.example.com/realms/helix"
-                onChange={(e) => {
-                  set({ issuerUri: e.target.value });
-                  setChecks(null);
-                }}
-                className={inputClass}
-              />
-              <Button
-                size="sm"
-                icon={<Plug size={15} aria-hidden="true" />}
-                aria-disabled={!issuerOk || test.isPending}
-                onClick={() =>
-                  issuerOk &&
-                  !test.isPending &&
-                  test.mutate((p.issuerUri ?? "").trim())
-                }
-              >
-                {test.isPending
-                  ? t("admin.sso.test.testing")
-                  : t("admin.sso.test.button")}
-              </Button>
-            </div>
-          )}
-        </Field>
+        {!isPreset && (
+          <Field
+            label={t("admin.sso.provider.issuer")}
+            hint={t("admin.sso.provider.issuerHint")}
+          >
+            {(id) => (
+              <div className="flex gap-2">
+                <input
+                  id={id}
+                  value={p.issuerUri ?? ""}
+                  placeholder="https://idp.example.com/realms/helix"
+                  onChange={(e) => set({ issuerUri: e.target.value })}
+                  className={inputClass}
+                />
+                <Button
+                  size="sm"
+                  icon={<Plug size={15} aria-hidden="true" />}
+                  aria-disabled={!testable || test.isPending}
+                  onClick={runTest}
+                >
+                  {test.isPending
+                    ? t("admin.sso.test.testing")
+                    : t("admin.sso.test.button")}
+                </Button>
+              </div>
+            )}
+          </Field>
+        )}
+        {isPreset &&
+          fields.map((f) => (
+            <Field key={f} label={fieldLabel(f)} hint={t(`admin.sso.provider.fieldHints.${f}`)}>
+              {(id) => (
+                <input
+                  id={id}
+                  value={p.preset[f] ?? ""}
+                  autoComplete="off"
+                  onChange={(e) => setField(f, e.target.value)}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+          ))}
+        {isPreset && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-bg p-3 text-[13px]">
+            <span className="min-w-0 break-all text-fg-soft">
+              {override || workedOut
+                ? t("admin.sso.provider.workedOut", { issuer: override || workedOut || "" })
+                : t("admin.sso.provider.workedOutPending")}
+            </span>
+            <Button
+              size="sm"
+              icon={<Plug size={15} aria-hidden="true" />}
+              aria-disabled={!testable || test.isPending}
+              onClick={runTest}
+            >
+              {test.isPending
+                ? t("admin.sso.test.testing")
+                : t("admin.sso.test.button")}
+            </Button>
+          </div>
+        )}
         {checks && (
           <ul
             aria-label={t("admin.sso.test.results")}
@@ -847,6 +999,121 @@ function ProviderDialog({
             />
           )}
         </Field>
+        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <legend className="mb-1.5 text-[13px] font-semibold text-fg-soft">
+            {t("admin.sso.provider.restrictions")}
+          </legend>
+          <Field
+            label={t("admin.sso.provider.allowedDomains")}
+            hint={
+              kind === "google"
+                ? t("admin.sso.provider.allowedDomainsGoogleHint")
+                : t("admin.sso.provider.allowedDomainsHint")
+            }
+          >
+            {(id) => (
+              <input
+                id={id}
+                value={domains}
+                placeholder="example.com"
+                autoComplete="off"
+                onChange={(e) => setDomains(e.target.value)}
+                className={inputClass}
+              />
+            )}
+          </Field>
+          {kind === "entra" && (
+            <Field
+              label={t("admin.sso.provider.allowedTenants")}
+              hint={t("admin.sso.provider.allowedTenantsHint")}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  value={tenants}
+                  autoComplete="off"
+                  onChange={(e) => setTenants(e.target.value)}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+          )}
+        </fieldset>
+        <details
+          className="rounded-control border border-divider p-3 [&[open]>summary]:mb-3"
+          open={
+            !!(initial.userNameClaim || initial.groupsClaim || initial.trustUnverifiedEmail) ||
+            (isPreset && !!initial.issuerUriOverride && initial.provider !== "oidc")
+          }
+        >
+          <summary className="cursor-pointer text-[13px] font-semibold text-fg-soft">
+            {t("admin.sso.provider.advanced")}
+          </summary>
+          <div className="flex flex-col gap-4">
+            {isPreset && (
+              <Field
+                label={t("admin.sso.provider.issuerOverride")}
+                hint={t("admin.sso.provider.issuerOverrideHint")}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    value={p.issuerUriOverride ?? ""}
+                    autoComplete="off"
+                    onChange={(e) => set({ issuerUriOverride: e.target.value })}
+                    className={inputClass}
+                  />
+                )}
+              </Field>
+            )}
+            <Field
+              label={t("admin.sso.provider.userNameClaim")}
+              hint={t("admin.sso.provider.claimHint", { claim: defaultUserNameClaim })}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  value={p.userNameClaim ?? ""}
+                  placeholder={defaultUserNameClaim}
+                  autoComplete="off"
+                  onChange={(e) => set({ userNameClaim: e.target.value })}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+            <Field
+              label={t("admin.sso.provider.groupsClaim")}
+              hint={t("admin.sso.provider.claimHint", { claim: defaultGroupsClaim })}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  value={p.groupsClaim ?? ""}
+                  placeholder={defaultGroupsClaim}
+                  autoComplete="off"
+                  onChange={(e) => set({ groupsClaim: e.target.value })}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+            <div className="flex flex-col gap-1">
+              <Checkbox
+                label={t("admin.sso.provider.trustUnverified")}
+                checked={p.trustUnverifiedEmail}
+                onChange={(v) => set({ trustUnverifiedEmail: v })}
+              />
+              <p className="m-0 text-[12.5px] text-fg-muted">
+                {t("admin.sso.provider.trustUnverifiedHint")}
+              </p>
+            </div>
+          </div>
+        </details>
+        <p className="m-0 break-all text-[12.5px] text-fg-muted">
+          {t("admin.sso.provider.redirects", {
+            callback,
+            logout: `${window.location.origin}/pentaho/index.jsp`,
+          })}
+        </p>
         {!!initial.serviceAccounts && (
           <p className="m-0 text-[12.5px] text-fg-muted">
             {t("admin.sso.provider.serviceAccounts", {

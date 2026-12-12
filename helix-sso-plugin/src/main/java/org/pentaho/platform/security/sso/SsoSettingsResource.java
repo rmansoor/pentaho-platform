@@ -63,10 +63,13 @@ import java.util.function.UnaryOperator;
  *   file is checked first; a mistake answers {@code 200 {"saved":false,"problem":...}} (the server's
  *   error page would replace an error body) and nothing is written. {@code 409} when the file changed
  *   since it was read. Saved settings apply at once, without a restart.</li>
- *   <li>{@code POST settings/test {"issuerUri"}}: reads the issuer's discovery document and keys,
- *   and reports each check (never the documents themselves).</li>
+ *   <li>{@code POST settings/test {"issuerUri"}} or {@code {"provider","preset"}}: reads the issuer's
+ *   discovery document and keys, and reports each check (never the documents themselves). A preset's
+ *   issuer is worked out first and returned as {@code issuer}.</li>
  *   <li>Provider presets ({@code provider}, {@code tenant}, {@code domain}...), claims and sign-in
- *   restrictions are kept as written; GET shows the issuer a preset works out.</li>
+ *   restrictions: GET returns them as written, with the issuer and claims a preset works out. A PUT
+ *   registration that names its {@code provider} owns them all (absent = removed); one without
+ *   {@code provider}, from an older screen, keeps them as written.</li>
  * </ul>
  * A client secret entered on the screen is stored as {@code ENC:...}. PUT and POST are CSRF-protected
  * (system/applicationContext-spring-security-csrf.xml) and refuse requests a browser marks as started
@@ -81,9 +84,33 @@ public class SsoSettingsResource {
   private static final String ENV_NAME = "[A-Za-z_][A-Za-z0-9_]{0,127}";
   private static final Duration TIMEOUT = Duration.ofSeconds( 5 );
   private static final int MAX_DOCUMENT = 1 << 20;
-  /** The registration keys this screen owns; service accounts and the rest stay as written. */
-  private static final List<String> REGISTRATION_KEYS =
-    List.of( "display-name", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience" );
+  /** The registration keys this screen owns; service accounts, sso.link and the rest stay as written. */
+  static final List<String> REGISTRATION_KEYS =
+    List.of( "display-name", "provider", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience",
+      "tenant", "authority-host", "domain", "authorization-server", "user-pool-id", "region", "base-url", "realm",
+      "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email" );
+  /** A preset's own settings: the JSON field and its key in {@code sso.registration.<id>.}. */
+  static final Map<String, String> PRESET_KEYS = presetKeys();
+  /** The preset settings each provider uses; any other is removed when the screen saves. */
+  static final Map<IdentityProviders.Kind, Set<String>> PRESET_FIELDS = Map.of(
+    IdentityProviders.Kind.ENTRA, Set.of( "tenant", "authority-host" ),
+    IdentityProviders.Kind.OKTA, Set.of( "domain", "authorization-server" ),
+    IdentityProviders.Kind.AUTH0, Set.of( "domain" ),
+    IdentityProviders.Kind.COGNITO, Set.of( "user-pool-id", "region" ),
+    IdentityProviders.Kind.KEYCLOAK, Set.of( "base-url", "realm" ) );
+
+  private static Map<String, String> presetKeys() {
+    Map<String, String> m = new LinkedHashMap<>();
+    m.put( "tenant", "tenant" );
+    m.put( "authorityHost", "authority-host" );
+    m.put( "domain", "domain" );
+    m.put( "authorizationServer", "authorization-server" );
+    m.put( "userPoolId", "user-pool-id" );
+    m.put( "region", "region" );
+    m.put( "baseUrl", "base-url" );
+    m.put( "realm", "realm" );
+    return java.util.Collections.unmodifiableMap( m );
+  }
 
   private final SsoSettings live;
   private final SsoSettingsFile file;
@@ -178,7 +205,24 @@ public class SsoSettingsResource {
     String issuer;
     URI discovery;
     try {
-      issuer = JSON.readTree( body == null ? "" : body ).path( "issuerUri" ).asText( "" ).trim();
+      JsonNode in = JSON.readTree( body == null ? "" : body );
+      if ( in == null ) {
+        return Response.status( Response.Status.BAD_REQUEST ).build();
+      }
+      issuer = in.path( "issuerUri" ).asText( "" ).trim();
+      IdentityProviders.Kind kind = IdentityProviders.Kind.of( text( in, "provider" ) );
+      if ( issuer.isEmpty() && kind != null && kind != IdentityProviders.Kind.OIDC ) {
+        // a preset: work its issuer out from the same fields the file would hold
+        JsonNode preset = in.path( "preset" );
+        try {
+          issuer = IdentityProviders.issuer( kind, "", name -> text( preset, presetField( name ) ) );
+        } catch ( IllegalStateException e ) {
+          ObjectNode out = JSON.createObjectNode();
+          check( out.putArray( "checks" ), "issuer", false, e.getMessage() );
+          out.put( "ok", false );
+          return json( out );
+        }
+      }
       discovery = URI.create( issuer.endsWith( "/" ) ? issuer + ".well-known/openid-configuration"
         : issuer + "/.well-known/openid-configuration" );
     } catch ( IOException | IllegalArgumentException e ) {
@@ -189,9 +233,20 @@ public class SsoSettingsResource {
       return Response.status( Response.Status.BAD_REQUEST ).build();
     }
     ObjectNode out = JSON.createObjectNode();
+    out.put( "issuer", issuer );
     ArrayNode checks = out.putArray( "checks" );
     out.put( "ok", runChecks( issuer, discovery, checks ) );
     return json( out );
+  }
+
+  /** The JSON field holding a preset setting ({@code authority-host} -> {@code authorityHost}). */
+  private static String presetField( String key ) {
+    for ( Map.Entry<String, String> e : PRESET_KEYS.entrySet() ) {
+      if ( e.getValue().equals( key ) ) {
+        return e.getKey();
+      }
+    }
+    return key;
   }
 
   /** Discovery document, issuer, endpoints, keys: stops at the first that fails. */
@@ -332,6 +387,17 @@ public class SsoSettingsResource {
       String issuer = value( p, prefix + "issuer-uri" );
       r.put( "issuerUri", issuer == null && resolved != null ? resolved.issuerUri : issuer );
       r.put( "provider", resolved != null ? resolved.kind.id() : value( p, prefix + "provider" ) );
+      // as written: the screen edits these; issuerUri above is what applies
+      r.put( "issuerUriOverride", issuer );
+      ObjectNode preset = r.putObject( "preset" );
+      PRESET_KEYS.forEach( ( field, key ) -> preset.put( field, value( p, prefix + key ) ) );
+      r.put( "userNameClaim", value( p, prefix + "user-name-claim" ) );
+      r.put( "groupsClaim", value( p, prefix + "groups-claim" ) );
+      r.put( "effectiveUserNameClaim", resolved != null ? resolved.userNameClaim : null );
+      r.put( "effectiveGroupsClaim", resolved != null ? resolved.groupsClaim : null );
+      list( value( p, prefix + "allowed-domains" ) ).forEach( r.putArray( "allowedDomains" )::add );
+      list( value( p, prefix + "allowed-tenants" ) ).forEach( r.putArray( "allowedTenants" )::add );
+      r.put( "trustUnverifiedEmail", Boolean.parseBoolean( value( p, prefix + "trust-unverified-email" ) ) );
       r.put( "clientId", value( p, prefix + "client-id" ) );
       ArrayNode scopes = r.putArray( "scopes" );
       String scopeList = value( p, prefix + "scopes" );
@@ -404,9 +470,14 @@ public class SsoSettingsResource {
       String prefix = "sso.registration." + id + ".";
       changes.put( prefix + "display-name", text( r, "displayName" ) );
       String issuer = text( r, "issuerUri" );
-      SsoSettings.Registration preset = presetOnly( current, id );
-      // the issuer a preset works out, sent back unchanged: keep following the preset (its tenant, domain...)
-      changes.put( prefix + "issuer-uri", preset != null && preset.issuerUri.equals( issuer ) ? null : issuer );
+      if ( r.has( "provider" ) ) {
+        providerSettings( r, id, prefix, issuer, changes );
+      } else {
+        // an older screen: it knows no presets, so leave them as written
+        SsoSettings.Registration preset = presetOnly( current, id );
+        // the issuer a preset works out, sent back unchanged: keep following the preset (its tenant, domain...)
+        changes.put( prefix + "issuer-uri", preset != null && preset.issuerUri.equals( issuer ) ? null : issuer );
+      }
       changes.put( prefix + "client-id", text( r, "clientId" ) );
       List<String> scopes = new ArrayList<>();
       r.path( "scopes" ).forEach( s -> {
@@ -479,6 +550,44 @@ public class SsoSettingsResource {
     }
     changes.put( "sso.default-role", defaultRole );
     changes.put( "sso.auto-redirect", Boolean.toString( in.path( "autoRedirect" ).asBoolean( false ) ) );
+  }
+
+  /**
+   * A registration that names its provider: the preset, its fields, the claims and the sign-in
+   * restrictions are all the screen's, so one left out is removed. {@code issuerUri} is the
+   * provider's issuer for {@code oidc}, and an optional override for a preset.
+   */
+  private static void providerSettings( JsonNode r, String id, String prefix, String issuer, Map<String, String> changes ) {
+    IdentityProviders.Kind kind = IdentityProviders.Kind.of( text( r, "provider" ) );
+    if ( kind == null ) {
+      throw new IllegalArgumentException( "Choose a known kind of identity provider for '" + id + "'." );
+    }
+    boolean preset = kind != IdentityProviders.Kind.OIDC;
+    changes.put( prefix + "provider", preset ? kind.id() : null );
+    changes.put( prefix + "issuer-uri", issuer );
+    JsonNode fields = r.path( "preset" );
+    Set<String> used = PRESET_FIELDS.getOrDefault( kind, Set.of() );
+    PRESET_KEYS.forEach( ( field, key ) -> changes.put( prefix + key, used.contains( key ) ? text( fields, field ) : null ) );
+    changes.put( prefix + "user-name-claim", text( r, "userNameClaim" ) );
+    changes.put( prefix + "groups-claim", text( r, "groupsClaim" ) );
+    changes.put( prefix + "allowed-domains", joined( r.path( "allowedDomains" ), "allowed domain" ) );
+    changes.put( prefix + "allowed-tenants", joined( r.path( "allowedTenants" ), "allowed tenant" ) );
+    changes.put( prefix + "trust-unverified-email", r.path( "trustUnverifiedEmail" ).asBoolean( false ) ? "true" : null );
+  }
+
+  /** A JSON list as a comma-separated setting; null when empty. */
+  private static String joined( JsonNode values, String what ) {
+    List<String> out = new ArrayList<>();
+    for ( JsonNode v : values ) {
+      String s = v.asText( "" ).trim();
+      if ( s.contains( "," ) ) {
+        throw new IllegalArgumentException( "An " + what + " cannot contain a comma: '" + s + "'." );
+      }
+      if ( !s.isEmpty() ) {
+        out.add( s );
+      }
+    }
+    return out.isEmpty() ? null : String.join( ",", out );
   }
 
   /** Settings of an identity provider that is no longer listed go with it. */

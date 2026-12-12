@@ -197,6 +197,64 @@ test('an SSO user makes an access token in the console and a desktop tool signs 
   for (const c of [pdi, borrowed, form, after]) await c.dispose();
 });
 
+// Provider types on the console's Single sign-on screen (CWBA-354): set up with Keycloak's own terms,
+// no issuer URL. The provider is removed again at the end.
+const PRESET_KEYCLOAK = process.env.HELIX_KEYCLOAK_URL ?? 'http://localhost:8180';
+const PRESET_SECRET_ENV = process.env.HELIX_SSO_SECRET_ENV ?? 'HELIX_SSO_KEYCLOAK_SECRET';
+
+test('an administrator adds a provider by its type, tests it, and people sign in through it', async ({ page, browser }) => {
+  await page.goto('/pentaho/Login?local=1');
+  await page.locator('input[name="j_username"]').fill(ADMIN.user);
+  await page.locator('input[name="j_password"]').fill(ADMIN.password);
+  await page.keyboard.press('Enter');
+  await page.waitForURL((url) => !url.pathname.endsWith('/Login'));
+  await page.goto('/pentaho/console/');
+  await page.getByRole('link', { name: 'Administration' }).first().click();
+  await page.getByRole('tab', { name: 'Single sign-on' }).click();
+  await page.getByRole('button', { name: 'Add identity provider' }).click();
+
+  const d = page.getByRole('dialog', { name: 'Add identity provider' });
+  await d.getByLabel('Provider', { exact: true }).selectOption('keycloak');
+  await d.getByLabel('ID', { exact: true }).fill('kc-preset');
+  await d.getByLabel('Button label', { exact: true }).fill('Keycloak preset');
+  await d.getByLabel('Keycloak address', { exact: true }).fill(PRESET_KEYCLOAK);
+  await d.getByLabel('Realm', { exact: true }).fill('helix');
+  await expect(d.getByText(`Helix works out the issuer: ${PRESET_KEYCLOAK}/realms/helix`)).toBeVisible();
+  await d.getByRole('button', { name: 'Test connection' }).click();
+  await expect(d.getByText(/can reach this provider/)).toBeVisible();
+  await d.getByLabel('Client ID', { exact: true }).fill('helix-server');
+  await d.getByRole('radio', { name: 'Read it from an environment variable on the server' }).check();
+  await d.getByLabel('Environment variable name', { exact: true }).fill(PRESET_SECRET_ENV);
+  await d.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/Single sign-on settings saved/)).toBeVisible();
+
+  // the file follows the preset: no issuer URL copied in
+  const settings = await (await admin.get('/pentaho/plugin/helix-sso/api/settings')).json();
+  const saved = settings.registrations.find((r: { id: string }) => r.id === 'kc-preset');
+  expect(saved).toMatchObject({ provider: 'keycloak', issuerUriOverride: null, issuerUri: `${PRESET_KEYCLOAK}/realms/helix` });
+
+  const context = await browser.newContext();
+  try {
+    const visitor = await context.newPage();
+    await visitor.goto('/pentaho/Login');
+    await visitor.getByRole('link', { name: 'Sign in with Keycloak preset' }).click();
+    await visitor.locator('#username').fill('carol');
+    await visitor.locator('#password').fill('carol-e2e-pw');
+    await visitor.locator('#kc-login').click();
+    await visitor.waitForURL((url) => url.pathname.startsWith('/pentaho/') && !url.pathname.includes('/login/oauth2/'));
+    expect(await sessionUser(visitor)).toBe('carol');
+  } finally {
+    await context.close();
+    // put things back: the provider (from the screen) and carol's SSO record (released for the next run)
+    await page.getByRole('button', { name: 'Remove Keycloak preset' }).click();
+    await page.getByRole('dialog', { name: 'Remove kc-preset?' }).getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(/Single sign-on settings saved/)).toBeVisible();
+    await admin.delete('/pentaho/plugin/helix-sso/api/users/carol', { headers: await csrf(page, '/pentaho/plugin/helix-sso/api/users/carol') });
+  }
+});
+
 // Bearer tokens on the API (CWBA-294). Needs the plugin's bearer-audience and service-account settings
 // (see helix-sso-plugin/README.md) and HELIX_SSO_AUTOMATION_SECRET (keycloak.sh secret automation).
 const KEYCLOAK = process.env.HELIX_KEYCLOAK_URL ?? 'http://localhost:8180';
