@@ -8,7 +8,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell';
-import { AreaPlaceholder } from '../features/placeholder/AreaPlaceholder';
+import { SystemState } from '../shell/SystemState';
+import { SafeLinks } from '../shell/AreaGuard';
+import { MapPinOff } from 'lucide-react';
 import { FilesPage } from '../features/files/FilesPage';
 import { TrashPage } from '../features/files/TrashPage';
 import { HomePage } from '../features/home/HomePage';
@@ -33,8 +35,11 @@ const rootRoute = createRootRoute({
       <Outlet />
     </AppShell>
   ),
+  // SYS-S2: with links back to Home and Files.
   notFoundComponent: () => (
-    <AreaPlaceholder title={t('shell.notFound')} description={t('shell.notFoundHint')} />
+    <SystemState icon={MapPinOff} title={t('shell.notFound')} actions={<SafeLinks />}>
+      {t('shell.notFoundHint')}
+    </SystemState>
   ),
 });
 
