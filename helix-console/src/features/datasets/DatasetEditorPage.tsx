@@ -21,6 +21,7 @@ import {
   type DatasetImpact,
 } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
+import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { TablePicker } from './TablePicker';
 import { ModelStep } from './ModelStep';
@@ -809,11 +810,19 @@ function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (
   const api = useDatasetSource();
   const connections = useQuery({ queryKey: datasetKeys.fileConnections, queryFn: ({ signal }) => api.fileConnections(signal), enabled: form.origin === 'CLOUD' });
   const apis = useQuery({ queryKey: datasetKeys.apiConnections, queryFn: ({ signal }) => api.apiConnections(signal), enabled: form.origin === 'API' });
-  const folder = form.remoteFolder.trim();
+  const session = useSession();
+  const folder = form.remoteFolder.trim().replace(/\/+$/, '');
   const files = useQuery({
     queryKey: datasetKeys.remoteFiles(form.remoteConnection, folder, form.remotePattern.trim()),
     queryFn: ({ signal }) => api.remoteFiles(form.remoteConnection, folder, form.remotePattern.trim(), signal),
-    enabled: form.origin === 'CLOUD' && !!form.remoteConnection && !!folder,
+    enabled: form.origin === 'CLOUD' && !!form.remoteConnection,
+    retry: false,
+  });
+  // Browsing under the connection's root (CWBA-367): the subfolders of the folder typed so far.
+  const folders = useQuery({
+    queryKey: datasetKeys.remoteFolders(form.remoteConnection, folder),
+    queryFn: ({ signal }) => api.remoteFolders(form.remoteConnection, folder, signal),
+    enabled: form.origin === 'CLOUD' && !!form.remoteConnection,
     retry: false,
   });
   if (form.origin === 'KTR') return <TransformationFields form={form} update={update} problems={problems} />;
@@ -845,7 +854,17 @@ function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (
   }
   return (
     <div className="flex flex-col gap-4">
-      <Field label={t('datasets.editor.remote.connection')} problem={problems.remoteConnection} hint={connections.data?.length === 0 ? t('datasets.editor.remote.noConnections') : undefined}>
+      <Field
+        label={t('datasets.editor.remote.connection')}
+        problem={problems.remoteConnection}
+        hint={
+          connections.data?.length === 0
+            ? session.data?.isAdministrator
+              ? t('datasets.editor.remote.noConnectionsAdmin')
+              : t('datasets.editor.remote.noConnections')
+            : undefined
+        }
+      >
         {(props) => (
           <select {...props} value={form.remoteConnection} onChange={(e) => update({ remoteConnection: e.target.value })} className={inputClass}>
             <option value="">{t('datasets.editor.chooseConnection')}</option>
@@ -865,6 +884,28 @@ function RemoteFields({ form, update, problems }: { form: DatasetForm; update: (
           {(props) => <input {...props} value={form.remotePattern} placeholder="orders-*.csv" onChange={(e) => update({ remotePattern: e.target.value })} className={inputClass} />}
         </Field>
       </div>
+      {form.remoteConnection && (folder || (folders.data?.length ?? 0) > 0) && (
+        <nav aria-label={t('datasets.editor.remote.folders')} className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="font-semibold text-fg-soft">{t('datasets.editor.remote.folders')}:</span>
+          <span className="font-mono text-fg-muted">/{folder}</span>
+          {folder && (
+            <Button size="sm" variant="ghost" onClick={() => update({ remoteFolder: folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '' })}>
+              {t('datasets.editor.remote.up')}
+            </Button>
+          )}
+          {(folders.data ?? []).map((name) => (
+            <Button
+              key={name}
+              size="sm"
+              variant="secondary"
+              aria-label={t('datasets.editor.remote.openFolder', { name })}
+              onClick={() => update({ remoteFolder: folder ? `${folder}/${name}` : name })}
+            >
+              {name}/
+            </Button>
+          ))}
+        </nav>
+      )}
       <Checkbox label={t('datasets.editor.remote.onlyNew')} checked={form.onlyNew} onChange={(onlyNew) => update({ onlyNew })} />
       {files.isError ? (
         <p role="alert" className="m-0 text-[13px] text-danger-fg">

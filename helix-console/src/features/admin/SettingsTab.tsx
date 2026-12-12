@@ -10,6 +10,7 @@ import { QueryError } from '../files/QueryError';
 import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
 import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
+import { CloudConnectionsCard } from '../datasets/CloudConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
 import { RefreshCachesCard } from './RefreshCachesCard';
@@ -129,6 +130,8 @@ export function SettingsTab() {
       <StagingSettingsCard />
 
       <AssistantSettingsCard />
+
+      <CloudConnectionsCard />
 
       <ApiConnectionsCard />
 

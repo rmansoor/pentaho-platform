@@ -34,6 +34,7 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  */
 
 const BASE = `${PLUGIN_ROOT}/data-access/api/v2/datasets`;
+const CLOUD = `${PLUGIN_ROOT}/data-access/api/v2/settings/cloud-connections`;
 
 export const COLUMN_TYPES = ['STRING', 'INTEGER', 'DECIMAL', 'BOOLEAN', 'DATE', 'TIMESTAMP'] as const;
 export type ColumnType = (typeof COLUMN_TYPES)[number];
@@ -621,6 +622,53 @@ export interface Problem {
 }
 
 /** An error the datasets API explained: its code, the field at fault and every problem found. */
+/** One field of a cloud connection type (CWBA-367): secret ones are write-only. */
+export interface CloudField {
+  name: string;
+  secret: boolean;
+  /** The authentication methods it belongs to (none: every one). */
+  auth?: string[];
+  required: boolean;
+  choices?: string[];
+}
+
+/** A kind of cloud connection this server can make (its PDI plugin is installed). */
+export interface CloudType {
+  key: string;
+  label: string;
+  auth: string[];
+  fields: CloudField[];
+}
+
+/** A cloud storage connection as administrators see it: secrets only say whether one is saved. */
+export interface CloudConnection {
+  id: string;
+  name: string;
+  type: string;
+  settings: Record<string, string>;
+  secrets: Record<string, boolean>;
+  bucket: string;
+  prefix?: string;
+  roles: string[];
+  users: string[];
+  createdBy?: string;
+  created?: string;
+  changedBy?: string;
+  changed?: string;
+}
+
+/** A cloud connection as sent: a secret left out or null keeps the saved one, '' removes it. */
+export interface CloudConnectionChange {
+  name?: string;
+  type?: string;
+  settings?: Record<string, string | null>;
+  secrets?: Record<string, string | null>;
+  bucket?: string;
+  prefix?: string | null;
+  roles?: string[];
+  users?: string[];
+}
+
 export class DatasetError extends Error {
   constructor(
     readonly status: number,
@@ -797,6 +845,37 @@ const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z
 const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
 const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
 const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
+const cloudConnectionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.string(),
+  settings: z.record(z.string(), z.string()).default({}),
+  secrets: z.record(z.string(), z.boolean()).default({}),
+  bucket: z.string(),
+  prefix: z.string().nullish().transform((v) => v ?? undefined),
+  roles: z.array(z.string()).default([]),
+  users: z.array(z.string()).default([]),
+  createdBy: z.string().optional(),
+  created: z.string().optional(),
+  changedBy: z.string().optional(),
+  changed: z.string().optional(),
+});
+const cloudTypesSchema = z.array(
+  z.object({
+    key: z.string(),
+    label: z.string(),
+    auth: z.array(z.string()),
+    fields: z.array(
+      z.object({
+        name: z.string(),
+        secret: z.boolean(),
+        auth: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+        required: z.boolean(),
+        choices: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+      }),
+    ),
+  }),
+);
 const apiConnectionsSchema = z.array(z.object({ name: z.string(), baseUrl: z.string(), headers: z.array(z.string()).optional() }));
 const lineageReportSchema = z.object({
   path: z.string(),
@@ -1008,6 +1087,18 @@ export interface DatasetSource {
   fileConnections(signal?: AbortSignal): Promise<Array<{ name: string; type?: string }>>;
   /** The files in a folder of a VFS connection matching a pattern, newest first. */
   remoteFiles(connection: string, folder: string, pattern: string, signal?: AbortSignal): Promise<Array<{ name: string; modified: string; size: number }>>;
+  /** The subfolders of a folder of a file connection, to browse under its root (CWBA-367). */
+  remoteFolders(connection: string, folder: string, signal?: AbortSignal): Promise<string[]>;
+  /** Administrators: the cloud storage connections (CWBA-367); secrets only say whether one is saved. */
+  cloudConnections(signal?: AbortSignal): Promise<CloudConnection[]>;
+  /** Administrators: the kinds this server can make, with their fields. */
+  cloudConnectionTypes(signal?: AbortSignal): Promise<CloudType[]>;
+  createCloudConnection(change: CloudConnectionChange): Promise<CloudConnection>;
+  updateCloudConnection(id: string, change: CloudConnectionChange): Promise<CloudConnection>;
+  /** Refused (409 in-use, the datasets in `problems`) while datasets read from it, unless `confirm`. */
+  deleteCloudConnection(id: string, confirm?: boolean): Promise<void>;
+  /** Lists the root without saving; with `id`, the saved secrets fill those left out. The error holds no secret. */
+  testCloudConnection(change: CloudConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
   /** The named API connections for REST sources (names, addresses and header names). */
   apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
   /** Administrators: replace the API connections. */
@@ -1260,6 +1351,36 @@ export const httpDatasetSource: DatasetSource = {
     const query = `folder=${enc(folder)}${pattern ? `&pattern=${enc(pattern)}` : ''}`;
     return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}?${query}`, signal), remoteFilesSchema)).files;
   },
+  async remoteFolders(connection, folder, signal) {
+    const schema = z.object({ folders: z.array(z.string()) });
+    return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}/folders?folder=${enc(folder)}`, signal), schema))
+      .folders;
+  },
+  async cloudConnections(signal) {
+    return read(await getResponse(CLOUD, signal), z.array(cloudConnectionSchema));
+  },
+  async cloudConnectionTypes(signal) {
+    return read(await getResponse(`${CLOUD}/types`, signal), cloudTypesSchema);
+  },
+  async createCloudConnection(change) {
+    const response = await send('POST', CLOUD, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
+    return read(response, cloudConnectionSchema);
+  },
+  async updateCloudConnection(id, change) {
+    const response = await send('PUT', `${CLOUD}/${enc(id)}`, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
+    return read(response, cloudConnectionSchema);
+  },
+  async deleteCloudConnection(id, confirm) {
+    await send('DELETE', `${CLOUD}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+  },
+  async testCloudConnection(change, id) {
+    const response = await send('POST', `${CLOUD}/test${id ? `?id=${enc(id)}` : ''}`, {
+      body: change ? JSON.stringify(change) : '',
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, z.object({ ok: z.boolean(), error: z.string().optional() }));
+  },
   async apiConnections(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections`, signal), apiConnectionsSchema);
   },
@@ -1354,6 +1475,9 @@ export const datasetKeys = {
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
+  cloudConnections: ['datasets', 'cloud-connections'] as const,
+  cloudConnectionTypes: ['datasets', 'cloud-connection-types'] as const,
   fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
   transformationSettings: ['datasets', 'transformation-settings'] as const,
   transformation: (path: string) => ['datasets', 'transformation', path] as const,
