@@ -77,7 +77,7 @@ public class OakVersionSummariesIT extends DefaultUnifiedRepositoryBase {
   public void aRestoreIsListedAfterTheVersionsBeforeIt() {
     file = repo.updateFile( file, new SampleRepositoryFileData( "two", true, 2 ), "second" );
     file = repo.updateFile( file, new SampleRepositoryFileData( "three", true, 3 ), "third" );
-    Object first = repo.getVersionSummaries( file.getId() ).get( 0 ).getId();
+    java.io.Serializable first = (java.io.Serializable) repo.getVersionSummaries( file.getId() ).get( 0 ).getId();
     repo.restoreFileAtVersion( file.getId(), first, "restored" );
     assertEquals( java.util.Arrays.asList( null, "second", "third", "restored" ), messages() );
     assertEquals( "one", repo.getDataForRead( file.getId(), SampleRepositoryFileData.class ).getSampleString() );
