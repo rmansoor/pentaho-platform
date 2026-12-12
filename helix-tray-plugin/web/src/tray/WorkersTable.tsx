@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { Button, Card, cn } from '@helix/ui';
-import { heartbeatAgeSeconds, heartbeatLate, MISSED_BEATS_ALERT, WORKER_STATES, type TrayWorker, type WorkerState } from '../api/tray';
+import { heartbeatAgeSeconds, heartbeatLate, MISSED_BEATS_ALERT, usesSharedLogin, WORKER_STATES, type TrayWorker, type WorkerState } from '../api/tray';
 import { formatSize } from '../ui/format';
 import { t } from '../i18n';
 import { ago, labelPairs, percent, STATE_ORDER, STATE_TONE, stateLabel } from './format';
@@ -173,6 +173,11 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                       {w.legacy && (
                         <span title={t('tray.legacyHint')} className="ml-1.5 inline-flex h-5 items-center rounded-full bg-divider px-2 text-[11px] font-bold text-fg-soft">
                           {t('tray.legacy')}
+                        </span>
+                      )}
+                      {usesSharedLogin(w) && (
+                        <span title={t('tray.sharedLoginHint')} className="ml-1.5 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[11px] font-bold text-warning-fg">
+                          {t('tray.sharedLogin')}
                         </span>
                       )}
                     </td>

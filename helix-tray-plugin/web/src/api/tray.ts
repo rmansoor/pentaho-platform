@@ -52,6 +52,8 @@ export const workerSchema = z.object({
   maxHeapBytes: z.number().optional(),
   slots: z.number(),
   labels: z.record(z.string(), z.string()),
+  /** What the worker's Tray plugin can do (CWDI-217); absent from Trays older than that. */
+  capabilities: z.array(z.string()).optional(),
   startedAt: instant.optional(),
   registeredAt: instant,
   lastHeartbeatAt: instant.nullish(),
@@ -209,6 +211,14 @@ export const MISSED_BEATS_ALERT = 3;
 export function heartbeatAgeSeconds(worker: Pick<TrayWorker, 'lastHeartbeatAt'>, now: number): number | null {
   if (!worker.lastHeartbeatAt) return null;
   return Math.max(0, Math.round((now - Date.parse(worker.lastHeartbeatAt)) / 1000));
+}
+
+/**
+ * True when Tray has to call this worker with the shared Carte login, because its Tray plugin can't check Tray's
+ * signature (CWDI-217). False for legacy workers (no plugin at all) and when Tray doesn't report capabilities.
+ */
+export function usesSharedLogin(worker: Pick<TrayWorker, 'capabilities' | 'legacy'>): boolean {
+  return !worker.legacy && worker.capabilities !== undefined && !worker.capabilities.includes('signed-dispatch');
 }
 
 /** True when the last heartbeat is older than MISSED_BEATS_ALERT intervals. */

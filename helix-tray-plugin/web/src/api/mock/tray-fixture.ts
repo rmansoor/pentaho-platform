@@ -18,7 +18,7 @@ import jobsJson from './tray/jobs.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
- * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 86ba75b; jobs.json: 362eca5):
+ * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 4dc4f1f, with capabilities; jobs.json: 362eca5):
  * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
  * ended). Refresh them from there rather than editing them here.
  */

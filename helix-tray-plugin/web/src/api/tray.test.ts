@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './http';
-import { environmentSchema, heartbeatLate, httpTraySource, trayErrorCode, workerDetailSchema, workerSchema } from './tray';
+import { environmentSchema, heartbeatLate, httpTraySource, trayErrorCode, usesSharedLogin, workerDetailSchema, workerSchema } from './tray';
 import environmentJson from './mock/tray/environment.json';
 import workersJson from './mock/tray/workers.json';
 import detailsJson from './mock/tray/worker-details.json';
@@ -51,3 +51,13 @@ describe('Tray API', () => {
     expect(heartbeatLate({ lastHeartbeatAt: null, state: 'PENDING' }, now)).toBe(false);
   });
 });
+
+describe('usesSharedLogin', () => {
+  it('is true only for a plugin worker without signed-dispatch, on a Tray that reports capabilities', () => {
+    expect(usesSharedLogin({ legacy: false, capabilities: [] })).toBe(true);
+    expect(usesSharedLogin({ legacy: false, capabilities: ['signed-dispatch'] })).toBe(false);
+    expect(usesSharedLogin({ legacy: true, capabilities: [] })).toBe(false);
+    expect(usesSharedLogin({ legacy: false })).toBe(false);
+  });
+});
+
