@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Download, Ellipsis, FolderOpen, Info, PencilRuler, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
+import { CalendarPlus, Download, Ellipsis, FolderOpen, Hourglass, Info, PencilRuler, RefreshCw, Search, Share2, Star, Trash2 } from 'lucide-react';
 import { Button, IconButton, Menu, toast } from '@helix/ui';
-import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
+import { useCanDownload, useFolderListing, useSchedulableExtensions, useSession } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload, webDesignerUrl } from '../../api/repo';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
+import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
 import { UploadDialog } from './UploadDialog';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
 import type { RepoItem } from '../../api/repo';
@@ -35,6 +36,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
   const [selection, setSelection] = useState<Selection & { path: string }>({ path, ...NO_SELECTION });
   const [properties, setProperties] = useState<{ item: RepoItem; tab: PropertiesTab } | null>(null);
   const [scheduling, setScheduling] = useState<RepoItem | null>(null);
+  const [background, setBackground] = useState<RepoItem | null>(null);
   const [dropped, setDropped] = useState<File[] | null>(null);
   const [dragOver, setDragOver] = useState(false);
   // The filter belongs to one folder, like the selection.
@@ -109,6 +111,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           onTrash={() => trash(selectedItems)}
           onProperties={(item, tab) => setProperties({ item, tab })}
           onSchedule={(item) => setScheduling(item)}
+          onRunInBackground={(item) => setBackground(item)}
         />
       }
     >
@@ -160,6 +163,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       )}
       <PropertiesSheet item={properties?.item ?? null} initialTab={properties?.tab} onClose={() => setProperties(null)} />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: scheduling.path, title: scheduling.title } : null} onClose={() => setScheduling(null)} />
+      <RunInBackgroundDialog target={background ? { file: background.path, title: background.title } : null} onClose={() => setBackground(null)} />
       <UploadDialog open={dropped !== null} folder={path} initialFiles={dropped ?? undefined} onClose={() => setDropped(null)} />
     </FilesLayout>
     </div>
@@ -216,6 +220,7 @@ function Toolbar({
   onTrash,
   onProperties,
   onSchedule,
+  onRunInBackground,
 }: {
   /** The folder being browsed: what Download exports when nothing is selected. */
   folder: { path: string; title: string };
@@ -233,6 +238,7 @@ function Toolbar({
   onTrash: () => void;
   onProperties: (item: RepoItem, tab: PropertiesTab) => void;
   onSchedule: (item: RepoItem) => void;
+  onRunInBackground: (item: RepoItem) => void;
 }) {
   const single = selected.length === 1 ? selected[0] : undefined;
   const canOpen = !!single;
@@ -249,6 +255,10 @@ function Toolbar({
         ? undefined
         : t('files.reasons.scheduleType');
   const openReason = !single ? t('files.reasons.open') : undefined;
+  // Run in background (CWBA-31): a schedulable file, for someone who may run schedules.
+  const session = useSession();
+  const mayRun = session.data?.permissions.canExecuteSchedules !== false;
+  const backgroundReason = scheduleReason ?? (mayRun ? undefined : t('files.reasons.runInBackground'));
   // Download exports one selected item, or the folder itself when nothing is selected.
   const exportTarget = selected.length === 0 ? folder : single ? { path: single.path, title: single.title } : undefined;
   const canDownload = useCanDownload(exportTarget?.path);
@@ -317,6 +327,15 @@ function Toolbar({
                 label: t('files.openInWebDesigner'),
                 icon: <PencilRuler size={15} aria-hidden="true" />,
                 onSelect: () => window.open(webDesignerUrl(single.path), '_blank', 'noopener'),
+              }]
+            : []),
+          ...(mayRun
+            ? [{
+                label: t('files.runInBackground'),
+                icon: <Hourglass size={15} aria-hidden="true" />,
+                onSelect: () => single && canSchedule && onRunInBackground(single),
+                disabled: !canSchedule,
+                reason: backgroundReason,
               }]
             : []),
           {

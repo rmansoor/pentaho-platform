@@ -143,6 +143,11 @@ export function createFixtureSchedulerSource(
       const r = request as Record<string, unknown>;
       requests.push(r);
       const id = `admin\t${String(r.jobName)}\t${next++}`;
+      // Run in background: one run, now, with no trigger; it isn't kept as a schedule.
+      if (r.runInBackground === true) {
+        runs.push(id);
+        return id;
+      }
       jobs.push(toFixture(r, id));
       return id;
     },

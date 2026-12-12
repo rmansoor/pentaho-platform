@@ -33,6 +33,7 @@ export const files: Catalog['files'] = {
   open: 'Öffnen',
   share: 'Freigeben',
   schedule: 'Planen',
+  runInBackground: 'Im Hintergrund ausführen',
   properties: 'Eigenschaften',
   openInWebDesigner: 'Im Web-Designer öffnen',
   addFavorite: 'Zu Favoriten hinzufügen',
@@ -51,6 +52,7 @@ export const files: Catalog['files'] = {
   },
   reasons: {
     scheduleSelect: 'Wählen Sie einen Bericht oder eine Transformation aus, um sie zu planen',
+    runInBackground: 'Für das Ausführen im Hintergrund brauchen Sie die Berechtigung „Zeitpläne ausführen“',
     scheduleFolder: 'Ordner können nicht geplant werden',
     scheduleType: 'Dieser Dateityp kann nicht geplant werden',
     open: 'Wählen Sie ein Element aus, um es zu öffnen',

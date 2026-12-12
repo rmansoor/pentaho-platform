@@ -9,6 +9,7 @@ import { parsePickList, serializePickList } from '../api/pick-lists';
 import { signInUrl } from '../api/http';
 import { LazyScheduleSheet as ScheduleSheet } from '../features/schedules/LazyScheduleSheet';
 import type { ScheduleTarget } from '../features/schedules/ScheduleSheet';
+import { RunInBackgroundDialog, type BackgroundTarget } from '../features/schedules/RunInBackgroundDialog';
 import { installMantleBridge, type BridgeDeps, type MantleEvent } from './mantle-bridge';
 import { scheduleRunningReport } from '../api/reporting';
 import { useSession } from '../api/repo-context';
@@ -19,11 +20,12 @@ import { t } from '../i18n';
 interface BridgeUi {
   busy: number;
   schedule: ScheduleTarget | null;
+  background: BackgroundTarget | null;
   adhoc: { solutionPath: string; jobId: string; recalculateFinished: string } | null;
   confirm: { title: string; message: string; ok: string; cancel: string; resolve: (ok: boolean) => void } | null;
 }
 
-export const useBridgeUi = create<BridgeUi>()(() => ({ busy: 0, schedule: null, adhoc: null, confirm: null }));
+export const useBridgeUi = create<BridgeUi>()(() => ({ busy: 0, schedule: null, background: null, adhoc: null, confirm: null }));
 
 /** Installs window.mantle_* for plugin content and renders the UI those calls need. */
 export function BridgeHost() {
@@ -33,7 +35,7 @@ export function BridgeHost() {
   const openers = useOpeners();
   const openersRef = useRef(openers.data);
   openersRef.current = openers.data;
-  const { busy, schedule, confirm, adhoc } = useBridgeUi();
+  const { busy, schedule, background, confirm, adhoc } = useBridgeUi();
 
   useEffect(() => {
     const setFavorites = async (update: (list: ReturnType<typeof parsePickList>) => ReturnType<typeof parsePickList>) => {
@@ -46,7 +48,8 @@ export function BridgeHost() {
       openFile: (path, title) => void navigate({ to: '/view', search: { path, ...(title ? { title } : {}) } }),
       openFolder: (path) => void navigate({ to: '/files', search: { path } }),
       openUrl: (url, title) => void navigate({ to: '/content', search: { url, title } }),
-      schedule: (path, once) => useBridgeUi.setState({ schedule: { kind: 'new', file: path, once } }),
+      // RunInBackgroundCommand opens Run in background; the schedule commands the schedule sheet.
+      schedule: (path, once) => useBridgeUi.setState(once ? { background: { file: path } } : { schedule: { kind: 'new', file: path } }),
       closeContent: () => {
         if (/\/(view|content)$/.test(window.location.pathname)) window.history.back();
       },
@@ -75,12 +78,16 @@ export function BridgeHost() {
       contentState: (patch) => useContentState.setState(patch),
     };
     const uninstall = installMantleBridge(window, deps);
-    return uninstall;
+    return () => {
+      uninstall();
+      // The dialogs plugins opened go with the console that showed them.
+      useBridgeUi.setState({ schedule: null, background: null, adhoc: null, confirm: null });
+    };
   }, [navigate, queryClient, source]);
 
   // GWT dialogs raised the glass pane; plugins listen for it (the report viewer re-shows itself
   // when it drops). Tell them when one of the bridge's own dialogs opens or closes.
-  const modalOpen = confirm !== null || schedule !== null || adhoc !== null;
+  const modalOpen = confirm !== null || schedule !== null || background !== null || adhoc !== null;
   const reportedOpen = useRef(false);
   useEffect(() => {
     if (modalOpen === reportedOpen.current) return;
@@ -117,6 +124,7 @@ export function BridgeHost() {
         }
       />
       <ScheduleSheet target={schedule} onClose={() => useBridgeUi.setState({ schedule: null })} />
+      <RunInBackgroundDialog target={background} onClose={() => useBridgeUi.setState({ background: null })} />
       <AdhocBackgroundDialog request={adhoc} onDone={() => useBridgeUi.setState({ adhoc: null })} />
     </>
   );

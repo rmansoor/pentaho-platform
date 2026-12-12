@@ -45,6 +45,22 @@ export const schedules = {
   deleteDescription: 'The schedule stops and is removed. Output it already produced stays where it is.',
   deleteSchedule: 'Delete schedule',
 
+  background: {
+    title: 'Run in background',
+    name: 'Output name',
+    nameHint: 'The file the report saves; its extension comes from the output format.',
+    nameMissing: 'Enter a name for the output',
+    nameInvalid: "A name can't contain / or \\",
+    dateSuffix: 'Add the date to the name',
+    noDate: "Don't add the date",
+    folder: 'Save in',
+    overwrite: 'Replace a file with the same name',
+    run: 'Run',
+    starting: 'Starting…',
+    started: 'Running "{name}" in the background; the output goes to {folder}',
+    openFolder: 'Open folder',
+    failed: "Couldn't start the run: {message}",
+  },
   sheet: {
     new: 'New schedule',
     edit: 'Edit "{name}"',

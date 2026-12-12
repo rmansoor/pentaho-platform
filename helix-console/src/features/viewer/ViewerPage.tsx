@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Download, ExternalLink, LayoutPanelLeft, Share2, Star } from 'lucide-react';
+import { CalendarPlus, Download, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
 import { Button, IconButton } from '@helix/ui';
-import { useEditors, useOpeners, useRepoSource, useSchedulableExtensions } from '../../api/repo-context';
+import { useEditors, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
+import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
 import { parsePickList, recordRecent, serializePickList, usePickList, useToggleFavorite } from '../../api/pick-lists';
 import { API_ROOT } from '../../api/http';
@@ -65,7 +66,11 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
   const toggleFavorite = useToggleFavorite();
   const [sharing, setSharing] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
   const schedulable = useSchedulableExtensions();
+  const session = useSession();
+  // Run in background (CWBA-31) needs the right to run schedules.
+  const mayRunInBackground = session.data?.permissions.canExecuteSchedules !== false;
   const recorded = useRef<string | null>(null);
   const [classic, setClassic] = useState(readClassic);
   const editors = useEditors();
@@ -155,6 +160,11 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
             {t('files.schedule')}
           </Button>
         )}
+        {schedulable.data?.includes(ext) && mayRunInBackground && (
+          <Button size="sm" variant="ghost" icon={<Hourglass size={15} aria-hidden="true" />} onClick={() => setBackgroundOpen(true)}>
+            {t('files.runInBackground')}
+          </Button>
+        )}
         {isReport && (
           <Button
             size="sm"
@@ -212,6 +222,7 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
 
       <PropertiesSheet item={sharing ? item : null} initialTab="sharing" onClose={() => setSharing(false)} />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: path, title } : null} onClose={() => setScheduling(false)} />
+      <RunInBackgroundDialog target={backgroundOpen ? { file: path, title } : null} onClose={() => setBackgroundOpen(false)} />
     </div>
   );
 }

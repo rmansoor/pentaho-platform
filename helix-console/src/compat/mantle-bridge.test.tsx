@@ -174,7 +174,7 @@ describe('createMantleBridge', () => {
 });
 
 describe('Bridge installed in the console', () => {
-  it('opens the run-in-background sheet when the report viewer asks', async () => {
+  it('opens Run in background when the report viewer asks', async () => {
     await renderApp('/home');
     await waitFor(() => expect(win().mantle_initialized).toBe(true));
 
@@ -182,8 +182,8 @@ describe('Bridge installed in the console', () => {
       win().executeCommand!('RunInBackgroundCommand', { solutionPath: 'public/Steel Wheels/Reports/Top Customers.prpt' });
     });
     const sheet = await screen.findByRole('dialog', { name: 'Run in background' });
-    expect(within(sheet).getByRole('radio', { name: 'Once' })).toBeChecked();
-    expect(within(sheet).getByLabelText('Name')).toHaveValue('Top Customers');
+    expect(within(sheet).getByLabelText('Output name')).toHaveValue('Top Customers');
+    expect(within(sheet).queryByRole('radio', { name: 'Once' })).not.toBeInTheDocument();
   });
 
   it('opens plugin URLs in the content frame and files in the viewer', async () => {
