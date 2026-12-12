@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { t } from '../i18n';
 import { recoverSession, setRecoveryContextRoot } from './session-recovery';
+import { reportReachable, reportUnreachable } from './server-status';
 
 /** Platform REST root. The console is served from /pentaho/console/, the API from /pentaho/api. */
 export const API_ROOT: string = import.meta.env.VITE_API_ROOT ?? '/pentaho/api';
@@ -55,8 +56,12 @@ async function doFetch(url: string, init: RequestInit, retried = false): Promise
     response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...init });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    reportUnreachable();
     throw new ApiError(0, url, t('common.errors.serverUnreachable'));
   }
+  // The server-unavailable banner follows every answer (SYS-S4).
+  if (response.status === 502 || response.status === 503 || response.status === 504) reportUnreachable();
+  else reportReachable();
   // The session ended while the console was open: sign in again in place, then repeat the call.
   if (!retried && signedOutResponse(response) && (await recoverSession(url))) return doFetch(url, init, true);
   // Without a session the server redirects to its login page and fetch follows the redirect,

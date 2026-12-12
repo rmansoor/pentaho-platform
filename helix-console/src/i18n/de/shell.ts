@@ -114,6 +114,17 @@ export const shell: Catalog['shell'] = {
     notFoundTitle: 'Nicht gefunden',
     notFound: 'Auf diesem Server gibt es keinen Plugin-Bereich „{id}“. Das Plugin wurde möglicherweise entfernt.',
   },
+  states: {
+    noPermissionTitle: 'Sie haben keinen Zugriff auf diesen Bereich',
+    noPermission: '{area} erfordert eine Berechtigung, die Ihr Konto nicht hat. Wenden Sie sich bei Bedarf an einen Administrator.',
+    areaFailedTitle: 'In diesem Bereich ist ein Problem aufgetreten',
+    areaFailed: 'Der Rest der Konsole funktioniert weiter. Laden Sie den Bereich neu; tritt der Fehler erneut auf, melden Sie die Fehler-ID.',
+    errorId: 'Fehler-ID',
+    reloadArea: 'Bereich neu laden',
+    unreachableTitle: 'Der Server ist nicht erreichbar.',
+    unreachable: 'Er wird möglicherweise neu gestartet. Die Konsole prüft alle paar Sekunden und macht weiter, sobald er antwortet.',
+    checking: 'Wird geprüft…',
+  },
   palette: {
     label: 'Befehlspalette',
     search: 'Befehle suchen',
