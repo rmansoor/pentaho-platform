@@ -2,6 +2,9 @@ import {
   DatasetError,
   type AssistantSettings,
   type ApiConnectionChange,
+  type CloudConnection,
+  type CloudConnectionChange,
+  type CloudType,
   type DatasetImpact,
   type LineageReport,
   type Suggestion,
@@ -191,6 +194,10 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Cloud folders by "connection/folder": their files (CWBA-77); and the API connections, with their secrets. */
   lake: Map<string, Array<{ name: string; modified: string; size: number; text: string }>>;
   apiConnectionsSaved: ApiConnectionChange[];
+  /** CWBA-367: cloud connections, with their secrets' values (the API never returns them). */
+  cloud: Array<CloudConnection & { secretValues: Record<string, string> }>;
+  /** Names of datasets reading from each cloud connection, as a delete would list them. */
+  cloudUsage: Map<string, string[]>;
   /** Review of #30: the VFS connections datasets may use, with their roots. */
   fileAccess: Array<{ name: string; root?: string }>;
   ktrSettings: { folder: string; allowCodeSteps: boolean };
@@ -243,6 +250,81 @@ const FILE_CONNECTIONS = [
   { name: 'Sales lake', type: 's3' },
   { name: 'Archive', type: 'azure' },
 ];
+
+const CLOUD_TYPES: CloudType[] = [
+  {
+    key: 's3',
+    label: 'Amazon S3',
+    auth: ['keys', 'iam'],
+    fields: [
+      { name: 'auth', secret: false, required: true, choices: ['keys', 'iam'] },
+      { name: 'accessKey', secret: false, auth: ['keys'], required: true },
+      { name: 'secretKey', secret: true, auth: ['keys'], required: true },
+      { name: 'sessionToken', secret: true, auth: ['keys'], required: false },
+      { name: 'region', secret: false, required: false },
+      { name: 'endpoint', secret: false, required: false },
+      { name: 'pathStyleAccess', secret: false, required: false, choices: ['true', 'false'] },
+    ],
+  },
+  {
+    key: 'azure',
+    label: 'Azure Blob / Data Lake',
+    auth: ['sharedKey', 'sas', 'servicePrincipal'],
+    fields: [
+      { name: 'auth', secret: false, required: true, choices: ['sharedKey', 'sas', 'servicePrincipal'] },
+      { name: 'accountName', secret: false, required: true },
+      { name: 'sharedKey', secret: true, auth: ['sharedKey'], required: true },
+      { name: 'sasToken', secret: true, auth: ['sas'], required: true },
+      { name: 'tenantId', secret: false, auth: ['servicePrincipal'], required: true },
+      { name: 'clientId', secret: false, auth: ['servicePrincipal'], required: true },
+      { name: 'clientSecret', secret: true, auth: ['servicePrincipal'], required: true },
+    ],
+  },
+];
+
+type StoredCloud = CloudConnection & { secretValues: Record<string, string> };
+
+function cloudView(c: StoredCloud): CloudConnection {
+  const type = CLOUD_TYPES.find((x) => x.key === c.type);
+  const secrets = Object.fromEntries((type?.fields ?? []).filter((f) => f.secret).map((f) => [f.name, !!c.secretValues[f.name]]));
+  const { secretValues: _hidden, ...rest } = c;
+  return structuredClone({ ...rest, secrets });
+}
+
+function applyCloud(c: StoredCloud, change: CloudConnectionChange): StoredCloud {
+  const name = (change.name ?? c.name).trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/.test(name)) throw new DatasetError(422, 'validation-failed', "The cloud connection's name is letters, digits, spaces, _ . or -", 'name');
+  const bucket = (change.bucket ?? c.bucket).trim();
+  if (!bucket || bucket.includes('/')) throw new DatasetError(422, 'validation-failed', "The cloud connection's bucket is required", 'bucket');
+  const prefix = change.prefix === undefined ? c.prefix : change.prefix?.trim() || undefined;
+  if (prefix && /(^|\/)\.\.(\/|$)|[%$\\]/.test(prefix)) throw new DatasetError(422, 'validation-failed', "The cloud connection's prefix may not contain .. folders", 'prefix');
+  const settings = { ...c.settings };
+  for (const [k, v] of Object.entries(change.settings ?? {})) {
+    if (v) settings[k] = v;
+    else delete settings[k];
+  }
+  const secretValues = { ...c.secretValues };
+  for (const [k, v] of Object.entries(change.secrets ?? {})) {
+    if (v === null || v === undefined) continue;
+    if (v === '') delete secretValues[k];
+    else secretValues[k] = v;
+  }
+  if (change.type === 's3' || (!change.type && c.type === 's3')) {
+    if ((settings.auth ?? 'keys') === 'keys' && !secretValues.secretKey) throw new DatasetError(422, 'validation-failed', "The cloud connection's secrets.secretKey is required", 'secrets.secretKey');
+  }
+  return {
+    ...c,
+    name,
+    type: change.type ?? c.type,
+    settings,
+    secretValues,
+    bucket,
+    prefix,
+    roles: change.roles ?? c.roles,
+    users: change.users ?? c.users,
+    changed: new Date(0).toISOString(),
+  };
+}
 
 export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASETS, { delayMs = 0 } = {}): FixtureDatasetSource {
   const stored = new Map<string, Stored & { updated: string }>();
@@ -303,6 +385,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     reportsUsing: new Map(),
     lake: new Map(),
     apiConnectionsSaved: [],
+    cloud: [],
+    cloudUsage: new Map(),
     fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
     ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
     apiAnswers: new Map(),
@@ -925,8 +1009,12 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return `/mock/datasets/${id}/runlogs/${logId}`;
     },
     async fileConnections() {
-      // Only those an administrator allowed for datasets (review of #30).
-      return FILE_CONNECTIONS.filter((c) => source.fileAccess.some((a) => a.name === c.name));
+      // Cloud connections shared with the caller (CWBA-367; the fixture's caller may use them all), then PDI's that an
+      // administrator allowed for datasets (review of #30).
+      return [
+        ...source.cloud.map((c) => ({ name: c.name, type: c.type })),
+        ...FILE_CONNECTIONS.filter((c) => source.fileAccess.some((a) => a.name === c.name)),
+      ];
     },
     async remoteFiles(connection, folder, pattern) {
       await wait();
@@ -935,6 +1023,49 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         .filter((f) => re.test(f.name))
         .sort((a, b) => b.modified.localeCompare(a.modified))
         .map(({ name, modified, size }) => ({ name, modified, size }));
+    },
+    async remoteFolders(connection, folder) {
+      const prefix = `${connection}/${folder ? `${folder.replace(/\/+$/, '')}/` : ''}`;
+      const names = new Set<string>();
+      for (const key of source.lake.keys()) {
+        if (key.startsWith(prefix) && key.length > prefix.length) names.add(key.slice(prefix.length).split('/')[0]!);
+      }
+      return [...names].sort();
+    },
+    async cloudConnections() {
+      return source.cloud.map(cloudView);
+    },
+    async cloudConnectionTypes() {
+      return structuredClone(CLOUD_TYPES);
+    },
+    async createCloudConnection(change) {
+      source.calls.push(`cloud create ${change.name}`);
+      const c = applyCloud({ id: `cc-${source.cloud.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, bucket: '', roles: [], users: [], secretValues: {} }, change);
+      source.cloud.push(c);
+      return cloudView(c);
+    },
+    async updateCloudConnection(id, change) {
+      source.calls.push(`cloud update ${id}`);
+      const i = source.cloud.findIndex((c) => c.id === id);
+      if (i < 0) throw new DatasetError(404, 'not-found', `No cloud connection ${id}`);
+      source.cloud[i] = applyCloud(structuredClone(source.cloud[i]!), change);
+      return cloudView(source.cloud[i]!);
+    },
+    async deleteCloudConnection(id, confirm) {
+      const c = source.cloud.find((x) => x.id === id);
+      if (!c) throw new DatasetError(404, 'not-found', `No cloud connection ${id}`);
+      const used = source.cloudUsage.get(c.name) ?? [];
+      if (used.length && !confirm) {
+        throw new DatasetError(409, 'in-use', `${used.length} dataset(s) read from ${c.name}`, '', used.map((name, k) => ({ path: `datasets.d${k}`, message: name })));
+      }
+      source.calls.push(`cloud delete ${c.name}${confirm ? ' confirmed' : ''}`);
+      source.cloud = source.cloud.filter((x) => x.id !== id);
+    },
+    async testCloudConnection(change, id) {
+      source.calls.push(`cloud test ${id ?? change?.name ?? ''}`);
+      const saved = source.cloud.find((x) => x.id === id);
+      const secret = change?.secrets?.secretKey ?? saved?.secretValues.secretKey;
+      return secret === 'wrong' ? { ok: false, error: 'The request signature we calculated does not match (403)' } : { ok: true };
     },
     async apiConnections() {
       return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));
