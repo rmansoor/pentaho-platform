@@ -607,10 +607,14 @@ public class PentahoSystemPluginManager implements IPluginManager {
                                        GenericApplicationContext ignoredBeanFactory ) {
     // index content types and define any file meta providersIContentGeneratorInfo
     for ( IContentInfo info : plugin.getContentInfos() ) {
-      registerPluginReference(
-        plugin,
-        new SingletonPentahoObjectReference.Builder<>( IContentInfo.class ).object( info ),
-        Collections.singletonMap( EXTENSION, info.getExtension() ) );
+      SingletonPentahoObjectReference.Builder<IContentInfo> builder =
+        new SingletonPentahoObjectReference.Builder<>( IContentInfo.class ).object( info );
+      // When several plugins register the type, getContentTypeInfo (and so the console) uses the highest priority.
+      if ( info instanceof org.pentaho.platform.engine.core.solution.ContentInfo
+        && ( (org.pentaho.platform.engine.core.solution.ContentInfo) info ).getPriority() != 0 ) {
+        builder.priority( ( (org.pentaho.platform.engine.core.solution.ContentInfo) info ).getPriority() );
+      }
+      registerPluginReference( plugin, builder, Collections.singletonMap( EXTENSION, info.getExtension() ) );
     }
   }
 
