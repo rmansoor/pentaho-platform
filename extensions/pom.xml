@@ -1961,6 +1961,13 @@
       </exclusions>
     </dependency>
     <dependency>
+      <!-- Jackrabbit 2, for tests only (CWBA-182): the unit tests and ITs that start Jackrabbit 2 (jackrabbit-test-repo.xml) -->
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository</artifactId>
       <version>${project.version}</version>

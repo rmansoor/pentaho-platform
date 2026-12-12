@@ -38,7 +38,7 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
 
   private static final Log logger = LogFactory.getLog( RepositoryBackendSpringLoader.class );
 
-  private String backend = Jackrabbit2RepositoryBackend.NAME;
+  private String backend = RepositoryBackend.JACKRABBIT2;
 
   private Map<String, String> configurations = Collections.emptyMap();
 
@@ -98,7 +98,7 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
     String message = "Repository backend \"" + backend + "\" (backend in pentaho-solutions/system/"
       + "repository.spring.properties) is not available in this release; available: "
       + String.join( ", ", new java.util.TreeSet<>( available ) ) + ".";
-    if ( Jackrabbit2RepositoryBackend.NAME.equalsIgnoreCase( backend ) ) {
+    if ( RepositoryBackend.JACKRABBIT2.equalsIgnoreCase( backend ) ) {
       message += " Jackrabbit 2 was retired (CWBA-182). Move its content to Oak: stop the server, back up "
         + "pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database, run ./migrate-repository.sh "
         + "(migrate-repository.bat on Windows) from the server folder, then set backend=oak. To stay on Jackrabbit 2, "

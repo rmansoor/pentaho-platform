@@ -400,6 +400,8 @@
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>jackrabbit-core</artifactId>
+      <!-- tests only: Jackrabbit 2 left the server (CWBA-182); its Pentaho classes are in repository-jackrabbit2 -->
+      <scope>test</scope>
       <exclusions>
         <exclusion>
           <artifactId>concurrent</artifactId>

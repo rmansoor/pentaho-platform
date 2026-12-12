@@ -23,7 +23,7 @@ import org.pentaho.platform.api.mt.ITenant;
 
 /**
  * What {@link AbstractJcrBackedUserRoleDao} needs from the repository engine to keep Pentaho's users and roles
- * (CWBA-121): everything else it does through the standard Jackrabbit user API. {@link Jackrabbit2UserManagerProvider}
+ * (CWBA-121): everything else it does through the standard Jackrabbit user API. {@code Jackrabbit2UserManagerProvider}
  * is the default; the Oak backend has its own.
  */
 public interface UserManagerProvider {

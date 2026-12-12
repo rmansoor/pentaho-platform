@@ -255,8 +255,8 @@ public class AclDecisionMatrixIT extends DefaultUnifiedRepositoryBase {
     if ( session instanceof org.apache.jackrabbit.core.SessionImpl ) {
       return (org.apache.jackrabbit.core.SessionImpl) session;
     }
-    return ( (org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory
-      .LogoutSuppressingInvocationHandler) java.lang.reflect.Proxy.getInvocationHandler( session ) ).getSession();
+    return (org.apache.jackrabbit.core.SessionImpl) ( (org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory
+      .LogoutSuppressingInvocationHandler) java.lang.reflect.Proxy.getInvocationHandler( session ) ).getTargetSession();
   }
 
   /** MAP, ACL/ACE and OWNER lines for each checked path and all its ancestors, read as the repository admin. */

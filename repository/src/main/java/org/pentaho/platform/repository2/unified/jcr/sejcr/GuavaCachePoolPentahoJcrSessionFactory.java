@@ -18,7 +18,6 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.google.common.cache.RemovalListener;
-import org.apache.jackrabbit.core.SessionImpl;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.slf4j.Logger;
@@ -105,14 +104,30 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
       .build( new CacheLoader<CacheKey, Session>() {
         @Override public Session load( CacheKey credKey ) throws Exception {
           Session session = GuavaCachePoolPentahoJcrSessionFactory.super.getSession( credKey.creds );
-          if ( session instanceof SessionImpl ) {
-            ( (SessionImpl) session ).setAttribute( USAGE_COUNT, new AtomicInteger( 0 ) );
-          } else {
+          if ( !setAttribute( session, USAGE_COUNT, new AtomicInteger( 0 ) ) ) {
             logger.warn( "Expected a Jackrabbit SessionImpl.  Will not be tracking usage." );
           }
           return session;
         }
       } );
+
+  /**
+   * Sets a session attribute where the session can hold one: Jackrabbit 2's sessions have a public
+   * {@code setAttribute(String, Object)}; standard JCR (Oak) has none. Found by reflection, since the server no longer
+   * ships Jackrabbit 2 (CWBA-182).
+   *
+   * @return whether the attribute was set
+   */
+  static boolean setAttribute( Session session, String name, Object value ) {
+    try {
+      session.getClass().getMethod( "setAttribute", String.class, Object.class ).invoke( session, name, value );
+      return true;
+    } catch ( NoSuchMethodException e ) {
+      return false;
+    } catch ( ReflectiveOperationException e ) {
+      throw new IllegalStateException( "Cannot set session attribute " + name, e );
+    }
+  }
 
   private boolean sessionIsUnused( Session session ) {
     return session.getAttribute( USAGE_COUNT ) instanceof AtomicInteger

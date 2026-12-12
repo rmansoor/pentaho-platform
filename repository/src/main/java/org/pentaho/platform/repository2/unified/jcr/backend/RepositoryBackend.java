@@ -23,6 +23,9 @@ import javax.jcr.Repository;
  */
 public interface RepositoryBackend {
 
+  /** Jackrabbit 2's name; its backend lives in pentaho-platform-repository-jackrabbit2 since CWBA-182. */
+  String JACKRABBIT2 = "jackrabbit2";
+
   /**
    * @return the name this backend is selected by, such as {@code jackrabbit2}; compared ignoring case
    */

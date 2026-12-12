@@ -50,7 +50,6 @@ import org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils;
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
 import org.pentaho.platform.repository2.unified.jcr.RepositoryFileProxyFactory;
 import org.pentaho.platform.repository2.unified.jcr.SimpleJcrTestUtils;
-import org.pentaho.platform.repository2.unified.jcr.jackrabbit.security.TestPrincipalProvider;
 import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategy;
 import org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao;
 import org.pentaho.platform.security.userroledao.DefaultTenantedPrincipleNameResolver;
@@ -580,10 +579,29 @@ public class DefaultUnifiedRepositoryBase implements ApplicationContextAware {
     testUserRoleDao = userRoleDao;
     txnTemplate = (TransactionTemplate) applicationContext.getBean( "jcrTransactionTemplate" );
 
-    TestPrincipalProvider.userRoleDao = testUserRoleDao;
-    TestPrincipalProvider.adminCredentialsStrategy =
-        (CredentialsStrategy) applicationContext.getBean( "jcrAdminCredentialsStrategy" );
-    TestPrincipalProvider.repository = (Repository) applicationContext.getBean( "jcrRepository" );
+    configureTestPrincipalProvider( testUserRoleDao,
+      (CredentialsStrategy) applicationContext.getBean( "jcrAdminCredentialsStrategy" ),
+      (Repository) applicationContext.getBean( "jcrRepository" ) );
+  }
+
+  /**
+   * Jackrabbit 2's test principal provider resolves principals through these. It is in pentaho-platform-repository-
+   * jackrabbit2 since CWBA-182, on the classpath only when the ITs run on Jackrabbit 2; Oak needs none of it.
+   */
+  static void configureTestPrincipalProvider( IUserRoleDao dao, CredentialsStrategy admin, Repository repository ) {
+    Class<?> provider;
+    try {
+      provider = Class.forName( "org.pentaho.platform.repository2.unified.jcr.jackrabbit.security.TestPrincipalProvider" );
+    } catch ( ClassNotFoundException e ) {
+      return;
+    }
+    try {
+      provider.getField( "userRoleDao" ).set( null, dao );
+      provider.getField( "adminCredentialsStrategy" ).set( null, admin );
+      provider.getField( "repository" ).set( null, repository );
+    } catch ( ReflectiveOperationException e ) {
+      throw new IllegalStateException( "Cannot configure TestPrincipalProvider", e );
+    }
   }
 
   protected String getSolutionPath() {

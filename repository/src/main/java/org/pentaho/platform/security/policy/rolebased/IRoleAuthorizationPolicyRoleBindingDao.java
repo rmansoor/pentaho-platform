@@ -91,7 +91,7 @@ public interface IRoleAuthorizationPolicyRoleBindingDao {
   List<String> getBoundLogicalRoleNames( final ITenant tenant, final List<String> runtimeRoleNames );
 
   /**
-   * This was added to decouple {@link org.apache.jackrabbit.core.security.authorization.acl.PentahoEntryCollector}
+   * This was added to decouple {@code org.apache.jackrabbit.core.security.authorization.acl.PentahoEntryCollector}
    *
    * Gets the logical roles bound to the given runtime roles. Note that the size of the incoming list might not
    * match the size of the returned list. This is a convenience method. The same result could be obtained from
@@ -104,7 +104,7 @@ public interface IRoleAuthorizationPolicyRoleBindingDao {
   List<String> getBoundLogicalRoleNames( final Session session, final List<String> runtimeRoleNames ) throws RepositoryException;
 
   /**
-   * This was added to decouple {@link org.apache.jackrabbit.core.security.authorization.acl.PentahoEntryCollector}
+   * This was added to decouple {@code org.apache.jackrabbit.core.security.authorization.acl.PentahoEntryCollector}
    *
    * Gets the logical roles bound to the given runtime roles in a particular tenant. Note that the size of the
    * incoming list might not match the size of the returned list. This is a convenience method. The same result

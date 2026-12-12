@@ -15,7 +15,6 @@
 package org.pentaho.platform.repository2.unified.jcr.sejcr;
 
 import org.apache.jackrabbit.api.XASession;
-import org.apache.jackrabbit.core.SessionImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -681,11 +680,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       }
     }
 
-    public SessionImpl getSession() {
-      return (SessionImpl) target;
-    }
-
-    /** The session behind the proxy, whatever the repository engine (getSession() is Jackrabbit 2 only). */
+    /** The session behind the proxy, whatever the repository engine. */
     public Session getTargetSession() {
       return target;
     }

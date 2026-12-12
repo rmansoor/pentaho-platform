@@ -48,6 +48,13 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <!-- reads Jackrabbit 2 repositories: jackrabbit-core and Pentaho's Jackrabbit 2 security, which the server no
+           longer ships (CWBA-182) -->
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-upgrade</artifactId>
       <version>${oak.version}</version>
