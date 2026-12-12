@@ -350,7 +350,7 @@
     <jsp-file>/jsp/PUCLogin.jsp</jsp-file>
     <init-param>
       <param-name>send401List</param-name>
-      <param-value>ServiceActionService,gwtrpc,ws/gwt,mantle/images/spacer.gif</param-value>
+      <param-value>ServiceActionService,gwtrpc,ws/gwt</param-value>
       <description>List of things to throw a 401 to when seen in the login</description>
     </init-param>
   </servlet>

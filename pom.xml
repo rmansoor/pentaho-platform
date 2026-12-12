@@ -290,20 +290,13 @@
       </modules>
     </profile>
     <profile>
-      <id>platform-user-console</id>
+      <!-- The Helix console (React), served at /pentaho/console/. It replaced the GWT user-console (CWBA-58). -->
+      <id>platform-console</id>
       <activation>
         <property>
           <name>!skipDefault</name>
         </property>
       </activation>
-      <modules>
-        <module>user-console</module>
-        <module>assemblies</module>
-      </modules>
-    </profile>
-    <profile>
-      <!-- Helix React console. Hidden until cutover: build with -Pnew-console. -->
-      <id>new-console</id>
       <modules>
         <module>helix-console</module>
       </modules>

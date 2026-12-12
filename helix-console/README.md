@@ -1,7 +1,8 @@
 # Helix Console
 
-The React console that replaces the GWT `user-console` (see the Helix Console Rebuild plan).
-It is hidden until cutover: it is built only with `-Pnew-console` and served at `/pentaho/console/`.
+The platform's web console, served at `/pentaho/console/`. It replaced the GWT `user-console`, which was
+removed in CWBA-58 (see [../docs/helix-console-cutover.md](../docs/helix-console-cutover.md)). It is part of
+the default build.
 
 Look and feel: the **Atlas** direction (Helix Look and Feel, option B). It uses a navy brand rail,
 Cobalt accent, Plus Jakarta Sans, 10–14 px radii and soft layered shadows.
@@ -293,7 +294,7 @@ What a Pentaho 11.1 server actually sends, and how the client handles it:
 ## Maven
 
 ```sh
-mvn -Pnew-console -pl helix-console package
+mvn -pl helix-console package
 ```
 
 Node and npm come from the parent POM's `node-npm_install` execution, which downloads from the

@@ -83,6 +83,12 @@ describe('createMantleBridge', () => {
     expect(d.refreshRepository).toHaveBeenCalled();
   });
 
+  it('accepts the session-expiry watch plugin pages start, without a warning (the console watches itself)', () => {
+    const d = deps();
+    createMantleBridge(d).executeCommand('SessionExpiredCommand', { pollingInterval: 30000 });
+    expect(d.warn).not.toHaveBeenCalled();
+  });
+
   it('warns once for functions it does not support, instead of failing silently', () => {
     const d = deps();
     const bridge = createMantleBridge(d) as unknown as Win;
