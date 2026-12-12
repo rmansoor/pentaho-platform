@@ -153,7 +153,7 @@ export const admin = {
       remove: 'Remove',
       removeLabel: 'Remove {name}',
       removeTitle: 'Remove {name}?',
-      removeDescription: 'Its sign-in button goes when you save. People signed in through it stay signed in until they sign out; their Helix accounts, files and schedules stay. Its links to local accounts and service accounts are removed too.',
+      removeDescription: 'Its sign-in button goes when you save. People signed in through it stay signed in until they sign out; their Helix accounts, files and schedules stay. Its links to local accounts, service accounts and its own role mappings are removed too.',
     },
     provider: {
       addTitle: 'Add identity provider',
@@ -258,6 +258,11 @@ export const admin = {
       notAUrl: 'Enter an http or https URL.',
     },
     roles: {
+      scope: 'Provider',
+      scopeLabel: 'Provider for {group}',
+      allProviders: 'All providers',
+      scopeHint: 'A provider with rows of its own uses only those. The others use the rows for all providers.',
+      shared: '{names} use the rows for all providers, so any of them can grant those roles by sending a group of that name. Choose a provider for each row to keep them apart.',
       title: 'Roles',
       hint: 'People get roles from their groups at the identity provider each time they sign in.',
       default: 'Every single sign-on user gets',

@@ -193,4 +193,34 @@ public class SsoSettingsTest {
     p.remove( "sso.registration.kc.bearer-audience" );
     assertRefused( p, "bearer-audience" );
   }
+
+  @Test
+  public void eachProviderMayHaveItsOwnRoleMap() {
+    java.util.Properties p = new java.util.Properties();
+    p.setProperty( "sso.registrations", "a,b" );
+    for ( String id : List.of( "a", "b" ) ) {
+      p.setProperty( "sso.registration." + id + ".issuer-uri", "https://idp.example/" + id );
+      p.setProperty( "sso.registration." + id + ".client-id", "helix" );
+    }
+    SsoSettings none = new SsoSettings( p, n -> null );
+    assertEquals( List.of(), none.sharingTheGlobalRoleMap() );
+
+    p.setProperty( "sso.role-map.admins", "Administrator" );
+    SsoSettings shared = new SsoSettings( p, n -> null );
+    assertEquals( List.of( "a", "b" ), shared.sharingTheGlobalRoleMap() );
+    assertEquals( Map.of( "admins", List.of( "Administrator" ) ), shared.roleMapFor( "b" ) );
+
+    p.setProperty( "sso.registration.b.role-map.b-admins", "Administrator, Power User" );
+    SsoSettings own = new SsoSettings( p, n -> null );
+    assertEquals( Map.of( "b-admins", List.of( "Administrator", "Power User" ) ), own.roleMapFor( "b" ) );
+    assertEquals( Map.of( "admins", List.of( "Administrator" ) ), own.roleMapFor( "a" ) );
+    assertEquals( own.roleMap(), own.roleMapFor( null ) );
+    assertEquals( "only a uses the global map: nothing is shared", List.of(), own.sharingTheGlobalRoleMap() );
+
+    p.setProperty( "sso.registration.a.role-map.a-admins", "Administrator" );
+    assertEquals( List.of(), new SsoSettings( p, n -> null ).sharingTheGlobalRoleMap() );
+    p.setProperty( "sso.registrations", "a" );
+    p.remove( "sso.registration.a.role-map.a-admins" );
+    assertEquals( "one provider shares with no one", List.of(), new SsoSettings( p, n -> null ).sharingTheGlobalRoleMap() );
+  }
 }

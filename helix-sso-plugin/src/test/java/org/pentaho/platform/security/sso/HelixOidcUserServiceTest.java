@@ -314,4 +314,32 @@ public class HelixOidcUserServiceTest {
   public void anUnknownProviderIsRefused() {
     assertRefused( service, Map.of( "preferred_username", "zed" ), "gone", HelixOidcUserService.UNKNOWN_PROVIDER );
   }
+
+  // --- a role map per identity provider (CWBA-359) ---
+
+  @Test
+  public void aProviderWithItsOwnRoleMapUsesOnlyThatOne() {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc,entra" );
+    for ( String id : List.of( "kc", "entra" ) ) {
+      p.setProperty( "sso.registration." + id + ".issuer-uri", "https://idp.example/" + id );
+      p.setProperty( "sso.registration." + id + ".client-id", "helix" );
+    }
+    p.setProperty( "sso.role-map.helix-admins", "Administrator" );
+    p.setProperty( "sso.registration.entra.role-map.6f1d-admins", "Administrator" );
+    p.setProperty( "sso.registration.entra.role-map.6f1d-analysts", "Business Analyst,Report Author" );
+    SsoSettings settings = new SsoSettings( p, n -> null );
+    store = new FederatedUserStore( new InMemoryPersistence(), null, true, java.time.Clock.systemUTC() );
+    HelixOidcUserService s = new HelixOidcUserService( settings, new RoleMapper( settings ), store, localAccounts::contains );
+
+    // kc has no map of its own: the global one applies
+    assertEquals( Set.of( "Administrator", "Authenticated" ), roles( s.toPentahoUser( idpUser( Map.of( "sub", "k1",
+      "preferred_username", "kim", "groups", List.of( "helix-admins" ) ) ), "kc" ) ) );
+    // a group named like a global one, sent by entra, gets nothing: entra has its own map
+    assertEquals( Set.of( "Authenticated" ), roles( s.toPentahoUser( idpUser( Map.of( "sub", "e1",
+      "preferred_username", "eve", "groups", List.of( "helix-admins" ) ) ), "entra" ) ) );
+    assertEquals( Set.of( "Business Analyst", "Report Author", "Authenticated" ), roles( s.toPentahoUser( idpUser( Map.of(
+      "sub", "e2", "preferred_username", "ana", "groups", List.of( "6f1d-analysts" ) ) ), "entra" ) ) );
+    assertEquals( "kc alone uses the global map", List.of(), settings.sharingTheGlobalRoleMap() );
+  }
 }

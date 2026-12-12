@@ -105,7 +105,7 @@ You also need a **groups claim** in the ID token, so roles can be mapped.
 2. **Certificates & secrets**: create a client secret.
 3. **Token configuration > Add groups claim**: choose *Security groups* (or *Groups assigned to the
    application*), emitted in the ID token. Entra sends group **object IDs**, not names, so map those
-   IDs in `sso.role-map` (`sso.role-map.6f1d...=Administrator`). Alternatively define **app roles**
+   IDs in Entra's own role map (`sso.registration.entra.role-map.6f1d...=Administrator`). Alternatively define **app roles**
    on the registration, assign them to groups, and set `groups-claim=roles`: then the role map uses
    the app roles' values, which read better than IDs.
 4. In `sso.properties`:
@@ -253,7 +253,9 @@ with the Administer Security permission.
     set it before the server starts;
   - the secret itself, stored encrypted (`ENC:…`) in `sso.properties` and never shown again;
   - none, for a public client.
-- **Roles:** the role every SSO user gets, and which Helix roles each IdP group gives.
+- **Roles:** the role every SSO user gets, and which Helix roles each IdP group gives. With more than
+  one provider, choose the **Provider** of each row, or *All providers*. A provider with rows of its
+  own uses only those; the screen warns when two or more providers share the rows for all providers.
 - **Sign-in page:** go straight to the identity provider (with exactly one provider).
 
 **Save** checks the settings as the server would at start-up. If something is wrong, it says what
@@ -303,7 +305,8 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name, for IdPs whose preset or registration doesn't name one. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
 | `sso.groups-claim` | `groups` | The claim that lists the user's groups, for IdPs whose preset or registration doesn't name one. |
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
-| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated. **The map is shared by every IdP:** any configured IdP that sends a group with a mapped name gets those roles, so use several IdPs only if you trust each one equally to name groups. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
+| `sso.registration.<id>.role-map.<group>` | (none) | This IdP's own role map, written like `sso.role-map`. **An IdP with its own map uses only that one**, so a group name another IdP can send never grants roles meant for this one. Use it whenever you have more than one IdP. |
+| `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated, for every IdP without a map of its own. **Those IdPs share it:** any of them that sends a group with a mapped name gets those roles, and Helix logs a warning at start-up when two or more share it. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
 | `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
 | `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |

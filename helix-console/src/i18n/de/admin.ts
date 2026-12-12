@@ -156,7 +156,7 @@ export const admin: Catalog['admin'] = {
       remove: 'Entfernen',
       removeLabel: '{name} entfernen',
       removeTitle: '{name} entfernen?',
-      removeDescription: 'Die Anmeldeschaltfläche verschwindet beim Speichern. Darüber angemeldete Personen bleiben angemeldet, bis sie sich abmelden; ihre Helix-Konten, Dateien und Zeitpläne bleiben erhalten. Verknüpfungen mit lokalen Konten und Dienstkonten werden ebenfalls entfernt.',
+      removeDescription: 'Die Anmeldeschaltfläche verschwindet beim Speichern. Darüber angemeldete Personen bleiben angemeldet, bis sie sich abmelden; ihre Helix-Konten, Dateien und Zeitpläne bleiben erhalten. Verknüpfungen mit lokalen Konten, Dienstkonten und seine eigenen Rollenzuordnungen werden ebenfalls entfernt.',
     },
     provider: {
       addTitle: 'Identitätsanbieter hinzufügen',
@@ -261,6 +261,11 @@ export const admin: Catalog['admin'] = {
       notAUrl: 'Geben Sie eine http- oder https-URL ein.',
     },
     roles: {
+      scope: 'Anbieter',
+      scopeLabel: 'Anbieter für {group}',
+      allProviders: 'Alle Anbieter',
+      scopeHint: 'Ein Anbieter mit eigenen Zeilen verwendet nur diese. Die anderen verwenden die Zeilen für alle Anbieter.',
+      shared: '{names} verwenden die Zeilen für alle Anbieter, daher kann jeder von ihnen diese Rollen vergeben, indem er eine Gruppe dieses Namens sendet. Wählen Sie für jede Zeile einen Anbieter, um sie zu trennen.',
       title: 'Rollen',
       hint: 'Bei jeder Anmeldung erhalten Personen Rollen aus ihren Gruppen beim Identitätsanbieter.',
       default: 'Jede Single-Sign-on-Person erhält',

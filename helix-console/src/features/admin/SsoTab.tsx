@@ -65,13 +65,22 @@ function Field({
 function toEdit(s: SsoSettings): SsoSettingsEdit {
   return {
     version: s.version,
-    registrations: s.registrations.map(({ secret, serviceAccounts, ...r }) => ({
-      ...r,
-      secret: { kind: "keep" },
-      current: secret,
-      serviceAccounts,
-    })),
-    roleMap: structuredClone(s.roleMap),
+    registrations: s.registrations.map(
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      ({ secret, serviceAccounts, roleMap, ...r }) => ({
+        ...r,
+        secret: { kind: "keep" },
+        current: secret,
+        serviceAccounts,
+      }),
+    ),
+    // one table: the rows for all providers, then each provider's own
+    roleMap: [
+      ...s.roleMap.map((m) => ({ ...structuredClone(m), scope: null })),
+      ...s.registrations.flatMap((r) =>
+        r.roleMap.map((m) => ({ ...structuredClone(m), scope: r.id })),
+      ),
+    ],
     defaultRole: s.defaultRole,
     autoRedirect: s.autoRedirect,
   };
@@ -157,7 +166,15 @@ export function SsoTab() {
   ]
     .filter(Boolean)
     .sort();
-  const groups = form.roleMap.map((m) => m.group.trim());
+  // a group may appear once for all providers and once per provider
+  const groups = form.roleMap.map((m) => `${m.scope ?? ""}\u0000${m.group.trim()}`);
+  const scoped =
+    form.registrations.length > 1 || form.roleMap.some((m) => m.scope != null);
+  // providers without rows of their own use the rows for all providers: with two or more, any can grant them
+  const sharing =
+    form.registrations.length > 1 && form.roleMap.some((m) => m.scope == null)
+      ? form.registrations.filter((r) => !form.roleMap.some((m) => m.scope === r.id))
+      : [];
   const localProblem = form.roleMap.some((m) => !m.group.trim())
     ? t("admin.sso.problems.group")
     : groups.some((g, i) => groups.indexOf(g) !== i)
@@ -337,9 +354,14 @@ export function SsoTab() {
           <table className="w-full border-collapse text-[13.5px]">
             <thead>
               <tr className="text-left text-[12.5px] text-fg-muted">
-                <th className="w-[40%] pb-1.5 font-semibold">
+                <th className={`${scoped ? "w-[30%]" : "w-[40%]"} pb-1.5 font-semibold`}>
                   {t("admin.sso.roles.group")}
                 </th>
+                {scoped && (
+                  <th className="w-[22%] pb-1.5 font-semibold">
+                    {t("admin.sso.roles.scope")}
+                  </th>
+                )}
                 <th className="pb-1.5 font-semibold">
                   {t("admin.sso.roles.mappedRoles")}
                 </th>
@@ -366,6 +388,31 @@ export function SsoTab() {
                       className={inputClass}
                     />
                   </td>
+                  {scoped && (
+                    <td className="py-2 pr-3">
+                      <select
+                        aria-label={t("admin.sso.roles.scopeLabel", {
+                          group: m.group || "?",
+                        })}
+                        value={m.scope ?? ""}
+                        onChange={(e) =>
+                          update({
+                            roleMap: form.roleMap.map((x, j) =>
+                              j === i ? { ...x, scope: e.target.value || null } : x,
+                            ),
+                          })
+                        }
+                        className={inputClass}
+                      >
+                        <option value="">{t("admin.sso.roles.allProviders")}</option>
+                        {form.registrations.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.displayName || r.id}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                   <td className="py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {m.roles.map((r) => (
@@ -452,12 +499,29 @@ export function SsoTab() {
               size="sm"
               icon={<Plus size={15} aria-hidden="true" />}
               onClick={() =>
-                update({ roleMap: [...form.roleMap, { group: "", roles: [] }] })
+                update({
+                  roleMap: [...form.roleMap, { group: "", roles: [], scope: null }],
+                })
               }
             >
               {t("admin.sso.roles.add")}
             </Button>
           </div>
+          {scoped && (
+            <p className="m-0 text-[12.5px] text-fg-muted">
+              {t("admin.sso.roles.scopeHint")}
+            </p>
+          )}
+          {sharing.length > 1 && (
+            <p
+              role="note"
+              className="m-0 rounded-control border border-warning-border bg-warning-bg p-3 text-[13px] text-warning-fg"
+            >
+              {t("admin.sso.roles.shared", {
+                names: sharing.map((r) => r.displayName || r.id).join(", "),
+              })}
+            </p>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-2 p-6">
@@ -541,6 +605,7 @@ export function SsoTab() {
                 );
                 update({
                   registrations,
+                  roleMap: form.roleMap.filter((m) => m.scope !== removing),
                   autoRedirect: registrations.length === 1 && form.autoRedirect,
                 });
                 setRemoving(null);

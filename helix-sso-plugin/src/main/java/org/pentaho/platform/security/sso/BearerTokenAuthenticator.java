@@ -141,7 +141,7 @@ public class BearerTokenAuthenticator {
       }
       user = named;
       List<GrantedAuthority> mapped = new ArrayList<>();
-      for ( String role : roleMapper.map( Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
+      for ( String role : roleMapper.map( registration.id, Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }
       authorities = mapped;

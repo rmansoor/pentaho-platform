@@ -88,7 +88,7 @@ public class SsoSettingsResource {
   static final List<String> REGISTRATION_KEYS =
     List.of( "display-name", "provider", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience",
       "tenant", "authority-host", "domain", "authorization-server", "user-pool-id", "region", "base-url", "realm",
-      "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email" );
+      "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email", "role-map.*" );
   /** A preset's own settings: the JSON field and its key in {@code sso.registration.<id>.}. */
   static final Map<String, String> PRESET_KEYS = presetKeys();
   /** The preset settings each provider uses; any other is removed when the screen saves. */
@@ -398,6 +398,7 @@ public class SsoSettingsResource {
       list( value( p, prefix + "allowed-domains" ) ).forEach( r.putArray( "allowedDomains" )::add );
       list( value( p, prefix + "allowed-tenants" ) ).forEach( r.putArray( "allowedTenants" )::add );
       r.put( "trustUnverifiedEmail", Boolean.parseBoolean( value( p, prefix + "trust-unverified-email" ) ) );
+      roleMapRows( p, prefix + "role-map.", r.putArray( "roleMap" ) );
       r.put( "clientId", value( p, prefix + "client-id" ) );
       ArrayNode scopes = r.putArray( "scopes" );
       String scopeList = value( p, prefix + "scopes" );
@@ -421,18 +422,22 @@ public class SsoSettingsResource {
       }
       r.put( "serviceAccounts", serviceAccounts );
     }
-    ArrayNode roleMap = out.putArray( "roleMap" );
-    for ( String key : new TreeSet<>( p.stringPropertyNames() ) ) {
-      if ( key.startsWith( "sso.role-map." ) ) {
-        ObjectNode row = roleMap.addObject();
-        row.put( "group", key.substring( "sso.role-map.".length() ) );
-        list( p.getProperty( key ) ).forEach( row.putArray( "roles" )::add );
-      }
-    }
+    roleMapRows( p, "sso.role-map.", out.putArray( "roleMap" ) );
     String defaultRole = value( p, "sso.default-role" );
     out.put( "defaultRole", defaultRole == null ? "Authenticated" : defaultRole );
     out.put( "autoRedirect", Boolean.parseBoolean( value( p, "sso.auto-redirect" ) ) );
     return out;
+  }
+
+  /** The rows of a role map, by group. */
+  private static void roleMapRows( Properties p, String keyPrefix, ArrayNode out ) {
+    for ( String key : new TreeSet<>( p.stringPropertyNames() ) ) {
+      if ( key.startsWith( keyPrefix ) ) {
+        ObjectNode row = out.addObject();
+        row.put( "group", key.substring( keyPrefix.length() ) );
+        list( p.getProperty( key ) ).forEach( row.putArray( "roles" )::add );
+      }
+    }
   }
 
   /** The file's settings as they would load, to show worked-out values; null when the file has a mistake. */
@@ -470,6 +475,10 @@ public class SsoSettingsResource {
       String prefix = "sso.registration." + id + ".";
       changes.put( prefix + "display-name", text( r, "displayName" ) );
       String issuer = text( r, "issuerUri" );
+      if ( r.has( "roleMap" ) ) {
+        // this provider's own map: when it has rows, the global map no longer applies to it
+        roleRows( r.path( "roleMap" ), prefix + "role-map.", id, current, changes );
+      }
       if ( r.has( "provider" ) ) {
         providerSettings( r, id, prefix, issuer, changes );
       } else {
@@ -515,35 +524,7 @@ public class SsoSettingsResource {
       }
     }
     changes.put( "sso.registrations", String.join( ",", ids ) );
-    Set<String> groups = new LinkedHashSet<>();
-    for ( JsonNode row : in.path( "roleMap" ) ) {
-      String group = row.path( "group" ).asText( "" ).trim();
-      if ( group.isEmpty() ) {
-        throw new IllegalArgumentException( "Every role mapping needs a group name." );
-      }
-      if ( !groups.add( group ) ) {
-        throw new IllegalArgumentException( "The group '" + group + "' is mapped twice." );
-      }
-      List<String> roles = new ArrayList<>();
-      row.path( "roles" ).forEach( role -> {
-        String name = role.asText( "" ).trim();
-        if ( !name.isEmpty() ) {
-          if ( name.contains( "," ) ) {
-            throw new IllegalArgumentException( "A role name cannot contain a comma: '" + name + "'." );
-          }
-          roles.add( name );
-        }
-      } );
-      if ( roles.isEmpty() ) {
-        throw new IllegalArgumentException( "Choose at least one role for the group '" + group + "'." );
-      }
-      changes.put( "sso.role-map." + group, String.join( ",", roles ) );
-    }
-    for ( String key : current.stringPropertyNames() ) {
-      if ( key.startsWith( "sso.role-map." ) && !changes.containsKey( key ) ) {
-        changes.put( key, null );
-      }
-    }
+    roleRows( in.path( "roleMap" ), "sso.role-map.", null, current, changes );
     String defaultRole = in.path( "defaultRole" ).asText( "" ).trim();
     if ( defaultRole.isEmpty() || defaultRole.contains( "," ) ) {
       throw new IllegalArgumentException( "Choose the role every single sign-on user gets." );
@@ -590,6 +571,43 @@ public class SsoSettingsResource {
     return out.isEmpty() ? null : String.join( ",", out );
   }
 
+  /**
+   * Group-to-role rows as {@code <keyPrefix><group>=<roles>}; a key under the prefix that is not sent is
+   * removed. {@code scope} names the provider in messages (null: the global map).
+   */
+  private static void roleRows( JsonNode rows, String keyPrefix, String scope, Properties current, Map<String, String> changes ) {
+    String where = scope == null ? "" : " for '" + scope + "'";
+    Set<String> groups = new LinkedHashSet<>();
+    for ( JsonNode row : rows ) {
+      String group = row.path( "group" ).asText( "" ).trim();
+      if ( group.isEmpty() ) {
+        throw new IllegalArgumentException( "Every role mapping needs a group name." );
+      }
+      if ( !groups.add( group ) ) {
+        throw new IllegalArgumentException( "The group '" + group + "' is mapped twice" + where + "." );
+      }
+      List<String> roles = new ArrayList<>();
+      row.path( "roles" ).forEach( role -> {
+        String name = role.asText( "" ).trim();
+        if ( !name.isEmpty() ) {
+          if ( name.contains( "," ) ) {
+            throw new IllegalArgumentException( "A role name cannot contain a comma: '" + name + "'." );
+          }
+          roles.add( name );
+        }
+      } );
+      if ( roles.isEmpty() ) {
+        throw new IllegalArgumentException( "Choose at least one role for the group '" + group + "'" + where + "." );
+      }
+      changes.put( keyPrefix + group, String.join( ",", roles ) );
+    }
+    for ( String key : current.stringPropertyNames() ) {
+      if ( key.startsWith( keyPrefix ) && !changes.containsKey( key ) ) {
+        changes.put( key, null );
+      }
+    }
+  }
+
   /** Settings of an identity provider that is no longer listed go with it. */
   private static boolean removed( String key, Set<String> keep ) {
     String id = null;
@@ -604,7 +622,7 @@ public class SsoSettingsResource {
   }
 
   private static long countRoleMap( Map<String, String> changes ) {
-    return changes.entrySet().stream().filter( e -> e.getKey().startsWith( "sso.role-map." ) && e.getValue() != null ).count();
+    return changes.entrySet().stream().filter( e -> ( e.getKey().startsWith( "sso.role-map." ) || e.getKey().contains( ".role-map." ) ) && e.getValue() != null ).count();
   }
 
   private static String text( JsonNode node, String field ) {

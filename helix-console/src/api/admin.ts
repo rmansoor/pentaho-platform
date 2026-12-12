@@ -152,11 +152,18 @@ export interface SsoProvider {
   secret: SsoSecret;
   /** Client-credentials clients acting as Helix users; kept as they are, edited in the file. */
   serviceAccounts: number;
+  /** This provider's own group-to-role map; empty = it uses the map for all providers. */
+  roleMap: SsoRoleMapping[];
 }
 
 export interface SsoRoleMapping {
   group: string;
   roles: string[];
+}
+
+/** A row of the screen's role table: for every provider (scope null), or for one provider's id. */
+export interface SsoScopedRoleMapping extends SsoRoleMapping {
+  scope: string | null;
 }
 
 /** The Single sign-on screen's settings, with the file version they were read at. */
@@ -171,7 +178,7 @@ export interface SsoSettings {
 /** What to do with a provider's client secret when saving. */
 export type SsoSecretChoice = { kind: 'keep' } | { kind: 'none' } | { kind: 'env'; env: string } | { kind: 'value'; value: string };
 
-export interface SsoProviderEdit extends Omit<SsoProvider, 'secret' | 'serviceAccounts'> {
+export interface SsoProviderEdit extends Omit<SsoProvider, 'secret' | 'serviceAccounts' | 'roleMap'> {
   secret: SsoSecretChoice;
   /** Shown only; not sent. */
   current?: SsoSecret;
@@ -181,7 +188,8 @@ export interface SsoProviderEdit extends Omit<SsoProvider, 'secret' | 'serviceAc
 export interface SsoSettingsEdit {
   version: string;
   registrations: SsoProviderEdit[];
-  roleMap: SsoRoleMapping[];
+  /** Every row, global and per provider: split again when sent. */
+  roleMap: SsoScopedRoleMapping[];
   defaultRole: string;
   autoRedirect: boolean;
 }
@@ -236,6 +244,7 @@ const ssoSettingsSchema = z.object({
       allowedDomains: z.array(z.string()).nullish(),
       allowedTenants: z.array(z.string()).nullish(),
       trustUnverifiedEmail: z.boolean().nullish(),
+      roleMap: z.array(z.object({ group: z.string(), roles: z.array(z.string()) })).nullish(),
       clientId: z.string().nullish(),
       scopes: z.array(z.string()),
       bearerAudience: z.string().nullish(),
@@ -265,6 +274,7 @@ function toSsoSettings(body: z.infer<typeof ssoSettingsSchema>): SsoSettings {
       allowedDomains: r.allowedDomains ?? [],
       allowedTenants: r.allowedTenants ?? [],
       trustUnverifiedEmail: r.trustUnverifiedEmail ?? false,
+      roleMap: r.roleMap ?? [],
       clientId: r.clientId ?? null,
       scopes: r.scopes,
       bearerAudience: r.bearerAudience ?? null,
@@ -293,12 +303,14 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
       allowedDomains: r.allowedDomains,
       allowedTenants: r.allowedTenants,
       trustUnverifiedEmail: r.trustUnverifiedEmail,
+      // this provider's rows: with any, the map for all providers no longer applies to it
+      roleMap: edit.roleMap.filter((m) => m.scope === r.id).map(({ group, roles }) => ({ group, roles })),
       clientId: r.clientId,
       scopes: r.scopes,
       bearerAudience: r.bearerAudience,
       secret: r.secret,
     })),
-    roleMap: edit.roleMap,
+    roleMap: edit.roleMap.filter((m) => m.scope == null).map(({ group, roles }) => ({ group, roles })),
     defaultRole: edit.defaultRole,
     autoRedirect: edit.autoRedirect,
   });

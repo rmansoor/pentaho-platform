@@ -442,4 +442,57 @@ public class SsoSettingsResourceTest {
     out = body( resource.test( null, "{\"provider\":\"entra\",\"preset\":{}}" ) );
     assertTrue( out.toString(), out.path( "checks" ).get( 0 ).path( "detail" ).asText().contains( "tenant is required" ) );
   }
+
+  @Test
+  public void eachProviderHasItsOwnRoleMapRowsOnTheScreen() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=kc",
+      "sso.registration.kc.issuer-uri=https://idp.example.com/realms/helix",
+      "sso.registration.kc.client-id=helix",
+      "sso.registration.kc.role-map.old-group=Power User",
+      "sso.role-map.helix-admins=Administrator",
+      "" ), StandardCharsets.UTF_8 );
+    JsonNode got = body( resource.get() );
+    JsonNode reg = got.path( "registrations" ).get( 0 );
+    assertEquals( "[{\"group\":\"old-group\",\"roles\":[\"Power User\"]}]", reg.path( "roleMap" ).toString() );
+    assertEquals( "helix-admins", got.path( "roleMap" ).get( 0 ).path( "group" ).asText() );
+
+    // the screen replaces kc's rows: a row not sent is removed; the global map is kept as sent
+    String put = put( got.path( "version" ).asText(), "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\","
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\"],\"secret\":{\"kind\":\"none\"},"
+      + "\"roleMap\":[{\"group\":\"kc admins\",\"roles\":[\"Administrator\",\"Power User\"]}]}" )
+      .replace( "\"roleMap\":[],", "\"roleMap\":[{\"group\":\"helix-admins\",\"roles\":[\"Administrator\"]}]," );
+    JsonNode out = body( resource.put( null, put ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "old-group" ) );
+    assertTrue( text, text.contains( "sso.registration.kc.role-map.kc\\ admins=Administrator,Power User" ) );
+    assertTrue( text, text.contains( "sso.role-map.helix-admins=Administrator" ) );
+    assertEquals( List.of( "Administrator", "Power User" ), live.roleMapFor( "kc" ).get( "kc admins" ) );
+
+    // a mistake in a provider's rows names the provider, and nothing is written
+    String before = Files.readString( path );
+    out = body( resource.put( null, put( out.path( "version" ).asText(), "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\","
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\"],\"secret\":{\"kind\":\"none\"},"
+      + "\"roleMap\":[{\"group\":\"g\",\"roles\":[]}]}" ) ) );
+    assertEquals( "Choose at least one role for the group 'g' for 'kc'.", out.path( "problem" ).asText() );
+    assertEquals( before, Files.readString( path ) );
+  }
+
+  @Test
+  public void removingAProviderRemovesItsRoleMap() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=kc,other",
+      "sso.registration.kc.issuer-uri=https://idp.example.com/realms/helix",
+      "sso.registration.kc.client-id=helix",
+      "sso.registration.other.issuer-uri=https://idp.example.com/realms/other",
+      "sso.registration.other.client-id=helix",
+      "sso.registration.other.role-map.x=Administrator",
+      "" ), StandardCharsets.UTF_8 );
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, put( version, "{\"id\":\"kc\",\"issuerUri\":\"https://idp.example.com/realms/helix\","
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\"],\"secret\":{\"kind\":\"none\"}}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertFalse( Files.readString( path ).contains( "role-map.x" ) );
+  }
 }
