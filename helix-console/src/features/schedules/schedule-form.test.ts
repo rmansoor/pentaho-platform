@@ -26,6 +26,8 @@ describe('buildScheduleRequest', () => {
       jobName: 'Sales',
       inputFile: '/public/Reports/Sales.prpt',
       outputFile: '/home/admin',
+      appendDateFormat: null,
+      overwriteFile: 'false',
       timeZone: 'America/New_York',
       simpleJobTrigger: {
         uiPassParam: 'DAILY',

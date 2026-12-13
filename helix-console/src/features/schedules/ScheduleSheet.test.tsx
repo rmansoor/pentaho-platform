@@ -19,8 +19,9 @@ describe('Schedule wizard', () => {
     await user.click(schedule);
 
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
-    expect(within(sheet).getByLabelText('Name')).toHaveValue('Inventory List');
-    await waitFor(() => expect(within(sheet).getByLabelText('Save output to')).toHaveValue('/home/admin'));
+    expect(within(sheet).getByLabelText('Generated content name')).toHaveValue('Inventory List');
+    // shown as the console shows folders; the request carries the path
+    await waitFor(() => expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Home / admin'));
 
     await user.click(within(sheet).getByRole('radio', { name: 'Weekly' }));
     expect(within(sheet).getByRole('checkbox', { name: 'Monday' })).toBeChecked();
@@ -98,7 +99,7 @@ describe('Schedule wizard', () => {
     await user.click(await screen.findByRole('button', { name: 'Schedule' }));
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
 
-    await user.clear(within(sheet).getByLabelText('Name'));
+    await user.clear(within(sheet).getByLabelText('Generated content name'));
     expect(within(sheet).getByText('Give the schedule a name')).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'true');
   });
