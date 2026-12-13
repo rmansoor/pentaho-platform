@@ -427,6 +427,12 @@ public class ScheduleOutputFolderFilter implements Filter {
   /** The request with the body this filter read, for the plugin to read again. */
   static final class BodyReplay extends HttpServletRequestWrapper {
     private final byte[] body;
+    /**
+     * One stream for the request, as the container gives: callers (the plugin's JAX-RS stack) may ask
+     * for it more than once and expect to carry on where they were, not to read the body again.
+     */
+    private ServletInputStream stream;
+    private BufferedReader reader;
 
     BodyReplay( HttpServletRequest request, byte[] body ) {
       super( request );
@@ -434,7 +440,14 @@ public class ScheduleOutputFolderFilter implements Filter {
     }
 
     @Override
-    public ServletInputStream getInputStream() {
+    public synchronized ServletInputStream getInputStream() {
+      if ( stream == null ) {
+        stream = newStream();
+      }
+      return stream;
+    }
+
+    private ServletInputStream newStream() {
       ByteArrayInputStream in = new ByteArrayInputStream( body );
       return new ServletInputStream() {
         @Override
@@ -465,10 +478,13 @@ public class ScheduleOutputFolderFilter implements Filter {
     }
 
     @Override
-    public BufferedReader getReader() {
-      String encoding = getCharacterEncoding();
-      return new BufferedReader( new InputStreamReader( getInputStream(),
-        encoding != null ? java.nio.charset.Charset.forName( encoding ) : StandardCharsets.UTF_8 ) );
+    public synchronized BufferedReader getReader() {
+      if ( reader == null ) {
+        String encoding = getCharacterEncoding();
+        reader = new BufferedReader( new InputStreamReader( getInputStream(),
+          encoding != null ? java.nio.charset.Charset.forName( encoding ) : StandardCharsets.UTF_8 ) );
+      }
+      return reader;
     }
 
     @Override

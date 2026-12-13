@@ -103,6 +103,19 @@ public class ScheduleOutputFolderFilterTest {
     assertTrue( asked.isEmpty() );
   }
 
+  @Test
+  public void thePluginReadsTheBodyOnceHoweverOftenItAsksForTheStream() throws Exception {
+    String body = "{\"jobName\":\"check\",\"jobParameters\":[]}";
+    MockFilterChain chain = new MockFilterChain();
+    filter.doFilter( post( body ), new MockHttpServletResponse(), chain );
+    jakarta.servlet.ServletRequest passed = chain.getRequest();
+    // a JAX-RS stack may peek through one call and read through the next: together, the body once
+    int first = passed.getInputStream().read();
+    String rest = new String( passed.getInputStream().readAllBytes(), StandardCharsets.UTF_8 );
+    assertEquals( body, (char) first + rest );
+    assertEquals( -1, passed.getInputStream().read() );
+  }
+
   // --- fails closed (review of #107) ---
 
   private static MockHttpServletResponse refused( ScheduleOutputFolderFilter f, MockHttpServletRequest req ) throws Exception {
