@@ -121,6 +121,35 @@ export type TrayJob = z.infer<typeof jobSchema>;
 
 const jobList = z.object({ jobs: z.array(jobSchema) });
 
+export const METRIC_STEPS = ['1m', '5m', '1h'] as const;
+export type MetricStep = (typeof METRIC_STEPS)[number];
+export const STEP_MS: Record<MetricStep, number> = { '1m': 60_000, '5m': 300_000, '1h': 3_600_000 };
+
+/** One step of a worker's metric series (CWDI-176): averages and peaks. Load is absent when the OS gives none. */
+export const metricPointSchema = z.object({
+  at: instant,
+  cpuLoadAvg: z.number().optional(),
+  cpuLoadMax: z.number().optional(),
+  heapUsedAvg: z.number().optional(),
+  heapUsedMax: z.number().optional(),
+  slotsInUseAvg: z.number().optional(),
+  slotsInUseMax: z.number().optional(),
+  threadsAvg: z.number().optional(),
+  threadsMax: z.number().optional(),
+});
+export type MetricPoint = z.infer<typeof metricPointSchema>;
+
+export const metricSeriesSchema = z.object({ workerId: z.string(), step: z.enum(METRIC_STEPS), points: z.array(metricPointSchema) });
+export type MetricSeries = z.infer<typeof metricSeriesSchema>;
+
+/** The ranges the worker sheet offers, and the step each asks for (60 to 288 points). */
+export const METRIC_RANGES = {
+  '1h': { ms: 3_600_000, step: '1m' },
+  '24h': { ms: 86_400_000, step: '5m' },
+  '7d': { ms: 7 * 86_400_000, step: '1h' },
+} as const satisfies Record<string, { ms: number; step: MetricStep }>;
+export type MetricRange = keyof typeof METRIC_RANGES;
+
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
@@ -128,6 +157,7 @@ export interface TraySource {
   getWorker(id: string, signal?: AbortSignal): Promise<TrayWorkerDetail>;
   listJobs(states: JobState[], signal?: AbortSignal): Promise<TrayJob[]>;
   cancelJob(id: string): Promise<TrayJob>;
+  getMetrics(id: string, from: Date, step: MetricStep, signal?: AbortSignal): Promise<MetricSeries>;
 }
 
 export const httpTraySource: TraySource = {
@@ -138,6 +168,12 @@ export const httpTraySource: TraySource = {
   listJobs: async (states, signal) =>
     (await getApiJson(`${TRAY_API}/jobs?${states.map((s) => `state=${s}`).join('&')}&limit=500`, jobList, signal)).jobs,
   cancelJob: (id) => postApiJson(`${TRAY_API}/jobs/${encodeURIComponent(id)}/cancel`, jobSchema),
+  getMetrics: (id, from, step, signal) =>
+    getApiJson(
+      `${TRAY_API}/workers/${encodeURIComponent(id)}/metrics?from=${encodeURIComponent(from.toISOString())}&step=${step}`,
+      metricSeriesSchema,
+      signal,
+    ),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -155,6 +191,7 @@ export const trayKeys = {
   workers: ['tray', 'workers'] as const,
   worker: (id: string) => ['tray', 'worker', id] as const,
   queue: ['tray', 'queue'] as const,
+  metrics: (id: string, range: MetricRange) => ['tray', 'metrics', id, range] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -178,6 +215,17 @@ export function useTrayWorkers(enabled: boolean) {
 export function useTrayWorker(id: string | null) {
   const s = useTraySource();
   return useQuery({ queryKey: trayKeys.worker(id ?? ''), queryFn: ({ signal }) => s.getWorker(id!, signal), enabled: !!id, refetchInterval: POLL_MS });
+}
+
+/** A worker's metrics over the last {@code range}; refreshed every minute, the finest step Tray keeps. */
+export function useTrayMetrics(id: string | null, range: MetricRange, enabled: boolean) {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: trayKeys.metrics(id ?? '', range),
+    queryFn: ({ signal }) => s.getMetrics(id!, new Date(Date.now() - METRIC_RANGES[range].ms), METRIC_RANGES[range].step, signal),
+    enabled: enabled && !!id,
+    refetchInterval: 60_000,
+  });
 }
 
 /** Jobs that haven't ended, as Tray orders them: queued first (priority, then submission), then the rest. */
