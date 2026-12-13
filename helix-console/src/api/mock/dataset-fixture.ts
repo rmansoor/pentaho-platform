@@ -420,7 +420,14 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
             updated: s.updated,
             // Like the server: an upgraded dataset holds the wizard source's names, but only owns them once published.
             ...(s.definition.legacy?.domainId && (!s.definition.legacy.upgradedFrom || s.definition.legacy.publishedAt)
-              ? { published: { domainId: s.definition.legacy.domainId, catalogName: s.definition.legacy.catalogName ?? s.definition.name } }
+              ? {
+                  published: {
+                    domainId: s.definition.legacy.domainId,
+                    catalogName: s.definition.legacy.catalogName ?? s.definition.name,
+                    ...(s.definition.legacy.domainDetached ? { domainDetached: s.definition.legacy.domainDetached } : {}),
+                    ...(s.definition.legacy.catalogDetached ? { catalogDetached: s.definition.legacy.catalogDetached } : {}),
+                  },
+                }
               : {}),
             ...(s.definition.legacy?.upgradedFrom && s.definition.legacy.domainId
               ? { upgraded: { from: s.definition.legacy.upgradedFrom, domainId: s.definition.legacy.domainId, at: s.definition.legacy.upgradedAt } }
@@ -843,6 +850,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       list[list.length - 1]!.restoredFrom = number;
       return out;
     },
+    async reattach(id, version, artifact) {
+      await wait();
+      check(id, version);
+      source.calls.push(`reattach ${id} ${artifact}`);
+      const d = structuredClone(find(id).definition);
+      if (!d.legacy?.domainId) throw new DatasetError(422, 'validation-failed', "The dataset hasn't published anything yet, so there is nothing to give back to it");
+      if (artifact !== 'catalog') delete d.legacy.domainDetached;
+      if (artifact !== 'domain') delete d.legacy.catalogDetached;
+      return put(d);
+    },
     async publish(id, version, note) {
       await wait();
       check(id, version);
@@ -1109,6 +1126,10 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return {
         upstream: { type: d.source?.type, connection: d.source?.connection, tables: d.source?.tables, sql: d.source?.sql, file: d.source?.file?.originalName },
         published: !!d.legacy?.publishedAt || source.versionsOf.has(id),
+        domainId: d.legacy?.domainId,
+        catalogName: d.legacy?.catalogName,
+        domainDetached: d.legacy?.domainDetached,
+        catalogDetached: d.legacy?.catalogDetached,
         downstream: source.reportsUsing.get(id) ?? [],
         hidden: 0,
         scannedAt: '2026-12-03T02:00:00Z',
