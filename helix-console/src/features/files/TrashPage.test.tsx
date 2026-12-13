@@ -27,7 +27,7 @@ describe('Move to trash', () => {
 
     await user.click(row('Files in Reports', 'Inventory List'));
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Move to trash' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Send to trash' }));
 
     expect(await screen.findByText('Moved "Inventory List" to trash')).toBeInTheDocument();
     await waitFor(() => expect(rowNames('Files in Reports')).not.toContain('Inventory List'));
@@ -47,13 +47,14 @@ describe('Move to trash', () => {
     expect(await screen.findByText('Moved "Top Customers" to trash')).toBeInTheDocument();
   });
 
-  it('keeps Move to trash disabled with nothing selected', async () => {
+  it('offers no Send to trash with nothing selected: More actions is about the folder then', async () => {
     const user = userEvent.setup();
     await renderApp(REPORTS);
     await screen.findByRole('grid', { name: 'Files in Reports' });
 
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Move to trash' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Download this folder as .zip' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Send to trash' })).not.toBeInTheDocument();
   });
 });
 

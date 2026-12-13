@@ -1,19 +1,19 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useEditors, useOpeners, useRepoSource } from '../../api/repo-context';
-import { ApiError } from '../../api/http';
-import { extensionOfPath, OVERWRITE_MODE, openUrl, RESERVED_NAME_CHARACTERS, type OverwriteMode, type RepoItem } from '../../api/repo';
+import { extensionOfPath, OVERWRITE_MODE, openUrl, type OverwriteMode, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
 import { t } from '../../i18n';
 
 /*
- * File actions the classic console had and Files was missing (CWBA-24): rename (F2), cut, copy and paste with
- * the clash dialog, Edit, and Open in new window. One clipboard for the console, so items cut in one folder
- * can be pasted in another, as in the GWT console.
+ * File actions the classic console had and Files was missing (CWBA-24): cut, copy and paste with the clash
+ * dialog, Edit, and Open in new window. One clipboard for the console, so items cut in one folder can be pasted
+ * in another, as in the GWT console. Rename (F2) is in place: RenameField, the same as the menus' Rename. The
+ * menus themselves are built from one list: useFileMenu (file-actions.tsx).
  */
 
 export interface Clipboard {
@@ -44,7 +44,6 @@ export function useFileActions() {
   const editors = useEditors();
   const openers = useOpeners();
   const clipboard = useClipboard();
-  const [renaming, setRenaming] = useState<RepoItem | null>(null);
   const [clash, setClash] = useState<{ dest: string; names: string[]; resolve: (mode: OverwriteMode | null) => void } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -127,26 +126,12 @@ export function useFileActions() {
     }
   };
 
-  const dialogs: ReactNode = (
-    <>
-      <RenameDialog
-        item={renaming}
-        onClose={() => setRenaming(null)}
-        onRename={async (item, name) => {
-          await source.rename(item.path, name);
-          toast(t('files.rename.done', { name }));
-          void refresh();
-        }}
-      />
-      <PasteClashDialog request={clash} />
-    </>
-  );
+  const dialogs: ReactNode = <PasteClashDialog request={clash} />;
 
   return {
     clipboard,
     canPaste: !!clipboard.action && clipboard.items.length > 0,
     pasting: busy,
-    rename: (item: RepoItem) => setRenaming(item),
     cut,
     copy,
     paste,
@@ -156,81 +141,6 @@ export function useFileActions() {
     openInNewWindow,
     dialogs,
   };
-}
-
-function RenameDialog({ item, onClose, onRename }: { item: RepoItem | null; onClose: () => void; onRename: (item: RepoItem, name: string) => Promise<void> }) {
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const id = useId();
-  useEffect(() => {
-    if (item) {
-      setName(baseName(item));
-      setError(null);
-    }
-  }, [item]);
-  if (!item) return null;
-  const trimmed = name.trim();
-  const problem = !trimmed
-    ? t('files.rename.enterName')
-    : RESERVED_NAME_CHARACTERS.some((c) => trimmed.includes(c))
-      ? t('files.newFolder.reserved')
-      : null;
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault();
-    if (problem || saving) return;
-    if (trimmed === baseName(item)) return onClose();
-    setSaving(true);
-    try {
-      await onRename(item, trimmed);
-      onClose();
-    } catch (err) {
-      setError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <Dialog
-      open
-      onClose={() => !saving && onClose()}
-      title={t('files.rename.title', { name: item.title || item.name })}
-      actions={
-        <>
-          <Button size="sm" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button size="sm" variant="primary" type="submit" form={id} aria-disabled={!!problem || saving}>
-            {saving ? t('common.saving') : t('files.rename.submit')}
-          </Button>
-        </>
-      }
-    >
-      <form id={id} onSubmit={(e) => void submit(e)} className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-name`} className="text-[13px] font-semibold text-fg-soft">
-          {t('files.rename.name')}
-        </label>
-        <input
-          id={`${id}-name`}
-          value={name}
-          autoFocus
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => {
-            setName(e.target.value);
-            setError(null);
-          }}
-          aria-invalid={!!(problem || error)}
-          className="h-10 rounded-control border border-border-strong bg-surface px-3 text-fg"
-        />
-        {!item.folder && <p className="m-0 text-[12.5px] text-fg-muted">{t('files.rename.keepsExtension')}</p>}
-        {(error || (problem && name !== '')) && (
-          <p role="alert" className="m-0 text-[13px] text-danger">
-            {error ?? problem}
-          </p>
-        )}
-      </form>
-    </Dialog>
-  );
 }
 
 /** The classic overwrite prompt: Keep both (rename, the default), Replace, or Skip the items already there. */

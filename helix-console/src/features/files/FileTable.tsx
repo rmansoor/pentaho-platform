@@ -1,8 +1,9 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
 import type { Column, Sort } from './sorting';
+import { t } from '../../i18n';
 
 export interface Selection {
   selected: ReadonlySet<string>;
@@ -29,7 +30,17 @@ export interface FileTableProps {
   onPaste?: () => void;
   /** Right-click, Shift+F10 or the Menu key on a row: open the context menu there. */
   onContextMenu?: (item: RepoItem, at: { x: number; y: number }) => void;
+  /**
+   * Each row's action menu (⋮), in a last column. `tabbable`: the row that holds the table's tab
+   * stop; only its button is in the tab order. (Shift+F10 and the Menu key open the context menu.)
+   */
+  rowMenu?: (item: RepoItem, tabbable: boolean) => ReactNode;
+  /** A row being renamed: its name cell shows `editor` instead. */
+  renaming?: { id: string; editor: ReactNode };
 }
+
+/** Keeps keys and clicks inside a row's menu or name editor from reaching the row's own handlers. */
+const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 /**
  * Sortable item grid. Click selects; Ctrl/Cmd+click toggles; Shift+click selects a range.
@@ -50,10 +61,12 @@ export function FileTable({
   onCopy,
   onPaste,
   onContextMenu,
+  rowMenu,
+  renaming,
 }: FileTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const { selected, anchor } = selection;
-  const template = { gridTemplateColumns: columns.map((c) => c.track).join(' ') };
+  const template = { gridTemplateColumns: [...columns.map((c) => c.track), ...(rowMenu ? ['36px'] : [])].join(' ') };
   const select = (ids: Iterable<string>, nextAnchor: string | null) =>
     onSelectionChange({ selected: new Set(ids), anchor: nextAnchor });
 
@@ -187,6 +200,11 @@ export function FileTable({
               </div>
             );
           })}
+          {rowMenu && (
+            <div role="columnheader">
+              <span className="sr-only">{t('files.menu.actionsColumn')}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -215,11 +233,22 @@ export function FileTable({
                 isSelected ? 'bg-accent-soft' : 'hover:bg-bg',
               )}
             >
-              {columns.map((col) => (
+              {columns.map((col, c) => (
                 <div key={col.key} role="gridcell" className={cn('flex min-w-0', col.align === 'end' && 'justify-end')}>
-                  {col.render(item)}
+                  {c === 0 && renaming?.id === item.id ? (
+                    <div className="flex min-w-0 flex-1" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+                      {renaming.editor}
+                    </div>
+                  ) : (
+                    col.render(item)
+                  )}
                 </div>
               ))}
+              {rowMenu && (
+                <div role="gridcell" data-row-menu="" className="flex justify-end" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+                  {rowMenu(item, item.id === tabStop)}
+                </div>
+              )}
             </div>
           );
         })}

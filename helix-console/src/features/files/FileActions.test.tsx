@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { OVERWRITE_MODE } from '../../api/repo';
+import { ApiError } from '../../api/http';
 import { useClipboard } from './use-file-actions';
 
 const DASH = '/public/Steel Wheels/Dashboards';
@@ -25,31 +26,42 @@ afterEach(() => {
 });
 
 describe('Rename (FIL-12)', () => {
+  // one rename for the console: F2 here and Rename in every menu edit the name in place (CWBA-370)
   it('renames with F2, keeping the extension', async () => {
     const { user } = await openFolder(DASH, 'Dashboards');
     const r = row('Dashboards', 'Territory Sales');
     await user.click(r);
     fireEvent.keyDown(r, { key: 'F2' });
-    const dialog = await screen.findByRole('dialog', { name: 'Rename "Territory Sales"' });
-    const box = within(dialog).getByLabelText('New name');
+    const box = await screen.findByRole('textbox', { name: 'New name for Territory Sales' });
     expect(box).toHaveValue('Territory Sales');
-    expect(within(dialog).getByText(/keeps its type/)).toBeInTheDocument();
+    expect(box).toHaveFocus();
     await user.clear(box);
-    await user.type(box, 'Regional Sales');
-    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    await user.type(box, 'Regional Sales{Enter}');
     expect(await screen.findByText('Renamed to "Regional Sales"')).toBeInTheDocument();
     await waitFor(() => expect(within(grid('Dashboards')).getByText('Regional Sales')).toBeInTheDocument());
   });
 
-  it('says so when the name is taken, and keeps the dialog open', async () => {
+  it('says so when the name is taken, and keeps the name open for editing', async () => {
     const { user } = await openFolder(DASH, 'Dashboards');
     await user.click(row('Dashboards', 'Territory Sales'));
     fireEvent.keyDown(row('Dashboards', 'Territory Sales'), { key: 'F2' });
-    const dialog = await screen.findByRole('dialog', { name: 'Rename "Territory Sales"' });
-    await user.clear(within(dialog).getByLabelText('New name'));
-    await user.type(within(dialog).getByLabelText('New name'), 'Customer Map');
-    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('already exists');
+    const box = await screen.findByRole('textbox', { name: 'New name for Territory Sales' });
+    await user.clear(box);
+    await user.type(box, 'Customer Map{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is already an item called "Customer Map" here');
+    expect(box).toBeInTheDocument();
+  });
+
+  it('reports a name the server refuses', async () => {
+    const source = createFixtureRepoSource();
+    source.rename = async (path) => {
+      throw new ApiError(409, path, 'A file or folder with that name already exists here.');
+    };
+    const { user } = await openFolder(DASH, 'Dashboards', source);
+    await user.click(row('Dashboards', 'Territory Sales'));
+    fireEvent.keyDown(row('Dashboards', 'Territory Sales'), { key: 'F2' });
+    await user.type(await screen.findByRole('textbox', { name: 'New name for Territory Sales' }), ' 2{Enter}');
+    expect(await screen.findByText('A file or folder with that name already exists here.')).toBeInTheDocument();
   });
 });
 
@@ -154,24 +166,30 @@ describe('Cut, copy and paste (FIL-14, FIL-20)', () => {
 });
 
 describe('Context menu (FIL-24), Edit (FIL-19) and Open in new window (FIL-17)', () => {
-  it('opens on right-click in the classic order, and on Shift+F10', async () => {
+  it('opens on right-click with the shared list, and on Shift+F10', async () => {
     await openFolder(DASH, 'Dashboards');
     fireEvent.contextMenu(row('Dashboards', 'Territory Sales'), { clientX: 200, clientY: 200 });
     const menu = await screen.findByRole('menu', { name: 'Actions' });
+    await waitFor(() => expect(within(menu).queryByText('Checking your permissions…')).not.toBeInTheDocument());
+    // the same list and order as the row's ⋮ menu and More actions (CWBA-370)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Open',
       'Open in new window',
       'Edit',
+      'Add to favorites',
+      'Download',
+      'Share…',
       'Cut',
       'Copy',
       'Paste',
+      'Move…',
+      'Duplicate',
       'Rename',
-      'Move to trash',
-      'Download Territory Sales as .zip',
-      'Share',
-      'Add to favorites',
-      'Properties',
+      'Info',
+      'Send to trash',
     ]);
+    // nothing to paste yet: it says why
+    expect(within(menu).getByRole('menuitem', { name: 'Paste' })).toHaveAttribute('title', 'Cut or copy items first');
     expect(row('Dashboards', 'Territory Sales')).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('menu', { name: 'Actions' })).not.toBeInTheDocument());
