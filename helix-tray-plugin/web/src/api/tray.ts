@@ -188,6 +188,7 @@ export interface TraySource {
   drainWorker(id: string): Promise<TrayWorker>;
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
+  approveWorker(id: string): Promise<TrayWorker>;
 }
 
 export const httpTraySource: TraySource = {
@@ -214,6 +215,7 @@ export const httpTraySource: TraySource = {
   drainWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/drain`, workerSchema),
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
+  approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -282,9 +284,9 @@ export function useTrayRuns(filter: RunFilter, enabled: boolean) {
   });
 }
 
-export type WorkerAction = 'drain' | 'resume' | 'remove';
+export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject';
 
-/** Drain, resume or remove a worker (CWDI-177), then refresh the workers, the summary and the open worker. */
+/** Drain, resume, remove, approve or reject a worker (CWDI-177, CWDI-179), then refresh the workers, the summary and the open worker. */
 export function useWorkerAction() {
   const s = useTraySource();
   const queryClient = useQueryClient();
@@ -292,7 +294,8 @@ export function useWorkerAction() {
     mutationFn: async ({ action, id }: { action: WorkerAction; id: string }) => {
       if (action === 'drain') await s.drainWorker(id);
       else if (action === 'resume') await s.resumeWorker(id);
-      else await s.removeWorker(id);
+      else if (action === 'approve') await s.approveWorker(id);
+      else await s.removeWorker(id); // remove, or reject a pending worker
     },
     onSettled: (_data, _error, { id }) => {
       void queryClient.invalidateQueries({ queryKey: trayKeys.workers });

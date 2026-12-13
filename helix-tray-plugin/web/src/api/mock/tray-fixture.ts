@@ -146,6 +146,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const page = matching.slice(start, start + 50);
       return { runs: page, nextCursor: start + 50 < matching.length ? String(start + 50) : null };
     },
+    approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),
     resumeWorker: async (id) => setState(id, 'ONLINE', ['ONLINE', 'DRAINING', 'STALE']),
     removeWorker: async (id) => {
@@ -153,8 +154,8 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       await wait();
       const w = workerList.find((x) => x.workerId === id);
       if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
-      if (w.state !== 'OFFLINE' && w.state !== 'DEREGISTERED') {
-        throw new ApiError(409, `/tray/workers/${id}`, `Only OFFLINE or DEREGISTERED workers can be removed; ${id} is ${w.state}.`, 'invalid_state');
+      if (w.state !== 'OFFLINE' && w.state !== 'DEREGISTERED' && w.state !== 'PENDING') {
+        throw new ApiError(409, `/tray/workers/${id}`, `Only PENDING, OFFLINE or DEREGISTERED workers can be removed; ${id} is ${w.state}.`, 'invalid_state');
       }
       workerList = workerList.filter((x) => x.workerId !== id);
     },
