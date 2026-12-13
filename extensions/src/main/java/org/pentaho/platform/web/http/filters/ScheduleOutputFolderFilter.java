@@ -130,7 +130,11 @@ public class ScheduleOutputFolderFilter implements Filter {
   }
 
   /** What the filter needs to know about a folder, for the signed-in user. */
-  public enum Folder { WRITABLE, READ_ONLY, MISSING }
+  /** A folder as the schedule's owner finds it. CANT_CREATE: writable, but the owner may not create content at all. */
+  public enum Folder { WRITABLE, READ_ONLY, MISSING, CANT_CREATE }
+
+  /** Saving any output needs this, besides write access to the folder ("Create Content"). */
+  static final String CREATE_CONTENT = "org.pentaho.repository.create";
 
   /** The job parameter naming who a schedule runs as (IScheduler.RESERVEDMAPKEY_ACTIONUSER). */
   static final String ACTION_USER = "ActionAdapterQuartzJob-ActionUser";
@@ -246,12 +250,18 @@ public class ScheduleOutputFolderFilter implements Filter {
     if ( folder != null ) {
       // the output is written as the schedule's owner: their write access is what counts
       Folder state = platform.folder( folder, otherOwner ? owner : null );
+      if ( state == Folder.MISSING && otherOwner && platform.folder( folder, null ) != Folder.MISSING ) {
+        // there, but the owner can't even see it: for them it's a folder they can't write to
+        state = Folder.READ_ONLY;
+      }
       if ( state != Folder.WRITABLE ) {
         logger.warn( "Schedule refused for " + me + ": output folder " + folder + " is " + state
           + ( otherOwner ? " for " + owner : "" ) );
         refuse( res, state == Folder.MISSING ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_FORBIDDEN,
           state == Folder.MISSING
             ? "The output folder " + folder + " doesn't exist."
+            : state == Folder.CANT_CREATE
+              ? ( otherOwner ? owner + " isn't" : "You aren't" ) + " allowed to create content, so the schedule couldn't save its output."
             : otherOwner
               ? owner + " can't save output in " + folder + ": they don't have permission to write there."
               : "You can't save output in " + folder + ": you don't have permission to write there." );
@@ -372,10 +382,10 @@ public class ScheduleOutputFolderFilter implements Filter {
     @Override
     public Folder folder( String path, String user ) {
       if ( user == null ) {
-        return repositoryFolder( path );
+        return asOwner( path );
       }
       try {
-        return SecurityHelper.getInstance().runAsUser( user, () -> repositoryFolder( path ) );
+        return SecurityHelper.getInstance().runAsUser( user, () -> asOwner( path ) );
       } catch ( Exception e ) {
         logger.warn( "Couldn't check " + path + " as " + user, e );
         return Folder.READ_ONLY;
@@ -405,6 +415,13 @@ public class ScheduleOutputFolderFilter implements Filter {
         return false;
       }
     }
+  }
+
+  /** The folder for the current user, who also needs Create Content to save anything in it. */
+  static Folder asOwner( String path ) {
+    Folder folder = repositoryFolder( path );
+    IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+    return folder == Folder.WRITABLE && policy != null && !policy.isAllowed( CREATE_CONTENT ) ? Folder.CANT_CREATE : folder;
   }
 
   static Folder repositoryFolder( String path ) {

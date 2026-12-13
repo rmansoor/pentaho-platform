@@ -266,7 +266,8 @@ public class ScheduleOutputFolderFilterTest {
   public void anAdministratorNamesAnExistingUserWhoCanWriteTheOutputFolder() throws Exception {
     List<String> askedAs = new ArrayList<>();
     Map<String, ScheduleOutputFolderFilter.Folder> tiffany = Map.of(
-      "/home/tiffany", ScheduleOutputFolderFilter.Folder.WRITABLE, "/public", ScheduleOutputFolderFilter.Folder.READ_ONLY );
+      "/home/tiffany", ScheduleOutputFolderFilter.Folder.WRITABLE, "/public", ScheduleOutputFolderFilter.Folder.READ_ONLY,
+      "/public/Handover", ScheduleOutputFolderFilter.Folder.CANT_CREATE );
     ScheduleOutputFolderFilter admin = asUser( "admin", true, tiffany, askedAs );
 
     MockFilterChain chain = new MockFilterChain();
@@ -287,5 +288,21 @@ public class ScheduleOutputFolderFilterTest {
     assertNull( chain.getRequest() );
     assertEquals( 400, res.getStatus() );
     assertEquals( "There is no user nobody.", res.getContentAsString() );
+
+    // a folder the owner can't even see (the administrator's home) is one they can't write to, not a missing one
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/home/admin" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertTrue( res.getContentAsString(), res.getContentAsString().startsWith( "tiffany can't save output in /home/admin" ) );
+
+    // a folder she may write to is no use if she may not create content: every run would fail
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/public/Handover" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "tiffany isn't allowed to create content, so the schedule couldn't save its output.", res.getContentAsString() );
   }
 }

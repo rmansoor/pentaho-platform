@@ -162,9 +162,15 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     String folder = outputFolder( request.getOutputFile() );
     if ( folder != null ) {
       ScheduleOutputFolderFilter.Folder state = platform.folder( folder, owner );
+      if ( state == ScheduleOutputFolderFilter.Folder.MISSING && platform.folder( folder, null ) != ScheduleOutputFolderFilter.Folder.MISSING ) {
+        // there, but the new owner can't see it (another user's home): a folder they can't write to
+        state = ScheduleOutputFolderFilter.Folder.READ_ONLY;
+      }
       if ( state != ScheduleOutputFolderFilter.Folder.WRITABLE ) {
         throw new Refused( state == ScheduleOutputFolderFilter.Folder.MISSING
           ? "Its output folder " + folder + " doesn't exist."
+          : state == ScheduleOutputFolderFilter.Folder.CANT_CREATE
+            ? owner + " isn't allowed to create content, so the schedule couldn't save its output: choose someone who is."
           : owner + " can't save output in " + folder + ": choose a folder they can write to first." );
       }
     }
@@ -285,7 +291,10 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     return request;
   }
 
-  private static IJobScheduleParam typed( IScheduler scheduler, String key, Object value ) {
+  /** The scheduler's format for a "date" job parameter (JobScheduleParam's isodatetime). */
+  static final String DATE_PARAM = "yyyy-MM-dd'T'HH:mm:ss.SSSZZZ";
+
+  static IJobScheduleParam typed( IScheduler scheduler, String key, Object value ) {
     if ( value instanceof Collection<?> list ) {
       List<String> strings = new ArrayList<>();
       list.forEach( v -> strings.add( String.valueOf( v ) ) );
@@ -301,7 +310,8 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
       return param( scheduler, key, "number", List.of( n.toString() ) );
     }
     if ( value instanceof Date d ) {
-      return param( scheduler, key, "date", List.of( new SimpleDateFormat( "yyyy-MM-dd'T'HH:mm:ss.SSSXXX" ).format( d ) ) );
+      // as the scheduler's JobScheduleParam writes and reads them: an offset without a colon (-0500)
+      return param( scheduler, key, "date", List.of( new SimpleDateFormat( DATE_PARAM ).format( d ) ) );
     }
     return null; // other objects aren't something a request carries
   }

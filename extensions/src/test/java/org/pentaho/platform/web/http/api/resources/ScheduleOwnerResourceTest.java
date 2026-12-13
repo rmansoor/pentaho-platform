@@ -193,6 +193,31 @@ public class ScheduleOwnerResourceTest {
       result.path( "problem" ).asText() );
     assertTrue( created.isEmpty() );
     assertTrue( removed.isEmpty() );
+
+    // a folder tiffany can't even see reads as one she can't write to, not as a missing folder
+    tiffanysFolders.remove( "/public/Team Reports" );
+    result = change( "tiffany" );
+    assertEquals( "tiffany can't save output in /public/Team Reports: choose a folder they can write to first.",
+      result.path( "problem" ).asText() );
+    assertTrue( created.isEmpty() );
+
+    // nor one who may not create content at all
+    tiffanysFolders.put( "/public/Team Reports", ScheduleOutputFolderFilter.Folder.CANT_CREATE );
+    result = change( "tiffany" );
+    assertEquals( "tiffany isn't allowed to create content, so the schedule couldn't save its output: choose someone who is.",
+      result.path( "problem" ).asText() );
+    assertTrue( created.isEmpty() );
+  }
+
+  @Test
+  public void aDateParameterIsWrittenAsTheSchedulerReadsIt() throws Exception {
+    java.util.Date ran = new java.util.Date( 1797191287054L );
+    IJobScheduleParam p = ScheduleOwnerResource.typed( scheduler, "QuartzScheduler-LastExecutionTime", ran );
+    assertEquals( "date", p.getType() );
+    // JobScheduleParam (scheduler plugin) parses with this exact pattern: "-05:00" would be refused
+    String written = p.getStringValue().get( 0 );
+    assertEquals( ran, new java.text.SimpleDateFormat( "yyyy-MM-dd'T'HH:mm:ss.SSSZZZ" ).parse( written ) );
+    assertFalse( written, written.matches( ".*[+-]\\d\\d:\\d\\d$" ) );
   }
 
   @Test
