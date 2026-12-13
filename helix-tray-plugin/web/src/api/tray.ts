@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, getApiJson, postApiJson, TRAY_API } from './http';
+import { ApiError, deleteApi, getApiJson, postApiJson, TRAY_API } from './http';
 
 /*
  * Tray: the Carte worker registry. This plugin's TrayResource proxies /pentaho/plugin/helix-tray/api/* to Tray's
@@ -121,6 +121,32 @@ export type TrayJob = z.infer<typeof jobSchema>;
 
 const jobList = z.object({ jobs: z.array(jobSchema) });
 
+export const RUN_STATES = ['waiting', 'running', 'paused', 'stopped', 'finished', 'failed'] as const;
+export type RunState = (typeof RUN_STATES)[number];
+
+/** A transformation or job a worker reported running (CWDI-175), as Tray keeps it. */
+export const runSchema = z.object({
+  workerId: z.string(),
+  workerName: z.string().optional(),
+  carteId: z.string(),
+  trayJobId: z.string().nullable().optional(),
+  kind: z.enum(['job', 'trans']),
+  name: z.string(),
+  state: z.enum(RUN_STATES),
+  status: z.string(),
+  error: z.string().nullable().optional(),
+  startedAt: instant.nullable().optional(),
+  endedAt: instant.nullable().optional(),
+  durationMs: z.number().nullable().optional(),
+});
+export type TrayRun = z.infer<typeof runSchema>;
+export const runPageSchema = z.object({ runs: z.array(runSchema), nextCursor: z.string().nullable().optional() });
+export type RunPage = z.infer<typeof runPageSchema>;
+export interface RunFilter {
+  state?: RunState;
+  workerId?: string;
+}
+
 export const METRIC_STEPS = ['1m', '5m', '1h'] as const;
 export type MetricStep = (typeof METRIC_STEPS)[number];
 export const STEP_MS: Record<MetricStep, number> = { '1m': 60_000, '5m': 300_000, '1h': 3_600_000 };
@@ -158,6 +184,10 @@ export interface TraySource {
   listJobs(states: JobState[], signal?: AbortSignal): Promise<TrayJob[]>;
   cancelJob(id: string): Promise<TrayJob>;
   getMetrics(id: string, from: Date, step: MetricStep, signal?: AbortSignal): Promise<MetricSeries>;
+  listRuns(filter: RunFilter, cursor: string | null, signal?: AbortSignal): Promise<RunPage>;
+  drainWorker(id: string): Promise<TrayWorker>;
+  resumeWorker(id: string): Promise<TrayWorker>;
+  removeWorker(id: string): Promise<void>;
 }
 
 export const httpTraySource: TraySource = {
@@ -174,6 +204,16 @@ export const httpTraySource: TraySource = {
       metricSeriesSchema,
       signal,
     ),
+  listRuns: (filter, cursor, signal) => {
+    const q = new URLSearchParams({ limit: '50' });
+    if (filter.state) q.set('status', filter.state);
+    if (filter.workerId) q.set('worker', filter.workerId);
+    if (cursor) q.set('cursor', cursor);
+    return getApiJson(`${TRAY_API}/runs?${q}`, runPageSchema, signal);
+  },
+  drainWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/drain`, workerSchema),
+  resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
+  removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -192,6 +232,7 @@ export const trayKeys = {
   worker: (id: string) => ['tray', 'worker', id] as const,
   queue: ['tray', 'queue'] as const,
   metrics: (id: string, range: MetricRange) => ['tray', 'metrics', id, range] as const,
+  runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? ''] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -225,6 +266,39 @@ export function useTrayMetrics(id: string | null, range: MetricRange, enabled: b
     queryFn: ({ signal }) => s.getMetrics(id!, new Date(Date.now() - METRIC_RANGES[range].ms), METRIC_RANGES[range].step, signal),
     enabled: enabled && !!id,
     refetchInterval: 60_000,
+  });
+}
+
+/** Run history, newest first, 50 at a time; the first page refreshes with the page. */
+export function useTrayRuns(filter: RunFilter, enabled: boolean) {
+  const s = useTraySource();
+  return useInfiniteQuery({
+    queryKey: trayKeys.runs(filter),
+    queryFn: ({ signal, pageParam }) => s.listRuns(filter, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+    refetchInterval: POLL_MS,
+  });
+}
+
+export type WorkerAction = 'drain' | 'resume' | 'remove';
+
+/** Drain, resume or remove a worker (CWDI-177), then refresh the workers, the summary and the open worker. */
+export function useWorkerAction() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ action, id }: { action: WorkerAction; id: string }) => {
+      if (action === 'drain') await s.drainWorker(id);
+      else if (action === 'resume') await s.resumeWorker(id);
+      else await s.removeWorker(id);
+    },
+    onSettled: (_data, _error, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: trayKeys.workers });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.worker(id) });
+    },
   });
 }
 
