@@ -8,6 +8,7 @@ import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixturePluginMenuSource, SAMPLE_OVERLAYS } from '../../api/mock/plugin-menu-fixture';
 import type { Overlay } from '../../api/plugin-menu';
+import { useLastRefreshed } from './cache-refresh';
 
 const BUILT_IN = [
   '/system/refresh/systemSettings',
@@ -15,6 +16,7 @@ const BUILT_IN = [
   '/system/refresh/globalActions',
   '/system/refresh/mondrianSchemaCache',
   '/system/refresh/reportingDataCache',
+  '/system/refresh/authorizationDecisionCache',
 ];
 const CDA = '/pentaho/plugin/cda/api/clearCache';
 
@@ -50,22 +52,28 @@ describe('Administration › Settings: Refresh caches', () => {
       'Refresh Global variables',
       'Refresh Analysis schema cache',
       'Refresh Reporting data cache',
+      'Refresh Authorization cache',
       'Refresh CDA Cache',
     ]);
   });
 
-  it('clears one cache and says so', async () => {
+  it('clears one cache, says so, and shows when it was last refreshed', async () => {
+    localStorage.removeItem('helix.console.cacheRefreshed');
+    useLastRefreshed.setState({ at: {} });
     const { user, admin } = await openSettings();
+    expect(screen.queryByText(/^Last refreshed/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Refresh Analysis schema cache' }));
     expect(await screen.findByText('Analysis schema cache refreshed')).toBeInTheDocument();
     expect(admin.refreshed).toEqual(['/system/refresh/mondrianSchemaCache']);
+    expect(await screen.findByText(/^Last refreshed /)).toBeInTheDocument();
+    expect(useLastRefreshed.getState().at.mondrianSchemaCache).toBeGreaterThan(0);
   });
 
   it('clears them all, the plugin ones too', async () => {
     const { user, admin } = await openSettings();
     await screen.findByRole('button', { name: 'Refresh CDA Cache' });
     await user.click(screen.getByRole('button', { name: 'Refresh all' }));
-    expect(await screen.findByText('All 6 caches refreshed')).toBeInTheDocument();
+    expect(await screen.findByText('All 7 caches refreshed')).toBeInTheDocument();
     expect(admin.refreshed).toEqual([...BUILT_IN, CDA]);
   });
 
