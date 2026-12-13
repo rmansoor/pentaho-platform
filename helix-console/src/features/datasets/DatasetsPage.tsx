@@ -211,6 +211,18 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                       >
                         {d.published ? t('datasets.status.published') : t('datasets.status.draft')}
                       </span>
+                      {(d.published?.domainDetached || d.published?.catalogDetached) && (
+                        <span
+                          title={t('datasets.independentTitle', {
+                            what: t(
+                              `datasets.independentWhat.${d.published.domainDetached && d.published.catalogDetached ? 'both' : d.published.domainDetached ? 'domain' : 'catalog'}`,
+                            ),
+                          })}
+                          className="shrink-0 rounded-full bg-divider px-2 py-px text-[11.5px] font-semibold text-fg-muted"
+                        >
+                          {t('datasets.independent')}
+                        </span>
+                      )}
                       {d.certification && (
                         <span
                           title={[

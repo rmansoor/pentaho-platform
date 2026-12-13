@@ -220,6 +220,9 @@ export interface Definition {
     upgradedFrom?: WizardKind;
     upgradedAt?: string;
     publishedAt?: string;
+    /** Made independent in Studio Models (CWBA-348): publishing leaves it as it is. */
+    domainDetached?: Detached;
+    catalogDetached?: Detached;
     [other: string]: unknown;
   };
   [other: string]: unknown;
@@ -296,8 +299,11 @@ export interface DatasetSummary {
   sourceType?: SourceType;
   version: string;
   updated: string;
-  /** Once published: the names reports find it by. */
-  published?: { domainId: string; catalogName: string };
+  /**
+   * Once published: the names reports find it by, and whether the domain or catalog was made independent of the
+   * dataset in Studio Models (CWBA-348): publishing no longer replaces it.
+   */
+  published?: { domainId: string; catalogName: string; domainDetached?: Detached; catalogDetached?: Detached };
   /** While certified as trusted: who certified it, when, and why. */
   certification?: Certification;
   /** While its latest load has failed (its data is older than it should be); cleared by the next load that succeeds. */
@@ -496,6 +502,12 @@ export interface LineageReport {
   references?: Array<{ kind: 'DOMAIN' | 'CATALOG'; name: string; model?: string; fields?: string[] }>;
 }
 
+/** When a published model was made independent of its dataset, and by whom (CWBA-348). */
+export interface Detached {
+  at?: string;
+  by?: string;
+}
+
 /** What feeds a dataset, and the reports that use what it published. */
 export interface DatasetLineage {
   upstream: {
@@ -511,6 +523,8 @@ export interface DatasetLineage {
   published: boolean;
   domainId?: string;
   catalogName?: string;
+  domainDetached?: Detached;
+  catalogDetached?: Detached;
   downstream: LineageReport[];
   /** Reports the caller can't open that use it too. */
   hidden: number;
@@ -683,6 +697,7 @@ export class DatasetError extends Error {
 }
 
 const columnType = z.enum(COLUMN_TYPES);
+const detachedSchema = z.object({ at: z.string().optional(), by: z.string().optional() });
 const summarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -691,7 +706,9 @@ const summarySchema = z.object({
   sourceType: z.enum(['FILE', 'SQL', 'TABLES']).optional(),
   version: z.string(),
   updated: z.string(),
-  published: z.object({ domainId: z.string(), catalogName: z.string() }).optional(),
+  published: z
+    .object({ domainId: z.string(), catalogName: z.string(), domainDetached: detachedSchema.optional(), catalogDetached: detachedSchema.optional() })
+    .optional(),
   certification: z.object({ by: z.string().optional(), at: z.string().optional(), note: z.string().optional() }).optional(),
   warning: z
     .object({ kind: z.literal('REFRESH_FAILED'), at: z.string().optional(), trigger: z.enum(['USER', 'SCHEDULE']).optional(), message: z.string().optional() })
@@ -900,6 +917,8 @@ const lineageSchema = z.object({
   published: z.boolean(),
   domainId: z.string().optional(),
   catalogName: z.string().optional(),
+  domainDetached: detachedSchema.optional(),
+  catalogDetached: detachedSchema.optional(),
   downstream: z.array(lineageReportSchema).default([]),
   hidden: z.number().default(0),
   scannedAt: z.string().optional(),
@@ -1030,6 +1049,11 @@ export interface DatasetSource {
    * The version changes on the first publish, when the names reports use are fixed.
    */
   publish(id: string, version: string, note?: string): Promise<{ version: string; published: Published }>;
+  /**
+   * Gives a domain or catalog made independent in Studio Models back to the dataset (CWBA-348): the next publish
+   * replaces it, and the changes made to it meanwhile are lost then.
+   */
+  reattach(id: string, version: string, artifact: 'domain' | 'catalog' | 'both'): Promise<Stored>;
   /** The dataset as files to review and promote: a zip of dataset.json, versions.json, the generated XMI and Mondrian (CWBA-81). */
   exportPackage(id: string): Promise<Blob>;
   /**
@@ -1218,6 +1242,15 @@ export const httpDatasetSource: DatasetSource = {
       ...(note?.trim() ? { body: JSON.stringify({ note: note.trim() }), contentType: 'application/json' } : {}),
     });
     return { published: await read(response, publishedSchema), version: versionOf(response) };
+  },
+  async reattach(id, version, artifact) {
+    const response = await send('POST', `${BASE}/${enc(id)}/reattach`, {
+      body: JSON.stringify({ artifact }),
+      contentType: 'application/json',
+      accept: 'application/json',
+      headers: { 'If-Match': ifMatch(version) },
+    });
+    return { definition: await read(response, definitionSchema), version: versionOf(response) };
   },
   async exportPackage(id) {
     const response = await getResponse(`${BASE}/${enc(id)}/export`, undefined, 'application/zip');
