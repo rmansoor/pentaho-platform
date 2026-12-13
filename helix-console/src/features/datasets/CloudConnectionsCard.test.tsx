@@ -30,7 +30,7 @@ describe('Cloud connections (CWBA-367)', () => {
     await user.type(within(dialog).getByLabelText('Secret access key'), 'wJalrXUtn-secret');
     await user.type(within(dialog).getByLabelText('Bucket'), 'sales-data');
     await user.type(within(dialog).getByLabelText('Folder in the bucket'), 'exports');
-    await user.type(within(dialog).getByLabelText('Shared with roles'), 'Business Analyst');
+    await user.type(within(dialog).getByLabelText('Shared with roles'), 'Business Analyst{Enter}');
     await user.click(within(dialog).getByRole('button', { name: 'Test connection' }));
     expect(await within(dialog).findByText('It works: the root folder can be listed.')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -76,6 +76,55 @@ describe('Cloud connections (CWBA-367)', () => {
     await user.type(within(again).getByLabelText('Secret access key'), 'wrong');
     await user.click(within(again).getByRole('button', { name: 'Test connection' }));
     expect(await within(again).findByText(/It doesn't work: The request signature/)).toBeInTheDocument();
+  });
+
+  it('fills an S3-compatible preset and shares with listed and typed names (CWBA-376)', async () => {
+    const { user, datasets, card } = await openSettings();
+    await user.click(within(card).getByRole('button', { name: 'Add a cloud connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New cloud connection' });
+    await user.type(within(dialog).getByLabelText('Name'), 'R2 exports');
+    await user.selectOptions(within(dialog).getByLabelText('Store'), 'Cloudflare R2');
+    expect(within(dialog).getByLabelText('Endpoint (S3-compatible stores)')).toHaveValue('https://{account}.r2.cloudflarestorage.com');
+    expect(within(dialog).getByLabelText('Region')).toHaveValue('auto');
+    expect(dialog).toHaveTextContent('Your Cloudflare account ID');
+    await user.type(within(dialog).getByLabelText('Access key ID'), 'AK');
+    await user.type(within(dialog).getByLabelText('Secret access key'), 'r2-secret');
+    await user.type(within(dialog).getByLabelText('Bucket'), 'exports');
+    // the template's placeholder must be filled in
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Fill in the endpoint's placeholders");
+    const endpoint = within(dialog).getByLabelText('Endpoint (S3-compatible stores)');
+    await user.clear(endpoint);
+    await user.type(endpoint, 'https://abc123.r2.cloudflarestorage.com');
+
+    // a role picked from the server's list; a user searched on the server; an SSO name typed in
+    await user.click(within(dialog).getByLabelText('Shared with roles'));
+    await user.type(within(dialog).getByLabelText('Shared with roles'), 'analyst');
+    await user.click(await within(dialog).findByRole('option', { name: 'Business Analyst' }));
+    await user.type(within(dialog).getByLabelText('Shared with users'), 'user7');
+    await user.click(await within(dialog).findByRole('option', { name: 'user7' }));
+    await user.type(within(dialog).getByLabelText('Shared with users'), 'alice@example.com');
+    await user.click(await within(dialog).findByRole('option', { name: /Add "alice@example.com"/ }));
+    const users = within(dialog).getByRole('list', { name: 'Shared with users: chosen' });
+    expect(users).toHaveTextContent('user7');
+    expect(users).toHaveTextContent('alice@example.comnot found on this server');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(datasets.calls).toContain('cloud create R2 exports'));
+    const saved = datasets.cloud.find((c) => c.name === 'R2 exports')!;
+    expect(saved.settings).toMatchObject({ preset: 'r2', endpoint: 'https://abc123.r2.cloudflarestorage.com', pathStyleAccess: 'true' });
+    expect(saved.roles).toEqual(['Business Analyst']);
+    expect(saved.users).toEqual(['user7', 'alice@example.com']);
+    // the server keeps the unknown name and says so
+    expect(await screen.findByText(/The user "alice@example.com" isn't known on this server/)).toBeInTheDocument();
+  });
+
+  it('warns that the IAM method reads as the server itself', async () => {
+    const { user, card } = await openSettings();
+    await user.click(within(card).getByRole('button', { name: 'Add a cloud connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New cloud connection' });
+    await user.selectOptions(within(dialog).getByLabelText('Sign in with'), 'iam');
+    expect(dialog).toHaveTextContent("Uses this server's own AWS identity");
   });
 
   it('lists the datasets that use a connection before deleting it', async () => {
