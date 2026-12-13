@@ -19,9 +19,8 @@ import javax.jcr.RepositoryException;
 /**
  * Values Pentaho asks the repository to record that JCR leaves to the implementation (CWBA-122): the lock owner info
  * passed to LockManager#lock (JCR 2.0 17.3: implementations may ignore it) and the date of a version made by a
- * checkin. Jackrabbit 2 records both itself (ownerInfo as jcr:lockOwner; VersionManagerImpl#checkin(path, date)), so
- * this does nothing there. Oak ignores them; its backend reads them from here, for the thread doing the operation,
- * while that operation commits.
+ * checkin. Oak ignores both; its backend reads them from here, for the thread doing the operation, while that operation
+ * commits.
  */
 public final class JcrIntendedValues {
 

@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.repository2.unified.jcr;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -45,7 +46,6 @@ import javax.jcr.version.VersionHistory;
 import javax.jcr.version.VersionManager;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
-import org.apache.jackrabbit.core.VersionManagerImpl;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -176,7 +176,12 @@ public class JcrRepositoryFileUtilsTest {
 
     JcrRepositoryFileUtils.setRepositoryVersionManager( repositoryVersionManagerMockTrue );
 
-    VersionManagerImpl versionManager = mock( VersionManagerImpl.class );
+    javax.jcr.version.VersionManager versionManager = mock( javax.jcr.version.VersionManager.class );
+    Calendar[] dated = new Calendar[ 1 ];
+    when( versionManager.checkin( any() ) ).thenAnswer( invocation -> {
+      dated[ 0 ] = JcrIntendedValues.versionCreated();
+      return null;
+    } );
     when( workspaceMock.getVersionManager() ).thenReturn( versionManager );
 
     PentahoJcrConstants pentahoJcrConstants = new PentahoJcrConstants( sessionMock );
@@ -197,7 +202,9 @@ public class JcrRepositoryFileUtilsTest {
     }
 
     // validate checkin was called
-    verify( versionManager ).checkin( mockNode.getPath(), cal );
+    verify( versionManager ).checkin( mockNode.getPath() );
+    // the backend dates the version from JcrIntendedValues while the check-in runs (CWBA-122)
+    assertEquals( cal, dated[ 0 ] );
   }
 
   @Test
@@ -225,7 +232,12 @@ public class JcrRepositoryFileUtilsTest {
     Node versionNode = mock( Node.class );
     Version mockVersion = mock( Version.class );
     Version mockVersion2 = mock( Version.class );
-    VersionManagerImpl versionManager = mock( VersionManagerImpl.class );
+    javax.jcr.version.VersionManager versionManager = mock( javax.jcr.version.VersionManager.class );
+    Calendar[] dated = new Calendar[ 1 ];
+    when( versionManager.checkin( any() ) ).thenAnswer( invocation -> {
+      dated[ 0 ] = JcrIntendedValues.versionCreated();
+      return null;
+    } );
     VersionHistory mockVersionHistory = mock( VersionHistory.class );
     IPentahoSession pentahoSession = mock( IPentahoSession.class );
 
@@ -260,7 +272,9 @@ public class JcrRepositoryFileUtilsTest {
         true );
 
     // verify checkin was called
-    verify( versionManager ).checkin( mockNode.getPath(), cal );
+    verify( versionManager ).checkin( mockNode.getPath() );
+    // the backend dates the version from JcrIntendedValues while the check-in runs (CWBA-122)
+    assertEquals( cal, dated[ 0 ] );
 
     // verify version is deleted
     verify( mockVersionHistory ).removeVersion( any() );

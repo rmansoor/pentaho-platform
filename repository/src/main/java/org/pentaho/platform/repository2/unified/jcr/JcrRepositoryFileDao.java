@@ -151,10 +151,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     RepositoryFile tmpFolder = new RepositoryFile.Builder( folder ).path( path ).build();
     // we must create the acl during checkout
     RepositoryFileAcl folderAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl;
-    // on Oak the requested ACL comes last only if a check-in follows that needs the creator's access (CWBA-124); with
+    // the requested ACL comes last only if a check-in follows that needs the creator's access (CWBA-124); with
     // nothing versionable it goes into the one save (CWBA-125: one commit instead of two)
-    boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session )
-      && JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, folderNode );
+    boolean aclLast = JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, folderNode );
     JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), aclLast
         ? JcrRepositoryFileAclUtils.interimAcl( session ) : folderAcl );
     session.save();
@@ -225,8 +224,7 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         // we must create the acl during checkout
         RepositoryFileAcl fileAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl;
         // as for folders: the requested ACL last only if a check-in follows (CWBA-124, CWBA-125)
-        boolean aclLast = JcrRepositoryFileAclUtils.aclTakesEffectAtSave( session )
-          && JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, fileNode );
+        boolean aclLast = JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, fileNode );
         aclDao.createAcl( fileNode.getIdentifier(), aclLast ? JcrRepositoryFileAclUtils.interimAcl( session )
             : fileAcl );
         session.save();
@@ -1067,8 +1065,8 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         }
         versions.restore( path, versionId.toString(), true );
         if ( fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
-          // Jackrabbit 2's simple versioning records a restore as a new version; full versioning (Oak) only moves the
-          // base version back, so check the restored content in as the new version
+          // full versioning only moves the base version back on restore: check the restored content in as the new
+          // version, as Pentaho always recorded a restore
           versions.checkout( path );
           JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, new PentahoJcrConstants( session ),
               session.getNode( path ), versionMessage );

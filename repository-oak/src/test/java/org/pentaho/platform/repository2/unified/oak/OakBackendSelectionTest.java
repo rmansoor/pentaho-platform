@@ -53,10 +53,4 @@ public class OakBackendSelectionTest {
     assertEquals( "oak", ( (org.springframework.beans.factory.config.TypedStringValue) beans.getBeanDefinition(
       "jcrRepository" ).getPropertyValues().get( "backend" ) ).getValue() );
   }
-
-  @Test
-  public void jackrabbit2KeepsItsBeans() {
-    DefaultListableBeanFactory beans = select( "jackrabbit2" );
-    assertEquals( false, type( beans, "jcrTransactionManager" ).contains( ".oak." ) );
-  }
 }
