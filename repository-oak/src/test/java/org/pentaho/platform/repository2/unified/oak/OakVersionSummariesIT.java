@@ -61,7 +61,9 @@ public class OakVersionSummariesIT extends DefaultUnifiedRepositoryBase {
   }
 
   @Test
-  public void everySaveIsListedInOrder() {
+  public void everySaveIsListedInOrder() throws Exception {
+    java.util.Date created = repo.getFileById( file.getId() ).getCreatedDate();
+    Thread.sleep( 20 );
     file = repo.updateFile( file, new SampleRepositoryFileData( "two", true, 2 ), "second" );
     file = repo.updateFile( file, new SampleRepositoryFileData( "three", true, 3 ), "third" );
     List<VersionSummary> all = repo.getVersionSummaries( file.getId() );
@@ -77,6 +79,8 @@ public class OakVersionSummariesIT extends DefaultUnifiedRepositoryBase {
     }
     org.junit.Assert.assertTrue( all.get( 0 ).getDate().getTime() <= all.get( 1 ).getDate().getTime() );
     org.junit.Assert.assertTrue( all.get( 1 ).getDate().getTime() <= all.get( 2 ).getDate().getTime() );
+    // not the file's created date, as every version had before the fix
+    org.junit.Assert.assertTrue( all.get( 2 ).getDate() + " after " + created, all.get( 2 ).getDate().after( created ) );
   }
 
   /** PDI-13724: a caller may still date a revision through the file's created date. */
