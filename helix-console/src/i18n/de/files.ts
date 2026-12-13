@@ -202,6 +202,10 @@ export const files: Catalog['files'] = {
     builtInHint: 'Zurück zur Ansicht der Konsole',
   },
   report: {
+    copyLink: 'Link kopieren',
+    copyLinkHint: 'Einen Link kopieren, der diesen Bericht mit diesen Parameterwerten öffnet',
+    linkCopied: 'Link kopiert',
+    copyFailed: 'Der Link konnte nicht kopiert werden',
     progress: 'Fortschritt',
     rows: 'Zeile {row} von {total}',
     pagesDone: '{count, plural, one {# Seite} other {# Seiten}} bisher',

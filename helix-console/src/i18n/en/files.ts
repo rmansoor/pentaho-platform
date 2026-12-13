@@ -181,6 +181,10 @@ export const files = {
     builtInHint: 'Back to the console viewer',
   },
   report: {
+    copyLink: 'Copy link',
+    copyLinkHint: 'Copy a link that opens this report with these parameter values',
+    linkCopied: 'Link copied',
+    copyFailed: "Couldn't copy the link",
     progress: 'Progress',
     rows: 'Row {row} of {total}',
     pagesDone: '{count, plural, one {# page} other {# pages}} so far',
