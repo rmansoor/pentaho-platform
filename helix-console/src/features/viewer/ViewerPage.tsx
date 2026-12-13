@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
 import { Button, IconButton, Menu } from '@helix/ui';
 import { repoKeys, useEditors, useFolder, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
-import { useFileMenu } from '../files/file-actions';
+import { useFileAccess, useFileMenu } from '../files/file-actions';
 import { useFileMutations } from '../files/use-file-mutations';
 import { useTrashActions } from '../files/use-trash-actions';
 import { MoveDialog } from '../files/MoveDialog';
@@ -95,16 +95,21 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
 
   const folder = path.slice(0, path.lastIndexOf('/')) || '/';
   const title = givenTitle || titleOf(path);
+  const item: RepoItem = { id: path, path, name: path.slice(path.lastIndexOf('/') + 1), title, folder: false, hidden: false, kind: kindOf(path), created: null, modified: null };
   const ext = extensionOfPath(path);
   const perspective = openers.data?.[ext];
   const editPerspective = editors.data?.[ext];
-  // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit) in the same frame.
-  const url = perspective || editPerspective ? openUrl(path, editing && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
+  // Edit is for those who may change the file (CWBA-372): the button waits for the answer; a page opened
+  // to edit (Edit in a file's menu, which already checked) stays in the editor unless the answer is no.
+  const access = useFileAccess(item, true);
+  const mayEdit = access.data?.write === true;
+  const inEditor = editing && access.data?.write !== false;
+  // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit, xview, xtable, ktr/kjb) in the same frame.
+  const url = perspective || editPerspective ? openUrl(path, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
   const isFavorite = !!favorites.data?.some((f) => f.fullPath === path);
   // Pentaho reports get the console's own viewer; everything else the plugin's page.
   const isReport = ext === 'prpt' && !!url;
   const builtIn = isReport && !classic;
-  const item: RepoItem = { id: path, path, name: path.slice(path.lastIndexOf('/') + 1), title, folder: false, hidden: false, kind: kindOf(path), created: null, modified: null };
 
   // More actions (CWBA-370): the file's actions that have no button here, as in the file browser.
   // Move, Duplicate and Send to trash need the repository's id: the item itself, loaded.
@@ -189,7 +194,8 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
             <ContentActions
               frameHost={frameHost}
               onRefresh={() => setReloads((n) => n + 1)}
-              editor={editPerspective && !builtIn ? { editing, toggle: () => setEditing((on) => !on) } : undefined}
+              editor={editPerspective && !builtIn ? { editing: inEditor, toggle: () => setEditing(!inEditor) } : undefined}
+              canEdit={mayEdit}
               saveTarget={saveTarget}
               onSaved={(target) => setSaveTarget(target)}
               print={!builtIn}

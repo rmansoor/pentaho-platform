@@ -7,6 +7,9 @@
 /** The functions a plugin page may define for the console to call. */
 interface PluginWindow extends Window {
   editContentToggled?: (selected: boolean) => void;
+  /** An editor page may say whether leaving it would lose changes (CWBA-372). */
+  hasUnsavedChanges?: () => boolean;
+  isDirty?: () => boolean;
   handle_puc_save?: (path: string, filename: string, overwrite: boolean, onError: (e?: unknown) => void, onCancel: () => void) => unknown;
   gCtrlr?: { repositoryBrowserController?: { getPossibleFileExtensions?: () => ArrayLike<string> } };
 }
@@ -26,6 +29,19 @@ export function frameWindow(container: HTMLElement | null): PluginWindow | null 
 export function printFrame(win: PluginWindow) {
   win.focus();
   win.print();
+}
+
+/**
+ * Whether the editor in the frame has changes it would lose: what its hasUnsavedChanges() or isDirty()
+ * says; null when it says nothing (or can't be asked), so the console asks to be safe.
+ */
+export function unsavedChanges(win: PluginWindow | null): boolean | null {
+  try {
+    const ask = win?.hasUnsavedChanges ?? win?.isDirty;
+    return typeof ask === 'function' ? !!ask.call(win) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Tells a page that edits in place to switch mode; false when it can't. */

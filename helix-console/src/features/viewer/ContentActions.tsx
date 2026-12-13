@@ -7,7 +7,7 @@ import { Button, toast } from '@helix/ui';
 import { repoKeys, useRepoSource } from '../../api/repo-context';
 import { useBridgeUi } from '../../compat/BridgeHost';
 import { useContentState } from '../../compat/content-state';
-import { frameWindow, possibleExtensions, printFrame, saveContent, toggleInPlaceEdit } from './content-actions';
+import { frameWindow, possibleExtensions, printFrame, saveContent, toggleInPlaceEdit, unsavedChanges } from './content-actions';
 import { SaveAsDialog, type SaveAsTarget } from './SaveAsDialog';
 import { t } from '../../i18n';
 
@@ -17,6 +17,8 @@ export interface ContentActionsProps {
   onRefresh: () => void;
   /** Edit by opening the type's editor (its EDIT perspective); absent when the type has none. */
   editor?: { editing: boolean; toggle: () => void };
+  /** Whether the user may change this file: without write access there is no Edit (CWBA-372). */
+  canEdit?: boolean;
   /** Where Save writes without asking: the open file; null for content not saved yet. */
   saveTarget: SaveAsTarget | null;
   /** After a save: where it went. */
@@ -33,7 +35,7 @@ const EDIT_SETTLE_MS = 1800;
  * or the page's own edit mode when it asks for one), Save and Save as when the page offers to save,
  * and Print.
  */
-export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSaved, print = true }: ContentActionsProps) {
+export function ContentActions({ frameHost, onRefresh, editor, canEdit = true, saveTarget, onSaved, print = true }: ContentActionsProps) {
   const { contentEdit, editSelected, save, overlays } = useContentState();
   // Commands from overlays the page registered (registerContentOverlay, CWBA-41 PLG-03).
   const overlayCommands = (usePluginCommands(overlays, overlays.length > 0).data ?? []).filter((c) => overlays.includes(c.overlay));
@@ -45,7 +47,7 @@ export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSav
   const [editSettling, setEditSettling] = useState(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const toggleEdit = () => {
+  const toggleEdit = async () => {
     if (editSettling) return;
     if (contentEdit) {
       const next = !editSelected;
@@ -54,8 +56,19 @@ export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSav
       setEditSettling(true);
       clearTimeout(settleTimer.current);
       settleTimer.current = setTimeout(() => setEditSettling(false), EDIT_SETTLE_MS);
-    } else editor?.toggle();
+    } else if (editor) {
+      // Back to view reloads the frame: the editor's unsaved changes would go, so ask first (CWBA-372).
+      if (editor.editing && unsavedChanges(frameWindow(frameHost.current)) !== false && !(await confirmLeaveEditor())) return;
+      editor.toggle();
+    }
   };
+
+  const confirmLeaveEditor = () =>
+    new Promise<boolean>((resolve) =>
+      useBridgeUi.setState({
+        confirm: { title: t('files.viewer.leaveEditor.title'), message: t('files.viewer.leaveEditor.message'), ok: t('files.viewer.leaveEditor.ok'), cancel: t('files.viewer.leaveEditor.stay'), resolve },
+      }),
+    );
 
   const confirmOverwrite = (fileName: string) =>
     new Promise<boolean>((resolve) =>
@@ -107,7 +120,7 @@ export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSav
       <Button size="sm" variant="ghost" icon={<RefreshCw size={15} aria-hidden="true" />} onClick={onRefresh}>
         {t('files.viewer.refresh')}
       </Button>
-      {(contentEdit || editor) && (
+      {canEdit && (contentEdit || editor) && (
         <Button
           size="sm"
           variant={editing ? 'primary' : undefined}
@@ -115,7 +128,7 @@ export function ContentActions({ frameHost, onRefresh, editor, saveTarget, onSav
           aria-pressed={editing}
           aria-disabled={editSettling}
           title={editing ? t('files.viewer.viewHint') : t('files.viewer.editHint')}
-          onClick={toggleEdit}
+          onClick={() => void toggleEdit()}
         >
           {t('files.viewer.edit')}
         </Button>
