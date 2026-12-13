@@ -1,12 +1,14 @@
 import { RefreshCw } from 'lucide-react';
 import { Button, Card } from '@helix/ui';
-import { useCacheRefresh } from './cache-refresh';
+import { useCacheRefresh, useLastRefreshed } from './cache-refresh';
+import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
 
 /** Administration › Settings: clear the server's caches, as the classic console's Tools › Refresh did (CWBA-362). */
 export function RefreshCachesCard() {
   const { caches, pending, refresh, refreshAll } = useCacheRefresh();
   const busy = pending.has('all');
+  const lastRefreshed = useLastRefreshed((s) => s.at);
   return (
     <Card className="flex flex-col gap-4 p-6">
       <div className="flex flex-wrap items-start gap-3">
@@ -26,6 +28,9 @@ export function RefreshCachesCard() {
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{cache.label}</div>
                 {cache.hint && <div className="text-[13px] text-fg-muted">{cache.hint}</div>}
+                {lastRefreshed[cache.id] && (
+                  <div className="text-[12.5px] text-fg-muted">{t('admin.refresh.lastRefreshed', { when: formatDateTime(new Date(lastRefreshed[cache.id]!)) })}</div>
+                )}
               </div>
               <Button
                 size="sm"
