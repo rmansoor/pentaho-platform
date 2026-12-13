@@ -27,6 +27,10 @@ export interface ViewerPageProps {
   title?: string;
   /** Open in the type's editor (Edit in Files). */
   startEditing?: boolean;
+  /** A shared link's report parameter values (RPT-11). */
+  linkValues?: Record<string, string[]>;
+  /** The values now on screen, to keep in the address. */
+  onLinkValues?: (values: Record<string, string[]>) => void;
   /** After a rename or move: the file at its new path. */
   onOpenFile?: (path: string, title: string) => void;
   onOpenFolder: (path: string) => void;
@@ -67,7 +71,7 @@ const titleOf = (path: string) => {
  * Opens a repository file with the plugin that renders it, in one frame inside the shell (the
  * plan's "one frame deep"). The URL is the one the GWT console uses: /api/repos/{id}/{perspective}.
  */
-export function ViewerPage({ path, title: givenTitle, startEditing = false, onOpenFolder, onOpenFile }: ViewerPageProps) {
+export function ViewerPage({ path, title: givenTitle, startEditing = false, linkValues, onLinkValues, onOpenFolder, onOpenFile }: ViewerPageProps) {
   const openers = useOpeners();
   const source = useRepoSource();
   const queryClient = useQueryClient();
@@ -269,7 +273,17 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
         {openers.isPending ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
-          <ReportViewer key={`${path}#${reloads}`} file={path} title={title} onValuesChange={setReportValues} />
+          <ReportViewer
+            key={`${path}#${reloads}`}
+            file={path}
+            title={title}
+            initialValues={linkValues}
+            onValuesChange={(values) => {
+              setReportValues(values);
+              // Keep the address in step, so it can be shared (RPT-11); unchanged values don't touch history.
+              if (JSON.stringify(values) !== JSON.stringify(linkValues ?? {})) onLinkValues?.(values);
+            }}
+          />
         ) : url ? (
           <ContentFrame
             key={`${url}#${reloads}`}
