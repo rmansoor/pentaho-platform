@@ -71,6 +71,22 @@ public class OakVersionSummariesIT extends DefaultUnifiedRepositoryBase {
     for ( VersionSummary v : all ) {
       repo.getDataAtVersionForRead( file.getId(), v.getId(), SampleRepositoryFileData.class );
     }
+    // content saves are not ACL-only changes, and each is dated when it was made (CWDI-210)
+    for ( VersionSummary v : all ) {
+      org.junit.Assert.assertFalse( v.getMessage(), v.isAclOnlyChange() );
+    }
+    org.junit.Assert.assertTrue( all.get( 0 ).getDate().getTime() <= all.get( 1 ).getDate().getTime() );
+    org.junit.Assert.assertTrue( all.get( 1 ).getDate().getTime() <= all.get( 2 ).getDate().getTime() );
+  }
+
+  /** PDI-13724: a caller may still date a revision through the file's created date. */
+  @Test
+  public void aRequestedDateStillDatesTheVersion() {
+    java.util.Date then = new java.util.Date( 1_500_000_000_000L );
+    file = repo.updateFile( new RepositoryFile.Builder( file ).createdDate( then ).build(),
+      new SampleRepositoryFileData( "two", true, 2 ), "dated" );
+    List<VersionSummary> all = repo.getVersionSummaries( file.getId() );
+    assertEquals( then, all.get( all.size() - 1 ).getDate() );
   }
 
   @Test
