@@ -13,9 +13,9 @@
   <name>Pentaho Platform Repository - Jackrabbit 2</name>
   <description>
     The Jackrabbit 2 backend, retired from the server (CWBA-182): Pentaho's Jackrabbit 2 security (login module, ACL
-    provider and entry collectors, user manager), the backend that starts it, and jackrabbit-core. Not in the WAR. Used by
-    the migration tool (repository-oak-migration), which reads Jackrabbit 2 repositories, and by tests that still run
-    on Jackrabbit 2: mvn -pl repository-jackrabbit2 test -Pjackrabbit2-its runs the repository module's ITs on it.
+    provider and entry collectors, user manager), the backend that starts it, and jackrabbit-core. Not in the WAR. Not used
+    by the server or the migration tool (which reads Jackrabbit 2 with jackrabbit-core alone): tests use it to build
+    Jackrabbit 2 repositories shaped like Pentaho's (PentahoUserManagerImpl) as migration and upgrade fixtures.
   </description>
 
   <properties>
@@ -32,63 +32,6 @@
     <maven-surefire-plugin.argLine> --add-opens=java.base/java.lang=ALL-UNNAMED </maven-surefire-plugin.argLine>
     <maven-failsafe-plugin.argLine> --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.management/javax.management.openmbean=ALL-UNNAMED --add-opens=java.management/javax.management=ALL-UNNAMED </maven-failsafe-plugin.argLine>
   </properties>
-
-  <profiles>
-    <profile>
-      <!--
-        The repository module's ITs on Jackrabbit 2, as they ran in the repository module before CWBA-182:
-        mvn -pl repository-jackrabbit2 test -Pjackrabbit2-its -Dtest='*IT' -Dsurefire.failIfNoSpecifiedTests=false
-      -->
-      <id>jackrabbit2-its</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.codehaus.mojo</groupId>
-            <artifactId>build-helper-maven-plugin</artifactId>
-            <version>3.6.0</version>
-            <executions>
-              <execution>
-                <id>repository-its</id>
-                <phase>generate-test-sources</phase>
-                <goals>
-                  <goal>add-test-source</goal>
-                </goals>
-                <configuration>
-                  <sources>
-                    <source>../repository/src/it/java</source>
-                  </sources>
-                </configuration>
-              </execution>
-              <execution>
-                <id>repository-it-resources</id>
-                <phase>generate-test-resources</phase>
-                <goals>
-                  <goal>add-test-resource</goal>
-                </goals>
-                <configuration>
-                  <resources>
-                    <resource>
-                      <directory>../repository/src/it/resources</directory>
-                    </resource>
-                  </resources>
-                </configuration>
-              </execution>
-            </executions>
-          </plugin>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <configuration>
-              <includes>
-                <include>**/*IT.java</include>
-              </includes>
-              <argLine>${maven-failsafe-plugin.argLine}</argLine>
-            </configuration>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-  </profiles>
 
   <dependencies>
     <dependency>

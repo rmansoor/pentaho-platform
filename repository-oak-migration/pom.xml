@@ -47,13 +47,42 @@
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- reads Jackrabbit 2 repositories with Jackrabbit's default security (SourceConfig): jackrabbit-core only, which
+         the server no longer ships (CWBA-182) -->
     <dependency>
-      <!-- reads Jackrabbit 2 repositories: jackrabbit-core and Pentaho's Jackrabbit 2 security, which the server no
-           longer ships (CWBA-182) -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>jackrabbit-core</artifactId>
+      <exclusions>
+        <exclusion>
+          <artifactId>concurrent</artifactId>
+          <groupId>concurrent</groupId>
+        </exclusion>
+        <exclusion>
+          <artifactId>derby</artifactId>
+          <groupId>org.apache.derby</groupId>
+        </exclusion>
+        <exclusion>
+          <artifactId>commons-dbcp</artifactId>
+          <groupId>commons-dbcp</groupId>
+        </exclusion>
+        <exclusion>
+          <artifactId>commons-pool</artifactId>
+          <groupId>commons-pool</groupId>
+        </exclusion>
+        <exclusion>
+          <artifactId>tika-core</artifactId>
+          <groupId>org.apache.tika</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <!-- tests build Jackrabbit 2 sources shaped like Pentaho's (PentahoUserManagerImpl) -->
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
+
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-upgrade</artifactId>

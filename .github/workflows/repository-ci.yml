@@ -1,6 +1,6 @@
-# Repository CI for the Jackrabbit Oak work (CWBA-115): the repository module's ITs on Jackrabbit 2 (run from
-# repository-jackrabbit2 since CWBA-182, which took Jackrabbit 2 out of the server), the Oak backend (repository-oak, on
-# both of its stores) and the migration tool (repository-oak-migration).
+# Repository CI (CWBA-115): unit tests, the repository and extensions ITs on Oak (both of its stores), and the
+# Jackrabbit 2 -> Oak migration tool. Oak is the only engine since CWBA-182; Jackrabbit 2 is only read by the migration
+# tool and its tests.
 #
 # Dependencies as in pentaho-server-ce.yml (.github/ci-maven-settings.sh): Maven Central, and Pentaho's 11.1 artifacts
 # from rmansoor's GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
@@ -38,8 +38,8 @@ env:
   EXT_IT_TESTS: '*IT,*_IT,!XQueryIT,!MetadataQueryComponentIT,!RulesIT,!EmailServiceIT,!ConnectionIT,!SessionCachingMetadataDomainRepositoryIT,!FilterDefinitionIT'
 
 jobs:
-  jackrabbit2:
-    name: Jackrabbit 2 (repository, extensions)
+  unit:
+    name: Unit tests (repository, Jackrabbit 2 fixtures, extensions)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -54,18 +54,13 @@ jobs:
       - name: Build
         run: mvn $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions -am install -DskipTests
       - name: Repository unit tests
-        run: mvn $MAVEN_ARGS -pl api,repository test
-      # the repository module has no backend of its own since CWBA-182: its ITs run from the backends' modules
-      - name: Jackrabbit 2 unit tests and the repository ITs on Jackrabbit 2
-        run: >
-          mvn $MAVEN_ARGS -pl repository-jackrabbit2 test -Pjackrabbit2-its
-          -Dtest="*Test,$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+        run: mvn $MAVEN_ARGS -pl api,repository,repository-jackrabbit2 test
       - name: Extensions unit tests
         run: mvn $MAVEN_ARGS -pl extensions test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: jackrabbit2-reports
+          name: unit-reports
           path: |
             repository/target/surefire-reports
             repository-jackrabbit2/target/surefire-reports

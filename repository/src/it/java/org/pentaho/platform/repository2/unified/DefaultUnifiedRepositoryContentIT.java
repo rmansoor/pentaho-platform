@@ -1306,7 +1306,6 @@ public class DefaultUnifiedRepositoryContentIT extends DefaultUnifiedRepositoryB
 
     // suzy's trash as an older repository has it
     final String trashPath = ServerRepositoryPaths.getUserHomeFolderPath( tenantAcme, USERNAME_SUZY ) + "/.trash";
-    final boolean oak = !isJackrabbit2();
     testJcrTemplate.execute( session -> {
       PentahoJcrConstants constants = new PentahoJcrConstants( session );
       ( (javax.jcr.Node) session.getItem( ServerRepositoryPaths.getUserHomeFolderPath( tenantAcme, USERNAME_SUZY ) ) )
@@ -1319,16 +1318,11 @@ public class DefaultUnifiedRepositoryContentIT extends DefaultUnifiedRepositoryB
     repo.deleteFile( second.getId(), null );
     Object type = testJcrTemplate.execute( session -> ( (javax.jcr.Node) session.getItem( trashPath ) )
       .getPrimaryNodeType().getName() );
-    assertEquals( oak ? "pho_nt:pentahoTrashFolder" : "pho_nt:pentahoInternalFolder", type );
+    assertEquals( "pho_nt:pentahoTrashFolder", type );
     assertEquals( 2, repo.getDeletedFiles().size() );
     repo.undeleteFile( first.getId(), null );
     assertEquals( 1, repo.getDeletedFiles().size() );
     assertNotNull( repo.getFile( home + "/first.sample" ) );
-  }
-
-  private boolean isJackrabbit2() {
-    return !"Apache Jackrabbit Oak".equals( testJcrTemplate.execute(
-      session -> session.getRepository().getDescriptor( javax.jcr.Repository.REP_NAME_DESC ) ) );
   }
 
   @Test

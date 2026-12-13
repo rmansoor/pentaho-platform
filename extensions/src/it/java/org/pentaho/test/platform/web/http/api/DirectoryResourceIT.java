@@ -61,8 +61,6 @@ import org.pentaho.platform.repository2.unified.ServerRepositoryPaths;
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
 import org.pentaho.platform.repository2.unified.jcr.RepositoryFileProxyFactory;
 import org.pentaho.platform.repository2.unified.jcr.SimpleJcrTestUtils;
-import org.pentaho.platform.repository2.unified.jcr.jackrabbit.security.TestPrincipalProvider;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategy;
 import org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao;
 import org.pentaho.platform.security.policy.rolebased.RoleAuthorizationPolicy;
 import org.pentaho.platform.security.userroledao.service.UserRoleDaoUserDetailsService;
@@ -84,7 +82,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
-import javax.jcr.Repository;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.Workspace;
@@ -325,10 +322,6 @@ public class DirectoryResourceIT extends JerseyTest implements ApplicationContex
     tenantedUserNameUtils = (ITenantedPrincipleNameResolver) applicationContext.getBean( "tenantedUserNameUtils" );
     tenantedRoleNameUtils = (ITenantedPrincipleNameResolver) applicationContext.getBean( "tenantedRoleNameUtils" );
     repo = (IUnifiedRepository) applicationContext.getBean( "unifiedRepository" );
-    TestPrincipalProvider.userRoleDao = (IUserRoleDao) applicationContext.getBean( "userRoleDaoTxn" );
-    TestPrincipalProvider.adminCredentialsStrategy =
-      (CredentialsStrategy) applicationContext.getBean( "jcrAdminCredentialsStrategy" );
-    TestPrincipalProvider.repository = (Repository) applicationContext.getBean( "jcrRepository" );
   }
 
   protected void loginAsRepositoryAdmin() {

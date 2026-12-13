@@ -427,19 +427,12 @@
 
 
   <!--
-    The repository, started by the backend named in "backend" (CWBA-118): jackrabbit2 is the only one so far.
-    It is shut down when the Spring application context closes.
+    The repository, started by the backend named in "backend" (CWBA-118). Oak is the only one since CWBA-182: its
+    Spring file (repository-oak.spring.xml, or oak-test-override.spring.xml in tests) replaces this bean. Without
+    one, the context stops at start, naming the backend it could not find.
   -->
   <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
-    <property name="backend" value="jackrabbit2"/>
-    <property name="backends">
-      <list>
-        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.Jackrabbit2RepositoryBackend">
-          <property name="configuration" value="/jackrabbit/repository.xml"/>
-          <property name="homeDir" value="/jackrabbit/repository"/>
-        </bean>
-      </list>
-    </property>
+    <property name="backend" value="oak"/>
   </bean>
 
   <bean id="jcrAdminCredentialsStrategy"
