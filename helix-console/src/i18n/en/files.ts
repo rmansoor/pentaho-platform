@@ -138,6 +138,12 @@ export const files = {
     permission: { read: 'Read', write: 'Write', delete: 'Delete', manage: 'Manage' },
   },
   viewer: {
+    leaveEditor: {
+      title: 'Leave the editor?',
+      message: 'Going back to view reloads the page: changes you haven\'t saved are lost.',
+      ok: 'Leave without saving',
+      stay: 'Keep editing',
+    },
     toolbar: 'Content',
     refresh: 'Refresh',
     edit: 'Edit',

@@ -159,6 +159,12 @@ export const files: Catalog['files'] = {
     permission: { read: 'Lesen', write: 'Schreiben', delete: 'Löschen', manage: 'Verwalten' },
   },
   viewer: {
+    leaveEditor: {
+      title: 'Editor verlassen?',
+      message: 'Zurück zur Ansicht lädt die Seite neu: Nicht gespeicherte Änderungen gehen verloren.',
+      ok: 'Ohne Speichern verlassen',
+      stay: 'Weiter bearbeiten',
+    },
     toolbar: 'Inhalt',
     refresh: 'Aktualisieren',
     edit: 'Bearbeiten',

@@ -63,7 +63,7 @@ describe('File action menu (CWBA-370/371)', () => {
     expect((await rowMenu(user, 'Order Status')).entries).toEqual(['Open', 'Open in new window', '|', ...common]);
     await user.keyboard('{Escape}');
     // a Studio dashboard: its registered editor
-    expect((await rowMenu(user, 'Sales board')).entries).toEqual(['Open', 'Edit', '|', ...common]);
+    expect((await rowMenu(user, 'Sales board')).entries).toEqual(['Open', 'Open in new window', 'Edit', '|', ...common]);
     await user.keyboard('{Escape}');
     // a PDF and a CSV: open, download and organise
     expect((await rowMenu(user, 'Margins')).entries).toEqual(['Open', '|', ...common]);
@@ -76,7 +76,7 @@ describe('File action menu (CWBA-370/371)', () => {
     await renderApp('/files?path=/public/Steel Wheels/Data Integration');
     await screen.findByRole('grid', { name: 'Files in Data Integration' });
     expect((await rowMenu(user, 'Load orders')).entries).toEqual([
-      'Open', 'Open in new window', 'Run in background', 'Schedule…', '|', 'Add to favorites', 'Download', 'Share…', '|',
+      'Open', 'Open in new window', 'Edit', 'Run in background', 'Schedule…', '|', 'Add to favorites', 'Download', 'Share…', '|',
       'Cut', 'Copy', 'Paste', 'Move…', 'Duplicate', 'Rename', '|', 'Info', '|', 'Send to trash',
     ]);
     await user.keyboard('{Escape}');

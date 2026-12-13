@@ -413,10 +413,11 @@ export function createFixtureRepoSource(
       return fixtureReportPrompt(file, body);
     },
     async getEditors() {
-      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit' };
+      // as the Studio plugins register them (CWBA-372): Analysis, Report, Dashboard, Pipelines
+      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit', xview: 'xview.edit', xtable: 'xtable.edit', ktr: 'ktr.edit', kjb: 'kjb.edit' };
     },
     async getOpeners() {
-      return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent' };
+      return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent', xview: 'xview.view', xtable: 'xtable.view', xboard: 'xboard.view' };
     },
     async getSession() {
       const session = { ...legacySession(user, options.administrator ?? true), ...options.about };
