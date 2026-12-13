@@ -89,4 +89,32 @@ describe('Dataset lineage (CWBA-80)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Publish anyway' }));
     await waitFor(() => expect(datasets.calls.some((c) => c.startsWith('publish orders'))).toBe(true));
   });
+
+  it('shows models made independent in Studio Models, and gives them back to the dataset once confirmed (CWBA-348)', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.versionsOf.set('orders', []);
+    const orders = datasets.stored.get('orders')!;
+    orders.definition = {
+      ...orders.definition,
+      legacy: { domainId: 'orders.xmi', modelId: 'MODEL_1', catalogName: 'Orders', catalogDetached: { at: '2026-12-11T10:00:00Z', by: 'suzy' } },
+    };
+    await open('/datasets', datasets);
+    const list = await screen.findByRole('list', { name: 'Datasets' });
+    const tag = within(list).getByText('Independent model');
+    expect(tag).toHaveAttribute('title', 'Made independent in Studio Models: publishing no longer replaces the analysis model');
+
+    await user.click(screen.getByRole('button', { name: 'Lineage of Orders' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Lineage of Orders' });
+    expect(await within(sheet).findByText(/^Analysis model Orders, since .*\(suzy\)$/)).toBeInTheDocument();
+    expect(within(sheet).queryByText(/^Metadata domain/)).toBeNull();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Give back to the dataset' }));
+    expect(datasets.calls).not.toContain('reattach orders catalog');
+    expect(sheet).toHaveTextContent('The next publish replaces this model');
+    await user.click(within(sheet).getByRole('button', { name: 'Give back' }));
+    await waitFor(() => expect(datasets.calls).toContain('reattach orders catalog'));
+    expect(datasets.stored.get('orders')!.definition.legacy?.catalogDetached).toBeUndefined();
+    await waitFor(() => expect(within(list).queryByText('Independent model')).toBeNull());
+  });
 });

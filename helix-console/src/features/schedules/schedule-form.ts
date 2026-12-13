@@ -121,7 +121,10 @@ export function addressProblem(list: string, optional: boolean): boolean {
   return parts.some((p) => !EMAIL_RE.test(p));
 }
 
-export type Repeat = 'once' | 'minutes' | 'hours' | 'daily' | 'weekly' | 'monthly' | 'cron';
+export type Repeat = 'once' | 'seconds' | 'minutes' | 'hours' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'cron';
+
+/** Monthly on the Nth weekday (SWZ-02): week 1–4, or 5 for the last one of the month. */
+export const LAST_WEEK = 5;
 
 export interface ScheduleForm {
   /** The schedule's name, which is also the generated content's name (the output is <folder>/<name>.<ext>). */
@@ -136,8 +139,16 @@ export interface ScheduleForm {
   interval: number;
   /** Quartz day numbers, 1 = Sunday … 7 = Saturday. */
   weekdays: number[];
-  /** 1–31 for monthly. */
+  /** 1–31 for monthly (by day) and yearly. */
   dayOfMonth: number;
+  /** Monthly: on a day number ('day'), or on the Nth weekday ('weekday'). */
+  monthlyBy?: 'day' | 'weekday';
+  /** Monthly by weekday: 1–4, or LAST_WEEK. */
+  monthWeek?: number;
+  /** Monthly by weekday: Quartz day, 1 = Sunday … 7 = Saturday. */
+  monthWeekday?: number;
+  /** Yearly: 1–12. */
+  month?: number;
   cron: string;
   /** yyyy-mm-dd and HH:mm, in `timeZone`. */
   startDate: string;
@@ -153,7 +164,10 @@ export interface ScheduleForm {
 }
 
 /** The "when" part of a schedule, shared with blockout times. */
-export type Recurrence = Pick<ScheduleForm, 'repeat' | 'interval' | 'weekdays' | 'dayOfMonth' | 'cron' | 'startDate' | 'startTime' | 'endDate' | 'timeZone'>;
+export type Recurrence = Pick<
+  ScheduleForm,
+  'repeat' | 'interval' | 'weekdays' | 'dayOfMonth' | 'monthlyBy' | 'monthWeek' | 'monthWeekday' | 'month' | 'cron' | 'startDate' | 'startTime' | 'endDate' | 'timeZone'
+>;
 
 /** Day names in the console's language: 2026-11-01 was a Sunday, so Quartz day d is 2026-11-(d). */
 const dayName = (quartzDay: number, weekday: 'short' | 'long') =>
@@ -190,6 +204,10 @@ export function newScheduleForm(file: string, home: string, now = new Date(), ti
     interval: 1,
     weekdays: [2, 3, 4, 5, 6],
     dayOfMonth: next.getDate(),
+    monthlyBy: 'day',
+    monthWeek: Math.min(LAST_WEEK - 1, Math.ceil(next.getDate() / 7)),
+    monthWeekday: next.getDay() + 1,
+    month: next.getMonth() + 1,
     cron: '0 0 7 ? * 2-6',
     startDate: localDate(next),
     startTime: `${pad(next.getHours())}:00`,
@@ -212,9 +230,18 @@ export function scheduleFormProblem(form: ScheduleForm): string | null {
 /** Why a recurrence isn't complete yet, or null. */
 export function recurrenceProblem(form: Recurrence): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.startDate) || !/^\d{2}:\d{2}$/.test(form.startTime)) return t('schedules.form.problems.start');
-  if ((form.repeat === 'minutes' || form.repeat === 'hours') && !(form.interval >= 1)) return t('schedules.form.problems.interval');
+  if ((form.repeat === 'seconds' || form.repeat === 'minutes' || form.repeat === 'hours') && !(form.interval >= 1)) return t('schedules.form.problems.interval');
   if (form.repeat === 'weekly' && form.weekdays.length === 0) return t('schedules.form.problems.day');
-  if (form.repeat === 'monthly' && !(form.dayOfMonth >= 1 && form.dayOfMonth <= 31)) return t('schedules.form.problems.dayOfMonth');
+  if (form.repeat === 'monthly' && form.monthlyBy !== 'weekday' && !(form.dayOfMonth >= 1 && form.dayOfMonth <= 31)) return t('schedules.form.problems.dayOfMonth');
+  if (form.repeat === 'monthly' && form.monthlyBy === 'weekday' && !(form.monthWeekday! >= 1 && form.monthWeekday! <= 7 && form.monthWeek! >= 1 && form.monthWeek! <= LAST_WEEK)) {
+    return t('schedules.form.problems.day');
+  }
+  if (form.repeat === 'yearly') {
+    const month = form.month ?? 0;
+    // A day the month has (29 February is allowed: it runs in leap years).
+    const days = month >= 1 && month <= 12 ? new Date(Date.UTC(2024, month, 0)).getUTCDate() : 0;
+    if (!(form.dayOfMonth >= 1 && form.dayOfMonth <= days)) return t('schedules.form.problems.dayOfMonth');
+  }
   if (form.repeat === 'cron' && form.cron.trim().split(/\s+/).length < 6) return t('schedules.form.problems.cron');
   if (form.endDate && form.endDate < form.startDate) return t('schedules.form.problems.endBeforeStart');
   return null;
@@ -242,13 +269,18 @@ export function weekdaysToCron(days: number[]): string {
 export function cronFor(form: Recurrence): string {
   const [h, m] = form.startTime.split(':').map(Number) as [number, number];
   if (form.repeat === 'weekly') return `0 ${m} ${h} ? * ${weekdaysToCron(form.weekdays)} *`;
+  if (form.repeat === 'monthly' && form.monthlyBy === 'weekday') {
+    const nth = form.monthWeek === LAST_WEEK ? 'L' : `#${form.monthWeek ?? 1}`;
+    return `0 ${m} ${h} ? * ${form.monthWeekday ?? 2}${nth} *`;
+  }
   if (form.repeat === 'monthly') return `0 ${m} ${h} ${form.dayOfMonth} * ? *`;
+  if (form.repeat === 'yearly') return `0 ${m} ${h} ${form.dayOfMonth} ${form.month ?? 1} ? *`;
   const typed = form.cron.trim().split(/\s+/);
   return typed.length === 6 ? [...typed, '*'].join(' ') : typed.join(' ');
 }
 
-const SECONDS: Partial<Record<Repeat, number>> = { minutes: 60, hours: 3600, daily: 86400 };
-const UI_PASS: Partial<Record<Repeat, string>> = { once: 'RUN_ONCE', minutes: 'MINUTES', hours: 'HOURS', daily: 'DAILY' };
+const SECONDS: Partial<Record<Repeat, number>> = { seconds: 1, minutes: 60, hours: 3600, daily: 86400 };
+const UI_PASS: Partial<Record<Repeat, string>> = { once: 'RUN_ONCE', seconds: 'SECONDS', minutes: 'MINUTES', hours: 'HOURS', daily: 'DAILY' };
 
 /** The JSON body for POST /job (and /job/update with `jobId`). `reportParameters` come from the prompt. */
 export function buildScheduleRequest(form: ScheduleForm, inputFile: string, owner: string, jobId?: string, reportParameters: JobParameter[] = []) {
@@ -296,6 +328,8 @@ export function describeForm(form: Recurrence): string {
   switch (form.repeat) {
     case 'once':
       return t('schedules.describe.once', { date: form.startDate, time: at });
+    case 'seconds':
+      return t('schedules.describe.seconds', { count: form.interval });
     case 'minutes':
       return t('schedules.describe.minutes', { count: form.interval });
     case 'hours':
@@ -305,10 +339,19 @@ export function describeForm(form: Recurrence): string {
     case 'weekly':
       return t('schedules.describe.weekly', { days: describeWeekdays(form.weekdays), time: at });
     case 'monthly':
-      return t('schedules.describe.monthly', { day: form.dayOfMonth, time: at });
+      return form.monthlyBy === 'weekday'
+        ? t('schedules.describe.monthlyWeekday', { week: form.monthWeek ?? 1, day: dayName(form.monthWeekday ?? 2, 'long'), time: at })
+        : t('schedules.describe.monthly', { day: form.dayOfMonth, time: at });
+    case 'yearly':
+      return t('schedules.describe.yearly', { date: monthDay(form.month ?? 1, form.dayOfMonth), time: at });
     case 'cron':
       return t('schedules.describe.cron', { cron: form.cron.trim() });
   }
+}
+
+/** "14 March" in the console's language. */
+export function monthDay(month: number, day: number): string {
+  return new Intl.DateTimeFormat(currentLocale(), { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2024, month - 1, day));
 }
 
 /** "Weekdays", or the chosen days' short names in the console's language. */
@@ -370,6 +413,7 @@ export function recurrenceFromJob(job: ScheduledJob, base: Recurrence): Recurren
   const interval = job.trigger.repeatInterval ?? 0;
   if (job.trigger.type === 'simpleJobTrigger') {
     if (job.trigger.uiPassParam === 'RUN_ONCE' || interval === 0) return { ...form, repeat: 'once' };
+    if (job.trigger.uiPassParam === 'SECONDS' || interval % 60 !== 0) return { ...form, repeat: 'seconds', interval };
     if (interval % 86400 === 0) return { ...form, repeat: 'daily' };
     if (interval % 3600 === 0) return { ...form, repeat: 'hours', interval: interval / 3600 };
     return { ...form, repeat: 'minutes', interval: Math.max(1, Math.round(interval / 60)) };
@@ -383,9 +427,24 @@ export function recurrenceFromJob(job: ScheduledJob, base: Recurrence): Recurren
     });
     return { ...form, repeat: 'weekly', weekdays: days, startTime: `${pad(Number(weekly[2]))}:${pad(Number(weekly[1]))}` };
   }
+  const nth = /^0 (\d+) (\d+) \? \* ([1-7])(?:#([1-4])|(L))(?: \*)?$/.exec(cron);
+  if (nth) {
+    return {
+      ...form,
+      repeat: 'monthly',
+      monthlyBy: 'weekday',
+      monthWeekday: Number(nth[3]),
+      monthWeek: nth[5] ? LAST_WEEK : Number(nth[4]),
+      startTime: `${pad(Number(nth[2]))}:${pad(Number(nth[1]))}`,
+    };
+  }
+  const yearly = /^0 (\d+) (\d+) (\d+) (\d+) \?(?: \*)?$/.exec(cron);
+  if (yearly) {
+    return { ...form, repeat: 'yearly', dayOfMonth: Number(yearly[3]), month: Number(yearly[4]), startTime: `${pad(Number(yearly[2]))}:${pad(Number(yearly[1]))}` };
+  }
   const monthly = /^0 (\d+) (\d+) (\d+) \* \?(?: \*)?$/.exec(cron);
   if (monthly) {
-    return { ...form, repeat: 'monthly', dayOfMonth: Number(monthly[3]), startTime: `${pad(Number(monthly[2]))}:${pad(Number(monthly[1]))}` };
+    return { ...form, repeat: 'monthly', monthlyBy: 'day', dayOfMonth: Number(monthly[3]), startTime: `${pad(Number(monthly[2]))}:${pad(Number(monthly[1]))}` };
   }
   return { ...form, repeat: 'cron', cron: cron || form.cron };
 }

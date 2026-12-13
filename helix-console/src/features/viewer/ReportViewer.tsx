@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Download, Play, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { Button, cn, IconButton, Menu } from '@helix/ui';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Download, Link2, Play, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Button, cn, IconButton, Menu, toast } from '@helix/ui';
 import { useRepoSource } from '../../api/repo-context';
 import {
   formatExtension,
@@ -37,7 +37,7 @@ interface PromptState {
  * Parameter values and the server's view of them. Every change goes to the server, which answers
  * with the corrected selection (dependent lists refreshed, stale choices dropped) and errors.
  */
-function useReportPrompt(file: string) {
+function useReportPrompt(file: string, initialValues?: ReportValues) {
   const source = useRepoSource();
   const [state, setState] = useState<PromptState>({ prompt: null, values: {}, loading: true, error: null });
   const latest = useRef(0);
@@ -61,8 +61,10 @@ function useReportPrompt(file: string) {
     [file, source],
   );
 
+  // A shared link's values (RPT-11) are the first ask; the server answers with what applies.
+  const first = useRef(initialValues ?? {});
   useEffect(() => {
-    void load({}, true);
+    void load(first.current, true);
   }, [load]);
 
   return { ...state, change: (name: string, value: string[]) => load({ ...state.values, [name]: value }), reload: () => load(state.values) };
@@ -77,9 +79,20 @@ interface Run {
   nonce: number;
 }
 
-export function ReportViewer({ file, title, onValuesChange }: { file: string; title: string; onValuesChange?: (values: ReportValues) => void }) {
+export function ReportViewer({
+  file,
+  title,
+  initialValues,
+  onValuesChange,
+}: {
+  file: string;
+  title: string;
+  /** Values to start from: a shared link's (RPT-11). */
+  initialValues?: ReportValues;
+  onValuesChange?: (values: ReportValues) => void;
+}) {
   const source = useRepoSource();
-  const { prompt, values, loading, error, change, reload } = useReportPrompt(file);
+  const { prompt, values, loading, error, change, reload } = useReportPrompt(file, initialValues);
   const [run, setRun] = useState<Run | null>(null);
   const [panel, setPanel] = useState<boolean | null>(null);
   const [frameLoaded, setFrameLoaded] = useState(false);
@@ -237,6 +250,20 @@ export function ReportViewer({ file, title, onValuesChange }: { file: string; ti
             </nav>
           )}
           <div className="flex-1" />
+          <IconButton
+            size="sm"
+            variant="ghost"
+            aria-label={t('files.report.copyLink')}
+            title={t('files.report.copyLinkHint')}
+            onClick={() =>
+              void navigator.clipboard
+                .writeText(window.location.href)
+                .then(() => toast(t('files.report.linkCopied')))
+                .catch(() => toast(t('files.report.copyFailed'), { tone: 'danger' }))
+            }
+          >
+            <Link2 size={16} aria-hidden="true" />
+          </IconButton>
           <IconButton
             size="sm"
             variant="ghost"

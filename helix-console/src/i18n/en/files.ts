@@ -181,6 +181,10 @@ export const files = {
     builtInHint: 'Back to the console viewer',
   },
   report: {
+    copyLink: 'Copy link',
+    copyLinkHint: 'Copy a link that opens this report with these parameter values',
+    linkCopied: 'Link copied',
+    copyFailed: "Couldn't copy the link",
     progress: 'Progress',
     rows: 'Row {row} of {total}',
     pagesDone: '{count, plural, one {# page} other {# pages}} so far',
@@ -255,6 +259,13 @@ export const files = {
     skip: 'Skip',
     skipHint: 'Leave those items out; paste the rest.',
     paste: 'Paste',
+  },
+  chooser: {
+    title: 'Choose a file',
+    types: 'Files of type {types}',
+    files: 'Files',
+    none: 'No files of this type in this folder',
+    open: 'Open',
   },
   newFolder: {
     title: 'New folder',

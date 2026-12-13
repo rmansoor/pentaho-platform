@@ -74,8 +74,18 @@ describe('parseCron', () => {
   });
   it("gives up on syntax it doesn't evaluate", () => {
     expect(parseCron('0 0 9 L * ?')).toBeNull();
-    expect(parseCron('0 0 9 ? * 6#3')).toBeNull();
     expect(parseCron('nonsense')).toBeNull();
+  });
+
+  it('evaluates the Nth and the last weekday of the month (SWZ-02)', () => {
+    const utc = (iso: string) => new Date(iso).getTime();
+    const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const secondTuesday = { kind: 'cron' as const, start: 0, end: null, cron: parseCron('0 0 9 ? * 3#2 *')!, timeZone: 'UTC' };
+    expect(fireTimes(secondTuesday, utc('2026-01-01T00:00:00Z'), utc('2026-04-01T00:00:00Z')).map(day)).toEqual(['2026-01-13', '2026-02-10', '2026-03-10']);
+    const lastFriday = { kind: 'cron' as const, start: 0, end: null, cron: parseCron('0 0 9 ? * 6L *')!, timeZone: 'UTC' };
+    expect(fireTimes(lastFriday, utc('2026-01-01T00:00:00Z'), utc('2026-04-01T00:00:00Z')).map(day)).toEqual(['2026-01-30', '2026-02-27', '2026-03-27']);
+    const yearly = { kind: 'cron' as const, start: 0, end: null, cron: parseCron('0 30 8 14 3 ? *')!, timeZone: 'UTC' };
+    expect(fireTimes(yearly, utc('2026-01-01T00:00:00Z'), utc('2029-01-01T00:00:00Z')).map(day)).toEqual(['2026-03-14', '2027-03-14', '2028-03-14']);
   });
 });
 

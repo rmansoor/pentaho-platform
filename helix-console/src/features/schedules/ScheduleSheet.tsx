@@ -6,7 +6,7 @@ import { ReportParameters, type ReportParametersHandle } from './ReportParameter
 import { Field, inputClass, RecurrenceFields } from './RecurrenceFields';
 import { useSession } from '../../api/repo-context';
 import { schedulerKeys, useBlockouts, useSchedulerSource } from '../../api/scheduler-context';
-import { conflictsFor, describeConflict, specFromRecurrence, toBlockout } from './blockouts';
+import { conflictsFor, describeConflict, fireTimes, specFromRecurrence, toBlockout } from './blockouts';
 import type { ScheduledJob } from '../../api/scheduler';
 import { displayFolder } from '../files/columns';
 import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
@@ -14,7 +14,7 @@ import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { OwnerField } from './ScheduleOwner';
 import { formatDateTime } from '../files/format';
-import { t } from '../../i18n';
+import { currentLocale, t } from '../../i18n';
 import {
   buildScheduleRequest,
   buildTrigger,
@@ -25,6 +25,7 @@ import {
   scheduleFormProblem,
   type ScheduleEmail,
   type ScheduleForm,
+  type Recurrence,
 } from './schedule-form';
 
 export type ScheduleTarget =
@@ -100,10 +101,10 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
    */
   const admin = session.data?.isAdministrator === true;
   const blockouts = useBlockouts(admin);
-  const { repeat, interval, weekdays, dayOfMonth, cron, startDate, startTime, endDate, timeZone } = form;
+  const { repeat, interval, weekdays, dayOfMonth, monthlyBy, monthWeek, monthWeekday, month, cron, startDate, startTime, endDate, timeZone } = form;
   const recurrence = useMemo(
-    () => ({ repeat, interval, weekdays, dayOfMonth, cron, startDate, startTime, endDate, timeZone }),
-    [repeat, interval, weekdays, dayOfMonth, cron, startDate, startTime, endDate, timeZone],
+    () => ({ repeat, interval, weekdays, dayOfMonth, monthlyBy, monthWeek, monthWeekday, month, cron, startDate, startTime, endDate, timeZone }),
+    [repeat, interval, weekdays, dayOfMonth, monthlyBy, monthWeek, monthWeekday, month, cron, startDate, startTime, endDate, timeZone],
   );
   const conflict = useMemo(() => {
     const spec = blockouts.data?.length ? specFromRecurrence(recurrence) : null;
@@ -211,6 +212,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
         {isAdmin && <OwnerField value={owner} onChange={setOwner} />}
 
         <RecurrenceFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
+        <NextRuns recurrence={recurrence} />
 
         {conflictText && (
           <div role="status" className={cn('flex items-start gap-3 rounded-card px-4 py-3', neverRuns ? 'bg-danger-bg text-danger-fg' : 'bg-warning-bg text-warning-fg')}>
@@ -313,4 +315,40 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
       </div>
     </div>
   );
+}
+
+/** SWZ-03: the next 5 runs, worked out in the console from what the form says (as the server will run them). */
+function NextRuns({ recurrence }: { recurrence: Recurrence }) {
+  const runs = useMemo(() => {
+    const spec = specFromRecurrence(recurrence);
+    if (!spec) return null;
+    const now = Date.now();
+    return fireTimes(spec, now, now + 5 * 366 * 86_400_000, 5);
+  }, [recurrence]);
+  if (runs === null) return null;
+  return (
+    <section aria-label={t('schedules.sheet.nextRuns')} className="flex flex-col gap-1.5">
+      <h3 className="m-0 text-[13px] font-semibold text-fg-soft">{t('schedules.sheet.nextRuns')}</h3>
+      {runs.length ? (
+        <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13.5px] tabular-nums">
+          {runs.map((r) => (
+            <li key={r} className="rounded-[8px] bg-bg px-3 py-1.5">
+              {formatInZone(r, recurrence.timeZone)}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="m-0 text-[13px] text-fg-muted">{t('schedules.sheet.noMoreRuns')}</p>
+      )}
+    </section>
+  );
+}
+
+/** A run time as the schedule's own time zone shows it, in the console's language. */
+function formatInZone(t: number, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'full', timeStyle: 'short', timeZone }).format(t);
+  } catch {
+    return new Date(t).toLocaleString();
+  }
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, Database, FileText, RefreshCw } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
 import { datasetKeys, describeError, useDatasetSource, type DatasetLineage, type DatasetSummary, type LineageReport } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
@@ -47,6 +47,9 @@ export function LineageSheet({ dataset, onClose }: { dataset: DatasetSummary | n
       ) : (
         <div className="flex flex-col gap-5">
           <Upstream lineage={lineage.data} />
+          {(lineage.data.domainDetached || lineage.data.catalogDetached) && dataset && (
+            <Independent dataset={dataset} lineage={lineage.data} />
+          )}
           <div aria-hidden="true" className="flex justify-center text-fg-muted">
             <ArrowDown size={18} />
           </div>
@@ -113,6 +116,64 @@ function Upstream({ lineage: { upstream: u, published, domainId, catalogName } }
           ))}
       </dl>
       {u.sql && <pre className="m-0 max-h-32 overflow-auto rounded-card bg-divider/50 p-2 font-mono text-[12px]">{u.sql}</pre>}
+    </section>
+  );
+}
+
+/** The models made independent of the dataset in Studio Models (CWBA-348), and giving them back to it. */
+function Independent({ dataset, lineage }: { dataset: DatasetSummary; lineage: DatasetLineage }) {
+  const id = useId();
+  const api = useDatasetSource();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const { domainDetached: domain, catalogDetached: catalog } = lineage;
+  const count = (domain ? 1 : 0) + (catalog ? 1 : 0);
+  const giveBack = useMutation({
+    mutationFn: () => api.reattach(dataset.id, dataset.version, domain && catalog ? 'both' : domain ? 'domain' : 'catalog'),
+    onSuccess: () => {
+      setConfirming(false);
+      void queryClient.invalidateQueries({ queryKey: datasetKeys.all });
+    },
+  });
+  const when = (at?: string) => (at ? formatDateTime(new Date(at)) : '?');
+  return (
+    <section aria-labelledby={`${id}-ind`} className="flex flex-col gap-2">
+      <h3 id={`${id}-ind`} className="m-0 text-[14px] font-bold">
+        {t('datasets.lineage.independent')}
+      </h3>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13.5px]">
+        {domain && <li>{t('datasets.lineage.independentDomain', { name: lineage.domainId ?? '', date: when(domain.at), by: domain.by ?? '?' })}</li>}
+        {catalog && <li>{t('datasets.lineage.independentCatalog', { name: lineage.catalogName ?? '', date: when(catalog.at), by: catalog.by ?? '?' })}</li>}
+      </ul>
+      <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.lineage.independentNote')}</p>
+      {giveBack.isSuccess ? (
+        <p role="status" className="m-0 text-[13px]">
+          {t('datasets.lineage.givenBack', { count })}
+        </p>
+      ) : confirming ? (
+        <div className="flex flex-col gap-2 rounded-card bg-divider/50 p-3">
+          <p className="m-0 text-[13px]">{t('datasets.lineage.giveBackConfirm', { count })}</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="danger" disabled={giveBack.isPending} onClick={() => giveBack.mutate()}>
+              {t('datasets.lineage.giveBackDo')}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={giveBack.isPending} onClick={() => setConfirming(false)}>
+              {t('datasets.lineage.giveBackCancel')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Button size="sm" onClick={() => setConfirming(true)}>
+            {t('datasets.lineage.giveBack')}
+          </Button>
+        </div>
+      )}
+      {giveBack.isError && (
+        <p role="alert" className="m-0 text-danger-fg">
+          {t('datasets.lineage.giveBackFailed', { message: describeError(giveBack.error) })}
+        </p>
+      )}
     </section>
   );
 }

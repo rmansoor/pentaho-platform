@@ -254,11 +254,35 @@ describe('Tray page', () => {
     await vi.waitFor(() => expect(within(table).queryByRole('button', { name: 'Open details for worker-04' })).toBeNull());
   });
 
-  it('offers no action for pending or legacy workers', async () => {
+  it('approves a pending worker after asking (CWDI-179)', async () => {
     const user = await openTrayPage();
     const table = await screen.findByRole('table', { name: 'Workers' });
     await user.click(within(table).getByRole('button', { name: 'Open details for worker-05' }));
     const sheet = await screen.findByRole('dialog', { name: 'Worker worker-05' });
     for (const name of ['Drain', 'Resume', 'Remove']) expect(within(sheet).queryByRole('button', { name })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Approve' }));
+    expect(within(sheet).getByText(/Approve worker-05\? Tray starts sending it jobs/)).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Approve worker' }));
+    expect(await within(sheet).findByRole('button', { name: 'Drain' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('rejects a pending worker, which closes its sheet and drops it from the list (CWDI-179)', async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-05' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-05' });
+    await user.click(within(sheet).getByRole('button', { name: 'Reject' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Reject worker' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Worker worker-05' })).toBeNull());
+    await vi.waitFor(() => expect(within(table).queryByRole('button', { name: 'Open details for worker-05' })).toBeNull());
+  });
+
+  it('offers no action for legacy workers', async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for etl-box (9.4)' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker etl-box (9.4)' });
+    for (const name of ['Drain', 'Resume', 'Remove', 'Approve', 'Reject']) expect(within(sheet).queryByRole('button', { name })).toBeNull();
   });
 });

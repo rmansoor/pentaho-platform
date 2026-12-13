@@ -3,35 +3,48 @@ import { Button } from '@helix/ui';
 import { useWorkerAction, type TrayWorker, type WorkerAction } from '../api/tray';
 import { t } from '../i18n';
 
-/** The one action that fits the worker's state, or none (PENDING waits for approval, CWDI-179). */
-function actionFor(worker: TrayWorker): WorkerAction | null {
-  if (worker.state === 'ONLINE' || worker.state === 'STALE') return 'drain';
-  if (worker.state === 'DRAINING') return 'resume';
-  if (worker.state === 'OFFLINE' || worker.state === 'DEREGISTERED') return 'remove';
-  return null;
+/** The actions that fit the worker's state. */
+function actionsFor(worker: TrayWorker): WorkerAction[] {
+  if (worker.state === 'PENDING') return ['approve', 'reject'];
+  if (worker.state === 'ONLINE' || worker.state === 'STALE') return ['drain'];
+  if (worker.state === 'DRAINING') return ['resume'];
+  if (worker.state === 'OFFLINE' || worker.state === 'DEREGISTERED') return ['remove'];
+  return [];
 }
 
+/** Resume undoes a drain and needs no second click; the others ask first, in place. */
+const ASKS: Record<WorkerAction, boolean> = { drain: true, resume: false, remove: true, approve: true, reject: true };
+
+const CONFIRM = {
+  drain: 'tray.actions.drainConfirm',
+  remove: 'tray.actions.removeConfirm',
+  approve: 'tray.actions.approveConfirm',
+  reject: 'tray.actions.rejectConfirm',
+} as const;
+const DO = { drain: 'tray.actions.drainDo', remove: 'tray.actions.removeDo', approve: 'tray.actions.approveDo', reject: 'tray.actions.rejectDo' } as const;
+const DANGER = new Set<WorkerAction>(['remove', 'reject']);
+
 /**
- * Drain, resume or remove a worker (CWDI-177). Drain and remove ask first, in place: draining stops new jobs (the
- * worker finishes what it runs), and removing forgets the worker and its history in Tray.
+ * What an admin can do with a worker: drain, resume or remove it (CWDI-177), and approve or reject a pending one
+ * (CWDI-179). Drain stops new jobs (the worker finishes what it runs); remove and reject forget the worker in Tray.
  */
 export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRemoved: () => void }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<Exclude<WorkerAction, 'resume'> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useWorkerAction();
-  const action = actionFor(worker);
-  if (!action || worker.legacy) return null;
+  const actions = actionsFor(worker);
+  if (actions.length === 0 || worker.legacy) return null;
 
-  const go = () => {
+  const go = (action: WorkerAction) => {
     setError(null);
     run.mutate(
       { action, id: worker.workerId },
       {
         onSuccess: () => {
-          if (action === 'remove') onRemoved();
+          if (action === 'remove' || action === 'reject') onRemoved();
         },
         onError: (e) => setError(t('tray.actions.failed', { message: e instanceof Error ? e.message : String(e) })),
-        onSettled: () => setConfirming(false),
+        onSettled: () => setConfirming(null),
       },
     );
   };
@@ -41,27 +54,29 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
       <h3 id="tray-sheet-actions" className="sr-only">{t('tray.actions.title')}</h3>
       {confirming ? (
         <div className="flex flex-col gap-2 rounded-card bg-bg p-3">
-          <p className="m-0 text-[13px]">{t(action === 'remove' ? 'tray.actions.removeConfirm' : 'tray.actions.drainConfirm', { name: worker.name })}</p>
+          <p className="m-0 text-[13px]">{t(CONFIRM[confirming], { name: worker.name })}</p>
           <div className="flex gap-2">
             <Button
               size="sm"
               disabled={run.isPending}
-              className={action === 'remove' ? 'bg-danger-bg text-danger-fg' : undefined}
-              onClick={go}
+              className={DANGER.has(confirming) ? 'bg-danger-bg text-danger-fg' : undefined}
+              onClick={() => go(confirming)}
             >
-              {t(action === 'remove' ? 'tray.actions.removeDo' : 'tray.actions.drainDo')}
+              {t(DO[confirming])}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
               {t('tray.actions.keep')}
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-3">
-          <Button size="sm" disabled={run.isPending} onClick={() => (action === 'resume' ? go() : setConfirming(true))}>
-            {t(`tray.actions.${action}`)}
-          </Button>
-          <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${action}Hint`)}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {actions.map((a) => (
+            <Button key={a} size="sm" disabled={run.isPending} onClick={() => (a === 'resume' || !ASKS[a] ? go(a) : setConfirming(a))}>
+              {t(`tray.actions.${a}`)}
+            </Button>
+          ))}
+          <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${actions[0] as Exclude<WorkerAction, 'reject'>}Hint`)}</p>
         </div>
       )}
       {error && <p role="alert" className="m-0 text-[12.5px] text-danger-fg">{error}</p>}
