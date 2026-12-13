@@ -139,6 +139,8 @@ export const shell: Catalog['shell'] = {
     admin: 'Verwaltung',
     refresh: '{name} aktualisieren',
     refreshAll: 'Alle Caches aktualisieren',
+    newGroup: 'Neu',
+    new: 'Neu: {name}',
     plugins: 'Aus Plugins',
   },
   bridge: {
