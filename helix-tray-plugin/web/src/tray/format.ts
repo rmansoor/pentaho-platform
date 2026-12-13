@@ -51,6 +51,19 @@ export function carteStatusUrl(advertisedUrl: string | null | undefined): string
   return url.toString();
 }
 
+/**
+ * Carte's status page for one run, which shows its log: `<advertisedUrl>/kettle/transStatus/?name=..&id=..` (or
+ * jobStatus). Same address rules as {@link carteStatusUrl}.
+ */
+export function carteRunUrl(advertisedUrl: string | null | undefined, kind: 'job' | 'trans', name: string, carteId: string): string | null {
+  const base = carteStatusUrl(advertisedUrl);
+  if (!base) return null;
+  const url = new URL(base.replace(/\/kettle\/status\/$/, `/kettle/${kind === 'trans' ? 'transStatus' : 'jobStatus'}/`));
+  url.searchParams.set('name', name);
+  url.searchParams.set('id', carteId);
+  return url.toString();
+}
+
 /** A length of time, short: "45 s", "12 min", "3 h 5 min", "2 d 4 h". */
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

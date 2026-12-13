@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { labelPairs, STATE_TONE, stateLabel } from './format';
 import { CarteLink } from './CarteLink';
 import { MetricCharts } from './MetricCharts';
+import { WorkerActions } from './WorkerActions';
 
 function Figures({ items }: { items: Array<[string, ReactNode | undefined]> }) {
   return (
@@ -43,6 +44,8 @@ export function WorkerSheet({ worker, onClose }: { worker: TrayWorker | null; on
             <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[w.state])}>{stateLabel(w.state)}</span>
             {w.legacy && <span className="ml-2 text-[12.5px] text-fg-muted">{t('tray.legacyHint')}</span>}
           </div>
+
+          <WorkerActions worker={w} onRemoved={onClose} />
 
           <section aria-labelledby="tray-sheet-identity">
             <h3 id="tray-sheet-identity" className="m-0 mb-3 text-[14px] font-bold">{t('tray.sheet.identity')}</h3>

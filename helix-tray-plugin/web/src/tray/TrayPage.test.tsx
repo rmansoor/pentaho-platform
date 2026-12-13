@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPage } from '../test/render-page';
@@ -208,5 +208,57 @@ describe('Tray page', () => {
     await user.click(within(table).getByRole('button', { name: 'Open details for etl-box (9.4)' }));
     const legacy = await screen.findByRole('dialog', { name: 'Worker etl-box (9.4)' });
     expect(within(legacy).queryByRole('heading', { name: 'Over time' })).toBeNull();
+  });
+
+  it('lists runs newest first, filters them, pages through them and links each to its log on Carte (CWDI-177)', async () => {
+    const user = await openTrayPage();
+    const runs = await screen.findByRole('table', { name: 'Runs' });
+    expect(within(runs).getAllByRole('row')).toHaveLength(51);
+    expect(screen.getByText('50 runs shown')).toBeInTheDocument();
+    const log = within(runs).getAllByRole('link', { name: /^Open the log of .* on Carte/ })[0]!;
+    expect(log.getAttribute('href')).toMatch(/\/kettle\/(trans|job)Status\/\?name=.+&id=.+/);
+    expect(log).toHaveAttribute('target', '_blank');
+
+    await user.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(await screen.findByText('100 runs shown')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Run state'), 'failed');
+    const failed = await screen.findByText('27 runs shown');
+    expect(failed).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Runs' })).queryByText('Finished')).toBeNull();
+  });
+
+  it('drains and resumes a worker, and removes an offline one after asking (CWDI-177)', async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-01' }));
+    let sheet = await screen.findByRole('dialog', { name: 'Worker worker-01' });
+
+    await user.click(within(sheet).getByRole('button', { name: 'Drain' }));
+    expect(within(sheet).getByText(/Drain worker-01\? Tray sends it no new jobs/)).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Drain worker' }));
+    expect(await within(sheet).findByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Draining', { selector: 'span' })).toBeInTheDocument();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Resume' }));
+    expect(await within(sheet).findByRole('button', { name: 'Drain' })).toBeInTheDocument();
+    await user.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]!);
+
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-04' }));
+    sheet = await screen.findByRole('dialog', { name: 'Worker worker-04' });
+    await user.click(within(sheet).getByRole('button', { name: 'Remove' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Keep as is' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Remove' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Remove worker' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Worker worker-04' })).toBeNull());
+    await vi.waitFor(() => expect(within(table).queryByRole('button', { name: 'Open details for worker-04' })).toBeNull());
+  });
+
+  it('offers no action for pending or legacy workers', async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-05' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-05' });
+    for (const name of ['Drain', 'Resume', 'Remove']) expect(within(sheet).queryByRole('button', { name })).toBeNull();
   });
 });
