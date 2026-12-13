@@ -144,8 +144,9 @@ jobs:
 
   # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
   # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:
-  # oak runs the zip's own settings, which must be the default, Oak on its file store; jackrabbit2 starts it as an
-  # administrator staying on (or going back to) Jackrabbit 2 sets it.
+  # oak runs the zip's own settings, which must be the default, Oak on its file store; jackrabbit2 sets what an
+  # administrator staying on Jackrabbit 2 would, which CWBA-182 retired: the start must be refused with the
+  # move-to-Oak message, and no repository created.
   oak-smoke:
     needs: build
     name: smoke (${{ matrix.backend }})

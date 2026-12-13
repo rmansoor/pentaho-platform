@@ -315,6 +315,26 @@ export type RestoreOutcome =
   /** Can't go back; the home folder already has items with the same names. */
   | 'home-conflict';
 
+/** What the signed-in user may do with one file or folder: GET /repo/files/{id}/canAccessMap. */
+export interface FileAccess {
+  /** Change it: edit, rename, move (RepositoryFilePermission.WRITE, 1). */
+  write: boolean;
+  /** Send it to the trash (DELETE, 2). */
+  delete: boolean;
+  /** Change who may use it: Share (ACL_MANAGEMENT, 3). */
+  manage: boolean;
+}
+
+/** {"setting":[{"name":"1","value":"true"}]}: one entry per permission asked for (an object when only one). */
+export function parseAccessMap(json: unknown): FileAccess {
+  const body = z
+    .object({ setting: z.union([z.array(z.object({ name: z.string(), value: z.string() })), z.object({ name: z.string(), value: z.string() })]).nullish() })
+    .parse(json);
+  const list = body.setting == null ? [] : Array.isArray(body.setting) ? body.setting : [body.setting];
+  const has = (ordinal: string) => list.some((e) => e.name === ordinal && e.value === 'true');
+  return { write: has('1'), delete: has('2'), manage: has('3') };
+}
+
 /** What to do with name clashes when restoring to the home folder (server MODE_* values). */
 export const OVERWRITE_MODE = { replace: 1, keepBoth: 2, skip: 3 } as const;
 export type OverwriteMode = (typeof OVERWRITE_MODE)[keyof typeof OVERWRITE_MODE];
@@ -339,6 +359,15 @@ export interface RepoSource {
   moveToTrash(ids: string[]): Promise<void>;
   /** Without `mode`, restores to the original folder; with it, to the user's home folder. */
   restore(ids: string[], mode?: OverwriteMode): Promise<RestoreOutcome>;
+  /**
+   * Renames a file or folder (PUT /repo/files/{id}/rename). `name` is without the extension: the server keeps a
+   * file's own. ApiError 409 when the name is taken, 400 for characters the repository refuses.
+   */
+  rename(path: string, name: string): Promise<void>;
+  /** Copies items into a folder (PUT /repo/files/{folder}/children?mode); `mode` says what to do on a name clash. */
+  copyItems(folder: string, ids: string[], mode: OverwriteMode): Promise<void>;
+  /** Moves items into a folder (PUT /repo/files/{folder}/move). The server fails on a name clash: check first. */
+  moveItems(folder: string, ids: string[]): Promise<void>;
   deletePermanently(ids: string[]): Promise<void>;
   getAcl(path: string, signal?: AbortSignal): Promise<FileAcl>;
   setAcl(path: string, acl: FileAcl): Promise<void>;
@@ -359,6 +388,8 @@ export interface RepoSource {
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
+  /** What the signed-in user may do with this file or folder. */
+  getAccess(path: string, signal?: AbortSignal): Promise<FileAccess>;
   /** Uploads files into a folder (zip archives are unpacked by the server). */
   upload(folder: string, files: File[], options: UploadOptions): Promise<UploadResult>;
   /** Whether the signed-in user may download (export) this file or folder: GET /repo/files/canDownload. */
@@ -420,8 +451,12 @@ export function webDesignerUrl(path: string): string {
  * Export URL, as the GWT console's File > Export built it: a .zip with an export manifest, so the
  * archive can be uploaded again with its permissions and owners.
  */
-export function downloadUrl(path: string): string {
-  return `/pentaho/api/repo/files/${toPathId(path)}/download?withManifest=true`;
+/**
+ * What Download fetches. A folder always comes as a zip. A file comes as a zip with a manifest (an
+ * export another server can import), or with `{ zip: false }` as the file itself.
+ */
+export function downloadUrl(path: string, options: { zip?: boolean } = {}): string {
+  return `/pentaho/api/repo/files/${toPathId(path)}/download?withManifest=${options.zip !== false}`;
 }
 
 /** Saves what `url` serves (the server sends it as an attachment) without leaving the page. */
@@ -606,10 +641,29 @@ export const httpRepoSource: RepoSource = {
     const text = await getText(`/repo/files/canDownload?dirPath=${encodeURIComponent(path)}`, signal, 'text/plain');
     return text.trim() === 'true';
   },
+  async rename(path, name) {
+    const response = await send('PUT', `/repo/files/${toPathId(path)}/rename?newName=${encodeURIComponent(name)}`);
+    if (response.ok) return;
+    const body = await response.text().catch(() => '');
+    if (response.status === 403 && /IllegalCharacters/i.test(body)) throw new ApiError(400, path, t('common.errors.badName'));
+    // A taken name comes back as a server error naming the destination.
+    if (response.status === 500 && /ILLEGAL_DEST_PATH|0003|exist/i.test(body)) throw new ApiError(409, path, t('common.errors.nameTaken'));
+    throw new ApiError(response.status, path, t('common.errors.renameFailed', { status: response.status }));
+  },
+  async copyItems(folder, ids, mode) {
+    await sendOk('PUT', `/repo/files/${toPathId(folder)}/children?mode=${mode}`, { body: ids.join(','), contentType: 'text/plain' });
+  },
+  async moveItems(folder, ids) {
+    await sendOk('PUT', `/repo/files/${toPathId(folder)}/move`, { body: ids.join(','), contentType: 'text/plain' });
+  },
   async createFolder(path) {
     const response = await send('PUT', `/repo/dirs/${toPathId(path)}`);
     if (response.status === 409) throw new ApiError(409, path, t('common.errors.nameTaken'));
     if (!response.ok) throw new ApiError(response.status, path, t('common.errors.folderFailed', { status: response.status }));
+  },
+  async getAccess(path, signal) {
+    const query = `permissions=${encodeURIComponent('1|2|3')}`;
+    return parseAccessMap(await getJson(`/repo/files/${toPathId(path)}/canAccessMap?${query}`, z.unknown(), signal));
   },
   async getOpeners(signal) {
     return parseOpeners(await getJson('/mantle/settings', z.unknown(), signal));

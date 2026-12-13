@@ -48,7 +48,15 @@ export const ACTION_USER = 'ActionAdapterQuartzJob-ActionUser';
  * never fed back into the report prompt.
  */
 export function isSystemParameter(name: string): boolean {
-  return name.startsWith('_SCH_EMAIL') || name.startsWith('ActionAdapterQuartzJob-') || name === 'lineage-id' || name === 'uiPassParam';
+  return (
+    name.startsWith('_SCH_EMAIL') ||
+    name.startsWith('ActionAdapterQuartzJob-') ||
+    name === 'lineage-id' ||
+    name === 'uiPassParam' ||
+    // the output's options (CWBA-374): sent as the request's appendDateFormat and overwriteFile
+    name === 'appendDateFormat' ||
+    name === 'autoCreateUniqueFilename'
+  );
 }
 
 const isDate = (v: unknown): v is Date => Object.prototype.toString.call(v) === '[object Date]';
@@ -116,8 +124,13 @@ export function addressProblem(list: string, optional: boolean): boolean {
 export type Repeat = 'once' | 'minutes' | 'hours' | 'daily' | 'weekly' | 'monthly' | 'cron';
 
 export interface ScheduleForm {
+  /** The schedule's name, which is also the generated content's name (the output is <folder>/<name>.<ext>). */
   name: string;
   outputFolder: string;
+  /** A date format to append to the output's name ('' for none), as Run in background offers (CWBA-374). */
+  dateFormat: string;
+  /** Replace a file of the same name; otherwise the server adds a number. */
+  overwrite: boolean;
   repeat: Repeat;
   /** Every N minutes / hours. */
   interval: number;
@@ -171,6 +184,8 @@ export function newScheduleForm(file: string, home: string, now = new Date(), ti
   return {
     name,
     outputFolder: home,
+    dateFormat: '',
+    overwrite: false,
     repeat: 'daily',
     interval: 1,
     weekdays: [2, 3, 4, 5, 6],
@@ -242,6 +257,8 @@ export function buildScheduleRequest(form: ScheduleForm, inputFile: string, owne
     jobName: form.name.trim(),
     inputFile,
     outputFile: form.outputFolder,
+    appendDateFormat: form.dateFormat || null,
+    overwriteFile: String(form.overwrite),
     timeZone: form.timeZone,
     ...buildTrigger(form),
     jobParameters: [
@@ -329,6 +346,9 @@ export function formFromJob(job: ScheduledJob, home: string): ScheduleForm {
     ...recurrenceFromJob(job, base),
     name: job.name,
     outputFolder: job.outputFolder ?? home,
+    // as the scheduler keeps them: appendDateFormat, and autoCreateUniqueFilename (false = overwrite)
+    dateFormat: job.params.appendDateFormat ?? '',
+    overwrite: job.params.autoCreateUniqueFilename === 'false',
     email: emailFromParams(job.params, job.name),
     savedParameters: Object.fromEntries(Object.entries(job.paramLists ?? {}).filter(([name]) => !isSystemParameter(name))),
     keep: job.params['lineage-id'] ? [{ name: 'lineage-id', type: 'string', stringValue: [job.params['lineage-id']] }] : [],

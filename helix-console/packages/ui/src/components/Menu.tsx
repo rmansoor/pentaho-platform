@@ -25,11 +25,22 @@ export interface MenuProps {
   }) => ReactNode;
   items: MenuItem[];
   align?: 'start' | 'end';
+  /** Called when the menu opens or closes: to load what its items depend on only when needed. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** Menu button (WAI-ARIA menu pattern): arrows move, Enter selects, Escape closes and returns focus. */
-export function Menu({ trigger, items, align = 'end' }: MenuProps) {
+export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps) {
   const [open, setOpen] = useState(false);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const opened = useRef(false);
+  useEffect(() => {
+    // not on first render: only real changes
+    if (open === opened.current) return;
+    opened.current = open;
+    onOpenChangeRef.current?.(open);
+  }, [open]);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -98,7 +109,8 @@ export function Menu({ trigger, items, align = 'end' }: MenuProps) {
           role="menu"
           onKeyDown={onMenuKeyDown}
           className={cn(
-            'absolute top-[calc(100%+6px)] z-30 flex min-w-[200px] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
+            // never wider than the screen; long labels are cut short below, never wrapped over the next item
+            'absolute top-[calc(100%+6px)] z-30 flex w-max min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
@@ -110,21 +122,23 @@ export function Menu({ trigger, items, align = 'end' }: MenuProps) {
               role="menuitem"
               tabIndex={-1}
               aria-disabled={item.disabled || undefined}
-              title={item.disabled ? item.reason : undefined}
+              // the full label, when it is cut short; why, when it can't be used
+              title={item.disabled ? (item.reason ?? item.label) : item.label}
               onClick={() => {
                 if (item.disabled) return;
                 close();
                 item.onSelect();
               }}
               className={cn(
-                'flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13.5px] outline-none',
+                'flex h-9 min-w-0 shrink-0 items-center gap-2.5 rounded-[8px] px-2.5 text-left text-[13.5px] outline-none',
+                '[&>svg]:shrink-0',
                 'focus-visible:bg-accent-soft hover:bg-accent-soft',
                 item.tone === 'danger' ? 'text-danger-fg' : 'text-fg',
                 item.disabled && 'cursor-not-allowed opacity-50 hover:bg-transparent',
               )}
             >
               {item.icon}
-              {item.label}
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
             </button>
             </Fragment>
           ))}

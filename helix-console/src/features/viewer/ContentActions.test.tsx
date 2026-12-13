@@ -30,7 +30,10 @@ describe('Content toolbar', () => {
     await waitFor(() => expect(screen.getByTitle('Territory Sales')).toHaveAttribute('src', `/pentaho/api/repos/${DASHBOARD_ID}/wcdf.edit`));
     expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
 
+    // back to view reloads the frame: the editor doesn't say it's saved, so it asks first (CWBA-372)
     await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const ask = await screen.findByRole('dialog', { name: 'Leave the editor?' });
+    await user.click(within(ask).getByRole('button', { name: 'Leave without saving' }));
     await waitFor(() => expect(screen.getByTitle('Territory Sales')).toHaveAttribute('src', `/pentaho/api/repos/${DASHBOARD_ID}/generatedContent`));
   });
 

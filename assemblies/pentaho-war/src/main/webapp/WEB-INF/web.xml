@@ -138,6 +138,13 @@
     <filter-class>org.pentaho.platform.web.http.filters.ConsolePageFilter</filter-class>
   </filter>
 
+  <!-- [helix] A schedule's output folder must be one its owner can write to (CWBA-374): checked before
+       the scheduler plugin creates or changes the schedule -->
+  <filter>
+    <filter-name>Schedule Output Folder Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter</filter-class>
+  </filter>
+
   <!-- insert additional filters -->
 
   <filter-mapping>
@@ -192,6 +199,12 @@
   <filter-mapping>
     <filter-name>Console Page Filter</filter-name>
     <url-pattern>/console/*</url-pattern>
+  </filter-mapping>
+
+  <filter-mapping>
+    <filter-name>Schedule Output Folder Filter</filter-name>
+    <url-pattern>/plugin/scheduler-plugin/api/scheduler/job</url-pattern>
+    <url-pattern>/plugin/scheduler-plugin/api/scheduler/job/update</url-pattern>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 

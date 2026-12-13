@@ -150,7 +150,13 @@ const DEFAULT_ENTRIES = () => [{ recipient: 'Authenticated', kind: 'role' as con
 /** An in-memory repository. Each call gets its own copy, so tests don't affect each other. */
 export function createFixtureRepoSource(
   options: FixtureOptions = {},
-): RepoSource & { reportRequests: { file: string; body: string }[]; uploads: FixtureUpload[]; pageRequests: { path: string; offset: number; limit: number }[] } {
+): RepoSource & {
+  reportRequests: { file: string; body: string }[];
+  uploads: FixtureUpload[];
+  pageRequests: { path: string; offset: number; limit: number }[];
+  copies: Array<{ folder: string; ids: string[]; mode: OverwriteMode }>;
+  moves: Array<{ folder: string; ids: string[] }>;
+} {
   const root: Node = structuredClone(TREE);
   const reportRequests: { file: string; body: string }[] = [];
   const uploads: FixtureUpload[] = [];
@@ -180,6 +186,9 @@ export function createFixtureRepoSource(
     return { parent: path.slice(0, at) || '/', name: path.slice(at + 1) };
   };
   const pathOfId = (id: string) => id.replace(/^id:/, '');
+  /** What copyItems and moveItems were asked, for tests. */
+  const copies: Array<{ folder: string; ids: string[]; mode: OverwriteMode }> = [];
+  const moves: Array<{ folder: string; ids: string[] }> = [];
   const detach = (path: string): Node => {
     const { parent, name } = split(path);
     const folder = find(parent);
@@ -194,7 +203,13 @@ export function createFixtureRepoSource(
     if (clash >= 0) {
       if (mode === OVERWRITE_MODE.skip) return;
       if (mode === OVERWRITE_MODE.replace) folder.children.splice(clash, 1);
-      else node.name = node.name.replace(/(\.[^.]+)?$/, (ext) => ` (copy)${ext}`);
+      else {
+        // as the server's MODE_RENAME: "<name>-Copy", then "<name>-Copy(1)"...
+        const [base, ext] = [node.name.replace(/\.[^.]+$/, ''), node.name.match(/\.[^.]+$/)?.[0] ?? ''];
+        let name = `${base}-Copy${ext}`;
+        for (let n = 1; folder.children.some((c) => c.name === name); n++) name = `${base}-Copy(${n})${ext}`;
+        node.name = name;
+      }
     }
     folder.children.push(node);
   };
@@ -205,6 +220,8 @@ export function createFixtureRepoSource(
   }
 
   return {
+    copies,
+    moves,
     reportRequests,
     uploads,
     pageRequests,
@@ -347,6 +364,33 @@ export function createFixtureRepoSource(
       await wait();
       return !options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`));
     },
+    async rename(path, name) {
+      await wait();
+      if (/[/\\\t]/.test(name) || !name.trim()) throw new ApiError(400, path, 'That name has characters the repository refuses.');
+      const { parent, name: old } = split(path);
+      const folder = find(parent);
+      const node = folder?.children?.find((c) => c.name === old);
+      if (!folder?.children || !node) throw new ApiError(404, path, `Nothing at ${path}`);
+      const ext = node.children ? '' : (old.match(/\.[^.]+$/)?.[0] ?? '');
+      const next = `${name}${ext}`;
+      if (folder.children.some((c) => c !== node && c.name === next)) throw new ApiError(409, path, 'A file or folder with that name already exists here.');
+      node.name = next;
+    },
+    async copyItems(folderPath, ids, mode) {
+      await wait();
+      for (const id of ids) attach(folderPath, structuredClone(find(pathOfId(id))!), mode);
+      copies.push({ folder: folderPath, ids, mode });
+    },
+    async moveItems(folderPath, ids) {
+      await wait();
+      const target = find(folderPath);
+      for (const id of ids) {
+        const { name } = split(pathOfId(id));
+        if (target?.children?.some((c) => c.name === name)) throw new ApiError(500, folderPath, 'Destination already has an item with that name');
+      }
+      for (const id of ids) attach(folderPath, detach(pathOfId(id)), OVERWRITE_MODE.skip);
+      moves.push({ folder: folderPath, ids });
+    },
     async createFolder(path) {
       await wait();
       const { parent, name } = split(path);
@@ -357,16 +401,23 @@ export function createFixtureRepoSource(
       }
       folder.children.push({ name, owner: user, modified: String(Date.now()), children: [] });
     },
+    async getAccess(path) {
+      await wait();
+      if (!find(path)) throw new ApiError(404, path, 'Not found');
+      const readOnly = options.readOnlyFolders?.some((p) => path === p || path.startsWith(`${p}/`)) ?? false;
+      return { write: !readOnly, delete: !readOnly, manage: !readOnly && (options.administrator ?? true) };
+    },
     /** Records each prompt request so tests can check what was sent. */
     async reportPrompt(file, body) {
       reportRequests.push({ file, body });
       return fixtureReportPrompt(file, body);
     },
     async getEditors() {
-      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit' };
+      // as the Studio plugins register them (CWBA-372): Analysis, Report, Dashboard, Pipelines
+      return { wcdf: 'wcdf.edit', cda: 'cda.edit', xboard: 'xboard.edit', xview: 'xview.edit', xtable: 'xtable.edit', ktr: 'ktr.edit', kjb: 'kjb.edit' };
     },
     async getOpeners() {
-      return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent' };
+      return { prpt: 'viewer', prpti: 'viewer', xanalyzer: 'viewer', wcdf: 'generatedContent', ktr: 'viewer', kjb: 'viewer', xaction: 'generatedContent', xview: 'xview.view', xtable: 'xtable.view', xboard: 'xboard.view' };
     },
     async getSession() {
       const session = { ...legacySession(user, options.administrator ?? true), ...options.about };

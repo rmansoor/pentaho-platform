@@ -93,12 +93,37 @@ public class RepositoryFileStreamProvider implements IBackgroundExecutionStreamP
 
   public OutputStream getOutputStream() throws Exception {
     String tempOutputFilePath = getTempOutputFilePath();
+    checkCanWrite( tempOutputFilePath );
 
     RepositoryFileOutputStream outputStream =
         new RepositoryFileOutputStream( tempOutputFilePath, autoCreateUniqueFilename, true );
     outputStream.addListener( this );
     outputStream.forceFlush( false );
     return outputStream;
+  }
+
+  /**
+   * A run writes as the schedule's owner, who must be able to write to the output folder (CWBA-374):
+   * otherwise the run fails here, saying so, rather than deep in the repository.
+   */
+  void checkCanWrite( String outputPath ) throws java.io.IOException {
+    IUnifiedRepository repository = PentahoSystem.get( IUnifiedRepository.class );
+    if ( repository == null || outputPath == null ) {
+      return;
+    }
+    String folder = RepositoryFilenameUtils.getFullPathNoEndSeparator( outputPath );
+    if ( folder == null || folder.isEmpty() ) {
+      folder = "/";
+    }
+    RepositoryFile file = repository.getFile( folder );
+    if ( file == null || !file.isFolder() ) {
+      throw new java.io.IOException( "Can't save the output in " + folder + ": the folder doesn't exist." );
+    }
+    if ( !repository.hasAccess( folder, java.util.EnumSet.of(
+      org.pentaho.platform.api.repository2.unified.RepositoryFilePermission.WRITE ) ) ) {
+      throw new java.io.IOException( "Can't save the output in " + folder
+        + ": the schedule's owner doesn't have permission to write there." );
+    }
   }
 
   protected String getTempOutputFilePath() {

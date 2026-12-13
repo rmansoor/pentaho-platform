@@ -23,7 +23,7 @@ function captureDownloads() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Download (export)', () => {
-  it('downloads the selected file as a .zip with its manifest', async () => {
+  it('downloads the selected file as itself', async () => {
     const user = userEvent.setup();
     const hrefs = captureDownloads();
     await renderApp(REPORTS);
@@ -31,13 +31,12 @@ describe('Download (export)', () => {
 
     await user.click(row('Inventory List'));
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    const item = await screen.findByRole('menuitem', { name: 'Download Inventory List as .zip' });
-    await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled'));
-    await user.click(item);
+    // a file comes as itself; only a folder (or the export screen) makes a .zip with a manifest
+    await user.click(await screen.findByRole('menuitem', { name: 'Download' }));
 
-    expect(hrefs).toEqual([downloadUrl('/public/Steel Wheels/Reports/Inventory List.prpt')]);
-    expect(hrefs[0]).toBe('/pentaho/api/repo/files/%3Apublic%3ASteel%20Wheels%3AReports%3AInventory%20List.prpt/download?withManifest=true');
-    expect(await screen.findByText('Downloading "Inventory List.zip"')).toBeInTheDocument();
+    expect(hrefs).toEqual([downloadUrl('/public/Steel Wheels/Reports/Inventory List.prpt', { zip: false })]);
+    expect(hrefs[0]).toBe('/pentaho/api/repo/files/%3Apublic%3ASteel%20Wheels%3AReports%3AInventory%20List.prpt/download?withManifest=false');
+    expect(await screen.findByText('Downloading "Inventory List.prpt"')).toBeInTheDocument();
   });
 
   it('downloads the folder being browsed when nothing is selected', async () => {

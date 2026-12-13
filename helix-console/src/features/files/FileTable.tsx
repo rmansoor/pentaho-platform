@@ -1,8 +1,9 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
 import type { Column, Sort } from './sorting';
+import { t } from '../../i18n';
 
 export interface Selection {
   selected: ReadonlySet<string>;
@@ -21,7 +22,25 @@ export interface FileTableProps {
   onOpen?: (item: RepoItem) => void;
   /** Delete key on a selected row. */
   onDelete?: () => void;
+  /** F2 on a row (CWBA-24). */
+  onRename?: (item: RepoItem) => void;
+  /** Ctrl/⌘+X, C and V on a row. */
+  onCut?: () => void;
+  onCopy?: () => void;
+  onPaste?: () => void;
+  /** Right-click, Shift+F10 or the Menu key on a row: open the context menu there. */
+  onContextMenu?: (item: RepoItem, at: { x: number; y: number }) => void;
+  /**
+   * Each row's action menu (⋮), in a last column. `tabbable`: the row that holds the table's tab
+   * stop; only its button is in the tab order. (Shift+F10 and the Menu key open the context menu.)
+   */
+  rowMenu?: (item: RepoItem, tabbable: boolean) => ReactNode;
+  /** A row being renamed: its name cell shows `editor` instead. */
+  renaming?: { id: string; editor: ReactNode };
 }
+
+/** Keeps keys and clicks inside a row's menu or name editor from reaching the row's own handlers. */
+const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 /**
  * Sortable item grid. Click selects; Ctrl/Cmd+click toggles; Shift+click selects a range.
@@ -37,10 +56,17 @@ export function FileTable({
   onSelectionChange,
   onOpen,
   onDelete,
+  onRename,
+  onCut,
+  onCopy,
+  onPaste,
+  onContextMenu,
+  rowMenu,
+  renaming,
 }: FileTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const { selected, anchor } = selection;
-  const template = { gridTemplateColumns: columns.map((c) => c.track).join(' ') };
+  const template = { gridTemplateColumns: [...columns.map((c) => c.track), ...(rowMenu ? ['36px'] : [])].join(' ') };
   const select = (ids: Iterable<string>, nextAnchor: string | null) =>
     onSelectionChange({ selected: new Set(ids), anchor: nextAnchor });
 
@@ -97,6 +123,28 @@ export function FileTable({
         if (!selected.has(item.id)) select([item.id], item.id);
         onDelete();
         break;
+      case 'F2':
+        if (!onRename) return;
+        select([item.id], item.id);
+        onRename(item);
+        break;
+      case 'x':
+      case 'c':
+      case 'v': {
+        if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+        if (e.key !== 'v' && !selected.has(item.id)) select([item.id], item.id);
+        const run = e.key === 'x' ? onCut : e.key === 'c' ? onCopy : onPaste;
+        if (!run) return;
+        run();
+        break;
+      }
+      case 'ContextMenu':
+        openMenu(item, e.currentTarget as HTMLElement);
+        break;
+      case 'F10':
+        if (!e.shiftKey) return;
+        openMenu(item, e.currentTarget as HTMLElement);
+        break;
       case 'a':
         if (!(e.metaKey || e.ctrlKey)) return;
         select(
@@ -111,6 +159,14 @@ export function FileTable({
         return;
     }
     e.preventDefault();
+  }
+
+  function openMenu(item: RepoItem, row: HTMLElement, at?: { x: number; y: number }) {
+    if (!onContextMenu) return;
+    // Right-click on an unselected row acts on that row, as file managers do.
+    if (!selected.has(item.id)) select([item.id], item.id);
+    const box = row.getBoundingClientRect();
+    onContextMenu(item, at ?? { x: box.left + 24, y: box.top + box.height });
   }
 
   // One tab stop: the anchor row, else the first.
@@ -144,6 +200,11 @@ export function FileTable({
               </div>
             );
           })}
+          {rowMenu && (
+            <div role="columnheader">
+              <span className="sr-only">{t('files.menu.actionsColumn')}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -159,6 +220,11 @@ export function FileTable({
               tabIndex={item.id === tabStop ? 0 : -1}
               onClick={(e) => onRowClick(e, item)}
               onDoubleClick={() => onOpen?.(item)}
+              onContextMenu={(e) => {
+                if (!onContextMenu) return;
+                e.preventDefault();
+                openMenu(item, e.currentTarget, { x: e.clientX, y: e.clientY });
+              }}
               onKeyDown={(e) => onRowKeyDown(e, item, index)}
               style={template}
               className={cn(
@@ -167,11 +233,22 @@ export function FileTable({
                 isSelected ? 'bg-accent-soft' : 'hover:bg-bg',
               )}
             >
-              {columns.map((col) => (
+              {columns.map((col, c) => (
                 <div key={col.key} role="gridcell" className={cn('flex min-w-0', col.align === 'end' && 'justify-end')}>
-                  {col.render(item)}
+                  {c === 0 && renaming?.id === item.id ? (
+                    <div className="flex min-w-0 flex-1" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+                      {renaming.editor}
+                    </div>
+                  ) : (
+                    col.render(item)
+                  )}
                 </div>
               ))}
+              {rowMenu && (
+                <div role="gridcell" data-row-menu="" className="flex justify-end" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+                  {rowMenu(item, item.id === tabStop)}
+                </div>
+              )}
             </div>
           );
         })}

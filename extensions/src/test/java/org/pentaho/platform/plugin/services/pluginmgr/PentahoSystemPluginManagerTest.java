@@ -61,4 +61,28 @@ public class PentahoSystemPluginManagerTest {
 
     verify( platformPlugin, never() ).setResourceBundleProvider( any() );
   }
+
+  private static PlatformPlugin pluginWithType( String id, String extension, String title, int priority ) {
+    PlatformPlugin plugin = new PlatformPlugin();
+    plugin.setId( id );
+    org.pentaho.platform.engine.core.solution.ContentInfo info = new org.pentaho.platform.engine.core.solution.ContentInfo();
+    info.setExtension( extension );
+    info.setTitle( title );
+    info.setPriority( priority );
+    plugin.addContentInfo( info );
+    return plugin;
+  }
+
+  /** CWDI-218: two plugins register one type (Studio Pipelines and the PDI plugin, .ktr); the higher priority wins. */
+  @Test
+  public void theHighestPriorityRegistrationOfAContentTypeWinsWhateverTheOrder() {
+    PentahoSystemPluginManager pluginManager = new PentahoSystemPluginManager();
+    pluginManager.registerContentTypes( pluginWithType( "first-low", "cwdi218a", "Low", 0 ), null, null );
+    pluginManager.registerContentTypes( pluginWithType( "then-high", "cwdi218a", "High", 10 ), null, null );
+    org.junit.Assert.assertEquals( "High", pluginManager.getContentTypeInfo( "cwdi218a" ).getTitle() );
+
+    pluginManager.registerContentTypes( pluginWithType( "first-high", "cwdi218b", "High", 10 ), null, null );
+    pluginManager.registerContentTypes( pluginWithType( "then-low", "cwdi218b", "Low", 0 ), null, null );
+    org.junit.Assert.assertEquals( "High", pluginManager.getContentTypeInfo( "cwdi218b" ).getTitle() );
+  }
 }

@@ -6,6 +6,7 @@ import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
 import { labelPairs, STATE_TONE, stateLabel } from './format';
 import { CarteLink } from './CarteLink';
+import { MetricCharts } from './MetricCharts';
 
 function Figures({ items }: { items: Array<[string, ReactNode | undefined]> }) {
   return (
@@ -77,6 +78,8 @@ export function WorkerSheet({ worker, onClose }: { worker: TrayWorker | null; on
               <p className="m-0 text-fg-muted">{t('tray.sheet.noFigures')}</p>
             )}
           </section>
+
+          <MetricCharts worker={w} />
 
           <section aria-labelledby="tray-sheet-history">
             <h3 id="tray-sheet-history" className="m-0 mb-3 text-[14px] font-bold">{t('tray.sheet.history')}</h3>

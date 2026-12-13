@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Download, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
-import { Button, IconButton } from '@helix/ui';
-import { useEditors, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
+import { Button, IconButton, Menu } from '@helix/ui';
+import { repoKeys, useEditors, useFolder, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
+import { useFileAccess, useFileMenu } from '../files/file-actions';
+import { useFileMutations } from '../files/use-file-mutations';
+import { useTrashActions } from '../files/use-trash-actions';
+import { MoveDialog } from '../files/MoveDialog';
+import { RenameField } from '../files/RenameField';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
@@ -20,6 +25,10 @@ export interface ViewerPageProps {
   path: string;
   /** Display title from where the file was opened; falls back to the file name. */
   title?: string;
+  /** Open in the type's editor (Edit in Files). */
+  startEditing?: boolean;
+  /** After a rename or move: the file at its new path. */
+  onOpenFile?: (path: string, title: string) => void;
   onOpenFolder: (path: string) => void;
 }
 
@@ -58,7 +67,7 @@ const titleOf = (path: string) => {
  * Opens a repository file with the plugin that renders it, in one frame inside the shell (the
  * plan's "one frame deep"). The URL is the one the GWT console uses: /api/repos/{id}/{perspective}.
  */
-export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPageProps) {
+export function ViewerPage({ path, title: givenTitle, startEditing = false, onOpenFolder, onOpenFile }: ViewerPageProps) {
   const openers = useOpeners();
   const source = useRepoSource();
   const queryClient = useQueryClient();
@@ -76,26 +85,59 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
   const editors = useEditors();
   const frameHost = useRef<HTMLDivElement>(null);
   const [reloads, setReloads] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [saveTarget, setSaveTarget] = useState<SaveAsTarget>(() => targetOf(path));
   // Another file in this page (a tab switch keeps the page): back to viewing it.
   useEffect(() => {
-    setEditing(false);
+    setEditing(startEditing);
     setSaveTarget(targetOf(path));
-  }, [path]);
+  }, [path, startEditing]);
 
   const folder = path.slice(0, path.lastIndexOf('/')) || '/';
   const title = givenTitle || titleOf(path);
+  const item: RepoItem = { id: path, path, name: path.slice(path.lastIndexOf('/') + 1), title, folder: false, hidden: false, kind: kindOf(path), created: null, modified: null };
   const ext = extensionOfPath(path);
   const perspective = openers.data?.[ext];
   const editPerspective = editors.data?.[ext];
-  // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit) in the same frame.
-  const url = perspective || editPerspective ? openUrl(path, editing && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
+  // Edit is for those who may change the file (CWBA-372): the button, and a page opened to edit, wait
+  // for the answer, so the editor never shows for a moment to someone who may only read.
+  const access = useFileAccess(item, true);
+  const mayEdit = access.data?.write === true;
+  const inEditor = editing && mayEdit;
+  // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit, xview, xtable, ktr/kjb) in the same frame.
+  const url = perspective || editPerspective ? openUrl(path, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
   const isFavorite = !!favorites.data?.some((f) => f.fullPath === path);
   // Pentaho reports get the console's own viewer; everything else the plugin's page.
   const isReport = ext === 'prpt' && !!url;
   const builtIn = isReport && !classic;
-  const item: RepoItem = { id: path, path, name: path.slice(path.lastIndexOf('/') + 1), title, folder: false, hidden: false, kind: kindOf(path), created: null, modified: null };
+
+  // More actions (CWBA-370): the file's actions that have no button here, as in the file browser.
+  // Move, Duplicate and Send to trash need the repository's id: the item itself, loaded.
+  const repoItem = useQuery({
+    queryKey: [...repoKeys.all, 'item', path],
+    queryFn: ({ signal }) => source.getItem(path, signal),
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [moving, setMoving] = useState<RepoItem[] | null>(null);
+  const [info, setInfo] = useState(false);
+  const mutations = useFileMutations();
+  const { moveToTrash } = useTrashActions();
+  const siblings = useFolder(folder, renaming);
+  const base = folder === '/' ? '' : folder;
+  const dotExt = ext ? `.${ext}` : '';
+  const moreActions = useFileMenu(
+    repoItem.data ? [repoItem.data] : [],
+    {
+      move: setMoving,
+      duplicate: (file) => mutations.duplicate.mutate(file),
+      rename: () => setRenaming(true),
+      info: () => setInfo(true),
+      trash: (files) => moveToTrash.mutate(files, { onSuccess: () => onOpenFolder(folder) }),
+    },
+    // the star button is Favorite here
+    { active: menuOpen, exclude: ['favorite'] },
+  );
 
   // Opening a file records it in Recent, shared with the GWT console.
   useEffect(() => {
@@ -128,14 +170,32 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
               {displayFolder(folder)}
             </a>
           </nav>
-          <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title}</h1>
+          {renaming && repoItem.data ? (
+            <div className="max-w-[560px] text-[16px]">
+              <RenameField
+                item={repoItem.data}
+                siblings={siblings.data?.children ?? []}
+                onCancel={() => setRenaming(false)}
+                onRename={(name) => {
+                  setRenaming(false);
+                  mutations.rename.mutate(
+                    { item: repoItem.data!, name },
+                    { onSuccess: () => onOpenFile?.(`${base}/${name}${dotExt}`, name) },
+                  );
+                }}
+              />
+            </div>
+          ) : (
+            <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title}</h1>
+          )}
         </div>
         {url && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
             <ContentActions
               frameHost={frameHost}
               onRefresh={() => setReloads((n) => n + 1)}
-              editor={editPerspective && !builtIn ? { editing, toggle: () => setEditing((on) => !on) } : undefined}
+              editor={editPerspective && !builtIn ? { editing: inEditor, toggle: () => setEditing(!inEditor) } : undefined}
+              canEdit={mayEdit}
               saveTarget={saveTarget}
               onSaved={(target) => setSaveTarget(target)}
               print={!builtIn}
@@ -190,6 +250,17 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
             {t('files.viewer.newWindow')}
           </a>
         )}
+        {moreActions.length > 0 && (
+          <Menu
+            items={moreActions}
+            onOpenChange={setMenuOpen}
+            trigger={(props) => (
+              <IconButton size="sm" aria-label={t('files.moreActions')} title={t('files.moreActions')} {...props}>
+                <Ellipsis size={16} aria-hidden="true" />
+              </IconButton>
+            )}
+          />
+        )}
       </header>
 
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
@@ -221,6 +292,22 @@ export function ViewerPage({ path, title: givenTitle, onOpenFolder }: ViewerPage
       </div>
 
       <PropertiesSheet item={sharing ? item : null} initialTab="sharing" onClose={() => setSharing(false)} />
+      <PropertiesSheet item={info ? (repoItem.data ?? item) : null} initialTab="general" onClose={() => setInfo(false)} />
+      <MoveDialog
+        items={moving}
+        busy={mutations.move.isPending}
+        onClose={() => setMoving(null)}
+        onMove={(target) =>
+          moving &&
+          mutations.move.mutate(
+            { items: moving, folder: target },
+            {
+              onSuccess: () => onOpenFile?.(`${target === '/' ? '' : target}/${moving[0]!.name}`, title),
+              onSettled: () => setMoving(null),
+            },
+          )
+        }
+      />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: path, title } : null} onClose={() => setScheduling(false)} />
       <RunInBackgroundDialog target={backgroundOpen ? { file: path, title } : null} onClose={() => setBackgroundOpen(false)} />
     </div>

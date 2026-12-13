@@ -38,6 +38,20 @@ public class ContentInfo implements IContentInfo {
 
   private boolean canExport;
 
+  /**
+   * Which plugin's registration of the type wins when more than one plugin registers it (plugin.xml
+   * {@code <content-type priority="…">}): the highest. 0 when not given, as every registration was before.
+   */
+  private int priority;
+
+  public int getPriority() {
+    return priority;
+  }
+
+  public void setPriority( int priority ) {
+    this.priority = priority;
+  }
+
   public void setIconUrl( String iconUrl ) {
     this.iconUrl = iconUrl;
   }

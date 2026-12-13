@@ -9,6 +9,8 @@ import { DocumentTabs, TABS_HEIGHT } from './DocumentTabs';
 import { useTabsStore } from './tabs-store';
 import { BridgeHost } from '../compat/BridgeHost';
 import { SessionExpiredDialog } from './SessionExpiredDialog';
+import { AreaGuard } from './AreaGuard';
+import { ServerBanner } from './ServerBanner';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -78,13 +80,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
+        <ServerBanner />
         <DocumentTabs />
         <main
           id="main"
           tabIndex={-1}
           className={cn('min-h-0 flex-1 overflow-auto px-4 pb-6 md:px-8', 'focus:outline-none')}
         >
-          {children}
+          <AreaGuard>{children}</AreaGuard>
         </main>
       </div>
       <Toaster dismissLabel={t('common.dismiss')} />

@@ -15,7 +15,7 @@ async function openFor(title: string, how: 'share' | 'properties') {
     await user.click(screen.getByRole('button', { name: 'Share' }));
   } else {
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Properties' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Info' }));
   }
   return { user, sheet: await screen.findByRole('dialog', { name: title }) };
 }

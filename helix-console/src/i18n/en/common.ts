@@ -39,6 +39,8 @@ export const common = {
     uploadDamaged: 'The server could not import the file. It may be damaged or not a valid file of its type.',
     uploadFailed: 'The upload failed ({status}).',
     restoreFailed: 'Restore failed ({status})',
+    badName: 'That name has characters the repository doesn\'t allow.',
+    renameFailed: "Couldn't rename it (server error {status}).",
     nameTaken: 'A file or folder with that name already exists here.',
     folderFailed: "Couldn't create the folder ({status}).",
     mailNotSaved: 'The settings were not saved ({status}).',

@@ -8,7 +8,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell';
-import { AreaPlaceholder } from '../features/placeholder/AreaPlaceholder';
+import { SystemState } from '../shell/SystemState';
+import { SafeLinks } from '../shell/AreaGuard';
+import { MapPinOff } from 'lucide-react';
 import { FilesPage } from '../features/files/FilesPage';
 import { TrashPage } from '../features/files/TrashPage';
 import { HomePage } from '../features/home/HomePage';
@@ -33,8 +35,11 @@ const rootRoute = createRootRoute({
       <Outlet />
     </AppShell>
   ),
+  // SYS-S2: with links back to Home and Files.
   notFoundComponent: () => (
-    <AreaPlaceholder title={t('shell.notFound')} description={t('shell.notFoundHint')} />
+    <SystemState icon={MapPinOff} title={t('shell.notFound')} actions={<SafeLinks />}>
+      {t('shell.notFoundHint')}
+    </SystemState>
   ),
 });
 
@@ -143,16 +148,27 @@ const adminRoute = createRoute({
 const viewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/view',
-  validateSearch: (search: Record<string, unknown>): { path: string; title?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { path: string; title?: string; edit?: boolean } => ({
     path: typeof search.path === 'string' ? normalizePath(search.path) : '/',
     ...(typeof search.title === 'string' && search.title ? { title: search.title } : {}),
+    // Files' Edit (CWBA-24): open in the type's editor.
+    ...(search.edit === true || search.edit === 'true' ? { edit: true } : {}),
   }),
   component: function ViewRoute() {
-    const { path, title } = viewRoute.useSearch();
+    const { path, title, edit } = viewRoute.useSearch();
     const navigate = viewRoute.useNavigate();
     // Reload on the document's tab mounts the page again.
     const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'view', path })] ?? 0);
-    return <ViewerPage key={`${path}#${reloads}`} path={path} title={title} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
+    return (
+      <ViewerPage
+        key={`${path}#${reloads}`}
+        path={path}
+        title={title}
+        startEditing={edit}
+        onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })}
+        onOpenFile={(file, nextTitle) => void navigate({ to: '/view', search: { path: file, title: nextTitle } })}
+      />
+    );
   },
 });
 
