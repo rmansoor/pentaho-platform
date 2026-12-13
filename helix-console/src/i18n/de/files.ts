@@ -281,6 +281,13 @@ export const files: Catalog['files'] = {
     skipHint: 'Diese Elemente auslassen und den Rest einfügen.',
     paste: 'Einfügen',
   },
+  chooser: {
+    title: 'Datei auswählen',
+    types: 'Dateien vom Typ {types}',
+    files: 'Dateien',
+    none: 'Keine Dateien dieses Typs in diesem Ordner',
+    open: 'Öffnen',
+  },
   newFolder: {
     title: 'Neuer Ordner',
     in: 'In {folder}',

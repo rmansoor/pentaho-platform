@@ -260,6 +260,13 @@ export const files = {
     skipHint: 'Leave those items out; paste the rest.',
     paste: 'Paste',
   },
+  chooser: {
+    title: 'Choose a file',
+    types: 'Files of type {types}',
+    files: 'Files',
+    none: 'No files of this type in this folder',
+    open: 'Open',
+  },
   newFolder: {
     title: 'New folder',
     in: 'In {folder}',
