@@ -105,4 +105,81 @@ public class ScheduleOutputFolderFilterTest {
     assertNotNull( "only JSON is checked here; the run still refuses", chain.getRequest() );
     assertTrue( asked.isEmpty() );
   }
+
+  // --- who the schedule runs as (CWBA-373) ---
+
+  private static ScheduleOutputFolderFilter asUser( String me, boolean admin, Map<String, ScheduleOutputFolderFilter.Folder> tiffanysFolders,
+                                                    List<String> askedAs ) {
+    return new ScheduleOutputFolderFilter( new ScheduleOutputFolderFilter.Platform() {
+      @Override
+      public ScheduleOutputFolderFilter.Folder folder( String path, String user ) {
+        askedAs.add( path + " as " + user );
+        return user == null ? ScheduleOutputFolderFilter.Folder.WRITABLE
+          : tiffanysFolders.getOrDefault( path, ScheduleOutputFolderFilter.Folder.MISSING );
+      }
+
+      @Override
+      public String currentUser() {
+        return me;
+      }
+
+      @Override
+      public boolean isAdministrator() {
+        return admin;
+      }
+
+      @Override
+      public boolean userExists( String user ) {
+        return !"nobody".equals( user );
+      }
+    } );
+  }
+
+  private static String runAs( String owner, String folder ) {
+    return "{\"jobName\":\"Sales\",\"outputFile\":\"" + folder + "\",\"jobParameters\":[{\"name\":\"ActionAdapterQuartzJob-ActionUser\","
+      + "\"type\":\"string\",\"stringValue\":[\"" + owner + "\"]}]}";
+  }
+
+  @Test
+  public void onlyAnAdministratorMayMakeAScheduleRunAsSomeoneElse() throws Exception {
+    List<String> askedAs = new ArrayList<>();
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    asUser( "suzy", false, Map.of(), askedAs ).doFilter( post( runAs( "tiffany", "/home/suzy" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "Only an administrator can make a schedule run as another user.", res.getContentAsString() );
+
+    // naming yourself is what the console always does
+    chain = new MockFilterChain();
+    asUser( "suzy", false, Map.of(), askedAs ).doFilter( post( runAs( "suzy", "/home/suzy" ) ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
+  }
+
+  @Test
+  public void anAdministratorNamesAnExistingUserWhoCanWriteTheOutputFolder() throws Exception {
+    List<String> askedAs = new ArrayList<>();
+    Map<String, ScheduleOutputFolderFilter.Folder> tiffany = Map.of(
+      "/home/tiffany", ScheduleOutputFolderFilter.Folder.WRITABLE, "/public", ScheduleOutputFolderFilter.Folder.READ_ONLY );
+    ScheduleOutputFolderFilter admin = asUser( "admin", true, tiffany, askedAs );
+
+    MockFilterChain chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/home/tiffany" ) ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
+    assertEquals( "the folder is checked as the new owner", List.of( "/home/tiffany as tiffany" ), askedAs );
+
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/public" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertTrue( res.getContentAsString(), res.getContentAsString().startsWith( "tiffany can't save output in /public" ) );
+
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "nobody", "/home/tiffany" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 400, res.getStatus() );
+    assertEquals( "There is no user nobody.", res.getContentAsString() );
+  }
 }

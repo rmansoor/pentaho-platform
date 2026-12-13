@@ -12,6 +12,7 @@ import { displayFolder } from '../files/columns';
 import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
 import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
+import { OwnerField } from './ScheduleOwner';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
 import {
@@ -61,6 +62,10 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const queryClient = useQueryClient();
   const formId = useId();
   const user = session.data?.userName ?? 'admin';
+  // Who it runs as (CWBA-373): administrators may choose; everyone else's schedules run as themselves.
+  const isAdmin = session.data?.isAdministrator === true;
+  const currentOwner = target.kind === 'edit' ? target.job.owner : user;
+  const [owner, setOwner] = useState(currentOwner);
   const home = `/home/${user}`;
   const [form, setForm] = useState<ScheduleForm>(() =>
     target.kind === 'edit'
@@ -125,14 +130,23 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null);
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       let reportParameters: ReturnType<ReportParametersHandle['collect']> = [];
       if (hasParameters.data) {
         reportParameters = prompt.current?.collect() ?? null;
         if (!reportParameters) throw new Error(t('schedules.sheet.parametersNotLoaded'));
       }
-      const request = buildScheduleRequest(form, file, user, target.kind === 'edit' ? target.job.id : undefined, reportParameters);
-      return target.kind === 'edit' ? scheduler.updateJob(request) : scheduler.createJob(request);
+      if (target.kind !== 'edit') {
+        // a new schedule runs as the chosen owner (the server lets only administrators choose another)
+        return scheduler.createJob(buildScheduleRequest(form, file, isAdmin ? owner : user, undefined, reportParameters));
+      }
+      // an update keeps the schedule's owner, whatever it says; handing it over is a change of its own
+      const id = await scheduler.updateJob(buildScheduleRequest(form, file, user, target.job.id, reportParameters));
+      if (isAdmin && owner !== currentOwner) {
+        const [result] = await scheduler.changeOwner([id], owner);
+        if (result && !result.ok) throw new Error(t('schedules.sheet.ownerNotChanged', { problem: result.problem }));
+      }
+      return id;
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
@@ -193,6 +207,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           <Checkbox checked={form.overwrite} onChange={(on) => set('overwrite', on)} label={t('schedules.sheet.overwrite')} />
           <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('schedules.sheet.overwriteHint')}</p>
         </div>
+
+        {isAdmin && <OwnerField value={owner} onChange={setOwner} />}
 
         <RecurrenceFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
 

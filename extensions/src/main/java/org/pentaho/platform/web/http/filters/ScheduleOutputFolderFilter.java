@@ -32,6 +32,10 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.engine.security.SecurityHelper;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -42,7 +46,10 @@ import java.util.EnumSet;
 import java.util.function.Function;
 
 /**
- * Refuses a schedule whose output goes to a folder its owner can't write to (CWBA-374), when it is
+ * Checks who a schedule runs as (CWBA-373) and where its output goes (CWBA-374) when it is created or
+ * changed. Only an administrator may make a schedule run as another user (the ActionUser job
+ * parameter), who must exist; without this, anyone who may schedule could run content as someone else.
+ * And it refuses a schedule whose output goes to a folder its owner can't write to (CWBA-374), when it is
  * created or changed: {@code POST …/scheduler/job} and {@code …/job/update} of the scheduler plugin.
  * The plugin ships as a binary, so the check sits in front of it: the request's {@code outputFile}
  * (the output folder) must be a folder the signed-in user may write to; otherwise the answer is 400
@@ -62,14 +69,55 @@ public class ScheduleOutputFolderFilter implements Filter {
   /** What the filter needs to know about a folder, for the signed-in user. */
   public enum Folder { WRITABLE, READ_ONLY, MISSING }
 
-  private final Function<String, Folder> folders;
+  /** The job parameter naming who a schedule runs as (IScheduler.RESERVEDMAPKEY_ACTIONUSER). */
+  static final String ACTION_USER = "ActionAdapterQuartzJob-ActionUser";
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
 
-  public ScheduleOutputFolderFilter() {
-    this( ScheduleOutputFolderFilter::repositoryFolder );
+  /** What the filter asks the platform. */
+  public interface Platform {
+    /** A folder as `user` sees it; null: the signed-in user. */
+    Folder folder( String path, String user );
+
+    String currentUser();
+
+    boolean isAdministrator();
+
+    boolean userExists( String user );
   }
 
+  private final Platform platform;
+
+  public ScheduleOutputFolderFilter() {
+    this( new PentahoPlatform() );
+  }
+
+  ScheduleOutputFolderFilter( Platform platform ) {
+    this.platform = platform;
+  }
+
+  /** For tests that only check folders: the signed-in user, not an administrator. */
   ScheduleOutputFolderFilter( Function<String, Folder> folders ) {
-    this.folders = folders;
+    this( new Platform() {
+      @Override
+      public Folder folder( String path, String user ) {
+        return folders.apply( path );
+      }
+
+      @Override
+      public String currentUser() {
+        return "suzy";
+      }
+
+      @Override
+      public boolean isAdministrator() {
+        return false;
+      }
+
+      @Override
+      public boolean userExists( String user ) {
+        return true;
+      }
+    } );
   }
 
   @Override
@@ -92,22 +140,70 @@ public class ScheduleOutputFolderFilter implements Filter {
       chain.doFilter( replay, response );
       return;
     }
+    HttpServletResponse res = (HttpServletResponse) response;
+    String me = platform.currentUser();
+    // CWBA-373: who the schedule runs as. Only an administrator may name someone else, who must exist.
+    String owner = actionUser( body );
+    boolean otherOwner = owner != null && !owner.equals( me );
+    if ( otherOwner && !platform.isAdministrator() ) {
+      logger.warn( "Schedule refused for " + me + ": asked to run it as " + owner + " without Administer Security" );
+      refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only an administrator can make a schedule run as another user." );
+      return;
+    }
+    if ( otherOwner && !platform.userExists( owner ) ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
+      return;
+    }
     String folder = outputFolder( body );
     if ( folder != null ) {
-      Folder state = folders.apply( folder );
+      // the output is written as the schedule's owner: their write access is what counts
+      Folder state = platform.folder( folder, otherOwner ? owner : null );
       if ( state != Folder.WRITABLE ) {
-        HttpServletResponse res = (HttpServletResponse) response;
-        String who = PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : "?";
-        logger.warn( "Schedule refused for " + who + ": output folder " + folder + " is " + state );
-        res.setStatus( state == Folder.MISSING ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_FORBIDDEN );
-        res.setContentType( "text/plain;charset=UTF-8" );
-        res.getWriter().write( state == Folder.MISSING
-          ? "The output folder " + folder + " doesn't exist."
-          : "You can't save output in " + folder + ": you don't have permission to write there." );
+        logger.warn( "Schedule refused for " + me + ": output folder " + folder + " is " + state
+          + ( otherOwner ? " for " + owner : "" ) );
+        refuse( res, state == Folder.MISSING ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_FORBIDDEN,
+          state == Folder.MISSING
+            ? "The output folder " + folder + " doesn't exist."
+            : otherOwner
+              ? owner + " can't save output in " + folder + ": they don't have permission to write there."
+              : "You can't save output in " + folder + ": you don't have permission to write there." );
         return;
       }
     }
+    if ( otherOwner ) {
+      logger.info( "Audit: " + me + " scheduled \"" + jobName( body ) + "\" to run as " + owner );
+    }
     chain.doFilter( replay, response );
+  }
+
+  private static void refuse( HttpServletResponse res, int status, String message ) throws IOException {
+    res.setStatus( status );
+    res.setContentType( "text/plain;charset=UTF-8" );
+    res.getWriter().write( message );
+  }
+
+  /** The owner the request names (the ActionUser job parameter); null when it names none. */
+  static String actionUser( byte[] body ) {
+    try {
+      for ( JsonNode p : JSON.readTree( body ).path( "jobParameters" ) ) {
+        if ( ACTION_USER.equals( p.path( "name" ).asText() ) ) {
+          JsonNode v = p.path( "stringValue" );
+          String user = ( v.isArray() ? v.path( 0 ) : v ).asText( "" ).trim();
+          return user.isEmpty() ? null : user;
+        }
+      }
+    } catch ( IOException | RuntimeException e ) {
+      // not JSON the filter understands
+    }
+    return null;
+  }
+
+  static String jobName( byte[] body ) {
+    try {
+      return JSON.readTree( body ).path( "jobName" ).asText( "" );
+    } catch ( IOException | RuntimeException e ) {
+      return "";
+    }
   }
 
   /** The request's output folder ({@code outputFile}), without a trailing "/"; null when it names none. */
@@ -129,6 +225,46 @@ public class ScheduleOutputFolderFilter implements Filter {
     } catch ( IOException | RuntimeException e ) {
       // not JSON the filter understands: the plugin answers it
       return null;
+    }
+  }
+
+  /** The platform as the filter asks it. */
+  public static final class PentahoPlatform implements Platform {
+    @Override
+    public Folder folder( String path, String user ) {
+      if ( user == null ) {
+        return repositoryFolder( path );
+      }
+      try {
+        return SecurityHelper.getInstance().runAsUser( user, () -> repositoryFolder( path ) );
+      } catch ( Exception e ) {
+        logger.warn( "Couldn't check " + path + " as " + user, e );
+        return Folder.READ_ONLY;
+      }
+    }
+
+    @Override
+    public String currentUser() {
+      return PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : null;
+    }
+
+    @Override
+    public boolean isAdministrator() {
+      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
+    }
+
+    @Override
+    public boolean userExists( String user ) {
+      UserDetailsService users = PentahoSystem.get( UserDetailsService.class );
+      if ( users == null ) {
+        return true; // nothing to ask: the scheduler decides
+      }
+      try {
+        return users.loadUserByUsername( user ) != null;
+      } catch ( UsernameNotFoundException e ) {
+        return false;
+      }
     }
   }
 

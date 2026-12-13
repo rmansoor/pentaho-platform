@@ -61,11 +61,14 @@ export interface SchedulerFixtureOptions {
   totallyBlocked?: boolean;
   /** false: listing blockouts fails, as it does for non-administrators. */
   canListBlockouts?: boolean;
+  /** Users who can't write to any schedule's output folder: an owner change to them is refused. */
+  ownersWhoCantWrite?: string[];
 }
 
 export function createFixtureSchedulerSource(
   options: SchedulerFixtureOptions = {},
-): SchedulerSource & { runs: string[]; requests: Record<string, unknown>[] } {
+): SchedulerSource & { runs: string[]; requests: Record<string, unknown>[]; ownerChanges: Array<{ jobIds: string[]; owner: string }> } {
+  const ownerChanges: Array<{ jobIds: string[]; owner: string }> = [];
   const jobs: FixtureJob[] = structuredClone(options.jobs ?? SAMPLE);
   const blockouts: FixtureJob[] = structuredClone(options.blockouts ?? []);
   let status: SchedulerStatus = options.status ?? 'running';
@@ -96,7 +99,10 @@ export function createFixtureSchedulerSource(
     return {
       id,
       name: String(r.jobName),
-      owner: 'admin',
+      // as the scheduler: the ActionUser job parameter names who it runs as (CWBA-373)
+      owner:
+        ((r.jobParameters as Array<{ name: string; stringValue: string[] }>) ?? []).find((p) => p.name === 'ActionAdapterQuartzJob-ActionUser')
+          ?.stringValue[0] ?? 'admin',
       state: once && r.actionClass ? 'COMPLETE' : 'NORMAL',
       input: r.inputFile ? String(r.inputFile) : '',
       trigger,
@@ -135,6 +141,7 @@ export function createFixtureSchedulerSource(
   return {
     runs,
     requests,
+    ownerChanges,
     async emailConfigured() {
       return options.emailConfigured ?? true;
     },
@@ -159,9 +166,23 @@ export function createFixtureSchedulerSource(
       requests.push(r);
       const index = jobs.findIndex((j) => j.id === r.jobId);
       if (index < 0) throw new Error(`No job ${String(r.jobId)}`);
-      const id = `admin\t${String(r.jobName)}\t${next++}`;
-      jobs[index] = toFixture(r, id);
+      // as the scheduler: an update keeps the schedule's owner, whatever the request says
+      const owner = jobs[index]!.owner;
+      const id = `${owner}\t${String(r.jobName)}\t${next++}`;
+      jobs[index] = { ...toFixture(r, id), owner };
       return id;
+    },
+    async changeOwner(jobIds, owner) {
+      ownerChanges.push({ jobIds, owner });
+      return jobIds.map((jobId) => {
+        const job = jobs.find((j) => j.id === jobId);
+        if (!job) return { jobId, ok: false as const, problem: `There is no schedule ${jobId}.` };
+        if (options.ownersWhoCantWrite?.includes(owner))
+          return { jobId, ok: false as const, problem: `${owner} can't save output in ${job.output ?? '/'}: choose a folder they can write to first.` };
+        const newJobId = `${owner}\t${job.name}\t${next++}`;
+        Object.assign(job, { id: newJobId, owner });
+        return { jobId, ok: true as const, newJobId };
+      });
     },
     async listJobs() {
       return serialize(jobs);

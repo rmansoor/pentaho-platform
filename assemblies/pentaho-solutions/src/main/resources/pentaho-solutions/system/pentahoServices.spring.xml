@@ -188,6 +188,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.AuthenticationMethodsResource" scope="request"/>
   <!-- [helix] GET /api/helix/bootstrap: what the Helix console needs to start, for the current session (CWBA-9) -->
   <bean class="org.pentaho.platform.web.http.api.resources.ConsoleBootstrapResource" scope="request"/>
+  <!-- [helix] Administrators change who schedules run as (CWBA-373) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.GeneratorStreamingOutputProvider" scope="singleton"/>
   <bean class="org.pentaho.platform.web.http.api.resources.ThemeResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRefreshResource" scope="request"/>

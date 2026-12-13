@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Pause, Pencil, Play, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
+import { CalendarClock, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import { schedulerKeys, useJobs, useSchedulerSource, useSchedulerStatus } from '../../api/scheduler-context';
 import { kindOf } from '../../api/repo';
+import { useSession } from '../../api/repo-context';
+import { ChangeOwnerDialog } from './ScheduleOwner';
 import type { JobState, ScheduledJob } from '../../api/scheduler';
 import { FileKindIcon } from '../files/FileKindIcon';
 import { QueryError } from '../files/QueryError';
@@ -43,6 +45,10 @@ export function SchedulesPage() {
   const [state, setState] = useState<'' | JobState>('');
   const [deleting, setDeleting] = useState<ScheduledJob | null>(null);
   const [editing, setEditing] = useState<ScheduledJob | null>(null);
+  // Administrators hand schedules to another user (CWBA-373): one or several, chosen with the boxes.
+  const admin = useSession().data?.isAdministrator === true;
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [reowning, setReowning] = useState<ScheduledJob[] | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
   const act = useMutation({
@@ -75,6 +81,8 @@ export function SchedulesPage() {
       .filter((j) => !q || j.name.toLowerCase().includes(q) || (j.inputFile ?? '').toLowerCase().includes(q))
       .sort((a, b) => (a.nextRun?.getTime() ?? Infinity) - (b.nextRun?.getTime() ?? Infinity));
   }, [jobs.data, query, owner, state]);
+  // still listed and shown: the boxes' choice
+  const chosen = visible.filter((j) => picked.has(j.id));
 
   const paused = status.data === 'paused' || status.data === 'stopped';
   const busy = act.isPending ? act.variables?.job.id : undefined;
@@ -154,6 +162,17 @@ export function SchedulesPage() {
             </select>
           </label>
           <div className="flex-1" />
+          {admin && (
+            <Button
+              size="sm"
+              icon={<UserRoundCog size={15} aria-hidden="true" />}
+              aria-disabled={chosen.length === 0}
+              title={chosen.length === 0 ? t('schedules.ownership.actionHint') : undefined}
+              onClick={() => chosen.length > 0 && setReowning(chosen)}
+            >
+              {t('schedules.ownership.action')}
+            </Button>
+          )}
           <IconButton size="sm" variant="ghost" aria-label={t('common.refresh')} title={t('common.refresh')} onClick={() => void refresh()}>
             <RefreshCw size={16} aria-hidden="true" className={jobs.isFetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
           </IconButton>
@@ -177,6 +196,17 @@ export function SchedulesPage() {
               <caption className="sr-only">{t('schedules.title')}</caption>
               <thead>
                 <tr className="text-[12.5px] font-semibold text-fg-muted">
+                  {admin && (
+                    <th scope="col" className="w-10 pl-[18px]">
+                      <input
+                        type="checkbox"
+                        aria-label={t('schedules.ownership.selectAll')}
+                        checked={visible.length > 0 && visible.every((j) => picked.has(j.id))}
+                        onChange={(e) => setPicked(e.target.checked ? new Set(visible.map((j) => j.id)) : new Set())}
+                        className="size-4 accent-[var(--hx-accent)]"
+                      />
+                    </th>
+                  )}
                   <th scope="col" className="px-[18px] py-2.5 font-semibold">{t('schedules.columns.schedule')}</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">{t('schedules.columns.repeats')}</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">{t('schedules.columns.nextRun')}</th>
@@ -191,6 +221,24 @@ export function SchedulesPage() {
               <tbody>
                 {visible.map((job) => (
                   <tr key={job.id} className="border-t border-divider align-middle hover:bg-bg">
+                    {admin && (
+                      <td className="w-10 pl-[18px]">
+                        <input
+                          type="checkbox"
+                          aria-label={t('schedules.ownership.select', { name: job.name })}
+                          checked={picked.has(job.id)}
+                          onChange={(e) =>
+                            setPicked((was) => {
+                              const next = new Set(was);
+                              if (e.target.checked) next.add(job.id);
+                              else next.delete(job.id);
+                              return next;
+                            })
+                          }
+                          className="size-4 accent-[var(--hx-accent)]"
+                        />
+                      </td>
+                    )}
                     <th scope="row" className="px-[18px] py-2.5 font-normal">
                       <span className="flex min-w-0 items-center gap-3">
                         <FileKindIcon kind={job.inputFile ? kindOf(job.inputFile) : 'file'} />
@@ -279,6 +327,15 @@ export function SchedulesPage() {
       <BlockoutsCard />
 
       <ScheduleSheet target={editing ? { kind: 'edit', job: editing } : null} onClose={() => setEditing(null)} />
+      {admin && (
+        <ChangeOwnerDialog
+          jobs={reowning}
+          onClose={() => {
+            setReowning(null);
+            setPicked(new Set());
+          }}
+        />
+      )}
       <Dialog
         open={deleting !== null}
         onClose={() => !act.isPending && setDeleting(null)}

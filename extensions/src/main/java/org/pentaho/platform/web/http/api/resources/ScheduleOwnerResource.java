@@ -1,0 +1,346 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.scheduler2.IBlockoutManager;
+import org.pentaho.platform.api.scheduler2.IComplexJobTrigger;
+import org.pentaho.platform.api.scheduler2.ICronJobTrigger;
+import org.pentaho.platform.api.scheduler2.IJob;
+import org.pentaho.platform.api.scheduler2.IJobRequest;
+import org.pentaho.platform.api.scheduler2.IJobScheduleParam;
+import org.pentaho.platform.api.scheduler2.IJobScheduleRequest;
+import org.pentaho.platform.api.scheduler2.IJobTrigger;
+import org.pentaho.platform.api.scheduler2.IScheduler;
+import org.pentaho.platform.api.scheduler2.ISchedulerResource;
+import org.pentaho.platform.api.scheduler2.ISimpleJobTrigger;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter;
+
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Changes who schedules run as (CWBA-373): {@code POST /api/helix/schedules/owner
+ * {"jobIds":[…],"owner":"tiffany"}}, administrators only (Administer Security), else 403.
+ * <p>
+ * The scheduler keys a job by its owner and keeps the old owner when a job is updated, so a schedule
+ * changes owner by being created again as the new owner, with everything else as it was (content,
+ * trigger, parameters, output, lineage), through the scheduler's own resource, and the old one removed.
+ * The new owner must exist and be able to write to the schedule's output folder; otherwise that job
+ * is left as it is and its answer says why. Each change is logged with who made it, the old owner and
+ * the new one.
+ * <p>
+ * Answers {@code {"results":[{"jobId","ok","newJobId"|"problem"}]}}, one per job, in order.
+ */
+@Path( "/helix/schedules" )
+public class ScheduleOwnerResource extends AbstractJaxRSResource {
+
+  private static final Log logger = LogFactory.getLog( ScheduleOwnerResource.class );
+  private static final ObjectMapper JSON = new ObjectMapper();
+  static final String ACTION_USER = IScheduler.RESERVEDMAPKEY_ACTIONUSER;
+  static final String INPUT_FILE = IScheduler.RESERVEDMAPKEY_STREAMPROVIDER_INPUTFILE;
+  /** PDI's run parameters, a map of its own in the job. */
+  static final String RUN_PARAMETERS = "parameters";
+
+  /** What the resource asks the platform; the filter's answers for users and folders. */
+  interface Platform {
+    String currentUser();
+
+    boolean isAdministrator();
+
+    boolean userExists( String user );
+
+    ScheduleOutputFolderFilter.Folder folder( String path, String user );
+
+    IScheduler scheduler();
+  }
+
+  private final Platform platform;
+
+  public ScheduleOwnerResource() {
+    this( new PentahoPlatform() );
+  }
+
+  ScheduleOwnerResource( Platform platform ) {
+    this.platform = platform;
+  }
+
+  @POST
+  @Path( "/owner" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response changeOwner( String body ) {
+    if ( !platform.isAdministrator() ) {
+      return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN )
+        .entity( "Only an administrator can change who a schedule runs as." ).build();
+    }
+    JsonNode in;
+    try {
+      in = JSON.readTree( body == null ? "" : body );
+    } catch ( IOException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    String owner = in == null ? "" : in.path( "owner" ).asText( "" ).trim();
+    if ( in == null || owner.isEmpty() || !in.path( "jobIds" ).isArray() || in.path( "jobIds" ).isEmpty() ) {
+      return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN )
+        .entity( "Name the schedules (jobIds) and the new owner." ).build();
+    }
+    if ( !platform.userExists( owner ) ) {
+      return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN )
+        .entity( "There is no user " + owner + "." ).build();
+    }
+    ObjectNode out = JSON.createObjectNode();
+    ArrayNode results = out.putArray( "results" );
+    for ( JsonNode id : in.path( "jobIds" ) ) {
+      ObjectNode r = results.addObject();
+      String jobId = id.asText();
+      r.put( "jobId", jobId );
+      try {
+        String newId = changeOwner( jobId, owner );
+        r.put( "ok", true );
+        r.put( "newJobId", newId );
+      } catch ( Refused e ) {
+        r.put( "ok", false );
+        r.put( "problem", e.getMessage() );
+      } catch ( Exception e ) {
+        logger.error( "Changing the owner of schedule " + jobId + " to " + owner + " failed", e );
+        r.put( "ok", false );
+        r.put( "problem", "The scheduler couldn't change it: " + e.getMessage() );
+      }
+    }
+    return Response.ok( out.toString(), MediaType.APPLICATION_JSON ).build();
+  }
+
+  /** A job left as it was, and why. */
+  static final class Refused extends Exception {
+    Refused( String message ) {
+      super( message );
+    }
+  }
+
+  /** Re-creates the job as `owner` and removes the old one; the new job's id. */
+  String changeOwner( String jobId, String owner ) throws Exception {
+    IScheduler scheduler = platform.scheduler();
+    IJob job = scheduler.getJob( jobId );
+    if ( job == null ) {
+      throw new Refused( "There is no schedule " + jobId + "." );
+    }
+    String from = job.getUserName();
+    if ( owner.equals( from ) ) {
+      return jobId;
+    }
+    IJobScheduleRequest request = requestFor( job, scheduler, owner );
+
+    String folder = outputFolder( request.getOutputFile() );
+    if ( folder != null ) {
+      ScheduleOutputFolderFilter.Folder state = platform.folder( folder, owner );
+      if ( state != ScheduleOutputFolderFilter.Folder.WRITABLE ) {
+        throw new Refused( state == ScheduleOutputFolderFilter.Folder.MISSING
+          ? "Its output folder " + folder + " doesn't exist."
+          : owner + " can't save output in " + folder + ": choose a folder they can write to first." );
+      }
+    }
+
+    ISchedulerResource resource = scheduler.createSchedulerResource();
+    Object created = resource.createJob( request );
+    String newId = createdId( created );
+    IJobRequest old = scheduler.createJobRequest();
+    old.setJobId( jobId );
+    resource.removeJob( old );
+    logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \"" + job.getJobName() + "\" ("
+      + jobId + ") from " + from + " to " + owner + "; it is now " + newId );
+    return newId;
+  }
+
+  /** The created job's id from the scheduler resource's answer; a refusal says why. */
+  static String createdId( Object created ) throws Refused {
+    if ( created instanceof Response response ) {
+      Object entity = response.getEntity();
+      if ( response.getStatus() >= 300 ) {
+        throw new Refused( "The scheduler refused it (" + response.getStatus() + ")"
+          + ( entity != null ? ": " + entity : "" ) );
+      }
+      return entity == null ? null : entity.toString();
+    }
+    return created == null ? null : created.toString();
+  }
+
+  /** The folder of an output path ("/a/b/Name.*" or "/a/b"); null when there is none. */
+  static String outputFolder( String output ) {
+    if ( output == null || output.isBlank() ) {
+      return null;
+    }
+    String path = output.trim();
+    if ( path.endsWith( "*" ) || path.substring( path.lastIndexOf( '/' ) + 1 ).contains( "." ) ) {
+      path = path.substring( 0, Math.max( path.lastIndexOf( '/' ), 0 ) );
+    }
+    return path.isEmpty() ? "/" : path;
+  }
+
+  /**
+   * The job as a schedule request, everything kept: name, content and output (its stream provider),
+   * trigger, time zone, action class and every parameter, as an export of it would carry them; but
+   * running as `owner`.
+   */
+  static IJobScheduleRequest requestFor( IJob job, IScheduler scheduler, String owner ) {
+    IJobScheduleRequest request = scheduler.createJobScheduleRequest();
+    request.setJobName( job.getJobName() );
+    request.setJobState( job.getState() );
+    if ( job.getJobTrigger() != null ) {
+      request.setDuration( job.getJobTrigger().getDuration() );
+    }
+    Map<String, Object> params = job.getJobParams() == null ? Map.of() : job.getJobParams();
+
+    Object provider = params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
+    if ( provider instanceof RepositoryFileStreamProvider files ) {
+      request.setInputFile( files.getInputFilePath() );
+      request.setOutputFile( files.getOutputFilePath() );
+    } else if ( provider instanceof String text ) {
+      // "input file = /a/b.prpt:outputFile = /home/x/Name.*"
+      String[] parts = text.split( ":outputFile" );
+      if ( parts.length == 2 ) {
+        request.setInputFile( parts[ 0 ].substring( parts[ 0 ].indexOf( '=' ) + 1 ).trim() );
+        request.setOutputFile( parts[ 1 ].substring( parts[ 1 ].indexOf( '=' ) + 1 ).trim() );
+      }
+    }
+    if ( request.getInputFile() == null && params.get( INPUT_FILE ) instanceof String input ) {
+      request.setInputFile( input );
+    }
+
+    List<IJobScheduleParam> out = new ArrayList<>();
+    for ( Map.Entry<String, Object> e : params.entrySet() ) {
+      String key = e.getKey();
+      Object value = e.getValue();
+      if ( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER.equals( key ) || ACTION_USER.equals( key ) || value == null ) {
+        continue;
+      }
+      if ( RUN_PARAMETERS.equals( key ) && value instanceof Map<?, ?> map ) {
+        Map<String, String> pdi = new HashMap<>();
+        map.forEach( ( k, v ) -> pdi.put( String.valueOf( k ), v == null ? null : String.valueOf( v ) ) );
+        request.setPdiParameters( pdi );
+        continue;
+      }
+      if ( IScheduler.RESERVEDMAPKEY_ACTIONCLASS.equals( key ) ) {
+        request.setActionClass( String.valueOf( value ) );
+      } else if ( IBlockoutManager.TIME_ZONE_PARAM.equals( key ) ) {
+        request.setTimeZone( String.valueOf( value ) );
+      }
+      IJobScheduleParam p = typed( scheduler, key, value );
+      if ( p != null ) {
+        out.add( p );
+      }
+    }
+    // who it runs as: the scheduler takes the job's owner from this parameter
+    out.add( param( scheduler, ACTION_USER, "string", List.of( owner ) ) );
+    request.setJobParameters( out );
+
+    IJobTrigger trigger = job.getJobTrigger();
+    if ( trigger instanceof ISimpleJobTrigger simple ) {
+      request.setSimpleJobTrigger( simple );
+    } else if ( trigger instanceof ICronJobTrigger cron ) {
+      request.setCronJobTrigger( cron );
+    } else if ( trigger instanceof IComplexJobTrigger complex ) {
+      // as an export does: a cron trigger parses the complex trigger's cron string
+      ICronJobTrigger cron = scheduler.createCronJobTrigger();
+      cron.setCronString( complex.getCronString() );
+      cron.setStartTime( complex.getStartTime() );
+      cron.setEndTime( complex.getEndTime() );
+      cron.setDuration( complex.getDuration() );
+      cron.setUiPassParam( complex.getUiPassParam() );
+      if ( complex.getTimeZone() != null ) {
+        cron.setTimeZone( complex.getTimeZone() );
+      }
+      request.setCronJobTrigger( cron );
+    } else if ( trigger != null ) {
+      throw new IllegalArgumentException( "Unsupported trigger " + trigger.getClass().getName() );
+    }
+    return request;
+  }
+
+  private static IJobScheduleParam typed( IScheduler scheduler, String key, Object value ) {
+    if ( value instanceof Collection<?> list ) {
+      List<String> strings = new ArrayList<>();
+      list.forEach( v -> strings.add( String.valueOf( v ) ) );
+      return param( scheduler, key, "string", strings );
+    }
+    if ( value instanceof String s ) {
+      return param( scheduler, key, "string", List.of( s ) );
+    }
+    if ( value instanceof Boolean b ) {
+      return param( scheduler, key, "boolean", List.of( b.toString() ) );
+    }
+    if ( value instanceof Number n ) {
+      return param( scheduler, key, "number", List.of( n.toString() ) );
+    }
+    if ( value instanceof Date d ) {
+      return param( scheduler, key, "date", List.of( new SimpleDateFormat( "yyyy-MM-dd'T'HH:mm:ss.SSSXXX" ).format( d ) ) );
+    }
+    return null; // other objects aren't something a request carries
+  }
+
+  static IJobScheduleParam param( IScheduler scheduler, String name, String type, List<String> values ) {
+    IJobScheduleParam p = scheduler.createJobScheduleParam();
+    p.setName( name );
+    p.setType( type );
+    p.setStringValue( new ArrayList<>( values ) );
+    return p;
+  }
+
+  /** The platform as the resource asks it. */
+  static final class PentahoPlatform implements Platform {
+    private final ScheduleOutputFolderFilter.PentahoPlatform users = new ScheduleOutputFolderFilter.PentahoPlatform();
+
+    @Override
+    public String currentUser() {
+      return users.currentUser();
+    }
+
+    @Override
+    public boolean isAdministrator() {
+      return users.isAdministrator();
+    }
+
+    @Override
+    public boolean userExists( String user ) {
+      return users.userExists( user );
+    }
+
+    @Override
+    public ScheduleOutputFolderFilter.Folder folder( String path, String user ) {
+      return users.folder( path, user );
+    }
+
+    @Override
+    public IScheduler scheduler() {
+      return PentahoSystem.get( IScheduler.class, "IScheduler2", null );
+    }
+  }
+}
