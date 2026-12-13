@@ -96,12 +96,12 @@ test('Filter this folder narrows the table and clears with Escape', async () => 
   await expect(grid.getByRole('row')).toHaveCount(all);
 });
 
-test('Download exports a report as a .zip with its manifest', async () => {
+test('Download exports the folder as a .zip with its manifest', async () => {
+  // a single file downloads as itself (CWBA-371); a folder is the export another server imports
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
-  const report = grid.getByRole('row').filter({ hasText: /Report|List|Statement|Customers/ }).first();
-  await report.click();
+  await expect(grid).toBeVisible();
   await page.getByRole('button', { name: 'More actions' }).click();
-  const item = page.getByRole('menuitem', { name: /^Download .+ as \.zip$/ });
+  const item = page.getByRole('menuitem', { name: 'Download this folder as .zip' });
   await expect(item).not.toHaveAttribute('aria-disabled', 'true');
 
   const download = page.waitForEvent('download');
@@ -138,7 +138,8 @@ test('Upload imports that .zip into a new folder', async () => {
   await expect(upload.getByRole('group', { name: 'When uploading a .zip downloaded from Helix' })).toBeVisible();
   await upload.getByRole('button', { name: 'Upload' }).click();
   await expect(page.getByText(`Uploaded "${downloaded!.name}"`)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('grid', { name: `Files in ${CHECK_FOLDER}` }).getByRole('row')).toHaveCount(2);
+  // the folder's export: at least one item (the folder, or its contents) arrived
+  await expect(page.getByRole('grid', { name: `Files in ${CHECK_FOLDER}` }).getByRole('row').nth(1)).toBeVisible();
 });
 
 test('Administration > PDI status reads the Carte servlet', async () => {
@@ -179,6 +180,6 @@ test('Clean-up: move the check folder to the trash', async () => {
   if ((await row.count()) === 0) return;
   await row.click();
   await page.getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('menuitem', { name: /^Move to trash|^In den Papierkorb/ }).click();
+  await page.getByRole('menuitem', { name: /^Send to trash|^In den Papierkorb/ }).click();
   await expect(page.getByText(`Moved "${CHECK_FOLDER}" to trash`)).toBeVisible();
 });

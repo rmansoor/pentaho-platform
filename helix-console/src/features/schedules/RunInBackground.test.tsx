@@ -77,7 +77,7 @@ describe('Run in background (CWBA-31)', () => {
 
   it("isn't offered to someone who may not run schedules", async () => {
     await openFromFiles(createFixtureRepoSource({ permissions: { canExecuteSchedules: false } }));
-    await screen.findByRole('menuitem', { name: 'Properties' });
+    await screen.findByRole('menuitem', { name: 'Info' });
     expect(screen.queryByRole('menuitem', { name: 'Run in background' })).not.toBeInTheDocument();
   });
 

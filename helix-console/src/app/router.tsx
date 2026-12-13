@@ -159,7 +159,16 @@ const viewRoute = createRoute({
     const navigate = viewRoute.useNavigate();
     // Reload on the document's tab mounts the page again.
     const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'view', path })] ?? 0);
-    return <ViewerPage key={`${path}#${reloads}`} path={path} title={title} startEditing={edit} onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })} />;
+    return (
+      <ViewerPage
+        key={`${path}#${reloads}`}
+        path={path}
+        title={title}
+        startEditing={edit}
+        onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })}
+        onOpenFile={(file, nextTitle) => void navigate({ to: '/view', search: { path: file, title: nextTitle } })}
+      />
+    );
   },
 });
 

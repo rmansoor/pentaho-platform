@@ -111,14 +111,14 @@ describe('Files', () => {
     );
   });
 
-  it('offers a .prpt report in the web Report Designer', async () => {
+  it('edits a .prpt report in the web Report Designer', async () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     await renderApp(REPORTS);
     await screen.findByRole('grid', { name: 'Files in Reports' });
     await user.click(within(grid()).getAllByRole('row')[1]!); // Buyer Report.prpt
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Open in web designer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(open).toHaveBeenCalledWith(
       '/pentaho/api/repos/studio-reporting/reporting.new?type=designer&path=%2Fpublic%2FSteel%20Wheels%2FReports%2FBuyer%20Report.prpt',
       '_blank',

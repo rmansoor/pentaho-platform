@@ -203,7 +203,13 @@ export function createFixtureRepoSource(
     if (clash >= 0) {
       if (mode === OVERWRITE_MODE.skip) return;
       if (mode === OVERWRITE_MODE.replace) folder.children.splice(clash, 1);
-      else node.name = node.name.replace(/(\.[^.]+)?$/, (ext) => ` (copy)${ext}`);
+      else {
+        // as the server's MODE_RENAME: "<name>-Copy", then "<name>-Copy(1)"...
+        const [base, ext] = [node.name.replace(/\.[^.]+$/, ''), node.name.match(/\.[^.]+$/)?.[0] ?? ''];
+        let name = `${base}-Copy${ext}`;
+        for (let n = 1; folder.children.some((c) => c.name === name); n++) name = `${base}-Copy(${n})${ext}`;
+        node.name = name;
+      }
     }
     folder.children.push(node);
   };
@@ -394,6 +400,12 @@ export function createFixtureRepoSource(
         throw new ApiError(409, path, 'A file or folder with that name already exists here.');
       }
       folder.children.push({ name, owner: user, modified: String(Date.now()), children: [] });
+    },
+    async getAccess(path) {
+      await wait();
+      if (!find(path)) throw new ApiError(404, path, 'Not found');
+      const readOnly = options.readOnlyFolders?.some((p) => path === p || path.startsWith(`${p}/`)) ?? false;
+      return { write: !readOnly, delete: !readOnly, manage: !readOnly && (options.administrator ?? true) };
     },
     /** Records each prompt request so tests can check what was sent. */
     async reportPrompt(file, body) {
