@@ -15,6 +15,8 @@ import { t } from '../../i18n';
 export interface BackgroundTarget {
   file: string;
   title?: string;
+  /** Values to start from, e.g. the report viewer's current ones (RPT-10). */
+  parameters?: Record<string, string[]>;
 }
 
 /** The date formats the classic dialog offered to add to the output's name. */
@@ -135,7 +137,7 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
             <h3 id={`${formId}-params`} className="m-0 text-[13px] font-semibold text-fg-soft">
               {t('schedules.sheet.reportParameters')}
             </h3>
-            <ReportParameters ref={prompt} file={target.file} saved={{}} onCompleteChange={onCompleteChange} />
+            <ReportParameters ref={prompt} file={target.file} saved={target.parameters ?? {}} onCompleteChange={onCompleteChange} />
           </section>
         )}
       </form>

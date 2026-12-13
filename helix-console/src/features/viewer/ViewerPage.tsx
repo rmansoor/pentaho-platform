@@ -76,6 +76,8 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
   const [sharing, setSharing] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
+  // The console report viewer's current parameter values (RPT-10).
+  const [reportValues, setReportValues] = useState<Record<string, string[]> | undefined>(undefined);
   const schedulable = useSchedulableExtensions();
   const session = useSession();
   // Run in background (CWBA-31) needs the right to run schedules.
@@ -267,7 +269,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
         {openers.isPending ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
-          <ReportViewer key={`${path}#${reloads}`} file={path} title={title} />
+          <ReportViewer key={`${path}#${reloads}`} file={path} title={title} onValuesChange={setReportValues} />
         ) : url ? (
           <ContentFrame
             key={`${url}#${reloads}`}
@@ -308,8 +310,8 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, onOp
           )
         }
       />
-      <ScheduleSheet target={scheduling ? { kind: 'new', file: path, title } : null} onClose={() => setScheduling(false)} />
-      <RunInBackgroundDialog target={backgroundOpen ? { file: path, title } : null} onClose={() => setBackgroundOpen(false)} />
+      <ScheduleSheet target={scheduling ? { kind: 'new', file: path, title, parameters: builtIn ? reportValues : undefined } : null} onClose={() => setScheduling(false)} />
+      <RunInBackgroundDialog target={backgroundOpen ? { file: path, title, parameters: builtIn ? reportValues : undefined } : null} onClose={() => setBackgroundOpen(false)} />
     </div>
   );
 }
