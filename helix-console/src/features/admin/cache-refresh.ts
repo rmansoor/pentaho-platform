@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { toast } from '@helix/ui';
 import { useAdminSource } from '../../api/admin';
 import { usePluginRefreshItems } from '../../api/plugin-menu';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { t } from '../../i18n';
 
 /** A server cache an administrator can clear: what the classic console's Tools › Refresh menu listed. */
@@ -15,7 +17,13 @@ export interface Cache {
 }
 
 /** The platform's own caches (SystemRefreshResource); each endpoint refuses anyone but an administrator. */
-export const BUILT_IN_CACHES = ['systemSettings', 'metadata', 'globalActions', 'mondrianSchemaCache', 'reportingDataCache'] as const;
+export const BUILT_IN_CACHES = ['systemSettings', 'metadata', 'globalActions', 'mondrianSchemaCache', 'reportingDataCache', 'authorizationDecisionCache'] as const;
+
+/** When each cache was last refreshed from this browser (CWBA-39); kept across sessions. */
+export const useLastRefreshed = create<{ at: Record<string, number> }>()(
+  persist(() => ({ at: {} }), { name: 'helix.console.cacheRefreshed', storage: createJSONStorage(() => localStorage) }),
+);
+const stamp = (id: string) => useLastRefreshed.setState((s) => ({ at: { ...s.at, [id]: Date.now() } }));
 
 function builtIn(): Cache[] {
   return BUILT_IN_CACHES.map((id) => ({
@@ -48,6 +56,7 @@ export function useCacheRefresh(enabled = true) {
   const clear = async (cache: Cache) => {
     try {
       await admin.refreshCache(cache.path);
+      stamp(cache.id);
       return true;
     } catch (e) {
       toast(t('admin.refresh.failed', { name: cache.label, message: (e as Error).message }), { tone: 'danger' });

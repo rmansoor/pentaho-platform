@@ -33,6 +33,16 @@
     <sparsebitset.version>1.3</sparsebitset.version>
     <parsson.version>1.1.8</parsson.version>
   </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <!-- as in repository-oak and the WAR: Oak 2.6.0 needs its own release of the API -->
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>oak-jackrabbit-api</artifactId>
+        <version>2.6.0</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
     <!-- @Null, @Nullable annotations -->
     <dependency>
@@ -1961,13 +1971,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <!-- Jackrabbit 2, for tests only (CWBA-182): the unit tests and ITs that start Jackrabbit 2 (jackrabbit-test-repo.xml) -->
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository</artifactId>
       <version>${project.version}</version>
@@ -2647,6 +2650,28 @@
       <artifactId>SparseBitSet</artifactId>
       <version>${sparsebitset.version}</version>
     </dependency>
+    <!-- the ITs run on Oak (CWBA-124; the only engine since CWBA-182) -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-oak</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- the Oak test harness: oak-test-override.spring.xml and its principal source -->
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-oak</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Oak's default test store: an in-memory H2 database (oak-test-override.spring.xml) -->
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>2.2.224</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
@@ -2659,62 +2684,17 @@
 
   <profiles>
     <profile>
-      <!-- CWBA-124: the extensions ITs (src/it) on Oak, in the test phase, as repository-oak runs the repository ITs:
-           mvn -pl extensions test -Poak-its [-Doak.store=segment] [-Doak.jdbcUrl=...]. The repository goes on Oak
-           through src/it-oak/resources/repository-test-override.spring.xml. -->
+      <!-- CWBA-124: the extensions ITs (src/it), in the test phase, as repository-oak runs the repository ITs:
+           mvn -pl extensions test -Poak-its [-Doak.store=segment] [-Doak.jdbcUrl=...]. The ITs run on Oak, the only
+           engine since CWBA-182 (src/it/resources/repository-test-override.spring.xml). -->
       <id>oak-its</id>
-      <dependencies>
-        <dependency>
-          <groupId>pentaho</groupId>
-          <artifactId>pentaho-platform-repository-oak</artifactId>
-          <version>${project.version}</version>
-          <scope>test</scope>
-        </dependency>
-        <dependency>
-          <!-- the Oak test harness: oak-test-override.spring.xml and its principal source -->
-          <groupId>pentaho</groupId>
-          <artifactId>pentaho-platform-repository-oak</artifactId>
-          <version>${project.version}</version>
-          <type>test-jar</type>
-          <scope>test</scope>
-        </dependency>
-        <dependency>
-          <!-- Oak's default test store: an in-memory H2 database (oak-test-override.spring.xml) -->
-          <groupId>com.h2database</groupId>
-          <artifactId>h2</artifactId>
-          <version>2.2.224</version>
-          <scope>test</scope>
-        </dependency>
-      </dependencies>
-      <dependencyManagement>
-        <dependencies>
-          <dependency>
-            <!-- as in repository-oak: Oak 2.6.0 needs its own release of the API, not the one jackrabbit-core brings -->
-            <groupId>org.apache.jackrabbit</groupId>
-            <artifactId>oak-jackrabbit-api</artifactId>
-            <version>2.6.0</version>
-          </dependency>
-        </dependencies>
-      </dependencyManagement>
       <build>
-        <!-- Every directory lands in target/test-classes: only src/it-oak/resources may bring
-             repository-test-override.spring.xml (Oak), so the JR2 ones are left out explicitly. -->
         <testResources>
           <testResource>
             <directory>src/test/resources</directory>
-            <excludes>
-              <exclude>repository-test-override.spring.xml</exclude>
-            </excludes>
           </testResource>
           <testResource>
             <directory>src/it/resources</directory>
-            <excludes>
-              <exclude>repository-test-override.spring.xml</exclude>
-              <exclude>jackrabbit-test-repo.xml</exclude>
-            </excludes>
-          </testResource>
-          <testResource>
-            <directory>src/it-oak/resources</directory>
           </testResource>
         </testResources>
         <plugins>

@@ -911,18 +911,6 @@ public class JcrRepositoryFileUtils {
   }
 
   /**
-   * Jackrabbit 2's {@code VersionManagerImpl.checkin(String, Calendar)}, which dates the version, or null on standard
-   * JCR (Oak). Found by reflection: the server no longer ships Jackrabbit 2 (CWBA-182).
-   */
-  static java.lang.reflect.Method datedCheckin( javax.jcr.version.VersionManager versionManager ) {
-    try {
-      return versionManager.getClass().getMethod( "checkin", String.class, Calendar.class );
-    } catch ( NoSuchMethodException e ) {
-      return null;
-    }
-  }
-
-  /**
    * Conditionally checks in node if node is versionable.
    * <p/>
    * TODO mlowery move commented out version labeling to its own method
@@ -966,24 +954,10 @@ public class JcrRepositoryFileUtils {
         cal.setTime( new Date() );
       }
       javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
-      java.lang.reflect.Method datedCheckin = datedCheckin( versionManager );
-      if ( datedCheckin != null ) {
-        // Jackrabbit 2 can date the version (imports and restores keep the original date)
-        try {
-          datedCheckin.invoke( versionManager, versionableNode.getPath(), cal );
-        } catch ( java.lang.reflect.InvocationTargetException e ) {
-          if ( e.getCause() instanceof RepositoryException ) {
-            throw (RepositoryException) e.getCause();
-          }
-          throw new RepositoryException( e.getCause() );
-        } catch ( IllegalAccessException e ) {
-          throw new RepositoryException( e );
-        }
-      } else {
-        // standard JCR (Oak) dates the version itself; JcrIntendedValues has the backend use this date (CWBA-122)
-        final String versionablePath = versionableNode.getPath();
-        JcrIntendedValues.withVersionCreated( cal, () -> versionManager.checkin( versionablePath ) );
-      }
+      // JCR dates the version itself; JcrIntendedValues has the backend use this date (CWBA-122), so imports and
+      // restores keep the original one
+      final String versionablePath = versionableNode.getPath();
+      JcrIntendedValues.withVersionCreated( cal, () -> versionManager.checkin( versionablePath ) );
 
       // if we're not versioning, delete only the previous version to
       // prevent the number of versions from increasing. We still need a versioned node
@@ -1085,19 +1059,7 @@ public class JcrRepositoryFileUtils {
     if ( branched && fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
       // a restore on full versioning (Oak, CWBA-124) checks the restored content in as a branch; list every version
       // in the order they were made, as the linear history of Jackrabbit 2's simple versioning does
-      versions.clear();
-      javax.jcr.version.VersionIterator all = versionHistory.getAllVersions();
-      while ( all.hasNext() ) {
-        Version v = all.nextVersion();
-        if ( !v.isSame( versionHistory.getRootVersion() ) ) {
-          versions.add( v );
-        }
-      }
-      final java.util.Map<Version, Long> created = new java.util.IdentityHashMap<Version, Long>();
-      for ( Version v : versions ) {
-        created.put( v, v.getCreated().getTimeInMillis() );
-      }
-      versions.sort( java.util.Comparator.comparing( created::get ) );
+      versions = inOrderMade( versionHistory );
     }
     List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
     for ( Version v : versions ) {
@@ -1107,6 +1069,61 @@ public class JcrRepositoryFileUtils {
       }
     }
     return versionSummaries;
+  }
+
+  /**
+   * Every version but the root, each after its predecessors; among versions that may come next, the earliest made
+   * first. Predecessors decide rather than dates alone: versions saved before CWDI-210 were dated with the file's
+   * creation, so dates alone could put a later version first.
+   */
+  static List<Version> inOrderMade( final VersionHistory versionHistory ) throws RepositoryException {
+    Version root = versionHistory.getRootVersion();
+    List<Version> pending = new ArrayList<Version>();
+    final java.util.Map<Version, String> names = new java.util.IdentityHashMap<Version, String>();
+    final java.util.Map<Version, Long> created = new java.util.IdentityHashMap<Version, Long>();
+    final java.util.Map<Version, java.util.Set<String>> before = new java.util.IdentityHashMap<Version, java.util.Set<String>>();
+    javax.jcr.version.VersionIterator all = versionHistory.getAllVersions();
+    while ( all.hasNext() ) {
+      Version v = all.nextVersion();
+      if ( v.isSame( root ) ) {
+        continue;
+      }
+      pending.add( v );
+      names.put( v, v.getName() );
+      created.put( v, v.getCreated().getTimeInMillis() );
+      java.util.Set<String> predecessors = new java.util.HashSet<String>();
+      for ( Version p : v.getPredecessors() ) {
+        if ( !p.isSame( root ) ) {
+          predecessors.add( p.getName() );
+        }
+      }
+      before.put( v, predecessors );
+    }
+    java.util.Comparator<Version> earliest =
+      java.util.Comparator.comparing( (Version v) -> created.get( v ) ).thenComparing( names::get );
+    List<Version> ordered = new ArrayList<Version>();
+    java.util.Set<String> done = new java.util.HashSet<String>();
+    while ( !pending.isEmpty() ) {
+      Version next = null;
+      int at = -1;
+      for ( int k = 0; k < pending.size(); k++ ) {
+        Version v = pending.get( k );
+        if ( done.containsAll( before.get( v ) ) && ( next == null || earliest.compare( v, next ) < 0 ) ) {
+          next = v;
+          at = k;
+        }
+      }
+      if ( next == null ) {
+        // a cycle cannot happen in a version graph; list what is left by date rather than lose it
+        pending.sort( earliest );
+        ordered.addAll( pending );
+        break;
+      }
+      pending.remove( at );
+      done.add( names.get( next ) );
+      ordered.add( next );
+    }
+    return ordered;
   }
 
   private static VersionSummary toVersionSummary( final PentahoJcrConstants pentahoJcrConstants,

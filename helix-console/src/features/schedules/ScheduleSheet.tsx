@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
-import { Button, cn, Dialog, Switch, toast } from '@helix/ui';
+import { Button, Checkbox, cn, Dialog, Switch, toast } from '@helix/ui';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
 import { Field, inputClass, RecurrenceFields } from './RecurrenceFields';
 import { useSession } from '../../api/repo-context';
@@ -9,6 +9,9 @@ import { schedulerKeys, useBlockouts, useSchedulerSource } from '../../api/sched
 import { conflictsFor, describeConflict, specFromRecurrence, toBlockout } from './blockouts';
 import type { ScheduledJob } from '../../api/scheduler';
 import { displayFolder } from '../files/columns';
+import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
+import { useFileAccess } from '../files/file-actions';
+import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
 import {
@@ -71,6 +74,10 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
 
   const set = <K extends keyof ScheduleForm>(key: K, value: ScheduleForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setEmail = <K extends keyof ScheduleEmail>(key: K, value: ScheduleEmail[K]) => setForm((f) => ({ ...f, email: { ...f.email, [key]: value } }));
+  // Where the output goes (CWBA-374): a folder the user may write to; the server checks again on save.
+  const [picking, setPicking] = useState(false);
+  const outputAccess = useFileAccess(folderItem(form.outputFolder), true);
+  const outputReadOnly = outputAccess.isError || outputAccess.data?.write === false;
 
   const hasParameters = useQuery({
     queryKey: ['scheduler', 'has-parameters', file],
@@ -114,7 +121,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const problem =
     scheduleFormProblem(form) ??
     (hasParameters.data && !parametersComplete ? t('schedules.sheet.fillParameters') : null) ??
-    (neverRuns ? t('schedules.blockouts.conflict.blocked') : null);
+    (neverRuns ? t('schedules.blockouts.conflict.blocked') : null) ??
+    (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null);
 
   const save = useMutation({
     mutationFn: () => {
@@ -143,12 +151,48 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   return (
     <div className="flex h-full flex-col">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label={t('schedules.sheet.name')}>
+        <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')}>
           {(id) => <input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} className={inputClass} />}
         </Field>
-        <Field label={t('schedules.sheet.output')} hint={t('schedules.sheet.outputHint')}>
-          {(id) => <input id={id} value={form.outputFolder} onChange={(e) => set('outputFolder', e.target.value)} className={cn(inputClass, 'font-mono text-[13px]')} />}
+        <div className="flex flex-col gap-2">
+          <Checkbox
+            checked={form.dateFormat !== ''}
+            onChange={(on) => set('dateFormat', on ? DATE_FORMATS[0] : '')}
+            label={t('schedules.sheet.timestamp')}
+          />
+          {form.dateFormat !== '' && (
+            <Field label={t('schedules.sheet.timestampFormat')}>
+              {(id) => (
+                <select id={id} value={form.dateFormat} onChange={(e) => set('dateFormat', e.target.value)} className={inputClass}>
+                  {DATE_FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+        </div>
+        <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
+          {(id) => (
+            <div className="flex gap-2">
+              <input id={id} value={displayFolder(form.outputFolder)} readOnly className={cn(inputClass, 'flex-1')} />
+              <Button size="sm" onClick={() => setPicking(true)}>
+                {t('schedules.sheet.browse')}
+              </Button>
+            </div>
+          )}
         </Field>
+        {outputReadOnly && (
+          <p role="alert" className="-mt-3 m-0 text-[13px] text-danger-fg">
+            {t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) })}
+          </p>
+        )}
+        <div className="flex flex-col gap-1">
+          <Checkbox checked={form.overwrite} onChange={(on) => set('overwrite', on)} label={t('schedules.sheet.overwrite')} />
+          <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('schedules.sheet.overwriteHint')}</p>
+        </div>
 
         <RecurrenceFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
 
@@ -230,6 +274,17 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           </span>
         </div>
       </form>
+      {/* outside the schedule form: the picker has a form of its own ("Go to folder") */}
+      <FolderPickerDialog
+        open={picking}
+        title={t('schedules.sheet.chooseFolder')}
+        initial={form.outputFolder}
+        onClose={() => setPicking(false)}
+        onChoose={(folder) => {
+          set('outputFolder', folder);
+          setPicking(false);
+        }}
+      />
 
       <div className="sticky bottom-0 -mx-6 mt-auto -mb-5 flex items-center justify-end gap-2 border-t border-divider bg-surface px-6 py-4">
         {problem && <span className="mr-auto text-[13px] text-fg-muted">{problem}</span>}

@@ -6,6 +6,7 @@ import { trayErrorCode, trayKeys, useTrayConfig, useTrayEnvironment, useTrayQueu
 import { QueryError } from '../ui/QueryError';
 import { WorkersTable } from './WorkersTable';
 import { QueueTable } from './QueueTable';
+import { RunsTable } from './RunsTable';
 import { WorkerSheet } from './WorkerSheet';
 import { ago } from './format';
 import { t } from '../i18n';
@@ -145,6 +146,7 @@ export function TrayPage() {
       ) : queue.data ? (
         <QueueTable jobs={queue.data} workers={list} now={now} />
       ) : null}
+      <RunsTable workers={list} now={now} />
       <WorkerSheet worker={open} onClose={() => setOpen(null)} />
     </div>
   );

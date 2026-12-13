@@ -351,4 +351,13 @@ export const files = {
     copyNameNumbered: '{name} (copy {n})',
     done: 'Made "{name}"',
   },
+  /** Choosing a folder to save into (CWBA-374). */
+  picker: {
+    goTo: 'Go to folder',
+    selected: 'Selected',
+    choose: 'Choose',
+    checking: 'Checking whether you can save here…',
+    readOnly: "You can't save files in {folder}",
+    missing: "There's no folder {folder}",
+  },
 };

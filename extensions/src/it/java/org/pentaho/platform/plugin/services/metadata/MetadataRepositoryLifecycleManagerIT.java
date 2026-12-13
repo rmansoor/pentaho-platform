@@ -50,8 +50,6 @@ import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryDumpToFile.Mode
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
 import org.pentaho.platform.repository2.unified.jcr.RepositoryFileProxyFactory;
 import org.pentaho.platform.repository2.unified.jcr.SimpleJcrTestUtils;
-import org.pentaho.platform.repository2.unified.jcr.jackrabbit.security.TestPrincipalProvider;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategy;
 import org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao;
 import org.pentaho.platform.security.userroledao.service.UserRoleDaoUserDetailsService;
 import org.pentaho.platform.security.userroledao.service.UserRoleDaoUserRoleListService;
@@ -349,10 +347,6 @@ public class MetadataRepositoryLifecycleManagerIT implements ApplicationContextA
         (IBackingRepositoryLifecycleManager) applicationContext.getBean( "metadataRepositoryLifecycleManager" );
     jcrTransactionTemplate = (TransactionTemplate) applicationContext.getBean( "jcrTransactionTemplate" );
     repo = (IUnifiedRepository) applicationContext.getBean( "unifiedRepository" );
-    TestPrincipalProvider.userRoleDao = userRoleDao;
-    TestPrincipalProvider.adminCredentialsStrategy =
-        (CredentialsStrategy) applicationContext.getBean( "jcrAdminCredentialsStrategy" );
-    TestPrincipalProvider.repository = (Repository) applicationContext.getBean( "jcrRepository" );
     jcrTemplate = (JcrTemplate) applicationContext.getBean( "jcrTemplate" );
   }
 

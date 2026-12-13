@@ -175,7 +175,6 @@
       <includes>
         <include>pentaho:pentaho-platform-repository-oak-migration</include>
         <!-- Jackrabbit 2, which the WAR no longer has (CWBA-182): the migration tool reads it -->
-        <include>pentaho:pentaho-platform-repository-jackrabbit2</include>
         <include>org.apache.jackrabbit:jackrabbit-core</include>
         <include>org.apache.jackrabbit:jackrabbit-data</include>
         <include>org.apache.jackrabbit:oak-upgrade</include>

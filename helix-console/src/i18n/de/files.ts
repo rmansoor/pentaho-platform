@@ -353,4 +353,13 @@ export const files: Catalog['files'] = {
     copyNameNumbered: '{name} (Kopie {n})',
     done: '„{name}“ erstellt',
   },
+  /** Einen Ordner zum Speichern wählen (CWBA-374). */
+  picker: {
+    goTo: 'Zu Ordner wechseln',
+    selected: 'Ausgewählt',
+    choose: 'Auswählen',
+    checking: 'Es wird geprüft, ob Sie hier speichern können…',
+    readOnly: 'In {folder} können Sie keine Dateien speichern',
+    missing: 'Es gibt keinen Ordner {folder}',
+  },
 };
