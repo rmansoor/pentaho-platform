@@ -18,6 +18,10 @@ import {
   specFromRecurrence,
   type BlockoutForm,
 } from './blockouts';
+import type { Repeat } from './schedule-form';
+
+/** A blockout every few seconds makes no sense; everything else a schedule can do, a blockout can too. */
+const BLOCKOUT_REPEATS: Repeat[] = ['once', 'minutes', 'hours', 'daily', 'weekly', 'monthly', 'yearly', 'cron'];
 import { t } from '../../i18n';
 
 export type BlockoutTarget = { kind: 'new' } | { kind: 'edit'; job: ScheduledJob };
@@ -88,6 +92,7 @@ function BlockoutBody({ target, onClose }: { target: BlockoutTarget; onClose: ()
           value={form.recurrence}
           onChange={(patch) => setForm((f) => ({ ...f, recurrence: { ...f.recurrence, ...patch } }))}
           labels={{ starting: t('schedules.form.starting'), at: t('schedules.form.from') }}
+          repeats={BLOCKOUT_REPEATS}
         />
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">

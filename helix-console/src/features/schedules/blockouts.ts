@@ -84,6 +84,8 @@ interface Cron {
   month: Set<number> | null;
   dow: Set<number> | null;
   year: Set<number> | null;
+  /** The Nth (1–5) or last weekday of the month: "D#N" / "DL" in the day-of-week field. */
+  nth?: { day: number; week: number | 'last' };
 }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -121,6 +123,14 @@ function parseField(text: string, lo: number, hi: number, names?: string[]): num
 export function parseCron(expr: string): Cron | null {
   const f = expr.trim().split(/\s+/);
   if (f.length < 6 || f.length > 7) return null;
+  // The Nth (#1–#5) or last (L) weekday of the month, as "monthly on the second Tuesday" uses (SWZ-02).
+  const nth = /^([1-7]|[A-Za-z]{3})(?:#([1-5])|(L))$/.exec(f[5]!);
+  if (nth) {
+    const named = DAYS.indexOf(nth[1]!.toUpperCase());
+    const day = named >= 0 ? named + 1 : Number(nth[1]);
+    const base = parseCron([...f.slice(0, 5), '?', ...f.slice(6)].join(' '));
+    return base && { ...base, dow: null, nth: { day, week: nth[3] ? 'last' : Number(nth[2]) } };
+  }
   const sec = parseField(f[0]!, 0, 59);
   const min = parseField(f[1]!, 0, 59);
   const hour = parseField(f[2]!, 0, 23);
@@ -152,6 +162,11 @@ function cronTimes(cron: Cron, timeZone: string, from: number, to: number, limit
     const [y, m, d] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
     if ((cron.year && !cron.year.has(y)) || (cron.month && !cron.month.has(m))) continue;
     if ((cron.dom && !cron.dom.has(d)) || (cron.dow && !cron.dow.has(date.getUTCDay() + 1))) continue;
+    if (cron.nth) {
+      if (date.getUTCDay() + 1 !== cron.nth.day) continue;
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      if (cron.nth.week === 'last' ? d + 7 <= daysInMonth : Math.ceil(d / 7) !== cron.nth.week) continue;
+    }
     for (const h of cron.hour)
       for (const mi of cron.min)
         for (const s of cron.sec) {
@@ -186,10 +201,16 @@ export function specFromRecurrence(rec: Recurrence): RunSpec | null {
   switch (rec.repeat) {
     case 'once':
       return { kind: 'once', start };
+    case 'seconds':
     case 'minutes':
     case 'hours':
     case 'daily':
-      return { kind: 'simple', start, end, interval: rec.repeat === 'daily' ? DAY : rec.interval * (rec.repeat === 'hours' ? 3_600_000 : 60_000) };
+      return {
+        kind: 'simple',
+        start,
+        end,
+        interval: rec.repeat === 'daily' ? DAY : rec.interval * (rec.repeat === 'hours' ? 3_600_000 : rec.repeat === 'minutes' ? 60_000 : 1000),
+      };
     default: {
       const cron = parseCron(cronFor(rec));
       return cron ? { kind: 'cron', start, end, cron, timeZone: tz } : null;
@@ -290,6 +311,10 @@ export function newBlockoutForm(now = new Date()): BlockoutForm {
       interval: 1,
       weekdays: [2, 3, 4, 5, 6],
       dayOfMonth: now.getDate(),
+      monthlyBy: 'day',
+      monthWeek: Math.min(4, Math.ceil(now.getDate() / 7)),
+      monthWeekday: now.getDay() + 1,
+      month: now.getMonth() + 1,
       cron: '0 0 22 ? * 2-6',
       startDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
       startTime: '22:00',

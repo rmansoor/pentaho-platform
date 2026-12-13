@@ -182,3 +182,56 @@ describe('report parameters and email', () => {
     expect(addressProblem('', true)).toBe(false);
   });
 });
+
+describe('More recurrences (CWBA-33, SWZ-02)', () => {
+  const jobWith = (trigger: Record<string, unknown>): ScheduledJob => ({
+    id: 'x',
+    name: 'Sales',
+    owner: 'admin',
+    state: 'active',
+    inputFile: '/f.prpt',
+    outputFolder: '/home/admin',
+    nextRun: null,
+    lastRun: null,
+    recurrence: '',
+    params: {},
+    trigger: { timeZone: 'America/New_York', ...trigger } as ScheduledJob['trigger'],
+  });
+  /** Build the request, read it back as the server reports it, and get the same form. */
+  const roundTrip = (form: ScheduleForm) => {
+    const request = buildScheduleRequest(form, '/f.prpt', 'admin');
+    const trigger = request.cronJobTrigger
+      ? { type: 'complexJobTrigger', cronString: request.cronJobTrigger.cronString }
+      : { type: 'simpleJobTrigger', uiPassParam: request.simpleJobTrigger!.uiPassParam, repeatInterval: request.simpleJobTrigger!.repeatInterval };
+    return { request, back: formFromJob(jobWith(trigger), '/home/admin') };
+  };
+
+  it('every N seconds', () => {
+    const { request, back } = roundTrip(base({ repeat: 'seconds', interval: 30 }));
+    expect(request.simpleJobTrigger).toMatchObject({ uiPassParam: 'SECONDS', repeatInterval: 30, repeatCount: -1 });
+    expect(back).toMatchObject({ repeat: 'seconds', interval: 30 });
+    expect(describeForm(base({ repeat: 'seconds', interval: 30 }))).toBe('Every 30 seconds');
+  });
+
+  it('monthly on the Nth weekday, and on the last one', () => {
+    const second = roundTrip(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' }));
+    expect(second.request.cronJobTrigger).toMatchObject({ cronString: '0 15 9 ? * 3#2 *' });
+    expect(second.back).toMatchObject({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' });
+    expect(describeForm(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' }))).toBe('Monthly on the second Tuesday at 09:15');
+
+    const last = roundTrip(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 5, monthWeekday: 6, startTime: '17:00' }));
+    expect(last.request.cronJobTrigger).toMatchObject({ cronString: '0 0 17 ? * 6L *' });
+    expect(last.back).toMatchObject({ monthlyBy: 'weekday', monthWeek: 5, monthWeekday: 6 });
+    // By day still round-trips as before.
+    expect(roundTrip(base({ repeat: 'monthly', monthlyBy: 'day', dayOfMonth: 15, startTime: '08:05' })).back).toMatchObject({ repeat: 'monthly', monthlyBy: 'day', dayOfMonth: 15 });
+  });
+
+  it('yearly', () => {
+    const { request, back } = roundTrip(base({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' }));
+    expect(request.cronJobTrigger).toMatchObject({ cronString: '0 30 8 14 3 ? *' });
+    expect(back).toMatchObject({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' });
+    expect(describeForm(base({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' }))).toBe('Every year on March 14 at 08:30');
+    expect(scheduleFormProblem(base({ repeat: 'yearly', month: 2, dayOfMonth: 30 }))).toBe('Choose a day of the month');
+    expect(scheduleFormProblem(base({ repeat: 'yearly', month: 2, dayOfMonth: 29 }))).toBeNull();
+  });
+});
