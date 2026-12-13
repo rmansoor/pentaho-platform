@@ -62,6 +62,8 @@ export interface BridgeDeps {
   warn(message: string): void;
   /** What the page says it can do, for the content toolbar's Edit and Save. */
   contentState(patch: Partial<ContentState>): void;
+  /** The file chooser (openFileDialog); null when cancelled. */
+  chooseFile(request: { path?: string; title?: string; okText?: string; types: string[] }): Promise<{ id: string; path: string; name: string; title: string } | null>;
   /** A plugin perspective's area: false when there is none with that id. */
   openPerspective(id: string): boolean;
   /** The ids of the plugin perspectives that are areas of the console. */
@@ -97,8 +99,6 @@ const UNSUPPORTED = [
   'mantle_setNavigatorShowing',
   'mantle_setToolbarButtonEnabled',
   'mantle_showPluginError',
-  'openFileDialog',
-  'openFileDialogWithPath',
 ] as const;
 
 /** Repository path from the forms plugins pass: "/a/b.prpt", ":a:b.prpt" or URL-encoded. */
@@ -139,8 +139,35 @@ export function createMantleBridge(deps: BridgeDeps) {
     }
   };
 
+  /** What openFileDialog's callback hears: fileSelected(repositoryFile, filePath, fileName, title), as GWT called it. */
+  const openFile = (callback: unknown, path: string | undefined, title?: string, okText?: string, fileTypes?: string) => {
+    const types = String(fileTypes ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    void deps.chooseFile({ path, title, okText, types }).then((file) => {
+      const listener = callback as { fileSelected?: (file: unknown, path: string, name: string, title: string) => void } | null;
+      if (!file || typeof listener?.fileSelected !== 'function') return;
+      try {
+        listener.fileSelected({ id: file.id, path: file.path, name: file.name, title: file.title, folder: false }, file.path, file.name, file.title);
+      } catch (e) {
+        deps.warn(`[helix] the plugin's file chooser callback failed: ${String(e)}`);
+      }
+    });
+  };
+
   const api = {
     mantle_initialized: true,
+    /** Plugins check this before opening the file chooser (Dashboard Designer); the Helix console's is always ready. */
+    mantle_repository_loaded: true,
+
+    /** TAB-04: the console's file chooser for plugin pages. */
+    openFileDialog(callback: unknown, title?: string, okText?: string, fileTypes?: string) {
+      openFile(callback, undefined, title, okText, fileTypes);
+    },
+    openFileDialogWithPath(callback: unknown, path?: string, title?: string, okText?: string, fileTypes?: string) {
+      openFile(callback, path ? normalizeRepoPath(path) : undefined, title, okText, fileTypes);
+    },
 
     mantle_addHandler(type: string, handler: MantleHandler): HandlerRegistration {
       const registration: HandlerRegistration = {

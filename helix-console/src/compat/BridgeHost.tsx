@@ -16,17 +16,21 @@ import { useSession } from '../api/repo-context';
 import { displayFolder } from '../features/files/columns';
 import { useContentState } from './content-state';
 import { usePluginAreas } from '../api/plugin-menu';
+import { FileChooserDialog, type FileChooserRequest } from '../features/files/FileChooserDialog';
+import type { RepoItem } from '../api/repo';
 import { t } from '../i18n';
 
 interface BridgeUi {
   busy: number;
   schedule: ScheduleTarget | null;
   background: BackgroundTarget | null;
+  /** A plugin page's openFileDialog, waiting for the user's choice. */
+  chooser: (FileChooserRequest & { resolve: (file: RepoItem | null) => void }) | null;
   adhoc: { solutionPath: string; jobId: string; recalculateFinished: string } | null;
   confirm: { title: string; message: string; ok: string; cancel: string; resolve: (ok: boolean) => void } | null;
 }
 
-export const useBridgeUi = create<BridgeUi>()(() => ({ busy: 0, schedule: null, background: null, adhoc: null, confirm: null }));
+export const useBridgeUi = create<BridgeUi>()(() => ({ busy: 0, schedule: null, background: null, chooser: null, adhoc: null, confirm: null }));
 
 /** Installs window.mantle_* for plugin content and renders the UI those calls need. */
 export function BridgeHost() {
@@ -36,7 +40,7 @@ export function BridgeHost() {
   const openers = useOpeners();
   const openersRef = useRef(openers.data);
   openersRef.current = openers.data;
-  const { busy, schedule, background, confirm, adhoc } = useBridgeUi();
+  const { busy, schedule, background, chooser, confirm, adhoc } = useBridgeUi();
 
   // Plugin perspectives (CWBA-41), for mantle_setPerspective and mantle_getPerspectives.
   const areas = usePluginAreas(useSession().data?.perspectives).data ?? [];
@@ -87,19 +91,20 @@ export function BridgeHost() {
         return true;
       },
       pluginPerspectives: () => areasRef.current.map((a) => a.id),
+      chooseFile: (request) => new Promise((resolve) => useBridgeUi.setState({ chooser: { ...request, resolve } })),
       addContentOverlay: (id) => useContentState.setState((s) => (s.overlays.includes(id) ? s : { overlays: [...s.overlays, id] })),
     };
     const uninstall = installMantleBridge(window, deps);
     return () => {
       uninstall();
       // The dialogs plugins opened go with the console that showed them.
-      useBridgeUi.setState({ schedule: null, background: null, adhoc: null, confirm: null });
+      useBridgeUi.setState({ schedule: null, background: null, chooser: null, adhoc: null, confirm: null });
     };
   }, [navigate, queryClient, source]);
 
   // GWT dialogs raised the glass pane; plugins listen for it (the report viewer re-shows itself
   // when it drops). Tell them when one of the bridge's own dialogs opens or closes.
-  const modalOpen = confirm !== null || schedule !== null || background !== null || adhoc !== null;
+  const modalOpen = confirm !== null || schedule !== null || background !== null || chooser !== null || adhoc !== null;
   const reportedOpen = useRef(false);
   useEffect(() => {
     if (modalOpen === reportedOpen.current) return;
@@ -136,6 +141,13 @@ export function BridgeHost() {
         }
       />
       <ScheduleSheet target={schedule} onClose={() => useBridgeUi.setState({ schedule: null })} />
+      <FileChooserDialog
+        request={chooser}
+        onDone={(file) => {
+          chooser?.resolve(file);
+          useBridgeUi.setState({ chooser: null });
+        }}
+      />
       <RunInBackgroundDialog target={background} onClose={() => useBridgeUi.setState({ background: null })} />
       <AdhocBackgroundDialog request={adhoc} onDone={() => useBridgeUi.setState({ adhoc: null })} />
     </>

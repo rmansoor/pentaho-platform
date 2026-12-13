@@ -30,6 +30,7 @@ const deps = (over: Partial<BridgeDeps> = {}): BridgeDeps => ({
   openPerspective: vi.fn(() => false),
   pluginPerspectives: () => [],
   addContentOverlay: vi.fn(),
+  chooseFile: vi.fn(async () => null),
   ...over,
 });
 
@@ -95,11 +96,11 @@ describe('createMantleBridge', () => {
   it('warns once for functions it does not support, instead of failing silently', () => {
     const d = deps();
     const bridge = createMantleBridge(d) as unknown as Win;
-    bridge.openFileDialog!();
-    bridge.openFileDialog!();
+    bridge.mantle_execute_url_in_new_tab!();
+    bridge.mantle_execute_url_in_new_tab!();
     bridge.executeCommand!('SomeUnknownCommand');
     expect(d.warn).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(d.warn).mock.calls[0]![0]).toMatch(/openFileDialog is not supported/);
+    expect(vi.mocked(d.warn).mock.calls[0]![0]).toMatch(/mantle_execute_url_in_new_tab is not supported/);
   });
 
   it('tells glass pane listeners when the first dialog opens and the last one closes', () => {
