@@ -8,6 +8,10 @@ import {
   type TrayConfig,
   type TrayEnvironment,
   type TraySource,
+  type MetricPoint,
+  type MetricStep,
+  metricSeriesSchema,
+  STEP_MS,
   type TrayWorker,
   type TrayWorkerDetail,
 } from '../tray';
@@ -15,10 +19,12 @@ import environmentJson from './tray/environment.json';
 import workersJson from './tray/workers.json';
 import detailsJson from './tray/worker-details.json';
 import jobsJson from './tray/jobs.json';
+import metricsJson from './tray/metrics.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
- * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 4dc4f1f, with capabilities; jobs.json: 362eca5):
+ * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 4dc4f1f, with capabilities; jobs.json: 362eca5;
+ * metrics.json, 24 h of 1-minute points for carte-worker-7f9c: CWDI-169):
  * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
  * ended). Refresh them from there rather than editing them here.
  */
@@ -56,6 +62,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     Object.entries(rebase(detailsJson as Record<string, unknown>, shift)).map(([id, d]) => [id, workerDetailSchema.parse(d)]),
   );
   const environment: TrayEnvironment = environmentSchema.parse(rebase(environmentJson, shift));
+  const minutes = metricSeriesSchema.parse(rebase(metricsJson, shift)).points;
   let jobs: TrayJob[] = jobSchema.array().parse(rebase(jobsJson.jobs, shift));
 
   const wait = () => (delayMs ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve());
@@ -103,6 +110,13 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       jobs = jobs.map((j) => (j.jobId === id ? cancelled : j));
       return cancelled;
     },
+    getMetrics: async (id, from, step) => {
+      if (failing) return fail();
+      await wait();
+      if (!details[id]) throw new ApiError(404, `/tray/workers/${id}/metrics`, `No worker ${id}; register again.`, 'unknown_worker');
+      const points = id === metricsJson.workerId ? fold(minutes.filter((p) => Date.parse(p.at) >= from.getTime()), step) : [];
+      return { workerId: id, step, points };
+    },
     getWorker: async (id) => {
       if (failing) return fail();
       await wait();
@@ -112,3 +126,33 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     },
   };
 }
+
+/** Folds 1-minute points into coarser steps the way Tray does: averages of averages are close enough for a mock. */
+function fold(points: MetricPoint[], step: MetricStep): MetricPoint[] {
+  if (step === '1m') return points;
+  const groups = new Map<number, MetricPoint[]>();
+  for (const p of points) {
+    const at = Math.floor(Date.parse(p.at) / STEP_MS[step]) * STEP_MS[step];
+    groups.set(at, [...(groups.get(at) ?? []), p]);
+  }
+  const avg = (ps: MetricPoint[], k: keyof MetricPoint) => {
+    const v = ps.map((p) => p[k]).filter((x): x is number => typeof x === 'number');
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined;
+  };
+  const max = (ps: MetricPoint[], k: keyof MetricPoint) => {
+    const v = ps.map((p) => p[k]).filter((x): x is number => typeof x === 'number');
+    return v.length ? Math.max(...v) : undefined;
+  };
+  return [...groups.entries()].map(([at, ps]) => ({
+    at: new Date(at).toISOString(),
+    cpuLoadAvg: avg(ps, 'cpuLoadAvg'),
+    cpuLoadMax: max(ps, 'cpuLoadMax'),
+    heapUsedAvg: avg(ps, 'heapUsedAvg'),
+    heapUsedMax: max(ps, 'heapUsedMax'),
+    slotsInUseAvg: avg(ps, 'slotsInUseAvg'),
+    slotsInUseMax: max(ps, 'slotsInUseMax'),
+    threadsAvg: avg(ps, 'threadsAvg'),
+    threadsMax: max(ps, 'threadsMax'),
+  }));
+}
+

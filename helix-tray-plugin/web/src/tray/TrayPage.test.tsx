@@ -166,4 +166,47 @@ describe('Tray page', () => {
     const legacy = within(table).getByRole('rowheader', { name: /etl-box/ }).closest('tr')!;
     expect(within(legacy).queryByText('Shared login')).toBeNull();
   });
+
+  it("charts a worker's load, heap, slots and threads, with a crosshair, ranges and a table (CWDI-176)", async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-01' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-01' });
+
+    const load = await within(sheet).findByRole('group', { name: /^Load average over time/ });
+    for (const name of ['Heap used', 'Slots in use', 'Threads']) {
+      expect(within(sheet).getByRole('group', { name: new RegExp(`^${name} over time`) })).toBeInTheDocument();
+    }
+    expect(within(sheet).getByText(/Averages per 1m step/)).toBeInTheDocument();
+
+    load.focus();
+    await user.keyboard('{ArrowLeft}');
+    const tip = within(load.closest('figure')!).getByRole('status');
+    expect(tip).toHaveTextContent(/average \d+\.\d\d · peak \d+\.\d\d/);
+    // The crosshair is shared: the other charts show the same moment.
+    expect(within(within(sheet).getByRole('group', { name: /^Threads over time/ }).closest('figure')!).getByRole('status')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(within(load.closest('figure')!).queryByRole('status')).toBeNull();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Week' }));
+    expect(await within(sheet).findByText(/Averages per 1h step/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(sheet).getByText('Show as a table'));
+    const rows = within(within(sheet).getByRole('table', { name: 'Over time' })).getAllByRole('row');
+    expect(rows.length).toBeGreaterThan(20);
+  });
+
+  it('says so when a worker has no heartbeats in the period, and shows no charts for legacy workers', async () => {
+    const user = await openTrayPage();
+    const table = await screen.findByRole('table', { name: 'Workers' });
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-02' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-02' });
+    expect(await within(sheet).findByText('No heartbeats in this period.')).toBeInTheDocument();
+    await user.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]!);
+
+    await user.click(within(table).getByRole('button', { name: 'Open details for etl-box (9.4)' }));
+    const legacy = await screen.findByRole('dialog', { name: 'Worker etl-box (9.4)' });
+    expect(within(legacy).queryByRole('heading', { name: 'Over time' })).toBeNull();
+  });
 });
