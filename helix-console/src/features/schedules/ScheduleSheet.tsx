@@ -27,7 +27,8 @@ import {
 } from './schedule-form';
 
 export type ScheduleTarget =
-  | { kind: 'new'; file: string; title?: string }
+  /** `parameters`: values to start from, e.g. the report viewer's current ones (RPT-10). */
+  | { kind: 'new'; file: string; title?: string; parameters?: Record<string, string[]> }
   | { kind: 'edit'; job: ScheduledJob };
 
 export interface ScheduleSheetProps {
@@ -62,7 +63,9 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const user = session.data?.userName ?? 'admin';
   const home = `/home/${user}`;
   const [form, setForm] = useState<ScheduleForm>(() =>
-    target.kind === 'edit' ? formFromJob(target.job, home) : newScheduleForm(file, home, new Date(), target.title),
+    target.kind === 'edit'
+      ? formFromJob(target.job, home)
+      : { ...newScheduleForm(file, home, new Date(), target.title), savedParameters: target.parameters ?? {} },
   );
   // The home folder becomes known once the session loads.
   useEffect(() => {

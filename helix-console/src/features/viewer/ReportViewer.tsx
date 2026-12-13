@@ -77,7 +77,7 @@ interface Run {
   nonce: number;
 }
 
-export function ReportViewer({ file, title }: { file: string; title: string }) {
+export function ReportViewer({ file, title, onValuesChange }: { file: string; title: string; onValuesChange?: (values: ReportValues) => void }) {
   const source = useRepoSource();
   const { prompt, values, loading, error, change, reload } = useReportPrompt(file);
   const [run, setRun] = useState<Run | null>(null);
@@ -106,6 +106,12 @@ export function ReportViewer({ file, title }: { file: string; title: string }) {
     // Only the server's answer should trigger a run, not every keystroke-level state change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prompt, loading]);
+
+  // The values on screen, for Schedule and Run in background (RPT-10): they start from these, not the defaults.
+  useEffect(() => {
+    if (prompt && !loading) onValuesChange?.(userValues(values));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report the settled values only
+  }, [prompt, loading, values]);
 
   // Show the panel by default when there is something to fill in.
   const showPanel = panel ?? !!prompt?.parameters.length;
