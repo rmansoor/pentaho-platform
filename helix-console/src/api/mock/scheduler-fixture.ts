@@ -84,6 +84,9 @@ export function createFixtureSchedulerSource(
       .filter((p) => p.name !== 'ActionAdapterQuartzJob-ActionUser')
       .map((p) => ({ name: p.name, value: p.stringValue.length > 1 ? p.stringValue : (p.stringValue[0] ?? '') }));
     if (r.actionClass) extra.push({ name: 'ActionAdapterQuartzJob-ActionClass', value: String(r.actionClass) });
+    // the output's options, kept as the scheduler keeps them (CWBA-374)
+    if (r.appendDateFormat) extra.push({ name: 'appendDateFormat', value: String(r.appendDateFormat) });
+    if (r.overwriteFile !== undefined) extra.push({ name: 'autoCreateUniqueFilename', value: String(r.overwriteFile !== 'true') });
     const trigger: Record<string, string> = simple
       ? { '@type': 'simpleJobTrigger', uiPassParam: String(simple.uiPassParam), repeatInterval: String(simple.repeatInterval), repeatCount: String(simple.repeatCount), startTime: start.toISOString() }
       : { '@type': 'complexJobTrigger', uiPassParam: 'CRON', cronString: `${String(cron!.cronString)} *`, startTime: start.toISOString() };
