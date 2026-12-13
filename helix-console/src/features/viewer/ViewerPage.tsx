@@ -105,11 +105,11 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const ext = extensionOfPath(path);
   const perspective = openers.data?.[ext];
   const editPerspective = editors.data?.[ext];
-  // Edit is for those who may change the file (CWBA-372): the button waits for the answer; a page opened
-  // to edit (Edit in a file's menu, which already checked) stays in the editor unless the answer is no.
+  // Edit is for those who may change the file (CWBA-372): the button, and a page opened to edit, wait
+  // for the answer, so the editor never shows for a moment to someone who may only read.
   const access = useFileAccess(item, true);
   const mayEdit = access.data?.write === true;
-  const inEditor = editing && access.data?.write !== false;
+  const inEditor = editing && mayEdit;
   // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit, xview, xtable, ktr/kjb) in the same frame.
   const url = perspective || editPerspective ? openUrl(path, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
   const isFavorite = !!favorites.data?.some((f) => f.fullPath === path);
