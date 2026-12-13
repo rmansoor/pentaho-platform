@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { FilePlus2, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
-import { usePluginAreas, usePluginCommands } from '../api/plugin-menu';
+import { usePluginAreas, usePluginCommands, usePluginNewItems } from '../api/plugin-menu';
 import { useLoadedOverlays } from '../compat/plugin-state';
 import { t } from '../i18n';
 
@@ -32,6 +32,8 @@ export function CommandPalette() {
   const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
   const loadedOverlays = useLoadedOverlays((s) => s.loaded);
   const pluginCommands = usePluginCommands(loadedOverlays, open).data ?? [];
+  // What plugins add to the New menu (a plugin can't add New commands of its own: newmenu is the New menu's)
+  const newItems = usePluginNewItems().data ?? [];
   const cacheRefresh = useCacheRefresh(open && session.data?.isAdministrator === true);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -91,11 +93,21 @@ export function CommandPalette() {
       icon: <Puzzle size={16} aria-hidden="true" />,
       run: go('/content', { url: c.url, title: c.label }),
     }));
+    // The New menu's plugin entries, the same overlay data (e.g. Studio Pipelines' "Pipeline"): "New Pipeline".
+    const fromNewMenu = newItems.map((item) => ({
+      id: `new:${item.url}`,
+      label: t('shell.palette.new', { name: item.label }),
+      group: t('shell.palette.newGroup'),
+      keywords: 'create add',
+      icon: <FilePlus2 size={16} aria-hidden="true" />,
+      run: go('/content', { url: item.url, title: item.label }),
+    }));
     return [
       ...areas,
       ...plugins,
       { id: 'go:trash', label: t('shell.palette.goToTrash'), group: t('shell.areas'), icon: <Trash2 size={16} aria-hidden="true" />, run: go('/files/trash') },
       ...favs,
+      ...fromNewMenu,
       ...fromPlugins,
       { id: 'rail', label: t('shell.palette.toggleRail'), group: t('shell.palette.view'), keywords: 'sidebar rail', icon: <PanelLeft size={16} aria-hidden="true" />, run: toggleRail },
       ...(refresh.length
@@ -105,7 +117,7 @@ export function CommandPalette() {
           ]
         : []),
     ];
-  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands]);
+  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands, newItems]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

@@ -53,3 +53,40 @@ describe('The New menu', () => {
     expect(within(menu).queryByRole('separator')).not.toBeInTheDocument();
   });
 });
+
+describe('New-menu entries in the command palette', () => {
+  // Studio Pipelines declares its entry as any plugin does (CWDI-218): menubar newmenu, openUrl(...).
+  const PIPELINES = {
+    id: 'startup.studioPipelines',
+    priority: 5,
+    source: `<overlay id="startup.studioPipelines" priority="5">
+      <menubar id="newmenu">
+        <menuitem id="studio-new-pipeline" label="Pipeline" command="mantleXulHandler.openUrl('Pipeline','New pipeline','api/repos/studio-pipelines/pipelines.edit')"/>
+      </menubar>
+    </overlay>`,
+  };
+
+  it('offers each as "New <label>", and opens it as the New menu does', async () => {
+    const user = userEvent.setup();
+    const { router } = await open([...SAMPLE_OVERLAYS, PIPELINES]);
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Command palette' });
+    await user.type(within(palette).getByRole('combobox', { name: 'Search commands' }), 'new');
+    expect(await within(palette).findByRole('option', { name: 'New Pipeline' })).toBeInTheDocument();
+    expect(within(palette).getAllByRole('option').map((o) => o.textContent)).toEqual(
+      expect.arrayContaining(['New CDE Dashboard', 'New Pipeline', 'New Studio Analysis', 'New Studio Dashboard', 'New Studio Report']),
+    );
+    await user.click(within(palette).getByRole('option', { name: 'New Pipeline' }));
+    expect(router.state.location.pathname).toMatch(/\/content$/);
+    expect(await screen.findByTitle('Pipeline')).toHaveAttribute('src', '/pentaho/api/repos/studio-pipelines/pipelines.edit');
+  });
+
+  it('finds them by what they make, too', async () => {
+    const user = userEvent.setup();
+    await open([...SAMPLE_OVERLAYS, PIPELINES]);
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Command palette' });
+    await user.type(within(palette).getByRole('combobox', { name: 'Search commands' }), 'pipeline');
+    expect(await within(palette).findByRole('option', { name: 'New Pipeline' })).toBeInTheDocument();
+  });
+});

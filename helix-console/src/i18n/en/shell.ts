@@ -137,6 +137,8 @@ export const shell = {
     admin: 'Administration',
     refresh: 'Refresh {name}',
     refreshAll: 'Refresh all caches',
+    newGroup: 'New',
+    new: 'New {name}',
     plugins: 'From plugins',
   },
   bridge: {
