@@ -150,7 +150,13 @@ const DEFAULT_ENTRIES = () => [{ recipient: 'Authenticated', kind: 'role' as con
 /** An in-memory repository. Each call gets its own copy, so tests don't affect each other. */
 export function createFixtureRepoSource(
   options: FixtureOptions = {},
-): RepoSource & { reportRequests: { file: string; body: string }[]; uploads: FixtureUpload[]; pageRequests: { path: string; offset: number; limit: number }[] } {
+): RepoSource & {
+  reportRequests: { file: string; body: string }[];
+  uploads: FixtureUpload[];
+  pageRequests: { path: string; offset: number; limit: number }[];
+  copies: Array<{ folder: string; ids: string[]; mode: OverwriteMode }>;
+  moves: Array<{ folder: string; ids: string[] }>;
+} {
   const root: Node = structuredClone(TREE);
   const reportRequests: { file: string; body: string }[] = [];
   const uploads: FixtureUpload[] = [];
@@ -180,6 +186,9 @@ export function createFixtureRepoSource(
     return { parent: path.slice(0, at) || '/', name: path.slice(at + 1) };
   };
   const pathOfId = (id: string) => id.replace(/^id:/, '');
+  /** What copyItems and moveItems were asked, for tests. */
+  const copies: Array<{ folder: string; ids: string[]; mode: OverwriteMode }> = [];
+  const moves: Array<{ folder: string; ids: string[] }> = [];
   const detach = (path: string): Node => {
     const { parent, name } = split(path);
     const folder = find(parent);
@@ -205,6 +214,8 @@ export function createFixtureRepoSource(
   }
 
   return {
+    copies,
+    moves,
     reportRequests,
     uploads,
     pageRequests,
@@ -346,6 +357,33 @@ export function createFixtureRepoSource(
     async canDownload(path) {
       await wait();
       return !options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`));
+    },
+    async rename(path, name) {
+      await wait();
+      if (/[/\\\t]/.test(name) || !name.trim()) throw new ApiError(400, path, 'That name has characters the repository refuses.');
+      const { parent, name: old } = split(path);
+      const folder = find(parent);
+      const node = folder?.children?.find((c) => c.name === old);
+      if (!folder?.children || !node) throw new ApiError(404, path, `Nothing at ${path}`);
+      const ext = node.children ? '' : (old.match(/\.[^.]+$/)?.[0] ?? '');
+      const next = `${name}${ext}`;
+      if (folder.children.some((c) => c !== node && c.name === next)) throw new ApiError(409, path, 'A file or folder with that name already exists here.');
+      node.name = next;
+    },
+    async copyItems(folderPath, ids, mode) {
+      await wait();
+      for (const id of ids) attach(folderPath, structuredClone(find(pathOfId(id))!), mode);
+      copies.push({ folder: folderPath, ids, mode });
+    },
+    async moveItems(folderPath, ids) {
+      await wait();
+      const target = find(folderPath);
+      for (const id of ids) {
+        const { name } = split(pathOfId(id));
+        if (target?.children?.some((c) => c.name === name)) throw new ApiError(500, folderPath, 'Destination already has an item with that name');
+      }
+      for (const id of ids) attach(folderPath, detach(pathOfId(id)), OVERWRITE_MODE.skip);
+      moves.push({ folder: folderPath, ids });
     },
     async createFolder(path) {
       await wait();

@@ -40,6 +40,8 @@ export const common: Catalog['common'] = {
     uploadDamaged: 'Der Server konnte die Datei nicht importieren. Sie ist möglicherweise beschädigt oder keine gültige Datei dieses Typs.',
     uploadFailed: 'Das Hochladen ist fehlgeschlagen ({status}).',
     restoreFailed: 'Wiederherstellen fehlgeschlagen ({status})',
+    badName: 'Der Name enthält Zeichen, die das Repository nicht zulässt.',
+    renameFailed: 'Umbenennen fehlgeschlagen (Serverfehler {status}).',
     nameTaken: 'Hier gibt es bereits eine Datei oder einen Ordner mit diesem Namen.',
     folderFailed: 'Der Ordner konnte nicht erstellt werden ({status}).',
     mailNotSaved: 'Die Einstellungen wurden nicht gespeichert ({status}).',
