@@ -1,8 +1,23 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, LogIn, Plus, Shield, Trash2, User, Users } from 'lucide-react';
+import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMembersOf, useRoles, useRolesOf, useSsoSettings, useSsoUsers, useTokensOf, useUsers, type SsoUser } from '../../api/admin';
+import {
+  adminKeys,
+  useAdminSource,
+  useMemberCounts,
+  useMembersOf,
+  useRoles,
+  useRolesOf,
+  useSsoSettings,
+  useSsoUsers,
+  useSystemRoles,
+  useTokensOf,
+  useUsers,
+  useUsersEditable,
+  type SsoUser,
+} from '../../api/admin';
+import { useSession } from '../../api/repo-context';
 import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
@@ -93,32 +108,146 @@ function MasterList({
   items,
   selected,
   onSelect,
+  checked,
+  onCheck,
+  lockedReason,
+  badge,
 }: {
   label: string;
   icon: 'user' | 'role';
   items: string[];
   selected: string | null;
   onSelect: (item: string) => void;
+  /** Ticked for a bulk action; leave out for a list without one. */
+  checked?: ReadonlySet<string>;
+  onCheck?: (item: string, on: boolean) => void;
+  /** Why an item can't be ticked (yourself, a built-in role), or null when it can. */
+  lockedReason?: (item: string) => string | null;
+  badge?: (item: string) => ReactNode;
 }) {
   return (
     <ul aria-label={label} className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {items.map((item) => (
-        <li key={item}>
-          <button
-            type="button"
-            aria-current={item === selected ? 'true' : undefined}
-            onClick={() => onSelect(item)}
-            className={cn(
-              'flex h-10 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left',
-              item === selected ? 'bg-accent-soft font-bold text-accent' : 'hover:bg-bg',
+      {items.map((item) => {
+        const locked = lockedReason?.(item) ?? null;
+        return (
+          <li key={item} className="flex items-center gap-1">
+            {checked && onCheck && (
+              <input
+                type="checkbox"
+                aria-label={t('admin.select', { name: item })}
+                title={locked ?? undefined}
+                checked={checked.has(item)}
+                disabled={!!locked}
+                onChange={(e) => onCheck(item, e.target.checked)}
+                className="ml-1.5 size-4 shrink-0 accent-[var(--hx-accent)] disabled:opacity-40"
+              />
             )}
-          >
-            {icon === 'user' ? <User size={15} aria-hidden="true" /> : <Users size={15} aria-hidden="true" />}
-            <span className="truncate">{item}</span>
-          </button>
-        </li>
-      ))}
+            <button
+              type="button"
+              aria-current={item === selected ? 'true' : undefined}
+              onClick={() => onSelect(item)}
+              className={cn(
+                'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[8px] px-2.5 text-left',
+                item === selected ? 'bg-accent-soft font-bold text-accent' : 'hover:bg-bg',
+              )}
+            >
+              {icon === 'user' ? <User size={15} aria-hidden="true" /> : <Users size={15} aria-hidden="true" />}
+              <span className="min-w-0 flex-1 truncate">{item}</span>
+              {badge?.(item)}
+            </button>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** A search box over a list; `count` is how many match. */
+function ListSearch({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative">
+      <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-full rounded-control border border-border-strong bg-surface pl-8 pr-2.5 text-[14px] text-fg"
+      />
+    </div>
+  );
+}
+
+const matches = (query: string) => {
+  const q = query.trim().toLocaleLowerCase();
+  return (name: string) => !q || name.toLocaleLowerCase().includes(q);
+};
+
+/** Ticked items, kept to those still listed. */
+function useChecked(items: string[] | undefined) {
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!items) return;
+    setChecked((c) => (([...c].every((x) => items.includes(x)) ? c : new Set([...c].filter((x) => items.includes(x))))));
+  }, [items]);
+  const set = (item: string, on: boolean) =>
+    setChecked((c) => {
+      const next = new Set(c);
+      if (on) next.add(item);
+      else next.delete(item);
+      return next;
+    });
+  return [checked, set, () => setChecked(new Set())] as const;
+}
+
+/** USR-06: users and roles kept by LDAP or a database are changed there, not here. */
+function ReadOnlyBanner({ provider }: { provider: string }) {
+  return (
+    <div role="status" className="flex items-start gap-2.5 rounded-[10px] border border-border bg-accent-soft px-4 py-3 text-[14px]">
+      <Lock size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+      <span>{t('admin.readOnly', { provider: provider.toUpperCase() })}</span>
+    </div>
+  );
+}
+
+/** A bulk delete: "Delete 3 users?" with the names. */
+function BulkDeleteDialog({
+  open,
+  names,
+  title,
+  description,
+  action,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  names: string[];
+  title: string;
+  description: string;
+  action: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      actions={
+        <>
+          <Button size="sm" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button size="sm" variant="danger" onClick={onConfirm}>
+            {action}
+          </Button>
+        </>
+      }
+    >
+      <p className="m-0 max-h-40 overflow-auto text-[14px] text-fg-soft">{names.join(', ')}</p>
+    </Dialog>
   );
 }
 
@@ -185,17 +314,25 @@ function SsoUserCard({ user }: { user: SsoUser }) {
   );
 }
 
+
 function UsersTab() {
   const source = useAdminSource();
   const users = useUsers();
   const roles = useRoles();
   const sso = useSsoUsers();
+  const me = useSession().data?.userName ?? null;
+  const { editable, provider } = useUsersEditable();
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   // An SSO user (Helix SSO plugin) shown instead of the selected local user.
   const [ssoSelected, setSsoSelected] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'new' | 'delete' | 'password' | null>(null);
+  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | 'password' | null>(null);
+  const [checked, check, clearChecked] = useChecked(users.data);
   const userRoles = useRolesOf(ssoSelected ? null : selected);
   const ssoUser = sso.data?.find((u) => u.name === ssoSelected) ?? null;
+  const shown = useMemo(() => users.data?.filter(matches(query)) ?? [], [users.data, query]);
+  const ssoShown = useMemo(() => sso.data?.filter((u) => matches(query)(u.name)) ?? [], [sso.data, query]);
+  const notYou = (name: string) => (name === me ? t('admin.users.notYourself') : null);
 
   useEffect(() => {
     if (ssoSelected) return;
@@ -210,10 +347,16 @@ function UsersTab() {
     ({ role, on }) => t(on ? 'admin.users.gaveRole' : 'admin.users.removedRole', { user: selected ?? '', role }),
   );
   const create = useAdminMutation(
-    ({ name, password }: { name: string; password: string }) => source.createUser(name, password),
+    async ({ name, password, roles: chosen }: { name: string; password: string; roles: string[] }) => {
+      await source.createUser(name, password);
+      if (chosen.length) await source.assignRoles(name, chosen);
+    },
     ({ name }) => t('admin.users.created', { name }),
   );
-  const remove = useAdminMutation((name: string) => source.deleteUsers([name]), (name) => t('admin.users.deleted', { name }));
+  const remove = useAdminMutation(
+    (names: string[]) => source.deleteUsers(names),
+    (names) => (names.length === 1 ? t('admin.users.deleted', { name: names[0]! }) : t('admin.users.deletedMany', { count: names.length })),
+  );
   const password = useAdminMutation(
     ({ pw, adminPw }: { pw: string; adminPw: string }) => source.setPassword(selected!, pw, adminPw),
     () => t('admin.users.passwordChanged', { name: selected ?? '' }),
@@ -222,64 +365,103 @@ function UsersTab() {
   if (users.isError) return <QueryError error={users.error} onRetry={() => void users.refetch()} />;
 
   return (
-    <div className="flex flex-wrap items-start gap-5">
-      <Card className="flex max-w-full flex-[1_1_220px] flex-col gap-2 p-3 md:max-w-[280px]">
-        <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
-          {t('admin.users.new')}
-        </Button>
-        {users.isPending ? (
-          <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p>
-        ) : (
-          <MasterList
-            label={t('admin.users.list')}
-            icon="user"
-            items={users.data}
-            selected={ssoSelected ? null : selected}
-            onSelect={(name) => {
-              setSsoSelected(null);
-              setSelected(name);
-            }}
-          />
-        )}
-        {!!sso.data?.length && (
-          <>
-            <p className="m-0 mt-2 px-2.5 text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.list')}</p>
-            <MasterList label={t('admin.users.sso.list')} icon="user" items={sso.data.map((u) => u.name)} selected={ssoSelected} onSelect={setSsoSelected} />
-          </>
-        )}
-      </Card>
-
-      {ssoUser && <SsoUserCard user={ssoUser} />}
-
-      {selected && !ssoUser && (
-        <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 min-w-0 flex-1 truncate text-xl font-extrabold">{selected}</h2>
-            <Button size="sm" icon={<KeyRound size={15} aria-hidden="true" />} onClick={() => setDialog('password')}>
-              {t('admin.dialog.changePassword')}
-            </Button>
-            <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('delete')}>
-              {t('admin.users.delete')}
-            </Button>
-          </div>
-          <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-            <legend className="mb-2.5 p-0 text-[13px] font-semibold text-fg-muted">{t('admin.users.roles')}</legend>
-            {userRoles.isPending || roles.isPending ? (
-              <p className="m-0 text-fg-muted">{t('admin.users.loadingRoles')}</p>
-            ) : (
-              roles.data?.map((role) => (
-                <Checkbox
-                  key={role}
-                  label={role}
-                  checked={userRoles.data?.includes(role) ?? false}
-                  disabled={toggleRole.isPending}
-                  onChange={(on) => toggleRole.mutate({ role, on })}
-                />
-              ))
-            )}
-          </fieldset>
+    <div className="flex flex-col gap-4">
+      {!editable && provider && <ReadOnlyBanner provider={provider} />}
+      <div className="flex flex-wrap items-start gap-5">
+        <Card className="flex max-w-full flex-[1_1_220px] flex-col gap-2 p-3 md:max-w-[300px]">
+          {editable && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
+                {t('admin.users.new')}
+              </Button>
+              {checked.size > 0 && (
+                <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('bulk')}>
+                  {t('admin.deleteChecked', { count: checked.size })}
+                </Button>
+              )}
+            </div>
+          )}
+          <ListSearch label={t('admin.users.search')} value={query} onChange={setQuery} />
+          {users.isPending ? (
+            <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p>
+          ) : (
+            <MasterList
+              label={t('admin.users.list')}
+              icon="user"
+              items={shown}
+              selected={ssoSelected ? null : selected}
+              onSelect={(name) => {
+                setSsoSelected(null);
+                setSelected(name);
+              }}
+              checked={editable ? checked : undefined}
+              onCheck={check}
+              lockedReason={notYou}
+            />
+          )}
+          {!users.isPending && !shown.length && !ssoShown.length && <p className="m-0 p-2 text-[13px] text-fg-muted">{t('admin.noMatch')}</p>}
+          {!!ssoShown.length && (
+            <>
+              <p className="m-0 mt-2 px-2.5 text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.list')}</p>
+              <MasterList label={t('admin.users.sso.list')} icon="user" items={ssoShown.map((u) => u.name)} selected={ssoSelected} onSelect={setSsoSelected} />
+            </>
+          )}
         </Card>
-      )}
+
+        {ssoUser && <SsoUserCard user={ssoUser} />}
+
+        {selected && !ssoUser && (
+          <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="m-0 min-w-0 flex-1 truncate text-xl font-extrabold">{selected}</h2>
+                {editable && (
+                  <>
+                    <Button size="sm" icon={<KeyRound size={15} aria-hidden="true" />} onClick={() => setDialog('password')}>
+                      {t('admin.dialog.changePassword')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger-outline"
+                      icon={<Trash2 size={15} aria-hidden="true" />}
+                      aria-disabled={selected === me}
+                      title={notYou(selected) ?? undefined}
+                      onClick={() => selected !== me && setDialog('delete')}
+                    >
+                      {t('admin.users.delete')}
+                    </Button>
+                  </>
+                )}
+              </div>
+              {!!userRoles.data?.length && (
+                <ul aria-label={t('admin.users.hasRoles')} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                  {userRoles.data.map((r) => (
+                    <li key={r} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12.5px] font-semibold text-accent">
+                      {r}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0" disabled={!editable}>
+              <legend className="mb-2.5 p-0 text-[13px] font-semibold text-fg-muted">{t('admin.users.roles')}</legend>
+              {userRoles.isPending || roles.isPending ? (
+                <p className="m-0 text-fg-muted">{t('admin.users.loadingRoles')}</p>
+              ) : (
+                roles.data?.map((role) => (
+                  <Checkbox
+                    key={role}
+                    label={role}
+                    checked={userRoles.data?.includes(role) ?? false}
+                    disabled={!editable || toggleRole.isPending}
+                    onChange={(on) => toggleRole.mutate({ role, on })}
+                  />
+                ))
+              )}
+            </fieldset>
+          </Card>
+        )}
+      </div>
 
       <NewNameDialog
         open={dialog === 'new'}
@@ -287,8 +469,9 @@ function UsersTab() {
         nameLabel={t('admin.users.nameLabel')}
         nameMissing={t('admin.users.enterName')}
         withPassword
+        choices={{ legend: t('admin.users.roles'), items: roles.data ?? [] }}
         onClose={() => setDialog(null)}
-        onSubmit={(name, pw) => create.mutateAsync({ name, password: pw ?? '' }).then(() => setSelected(name))}
+        onSubmit={(name, pw, chosen) => create.mutateAsync({ name, password: pw ?? '', roles: chosen }).then(() => setSelected(name))}
       />
       <Dialog
         open={dialog === 'delete'}
@@ -300,10 +483,26 @@ function UsersTab() {
             <Button size="sm" onClick={() => setDialog(null)}>
               {t('common.cancel')}
             </Button>
-            <Button size="sm" variant="danger" onClick={() => selected && remove.mutate(selected, { onSuccess: () => setDialog(null) })}>
+            <Button size="sm" variant="danger" onClick={() => selected && remove.mutate([selected], { onSuccess: () => setDialog(null) })}>
               {t('admin.users.delete')}
             </Button>
           </>
+        }
+      />
+      <BulkDeleteDialog
+        open={dialog === 'bulk'}
+        names={[...checked].sort()}
+        title={t('admin.users.deleteManyTitle', { count: checked.size })}
+        description={t('admin.users.deleteDescription')}
+        action={t('admin.deleteChecked', { count: checked.size })}
+        onClose={() => setDialog(null)}
+        onConfirm={() =>
+          remove.mutate([...checked].filter((n) => n !== me), {
+            onSuccess: () => {
+              clearChecked();
+              setDialog(null);
+            },
+          })
         }
       />
       <PasswordDialog
@@ -320,9 +519,16 @@ function RolesTab() {
   const source = useAdminSource();
   const roles = useRoles();
   const users = useUsers();
+  const builtIn = useSystemRoles().data ?? [];
+  const { editable, provider } = useUsersEditable();
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'new' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | null>(null);
+  const [checked, check, clearChecked] = useChecked(roles.data);
   const members = useMembersOf(selected);
+  const counts = useMemberCounts(roles.data ?? []);
+  const shown = useMemo(() => roles.data?.filter(matches(query)) ?? [], [roles.data, query]);
+  const lockedReason = (role: string) => (builtIn.includes(role) ? t('admin.roles.builtIn') : null);
 
   useEffect(() => {
     if (roles.data && (!selected || !roles.data.includes(selected))) setSelected(roles.data[0] ?? null);
@@ -332,76 +538,143 @@ function RolesTab() {
     ({ user, on }: { user: string; on: boolean }) => (on ? source.assignRoles(user, [selected!]) : source.removeRoles(user, [selected!])),
     ({ user, on }) => t(on ? 'admin.roles.added' : 'admin.roles.removed', { user, role: selected ?? '' }),
   );
-  const create = useAdminMutation((name: string) => source.createRole(name), (name) => t('admin.roles.created', { name }));
-  const remove = useAdminMutation((name: string) => source.deleteRoles([name]), (name) => t('admin.roles.deleted', { name }));
+  const create = useAdminMutation(
+    async ({ name, members: chosen }: { name: string; members: string[] }) => {
+      await source.createRole(name);
+      for (const user of chosen) await source.assignRoles(user, [name]);
+    },
+    ({ name }) => t('admin.roles.created', { name }),
+  );
+  const remove = useAdminMutation(
+    (names: string[]) => source.deleteRoles(names),
+    (names) => (names.length === 1 ? t('admin.roles.deleted', { name: names[0]! }) : t('admin.roles.deletedMany', { count: names.length })),
+  );
 
   if (roles.isError) return <QueryError error={roles.error} onRetry={() => void roles.refetch()} />;
+  const selectedLocked = selected ? lockedReason(selected) : null;
 
   return (
-    <div className="flex flex-wrap items-start gap-5">
-      <Card className="flex max-w-full flex-[1_1_220px] flex-col gap-2 p-3 md:max-w-[280px]">
-        <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
-          {t('admin.roles.new')}
-        </Button>
-        {roles.isPending ? <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p> : <MasterList label={t('admin.roles.list')} icon="role" items={roles.data} selected={selected} onSelect={setSelected} />}
-      </Card>
-
-      {selected && (
-        <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 flex min-w-0 flex-1 items-center gap-2 truncate text-xl font-extrabold">
-              {selected === 'Administrator' && <Shield size={18} className="text-accent" aria-hidden="true" />}
-              {selected}
-            </h2>
-            <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('delete')}>
-              {t('admin.roles.delete')}
-            </Button>
-          </div>
-          <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-            <legend className="mb-2.5 p-0 text-[13px] font-semibold text-fg-muted">{t('admin.roles.members')}</legend>
-            {members.isPending || users.isPending ? (
-              <p className="m-0 text-fg-muted">{t('admin.roles.loadingMembers')}</p>
-            ) : (
-              users.data?.map((user) => (
-                <Checkbox
-                  key={user}
-                  label={user}
-                  checked={members.data?.includes(user) ?? false}
-                  disabled={toggleMember.isPending}
-                  onChange={(on) => toggleMember.mutate({ user, on })}
-                />
-              ))
-            )}
-          </fieldset>
+    <div className="flex flex-col gap-4">
+      {!editable && provider && <ReadOnlyBanner provider={provider} />}
+      <div className="flex flex-wrap items-start gap-5">
+        <Card className="flex max-w-full flex-[1_1_220px] flex-col gap-2 p-3 md:max-w-[300px]">
+          {editable && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
+                {t('admin.roles.new')}
+              </Button>
+              {checked.size > 0 && (
+                <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('bulk')}>
+                  {t('admin.deleteChecked', { count: checked.size })}
+                </Button>
+              )}
+            </div>
+          )}
+          <ListSearch label={t('admin.roles.search')} value={query} onChange={setQuery} />
+          {roles.isPending ? (
+            <p className="m-0 p-2 text-fg-muted">{t('common.loading')}</p>
+          ) : (
+            <MasterList
+              label={t('admin.roles.list')}
+              icon="role"
+              items={shown}
+              selected={selected}
+              onSelect={setSelected}
+              checked={editable ? checked : undefined}
+              onCheck={check}
+              lockedReason={lockedReason}
+              badge={(role) => {
+                const n = counts.get(role);
+                return n === undefined ? null : (
+                  <span title={t('admin.roles.memberCount', { count: n })} className="shrink-0 rounded-full bg-bg px-2 text-[12px] font-semibold tabular-nums text-fg-muted">
+                    <span aria-hidden="true">{n}</span>
+                    <span className="sr-only">, {t('admin.roles.memberCount', { count: n })}</span>
+                  </span>
+                );
+              }}
+            />
+          )}
+          {!roles.isPending && !shown.length && <p className="m-0 p-2 text-[13px] text-fg-muted">{t('admin.noMatch')}</p>}
         </Card>
-      )}
+
+        {selected && (
+          <Card className="flex min-w-0 flex-[999_1_420px] flex-col gap-5 p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="m-0 flex min-w-0 flex-1 items-center gap-2 truncate text-xl font-extrabold">
+                {selected === 'Administrator' && <Shield size={18} className="text-accent" aria-hidden="true" />}
+                {selected}
+              </h2>
+              {selectedLocked && (
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-fg-muted">
+                  <Lock size={14} aria-hidden="true" />
+                  {selectedLocked}
+                </span>
+              )}
+              {editable && !selectedLocked && (
+                <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('delete')}>
+                  {t('admin.roles.delete')}
+                </Button>
+              )}
+            </div>
+            <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0" disabled={!editable}>
+              <legend className="mb-2.5 p-0 text-[13px] font-semibold text-fg-muted">{t('admin.roles.members')}</legend>
+              {members.isPending || users.isPending ? (
+                <p className="m-0 text-fg-muted">{t('admin.roles.loadingMembers')}</p>
+              ) : (
+                users.data?.map((user) => (
+                  <Checkbox
+                    key={user}
+                    label={user}
+                    checked={members.data?.includes(user) ?? false}
+                    disabled={!editable || toggleMember.isPending}
+                    onChange={(on) => toggleMember.mutate({ user, on })}
+                  />
+                ))
+              )}
+            </fieldset>
+          </Card>
+        )}
+      </div>
 
       <NewNameDialog
         open={dialog === 'new'}
         title={t('admin.roles.new')}
         nameLabel={t('admin.roles.nameLabel')}
         nameMissing={t('admin.roles.enterName')}
+        choices={{ legend: t('admin.roles.members'), items: users.data ?? [] }}
         onClose={() => setDialog(null)}
-        onSubmit={(name) => create.mutateAsync(name).then(() => setSelected(name))}
+        onSubmit={(name, _pw, chosen) => create.mutateAsync({ name, members: chosen }).then(() => setSelected(name))}
       />
       <Dialog
         open={dialog === 'delete'}
         onClose={() => setDialog(null)}
         title={t('admin.roles.deleteTitle', { name: selected ?? '' })}
-        description={
-          selected === 'Administrator'
-            ? t('admin.roles.deleteAdministrator')
-            : t('admin.roles.deleteDescription')
-        }
+        description={t('admin.roles.deleteDescription')}
         actions={
           <>
             <Button size="sm" onClick={() => setDialog(null)}>
               {t('common.cancel')}
             </Button>
-            <Button size="sm" variant="danger" onClick={() => selected && remove.mutate(selected, { onSuccess: () => setDialog(null) })}>
+            <Button size="sm" variant="danger" onClick={() => selected && remove.mutate([selected], { onSuccess: () => setDialog(null) })}>
               {t('admin.roles.delete')}
             </Button>
           </>
+        }
+      />
+      <BulkDeleteDialog
+        open={dialog === 'bulk'}
+        names={[...checked].sort()}
+        title={t('admin.roles.deleteManyTitle', { count: checked.size })}
+        description={t('admin.roles.deleteDescription')}
+        action={t('admin.deleteChecked', { count: checked.size })}
+        onClose={() => setDialog(null)}
+        onConfirm={() =>
+          remove.mutate([...checked].filter((r) => !builtIn.includes(r)), {
+            onSuccess: () => {
+              clearChecked();
+              setDialog(null);
+            },
+          })
         }
       />
     </div>
@@ -433,6 +706,7 @@ function NewNameDialog({
   nameLabel,
   nameMissing,
   withPassword,
+  choices,
   onClose,
   onSubmit,
 }: {
@@ -442,10 +716,13 @@ function NewNameDialog({
   /** Shown while the name is empty. */
   nameMissing: string;
   withPassword?: boolean;
+  /** A checklist to start with: roles for a new user, members for a new role. */
+  choices?: { legend: string; items: string[] };
   onClose: () => void;
-  onSubmit: (name: string, password?: string) => Promise<unknown>;
+  onSubmit: (name: string, password: string | undefined, chosen: string[]) => Promise<unknown>;
 }) {
   const [name, setName] = useState('');
+  const [chosen, setChosen] = useState<string[]>([]);
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -455,6 +732,7 @@ function NewNameDialog({
       setName('');
       setPw('');
       setConfirm('');
+      setChosen([]);
     }
   }, [open]);
 
@@ -471,7 +749,7 @@ function NewNameDialog({
     if (problem || busy) return;
     setBusy(true);
     try {
-      await onSubmit(name.trim(), withPassword ? pw : undefined);
+      await onSubmit(name.trim(), withPassword ? pw : undefined, chosen);
       onClose();
     } catch {
       // The toast already says why; keep the dialog open to fix it.
@@ -503,6 +781,19 @@ function NewNameDialog({
             <Field label={t('admin.dialog.password')} type="password" value={pw} onChange={setPw} autoComplete="new-password" />
             <Field label={t('admin.dialog.confirmPassword')} type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
           </>
+        )}
+        {!!choices?.items.length && (
+          <fieldset className="m-0 flex max-h-56 flex-col gap-2 overflow-auto border-0 p-0">
+            <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{choices.legend}</legend>
+            {choices.items.map((item) => (
+              <Checkbox
+                key={item}
+                label={item}
+                checked={chosen.includes(item)}
+                onChange={(on) => setChosen((c) => (on ? [...c, item] : c.filter((x) => x !== item)))}
+              />
+            ))}
+          </fieldset>
         )}
         {problem && name && <p className="m-0 text-[13px] text-fg-muted">{problem}</p>}
       </form>
