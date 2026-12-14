@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Cloud, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Cloud, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button, Card, Dialog, toast } from '@helix/ui';
 import {
   DatasetError,
@@ -30,15 +30,11 @@ interface Draft {
   saved: Record<string, boolean>;
   bucket: string;
   prefix: string;
-  roles: string;
-  users: string;
+  roles: string[];
+  users: string[];
+  /** Names typed in this session that the server's lists don't have (CWBA-376: shown as not found; saved anyway). */
+  unknown: string[];
 }
-
-const list = (text: string) =>
-  text
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
 
 const draftOf = (c: CloudConnection | undefined, types: CloudType[]): Draft =>
   c
@@ -52,10 +48,11 @@ const draftOf = (c: CloudConnection | undefined, types: CloudType[]): Draft =>
         saved: { ...c.secrets },
         bucket: c.bucket,
         prefix: c.prefix ?? '',
-        roles: c.roles.join(', '),
-        users: c.users.join(', '),
+        roles: [...c.roles],
+        users: [...c.users],
+        unknown: [],
       }
-    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, bucket: '', prefix: '', roles: '', users: '' };
+    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, bucket: '', prefix: '', roles: [], users: [], unknown: [] };
 
 /** What the server takes: only the chosen method's fields; secrets left empty are left out (kept). */
 function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange {
@@ -79,8 +76,8 @@ function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange 
     secrets,
     bucket: d.bucket.trim(),
     prefix: d.prefix.trim() || null,
-    roles: list(d.roles),
-    users: list(d.users),
+    roles: d.roles,
+    users: d.users,
   };
 }
 
@@ -180,6 +177,8 @@ export function CloudConnectionsCard() {
           onClose={() => setEditing(null)}
           onSaved={(c) => {
             toast(t('datasets.cloud.saved', { name: c.name }));
+            // CWBA-376: names the server doesn't list were kept; say so
+            for (const w of c.warnings ?? []) toast(w);
             setEditing(null);
             refresh();
           }}
@@ -226,7 +225,23 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
   const ids = useId();
   const type = types.find((x) => x.key === d.type);
   const method = d.settings.auth || type?.auth[0] || '';
-  const fields = (type?.fields ?? []).filter((f) => f.name !== 'auth' && (!f.auth || f.auth.includes(method)));
+  const fields = (type?.fields ?? []).filter((f) => f.name !== 'auth' && f.name !== 'preset' && (!f.auth || f.auth.includes(method)));
+  const preset = type?.presets?.find((p) => p.key === d.settings.preset);
+  // CWBA-376: a preset's endpoint is a template; the placeholders must be filled in before testing or saving
+  const unfilled = /\{[^}]*\}/.test(d.settings.endpoint ?? '');
+  const choosePreset = (key: string) => {
+    const p = type?.presets?.find((x) => x.key === key);
+    const settings = { ...d.settings };
+    if (!p) {
+      delete settings.preset;
+    } else {
+      settings.preset = p.key;
+      settings.endpoint = p.endpoint;
+      if (p.region) settings.region = p.region;
+      settings.pathStyleAccess = String(p.pathStyle);
+    }
+    update({ settings });
+  };
   const update = (patch: Partial<Draft>) => {
     setD({ ...d, ...patch });
     setTested(null);
@@ -276,10 +291,19 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           <Button size="sm" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button size="sm" disabled={test.isPending} onClick={() => (setProblem(null), test.mutate())}>
+          <Button
+            size="sm"
+            disabled={test.isPending}
+            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.cloud.fillEndpoint') }) : (setProblem(null), test.mutate()))}
+          >
             {test.isPending ? t('datasets.cloud.testing') : t('datasets.cloud.test')}
           </Button>
-          <Button size="sm" variant="primary" disabled={save.isPending} onClick={() => (setProblem(null), save.mutate())}>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={save.isPending}
+            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.cloud.fillEndpoint') }) : (setProblem(null), save.mutate()))}
+          >
             {save.isPending ? t('datasets.cloud.saving') : t('common.save')}
           </Button>
         </>
@@ -299,6 +323,20 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
             </select>
           </label>
         </div>
+        {type?.presets && type.presets.length > 0 && (
+          <label htmlFor={`${ids}-preset`} className="flex flex-col gap-1">
+            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.cloud.store')}</span>
+            <select id={`${ids}-preset`} value={d.settings.preset ?? ''} onChange={(e) => choosePreset(e.target.value)} className={inputClass}>
+              <option value="">{t('datasets.cloud.amazonS3')}</option>
+              {type.presets.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            {preset && <span className="text-[12px] text-fg-muted">{t('datasets.cloud.presetHint', { hint: preset.hint ?? '' })}</span>}
+          </label>
+        )}
         {type && type.auth.length > 1 && (
           <label htmlFor={`${ids}-auth`} className="flex flex-col gap-1">
             <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.cloud.auth')}</span>
@@ -311,6 +349,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
             </select>
           </label>
         )}
+        {d.type === 's3' && method === 'iam' && <p className="m-0 text-[12.5px] text-danger-fg">{t('datasets.cloud.iamWarning')}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map((f) =>
             f.secret ? (
@@ -346,8 +385,15 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           {text(t('datasets.cloud.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.cloud.prefixHint'), path: 'prefix' })}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {text(t('datasets.cloud.roles'), d.roles, (roles) => update({ roles }), { placeholder: 'Business Analyst', hint: t('datasets.cloud.rolesHint') })}
-          {text(t('datasets.cloud.users'), d.users, (users) => update({ users }), { placeholder: 'suzy' })}
+          <PrincipalPicker
+            kind="roles"
+            label={t('datasets.cloud.roles')}
+            hint={t('datasets.cloud.rolesHint')}
+            names={d.roles}
+            unknown={d.unknown}
+            onChange={(roles, unknown) => update({ roles, unknown })}
+          />
+          <PrincipalPicker kind="users" label={t('datasets.cloud.users')} names={d.users} unknown={d.unknown} onChange={(users, unknown) => update({ users, unknown })} />
         </div>
         {problem && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">
@@ -361,6 +407,114 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
         )}
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * CWBA-376: roles or users as removable chips, picked from the server's list (searched on the server as you type) or
+ * typed: LDAP, AD and SSO names may not be listed until they sign in, so a typed name is kept and marked not found.
+ */
+function PrincipalPicker({
+  kind,
+  label,
+  hint,
+  names,
+  unknown,
+  onChange,
+}: {
+  kind: 'roles' | 'users';
+  label: string;
+  hint?: string;
+  names: string[];
+  unknown: string[];
+  onChange: (names: string[], unknown: string[]) => void;
+}) {
+  const api = useDatasetSource();
+  const id = useId();
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => {
+    const h = setTimeout(() => setDebounced(q.trim()), 200);
+    return () => clearTimeout(h);
+  }, [q]);
+  const found = useQuery({
+    queryKey: ['datasets', 'cloud-principals', kind, debounced],
+    queryFn: ({ signal }) => api.cloudPrincipals(kind, debounced, signal),
+    enabled: open,
+    staleTime: 30_000,
+  });
+  const options = (found.data?.names ?? []).filter((n) => !names.includes(n));
+  const add = (name: string, listed: boolean) => {
+    const v = name.trim();
+    if (!v || names.includes(v)) return;
+    onChange([...names, v], listed ? unknown.filter((x) => x !== v) : [...unknown, v]);
+    setQ('');
+  };
+  const typed = q.trim();
+  const typedListed = !!found.data?.names.includes(typed);
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-[13px] font-semibold text-fg-soft">
+        {label}
+      </label>
+      {names.length > 0 && (
+        <ul aria-label={t('datasets.cloud.chosen', { label })} className="m-0 flex list-none flex-wrap gap-1 p-0">
+          {names.map((n) => (
+            <li key={n} className="flex items-center gap-1 rounded-control border border-border px-2 py-0.5 text-[12.5px]">
+              <span>{n}</span>
+              {unknown.includes(n) && <span className="text-[11.5px] text-danger-fg">{t('datasets.cloud.notFound')}</span>}
+              <button
+                type="button"
+                aria-label={t('datasets.cloud.removeShare', { name: n })}
+                onClick={() => onChange(names.filter((x) => x !== n), unknown.filter((x) => x !== n))}
+                className="text-fg-muted"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="relative">
+        <input
+          id={id}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          value={q}
+          placeholder={kind === 'roles' ? t('datasets.cloud.findRole') : t('datasets.cloud.findUser')}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => (setQ(e.target.value), setOpen(true))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add(typed, typedListed);
+            }
+          }}
+          className={`${inputClass} w-full`}
+        />
+        {open && (
+          <ul id={`${id}-list`} role="listbox" aria-label={t('datasets.cloud.matches', { label })} className="absolute z-10 m-0 mt-1 max-h-48 w-full list-none overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
+            {options.map((n) => (
+              <li key={n} role="option" aria-selected={false} onMouseDown={(e) => (e.preventDefault(), add(n, true))} className="cursor-pointer rounded px-2 py-1 text-[13px] hover:bg-accent-soft">
+                {n}
+              </li>
+            ))}
+            {typed && !typedListed && !names.includes(typed) && (
+              <li role="option" aria-selected={false} onMouseDown={(e) => (e.preventDefault(), add(typed, false))} className="cursor-pointer rounded px-2 py-1 text-[13px] hover:bg-accent-soft">
+                {t('datasets.cloud.addTyped', { name: typed })}
+              </li>
+            )}
+            {found.data?.more && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.cloud.moreFound')}</li>}
+            {found.isSuccess && options.length === 0 && !typed && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.cloud.noneFound')}</li>}
+          </ul>
+        )}
+      </div>
+      {hint && <span className="text-[12px] text-fg-muted">{hint}</span>}
+    </div>
   );
 }
 

@@ -254,10 +254,16 @@ const FILE_CONNECTIONS = [
 const CLOUD_TYPES: CloudType[] = [
   {
     key: 's3',
-    label: 'Amazon S3',
+    label: 'Amazon S3 and S3-compatible',
     auth: ['keys', 'iam'],
+    presets: [
+      { key: 'minio', label: 'MinIO', endpoint: 'http://{host}:9000', region: 'us-east-1', pathStyle: true, hint: "The MinIO server's address" },
+      { key: 'r2', label: 'Cloudflare R2', endpoint: 'https://{account}.r2.cloudflarestorage.com', region: 'auto', pathStyle: true, hint: 'Your Cloudflare account ID' },
+      { key: 'wasabi', label: 'Wasabi', endpoint: 'https://s3.{region}.wasabisys.com', region: 'us-east-1', pathStyle: false, hint: "Your bucket's region" },
+    ],
     fields: [
       { name: 'auth', secret: false, required: true, choices: ['keys', 'iam'] },
+      { name: 'preset', secret: false, required: false, choices: ['minio', 'r2', 'wasabi'] },
       { name: 'accessKey', secret: false, auth: ['keys'], required: true },
       { name: 'secretKey', secret: true, auth: ['keys'], required: true },
       { name: 'sessionToken', secret: true, auth: ['keys'], required: false },
@@ -278,9 +284,31 @@ const CLOUD_TYPES: CloudType[] = [
       { name: 'tenantId', secret: false, auth: ['servicePrincipal'], required: true },
       { name: 'clientId', secret: false, auth: ['servicePrincipal'], required: true },
       { name: 'clientSecret', secret: true, auth: ['servicePrincipal'], required: true },
+      { name: 'endpoint', secret: false, required: false },
+    ],
+  },
+  {
+    key: 'gcs',
+    label: 'Google Cloud Storage',
+    auth: ['serviceAccount'],
+    fields: [
+      { name: 'serviceAccountKey', secret: true, required: true },
+      { name: 'endpoint', secret: false, required: false },
     ],
   },
 ];
+
+/** The server's roles and users, for "Shared with" (CWBA-376). */
+export const FIXTURE_ROLES = ['Administrator', 'Business Analyst', 'Power User', 'Report Author'];
+export const FIXTURE_USERS = ['admin', 'pat', 'suzy', 'tiffany', ...Array.from({ length: 80 }, (_, i) => `user${i}`)];
+
+function unknownShares(c: CloudConnection): string[] | undefined {
+  const w = [
+    ...c.roles.filter((r) => !FIXTURE_ROLES.includes(r)).map((r) => `The role "${r}" isn't known on this server; it applies once a user with it signs in`),
+    ...c.users.filter((u) => !FIXTURE_USERS.includes(u)).map((u) => `The user "${u}" isn't known on this server; it applies once they sign in`),
+  ];
+  return w.length ? w : undefined;
+}
 
 type StoredCloud = CloudConnection & { secretValues: Record<string, string> };
 
@@ -1059,14 +1087,19 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`cloud create ${change.name}`);
       const c = applyCloud({ id: `cc-${source.cloud.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, bucket: '', roles: [], users: [], secretValues: {} }, change);
       source.cloud.push(c);
-      return cloudView(c);
+      return { ...cloudView(c), warnings: unknownShares(c) };
     },
     async updateCloudConnection(id, change) {
       source.calls.push(`cloud update ${id}`);
       const i = source.cloud.findIndex((c) => c.id === id);
       if (i < 0) throw new DatasetError(404, 'not-found', `No cloud connection ${id}`);
       source.cloud[i] = applyCloud(structuredClone(source.cloud[i]!), change);
-      return cloudView(source.cloud[i]!);
+      return { ...cloudView(source.cloud[i]!), warnings: unknownShares(source.cloud[i]!) };
+    },
+    async cloudPrincipals(kind, q) {
+      const needle = q.trim().toLowerCase();
+      const all = (kind === 'roles' ? FIXTURE_ROLES : FIXTURE_USERS).filter((n) => n.toLowerCase().includes(needle)).sort();
+      return { names: all.slice(0, 50), more: all.length > 50 };
     },
     async deleteCloudConnection(id, confirm) {
       const c = source.cloud.find((x) => x.id === id);

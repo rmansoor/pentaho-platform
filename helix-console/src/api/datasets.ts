@@ -646,12 +646,30 @@ export interface CloudField {
   choices?: string[];
 }
 
-/** A kind of cloud connection this server can make (its PDI plugin is installed). */
+/** CWBA-376: an S3-compatible store: its endpoint as a template ({region}, {account}… to fill in), region and path-style. */
+export interface CloudPreset {
+  key: string;
+  label: string;
+  endpoint: string;
+  region?: string;
+  pathStyle: boolean;
+  hint?: string;
+}
+
+/** A kind of cloud connection (CWBA-376: every provider, each through its vendor's SDK). */
 export interface CloudType {
   key: string;
   label: string;
   auth: string[];
   fields: CloudField[];
+  /** S3: the S3-compatible stores offered as presets. */
+  presets?: CloudPreset[];
+}
+
+/** CWBA-376: roles or users found on the server for "Shared with", a page at a time. */
+export interface Principals {
+  names: string[];
+  more: boolean;
 }
 
 /** A cloud storage connection as administrators see it: secrets only say whether one is saved. */
@@ -669,6 +687,8 @@ export interface CloudConnection {
   created?: string;
   changedBy?: string;
   changed?: string;
+  /** After a save: names shared with that this server doesn't list (kept, with this warning). */
+  warnings?: string[];
 }
 
 /** A cloud connection as sent: a secret left out or null keeps the saved one, '' removes it. */
@@ -876,7 +896,9 @@ const cloudConnectionSchema = z.object({
   created: z.string().optional(),
   changedBy: z.string().optional(),
   changed: z.string().optional(),
+  warnings: z.array(z.string()).nullish().transform((v) => v ?? undefined),
 });
+const principalsSchema = z.object({ names: z.array(z.string()), more: z.boolean() });
 const cloudTypesSchema = z.array(
   z.object({
     key: z.string(),
@@ -891,6 +913,19 @@ const cloudTypesSchema = z.array(
         choices: z.array(z.string()).nullish().transform((v) => v ?? undefined),
       }),
     ),
+    presets: z
+      .array(
+        z.object({
+          key: z.string(),
+          label: z.string(),
+          endpoint: z.string(),
+          region: z.string().nullish().transform((v) => v ?? undefined),
+          pathStyle: z.boolean(),
+          hint: z.string().nullish().transform((v) => v ?? undefined),
+        }),
+      )
+      .nullish()
+      .transform((v) => v ?? undefined),
   }),
 );
 const apiConnectionsSchema = z.array(z.object({ name: z.string(), baseUrl: z.string(), headers: z.array(z.string()).optional() }));
@@ -1123,6 +1158,8 @@ export interface DatasetSource {
   deleteCloudConnection(id: string, confirm?: boolean): Promise<void>;
   /** Lists the root without saving; with `id`, the saved secrets fill those left out. The error holds no secret. */
   testCloudConnection(change: CloudConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
+  /** Administrators (CWBA-376): roles or users whose names contain `q`, searched on the server. */
+  cloudPrincipals(kind: 'roles' | 'users', q: string, signal?: AbortSignal): Promise<Principals>;
   /** The named API connections for REST sources (names, addresses and header names). */
   apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
   /** Administrators: replace the API connections. */
@@ -1405,6 +1442,9 @@ export const httpDatasetSource: DatasetSource = {
   },
   async deleteCloudConnection(id, confirm) {
     await send('DELETE', `${CLOUD}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+  },
+  async cloudPrincipals(kind, q, signal) {
+    return read(await getResponse(`${CLOUD}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
   },
   async testCloudConnection(change, id) {
     const response = await send('POST', `${CLOUD}/test${id ? `?id=${enc(id)}` : ''}`, {
