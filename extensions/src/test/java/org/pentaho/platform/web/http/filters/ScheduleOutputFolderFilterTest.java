@@ -42,6 +42,7 @@ public class ScheduleOutputFolderFilterTest {
 
   private static MockHttpServletRequest post( String json ) {
     MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/pentaho/plugin/scheduler-plugin/api/scheduler/job" );
+    req.setContextPath( "/pentaho" );
     req.setContentType( "application/json" );
     req.setContent( json.getBytes( StandardCharsets.UTF_8 ) );
     return req;
@@ -88,21 +89,220 @@ public class ScheduleOutputFolderFilterTest {
   }
 
   @Test
-  public void requestsWithoutAnOutputFolderOrNotJsonPassUnchecked() throws Exception {
+  public void requestsWithoutAnOutputFolderReadsAndOtherPluginsPassUnchecked() throws Exception {
+    MockHttpServletRequest otherPlugin = at( "/pentaho/plugin/reporting/api/x", "application/xml", "<x/>" );
+    MockHttpServletRequest pause = at( "/pentaho/plugin/scheduler-plugin/api/scheduler/pause", null, "" );
     for ( MockHttpServletRequest req : List.of(
       post( "{\"jobName\":\"Run once\"}" ),
-      post( "not json" ),
-      new MockHttpServletRequest( "GET", "/pentaho/plugin/scheduler-plugin/api/scheduler/job" ) ) ) {
+      new MockHttpServletRequest( "GET", "/pentaho/plugin/scheduler-plugin/api/scheduler/job" ),
+      otherPlugin, pause ) ) {
       MockFilterChain chain = new MockFilterChain();
       filter.doFilter( req, new MockHttpServletResponse(), chain );
-      assertNotNull( chain.getRequest() );
+      assertNotNull( req.getRequestURI(), chain.getRequest() );
     }
-    MockHttpServletRequest xml = new MockHttpServletRequest( "POST", "/x" );
-    xml.setContentType( "application/xml" );
-    xml.setContent( "<jobScheduleRequest><outputFile>/public</outputFile></jobScheduleRequest>".getBytes() );
-    MockFilterChain chain = new MockFilterChain();
-    filter.doFilter( xml, new MockHttpServletResponse(), chain );
-    assertNotNull( "only JSON is checked here; the run still refuses", chain.getRequest() );
     assertTrue( asked.isEmpty() );
+  }
+
+  @Test
+  public void thePluginReadsTheBodyOnceHoweverOftenItAsksForTheStream() throws Exception {
+    String body = "{\"jobName\":\"check\",\"jobParameters\":[]}";
+    MockFilterChain chain = new MockFilterChain();
+    filter.doFilter( post( body ), new MockHttpServletResponse(), chain );
+    jakarta.servlet.ServletRequest passed = chain.getRequest();
+    // a JAX-RS stack may peek through one call and read through the next: together, the body once
+    int first = passed.getInputStream().read();
+    String rest = new String( passed.getInputStream().readAllBytes(), StandardCharsets.UTF_8 );
+    assertEquals( body, (char) first + rest );
+    assertEquals( -1, passed.getInputStream().read() );
+  }
+
+  // --- fails closed (review of #107) ---
+
+  private static MockHttpServletResponse refused( ScheduleOutputFolderFilter f, MockHttpServletRequest req ) throws Exception {
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    f.doFilter( req, res, chain );
+    assertNull( "the scheduler must not see it: " + req.getRequestURI(), chain.getRequest() );
+    return res;
+  }
+
+  private static MockHttpServletRequest at( String uri, String type, String body ) {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", uri );
+    req.setContextPath( "/pentaho" );
+    if ( type != null ) {
+      req.setContentType( type );
+    }
+    req.setContent( body.getBytes( StandardCharsets.UTF_8 ) );
+    return req;
+  }
+
+  @Test
+  public void xmlAndOtherNonJsonBodiesAreRefused() throws Exception {
+    String xml = "<jobScheduleRequest><jobParameters><name>ActionAdapterQuartzJob-ActionUser</name>"
+      + "<stringValue>admin</stringValue></jobParameters></jobScheduleRequest>";
+    for ( String type : new String[] { "application/xml", "text/xml", "text/plain", null, "application/x-www-form-urlencoded",
+      "application/jsonp", "text/json-ish" } ) {
+      MockHttpServletResponse res = refused( filter, at( "/pentaho/plugin/scheduler-plugin/api/scheduler/job", type, xml ) );
+      assertEquals( String.valueOf( type ), 415, res.getStatus() );
+    }
+    // JSON, with a charset or a +json subtype, is read
+    MockFilterChain chain = new MockFilterChain();
+    filter.doFilter( at( "/pentaho/plugin/scheduler-plugin/api/scheduler/job", "application/vnd.x+json; charset=UTF-8",
+      "{\"jobName\":\"x\"}" ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
+  }
+
+  @Test
+  public void oversizedAndUnparseableBodiesAreRefused() throws Exception {
+    StringBuilder big = new StringBuilder( "{\"jobName\":\"" );
+    while ( big.length() <= ScheduleOutputFolderFilter.MAX_BODY ) {
+      big.append( "xxxxxxxxxxxxxxxx" );
+    }
+    big.append( "\",\"jobParameters\":[{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"stringValue\":[\"admin\"]}]}" );
+    assertEquals( 413, refused( filter, post( big.toString() ) ).getStatus() );
+    for ( String body : new String[] { "not json", "{\"jobName\":", "[1,2]", "\"admin\"", "{} {\"x\":1}",
+      "{\"jobParameters\":[],\"jobParameters\":[{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"stringValue\":[\"admin\"]}]}" } ) {
+      assertEquals( body, 400, refused( filter, post( body ) ).getStatus() );
+    }
+  }
+
+  @Test
+  public void anOwnerThatCouldBeReadTwoWaysIsRefused() throws Exception {
+    ScheduleOutputFolderFilter admin = asUser( "admin", true, Map.of(), new ArrayList<>() );
+    String p = "{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"stringValue\":";
+    for ( String body : new String[] {
+      "{\"jobParameters\":[" + p + "[\"suzy\"]}," + p + "[\"admin\"]}]}",           // two entries
+      "{\"jobParameters\":[" + p + "[\"suzy\",\"admin\"]}]}",                        // two values
+      "{\"jobParameters\":[" + p + "[]}]}",                                             // none
+      "{\"jobParameters\":[" + p + "[1]}]}",                                            // not a name
+      "{\"jobParameters\":[{\"name\":\"actionadapterquartzjob-actionuser\",\"stringValue\":[\"admin\"]}]}", // case
+      "{\"jobParameters\":[{\"name\":\" ActionAdapterQuartzJob-ActionUser\",\"stringValue\":[\"admin\"]}]}", // spaced
+      "{\"JobParameters\":[" + p + "[\"admin\"]}]}",                                   // key case
+      "{\"jobParameters\":\"admin\"}" } ) {
+      assertEquals( body, 400, refused( filter, post( body ) ).getStatus() );
+      assertEquals( "an administrator too: " + body, 400, refused( admin, post( body ) ).getStatus() );
+    }
+    // a single parameter object, as some writers send it, is still read: suzy can't name admin that way either
+    assertEquals( 403, refused( filter, post( "{\"jobParameters\":" + p + "[\"admin\"]}}" ) ).getStatus() );
+  }
+
+  @Test
+  public void everySpellingOfTheSchedulersPathIsChecked() throws Exception {
+    String body = runAs( "admin", "/public" );
+    for ( String uri : new String[] {
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/job/",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/job;jsessionid=ABC",
+      "/pentaho/plugin/scheduler-plugin;x=1/api/scheduler/job",
+      "/pentaho/plugin//scheduler-plugin/api/scheduler//job",
+      "/pentaho/plugin/scheduler-plugin/api/./scheduler/job",
+      "/pentaho/plugin/x/../scheduler-plugin/api/scheduler/job",
+      "/pentaho/plugin/Scheduler-Plugin/API/scheduler/JOB",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/%6aob",
+      "/pentaho/plugin/scheduler%2Dplugin/api/scheduler/job",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/%252e%252e/scheduler/job",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/job/update",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/somethingNew" } ) {
+      assertEquals( uri, 403, refused( filter, at( uri, "application/json", body ) ).getStatus() );
+    }
+    for ( String method : new String[] { "PUT", "DELETE", "PATCH" } ) {
+      MockHttpServletRequest req = at( "/pentaho/plugin/scheduler-plugin/api/scheduler/job", "application/json", body );
+      req.setMethod( method );
+      assertEquals( method, 403, refused( filter, req ).getStatus() );
+    }
+    assertEquals( "/plugin/scheduler-plugin/api/scheduler/job", ScheduleOutputFolderFilter.normalise( "/plugin//x/..\\Scheduler-Plugin/api/;a=b/scheduler/./job/" ) );
+  }
+
+  // --- who the schedule runs as (CWBA-373) ---
+
+  private static ScheduleOutputFolderFilter asUser( String me, boolean admin, Map<String, ScheduleOutputFolderFilter.Folder> tiffanysFolders,
+                                                    List<String> askedAs ) {
+    return new ScheduleOutputFolderFilter( new ScheduleOutputFolderFilter.Platform() {
+      @Override
+      public ScheduleOutputFolderFilter.Folder folder( String path, String user ) {
+        askedAs.add( path + " as " + user );
+        return user == null ? ScheduleOutputFolderFilter.Folder.WRITABLE
+          : tiffanysFolders.getOrDefault( path, ScheduleOutputFolderFilter.Folder.MISSING );
+      }
+
+      @Override
+      public String currentUser() {
+        return me;
+      }
+
+      @Override
+      public boolean isAdministrator() {
+        return admin;
+      }
+
+      @Override
+      public boolean userExists( String user ) {
+        return !"nobody".equals( user );
+      }
+    } );
+  }
+
+  private static String runAs( String owner, String folder ) {
+    return "{\"jobName\":\"Sales\",\"outputFile\":\"" + folder + "\",\"jobParameters\":[{\"name\":\"ActionAdapterQuartzJob-ActionUser\","
+      + "\"type\":\"string\",\"stringValue\":[\"" + owner + "\"]}]}";
+  }
+
+  @Test
+  public void onlyAnAdministratorMayMakeAScheduleRunAsSomeoneElse() throws Exception {
+    List<String> askedAs = new ArrayList<>();
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    asUser( "suzy", false, Map.of(), askedAs ).doFilter( post( runAs( "tiffany", "/home/suzy" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "Only an administrator can make a schedule run as another user.", res.getContentAsString() );
+
+    // naming yourself is what the console always does
+    chain = new MockFilterChain();
+    asUser( "suzy", false, Map.of(), askedAs ).doFilter( post( runAs( "suzy", "/home/suzy" ) ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
+  }
+
+  @Test
+  public void anAdministratorNamesAnExistingUserWhoCanWriteTheOutputFolder() throws Exception {
+    List<String> askedAs = new ArrayList<>();
+    Map<String, ScheduleOutputFolderFilter.Folder> tiffany = Map.of(
+      "/home/tiffany", ScheduleOutputFolderFilter.Folder.WRITABLE, "/public", ScheduleOutputFolderFilter.Folder.READ_ONLY,
+      "/public/Handover", ScheduleOutputFolderFilter.Folder.CANT_CREATE );
+    ScheduleOutputFolderFilter admin = asUser( "admin", true, tiffany, askedAs );
+
+    MockFilterChain chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/home/tiffany" ) ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
+    assertEquals( "the folder is checked as the new owner", List.of( "/home/tiffany as tiffany" ), askedAs );
+
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/public" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertTrue( res.getContentAsString(), res.getContentAsString().startsWith( "tiffany can't save output in /public" ) );
+
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "nobody", "/home/tiffany" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 400, res.getStatus() );
+    assertEquals( "There is no user nobody.", res.getContentAsString() );
+
+    // a folder the owner can't even see (the administrator's home) is one they can't write to, not a missing one
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/home/admin" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertTrue( res.getContentAsString(), res.getContentAsString().startsWith( "tiffany can't save output in /home/admin" ) );
+
+    // a folder she may write to is no use if she may not create content: every run would fail
+    res = new MockHttpServletResponse();
+    chain = new MockFilterChain();
+    admin.doFilter( post( runAs( "tiffany", "/public/Handover" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "tiffany isn't allowed to create content, so the schedule couldn't save its output.", res.getContentAsString() );
   }
 }

@@ -203,8 +203,9 @@
 
   <filter-mapping>
     <filter-name>Schedule Output Folder Filter</filter-name>
-    <url-pattern>/plugin/scheduler-plugin/api/scheduler/job</url-pattern>
-    <url-pattern>/plugin/scheduler-plugin/api/scheduler/job/update</url-pattern>
+    <!-- all of /plugin/*: the filter finds the scheduler's REST by its normalised path, so no spelling of
+         the path (";jsessionid", "//", "/job/", case, encoding) gets past it -->
+    <url-pattern>/plugin/*</url-pattern>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 

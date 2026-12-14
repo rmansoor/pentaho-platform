@@ -236,6 +236,11 @@ export interface SchedulerSource {
   createJob(request: object): Promise<string>;
   /** POST /job/update; the request carries the jobId. Returns the (possibly new) job id. */
   updateJob(request: object): Promise<string>;
+  /**
+   * Administrators: has these schedules run as `owner` from now on (CWBA-373), POST /api/helix/schedules/owner.
+   * Each answers with its new id (a schedule is keyed by its owner), or why it stayed as it was.
+   */
+  changeOwner(jobIds: string[], owner: string): Promise<OwnerChangeResult[]>;
   /** GET /api/emailconfig/isValid: whether a mail server is set up, so schedules can email output. */
   emailConfigured(signal?: AbortSignal): Promise<boolean>;
   /** Whether the file prompts for parameters (GET /api/repo/files/{id}/parameterizable). */
@@ -255,9 +260,19 @@ export interface SchedulerSource {
 
 async function postJob(path: string, request: object): Promise<string> {
   const response = await send('POST', path, { body: JSON.stringify(request), contentType: 'application/json', accept: 'text/plain' });
-  if (!response.ok) throw new ApiError(response.status, path, t('common.errors.scheduleRefused', { status: response.status }));
+  if (!response.ok) {
+    // the platform's checks (CWBA-373/374) say why in a sentence; an error page doesn't
+    const text = (await response.text().catch(() => '')).trim();
+    const reason = text && text.length < 300 && !text.startsWith('<') ? text : null;
+    throw new ApiError(response.status, path, reason ?? t('common.errors.scheduleRefused', { status: response.status }));
+  }
   return (await response.text()).trim();
 }
+
+/** One schedule's answer to an owner change: its new id, or why it stayed as it was. */
+export type OwnerChangeResult = { jobId: string; ok: true; newJobId: string } | { jobId: string; ok: false; problem: string };
+
+const OWNER_PATH = '/helix/schedules/owner';
 
 const jobBody = (id: string) => ({ body: JSON.stringify({ jobId: id }), contentType: 'application/json', accept: 'text/plain' });
 
@@ -276,6 +291,19 @@ export const httpSchedulerSource: SchedulerSource = {
   setStatus: (running) => sendOk('POST', `${BASE}/${running ? 'start' : 'pause'}`, { accept: 'text/plain' }),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
+  async changeOwner(jobIds, owner) {
+    const response = await send('POST', OWNER_PATH, { body: JSON.stringify({ jobIds, owner }), contentType: 'application/json', accept: 'application/json' });
+    if (!response.ok) {
+      const text = (await response.text().catch(() => '')).trim();
+      throw new ApiError(response.status, OWNER_PATH, text && !text.startsWith('<') ? text : t('common.errors.scheduleRefused', { status: response.status }));
+    }
+    const body = z
+      .object({ results: z.array(z.object({ jobId: z.string(), ok: z.boolean(), newJobId: z.string().nullish(), problem: z.string().nullish() })) })
+      .parse(await response.json());
+    return body.results.map((r) =>
+      r.ok ? { jobId: r.jobId, ok: true as const, newJobId: r.newJobId ?? r.jobId } : { jobId: r.jobId, ok: false as const, problem: r.problem ?? '' },
+    );
+  },
   async emailConfigured(signal) {
     return (await getText('/emailconfig/isValid', signal, 'text/plain')).trim() === 'true';
   },

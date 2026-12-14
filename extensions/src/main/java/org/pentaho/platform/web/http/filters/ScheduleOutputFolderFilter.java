@@ -32,17 +32,27 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.engine.security.SecurityHelper;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * Refuses a schedule whose output goes to a folder its owner can't write to (CWBA-374), when it is
+ * Checks who a schedule runs as (CWBA-373) and where its output goes (CWBA-374) when it is created or
+ * changed. Only an administrator may make a schedule run as another user (the ActionUser job
+ * parameter), who must exist; without this, anyone who may schedule could run content as someone else.
+ * And it refuses a schedule whose output goes to a folder its owner can't write to (CWBA-374), when it is
  * created or changed: {@code POST …/scheduler/job} and {@code …/job/update} of the scheduler plugin.
  * The plugin ships as a binary, so the check sits in front of it: the request's {@code outputFile}
  * (the output folder) must be a folder the signed-in user may write to; otherwise the answer is 400
@@ -55,21 +65,126 @@ import java.util.function.Function;
 public class ScheduleOutputFolderFilter implements Filter {
 
   private static final Log logger = LogFactory.getLog( ScheduleOutputFolderFilter.class );
-  private static final ObjectMapper JSON = new ObjectMapper();
-  /** A schedule request is small; anything larger isn't one, and passes to the plugin as it is. */
+  private static final ObjectMapper JSON = new ObjectMapper()
+    // one JSON value, no duplicate keys: anything the plugin's reader might take differently is refused
+    .enable( com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS )
+    .enable( com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION );
+  /** A schedule request is small; anything larger is refused (413). */
   static final int MAX_BODY = 1 << 20;
+  /** The scheduler's REST, as a normalised path: every write under it is checked. */
+  static final String SCOPE = "/plugin/scheduler-plugin/api/scheduler";
+  /** Methods that change nothing. */
+  static final java.util.Set<String> READS = java.util.Set.of( "GET", "HEAD", "OPTIONS", "TRACE" );
 
-  /** What the filter needs to know about a folder, for the signed-in user. */
-  public enum Folder { WRITABLE, READ_ONLY, MISSING }
-
-  private final Function<String, Folder> folders;
-
-  public ScheduleOutputFolderFilter() {
-    this( ScheduleOutputFolderFilter::repositoryFolder );
+  /** Whether the request goes to the scheduler's REST, however its path is spelled. */
+  static boolean inScope( HttpServletRequest req ) {
+    String uri = req.getRequestURI();
+    String context = req.getContextPath() == null ? "" : req.getContextPath();
+    String path = normalise( uri != null && uri.startsWith( context ) ? uri.substring( context.length() ) : String.valueOf( uri ) );
+    String scope = SCOPE.toLowerCase( Locale.ROOT );
+    return path.equals( scope ) || path.startsWith( scope + "/" );
   }
 
+  /**
+   * A path as the container would map it, and then some: path parameters (";jsessionid=…") dropped,
+   * percent-decoding applied until stable, "\\" as "/", "//" collapsed, "." and ".." resolved, no
+   * trailing "/", lower case.
+   */
+  static String normalise( String raw ) {
+    String path = raw == null ? "" : raw;
+    for ( int i = 0; i < 3 && path.contains( "%" ); i++ ) {
+      try {
+        path = java.net.URLDecoder.decode( path.replace( "+", "%2B" ), java.nio.charset.StandardCharsets.UTF_8 );
+      } catch ( IllegalArgumentException e ) {
+        break;
+      }
+    }
+    path = path.replace( '\\', '/' );
+    StringBuilder out = new StringBuilder();
+    java.util.Deque<String> parts = new java.util.ArrayDeque<>();
+    for ( String segment : path.split( "/" ) ) {
+      int semi = segment.indexOf( ';' );
+      String s = semi >= 0 ? segment.substring( 0, semi ) : segment;
+      if ( s.isEmpty() || s.equals( "." ) ) {
+        continue;
+      }
+      if ( s.equals( ".." ) ) {
+        parts.pollLast();
+        continue;
+      }
+      parts.addLast( s );
+    }
+    for ( String s : parts ) {
+      out.append( '/' ).append( s );
+    }
+    return out.length() == 0 ? "/" : out.toString().toLowerCase( Locale.ROOT );
+  }
+
+  private static boolean isBlank( byte[] body ) {
+    for ( byte b : body ) {
+      if ( !Character.isWhitespace( b ) ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** What the filter needs to know about a folder, for the signed-in user. */
+  /** A folder as the schedule's owner finds it. CANT_CREATE: writable, but the owner may not create content at all. */
+  public enum Folder { WRITABLE, READ_ONLY, MISSING, CANT_CREATE }
+
+  /** Saving any output needs this, besides write access to the folder ("Create Content"). */
+  static final String CREATE_CONTENT = "org.pentaho.repository.create";
+
+  /** The job parameter naming who a schedule runs as (IScheduler.RESERVEDMAPKEY_ACTIONUSER). */
+  static final String ACTION_USER = "ActionAdapterQuartzJob-ActionUser";
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
+
+  /** What the filter asks the platform. */
+  public interface Platform {
+    /** A folder as `user` sees it; null: the signed-in user. */
+    Folder folder( String path, String user );
+
+    String currentUser();
+
+    boolean isAdministrator();
+
+    boolean userExists( String user );
+  }
+
+  private final Platform platform;
+
+  public ScheduleOutputFolderFilter() {
+    this( new PentahoPlatform() );
+  }
+
+  ScheduleOutputFolderFilter( Platform platform ) {
+    this.platform = platform;
+  }
+
+  /** For tests that only check folders: the signed-in user, not an administrator. */
   ScheduleOutputFolderFilter( Function<String, Folder> folders ) {
-    this.folders = folders;
+    this( new Platform() {
+      @Override
+      public Folder folder( String path, String user ) {
+        return folders.apply( path );
+      }
+
+      @Override
+      public String currentUser() {
+        return "suzy";
+      }
+
+      @Override
+      public boolean isAdministrator() {
+        return false;
+      }
+
+      @Override
+      public boolean userExists( String user ) {
+        return true;
+      }
+    } );
   }
 
   @Override
@@ -81,39 +196,169 @@ public class ScheduleOutputFolderFilter implements Filter {
   public void doFilter( ServletRequest request, ServletResponse response, FilterChain chain )
     throws IOException, ServletException {
     HttpServletRequest req = (HttpServletRequest) request;
-    String type = req.getContentType();
-    if ( !"POST".equals( req.getMethod() ) || type == null || !type.toLowerCase().contains( "json" ) ) {
+    HttpServletResponse res = (HttpServletResponse) response;
+    // Mapped to all of /plugin/*: the scheduler's REST is found by its normalised path, whatever spelling
+    // the request used (";jsessionid", "//", "/./", encoded characters, a trailing "/", case).
+    if ( !inScope( req ) || READS.contains( req.getMethod().toUpperCase( Locale.ROOT ) ) ) {
       chain.doFilter( request, response );
       return;
     }
+    // Fails closed: a write must be JSON the filter can read in full, or it doesn't reach the scheduler.
     byte[] body = req.getInputStream().readNBytes( MAX_BODY + 1 );
-    HttpServletRequest replay = new BodyReplay( req, body );
     if ( body.length > MAX_BODY ) {
-      chain.doFilter( replay, response );
+      refuse( res, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, "A schedule request can't be larger than 1 MB." );
       return;
     }
-    String folder = outputFolder( body );
+    HttpServletRequest replay = new BodyReplay( req, body );
+    if ( isBlank( body ) ) {
+      chain.doFilter( replay, response ); // pause, start…: nothing to check
+      return;
+    }
+    String type = req.getContentType();
+    if ( type == null || !type.toLowerCase( Locale.ROOT ).split( ";" )[ 0 ].trim().matches( "application/([a-z0-9.+-]*\\+)?json" ) ) {
+      refuse( res, HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE, "Schedule requests must be JSON." );
+      return;
+    }
+    JsonNode root;
+    String owner;
+    try {
+      root = JSON.readTree( body );
+      if ( root == null || !root.isObject() ) {
+        throw new Malformed( "A schedule request must be a JSON object." );
+      }
+      owner = actionUser( root );
+    } catch ( Malformed e ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, e.getMessage() );
+      return;
+    } catch ( IOException | RuntimeException e ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "The schedule request isn't valid JSON." );
+      return;
+    }
+    String me = platform.currentUser();
+    // CWBA-373: who the schedule runs as. Only an administrator may name someone else, who must exist.
+    boolean otherOwner = owner != null && !owner.equals( me );
+    if ( otherOwner && !platform.isAdministrator() ) {
+      logger.warn( "Schedule refused for " + me + ": asked to run it as " + owner + " without Administer Security" );
+      refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only an administrator can make a schedule run as another user." );
+      return;
+    }
+    if ( otherOwner && !platform.userExists( owner ) ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
+      return;
+    }
+    String folder = outputFolder( root );
     if ( folder != null ) {
-      Folder state = folders.apply( folder );
+      // the output is written as the schedule's owner: their write access is what counts
+      Folder state = platform.folder( folder, otherOwner ? owner : null );
+      if ( state == Folder.MISSING && otherOwner && platform.folder( folder, null ) != Folder.MISSING ) {
+        // there, but the owner can't even see it: for them it's a folder they can't write to
+        state = Folder.READ_ONLY;
+      }
       if ( state != Folder.WRITABLE ) {
-        HttpServletResponse res = (HttpServletResponse) response;
-        String who = PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : "?";
-        logger.warn( "Schedule refused for " + who + ": output folder " + folder + " is " + state );
-        res.setStatus( state == Folder.MISSING ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_FORBIDDEN );
-        res.setContentType( "text/plain;charset=UTF-8" );
-        res.getWriter().write( state == Folder.MISSING
-          ? "The output folder " + folder + " doesn't exist."
-          : "You can't save output in " + folder + ": you don't have permission to write there." );
+        logger.warn( "Schedule refused for " + me + ": output folder " + folder + " is " + state
+          + ( otherOwner ? " for " + owner : "" ) );
+        refuse( res, state == Folder.MISSING ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_FORBIDDEN,
+          state == Folder.MISSING
+            ? "The output folder " + folder + " doesn't exist."
+            : state == Folder.CANT_CREATE
+              ? ( otherOwner ? owner + " isn't" : "You aren't" ) + " allowed to create content, so the schedule couldn't save its output."
+            : otherOwner
+              ? owner + " can't save output in " + folder + ": they don't have permission to write there."
+              : "You can't save output in " + folder + ": you don't have permission to write there." );
         return;
       }
     }
+    if ( otherOwner ) {
+      logger.info( "Audit: " + me + " scheduled \"" + root.path( "jobName" ).asText( "" ) + "\" to run as " + owner );
+    }
     chain.doFilter( replay, response );
+  }
+
+  private static void refuse( HttpServletResponse res, int status, String message ) throws IOException {
+    res.setStatus( status );
+    res.setContentType( "text/plain;charset=UTF-8" );
+    res.getWriter().write( message );
+  }
+
+  /** A request the filter can't read without guessing: refused (400), saying why. */
+  static final class Malformed extends Exception {
+    Malformed( String message ) {
+      super( message );
+    }
+  }
+
+  /**
+   * The owner the request names (the ActionUser job parameter); null when it names none. Anything that
+   * could be read two ways is refused rather than guessed: a "jobParameters" key in another case, a
+   * parameter named like ActionUser in another case, more than one ActionUser, or other than one value.
+   */
+  static String actionUser( JsonNode root ) throws Malformed {
+    JsonNode params = null;
+    for ( java.util.Iterator<String> names = root.fieldNames(); names.hasNext(); ) {
+      String key = names.next();
+      if ( key.equalsIgnoreCase( "jobParameters" ) ) {
+        if ( !key.equals( "jobParameters" ) ) {
+          throw new Malformed( "Write the job parameters as \"jobParameters\"." );
+        }
+        params = root.get( key );
+      }
+    }
+    if ( params == null || params.isNull() ) {
+      return null;
+    }
+    List<JsonNode> list = new ArrayList<>();
+    if ( params.isArray() ) {
+      params.forEach( list::add );
+    } else if ( params.isObject() ) {
+      list.add( params ); // a single parameter, as some JSON writers send one
+    } else {
+      throw new Malformed( "The job parameters must be a list." );
+    }
+    String owner = null;
+    int found = 0;
+    for ( JsonNode p : list ) {
+      String name = p.path( "name" ).asText( "" );
+      if ( !name.trim().equalsIgnoreCase( ACTION_USER ) ) {
+        continue;
+      }
+      if ( !name.equals( ACTION_USER ) ) {
+        throw new Malformed( "The job parameter " + ACTION_USER + " must be written exactly so." );
+      }
+      if ( ++found > 1 ) {
+        throw new Malformed( "A schedule can name only one " + ACTION_USER + "." );
+      }
+      JsonNode v = p.get( "stringValue" );
+      List<String> values = new ArrayList<>();
+      if ( v != null && v.isArray() ) {
+        for ( JsonNode x : v ) {
+          if ( !x.isTextual() ) {
+            throw new Malformed( ACTION_USER + " must be a user name." );
+          }
+          values.add( x.asText() );
+        }
+      } else if ( v != null && v.isTextual() ) {
+        values.add( v.asText() );
+      }
+      if ( values.size() != 1 || values.get( 0 ).isBlank() ) {
+        throw new Malformed( ACTION_USER + " must name exactly one user." );
+      }
+      owner = values.get( 0 ).trim();
+    }
+    return owner;
   }
 
   /** The request's output folder ({@code outputFile}), without a trailing "/"; null when it names none. */
   static String outputFolder( byte[] body ) {
     try {
-      JsonNode out = JSON.readTree( body ).path( "outputFile" );
+      return outputFolder( JSON.readTree( body ) );
+    } catch ( IOException | RuntimeException e ) {
+      return null;
+    }
+  }
+
+  static String outputFolder( JsonNode root ) {
+    try {
+      JsonNode out = root.path( "outputFile" );
       String folder = out.isTextual() ? out.asText().trim() : "";
       if ( folder.isEmpty() ) {
         return null;
@@ -126,10 +371,57 @@ public class ScheduleOutputFolderFilter implements Filter {
         folder = folder.substring( 0, folder.length() - 1 );
       }
       return folder.isEmpty() ? "/" : folder;
-    } catch ( IOException | RuntimeException e ) {
+    } catch ( RuntimeException e ) {
       // not JSON the filter understands: the plugin answers it
       return null;
     }
+  }
+
+  /** The platform as the filter asks it. */
+  public static final class PentahoPlatform implements Platform {
+    @Override
+    public Folder folder( String path, String user ) {
+      if ( user == null ) {
+        return asOwner( path );
+      }
+      try {
+        return SecurityHelper.getInstance().runAsUser( user, () -> asOwner( path ) );
+      } catch ( Exception e ) {
+        logger.warn( "Couldn't check " + path + " as " + user, e );
+        return Folder.READ_ONLY;
+      }
+    }
+
+    @Override
+    public String currentUser() {
+      return PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : null;
+    }
+
+    @Override
+    public boolean isAdministrator() {
+      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
+    }
+
+    @Override
+    public boolean userExists( String user ) {
+      UserDetailsService users = PentahoSystem.get( UserDetailsService.class );
+      if ( users == null ) {
+        return true; // nothing to ask: the scheduler decides
+      }
+      try {
+        return users.loadUserByUsername( user ) != null;
+      } catch ( UsernameNotFoundException e ) {
+        return false;
+      }
+    }
+  }
+
+  /** The folder for the current user, who also needs Create Content to save anything in it. */
+  static Folder asOwner( String path ) {
+    Folder folder = repositoryFolder( path );
+    IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+    return folder == Folder.WRITABLE && policy != null && !policy.isAllowed( CREATE_CONTENT ) ? Folder.CANT_CREATE : folder;
   }
 
   static Folder repositoryFolder( String path ) {
@@ -152,6 +444,12 @@ public class ScheduleOutputFolderFilter implements Filter {
   /** The request with the body this filter read, for the plugin to read again. */
   static final class BodyReplay extends HttpServletRequestWrapper {
     private final byte[] body;
+    /**
+     * One stream for the request, as the container gives: callers (the plugin's JAX-RS stack) may ask
+     * for it more than once and expect to carry on where they were, not to read the body again.
+     */
+    private ServletInputStream stream;
+    private BufferedReader reader;
 
     BodyReplay( HttpServletRequest request, byte[] body ) {
       super( request );
@@ -159,7 +457,14 @@ public class ScheduleOutputFolderFilter implements Filter {
     }
 
     @Override
-    public ServletInputStream getInputStream() {
+    public synchronized ServletInputStream getInputStream() {
+      if ( stream == null ) {
+        stream = newStream();
+      }
+      return stream;
+    }
+
+    private ServletInputStream newStream() {
       ByteArrayInputStream in = new ByteArrayInputStream( body );
       return new ServletInputStream() {
         @Override
@@ -190,10 +495,13 @@ public class ScheduleOutputFolderFilter implements Filter {
     }
 
     @Override
-    public BufferedReader getReader() {
-      String encoding = getCharacterEncoding();
-      return new BufferedReader( new InputStreamReader( getInputStream(),
-        encoding != null ? java.nio.charset.Charset.forName( encoding ) : StandardCharsets.UTF_8 ) );
+    public synchronized BufferedReader getReader() {
+      if ( reader == null ) {
+        String encoding = getCharacterEncoding();
+        reader = new BufferedReader( new InputStreamReader( getInputStream(),
+          encoding != null ? java.nio.charset.Charset.forName( encoding ) : StandardCharsets.UTF_8 ) );
+      }
+      return reader;
     }
 
     @Override
