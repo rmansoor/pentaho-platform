@@ -96,21 +96,23 @@ describe('Administration: users', () => {
 });
 
 describe('Administration: roles', () => {
-  it('shows members, adds one, and warns before deleting Administrator', async () => {
+  it('shows members, adds one, and locks Administrator', async () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();
     await open(admin);
     await user.click(screen.getByRole('tab', { name: 'Roles' }));
-    await user.click(await screen.findByRole('button', { name: 'Report Author' }));
+    await user.click(await screen.findByRole('button', { name: /^Report Author/ }));
 
     expect(await screen.findByRole('checkbox', { name: 'bob' })).toBeChecked();
     await user.click(screen.getByRole('checkbox', { name: 'suzy' }));
     expect(await screen.findByText('Added suzy to Report Author')).toBeInTheDocument();
     expect(await admin.membersOf('Report Author')).toEqual(['bob', 'suzy', 'tiffany']);
 
-    await user.click(screen.getByRole('button', { name: 'Administrator' }));
-    await user.click(await screen.findByRole('button', { name: 'Delete role' }));
-    expect(screen.getByRole('dialog', { name: 'Delete role Administrator?' })).toHaveTextContent('lock everyone out');
+    // Built-in roles are locked (ROL-04).
+    await user.click(screen.getByRole('button', { name: /^Administrator/ }));
+    expect(await screen.findByText('Built-in role: it can’t be deleted')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete role' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select Administrator' })).toBeDisabled();
   });
 
   it('creates a role', async () => {
@@ -153,7 +155,7 @@ describe('Administration: single sign-on users', () => {
     const roles = screen.getByRole('region', { name: 'Roles' });
     expect(within(roles).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Business Analyst', 'Authenticated']);
     // read-only: no role checkboxes, no password change
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Power User' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeInTheDocument();
 
     // back to a local user

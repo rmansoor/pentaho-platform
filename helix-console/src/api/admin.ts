@@ -1,5 +1,5 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
@@ -411,11 +411,34 @@ export interface AdminSource {
   testSsoIssuer(request: SsoTestRequest): Promise<SsoTestResult>;
   /** Clears a server cache: a GET of a /system/refresh endpoint or of a plugin's clear-cache URL. */
   refreshCache(path: string): Promise<void>;
+  /**
+   * Where users and roles live: "jackrabbit" (the repository, editable here), "ldap", "jdbc"…
+   * null when the server doesn't say.
+   */
+  authenticationType(signal?: AbortSignal): Promise<string | null>;
+  /** The roles the platform needs (Administrator, Anonymous, Authenticated): they can't be deleted. */
+  systemRoles(signal?: AbortSignal): Promise<string[]>;
 }
 
 const BASE = '/userroledao';
 
 export const httpAdminSource: AdminSource = {
+  authenticationType: async (signal) => {
+    try {
+      return (await getJson('/system/authentication-provider', z.object({ authenticationType: z.string().nullish() }), signal)).authenticationType ?? null;
+    } catch (e) {
+      if (e instanceof ApiError) return null;
+      throw e;
+    }
+  },
+  systemRoles: async (signal) => {
+    try {
+      return await getJson('/userrolelist/systemRoles', list('roles'), signal);
+    } catch (e) {
+      if (e instanceof ApiError) return ['Administrator', 'Anonymous', 'Authenticated'];
+      throw e;
+    }
+  },
   listUsers: async (signal) => (await getJson(`${BASE}/users`, list('users'), signal)).sort(),
   listRoles: async (signal) => (await getJson(`${BASE}/roles`, list('roles'), signal)).sort(),
   rolesOf: async (user, signal) => getJson(`${BASE}/userRoles?userName=${encodeURIComponent(user)}`, list('roles'), signal),
@@ -556,6 +579,8 @@ export const adminKeys = {
   roles: ['admin', 'roles'] as const,
   rolesOf: (user: string) => ['admin', 'rolesOf', user] as const,
   membersOf: (role: string) => ['admin', 'membersOf', role] as const,
+  authenticationType: ['admin', 'authentication-type'] as const,
+  systemRoles: ['admin', 'system-roles'] as const,
 };
 
 export const useAdminSource = () => useContext(Context);
@@ -575,6 +600,27 @@ export function useRolesOf(user: string | null) {
 export function useMembersOf(role: string | null) {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.membersOf(role ?? ''), queryFn: ({ signal }) => s.membersOf(role!, signal), enabled: !!role });
+}
+
+/** Users and roles can be changed here only when the repository keeps them (not LDAP or JDBC). */
+export function useUsersEditable() {
+  const s = useAdminSource();
+  const q = useQuery({ queryKey: adminKeys.authenticationType, queryFn: ({ signal }) => s.authenticationType(signal), staleTime: Infinity });
+  return { pending: q.isPending, editable: q.data == null || q.data === 'jackrabbit', provider: q.data ?? null };
+}
+
+export function useSystemRoles() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.systemRoles, queryFn: ({ signal }) => s.systemRoles(signal), staleTime: Infinity });
+}
+
+/** How many members each role has: one request per role, shared with the role's own member list. */
+export function useMemberCounts(roles: string[]) {
+  const s = useAdminSource();
+  return useQueries({
+    queries: roles.map((role) => ({ queryKey: adminKeys.membersOf(role), queryFn: ({ signal }: { signal: AbortSignal }) => s.membersOf(role, signal) })),
+    combine: (results) => new Map(roles.map((r, i) => [r, results[i]?.data?.length] as const)),
+  });
 }
 
 export function useSsoUsers() {

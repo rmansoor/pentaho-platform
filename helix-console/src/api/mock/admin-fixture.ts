@@ -108,7 +108,7 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
 export function createFixtureAdminSource(
-  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null } = {},
+  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   savedMail: () => MailConfig;
@@ -156,6 +156,8 @@ export function createFixtureAdminSource(
     tokenValues,
     passwords,
     savedMail: () => mail,
+    authenticationType: async () => (options.authenticationType === undefined ? 'jackrabbit' : options.authenticationType),
+    systemRoles: async () => ['Administrator', 'Anonymous', 'Authenticated'],
     listUsers: async () => [...users.keys()].sort(),
     listRoles: async () => [...roles].sort(),
     rolesOf: async (user) => [...need(user)],
@@ -311,6 +313,8 @@ export function createFixtureAdminSource(
       if (!sso?.delete(name)) throw new ApiError(404, name, `No SSO user ${name}`);
     },
     async deleteRoles(names) {
+      const builtIn = names.find((n) => ['Administrator', 'Anonymous', 'Authenticated'].includes(n));
+      if (builtIn) throw new ApiError(400, builtIn, `${builtIn} is a system role.`);
       names.forEach((n) => roles.delete(n));
       for (const [u, r] of users) users.set(u, r.filter((role) => !names.includes(role)));
     },
