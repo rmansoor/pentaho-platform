@@ -10,11 +10,10 @@ REST API with the IdP's own tokens.
 Nothing else about Helix changes. Local accounts keep working, and a local administrator can always
 sign in with a password (the "break-glass" account) when the IdP is down or misconfigured.
 
-> **The Helix console is needed for some screens.** Managing SSO users (Administration > Users) and
-> making access tokens (user menu > Access tokens) are screens of the new Helix console at
-> `/pentaho/console/`. Without the console, sign-in, sign-out, roles and schedules work as described
-> here; use the [REST calls](#without-the-helix-console) for SSO users and token revocation, but people
-> can't make access tokens.
+Managing SSO users (Administration > Users), the SSO settings (Administration > Single sign-on) and
+making access tokens (user menu > Access tokens) are screens of the Helix console at
+`/pentaho/console/`, which is part of the server. Administrators can also use
+[REST calls](#managing-sso-users-with-rest-calls), for scripts.
 
 - [What changes for users](#what-changes-for-users)
 - [Install the plugin](#install-the-plugin)
@@ -82,6 +81,9 @@ Every IdP needs the same four things. `<server>` is the address people use for H
 
 You also need a **groups claim** in the ID token, so roles can be mapped.
 
+Helix builds both addresses from the one in the browser. If people reach Helix by more than one host name
+or port, register each. Also set `fully-qualified-server-url` in `system/server.properties` to the main one.
+
 ### Keycloak
 
 1. In your realm: **Clients > Create client**. Pick OpenID Connect, client ID `helix-server`, and
@@ -93,6 +95,10 @@ You also need a **groups claim** in the ID token, so roles can be mapped.
    Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
 5. In `sso.properties`, either `provider=keycloak` with `base-url=https://<keycloak>` and
    `realm=<realm>`, or the issuer URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+
+Use one address for Keycloak that works both in people's browsers and on the Helix server. Keycloak
+names its issuer after the address it is called by, and Helix refuses tokens from any other issuer.
+With Keycloak in a container, `localhost` inside the container is not the Helix server's `localhost`.
 
 ### Microsoft Entra ID (Azure AD)
 
@@ -293,7 +299,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
-| `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). Leave it out for a public client: PKCE is used instead. |
+| `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
 | `sso.registration.<id>.bearer-audience` | off | Accept this IdP's access tokens on the REST API. See [Services calling the API](#services-calling-the-api-with-idp-tokens). |
 | `sso.registration.<id>.service-account.<client id>` | (none) | The Helix user a service's client-credentials token acts as. Needs `bearer-audience`. |
@@ -307,7 +313,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
 | `sso.registration.<id>.role-map.<group>` | (none) | This IdP's own role map, written like `sso.role-map`. **An IdP with its own map uses only that one**, so a group name another IdP can send never grants roles meant for this one. Use it whenever you have more than one IdP. |
 | `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated, for every IdP without a map of its own. **Those IdPs share it:** any of them that sends a group with a mapped name gets those roles, and Helix logs a warning at start-up when two or more share it. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
-| `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
+| `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** The repository administrator's name (`pentahoRepoAdmin`) is always refused, listed or not. |
 | `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
 | `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |
 
@@ -391,7 +397,8 @@ tokens.
 **Remove** forgets a user:
 
 - they leave the user lists;
-- their schedules run without roles until they sign in again;
+- their schedules run without roles until they sign in again. To keep a schedule working, first hand it to
+  someone else: **Schedules**, select it, **Change owner…**;
 - their access tokens are revoked;
 - the name is released from their IdP account, so the next person to sign in with it takes it over.
 
@@ -400,7 +407,7 @@ To keep someone out, also remove or disable them at the IdP. Their files stay in
 SSO users are stored in the repository under `/etc/helix-sso/users`, and are included in repository
 backups and exports.
 
-### Without the Helix console
+### Managing SSO users with REST calls
 
 As an administrator (Basic authentication with a local administrator account):
 
@@ -472,6 +479,8 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" with Google, Auth0 or Entra | The email isn't verified, or the user's domain or tenant isn't in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` or `has not verified the email address` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. | `Entra group overage` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
+| "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |
+| The IdP shows an error about the redirect URI and nobody gets back to Helix | The address people use isn't registered at the IdP, including its port. | Nothing: the IdP stops the sign-in. Compare the `redirect_uri` in the browser's address bar with the registered ones. |
 | Everyone is refused after the realm was re-created | A new realm gives users new subjects, and their names are still bound to the old ones. | `belongs to another account at the identity provider` |
 | "Too many failed sign-ins" on the password form | 10 failed password sign-ins from one address within 24 hours lock form sign-in from that address. | A server restart clears it. |
 | Sign-in fails right after the IdP, with "could not sign you in" | The server and IdP clocks differ by more than a minute, so the IdP's tokens look expired or not yet valid. | Nothing at INFO: check both clocks (NTP). Bearer calls log `The bearer token is not valid`. |

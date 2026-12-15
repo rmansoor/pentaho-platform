@@ -3,7 +3,7 @@
 Optional drop-in plugin (`system/helix-sso/`) for OpenID Connect sign-in. Not part of Helix CE.
 Configuration: `src/main/plugin/sso.properties` (every setting is documented there).
 
-Guides: [administrator guide](docs/admin-guide.md) (install, IdP registration, every setting,
+Guides, in English and [German](docs/admin-guide.de.md): [administrator guide](docs/admin-guide.md) (install, IdP registration, every setting,
 migration, troubleshooting) and [user guide](docs/user-guide.md) (signing in, access tokens for
 desktop and command-line tools).
 
@@ -13,9 +13,11 @@ desktop and command-line tools).
 
        HELIX_URL=http://localhost:8080 src/test/keycloak/keycloak.sh up
 
-   Users, password `<name>-e2e-pw`: `alice` (group helix-analysts), `carol` (helix-admins) and
+   Users (their passwords are in the realm template, for tests only): `alice` (group helix-analysts), `carol` (helix-admins) and
    `suzy` (helix-analysts; same name as the sample server's local user, so SSO must refuse her).
    `keycloak.sh down` removes the container; `keycloak.sh secret` prints the client secret.
+   `KEYCLOAK_PORT` and `KEYCLOAK_CONTAINER` run a second one beside it. Give the same values to `down`,
+   so you don't remove someone else's container, and use the port in `issuer-uri`.
 
 2. Install the plugin on the server and point it at Keycloak in `system/helix-sso/sso.properties`:
 
@@ -41,6 +43,10 @@ desktop and command-line tools).
    session, refusal of a local account's name, the page shown for an unavailable provider,
    break-glass sign-in, the admin users endpoint, and a report scheduled by an SSO user that runs
    while they are signed out (about 2 minutes; the output is deleted afterwards).
+
+   Some checks write to the server: one schedules a report, one makes an access token, and one adds an
+   identity provider to `sso.properties`. On a server people use, leave out the first and last of these,
+   and don't put the test realm's users on a server others can reach.
 
 ### Bearer tokens on the API (CWBA-294)
 

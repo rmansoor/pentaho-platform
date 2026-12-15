@@ -11,11 +11,10 @@ Sonst ändert sich an Helix nichts. Lokale Konten funktionieren weiter, und ein 
 kann sich jederzeit mit Passwort anmelden (das „Notfallkonto“), wenn der Identitätsanbieter ausgefallen
 oder falsch konfiguriert ist.
 
-> **Für einige Seiten wird die Helix-Konsole benötigt.** Die Verwaltung der SSO-Benutzer
-> (Verwaltung > Benutzer) und das Erstellen von Zugriffstoken (Benutzermenü > Zugriffstoken) sind Seiten
-> der neuen Helix-Konsole unter `/pentaho/console/`. Ohne die Konsole funktionieren Anmeldung, Abmeldung,
-> Rollen und Zeitpläne wie hier beschrieben; für SSO-Benutzer und den Widerruf von Token gibt es die
-> [REST-Aufrufe](#ohne-die-helix-konsole), aber Benutzer können keine Zugriffstoken erstellen.
+SSO-Benutzer verwalten (Verwaltung > Benutzer), die SSO-Einstellungen (Verwaltung > Single Sign-on) und
+Zugriffstoken erstellen (Benutzermenü > Zugriffstoken) sind Seiten der Helix-Konsole unter
+`/pentaho/console/`, die zum Server gehört. Administratoren können für Skripte auch
+[REST-Aufrufe](#sso-benutzer-mit-rest-aufrufen-verwalten) verwenden.
 
 - [Was sich für Benutzer ändert](#was-sich-für-benutzer-ändert)
 - [Plugin installieren](#plugin-installieren)
@@ -87,6 +86,10 @@ erreichbar ist, etwa `https://bi.example.com`, und `<id>` ist der Name, den Sie 
 
 Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet werden können.
 
+Helix bildet beide Adressen aus der Adresse im Browser. Wenn Helix unter mehreren Hostnamen oder Ports
+erreichbar ist, registrieren Sie jede davon. Setzen Sie außerdem `fully-qualified-server-url` in
+`system/server.properties` auf die Hauptadresse.
+
 ### Keycloak
 
 1. In Ihrem Realm: **Clients > Create client**. Wählen Sie OpenID Connect, Client-ID `helix-server`,
@@ -99,6 +102,11 @@ Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet 
    dem ID-Token hinzu.
 5. In `sso.properties` entweder `provider=keycloak` mit `base-url=https://<keycloak>` und
    `realm=<realm>`, oder die Aussteller-URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+
+Verwenden Sie für Keycloak eine Adresse, die sowohl in den Browsern der Benutzer als auch auf dem
+Helix-Server funktioniert. Keycloak benennt seinen Aussteller nach der Adresse, unter der es aufgerufen
+wird, und Helix lehnt Token jedes anderen Ausstellers ab. Läuft Keycloak in einem Container, ist
+`localhost` im Container nicht das `localhost` des Helix-Servers.
 
 ### Microsoft Entra ID (Azure AD)
 
@@ -315,7 +323,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
-| `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
+| `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Ein Wert `ENC:…` ist mit dem Passwortdienst des Servers verschlüsselt; die Konsole schreibt solche Werte. Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Muss `openid` enthalten. |
 | `sso.registration.<id>.bearer-audience` | aus | Zugriffstoken dieses Anbieters an der REST-API akzeptieren. Siehe [Dienste, die die API aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen). |
 | `sso.registration.<id>.service-account.<client id>` | (keiner) | Der Helix-Benutzer, als der das Client-Credentials-Token eines Dienstes handelt. Erfordert `bearer-audience`. |
@@ -329,7 +337,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
 | `sso.registration.<id>.role-map.<group>` | (keine) | Die eigene Rollenzuordnung dieses Anbieters, geschrieben wie `sso.role-map`. **Ein Anbieter mit eigener Zuordnung verwendet nur diese**, sodass ein Gruppenname, den ein anderer Anbieter senden kann, nie Rollen vergibt, die für diesen gedacht sind. Verwenden Sie sie, sobald Sie mehr als einen Anbieter haben. |
 | `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt, für jeden Anbieter ohne eigene Zuordnung. **Diese Anbieter teilen sie sich:** Jeder von ihnen, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen, und Helix protokolliert beim Start eine Warnung, wenn sich zwei oder mehr sie teilen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
-| `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** |
+| `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** Der Name des Repository-Administrators (`pentahoRepoAdmin`) wird immer abgelehnt, auch wenn er hier nicht steht. |
 | `sso.link.<id>` | (keine) | Bestehende lokale Konten, als die sich dieser Anbieter anmelden darf. Siehe [Eine bestehende Installation umstellen](#eine-bestehende-installation-auf-sso-umstellen). |
 | `sso.user-store` | `repository` | Wo SSO-Benutzer gespeichert werden, damit Zeitpläne, Freigaben und Benutzerauswahlen sie auch kennen, während sie abgemeldet sind. Verwenden Sie `none` nur, wenn Ihr konfigurierter Anbieter (zum Beispiel LDAP) bereits jeden SSO-Benutzer und seine Rollen kennt. |
 
@@ -415,7 +423,8 @@ Anmeldung, die bei der letzten Anmeldung zugeordneten Rollen und die Zugriffstok
 **Entfernen** vergisst einen Benutzer:
 
 - er verschwindet aus den Benutzerlisten;
-- seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet;
+- seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet. Soll ein Zeitplan weiterlaufen,
+  übergeben Sie ihn vorher: **Zeitpläne**, den Zeitplan auswählen, **Besitzer ändern…**;
 - seine Zugriffstoken werden widerrufen;
 - der Name wird von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich
   damit anmeldet, ihn übernimmt.
@@ -426,7 +435,7 @@ Dateien bleiben im Repository.
 SSO-Benutzer werden im Repository unter `/etc/helix-sso/users` gespeichert und sind in
 Repository-Sicherungen und -Exporten enthalten.
 
-### Ohne die Helix-Konsole
+### SSO-Benutzer mit REST-Aufrufen verwalten
 
 Als Administrator (Basic-Authentifizierung mit einem lokalen Administratorkonto):
 
@@ -505,6 +514,8 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Google, Auth0 oder Entra | Die E-Mail-Adresse ist nicht bestätigt, oder die Domain bzw. der Mandant der Person steht nicht in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` oder `has not verified the email address` |
 | Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. | `Entra group overage` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
+| Der Identitätsanbieter zeigt einen Fehler zur Redirect-URI, und niemand kommt zu Helix zurück | Die verwendete Adresse ist beim Identitätsanbieter nicht registriert, einschließlich des Ports. | Nichts: Der Identitätsanbieter bricht die Anmeldung ab. Vergleichen Sie die `redirect_uri` in der Adresszeile des Browsers mit den registrierten. |
 | Nach dem Neuanlegen des Realms werden alle abgelehnt | Ein neuer Realm gibt Benutzern neue Subjekte, ihre Namen sind aber noch an die alten gebunden. | `belongs to another account at the identity provider` |
 | „Zu viele fehlgeschlagene Anmeldungen“ im Passwortformular | 10 fehlgeschlagene Passwort-Anmeldungen von einer Adresse innerhalb von 24 Stunden sperren die Formularanmeldung von dieser Adresse. | Ein Neustart des Servers hebt die Sperre auf. |
 | Anmeldung schlägt direkt nach dem Identitätsanbieter fehl, mit „war nicht möglich“ | Die Uhren von Server und Identitätsanbieter weichen um mehr als eine Minute ab, daher wirken die Token abgelaufen oder noch nicht gültig. | Auf INFO-Ebene nichts: Prüfen Sie beide Uhren (NTP). Bearer-Aufrufe protokollieren `The bearer token is not valid`. |
