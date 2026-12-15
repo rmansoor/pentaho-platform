@@ -27,10 +27,7 @@ import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import java.io.IOException;
 import java.security.AccessControlException;
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.pentaho.platform.repository2.unified.jcr.sejcr.GuavaCachePoolPentahoJcrSessionFactory.USAGE_COUNT;
 
 /**
  * Copy of superclass' execute with better exception conversions.
@@ -62,7 +59,6 @@ public class PentahoJcrTemplate extends JcrTemplate {
     Session session = null;
     try {
       session = getSession();
-      useSession( session );
 
       Session sessionToExpose = ( exposeNativeSession ? session : createSessionProxy( session ) );
       Object result = action.doInJcr( sessionToExpose );
@@ -79,81 +75,25 @@ public class PentahoJcrTemplate extends JcrTemplate {
       // Callback code threw application exception...
       throw pentahoConvertJcrAccessException( ex );
     } finally {
-      // Guard against a null session (e.g. getSession() threw): releaseSession() delegates to
-      // getUsageCount() which requires a non-null session and would otherwise throw here,
-      // masking the original exception from getSession()/doInJcr().
+      // null when getSession() threw
       if ( session != null ) {
-        releaseSession( session );
-        decrementFactoryProtection( session );
+        giveBack( session );
       }
     }
   }
 
-  private void useSession( Session session ) {
-    int newCount = getUsageCount( session ).incrementAndGet();
-    if ( LOG.isDebugEnabled() ) {
-      LOG.debug( "[JCR-TEMPLATE-USE] Thread=" + Thread.currentThread().getName()
-        + " SessionId=" + System.identityHashCode( session )
-        + " RefCount=" + newCount
-        + " (template acquisition)" );
-    }
-  }
-
-  private void releaseSession( Session session ) {
-    int newCount = getUsageCount( session ).decrementAndGet();
-    if ( LOG.isDebugEnabled() ) {
-      LOG.debug( "[JCR-TEMPLATE-RELEASE] Thread=" + Thread.currentThread().getName()
-        + " SessionId=" + System.identityHashCode( session )
-        + " RefCount=" + newCount
-        + " (template release)" );
-    }
-  }
-
   /**
-   * Decrement the factory's protection increment that was applied during session retrieval.
-   * The factory increments the usage count to protect the session from eviction while it's
-   * being transferred; this method releases that protection once the session is returned to cache.
+   * Ends this call's loan of the session (CWBA-369). One bound to the thread belongs to a transaction, which gives it
+   * back when it ends.
    */
-  private void decrementFactoryProtection( Session session ) {
+  private void giveBack( Session session ) {
     try {
-      Object usageCount = session.getAttribute( USAGE_COUNT );
-      if ( usageCount instanceof AtomicInteger ) {
-        int count = ( (AtomicInteger) usageCount ).decrementAndGet();
-        if ( LOG.isDebugEnabled() ) {
-          LOG.debug( "[JCR-FACTORY-RELEASE] Thread=" + Thread.currentThread().getName()
-            + " SessionId=" + System.identityHashCode( session )
-            + " RefCount=" + count
-            + " (factory protection release" + ( count == 0 ? " - SESSION SAFE FOR EVICTION" : "" ) + ")" );
-        }
-        if ( count < 0 ) {
-          LOG.warn( "[JCR-REFCOUNT-ERROR] Usage count went negative; factory protection decrement imbalance:"
-            + " SessionId=" + System.identityHashCode( session )
-            + " RefCount=" + count
-            + " Session=" + session );
-        }
+      if ( !SessionFactoryUtils.isSessionThreadBound( session, getSessionFactory() ) ) {
+        CredentialsStrategySessionFactory.release( session );
       }
-    } catch ( Exception e ) {
-      // Do not throw from the finally block (that would mask the original exception), but log at WARN
-      // with the full exception: failing to release factory protection can leave a cached session
-      // permanently non-evictable, and the stack trace helps diagnose intermittent refcount issues.
-      LOG.warn( "Could not decrement factory protection for sessionId=" + System.identityHashCode( session ), e );
-    }
-  }
-
-  /**
-   * Cached Sessions retrieved from {@link GuavaCachePoolPentahoJcrSessionFactory}
-   * will have a "usage_count" attribute indicating whether the session is
-   * currently in use.  This allows safe eviction.
-   */
-  private AtomicInteger getUsageCount( Session session ) {
-    Objects.requireNonNull( session );
-    Object usageCount = session.getAttribute( USAGE_COUNT );
-    if ( usageCount instanceof AtomicInteger ) {
-      return (AtomicInteger) usageCount;
-    } else {
-      LOG.debug( "No usage count associated with session " + session
-        + "\nThis can safely happen with uncached sessions. " );
-      return new AtomicInteger( 0 );
+    } catch ( RuntimeException e ) {
+      // not from the finally block: it would hide the callback's own exception
+      LOG.warn( "Could not give back a repository session", e );
     }
   }
 

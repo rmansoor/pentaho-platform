@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { IntlMessageFormat } from 'intl-messageformat';
-import { applyLanguage, currentLanguage, currentLocale, languageOf, t, type Catalog } from '.';
-import { en } from './en';
-import { de } from './de';
+import { applyLanguage, currentLanguage, currentLocale, languageOf, loadTexts, t, type Catalog } from '.';
+import { en as firstEn } from './en';
+import { admin as adminEn } from './en/admin';
+import { datasets as datasetsEn } from './en/datasets';
+import { de as firstDe } from './de';
+import { admin as adminDe } from './de/admin';
+import { datasets as datasetsDe } from './de/datasets';
+
+/** The whole catalogs: the first download and the areas' texts. */
+const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn };
+const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe };
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>;
 
@@ -67,6 +75,18 @@ describe('t', () => {
     expect(document.documentElement.lang).toBe('de-DE');
     expect(t('files.itemCount', { count: 3 })).toBe('3 Elemente');
     expect(t('schedules.describe.minutes', { count: 1 })).toBe('Jede Minute');
+  });
+
+  it("loads an area's texts when asked, and in the new language after a switch", async () => {
+    expect(t('datasets.title')).toBe('datasets.title');
+    await loadTexts('datasets', 'admin');
+    expect(t('datasets.title')).toBe('Datasets');
+    expect(t('admin.title')).toBe('Administration');
+    expect(t('admin.refresh.all')).toBe('Refresh all');
+    await applyLanguage('de_DE');
+    expect(t('datasets.title')).toBe('Datensätze');
+    expect(t('admin.title')).toBe('Verwaltung');
+    expect(t('admin.refresh.all')).toBe('Alle aktualisieren');
   });
 
   it('maps Pentaho and browser locales to a supported language', async () => {

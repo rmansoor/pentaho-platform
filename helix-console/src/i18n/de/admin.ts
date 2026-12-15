@@ -1,6 +1,6 @@
 import type { Catalog } from '..';
 
-export const admin: Catalog['admin'] = {
+export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: 'Verwaltung',
   tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'PDI-Status', mail: 'Mailserver', sso: 'Single Sign-on' },
   pdi: {
@@ -108,27 +108,6 @@ export const admin: Catalog['admin'] = {
     permissionFor: '{permission} für {role}',
     saved: 'Berechtigungen für {role} gespeichert',
     saveFailed: 'Speichern fehlgeschlagen: {message}',
-  },
-  refresh: {
-    title: 'Caches aktualisieren',
-    intro: 'Der Server liest neu ein, was er im Speicher hält, nach einer Änderung außerhalb der Konsole: einer Einstellungsdatei, einem Datenmodell oder einem auf der Festplatte bearbeiteten Analyseschema.',
-    all: 'Alle aktualisieren',
-    refreshingAll: 'Wird aktualisiert…',
-    button: 'Aktualisieren',
-    refreshing: 'Wird aktualisiert…',
-    one: '{name} aktualisieren',
-    done: '{name} aktualisiert',
-    allDone: '{count, plural, one {# Cache} other {Alle # Caches}} aktualisiert',
-    failed: '{name} konnte nicht aktualisiert werden: {message}',
-    lastRefreshed: 'Zuletzt aktualisiert {when}',
-    caches: {
-      systemSettings: { label: 'Systemeinstellungen', hint: 'Liest die Dateien in pentaho-solutions/system neu ein.' },
-      metadata: { label: 'Berichts-Metadaten', hint: 'Lädt die Metadatenmodelle neu, die interaktive Berichte und Datenquellen verwenden.' },
-      globalActions: { label: 'Globale Variablen', hint: 'Führt die globalen Aktionen erneut aus, damit Sitzungs- und globale Variablen aktuell sind.' },
-      mondrianSchemaCache: { label: 'Analyseschema-Cache', hint: 'Mondrian: lädt alle Analyseschemas neu und verwirft die zwischengespeicherten Ergebnisse.' },
-      reportingDataCache: { label: 'Berichtsdaten-Cache', hint: 'Verwirft die Abfrageergebnisse, die Berichte zwischenspeichern, damit der nächste Lauf die Datenbank liest.' },
-      authorizationDecisionCache: { label: 'Berechtigungs-Cache', hint: 'Verwirft die gespeicherten Berechtigungsentscheidungen, damit geänderte Rollen und Berechtigungen sofort gelten.' },
-    },
   },
   settings: {
     deleteTitle: 'Erzeugte Dateien löschen',

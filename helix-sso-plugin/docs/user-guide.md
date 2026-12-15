@@ -23,6 +23,9 @@ the same one you use for other work applications.
 What you can do in Helix comes from your groups at your organisation. If something is missing, ask
 your administrator to check your groups; changes apply the next time you sign in.
 
+**If your session ends** while you're working, Helix asks you to sign in again in a small window. Choose
+**Sign in with &lt;your organisation&gt;** there, and you carry on where you were.
+
 **Use a password instead** is for local Helix accounts only, such as an administrator's. Your
 organisation account's password doesn't work there.
 
@@ -48,12 +51,8 @@ token** as the password.
 
 ### Make a token
 
-Tokens are made in the Helix console (`https://<server>/pentaho/console/`). If your Helix doesn't
-have it yet, ask your administrator.
-
 1. In the Helix console, open your user menu (your name at the bottom of the left-hand bar) and
    choose **Access tokens**.
-
 2. Give the token a name that says where it's used, such as "Spoon on my laptop", choose how long
    it lasts, and choose **Make token**.
 3. **Copy the token now.** Helix shows it only once. If you lose it, revoke it and make another.
@@ -71,7 +70,8 @@ name, as shown at the bottom of the console's left-hand bar.
 
 - **Spoon:** **Connect** (top right) > **Pentaho Repository**, with the repository URL
   `https://<server>/pentaho`. Sign in with your user name, and the token as the password.
-- **Kitchen and Pan:** `-rep=<repository name> -user=<your user name> -pass=<token>`.
+- **Kitchen and Pan:** `-rep=<repository name> -user=<your user name> -pass=<token>`. The
+  repository name is the one you gave the connection in Spoon on that computer.
 - **Report Designer:** **File > Publish**, with the server URL `https://<server>/pentaho`, your user
   name, and the token as the password.
 - **Import and export** (`import-export.sh` / `.bat`): `--url=https://<server>/pentaho

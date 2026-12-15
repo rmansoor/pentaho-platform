@@ -128,6 +128,9 @@ public class EntraMultiTenantTest {
     OAuth2TokenValidator<Jwt> v = new EntraIdTokenValidators( settings( "*" ) ).apply( client() );
     assertFalse( v.validate( idToken( tenantIssuer( OTHER ), OTHER ) ).hasErrors() );
     assertTrue( v.validate( idToken( tenantIssuer( TENANT ), OTHER ) ).hasErrors() );
+    // a tid that is not a GUID, even with an issuer to match
+    String dashes = "-".repeat( 36 );
+    assertTrue( v.validate( idToken( tenantIssuer( dashes ), dashes ) ).hasErrors() );
   }
 
   @Test

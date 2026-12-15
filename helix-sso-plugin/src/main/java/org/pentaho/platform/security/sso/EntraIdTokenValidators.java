@@ -61,7 +61,7 @@ public class EntraIdTokenValidators implements Function<ClientRegistration, OAut
         return failure( "The identity provider is no longer configured" );
       }
       String tid = jwt.getClaimAsString( "tid" );
-      if ( tid == null || !tid.matches( "[0-9a-fA-F-]{36}" ) ) {
+      if ( !EntraIdentity.isGuid( tid ) ) {
         return failure( "The ID token names no tenant (tid)" );
       }
       if ( !now.allowedTenants.contains( "*" ) && !now.allowedTenants.contains( tid.toLowerCase( Locale.ROOT ) ) ) {

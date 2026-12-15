@@ -20,14 +20,12 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -50,11 +48,16 @@ import java.util.function.Consumer;
  *   <li>the name is reserved ({@link SsoSettings#isReservedUserName}), even when linked;</li>
  *   <li>the name already belongs to another identity provider or another subject ({@code sub}):
  *   each federated name is bound to the provider and subject that first signed in with it;</li>
+ *   <li>with several Entra tenants allowed, the name is new and {@code tenant-domains} does not give its
+ *   domain to the signing tenant: each organization chooses its own user names;</li>
  *   <li>the name belongs to an existing local user (configured provider: JCR, LDAP or JDBC) that an
  *   administrator has not linked to this provider ({@link SsoSettings#isLinked}). The first linked
  *   sign-in binds the account, so no other provider or subject can claim it afterwards.</li>
  * </ul>
  * If the local-user check itself fails, the sign-in is refused (fail closed).
+ * <p>
+ * Microsoft Entra ID users are known by tenant and object id ({@link EntraIdentity}), not by name: someone
+ * renamed there keeps their Helix user name.
  */
 public class HelixOidcUserService extends OidcUserService {
 
@@ -63,9 +66,11 @@ public class HelixOidcUserService extends OidcUserService {
   public static final String INVALID_USER_NAME = "invalid_user_name";
   public static final String LOCAL_USER_NAME = "local_user_name";
   public static final String BOUND_ELSEWHERE = "user_name_bound_elsewhere";
+  /** Several tenants may sign in, and nothing says that this user name belongs to the signing one. */
+  public static final String NAME_NOT_OWNED = "user_name_not_owned_by_tenant";
+  /** Microsoft Entra ID: {@code tid} or {@code oid} is missing where it is needed, or is not a GUID. */
+  public static final String INVALID_ENTRA_IDENTITY = "invalid_entra_identity";
   public static final String CHECK_FAILED = "local_user_check_failed";
-  /** Holds the user name when it comes from a nested claim. */
-  static final String NAME_ATTRIBUTE = "helix_user_name";
   public static final String UNKNOWN_PROVIDER = "unknown_identity_provider";
   public static final String UNVERIFIED_EMAIL = "unverified_email";
   public static final String TENANT_NOT_ALLOWED = "tenant_not_allowed";
@@ -105,6 +110,8 @@ public class HelixOidcUserService extends OidcUserService {
     }
     warnIfSharingTheGlobalRoleMap( settings );
     settings.onChange( () -> warnIfSharingTheGlobalRoleMap( settings ) );
+    reportMissingTenantDomains( settings );
+    settings.onChange( () -> reportMissingTenantDomains( settings ) );
   }
 
   /** Several providers on one global role map: any of them can send a mapped group name and get its roles. */
@@ -114,6 +121,15 @@ public class HelixOidcUserService extends OidcUserService {
       logger.warn( "SSO: identity providers " + sharing + " use the global sso.role-map, so any of them can grant its"
         + " roles (Administrator included) by sending a group of that name. Give each provider its own map:"
         + " sso.registration.<id>.role-map.<group>=<roles>." );
+    }
+  }
+
+  /** Without a user store every sign-in is a first one, so without name owners all of them are refused. */
+  private static void reportMissingTenantDomains( SsoSettings settings ) {
+    for ( String id : settings.refusingEveryoneWithoutTenantDomains() ) {
+      logger.error( "SSO: every sign-in through '" + id + "' will be refused. It accepts several Microsoft Entra tenants and"
+        + " sso.user-store=none, so nothing says which tenant a user name belongs to. Set sso.registration." + id
+        + ".tenant-domains.<tenant id>=<domains>." );
     }
   }
 
@@ -146,14 +162,25 @@ public class HelixOidcUserService extends OidcUserService {
     }
     Map<String, Object> claims = user.getClaims();
     String nameClaim = registration.userNameClaim;
-    String name = Claims.string( claims, nameClaim );
-    if ( name == null || name.isBlank() ) {
+    String claimed = Claims.string( claims, nameClaim );
+    if ( claimed == null || claimed.isBlank() ) {
       throw refuse( MISSING_USER_NAME, "The identity provider sent no '" + nameClaim + "' claim", registrationId, null );
     }
+    String name = claimed;
+    EntraIdentity who = null;
+    FederatedUser known = null;
     try {
-      SignInRules.check( registration, claims, name );
+      SignInRules.check( registration, claims, claimed );
+      if ( registration.entra() ) {
+        // from the ID token itself: the user's claims also have what the userinfo answer adds, unsigned
+        who = EntraIdentity.of( user.getIdToken().getClaims() );
+        known = knownEntraUser( registration, who, user, claimed );
+        if ( known != null ) {
+          name = known.getName(); // renamed in Entra: still the same Helix user
+        }
+      }
     } catch ( SignInRules.Refused e ) {
-      throw refuse( e.code, e.getMessage(), registrationId, name );
+      throw refuse( e.code, e.getMessage(), registrationId, claimed );
     }
     if ( settings.isReservedUserName( name ) ) {
       throw refuse( RESERVED_USER_NAME, "'" + name + "' is reserved for a local account", registrationId, name );
@@ -162,7 +189,17 @@ public class HelixOidcUserService extends OidcUserService {
       throw refuse( INVALID_USER_NAME, "'" + name + "' cannot be used as a user name", registrationId, name );
     }
 
-    checkOwnership( name, registrationId, user.getSubject() );
+    if ( known != null ) {
+      logKnownEntraUser( known, registrationId, claimed, who );
+    } else if ( registration.entraMultiTenant() ) {
+      checkFirstClaim( name, registration, who, user );
+    } else {
+      FederatedUser holder = registration.entra() ? store.user( name ) : null;
+      if ( holder != null && holder.getOid() != null ) {
+        throw refuse( BOUND_ELSEWHERE, "'" + name + "' belongs to another account at the identity provider", registrationId, name );
+      }
+      checkOwnership( name, registrationId, user.getSubject() );
+    }
 
     List<String> groups = Claims.strings( claims, registration.groupsClaim );
     if ( groups.isEmpty() && claims.get( "_claim_names" ) instanceof Map<?, ?> names && names.containsKey( "groups" ) ) {
@@ -177,16 +214,114 @@ public class HelixOidcUserService extends OidcUserService {
       authorities.add( new SimpleGrantedAuthority( role ) );
     }
 
-    store.record( name, roles, registrationId, user.getSubject(), user.getEmail() );
+    // a token without tid and oid never takes them away from a user who has them
+    String tid = who != null ? who.tid() : known != null ? known.getTid() : null;
+    String oid = who != null ? who.oid() : known != null ? known.getOid() : null;
+    store.record( name, roles, registrationId, user.getSubject(), tid, oid, user.getEmail() );
     // The local-account check above may have cached "not found"; cached roles may be stale.
     evict.accept( name );
-    if ( claims.containsKey( nameClaim ) ) {
-      return new DefaultOidcUser( authorities, user.getIdToken(), user.getUserInfo(), nameClaim );
+    return new NamedOidcUser( authorities, user, name );
+  }
+
+  /**
+   * The signed-in user under the name checked above. The name is not looked up in the claims again: it can
+   * come from a nested claim, or from the user's earlier sign-in when they were renamed in Entra, and a
+   * claim of any name in the ID token could otherwise stand in for it.
+   */
+  private static final class NamedOidcUser extends DefaultOidcUser {
+    private static final long serialVersionUID = 1L;
+    private final String name;
+
+    NamedOidcUser( List<GrantedAuthority> authorities, OidcUser user, String name ) {
+      super( authorities, user.getIdToken(), user.getUserInfo() );
+      this.name = name;
     }
-    // a nested name claim (realm_access.x): DefaultOidcUser names users by a top-level claim only
-    Map<String, Object> info = new HashMap<>( user.getUserInfo() == null ? Map.of() : user.getUserInfo().getClaims() );
-    info.put( NAME_ATTRIBUTE, name );
-    return new DefaultOidcUser( authorities, user.getIdToken(), new OidcUserInfo( info ), NAME_ATTRIBUTE );
+
+    @Override
+    public String getName() {
+      return name;
+    }
+  }
+
+  /**
+   * The SSO user this Entra person already is, or null. Before answering "nobody", the store is read
+   * again: another server may have bound them, or their name, a moment ago.
+   */
+  private FederatedUser knownEntraUser( SsoSettings.Registration r, EntraIdentity who, OidcUser user, String claimed ) {
+    FederatedUser known = EntraIdentity.find( store, r, who, user.getSubject(), claimed );
+    if ( known == null ) {
+      if ( !store.refresh() ) {
+        throw new SignInRules.Refused( CHECK_FAILED, "could not read the SSO users to check who '" + claimed + "' belongs to" );
+      }
+      known = EntraIdentity.find( store, r, who, user.getSubject(), claimed );
+    }
+    if ( known != null && known.getOid() == null && r.entraMultiTenant() ) {
+      // bound by sub only: the name may have been claimed by the wrong tenant before names had owners
+      String owner = r.tenantOwning( known.getName() );
+      String tid = tenantOf( user );
+      if ( owner != null && !owner.equals( tid ) ) {
+        throw new SignInRules.Refused( NAME_NOT_OWNED, "'" + known.getName() + "' is bound to an account of tenant " + tid
+          + ", but sso.registration." + r.id + ".tenant-domains gives its domain to tenant " + owner
+          + "; remove the SSO user to release the name" );
+      }
+    }
+    return known;
+  }
+
+  private static String tenantOf( OidcUser user ) {
+    String tid = Claims.string( user.getIdToken().getClaims(), "tid" );
+    return tid == null ? null : tid.toLowerCase( Locale.ROOT );
+  }
+
+  private static void logKnownEntraUser( FederatedUser known, String registrationId, String claimed, EntraIdentity who ) {
+    if ( who == null ) {
+      logger.warn( "SSO sign-in as '" + known.getName() + "' through '" + registrationId + "': the ID token has no tid or"
+        + " oid, so the user is recognized by sub only. Add 'profile' to sso.registration." + registrationId + ".scopes." );
+    } else if ( known.getOid() == null ) {
+      logger.info( "SSO user '" + known.getName() + "' of '" + registrationId + "' is now bound to Entra tenant " + who.tid()
+        + ", object " + who.oid() );
+    }
+    if ( !known.getName().equals( claimed ) ) {
+      logger.info( "SSO: '" + claimed + "' at '" + registrationId + "' signs in as '" + known.getName()
+        + "', the Helix user of the same Entra account" );
+    }
+  }
+
+  /**
+   * A person without a Helix user, through a registration that accepts several organizations: each
+   * organization chooses its own user names, so a name goes only to the tenant it belongs to.
+   */
+  private void checkFirstClaim( String name, SsoSettings.Registration r, EntraIdentity who, OidcUser user ) {
+    FederatedUser holder = store.user( name );
+    boolean legacy = holder != null && holder.getOid() == null
+      && ( holder.getIdp() == null || holder.getIdp().equals( r.id ) )
+      && ( holder.getSub() == null || holder.getSub().equals( user.getSubject() ) );
+    if ( holder != null && !legacy ) {
+      throw refuse( BOUND_ELSEWHERE, "'" + name + "' belongs to another account"
+        + ( r.id.equals( holder.getIdp() ) ? " at the identity provider" : ", of '" + holder.getIdp() + "'" )
+        + " (this one is of tenant " + tenantOf( user ) + ")", r.id, name );
+    }
+    // an old record without a subject proves nothing about who this is: treated like a local account
+    boolean existing = holder != null || localAccountToLink( name, r.id );
+
+    if ( who == null ) {
+      throw refuse( INVALID_ENTRA_IDENTITY, "the ID token has no tid or oid, which a new user needs; add 'profile' to"
+        + " sso.registration." + r.id + ".scopes", r.id, name );
+    }
+    // with sso.user-store=none nobody is remembered, so this applies to every sign-in
+    String owner = r.tenantOwning( name );
+    boolean owned = owner != null ? owner.equals( who.tid() )
+      : r.onlyTenantAllowed( who.tid() ) || r.allowUnlistedDomains && !existing;
+    if ( !owned ) {
+      throw refuse( NAME_NOT_OWNED, "'" + name + "' "
+        + ( owner != null ? "belongs to tenant " + owner : existing ? "is an existing account" : "has not signed in before" )
+        + ", and nothing gives it to tenant " + who.tid() + " (see sso.registration." + r.id
+        + ".tenant-domains.<tenant id>)", r.id, name );
+    }
+    if ( existing ) {
+      logger.info( "SSO: existing account '" + name + "' linked to '" + r.id + "' (tenant " + tenantOf( user ) + ", subject "
+        + user.getSubject() + ")" );
+    }
   }
 
   /** Refuses a name that belongs to another provider or subject, or to an unlinked local account. */
@@ -201,6 +336,13 @@ public class HelixOidcUserService extends OidcUserService {
       }
       return; // the same person again (an older record without sub is bound now)
     }
+    if ( localAccountToLink( name, registrationId ) ) {
+      logger.info( "SSO: local account '" + name + "' linked to '" + registrationId + "' (subject " + sub + ")" );
+    }
+  }
+
+  /** True for an existing local account linked to this provider; refuses one that is not linked. */
+  private boolean localAccountToLink( String name, String registrationId ) {
     boolean local;
     try {
       local = localUsers.exists( name );
@@ -208,13 +350,11 @@ public class HelixOidcUserService extends OidcUserService {
       logger.error( "SSO sign-in as '" + name + "': could not check for a local account of that name", e );
       throw refuse( CHECK_FAILED, "could not check whether '" + name + "' is a local account", registrationId, name );
     }
-    if ( local ) {
-      if ( !settings.isLinked( registrationId, name ) ) {
-        throw refuse( LOCAL_USER_NAME, "'" + name + "' is an existing local account not linked to '" + registrationId
-          + "' (see sso.link." + registrationId + ")", registrationId, name );
-      }
-      logger.info( "SSO: local account '" + name + "' linked to '" + registrationId + "' (subject " + sub + ")" );
+    if ( local && !settings.isLinked( registrationId, name ) ) {
+      throw refuse( LOCAL_USER_NAME, "'" + name + "' is an existing local account not linked to '" + registrationId
+        + "' (see sso.link." + registrationId + ")", registrationId, name );
     }
+    return local;
   }
 
   /**

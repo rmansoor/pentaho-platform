@@ -37,4 +37,11 @@ public class NoCachePentahoJcrSessionFactory implements PentahoJcrSessionFactory
   @Override public Session getSession( Credentials credentials ) throws RepositoryException {
     return repository.login( credentials, workspaceName );
   }
+
+  /** Each session is for one request only, so it ends here. */
+  @Override public void releaseSession( Session session, boolean reusable ) {
+    if ( session.isLive() ) {
+      session.logout();
+    }
+  }
 }

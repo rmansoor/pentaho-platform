@@ -55,6 +55,9 @@ public class RepositoryFederatedUserPersistenceTest {
   @Test
   public void nodeRoundTrip() {
     assertEquals( ALICE, RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( ALICE ) ) );
+    FederatedUser entra = new FederatedUser( "eva@contoso.com", List.of( "Authenticated" ), "ms", "sub-eva",
+      "72f988bf-86f1-41af-91ab-2d7cd011db47", "11111111-aaaa-4aaa-8aaa-000000000001", null, null );
+    assertEquals( entra, RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( entra ) ) );
     FederatedUser bare = new FederatedUser( "bob", List.of(), null, null, null, null );
     assertEquals( bare, RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( bare ) ) );
   }

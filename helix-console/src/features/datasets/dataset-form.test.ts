@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ruleProblems,
   ruleRowsFrom,
@@ -39,6 +39,10 @@ import {
   type Editable,
 } from './dataset-form';
 import type { Definition, Sample, Suggestion } from '../../api/datasets';
+import { loadTexts } from '../../i18n';
+
+// The area's route loads these.
+beforeAll(() => loadTexts('datasets'));
 
 const sample: Sample = {
   columns: [
