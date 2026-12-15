@@ -85,6 +85,52 @@ public class FederatedUserStoreTest {
   }
 
   @Test
+  public void refreshReadsAnotherServersSignInsAtOnceAndSaysWhenItCannot() {
+    FederatedUserStore store = store( true );
+    assertFalse( store.knows( "dave" ) );
+    repo.saved.put( "dave", new FederatedUser( "dave", List.of( "Authenticated" ), "kc", "sub-1", null, null ) );
+    assertTrue( store.refresh() );
+    assertTrue( store.knows( "dave" ) );
+    repo.down = true;
+    assertFalse( store.refresh() );
+    assertTrue( "what was known stays known", store.knows( "dave" ) );
+    assertTrue( "nothing to read when the store is off", store( false ).refresh() );
+  }
+
+  @Test
+  public void aSignInDuringAReloadIsKept() {
+    FederatedUserStore[] store = new FederatedUserStore[ 1 ];
+    FederatedUser old = new FederatedUser( "erin", List.of( "Authenticated" ), "ms", "sub-e", null, clock.instant().minusSeconds( 60 ) );
+    boolean[] reading = { false };
+    FederatedUserPersistence slow = new FederatedUserPersistence() {
+      @Override
+      public List<FederatedUser> loadAll() {
+        if ( reading[ 0 ] ) {
+          reading[ 0 ] = false;
+          // recorded after the repository was listed, before the list is taken over
+          store[ 0 ].record( "erin", List.of( "Authenticated" ), "ms", "sub-e", "t", "o", null );
+          store[ 0 ].record( "new", List.of( "Authenticated" ), "ms", "sub-n", "t", "n", null );
+        }
+        return List.of( old );
+      }
+
+      @Override
+      public void save( FederatedUser user ) {
+      }
+
+      @Override
+      public void delete( String name ) {
+      }
+    };
+    store[ 0 ] = new FederatedUserStore( slow, null, true, clock );
+    assertTrue( store[ 0 ].knows( "erin" ) );
+    reading[ 0 ] = true;
+    assertTrue( store[ 0 ].refresh() );
+    assertEquals( "o", store[ 0 ].user( "erin" ).getOid() );
+    assertTrue( store[ 0 ].knows( "new" ) );
+  }
+
+  @Test
   public void removeForgetsTheUser() {
     FederatedUserStore store = store( true );
     store.record( "alice", List.of( "Authenticated" ), "kc", "sub-" + "alice", null );
