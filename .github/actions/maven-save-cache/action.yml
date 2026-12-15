@@ -11,7 +11,7 @@ runs:
       shell: bash
       run: |
         # what this build installed (the server zips alone are gigabytes), and the markers of failed downloads
-        find ~/.m2/repository -name maven-metadata-local.xml -exec dirname {} \; | while read -r d; do rm -rf "$d"; done
+        find ~/.m2/repository -name maven-metadata-local.xml -exec dirname {} \; | sort -u | while read -r d; do rm -rf "$d"; done
         find ~/.m2/repository -name '*.lastUpdated' -delete
         du -sh ~/.m2/repository
     - if: github.ref == 'refs/heads/helix-rebrand' && env.M2_CACHE_HIT != 'true'
