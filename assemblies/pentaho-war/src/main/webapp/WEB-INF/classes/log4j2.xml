@@ -166,6 +166,9 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
         <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
+        <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
+        <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
+
         <!-- =========================== -->
         <!-- Mondrian Log Levels         -->
         <!-- =========================== -->
