@@ -27,6 +27,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -90,9 +91,11 @@ public class HelixOidcUserService extends OidcUserService {
   private final LocalUsers localUsers;
   private final Consumer<String> evict;
   private final GraphGroups graph;
+  private final NamedUserRoles namedRoles;
 
-  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store ) {
-    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict );
+  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles ) {
+    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict, new GraphGroups(),
+      namedRoles );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers ) {
@@ -101,11 +104,12 @@ public class HelixOidcUserService extends OidcUserService {
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
                         Consumer<String> evict ) {
-    this( settings, roleMapper, store, localUsers, evict, new GraphGroups() );
+    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ) );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
-                        Consumer<String> evict, GraphGroups graph ) {
+                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles ) {
+    this.namedRoles = namedRoles;
     this.graph = graph;
     this.evict = evict;
     this.settings = settings;
@@ -212,6 +216,10 @@ public class HelixOidcUserService extends OidcUserService {
       if ( holder != null && holder.getOid() != null ) {
         throw refuse( BOUND_ELSEWHERE, "'" + name + "' belongs to another account at the identity provider", registrationId, name );
       }
+      if ( !registration.userRoles.isEmpty() && store.user( name ) == null && !store.refresh() ) {
+        // the name may be someone's, and may carry roles: the users must be readable to say whose it is
+        throw refuse( CHECK_FAILED, "could not read the SSO users to check who '" + name + "' belongs to", registrationId, name );
+      }
       checkOwnership( name, registrationId, user.getSubject() );
     }
 
@@ -219,7 +227,8 @@ public class HelixOidcUserService extends OidcUserService {
     if ( groups.isEmpty() && leftOutGroups( user ) ) {
       groups = groupsLeftOut( registration, name, who, accessToken );
     }
-    Set<String> roles = roleMapper.map( registrationId, groups );
+    Set<String> roles = new LinkedHashSet<>( roleMapper.map( registrationId, groups ) );
+    roles.addAll( namedRoles.rolesFor( registration, user, name, store ) );
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {
       authorities.add( new SimpleGrantedAuthority( role ) );
