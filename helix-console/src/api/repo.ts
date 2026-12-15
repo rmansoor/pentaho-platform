@@ -356,6 +356,8 @@ export interface RepoSource {
    */
   listChildrenPage(path: string, page: { offset: number; limit: number; showHidden?: boolean }, signal?: AbortSignal): Promise<ChildrenPage>;
   listTrash(signal?: AbortSignal): Promise<RepoItem[]>;
+  /** The files a report or job has generated (schedules, Run in background), newest last or in any order. */
+  generatedContent(path: string, signal?: AbortSignal): Promise<RepoItem[]>;
   moveToTrash(ids: string[]): Promise<void>;
   /** Without `mode`, restores to the original folder; with it, to the user's home folder. */
   restore(ids: string[], mode?: OverwriteMode): Promise<RestoreOutcome>;
@@ -554,6 +556,9 @@ export const httpRepoSource: RepoSource = {
   async listChildrenPage(path, { offset, limit, showHidden }, signal) {
     const query = `filter=*&showHidden=${showHidden === true}&offset=${offset}&limit=${limit}&foldersFirst=true`;
     return parseChildrenPage(await getJson(`/repo/files/${toPathId(path)}/children?${query}`, z.unknown(), signal), limit);
+  },
+  async generatedContent(path, signal) {
+    return parseTrashResponse(await getJson(`/repo/files/${toPathId(path)}/generatedContent`, z.unknown(), signal));
   },
   async listTrash(signal) {
     return parseTrashResponse(await getJson('/repo/files/deleted', z.unknown(), signal));

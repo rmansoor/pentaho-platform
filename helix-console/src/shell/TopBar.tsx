@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { ChevronDown, Database, FilePlus2, FolderPlus, Menu as MenuIcon, Plus, Search, Upload } from 'lucide-react';
 import { Button, IconButton, Menu } from '@helix/ui';
@@ -22,9 +22,11 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const navigate = useNavigate();
   const session = useSession();
-  const [newFolder, setNewFolder] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [connection, setConnection] = useState(false);
+  const action = useLayoutStore((s) => s.newAction);
+  const setAction = useLayoutStore((s) => s.setNewAction);
+  const done = () => setAction(null);
+  // The action is shared state; leaving the shell (signing out, a test) mustn't leave a dialog to reopen.
+  useEffect(() => () => useLayoutStore.getState().setNewAction(null), []);
   // What deployed plugins add (Analytics Studio, CDE…), from what they declare for PUC's File › New.
   const pluginItems = usePluginNewItems().data ?? [];
   // New items go into the folder being browsed; elsewhere, into the user's home folder.
@@ -58,12 +60,12 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
       </button>
       <Menu
         items={[
-          { label: t('shell.newFolder'), icon: <FolderPlus size={15} aria-hidden="true" />, onSelect: () => setNewFolder(true) },
-          { label: t('shell.uploadFiles'), icon: <Upload size={15} aria-hidden="true" />, onSelect: () => setUploading(true) },
+          { label: t('shell.newFolder'), icon: <FolderPlus size={15} aria-hidden="true" />, onSelect: () => setAction('folder') },
+          { label: t('shell.uploadFiles'), icon: <Upload size={15} aria-hidden="true" />, onSelect: () => setAction('upload') },
           {
             label: t('shell.databaseConnection'),
             icon: <Database size={15} aria-hidden="true" />,
-            onSelect: () => setConnection(true),
+            onSelect: () => setAction('connection'),
           },
           ...pluginItems.map((item, i) => ({
             label: item.label,
@@ -79,12 +81,12 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
           </Button>
         )}
       />
-      <ConnectionSheet target={connection ? { kind: 'new' } : null} onClose={() => setConnection(false)} />
-      <UploadDialog open={uploading} folder={target} onClose={() => setUploading(false)} />
+      <ConnectionSheet target={action === 'connection' ? { kind: 'new' } : null} onClose={done} />
+      <UploadDialog open={action === 'upload'} folder={target} onClose={done} />
       <NewFolderDialog
-        open={newFolder}
+        open={action === 'folder'}
         parent={target}
-        onClose={() => setNewFolder(false)}
+        onClose={done}
         onCreated={(path) => void navigate({ to: '/files', search: { path } })}
       />
     </header>
