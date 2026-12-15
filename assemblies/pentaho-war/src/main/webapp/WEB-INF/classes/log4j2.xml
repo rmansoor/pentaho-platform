@@ -169,6 +169,9 @@
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
 
+        <!-- [helix] Audit: who read which run's log on the Tray page (CWDI-230): user, worker, run, position, result. Never the log's text. -->
+        <Logger name="org.pentaho.platform.tray.audit" level="INFO"/>
+
         <!-- =========================== -->
         <!-- Mondrian Log Levels         -->
         <!-- =========================== -->

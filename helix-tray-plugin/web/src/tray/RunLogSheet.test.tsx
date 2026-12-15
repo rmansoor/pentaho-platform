@@ -1,0 +1,219 @@
+import { StrictMode } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppProviders, createQueryClient } from '../App';
+import { ApiError } from '../api/http';
+import { offersRunLog, type RunLogPart, type TrayRun, type TraySource, type TrayWorker } from '../api/tray';
+import { createFixtureTraySource } from '../api/mock/tray-fixture';
+import { applyLanguage } from '../i18n';
+import { RunLogSheet } from './RunLogSheet';
+import { appendLines, LOG_POLL_MS, MAX_CHARS, MAX_LINES } from './useRunLog';
+
+const run: TrayRun = { workerId: 'w1', workerName: 'worker-01', carteId: 'c1', kind: 'job', name: 'load_dw', state: 'running', status: 'Running' };
+const worker = { workerId: 'w1', name: 'worker-01', advertisedUrl: 'https://w1:8081', state: 'ONLINE', capabilities: ['signed-dispatch', 'run-log'] } as unknown as TrayWorker;
+const part = (text: string, nextLine: number, over: Partial<RunLogPart> = {}): RunLogPart => ({ text, nextLine, truncated: false, more: false, running: true, ...over });
+
+const getRunLog = vi.fn<TraySource['getRunLog']>();
+const positions = () => getRunLog.mock.calls.map((c) => c[2]);
+
+let hidden = false;
+const setHidden = (value: boolean) => {
+  hidden = value;
+  fireEvent(document, new Event('visibilitychange'));
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  getRunLog.mockReset();
+  hidden = false;
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  await applyLanguage('en');
+});
+
+async function open(strict = false) {
+  const queryClient = createQueryClient();
+  const sheet = (
+    <AppProviders queryClient={queryClient} traySource={{ ...createFixtureTraySource(), getRunLog }}>
+      <RunLogSheet run={run} worker={worker} onClose={() => {}} />
+    </AppProviders>
+  );
+  const view = render(strict ? <StrictMode>{sheet}</StrictMode> : sheet);
+  await tick(0);
+  return { ...view, queryClient };
+}
+const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const logText = () => screen.getByRole('log', { name: 'Log text of load_dw' }).textContent;
+
+describe('Run log', () => {
+  it('follows a running run and stops when it ends', async () => {
+    getRunLog
+      .mockResolvedValueOnce(part('one\n', 10))
+      .mockResolvedValueOnce(part('', 12))
+      .mockResolvedValueOnce(part('two\nthree\n', 15, { running: false }));
+    await open();
+    expect(logText()).toBe('one');
+    expect(screen.getByRole('status')).toHaveTextContent('Running: new lines appear');
+    await tick(LOG_POLL_MS);
+    expect(logText()).toBe('one');
+    await tick(LOG_POLL_MS);
+    expect(logText()).toBe('one\ntwo\nthree');
+    expect(screen.getByRole('status')).toHaveTextContent('The run has ended');
+    await tick(LOG_POLL_MS * 5);
+    expect(positions()).toEqual([0, 10, 12]);
+  });
+
+  it('reads on at once while there is more', async () => {
+    getRunLog
+      .mockResolvedValueOnce(part('one\n', 10, { more: true }))
+      .mockResolvedValueOnce(part('two\n', 20, { more: true }))
+      .mockResolvedValueOnce(part('three\n', 30, { running: false }));
+    await open();
+    expect(logText()).toBe('one\ntwo\nthree');
+  });
+
+  it("doesn't spin when the position doesn't move", async () => {
+    getRunLog.mockResolvedValue(part('', 0, { more: true }));
+    await open();
+    expect(getRunLog).toHaveBeenCalledTimes(1);
+    await tick(LOG_POLL_MS);
+    expect(getRunLog).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops when the panel closes, cancels the request under way, and keeps the text nowhere', async () => {
+    getRunLog.mockResolvedValueOnce(part('password=hunter2\n', 10)).mockReturnValueOnce(new Promise(() => {}));
+    const { unmount, queryClient } = await open();
+    await tick(LOG_POLL_MS);
+    const signal = getRunLog.mock.calls[1]![3]!;
+    expect(signal.aborted).toBe(false);
+    unmount();
+    expect(signal.aborted).toBe(true);
+    await tick(LOG_POLL_MS * 5);
+    expect(getRunLog).toHaveBeenCalledTimes(2);
+
+    expect(document.body.textContent).not.toContain('hunter2');
+    expect(JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state.data ?? null))).not.toContain('hunter2');
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('hunter2');
+  });
+
+  it('waits while the tab is hidden and goes on when it shows again', async () => {
+    getRunLog.mockResolvedValue(part('', 10));
+    await open();
+    setHidden(true);
+    await tick(LOG_POLL_MS * 10);
+    expect(getRunLog).toHaveBeenCalledTimes(1);
+    setHidden(false);
+    await tick(0);
+    expect(getRunLog).toHaveBeenCalledTimes(2);
+    await tick(LOG_POLL_MS);
+    expect(getRunLog).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows markup in a log as text', async () => {
+    const evil = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+    getRunLog.mockResolvedValueOnce(part(`${evil}\n`, 10, { running: false }));
+    await open();
+    expect(logText()).toBe(evil);
+    expect(document.querySelector('img, script')).toBeNull();
+  });
+
+  it('says when lines are missing, and keeps saying so', async () => {
+    getRunLog.mockResolvedValueOnce(part('one\n', 10, { truncated: true })).mockResolvedValue(part('two\n', 20));
+    await open();
+    expect(screen.getByText(/^Lines are missing here, or may be/)).toBeInTheDocument();
+    await tick(LOG_POLL_MS);
+    expect(logText()).toBe('one\ntwo');
+    expect(screen.getByText(/^Lines are missing here, or may be/)).toBeInTheDocument();
+  });
+
+  it('keeps the newest lines within its limits and says so', async () => {
+    const many = Array.from({ length: MAX_LINES + 5 }, (_, i) => `line ${i}`).join('\n');
+    getRunLog.mockResolvedValueOnce(part(`${many}\n`, 10, { running: false }));
+    await open();
+    expect(logText()!.split('\n')).toHaveLength(MAX_LINES);
+    expect(logText()!.endsWith(`line ${MAX_LINES + 4}`)).toBe(true);
+    expect(screen.getByText('Only the newest lines are shown here, at most 5,000.')).toBeInTheDocument();
+
+    const long = 'x'.repeat(MAX_CHARS / 2);
+    expect(appendLines([long, long], 'last\n')).toEqual({ lines: [long, 'last'], dropped: true });
+    expect(appendLines([], `${'y'.repeat(MAX_CHARS + 1)}\n`).lines).toHaveLength(1);
+  });
+
+  it('stays at the end unless the reader scrolled up', async () => {
+    getRunLog.mockImplementation(async (_w, _c, from) => part('line\n', from + 1));
+    await open();
+    const box = screen.getByRole('log');
+    Object.defineProperties(box, { scrollHeight: { value: 1000, configurable: true }, clientHeight: { value: 200 } });
+    await tick(LOG_POLL_MS);
+    expect(box.scrollTop).toBe(1000);
+    box.scrollTop = 100;
+    fireEvent.scroll(box);
+    await tick(LOG_POLL_MS);
+    expect(box.scrollTop).toBe(100);
+    box.scrollTop = 800;
+    fireEvent.scroll(box);
+    await tick(LOG_POLL_MS);
+    expect(box.scrollTop).toBe(1000);
+  });
+
+  it.each([
+    [404, 'unknown_run', /doesn't know this run/],
+    [404, 'run_gone', /no longer has this run/],
+    [404, 'not_found', /too old to show logs/],
+    [409, 'run_log_unsupported', /doesn't offer its logs/],
+    [409, 'run_log_http_refused', /plain http/],
+    [409, 'run_log_unavailable', /didn't give Tray the log/],
+    [409, 'worker_unreachable', /couldn't reach the worker/],
+    [409, 'invalid_state', /isn't approved or has deregistered/],
+  ])('explains %i %s, with the Carte link as the way out', async (status, code, text) => {
+    getRunLog.mockRejectedValueOnce(new ApiError(status, '/x', 'raw message', code));
+    await open();
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+    expect(screen.queryByText('raw message')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the log of load_dw on Carte, in a new tab' })).toHaveAttribute('href', expect.stringContaining('/kettle/jobStatus/'));
+    await tick(LOG_POLL_MS * 5);
+    expect(getRunLog).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the text after an error and goes on from the same place on Try again', async () => {
+    getRunLog
+      .mockResolvedValueOnce(part('one\n', 10))
+      .mockRejectedValueOnce(new ApiError(409, '/x', 'm', 'worker_unreachable'))
+      .mockResolvedValueOnce(part('two\n', 20, { running: false }));
+    await open();
+    await tick(LOG_POLL_MS);
+    expect(logText()).toBe('one');
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await tick(0);
+    expect(logText()).toBe('one\ntwo');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(positions()).toEqual([0, 10, 10]);
+  });
+
+  it('shows each line once in StrictMode', async () => {
+    getRunLog.mockImplementation(async (_w, _c, from) => part(from === 0 ? 'one\n' : '', 10, { running: false }));
+    await open(true);
+    expect(logText()).toBe('one');
+  });
+
+  it('is translated into German', async () => {
+    await applyLanguage('de');
+    getRunLog.mockRejectedValueOnce(new ApiError(404, '/x', 'm', 'run_gone'));
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Log von load_dw' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Der Worker hat diese Ausführung nicht mehr.');
+  });
+
+  it('is offered only by workers that advertise it and that Tray may ask', () => {
+    expect(offersRunLog(worker)).toBe(true);
+    expect(offersRunLog({ ...worker, state: 'OFFLINE' })).toBe(true);
+    expect(offersRunLog({ ...worker, state: 'PENDING' })).toBe(false);
+    expect(offersRunLog({ ...worker, state: 'DEREGISTERED' })).toBe(false);
+    expect(offersRunLog({ ...worker, capabilities: ['signed-dispatch'] })).toBe(false);
+    expect(offersRunLog({ ...worker, capabilities: undefined })).toBe(false);
+    expect(offersRunLog(undefined)).toBe(false);
+  });
+});
