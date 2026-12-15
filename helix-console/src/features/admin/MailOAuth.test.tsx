@@ -80,10 +80,48 @@ describe('Mail server: OAuth 2.0 and write-only secrets (CWBA-38)', () => {
     expect(admin.savedMail()).toMatchObject({ clientSecret: 'brand-new', refreshToken: '' });
   });
 
+  it('keeps the saved secret when a typed one is deleted again; only Remove clears it', async () => {
+    const { user, admin } = await open();
+    const field = screen.getByLabelText('Client secret');
+    await user.type(field, 'x');
+    await user.clear(field);
+    expect(field).toHaveValue('');
+    expect(screen.getAllByText(/Saved\. It is never shown/)).toHaveLength(2);
+    await user.type(screen.getByLabelText('From name'), '!');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Mail server settings saved');
+    expect(admin.savedMail()).toMatchObject({ clientSecret: 'very-secret-value' });
+  });
+
+  it('won’t send a saved secret to another server: the form asks for it again', async () => {
+    const { user, admin } = await open();
+    await user.clear(screen.getByLabelText('Mail server (SMTP host)'));
+    await user.type(screen.getByLabelText('Mail server (SMTP host)'), 'smtp.elsewhere.test');
+    expect(screen.getByText('Type the saved password or secret again: the server or sign-in changed')).toBeInTheDocument();
+    expect(screen.getAllByText(/Saved for the previous server/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Send test email' })).toHaveAttribute('aria-disabled', 'true');
+    // Typed again, it goes.
+    await user.type(screen.getByLabelText('Client secret'), 'retyped');
+    await user.type(screen.getByLabelText('Refresh token'), 'retyped-token');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Mail server settings saved');
+    expect(admin.savedMail()).toMatchObject({ smtpHost: 'smtp.elsewhere.test', clientSecret: 'retyped', refreshToken: 'retyped-token' });
+  });
+
+  it('the source refuses a saved secret for another server even if the form didn’t stop it', async () => {
+    const admin = createFixtureAdminSource({ mail: SAVED });
+    const read = await admin.getMailConfig();
+    await expect(admin.setMailConfig({ ...read, smtpHost: 'smtp.elsewhere.test' })).rejects.toThrow(/used only with the server it was saved for/);
+    expect(await admin.testMail({ ...read, smtpPort: 2525 })).toMatchObject({ ok: false, reason: expect.stringMatching(/used only with the server/) });
+  });
+
   it('shows the mail server’s own error when a test fails', async () => {
     const { user } = await open();
     await user.clear(screen.getByLabelText('Mail server (SMTP host)'));
     await user.type(screen.getByLabelText('Mail server (SMTP host)'), 'smtp.wrong.example');
+    await user.type(screen.getByLabelText('Client secret'), 'typed');
+    await user.type(screen.getByLabelText('Refresh token'), 'typed');
     await user.click(screen.getByRole('button', { name: 'Send test email' }));
     expect(await screen.findByText("Couldn't connect to host, port: smtp.wrong.example, 587; timeout -1")).toBeInTheDocument();
     expect(screen.getByText(/test email couldn't be sent/)).toBeInTheDocument();

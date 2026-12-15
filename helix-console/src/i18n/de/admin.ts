@@ -305,6 +305,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
   },
   mail: {
+    secretMoved: 'Das gespeicherte Geheimnis wird nur mit dem Server verwendet, für den es gespeichert wurde. Geben Sie es für diesen Server erneut ein.',
+    secretMovedHint: 'Für den vorherigen Server gespeichert. Geben Sie es erneut ein, um diesen Server zu verwenden.',
+    secretRemoved: 'Wird beim Speichern entfernt.',
     server: 'Server',
     sender: 'Absender',
     authNone: 'Keine',
@@ -351,6 +354,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     sending: 'Wird gesendet…',
     sendTest: 'Test-E-Mail senden',
     problems: {
+      reenter: 'Geben Sie das gespeicherte Passwort oder Geheimnis erneut ein: Server oder Anmeldung haben sich geändert',
       clientId: 'Geben Sie die Client-ID ein',
       clientSecret: 'Geben Sie das Client-Secret ein',
       tokenUrl: 'Geben Sie die Token-URL ein',

@@ -41,6 +41,28 @@ export type MailGrant = 'client_credentials' | 'refresh_token' | 'authorization_
  */
 export const SAVED_SECRET = '********';
 
+/** The server's 400 answer when a saved secret would go to another server (EmailResource.SECRET_MOVED). */
+export const SECRET_MOVED = 'EmailConfig.SAVED_SECRET_NEEDS_SAME_SERVER';
+
+/** The secrets a mail configuration holds; the server never sends them back. */
+export const MAIL_SECRETS = ['password', 'clientSecret', 'refreshToken', 'authorizationCode'] as const;
+export type MailSecret = (typeof MAIL_SECRETS)[number];
+
+/**
+ * Whether a saved secret may go where this form sends mail: the server keeps one only for the same host, port,
+ * protocol, TLS settings and user name, and for OAuth the same token URL and client ID (EmailResource.sameDestination).
+ */
+export function sameMailDestination(a: MailConfig, b: MailConfig): boolean {
+  const same =
+    a.smtpHost.trim().toLowerCase() === b.smtpHost.trim().toLowerCase() &&
+    a.smtpPort === b.smtpPort &&
+    a.smtpProtocol.toLowerCase() === b.smtpProtocol.toLowerCase() &&
+    a.useSsl === b.useSsl &&
+    a.useStartTls === b.useStartTls &&
+    a.userId.trim() === b.userId.trim();
+  return same && (a.authMechanism !== 'XOAUTH2' || (a.tokenUrl.trim() === b.tokenUrl.trim() && a.clientId.trim() === b.clientId.trim()));
+}
+
 /** Mail server settings (/api/emailconfig). */
 export interface MailConfig {
   smtpHost: string;
@@ -516,10 +538,12 @@ export const httpAdminSource: AdminSource = {
   getMailConfig: async (signal) => parseMailConfig(await getJson('/emailconfig/getEmailConfig', z.unknown(), signal)),
   async setMailConfig(config) {
     const response = await send('PUT', '/emailconfig/setEmailConfig', { body: mailConfigBody(config), contentType: 'application/json' });
+    if (response.status === 400 && (await response.text()).includes(SECRET_MOVED)) throw new ApiError(400, '/emailconfig/setEmailConfig', t('admin.mail.secretMoved'));
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/setEmailConfig', t('common.errors.mailNotSaved', { status: response.status }));
   },
   async testMail(config) {
     const response = await send('PUT', '/emailconfig/sendEmailTest', { body: mailConfigBody(config), contentType: 'application/json', accept: 'text/plain' });
+    if (response.status === 400 && (await response.clone().text()).includes(SECRET_MOVED)) return { ok: false, reason: t('admin.mail.secretMoved') };
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/sendEmailTest', t('common.errors.mailTestFailed', { status: response.status }));
     return mailTestResult(await response.text());
   },

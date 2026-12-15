@@ -4,7 +4,18 @@ import { useBlocker } from '@tanstack/react-router';
 import { create } from 'zustand';
 import { CheckCircle2, Send, XCircle } from 'lucide-react';
 import { Button, Card, Checkbox, Dialog, toast } from '@helix/ui';
-import { adminKeys, SAVED_SECRET, useAdminSource, useMailConfig, type MailAuth, type MailConfig, type MailGrant, type MailTestResult } from '../../api/admin';
+import {
+  adminKeys,
+  SAVED_SECRET,
+  sameMailDestination,
+  useAdminSource,
+  useMailConfig,
+  type MailAuth,
+  type MailConfig,
+  type MailGrant,
+  type MailSecret,
+  type MailTestResult,
+} from '../../api/admin';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 
@@ -26,11 +37,16 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-/** A write-only secret: a saved one is never shown, only that it is saved; typing replaces it, Remove clears it. */
-function SecretField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/**
+ * A write-only secret: a saved one is never shown, only that it is saved. Typing replaces it; emptying the field
+ * goes back to the saved one; only Remove clears it. `hadSaved`: the server has one. `moved`: the form now sends mail
+ * somewhere else, so the saved one won't be used and must be typed again.
+ */
+function SecretField({ label, value, hadSaved, moved, onChange }: { label: string; value: string; hadSaved: boolean; moved: boolean; onChange: (v: string) => void }) {
   const saved = value === SAVED_SECRET;
+  const [removed, setRemoved] = useState(false);
   return (
-    <Field label={label} hint={saved ? t('admin.mail.secretSaved') : undefined}>
+    <Field label={label} hint={saved ? (moved ? t('admin.mail.secretMovedHint') : t('admin.mail.secretSaved')) : removed ? t('admin.mail.secretRemoved') : undefined}>
       {(id) => (
         <div className="flex items-center gap-2">
           <input
@@ -39,11 +55,19 @@ function SecretField({ label, value, onChange }: { label: string; value: string;
             value={saved ? '' : value}
             placeholder={saved ? t('admin.mail.secretPlaceholder') : undefined}
             autoComplete="new-password"
-            onChange={(e) => onChange(e.target.value === '' && saved ? SAVED_SECRET : e.target.value)}
+            onChange={(e) => onChange(e.target.value === '' && hadSaved && !removed ? SAVED_SECRET : e.target.value)}
             className={inputClass}
           />
           {saved && (
-            <Button size="sm" variant="ghost" onClick={() => onChange('')} aria-label={t('admin.mail.removeSecret', { name: label })}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setRemoved(true);
+                onChange('');
+              }}
+              aria-label={t('admin.mail.removeSecret', { name: label })}
+            >
               {t('admin.mail.remove')}
             </Button>
           )}
@@ -76,9 +100,18 @@ export function LeaveMailDialog({ open, onStay, onLeave }: { open: boolean; onSt
   );
 }
 
+/** The secrets the chosen sign-in uses. */
+function secretsInUse(form: MailConfig): MailSecret[] {
+  if (form.authMechanism === 'basic') return ['password'];
+  if (form.authMechanism !== 'XOAUTH2') return [];
+  return ['clientSecret', ...(form.grantType === 'refresh_token' ? (['refreshToken'] as const) : form.grantType === 'authorization_code' ? (['authorizationCode'] as const) : [])];
+}
+
 /** What is missing, in the order the form asks for it; null when the settings can be saved and tested. */
-export function mailProblem(form: MailConfig): string | null {
+export function mailProblem(form: MailConfig, saved?: MailConfig): string | null {
   const blank = (s: string) => !s.trim();
+  // A saved secret goes only where it went before (the server refuses otherwise).
+  if (saved && !sameMailDestination(form, saved) && secretsInUse(form).some((k) => form[k] === SAVED_SECRET)) return t('admin.mail.problems.reenter');
   if (blank(form.smtpHost)) return t('admin.mail.problems.host');
   if (!(form.smtpPort > 0 && form.smtpPort < 65536)) return t('admin.mail.problems.port');
   if (form.authMechanism === 'basic' && blank(form.userId)) return t('admin.mail.problems.user');
@@ -138,7 +171,11 @@ export function MailTab() {
     setForm({ ...form, [key]: value });
     setResult(null);
   };
-  const problem = mailProblem(form);
+  const problem = mailProblem(form, saved.data);
+  const moved = !!saved.data && !sameMailDestination(form, saved.data);
+  const secret = (key: MailSecret, label: string) => (
+    <SecretField label={label} value={form[key]} hadSaved={saved.data?.[key] === SAVED_SECRET} moved={moved} onChange={(v) => set(key, v)} />
+  );
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -201,7 +238,7 @@ export function MailTab() {
               <Field label={t('admin.mail.user')}>
                 {(id) => <input id={id} value={form.userId} autoComplete="off" onChange={(e) => set('userId', e.target.value)} className={inputClass} />}
               </Field>
-              <SecretField label={t('admin.mail.password')} value={form.password} onChange={(v) => set('password', v)} />
+              {secret('password', t('admin.mail.password'))}
             </div>
           )}
           {form.authMechanism === 'XOAUTH2' && (
@@ -223,7 +260,7 @@ export function MailTab() {
               <Field label={t('admin.mail.clientId')}>
                 {(id) => <input id={id} value={form.clientId} autoComplete="off" onChange={(e) => set('clientId', e.target.value)} className={inputClass} />}
               </Field>
-              <SecretField label={t('admin.mail.clientSecret')} value={form.clientSecret} onChange={(v) => set('clientSecret', v)} />
+              {secret('clientSecret', t('admin.mail.clientSecret'))}
               <Field label={t('admin.mail.tokenUrl')}>
                 {(id) => <input id={id} type="url" value={form.tokenUrl} onChange={(e) => set('tokenUrl', e.target.value)} className={inputClass} />}
               </Field>
@@ -231,14 +268,14 @@ export function MailTab() {
                 {(id) => <input id={id} value={form.scope} onChange={(e) => set('scope', e.target.value)} className={inputClass} />}
               </Field>
               {form.grantType === 'refresh_token' && (
-                <SecretField label={t('admin.mail.refreshToken')} value={form.refreshToken} onChange={(v) => set('refreshToken', v)} />
+                secret('refreshToken', t('admin.mail.refreshToken'))
               )}
               {form.grantType === 'authorization_code' && (
                 <>
                   <Field label={t('admin.mail.redirectUri')}>
                     {(id) => <input id={id} type="url" value={form.redirectUri} onChange={(e) => set('redirectUri', e.target.value)} className={inputClass} />}
                   </Field>
-                  <SecretField label={t('admin.mail.authorizationCode')} value={form.authorizationCode} onChange={(v) => set('authorizationCode', v)} />
+                  {secret('authorizationCode', t('admin.mail.authorizationCode'))}
                 </>
               )}
             </div>

@@ -192,22 +192,36 @@ public class EmailResourceTest {
     assertEquals( EmailResource.SAVED_SECRET, read.getClientSecret() );
     assertEquals( "smtp.example.test", read.getSmtpHost() );
 
-    // Saving what was read keeps the saved secrets.
-    EmailConfiguration again = new EmailConfiguration();
-    again.setSmtpHost( "smtp2.example.test" );
-    again.setSmtpPort( 25 );
-    again.setDefaultFrom( "reports@example.test" );
+    // Saving what was read, to the same server, keeps the saved secrets.
+    EmailConfiguration again = copy( config );
+    again.setFromName( "Reports" );
     again.setPassword( EmailResource.SAVED_SECRET );
     again.setClientSecret( EmailResource.SAVED_SECRET );
     assertEquals( OK.getStatusCode(), resource.setEmailConfig( again ).getStatus() );
     assertEquals( "s3cret", service.getEmailConfig().getPassword() );
     assertEquals( "client-secret", service.getEmailConfig().getClientSecret() );
-    assertEquals( "smtp2.example.test", service.getEmailConfig().getSmtpHost() );
 
-    // A new value replaces it; an empty one clears it.
-    again.setPassword( "n3w" );
-    again.setClientSecret( "" );
-    resource.setEmailConfig( again );
+    // Pointed at another server, a saved secret isn't sent: save and test both refuse until it is typed again.
+    EmailConfiguration moved = copy( again );
+    moved.setSmtpHost( "smtp.elsewhere.test" );
+    moved.setPassword( EmailResource.SAVED_SECRET );
+    Response refused = resource.setEmailConfig( moved );
+    assertEquals( 400, refused.getStatus() );
+    assertEquals( EmailResource.SECRET_MOVED, refused.getEntity() );
+    assertEquals( "smtp.example.test", service.getEmailConfig().getSmtpHost() );
+    assertEquals( 400, resource.sendEmailTest( moved ).getStatus() );
+    Mockito.verify( service, Mockito.never() ).sendEmailTest( any( IEmailConfiguration.class ) );
+
+    // A new port or user name counts as somewhere else too.
+    EmailConfiguration port = copy( again );
+    port.setSmtpPort( 2525 );
+    port.setPassword( EmailResource.SAVED_SECRET );
+    assertEquals( 400, resource.setEmailConfig( port ).getStatus() );
+
+    // A new value replaces it, wherever it goes; an empty one clears it.
+    moved.setPassword( "n3w" );
+    moved.setClientSecret( "" );
+    assertEquals( OK.getStatusCode(), resource.setEmailConfig( moved ).getStatus() );
     assertEquals( "n3w", service.getEmailConfig().getPassword() );
     assertEquals( "", service.getEmailConfig().getClientSecret() == null ? "" : service.getEmailConfig().getClientSecret() );
   }
@@ -221,6 +235,14 @@ public class EmailResourceTest {
     out.setClientSecret( c.getClientSecret() );
     out.setRefreshToken( c.getRefreshToken() );
     out.setAuthorizationCode( c.getAuthorizationCode() );
+    out.setSmtpProtocol( c.getSmtpProtocol() );
+    out.setUseSsl( c.isUseSsl() );
+    out.setUseStartTls( c.isUseStartTls() );
+    out.setUserId( c.getUserId() );
+    out.setAuthMechanism( c.getAuthMechanism() );
+    out.setTokenUrl( c.getTokenUrl() );
+    out.setClientId( c.getClientId() );
+    out.setFromName( c.getFromName() );
     return out;
   }
 }

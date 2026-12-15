@@ -302,6 +302,9 @@ export const admin = {
     },
   },
   mail: {
+    secretMoved: 'The saved secret is used only with the server it was saved for. Type it again for this server.',
+    secretMovedHint: 'Saved for the previous server. Type it again to use this server.',
+    secretRemoved: 'Will be removed when you save.',
     server: 'Server',
     sender: 'Sender',
     authNone: 'None',
@@ -348,6 +351,7 @@ export const admin = {
     sending: 'Sending…',
     sendTest: 'Send test email',
     problems: {
+      reenter: 'Type the saved password or secret again: the server or sign-in changed',
       clientId: 'Enter the client ID',
       clientSecret: 'Enter the client secret',
       tokenUrl: 'Enter the token URL',

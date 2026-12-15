@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
-import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
+import { t } from '../../i18n';
+import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus } from '../pdi-status';
 
@@ -107,8 +108,6 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
  * domains and multi-tenant Entra its allowed tenants.
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
-const MAIL_SECRETS = ['password', 'clientSecret', 'refreshToken', 'authorizationCode'] as const;
-
 export function createFixtureAdminSource(
   options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
@@ -212,13 +211,18 @@ export function createFixtureAdminSource(
       return out;
     },
     async setMailConfig(config) {
+      if (MAIL_SECRETS.some((k) => config[k] === SAVED_SECRET) && !sameMailDestination(config, mail)) {
+        throw new ApiError(400, '/emailconfig/setEmailConfig', t('admin.mail.secretMoved'));
+      }
       const next = structuredClone(config);
       for (const k of MAIL_SECRETS) if (next[k] === SAVED_SECRET) next[k] = mail[k];
       mail = next;
     },
     // A host named "smtp.example.com" works; anything else fails, as an unreachable server does, with its words.
     testMail: async (config) =>
-      config.smtpHost === 'smtp.example.com'
+      MAIL_SECRETS.some((k) => config[k] === SAVED_SECRET) && !sameMailDestination(config, mail)
+        ? { ok: false, reason: t('admin.mail.secretMoved') }
+        : config.smtpHost === 'smtp.example.com'
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
