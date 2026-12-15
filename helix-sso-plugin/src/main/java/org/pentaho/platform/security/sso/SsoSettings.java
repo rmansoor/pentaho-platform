@@ -327,6 +327,18 @@ public class SsoSettings {
   }
 
   /**
+   * Multi-tenant Entra registrations nobody can sign in through: several tenants, no user store to
+   * remember anyone, no {@code tenant-domains} and no {@code allow-unlisted-domains}.
+   */
+  List<String> refusingEveryoneWithoutTenantDomains() {
+    if ( v.userStoreEnabled ) {
+      return List.of();
+    }
+    return v.registrations.stream().filter( r -> r.entraMultiTenant() && r.tenantDomains.isEmpty() && !r.allowUnlistedDomains
+      && ( r.allowedTenants.size() > 1 || r.allowedTenants.contains( "*" ) ) ).map( r -> r.id ).toList();
+  }
+
+  /**
    * True for a user name SSO may never sign in as: a local account such as the break-glass
    * administrator. Compared without case.
    */

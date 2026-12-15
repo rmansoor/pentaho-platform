@@ -110,6 +110,8 @@ public class HelixOidcUserService extends OidcUserService {
     }
     warnIfSharingTheGlobalRoleMap( settings );
     settings.onChange( () -> warnIfSharingTheGlobalRoleMap( settings ) );
+    reportMissingTenantDomains( settings );
+    settings.onChange( () -> reportMissingTenantDomains( settings ) );
   }
 
   /** Several providers on one global role map: any of them can send a mapped group name and get its roles. */
@@ -119,6 +121,15 @@ public class HelixOidcUserService extends OidcUserService {
       logger.warn( "SSO: identity providers " + sharing + " use the global sso.role-map, so any of them can grant its"
         + " roles (Administrator included) by sending a group of that name. Give each provider its own map:"
         + " sso.registration.<id>.role-map.<group>=<roles>." );
+    }
+  }
+
+  /** Without a user store every sign-in is a first one, so without name owners all of them are refused. */
+  private static void reportMissingTenantDomains( SsoSettings settings ) {
+    for ( String id : settings.refusingEveryoneWithoutTenantDomains() ) {
+      logger.error( "SSO: every sign-in through '" + id + "' will be refused. It accepts several Microsoft Entra tenants and"
+        + " sso.user-store=none, so nothing says which tenant a user name belongs to. Set sso.registration." + id
+        + ".tenant-domains.<tenant id>=<domains>." );
     }
   }
 
@@ -293,24 +304,19 @@ public class HelixOidcUserService extends OidcUserService {
     // an old record without a subject proves nothing about who this is: treated like a local account
     boolean existing = holder != null || localAccountToLink( name, r.id );
 
-    if ( !store.isEnabled() && r.tenantDomains.isEmpty() ) {
-      // nobody is remembered (sso.user-store=none), so this may be someone who signs in every day
-      logger.warn( "SSO sign-in as '" + name + "' through '" + r.id + "' from tenant " + tenantOf( user ) + ": nothing checks"
-        + " that the name belongs to that tenant. Set sso.registration." + r.id + ".tenant-domains.<tenant id>." );
-    } else {
-      if ( who == null ) {
-        throw refuse( INVALID_ENTRA_IDENTITY, "the ID token has no tid or oid, which a new user needs; add 'profile' to"
-          + " sso.registration." + r.id + ".scopes", r.id, name );
-      }
-      String owner = r.tenantOwning( name );
-      boolean owned = owner != null ? owner.equals( who.tid() )
-        : r.onlyTenantAllowed( who.tid() ) || r.allowUnlistedDomains && !existing;
-      if ( !owned ) {
-        throw refuse( NAME_NOT_OWNED, "'" + name + "' "
-          + ( owner != null ? "belongs to tenant " + owner : existing ? "is an existing account" : "has not signed in before" )
-          + ", and nothing gives it to tenant " + who.tid() + " (see sso.registration." + r.id
-          + ".tenant-domains.<tenant id>)", r.id, name );
-      }
+    if ( who == null ) {
+      throw refuse( INVALID_ENTRA_IDENTITY, "the ID token has no tid or oid, which a new user needs; add 'profile' to"
+        + " sso.registration." + r.id + ".scopes", r.id, name );
+    }
+    // with sso.user-store=none nobody is remembered, so this applies to every sign-in
+    String owner = r.tenantOwning( name );
+    boolean owned = owner != null ? owner.equals( who.tid() )
+      : r.onlyTenantAllowed( who.tid() ) || r.allowUnlistedDomains && !existing;
+    if ( !owned ) {
+      throw refuse( NAME_NOT_OWNED, "'" + name + "' "
+        + ( owner != null ? "belongs to tenant " + owner : existing ? "is an existing account" : "has not signed in before" )
+        + ", and nothing gives it to tenant " + who.tid() + " (see sso.registration." + r.id
+        + ".tenant-domains.<tenant id>)", r.id, name );
     }
     if ( existing ) {
       logger.info( "SSO: existing account '" + name + "' linked to '" + r.id + "' (tenant " + tenantOf( user ) + ", subject "

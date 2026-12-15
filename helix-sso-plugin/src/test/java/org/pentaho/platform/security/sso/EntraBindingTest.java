@@ -349,14 +349,53 @@ public class EntraBindingTest {
   }
 
   @Test
-  public void withoutAUserStoreTheDomainRuleAppliesOnceConfigured() {
+  public void withoutAUserStoreEverySignInNeedsTheTenantThatOwnsTheName() {
     store = new FederatedUserStore( repo, null, false, java.time.Clock.systemUTC() );
-    String[] link = { "sso.link.ms", "*", "sso.user-store", "none" };
-    // nobody is remembered: without tenant-domains, sign-ins that worked before still do (with a warning)
-    assertEquals( "suzy@contoso.com", signIn( multi( "*", link ), token( "s", HOME, ALICE, "suzy@contoso.com" ) ) );
-    HelixOidcUserService ruled = multi( "*", "sso.link.ms", "*", "sso.user-store", "none", "tenant-domains." + HOME, "contoso.com" );
-    assertEquals( "suzy@contoso.com", signIn( ruled, token( "s", HOME, ALICE, "suzy@contoso.com" ) ) );
-    assertRefused( HelixOidcUserService.NAME_NOT_OWNED, ruled, mallory( "suzy@contoso.com" ) );
+    OidcUser suzy = token( "s", HOME, ALICE, "suzy@contoso.com" );
+    for ( String allowed : List.of( "*", HOME + "," + FOREIGN ) ) {
+      // nothing says whose name it is: refused, a new name and a linked local account alike, from any tenant
+      HelixOidcUserService open = multi( allowed, "sso.user-store", "none", "sso.link.ms", "*" );
+      assertRefused( HelixOidcUserService.NAME_NOT_OWNED, open, mallory( NAME ) );
+      assertRefused( HelixOidcUserService.NAME_NOT_OWNED, open, mallory( "suzy@contoso.com" ) );
+      assertRefused( HelixOidcUserService.NAME_NOT_OWNED, open, suzy );
+      // the opt-out is for new names, never for an existing account
+      HelixOidcUserService optOut = multi( allowed, "sso.user-store", "none", "sso.link.ms", "*", "allow-unlisted-domains", "true" );
+      assertEquals( NAME, signIn( optOut, alice( NAME ) ) );
+      assertRefused( HelixOidcUserService.NAME_NOT_OWNED, optOut, mallory( "suzy@contoso.com" ) );
+      // with the owner named, the owner's account signs in, every time
+      HelixOidcUserService ruled = multi( allowed, "sso.user-store", "none", "sso.link.ms", "*",
+        "tenant-domains." + HOME, "contoso.com" );
+      assertEquals( "suzy@contoso.com", signIn( ruled, suzy ) );
+      assertEquals( "suzy@contoso.com", signIn( ruled, suzy ) );
+      assertRefused( HelixOidcUserService.NAME_NOT_OWNED, ruled, mallory( "suzy@contoso.com" ) );
+    }
+    assertEquals( "suzy@contoso.com", signIn( multi( HOME, "sso.user-store", "none", "sso.link.ms", "*" ), suzy ) );
+  }
+
+  private static List<String> reportedAtStart( String tenant, String... extra ) {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "ms" );
+    p.setProperty( "sso.registration.ms.provider", "entra" );
+    p.setProperty( "sso.registration.ms.tenant", tenant );
+    p.setProperty( "sso.registration.ms.client-id", "helix" );
+    for ( int i = 0; i < extra.length; i += 2 ) {
+      p.setProperty( extra[ i ].startsWith( "sso." ) ? extra[ i ] : "sso.registration.ms." + extra[ i ], extra[ i + 1 ] );
+    }
+    return new SsoSettings( p, n -> null ).refusingEveryoneWithoutTenantDomains();
+  }
+
+  @Test
+  public void aRegistrationThatRefusesEveryoneIsReportedAtStartUp() {
+    String[] none = { "sso.user-store", "none" };
+    assertEquals( List.of( "ms" ), reportedAtStart( "organizations", "allowed-tenants", "*", none[ 0 ], none[ 1 ] ) );
+    assertEquals( List.of( "ms" ), reportedAtStart( "common", "allowed-tenants", HOME + "," + FOREIGN, none[ 0 ], none[ 1 ] ) );
+    assertEquals( List.of(), reportedAtStart( "organizations", "allowed-tenants", "*" ) );
+    assertEquals( List.of(), reportedAtStart( "organizations", "allowed-tenants", HOME, none[ 0 ], none[ 1 ] ) );
+    assertEquals( List.of(), reportedAtStart( HOME, none ) );
+    assertEquals( List.of(), reportedAtStart( "organizations", "allowed-tenants", "*", none[ 0 ], none[ 1 ],
+      "tenant-domains." + HOME, "contoso.com" ) );
+    assertEquals( List.of(), reportedAtStart( "organizations", "allowed-tenants", "*", none[ 0 ], none[ 1 ],
+      "allow-unlisted-domains", "true" ) );
   }
 
   // --- settings ---

@@ -155,7 +155,8 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
   such names from whichever allowed tenant sends them first, set `allow-unlisted-domains=true`. That
   never opens an existing local account: for those, the tenant must be listed, even with `sso.link`.
 - With exactly one tenant id in `allowed-tenants` you don't need `tenant-domains`.
-- People who have already signed in are not affected by these rules.
+- People who have already signed in are not affected by these rules, as long as Helix remembers SSO users
+  (`sso.user-store=repository`, the default).
 
 Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
 
@@ -176,9 +177,10 @@ changes or reuses, and not to their name. This applies to single-tenant registra
 - **A new app registration (client id):** people keep their accounts, but must make new access tokens.
 - **The `profile` scope is required** (it is in the default `scopes`): without it Entra sends no `oid`.
   A multi-tenant registration then refuses new users, and users already bound to an `oid`.
-- **`sso.user-store=none`:** Helix remembers nobody, so every sign-in counts as a first one. Set
-  `tenant-domains`: without it nothing checks that a name belongs to the tenant, and Helix logs a
-  warning at each sign-in.
+- **`sso.user-store=none`:** Helix remembers nobody, so every sign-in counts as a first one. With more
+  than one allowed tenant you need `tenant-domains`: without it every sign-in is refused, linked accounts
+  included, and `pentaho.log` has an error at start-up. `allow-unlisted-domains=true` lets in new names,
+  but not names your configured provider (LDAP, for example) already knows.
 
 ### Google
 

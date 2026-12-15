@@ -169,7 +169,8 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
   `allow-unlisted-domains=true`. Ein bestehendes lokales Konto wird dadurch nie geöffnet: Dafür muss der
   Mandant aufgelistet sein, auch mit `sso.link`.
 - Steht in `allowed-tenants` genau eine Mandanten-ID, brauchen Sie `tenant-domains` nicht.
-- Für Personen, die sich schon einmal angemeldet haben, gelten diese Regeln nicht.
+- Für Personen, die sich schon einmal angemeldet haben, gelten diese Regeln nicht, solange sich Helix die
+  SSO-Benutzer merkt (`sso.user-store=repository`, der Standard).
 
 Bearer-Token (`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
 
@@ -192,9 +193,11 @@ Helix bindet jeden Entra-Benutzer an seine Mandanten-ID (`tid`) und Objekt-ID (`
 - **Der Scope `profile` ist erforderlich** (er gehört zu den Standard-`scopes`): Ohne ihn sendet Entra
   keine `oid`. Eine Registrierung mit mehreren Mandanten lehnt dann neue Benutzer ab und auch Benutzer, die
   schon an eine `oid` gebunden sind.
-- **`sso.user-store=none`:** Helix merkt sich niemanden, daher zählt jede Anmeldung als erste. Setzen Sie
-  `tenant-domains`: Ohne diese Einstellung prüft nichts, ob ein Name zum Mandanten gehört, und Helix
-  protokolliert bei jeder Anmeldung eine Warnung.
+- **`sso.user-store=none`:** Helix merkt sich niemanden, daher zählt jede Anmeldung als erste. Bei mehr
+  als einem zugelassenen Mandanten brauchen Sie `tenant-domains`: Ohne diese Einstellung wird jede
+  Anmeldung abgelehnt, auch bei verknüpften Konten, und `pentaho.log` enthält beim Start einen Fehler.
+  `allow-unlisted-domains=true` lässt neue Namen zu, aber keine Namen, die Ihr konfigurierter Anbieter
+  (zum Beispiel LDAP) schon kennt.
 
 ### Google
 
