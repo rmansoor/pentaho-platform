@@ -113,11 +113,12 @@ jobs:
 
       # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
       # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
+      # -U: the cached Maven repository can hold an older snapshot of a library we patch (CWBA-400).
       - name: Build
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >-
-          mvn -B -ntp -DskipTests
+          mvn -B -ntp -U -DskipTests
           -DnodeDownloadRoot=https://nodejs.org/dist/ -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/
           install
 
@@ -129,6 +130,10 @@ jobs:
           echo "path=$zip" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
+
+      # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
+      - name: Check that the zip has our library fixes
+        run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
 
       - uses: actions/upload-artifact@v4
         with:

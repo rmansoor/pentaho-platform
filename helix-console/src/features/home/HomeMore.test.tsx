@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { parsePickList } from '../../api/pick-lists';
+import { ApiError } from '../../api/http';
 
 const INV = '/public/Steel Wheels/Reports/Inventory List.prpt';
 const settings = {
@@ -43,6 +44,34 @@ describe('Home (CWBA-22)', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Remove from Recent' }));
     expect(await screen.findByText('Files you open appear here.')).toBeInTheDocument();
     await waitFor(async () => expect(parsePickList(await repo.getUserSetting('recent')).map((r) => r.title)).toEqual(['Deleted report']));
+  });
+
+  it('keeps a recent file listed when looking it up fails for another reason (a 500, a timeout)', async () => {
+    const repo = createFixtureRepoSource({
+      settings: { recent: JSON.stringify([...JSON.parse(settings.recent), { fullPath: '/public/Flaky/Report.prpt', title: 'Flaky report', lastUse: 0 }]) },
+    });
+    const getItem = repo.getItem.bind(repo);
+    repo.getItem = (path, signal) => (path.startsWith('/public/Flaky/') ? Promise.reject(new ApiError(500, path, 'Server error')) : getItem(path, signal));
+    await renderApp('/home', repo);
+    const recent = await screen.findByRole('list', { name: 'Recent' });
+    await waitFor(() => expect(names(recent)).toEqual(['Inventory List', 'Flaky report']));
+  });
+
+  it('saves nothing when a favorite can’t move further', async () => {
+    const user = userEvent.setup();
+    const repo = createFixtureRepoSource({ settings });
+    const saves: string[] = [];
+    const set = repo.setUserSetting.bind(repo);
+    repo.setUserSetting = (key, value) => {
+      saves.push(key);
+      return set(key, value);
+    };
+    await renderApp('/home', repo);
+    const favorites = await screen.findByRole('list', { name: 'Favorites' });
+    within(favorites).getByTitle('Open Buyer Report').focus();
+    await user.keyboard('{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}');
+    expect(saves.filter((k) => k === 'favorites')).toEqual([]);
+    expect(names(favorites)).toEqual(['Buyer Report', 'Dashboards']);
   });
 
   it('reorders favorites from the keyboard and the row menu, and saves the order', async () => {

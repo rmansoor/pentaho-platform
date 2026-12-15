@@ -6,6 +6,7 @@ import { formatSize } from '../ui/format';
 import { t } from '../i18n';
 import { ago, labelPairs, percent, STATE_ORDER, STATE_TONE, stateLabel } from './format';
 import { CarteLink } from './CarteLink';
+import { noJobsReason } from './NoJobs';
 
 type SortKey = 'name' | 'state' | 'heartbeat';
 
@@ -143,6 +144,7 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                 const m = w.snapshot?.metrics;
                 const age = heartbeatAgeSeconds(w, now);
                 const late = heartbeatLate(w, now);
+                const noJobs = noJobsReason(w);
                 return (
                   <tr key={w.workerId} className="border-t border-divider align-middle hover:bg-bg">
                     <th scope="row" className="whitespace-nowrap px-[18px] py-2.5 font-normal">
@@ -152,7 +154,14 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                       </button>
                     </th>
                     <td className="px-3 py-2.5">
-                      <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[w.state])}>{stateLabel(w.state)}</span>
+                      <div className="flex flex-wrap gap-1">
+                        <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[w.state])}>{stateLabel(w.state)}</span>
+                        {noJobs && (
+                          <span title={noJobs} className="inline-flex h-6 items-center rounded-full bg-danger-bg px-2.5 text-[12px] font-bold whitespace-nowrap text-danger-fg">
+                            {t('tray.noJobs.badge')}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="max-w-[190px] truncate px-3 py-2.5 font-mono text-[12px] text-fg-soft">
                       <CarteLink worker={w} />
@@ -175,7 +184,7 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                           {t('tray.legacy')}
                         </span>
                       )}
-                      {usesSharedLogin(w) && (
+                      {usesSharedLogin(w) && !noJobs && (
                         <span title={t('tray.sharedLoginHint')} className="ml-1.5 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[11px] font-bold text-warning-fg">
                           {t('tray.sharedLogin')}
                         </span>

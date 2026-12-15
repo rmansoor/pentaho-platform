@@ -26,6 +26,7 @@ import { Button, Card, IconButton, Menu, type MenuItem } from '@helix/ui';
 import { moveItem, useEditPickList, usePickList, useToggleFavorite, type PickItem } from '../../api/pick-lists';
 import { kindLabel, type RepoItem } from '../../api/repo';
 import { useRepoSource } from '../../api/repo-context';
+import { ApiError } from '../../api/http';
 import { useJobs } from '../../api/scheduler-context';
 import { usePluginNewItems } from '../../api/plugin-menu';
 import { useLayoutStore } from '../../shell/layout-store';
@@ -85,8 +86,8 @@ const asItem = (p: PickItem): RepoItem => ({
 });
 
 /**
- * HOM-02: recent files the user can no longer open (deleted, or their access removed) are hidden. One look-up
- * per recent file (at most 10), kept for a minute.
+ * HOM-02: recent files the user can no longer open (deleted: 404; access removed: 403) are hidden. Any other
+ * failure (a timeout, a 500) keeps the file listed. One look-up per recent file (at most 10), kept for a minute.
  */
 function useReachable(items: PickItem[] | undefined) {
   const source = useRepoSource();
@@ -100,7 +101,15 @@ function useReachable(items: PickItem[] | undefined) {
       retry: false,
       staleTime: 60_000,
     })),
-    combine: (results) => new Set((items ?? []).filter((_, n) => !results[n]?.isError).map((i) => i.fullPath)),
+    combine: (results) =>
+      new Set(
+        (items ?? [])
+          .filter((_, n) => {
+            const error = results[n]?.error;
+            return !(error instanceof ApiError && (error.status === 403 || error.status === 404));
+          })
+          .map((i) => i.fullPath),
+      ),
   });
 }
 
@@ -390,9 +399,12 @@ function PickListCard({
   const dragging = useRef<number | null>(null);
   const onKey = (e: KeyboardEvent, index: number) => {
     // Alt+Shift+↑/↓ moves a favorite, as tabs move with Alt+Shift+←/→.
-    if (!onReorder || !e.altKey || !e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    if (!onReorder || !items || !e.altKey || !e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
     e.preventDefault();
-    onReorder(index, index + (e.key === 'ArrowUp' ? -1 : 1));
+    const to = index + (e.key === 'ArrowUp' ? -1 : 1);
+    // Already first or last: nothing to save.
+    if (to < 0 || to >= items.length) return;
+    onReorder(index, to);
   };
   return (
     <Card className="flex flex-col overflow-hidden">
