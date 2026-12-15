@@ -218,6 +218,11 @@ describe('Tray page', () => {
     const log = within(runs).getAllByRole('link', { name: /^Open the log of .* on Carte/ })[0]!;
     expect(log.getAttribute('href')).toMatch(/\/kettle\/(trans|job)Status\/\?name=.+&id=.+/);
     expect(log).toHaveAttribute('target', '_blank');
+    // worker-03's plugin is too old to offer logs; worker-01's does, so its runs open here instead (CWDI-230).
+    expect(log.closest('tr')).not.toHaveTextContent('worker-01');
+    const own = within(runs).getAllByRole('rowheader').map((h) => h.closest('tr')!).find((r) => r.textContent!.includes('worker-01'))!;
+    expect(within(own).getByRole('button', { name: /^View the log of/ })).toBeInTheDocument();
+    expect(within(own).queryByRole('link')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     expect(await screen.findByText('100 runs shown')).toBeInTheDocument();
