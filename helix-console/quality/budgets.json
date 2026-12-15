@@ -1,0 +1,5 @@
+{
+  "initialJsGzipKB": 250,
+  "allowedTodayKB": 262,
+  "why": "Already 261.8 KB when the budget came in (CWBA-11). The English texts of Datasets and Administration are about 15 KB of it and could load with those areas."
+}
