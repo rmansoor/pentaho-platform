@@ -255,12 +255,46 @@ Helix bindet jeden Entra-Benutzer an seine Mandanten-ID (`tid`) und Objekt-ID (`
 4. **`allowed-domains` ist bei Google Pflicht:** Alle Google-Konten haben denselben Aussteller, ohne die
    Liste könnte sich also jede Person mit einem Google-Konto anmelden. Helix lädt eine
    Google-Registrierung ohne diese Einstellung nicht. Helix prüft die Workspace-Domain von Google
-   (`hd`); ein privates Gmail-Konto hat keine und wird abgelehnt. `allowed-domains=*` lässt jedes
-   Google-Konto zu (nur mit der Standardrolle): Verwenden Sie das nur bewusst.
-5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role`. Weitere
-   Rollen vergeben Sie von Hand unter **Verwaltung > Benutzer**, oder Sie binden Google Workspace über
-   einen anderen Identitätsanbieter an, der Gruppen sendet.
+   (`hd`). Bei einem Konto ohne diese zählt die Domain der bestätigten E-Mail-Adresse: Ein privates
+   Gmail-Konto wird also abgelehnt, sofern Sie `gmail.com` nicht auflisten, aber ein privates Google-Konto
+   mit einer Adresse in Ihrer Domain wird akzeptiert. `allowed-domains=*` lässt jedes Google-Konto zu:
+   Verwenden Sie das nur bewusst.
+5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role` und nichts
+   weiter. Die Rollen von SSO-Benutzern lassen sich unter **Verwaltung > Benutzer** nicht ändern. Um
+   jemandem mehr zu geben, tragen Sie die Person
+   [in den Einstellungen ein](#rollen-für-namentlich-genannte-google-benutzer), oder binden Sie Google
+   Workspace über einen anderen Identitätsanbieter an, der Gruppen sendet.
 6. Google hat keinen Abmelde-Endpunkt: Die Abmeldung von Helix meldet die Person nicht von Google ab.
+
+#### Rollen für namentlich genannte Google-Benutzer
+
+```properties
+sso.registration.google.user-roles.gina@example.com=Report Author,Power User
+sso.registration.google.user-roles.gus@example.com=Business Analyst
+```
+
+Bearbeiten Sie die Einträge in der Datei und starten Sie den Server neu. Ab der nächsten Anmeldung erhält
+jede Person diese Rollen zusätzlich zu `sso.default-role`.
+
+- Die Adresse muss mit der von Google gesendeten übereinstimmen; Groß- und Kleinschreibung spielen keine
+  Rolle. Google muss sie als bestätigt kennzeichnen, und es muss ein Google-Workspace-Konto oder eine
+  Gmail-Adresse sein. Bei jeder anderen Adresse kann Google nicht wissen, ob das Postfach einen neuen
+  Besitzer hat; diese Personen melden sich daher ohne die Rollen an.
+- Ein Eintrag gilt nur für die Google-Registrierung, für die er geschrieben ist. Der Benutzername muss die
+  E-Mail-Adresse sein (bei Google der Standard), und `sso.user-store` muss `repository` sein.
+- **Die Rolle Administrator lässt sich so nicht vergeben.** Ein Eintrag bleibt in der Datei, wenn eine
+  Person geht, und ihre Adresse kann an jemand anderen gehen. Verwenden Sie ein lokales Administratorkonto
+  oder Gruppen eines anderen Identitätsanbieters. Seien Sie bei anderen Rollen mit der Berechtigung
+  „Sicherheit verwalten“ ebenso vorsichtig: Diese verhindert Helix nicht.
+- Ein Rollenname, den der Server nicht kennt, wird beim Start in `pentaho.log` gemeldet. Rollennamen müssen
+  genau übereinstimmen.
+- **Entfernen Sie einen Eintrag**, verliert die Person die Rollen bei ihrer nächsten Anmeldung. Bis dahin
+  behalten ihre Zeitpläne und Zugriffstoken sie. Damit das sofort geschieht, [entfernen Sie auch den
+  SSO-Benutzer](#sso-benutzer-verwalten).
+- **Wenn jemand geht, entfernen Sie den Eintrag, starten den Server neu und entfernen erst dann den
+  SSO-Benutzer.** Solange es den SSO-Benutzer gibt, wird ein neuer Besitzer der Adresse abgelehnt. Ist er
+  entfernt, kann sich die nächste Person mit dieser Adresse anmelden und bekäme die Rollen eines noch
+  vorhandenen Eintrags.
 
 ### Okta
 
@@ -365,8 +399,8 @@ auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
 wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host` sowie die Einstellungen für
-Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles` sowie die
+Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
 eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
 
@@ -412,6 +446,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.user-name-claim` | `preferred_username` | Der Claim, der zum Helix-Benutzernamen wird, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. **Er ist dauerhaft:** Basisordner, Dateibesitzer, Zeitpläne und Berechtigungen verwenden ihn; ändern Sie ihn also nicht, nachdem sich Personen angemeldet haben. |
 | `sso.groups-claim` | `groups` | Der Claim mit den Gruppen der Person, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. |
 | `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
+| `sso.registration.<id>.user-roles.<email>` | (keine) | Google: die Helix-Rollen für die Person mit dieser bestätigten E-Mail-Adresse, durch Kommas getrennt, zusätzlich zu `sso.default-role`. Nie die Rolle Administrator. Siehe [Rollen für namentlich genannte Google-Benutzer](#rollen-für-namentlich-genannte-google-benutzer). In der Datei bearbeiten. |
 | `sso.registration.<id>.role-map.<group>` | (keine) | Die eigene Rollenzuordnung dieses Anbieters, geschrieben wie `sso.role-map`. **Ein Anbieter mit eigener Zuordnung verwendet nur diese**, sodass ein Gruppenname, den ein anderer Anbieter senden kann, nie Rollen vergibt, die für diesen gedacht sind. Verwenden Sie sie, sobald Sie mehr als einen Anbieter haben. |
 | `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt, für jeden Anbieter ohne eigene Zuordnung. **Diese Anbieter teilen sie sich:** Jeder von ihnen, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen, und Helix protokolliert beim Start eine Warnung, wenn sich zwei oder mehr sie teilen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** Der Name des Repository-Administrators (`pentahoRepoAdmin`) wird immer abgelehnt, auch wenn er hier nicht steht. |
@@ -597,6 +632,7 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei neuen Personen aus Entra, wenn mehrere Mandanten zugelassen sind | Nichts legt fest, dass die Domain ihres Benutzernamens zu ihrem Mandanten gehört. | `refused: ... nothing gives it to tenant ...`: `tenant-domains` setzen |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
 | Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. Mit eingeschaltetem `graph-groups` hat Microsoft Graph nicht geantwortet oder abgelehnt. | `Entra group overage`; mit `graph-groups`: `could not read the user's groups from Microsoft Graph` mit dem Grund. `403` bedeutet, dass die Berechtigung fehlt. |
+| Bei Google nur die Standardrolle | Google sendet keine Gruppen, und die Person hat keinen Eintrag in `user-roles`, oder er wird nicht verwendet. | `user-roles for this address are not given, because ...`, oder beim Start `user-roles names the role ...` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
 | Der Identitätsanbieter zeigt einen Fehler zur Redirect-URI, und niemand kommt zu Helix zurück | Die verwendete Adresse ist beim Identitätsanbieter nicht registriert, einschließlich des Ports. | Nichts: Der Identitätsanbieter bricht die Anmeldung ab. Vergleichen Sie die `redirect_uri` in der Adresszeile des Browsers mit den registrierten. |

@@ -16,6 +16,7 @@ import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.mt.ITenant;
 
 import java.util.List;
+import java.util.concurrent.Callable;
 
 /**
  * Exposes the {@link FederatedUserStore} to the platform. Published with
@@ -25,14 +26,26 @@ import java.util.List;
  */
 public class FederatedUserRoleListService implements IUserRoleListService {
 
+  private static final ThreadLocal<Boolean> LEFT_OUT = new ThreadLocal<>();
+
   private final FederatedUserStore store;
 
   public FederatedUserRoleListService( FederatedUserStore store ) {
     this.store = store;
   }
 
+  /** Runs the question with this service answering "no roles", to learn what the rest of the platform knows. */
+  static <T> T without( Callable<T> question ) throws Exception {
+    LEFT_OUT.set( Boolean.TRUE );
+    try {
+      return question.call();
+    } finally {
+      LEFT_OUT.remove();
+    }
+  }
+
   @Override public List<String> getAllRoles() {
-    return store.allRoles();
+    return LEFT_OUT.get() != null ? List.of() : store.allRoles();
   }
 
   @Override public List<String> getSystemRoles() {

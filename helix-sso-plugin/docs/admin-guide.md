@@ -234,13 +234,41 @@ changes or reuses, and not to their name. This applies to single-tenant registra
 3. The user name is the verified email address (Google sends no `preferred_username`).
 4. **`allowed-domains` is required** for Google: every Google account shares one issuer, so without
    it anyone with a Google account could sign in. Helix refuses to load a Google registration without
-   it. Helix checks Google's Workspace domain (`hd`); a personal Gmail account has none and is refused.
-   `allowed-domains=*` lets any Google account sign in (with the default role only): use it only on
-   purpose.
-5. Google sends **no groups**, so every Google user gets `sso.default-role`. Give more roles by
-   hand in **Administration > Users**, or federate Google Workspace through another IdP that sends
-   groups.
+   it. Helix checks Google's Workspace domain (`hd`). An account without one is checked by the domain of
+   its verified email address, so a personal Gmail account is refused unless you list `gmail.com`, but a
+   personal Google account made with an address in your domain is accepted.
+   `allowed-domains=*` lets any Google account sign in: use it only on purpose.
+5. Google sends **no groups**, so every Google user gets `sso.default-role` and nothing more. Roles of
+   SSO users can't be changed in **Administration > Users**. To give someone more, name them
+   [in the settings](#roles-for-named-google-users), or federate Google Workspace through another IdP
+   that sends groups.
 6. Google has no sign-out endpoint: signing out of Helix doesn't sign the user out of Google.
+
+#### Roles for named Google users
+
+```properties
+sso.registration.google.user-roles.gina@example.com=Report Author,Power User
+sso.registration.google.user-roles.gus@example.com=Business Analyst
+```
+
+Edit the entries in the file and restart the server. Each person gets these roles besides
+`sso.default-role`, from their next sign-in.
+
+- The address must match the one Google sends; upper and lower case make no difference. Google must mark
+  it as verified, and it must be a Google Workspace account or a Gmail address. For any other address
+  Google can't know whether the mailbox has a new owner, so those people sign in without the roles.
+- An entry works only for the Google registration it is written for. The user name must be the email
+  address (Google's default), and `sso.user-store` must be `repository`.
+- **The Administrator role can't be given this way.** An entry stays in the file after a person leaves, and
+  their address can go to someone else. Use a local administrator account, or groups from another IdP. Take
+  the same care with other roles that have the Administer Security permission: Helix doesn't stop those.
+- A role name the server doesn't have is reported in `pentaho.log` at start-up. Role names must match
+  exactly.
+- **Removing an entry** takes the roles away at the person's next sign-in. Until then, their schedules and
+  access tokens keep them. To take them away at once, also [remove the SSO user](#managing-sso-users).
+- **When someone leaves, remove their entry, restart the server, and only then remove the SSO user.** As
+  long as the SSO user exists, a new owner of the address is refused. Once it is removed, the next person
+  with that address can sign in, and would get the roles of an entry that is still there.
 
 ### Okta
 
@@ -336,8 +364,8 @@ If someone else saved in between, Helix asks you to reload instead of overwritin
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
 including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups` and `graph-host` are edited in the file.
-Saving a provider from the screen removes any preset field that provider doesn't use.
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host` and `user-roles` are edited in the
+file. Saving a provider from the screen removes any preset field that provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -381,6 +409,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.user-name-claim` | `preferred_username` | The claim that becomes the Helix user name, for IdPs whose preset or registration doesn't name one. **It is permanent:** home folders, file owners, schedules and permissions use it, so don't change it after people have signed in. |
 | `sso.groups-claim` | `groups` | The claim that lists the user's groups, for IdPs whose preset or registration doesn't name one. |
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
+| `sso.registration.<id>.user-roles.<email>` | (none) | Google: the Helix roles for the person with this verified email address, comma-separated, besides `sso.default-role`. Never the Administrator role. See [Roles for named Google users](#roles-for-named-google-users). Edit it in the file. |
 | `sso.registration.<id>.role-map.<group>` | (none) | This IdP's own role map, written like `sso.role-map`. **An IdP with its own map uses only that one**, so a group name another IdP can send never grants roles meant for this one. Use it whenever you have more than one IdP. |
 | `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated, for every IdP without a map of its own. **Those IdPs share it:** any of them that sends a group with a mapped name gets those roles, and Helix logs a warning at start-up when two or more share it. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** The repository administrator's name (`pentahoRepoAdmin`) is always refused, listed or not. |
@@ -555,6 +584,7 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" for new people from Entra, with several tenants allowed | Nothing says that their user name's domain belongs to their tenant. | `refused: ... nothing gives it to tenant ...`: set `tenant-domains` |
 | "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. With `graph-groups` on, Microsoft Graph didn't answer or refused. | `Entra group overage`; with `graph-groups`: `could not read the user's groups from Microsoft Graph`, with the reason. `403` means the permission is missing. |
+| Only the default role with Google | Google sends no groups, and the person has no `user-roles` entry, or it isn't used. | `user-roles for this address are not given, because ...`, or at start-up `user-roles names the role ...` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |
 | The IdP shows an error about the redirect URI and nobody gets back to Helix | The address people use isn't registered at the IdP, including its port. | Nothing: the IdP stops the sign-in. Compare the `redirect_uri` in the browser's address bar with the registered ones. |

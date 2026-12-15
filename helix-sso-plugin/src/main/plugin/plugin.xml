@@ -3,4 +3,5 @@
      helix-sso-plugin-<version>.zip into pentaho-solutions/system/, edit helix-sso/sso.properties,
      restart. -->
 <plugin title="Helix SSO" name="helix-sso">
+  <lifecycle-listener class="org.pentaho.platform.security.sso.SsoReadyListener"/>
 </plugin>
