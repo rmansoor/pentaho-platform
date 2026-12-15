@@ -36,17 +36,21 @@ jobs:
       contents: read
       packages: write
     env:
-      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      PACKAGES_READ_TOKEN: ${{ github.token }}
       REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
       VERSION: 11.1.0.0-SNAPSHOT
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-          server-id: github-packages
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
+      # The settings every build here uses, with this workflow's own token for reading and publishing.
+      - name: Maven settings
+        run: bash .github/ci-maven-settings.sh
 
       # Both downloads come first, so nothing is published when either branch has no green build.
       - name: Download the green build of each helix/11.1 head
