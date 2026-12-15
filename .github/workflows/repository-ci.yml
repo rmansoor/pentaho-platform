@@ -16,7 +16,8 @@ on:
     branches: [ 'helix-rebrand' ]
   pull_request:
     paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
-             'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh' ]
+             'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh',
+             '.github/ci-mvn.sh', '.github/actions/**' ]
   workflow_dispatch:
 
 concurrency:
@@ -44,19 +45,17 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/maven
         with:
-          distribution: temurin
           java-version: '21'
-          cache: maven
-      - name: Maven settings
-        run: bash .github/ci-maven-settings.sh
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Build
-        run: mvn $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions -am install -DskipTests
+        id: build
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions -am install -DskipTests
       - name: Repository unit tests
-        run: mvn $MAVEN_ARGS -pl api,repository,repository-jackrabbit2 test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl api,repository,repository-jackrabbit2 test
       - name: Extensions unit tests
-        run: mvn $MAVEN_ARGS -pl extensions test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -65,6 +64,9 @@ jobs:
             repository/target/surefire-reports
             repository-jackrabbit2/target/surefire-reports
             extensions/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache
 
   oak:
     name: Oak (${{ matrix.store }} store)
@@ -79,31 +81,28 @@ jobs:
       - name: Has the Oak backend
         id: oak
         run: echo "present=$([ -f repository-oak/pom.xml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/maven
         if: steps.oak.outputs.present == 'true'
         with:
-          distribution: temurin
           java-version: '21'
-          cache: maven
-      - name: Maven settings
-        if: steps.oak.outputs.present == 'true'
-        run: bash .github/ci-maven-settings.sh
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Build
+        id: build
         if: steps.oak.outputs.present == 'true'
-        run: mvn $MAVEN_ARGS -pl repository-oak,extensions -am install -DskipTests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak,extensions -am install -DskipTests
       # the unit tests start their own stores (both kinds), so once is enough; the segment leg only adds its ITs
       - name: Oak unit tests
         if: steps.oak.outputs.present == 'true' && matrix.store == 'document'
-        run: mvn $MAVEN_ARGS -pl repository-oak test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak test
       - name: Repository ITs on Oak (${{ matrix.store }})
         if: steps.oak.outputs.present == 'true'
         run: >
-          mvn $MAVEN_ARGS -pl repository-oak test -Poak-its -Doak.store=${{ matrix.store }}
+          .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak test -Poak-its -Doak.store=${{ matrix.store }}
           -Doak.failTraversal=true -Dtest="$IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - name: Extensions ITs on Oak (${{ matrix.store }})
         if: steps.oak.outputs.present == 'true' && (success() || failure())
         run: >
-          mvn $MAVEN_ARGS -pl extensions test -Poak-its -Doak.store=${{ matrix.store }}
+          .github/ci-mvn.sh $MAVEN_ARGS -pl extensions test -Poak-its -Doak.store=${{ matrix.store }}
           -Doak.failTraversal=true -Dtest="$EXT_IT_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -112,6 +111,9 @@ jobs:
           path: |
             repository-oak/target/surefire-reports
             extensions/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache
 
   migration:
     name: Jackrabbit 2 to Oak migration tool
@@ -122,22 +124,23 @@ jobs:
       - name: Has the migration tool
         id: mig
         run: echo "present=$([ -f repository-oak-migration/pom.xml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/maven
         if: steps.mig.outputs.present == 'true'
         with:
-          distribution: temurin
           java-version: '21'
-          cache: maven
-      - name: Maven settings
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: Build
+        id: build
         if: steps.mig.outputs.present == 'true'
-        run: bash .github/ci-maven-settings.sh
-      - name: Build and test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak-migration -am install -DskipTests
+      - name: Test
         if: steps.mig.outputs.present == 'true'
-        run: |
-          mvn $MAVEN_ARGS -pl repository-oak-migration -am install -DskipTests
-          mvn $MAVEN_ARGS -pl repository-oak-migration test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak-migration test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: migration-reports
           path: repository-oak-migration/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache

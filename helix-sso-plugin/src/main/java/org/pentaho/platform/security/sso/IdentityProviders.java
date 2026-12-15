@@ -12,6 +12,7 @@
 package org.pentaho.platform.security.sso;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -169,6 +170,39 @@ public final class IdentityProviders {
       .compile( "https://(login\\.microsoftonline\\.(?:com|us)|login\\.partner\\.microsoftonline\\.cn)/([^/]+)/v2\\.0/?" )
       .matcher( issuerUri );
     return m.matches() ? m.group( 2 ) : null;
+  }
+
+  /** Microsoft Graph's addresses, by the Entra sign-in host of the same cloud. */
+  private static final Map<String, String> GRAPH_HOSTS = Map.of(
+    "login.microsoftonline.com", "graph.microsoft.com",
+    "login.microsoftonline.us", "graph.microsoft.us",
+    "login.partner.microsoftonline.cn", "microsoftgraph.chinacloudapi.cn" );
+  /** The US Government DoD cloud: the same sign-in host as GCC High, another Graph. */
+  private static final String GRAPH_DOD = "dod-graph.microsoft.us";
+
+  /**
+   * The Microsoft Graph host for an Entra registration. Access tokens are sent there, so only
+   * Microsoft's own addresses are accepted.
+   *
+   * @param prefix     {@code sso.registration.<id>.}, for messages
+   * @param issuerUri  the registration's issuer, which names the cloud
+   * @param configured {@code graph-host}, or null
+   */
+  static String graphHost( String prefix, String issuerUri, String configured ) {
+    if ( configured != null ) {
+      String host = configured.toLowerCase( Locale.ROOT );
+      if ( !GRAPH_HOSTS.containsValue( host ) && !GRAPH_DOD.equals( host ) ) {
+        throw SsoSettings.invalid( prefix + "graph-host must be one of Microsoft Graph's addresses: graph.microsoft.com,"
+          + " graph.microsoft.us, " + GRAPH_DOD + " or microsoftgraph.chinacloudapi.cn" );
+      }
+      return host;
+    }
+    String host = entraTenant( issuerUri ) == null ? null : GRAPH_HOSTS.get( java.net.URI.create( issuerUri ).getHost() );
+    if ( host == null ) {
+      throw SsoSettings.invalid( prefix + "graph-groups needs " + prefix + "graph-host: the issuer " + issuerUri
+        + " does not say which Microsoft cloud it is in" );
+    }
+    return host;
   }
 
   /** The issuer an Entra multi-tenant ID token must carry, given its {@code tid}: the template filled in. */

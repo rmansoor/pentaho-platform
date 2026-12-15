@@ -1,0 +1,36 @@
+name: Maven setup
+description: >-
+  JDK, Maven settings and the cached Maven repository for a build of this repository. setup-java's own cache isn't used:
+  its key is the hash of every pom.xml with no fallback, so after any POM change each job downloaded everything again,
+  and one key served every workflow, so the smallest one's repository was cached for all. Here each job has its own
+  cache, and falls back to its newest earlier one. The maven-save-cache action saves it.
+inputs:
+  java-version:
+    description: JDK version
+    required: true
+  packages-token:
+    description: The PACKAGES_READ_TOKEN secret
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.m2/repository
+        key: m2-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          m2-${{ github.workflow }}-${{ github.job }}-
+          m2-${{ github.workflow }}-
+    - name: Maven settings
+      shell: bash
+      env:
+        PACKAGES_READ_TOKEN: ${{ inputs.packages-token }}
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        bash .github/ci-maven-settings.sh
+        echo "M2_CACHE_HIT=$CACHE_HIT" >> "$GITHUB_ENV" # for maven-save-cache: nothing to save after an exact hit
