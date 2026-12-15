@@ -33,6 +33,8 @@ public class VfsConnectionException extends Exception {
     STORAGE_DENIED,
     /** 502: the storage could not be reached, or failed. */
     UNAVAILABLE,
+    /** 409: a folder is not empty, so it cannot be deleted. */
+    NOT_EMPTY,
     /** 501: the storage type cannot do this (for example server-side copy). */
     UNSUPPORTED,
     /** 500: the server cannot decrypt the connection's stored secrets (another server's key); an administrator re-enters them. */
