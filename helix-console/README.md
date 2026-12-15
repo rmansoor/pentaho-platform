@@ -275,6 +275,8 @@ npm test           # Vitest + Testing Library
 npm run build      # typecheck + production build into dist/
 ```
 
+Pull requests also go through the bundle budget and accessibility gates in [quality/](quality/README.md).
+
 ### Against a live server
 
 Everything under `/pentaho` except the console is proxied to `HELIX_SERVER` (default

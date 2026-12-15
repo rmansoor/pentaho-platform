@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-sample/
 target/
 *.tsbuildinfo
 e2e/.auth/
