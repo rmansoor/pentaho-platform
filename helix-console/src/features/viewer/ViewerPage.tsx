@@ -9,7 +9,7 @@ import { useTrashActions } from '../files/use-trash-actions';
 import { MoveDialog } from '../files/MoveDialog';
 import { RenameField } from '../files/RenameField';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
-import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
+import { LazyRunInBackgroundDialog as RunInBackgroundDialog } from '../schedules/LazyRunInBackgroundDialog';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
 import { parsePickList, recordRecent, serializePickList, usePickList, useToggleFavorite } from '../../api/pick-lists';
 import { API_ROOT } from '../../api/http';

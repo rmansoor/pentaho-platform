@@ -5,16 +5,16 @@ None needs a server, and none retries.
 
 | Gate | Fails when | Run it |
 |---|---|---|
-| Bundle budget | the initial JavaScript is over the limit in `budgets.json` | `npm run gate:bundle` |
+| Bundle budget | the initial JavaScript is over the budget in `budgets.json` | `npm run gate:bundle` |
 | Accessibility | axe finds a WCAG 2.0–2.2 A or AA violation that isn't in `axe-baseline.json` | `npm run gate:axe` |
-| Only shrinks | a pull request adds to the baseline or raises the JavaScript limit | `node quality/only-shrinks.mjs <base commit>` |
+| Only shrinks | a pull request adds to the baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
 | Route coverage (unit test) | a route in `src/app/router.tsx` has no entry in `screens.ts` | `npm test` |
 
 ## Budgets
 
 | Budget | Limit | Checked |
 |---|---|---|
-| Initial JavaScript, gzip | 250 KB (1 KB = 1000 bytes) | every pull request; until it is met, up to `allowedTodayKB` |
+| Initial JavaScript, gzip | 250 KB (1 KB = 1000 bytes) | every pull request |
 | Console ready after sign-in | 1.5 s on the reference machine | not yet: needs a server |
 | Scrolling a 10,000-item folder | no dropped frames | not yet: needs a server |
 
@@ -23,10 +23,9 @@ statically. Code behind `import()` isn't counted. The job summary lists every fi
 language isn't English also downloads that language's texts before the first screen; they are listed
 under "Loaded on demand".
 
-`allowedTodayKB` exists because the console was already over 250 KB when the gate came in. It can only
-go down: lower it when the check says so, and remove it (with `why`) once the size is under 250 KB. If
-your change goes over the limit, load the new code with the area that needs it (`lazyRouteComponent`
-in `router.tsx`, or `import()`).
+If your change goes over the budget, load the new code with the area that needs it: `lazyRouteComponent` in
+`router.tsx` for a page, `lazySheet` (`src/shell/lazy-sheet.tsx`) for a sheet or dialog. Many new texts for
+one area can load with it too (`AREAS` in `src/i18n/index.ts`). The budget can only go down.
 
 ## Accessibility
 
