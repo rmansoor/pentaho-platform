@@ -14,6 +14,10 @@ import { httpDatasetSource } from './api/datasets';
 import { httpPluginMenuSource } from './api/plugin-menu';
 import { applyLanguage } from './i18n';
 import { fetchServerLocale } from './i18n/server';
+import { applyStoredAppearance } from './shell/appearance';
+
+// This browser's last theme and density, before anything renders; the user's own comes from the server after.
+applyStoredAppearance();
 
 // `npm run dev:mock` swaps the server for sample data; never part of a production build.
 const mock = import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true';

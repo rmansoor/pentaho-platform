@@ -1,12 +1,13 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut } from 'lucide-react';
+import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
 import { AccessTokensDialog } from './AccessTokensDialog';
 import { documentationLink } from './AboutDialog';
 import { useLayoutStore } from './layout-store';
+import { ApiError } from '../api/http';
 import { LOGOUT_URL } from '../api/http';
 import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
 import { saveServerLocale } from '../i18n/server';
@@ -42,6 +43,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
             icon: <Languages size={15} aria-hidden="true" />,
             onSelect: () => setShellDialog('language'),
           },
+          { label: t('shell.appearance.menu'), icon: <Palette size={15} aria-hidden="true" />, onSelect: () => setShellDialog('appearance') },
           // Hidden for LDAP and other external user stores (ACC-01); the bootstrap says which.
           ...(session.data?.canChangePassword === false
             ? []
@@ -96,21 +98,32 @@ function ChangeOwnPasswordDialog({ open, user, onClose }: { open: boolean; user:
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  // ACC-01: why the server refused, in the dialog: a wrong current password, or its password rules.
+  const [refused, setRefused] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
       setCurrent('');
       setNext('');
       setConfirm('');
+      setRefused(null);
     }
   }, [open]);
 
   const change = useMutation({
     mutationFn: () => admin.changeOwnPassword(user, current, next),
+    onMutate: () => setRefused(null),
     onSuccess: () => {
       toast(t('shell.password.changed'));
       onClose();
     },
-    onError: (e: Error) => toast(e.message, { tone: 'danger' }),
+    onError: (e: Error) =>
+      setRefused(
+        e instanceof ApiError && e.status === 403
+          ? t('shell.password.wrongCurrent')
+          : e instanceof ApiError && e.status === 400
+            ? t('shell.password.rules', { message: e.message })
+            : e.message,
+      ),
   });
 
   const problem = !current
@@ -158,6 +171,11 @@ function ChangeOwnPasswordDialog({ open, user, onClose }: { open: boolean; user:
         {field(t('shell.password.current'), current, setCurrent, 'current-password')}
         {field(t('shell.password.new'), next, setNext, 'new-password')}
         {field(t('shell.password.confirm'), confirm, setConfirm, 'new-password')}
+        {refused && (
+          <p role="alert" className="m-0 rounded-[10px] bg-danger-bg px-3 py-2.5 text-[14px] text-danger-fg">
+            {refused}
+          </p>
+        )}
       </form>
     </Dialog>
   );
