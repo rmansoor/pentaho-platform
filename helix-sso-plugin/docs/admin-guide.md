@@ -132,7 +132,8 @@ With Keycloak in a container, `localhost` inside the container is not the Helix 
    so Helix refuses it unless you set `trust-unverified-email=true`.
 6. **Many groups:** a user in more than 200 groups gets no groups claim at all (Entra's "overage").
    Helix then gives only the default role and logs it. Choose *Groups assigned to the application*
-   in step 3, or use app roles, to keep the list short.
+   in step 3, or use app roles, to keep the list short. If neither is possible, Helix can
+   [ask Microsoft Graph](#reading-groups-from-microsoft-graph).
 
 **Multi-tenant** (`tenant=organizations`, or `common` to include personal Microsoft accounts): any
 organization's Entra users could reach your sign-in, so you must say which directories may sign in.
@@ -165,6 +166,33 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
   (`sso.user-store=repository`, the default).
 
 Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+
+#### Reading groups from Microsoft Graph
+
+For people in more than 200 groups, Helix can read the groups from Microsoft Graph while they sign in.
+This is off by default:
+
+```properties
+sso.registration.entra.graph-groups=true
+```
+
+- **Grant the permission first.** Helix then also asks for the delegated Microsoft Graph permission
+  `User.Read` (*Sign in and read user profile*). Under **API permissions** on the app registration, check
+  that it is listed and choose **Grant admin consent**. Otherwise everyone may be asked to consent at
+  their next sign-in, or be unable to sign in where your organisation doesn't let people consent. With
+  several tenants, each tenant's administrator does this.
+- Graph returns group **object IDs**, so the role map must use those, even if your ID tokens carry group
+  names. It returns every group the person is in, also through other groups and including Microsoft 365
+  groups and distribution lists.
+- Helix asks only when Entra says it left the groups out, and only with `groups-claim=groups` (the
+  default). Other sign-ins are not slower.
+- **If Graph fails, the person gets only the default role**, and the log gives the reason. That also
+  happens after 10 seconds, or with more than 5,000 memberships. Those roles also apply to their
+  schedules and access tokens until they sign in again.
+- The server must be able to reach Graph over HTTPS. Helix takes the address from your sign-in address:
+  `graph.microsoft.com`, `graph.microsoft.us` or `microsoftgraph.chinacloudapi.cn`. For the US Government
+  DoD cloud, set `sso.registration.entra.graph-host=dod-graph.microsoft.us`.
+- It doesn't help bearer tokens on the API: those are issued for Helix and can't be used for Graph.
 
 #### How Helix recognizes Entra users
 
@@ -308,8 +336,8 @@ If someone else saved in between, Helix asks you to reload instead of overwritin
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
 including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
-`tenant-domains` and `allow-unlisted-domains` are edited in the file. Saving a provider from the screen
-removes any preset field that provider doesn't use.
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups` and `graph-host` are edited in the file.
+Saving a provider from the screen removes any preset field that provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -337,6 +365,8 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
 | `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. Edit it in the file. |
 | `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. Edit it in the file. |
+| `sso.registration.<id>.graph-groups` | `false` | Entra: read the groups of people in more than 200 from Microsoft Graph. See [Reading groups from Microsoft Graph](#reading-groups-from-microsoft-graph). Edit it in the file. |
+| `sso.registration.<id>.graph-host` | from the sign-in address | Entra: the Microsoft Graph address for `graph-groups`. Only Microsoft's own addresses are accepted. Needed for the US Government DoD cloud. Edit it in the file. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
@@ -524,7 +554,7 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" with Google, Auth0 or Entra | The email isn't verified, or the user's domain or tenant isn't in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` or `has not verified the email address` |
 | "Single sign-on could not sign you in" for new people from Entra, with several tenants allowed | Nothing says that their user name's domain belongs to their tenant. | `refused: ... nothing gives it to tenant ...`: set `tenant-domains` |
 | "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
-| Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. | `Entra group overage` |
+| Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. With `graph-groups` on, Microsoft Graph didn't answer or refused. | `Entra group overage`; with `graph-groups`: `could not read the user's groups from Microsoft Graph`, with the reason. `403` means the permission is missing. |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |
 | The IdP shows an error about the redirect URI and nobody gets back to Helix | The address people use isn't registered at the IdP, including its port. | Nothing: the IdP stops the sign-in. Compare the `redirect_uri` in the browser's address bar with the registered ones. |
@@ -547,7 +577,8 @@ The break-glass path is always `https://<server>/pentaho/Login?local=1`.
   
   Both are hidden and admin-only.
 - **Not stored:** the IdP's access tokens and refresh tokens are not kept. The ID token is kept in
-  the HTTP session for sign-out only.
+  the HTTP session for sign-out only. With `graph-groups` on, the access token is used during the
+  sign-in, only towards Microsoft Graph, and then dropped.
 - **Clusters:** sign-in state lives in the HTTP session, so use sticky sessions, as clustering
   already needs. Servers sharing a repository see each other's SSO users within 5 minutes, and new
   or revoked tokens within a minute.
