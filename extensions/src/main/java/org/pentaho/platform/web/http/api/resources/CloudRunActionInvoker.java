@@ -1,0 +1,90 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.action.IAction;
+import org.pentaho.platform.api.action.IActionInvokeStatus;
+import org.pentaho.platform.api.action.IActionInvoker;
+import org.pentaho.platform.api.scheduler2.IScheduler;
+
+import java.io.IOException;
+import java.util.Map;
+
+/**
+ * Makes a scheduled run whose output goes to a cloud connection fail when its output wasn't saved
+ * (CWBA-377). The scheduler plugin closes a run's output stream quietly after the action has returned,
+ * and a cloud upload completes on close, so a failed upload would otherwise leave a run that looks
+ * successful with no output.
+ *
+ * <p>It wraps the plugin's own invoker. A run whose stream provider isn't a
+ * {@link CloudOutputStreamProvider} is passed to it as it is: same arguments, same status object or
+ * exception, nothing else done. For a cloud run it marks the provider (which refuses to open its stream
+ * otherwise, so a run that bypasses this writes nothing), and afterwards fails the run, with the reason,
+ * unless the output was opened, written and closed.</p>
+ *
+ * <p>Registered by {@link CloudRunInvokerRegistrar} only when the plugin's invoker could be loaded and a
+ * cloud output provider exists, at a low priority, so that another registered invoker is used instead.</p>
+ */
+public class CloudRunActionInvoker implements IActionInvoker {
+  private static final Log logger = LogFactory.getLog( CloudRunActionInvoker.class );
+
+  private final IActionInvoker delegate;
+
+  public CloudRunActionInvoker( IActionInvoker delegate ) {
+    this.delegate = delegate;
+  }
+
+  @Override
+  public IActionInvokeStatus invokeAction( IAction action, String user, Map<String, Object> params ) throws Exception {
+    // read before the call: the plugin's invoker takes the provider out of the parameters
+    Object provider = params == null ? null : params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
+    if ( !( provider instanceof CloudOutputStreamProvider cloud ) ) {
+      return delegate.invokeAction( action, user, params );
+    }
+    cloud.beginRun();
+    IActionInvokeStatus status = delegate.invokeAction( action, user, params );
+    // the run's own provider instance, if the plugin made another one
+    CloudOutputStreamProvider ran = status != null && status.getStreamProvider() instanceof CloudOutputStreamProvider used
+      ? used : cloud;
+    String failure = ran.endRun();
+    if ( failure == null || status == null ) {
+      return status;
+    }
+    logger.error( "Schedule run failed: " + failure );
+    status.setExecutionStatus( false );
+    if ( status.getThrowable() == null ) {
+      status.setThrowable( new IOException( failure ) );
+    }
+    if ( status.isExecutionSuccessful() ) {
+      // a status that can't record a failure: answer one that does
+      org.pentaho.platform.action.ActionInvokeStatus failed = new org.pentaho.platform.action.ActionInvokeStatus();
+      failed.setStreamProvider( status.getStreamProvider() );
+      failed.setRequiresUpdate( status.requiresUpdate() );
+      failed.setThrowable( status.getThrowable() );
+      failed.setExecutionStatus( false );
+      return failed;
+    }
+    return status;
+  }
+
+  @Override
+  public boolean isSupportedAction( IAction action ) {
+    return delegate.isSupportedAction( action );
+  }
+
+  IActionInvoker delegate() {
+    return delegate;
+  }
+}

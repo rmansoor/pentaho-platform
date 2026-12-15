@@ -1,0 +1,238 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.pentaho.platform.action.ActionInvokeStatus;
+import org.pentaho.platform.api.action.IAction;
+import org.pentaho.platform.api.action.IActionInvokeStatus;
+import org.pentaho.platform.api.action.IActionInvoker;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
+import org.pentaho.platform.api.scheduler2.IScheduler;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.FileAlreadyExistsException;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/** CWBA-377: a cloud run whose output wasn't saved fails; every other run passes through untouched. */
+public class CloudRunActionInvokerTest {
+  private final IActionInvoker delegate = mock( IActionInvoker.class );
+  private final IAction action = mock( IAction.class );
+  private final ICloudOutputTarget target = mock( ICloudOutputTarget.class );
+
+  @Before
+  public void setUp() throws Exception {
+    IPentahoSession session = mock( IPentahoSession.class );
+    when( session.getName() ).thenReturn( "suzy" );
+    PentahoSessionHolder.setSession( session );
+    PentahoSystem.registerObject( target );
+    IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
+    when( policy.isAllowed( anyString() ) ).thenReturn( true );
+    PentahoSystem.registerObject( policy );
+    when( target.check( anyString(), anyString(), anyString() ) ).thenReturn( ICloudOutputTarget.Check.OK );
+    when( target.describe( "c1" ) ).thenReturn( "Reports bucket" );
+  }
+
+  @After
+  public void tearDown() {
+    PentahoSystem.clearObjectFactory();
+    PentahoSessionHolder.removeSession();
+  }
+
+  private static Map<String, Object> run( Object provider ) {
+    Map<String, Object> params = new HashMap<>();
+    if ( provider != null ) {
+      params.put( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER, provider );
+    }
+    params.put( "TopCount", "3" );
+    return params;
+  }
+
+  private static CloudOutputStreamProvider cloud() {
+    return new CloudOutputStreamProvider( "/public/Sales.prpt", "/home/suzy/Sales.*", false, null, "c1", "reports", "Sales" );
+  }
+
+  @Test
+  public void otherRunsPassThroughWithTheSameStatusAndException() throws Exception {
+    CloudRunActionInvoker invoker = new CloudRunActionInvoker( delegate );
+    // a repository report, Run in background (also a repository provider), a PDI job (no provider)
+    for ( Object provider : new Object[] { new RepositoryFileStreamProvider( "/public/a.prpt", "/home/suzy/a.*", true ),
+      new RepositoryFileStreamProvider( "/public/b.prpt", "/home/suzy/b.*", false, "yyyy" ), null } ) {
+      Map<String, Object> params = run( provider );
+      IActionInvokeStatus status = new ActionInvokeStatus();
+      status.setExecutionStatus( true );
+      when( delegate.invokeAction( action, "suzy", params ) ).thenReturn( status );
+      assertSame( status, invoker.invokeAction( action, "suzy", params ) );
+      assertTrue( status.isExecutionSuccessful() );
+
+      IllegalStateException boom = new IllegalStateException( "boom" );
+      when( delegate.invokeAction( action, "suzy", params ) ).thenThrow( boom );
+      try {
+        invoker.invokeAction( action, "suzy", params );
+        fail();
+      } catch ( IllegalStateException e ) {
+        assertSame( boom, e );
+      }
+    }
+    when( delegate.isSupportedAction( action ) ).thenReturn( true );
+    assertTrue( invoker.isSupportedAction( action ) );
+  }
+
+  /** The plugin's invoker, as it treats the stream: opened, written, closed quietly after the action. */
+  private void runsLikeThePlugin( Map<String, Object> params, CloudOutputStreamProvider provider, boolean open ) throws Exception {
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      ActionInvokeStatus status = new ActionInvokeStatus();
+      status.setStreamProvider( provider );
+      if ( open ) {
+        OutputStream out = provider.getOutputStream();
+        out.write( "report".getBytes() );
+        try {
+          out.close();
+        } catch ( IOException ignored ) {
+          // IOUtils.closeQuietly
+        }
+      }
+      status.setExecutionStatus( true );
+      return status;
+    } );
+  }
+
+  @Test
+  public void aSavedOutputIsASuccessfulRun() throws Exception {
+    ByteArrayOutputStream uploaded = new ByteArrayOutputStream();
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( uploaded );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    runsLikeThePlugin( params, provider, true );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertTrue( status.isExecutionSuccessful() );
+    assertEquals( "report", uploaded.toString() );
+  }
+
+  @Test
+  public void aFailedUploadFailsTheRunThoughThePluginClosesQuietly() throws Exception {
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( new ByteArrayOutputStream() {
+      @Override
+      public void close() throws IOException {
+        throw new IOException( "upload refused by the bucket" );
+      }
+    } );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    runsLikeThePlugin( params, provider, true );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertFalse( status.isExecutionSuccessful() );
+    assertTrue( status.getThrowable().getMessage(), status.getThrowable().getMessage().contains( "upload refused by the bucket" ) );
+  }
+
+  @Test
+  public void anOutputThatAlreadyExistsWithoutOverwriteFailsTheRun() throws Exception {
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) )
+      .thenThrow( new FileAlreadyExistsException( "reports/Sales.pdf" ) );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      ActionInvokeStatus status = new ActionInvokeStatus();
+      status.setStreamProvider( provider );
+      try {
+        provider.getOutputStream();
+      } catch ( IOException e ) {
+        status.setThrowable( e ); // as the plugin records a failed stream
+      }
+      return status;
+    } );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertFalse( status.isExecutionSuccessful() );
+  }
+
+  @Test
+  public void aRunThatNeverOpenedOrNeverClosedItsOutputFails() throws Exception {
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    runsLikeThePlugin( params, provider, false );
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+    assertFalse( status.isExecutionSuccessful() );
+    assertTrue( status.getThrowable().getMessage().contains( "produced no output" ) );
+
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( new ByteArrayOutputStream() );
+    CloudOutputStreamProvider left = cloud();
+    Map<String, Object> leftParams = run( left );
+    when( delegate.invokeAction( action, "suzy", leftParams ) ).thenAnswer( i -> {
+      left.getOutputStream().write( 1 ); // never closed
+      ActionInvokeStatus s = new ActionInvokeStatus();
+      s.setStreamProvider( left );
+      s.setExecutionStatus( true );
+      return s;
+    } );
+    status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", leftParams );
+    assertFalse( status.isExecutionSuccessful() );
+    assertTrue( status.getThrowable().getMessage().contains( "didn't finish" ) );
+  }
+
+  @Test
+  public void aRunThatBypassesTheWrapperWritesNothing() throws Exception {
+    try {
+      cloud().getOutputStream();
+      fail();
+    } catch ( IOException e ) {
+      assertEquals( "This server can't confirm uploads to cloud connections, so nothing was saved.", e.getMessage() );
+    }
+    verifyNoInteractions( target );
+  }
+
+  @Test
+  public void anotherRegisteredInvokerIsUsedInsteadOfThisOne() {
+    IActionInvoker other = mock( IActionInvoker.class );
+    PentahoSystem.registerObject( other );
+    PentahoSystem.registerReference( new org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference<>(
+      IActionInvoker.class, new CloudRunActionInvoker( delegate ), new HashMap<>(), CloudRunInvokerRegistrar.PRIORITY ),
+      org.pentaho.platform.api.engine.IPentahoRegistrableObjectFactory.Types.INTERFACES );
+    assertSame( other, PentahoSystem.get( IActionInvoker.class ) );
+  }
+
+  @Test
+  public void itIsOnlyMadeWhenTheSchedulersInvokerAndACloudProviderExist() {
+    assertNull( CloudRunInvokerRegistrar.create( mock( IScheduler.class ), null ) );
+    assertNull( CloudRunInvokerRegistrar.create( null, target ) );
+    // the plugin isn't on this class path: its invoker can't be loaded, so nothing is made (and nothing thrown)
+    assertNull( CloudRunInvokerRegistrar.create( mock( IScheduler.class ), target ) );
+    assertTrue( CloudRunInvokerRegistrar.PRIORITY < 0 );
+  }
+}

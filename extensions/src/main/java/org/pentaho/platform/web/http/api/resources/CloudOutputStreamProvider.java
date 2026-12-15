@@ -45,6 +45,36 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   private String folder;
   private String scheduleName;
 
+  // this run's state, never saved with the job (CWBA-377: a failed upload must fail the run)
+  private transient volatile boolean runMarked;
+  private transient volatile boolean opened;
+  private transient volatile boolean closed;
+  private transient volatile String failure;
+
+  /** {@link CloudRunActionInvoker}, before the run: only a run it watches may write. */
+  void beginRun() {
+    runMarked = true;
+    opened = false;
+    closed = false;
+    failure = null;
+  }
+
+  /** After the run: why its output wasn't saved, or null when it was. */
+  String endRun() {
+    runMarked = false;
+    String where = "the cloud connection " + connectionId;
+    if ( failure != null ) {
+      return "Schedule \"" + scheduleName + "\": " + failure;
+    }
+    if ( !opened ) {
+      return "Schedule \"" + scheduleName + "\" produced no output for " + where + ", so nothing was saved.";
+    }
+    if ( !closed ) {
+      return "Schedule \"" + scheduleName + "\" didn't finish its output for " + where + ", so nothing was saved.";
+    }
+    return null;
+  }
+
   public CloudOutputStreamProvider( String inputFilePath, String ownerHomeOutputPath, boolean autoCreateUniqueFilename,
                                     String appendDateFormat, String connectionId, String folder, String scheduleName ) {
     super( inputFilePath, ownerHomeOutputPath, autoCreateUniqueFilename, appendDateFormat );
@@ -99,6 +129,12 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
 
   @Override
   public OutputStream getOutputStream() throws Exception {
+    if ( !runMarked ) {
+      // a run that didn't go through CloudRunActionInvoker couldn't report a failed upload: write nothing
+      String message = "This server can't confirm uploads to cloud connections, so nothing was saved.";
+      logger.error( "Schedule \"" + scheduleName + "\": " + message );
+      throw new IOException( message );
+    }
     String user = PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : null;
     ICloudOutputTarget target = PentahoSystem.get( ICloudOutputTarget.class );
     String where = "the cloud connection " + connectionId;
@@ -125,8 +161,10 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
       }
       String key = ( folder.isEmpty() ? "" : folder + "/" ) + objectName();
       OutputStream out = target.open( connectionId, key, user, scheduleName, !autoCreateUniqueFilename() );
+      opened = true;
       return new Upload( out, key, where );
     } catch ( IOException | RuntimeException e ) {
+      failure = e.getMessage();
       // the scheduler logs a failed run, but may close streams quietly: say it plainly here too
       logger.error( "Schedule \"" + scheduleName + "\" couldn't save its output to " + where + ": " + e.getMessage() );
       throw e;
@@ -173,9 +211,14 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
 
     @Override
     public void close() throws IOException {
+      if ( closed ) {
+        return;
+      }
       try {
         super.close();
+        closed = true;
       } catch ( IOException | RuntimeException e ) {
+        failure = "couldn't save " + key + " to " + where + ": " + e.getMessage();
         logger.error( "Schedule \"" + scheduleName + "\" couldn't save " + key + " to " + where + ": " + e.getMessage() );
         throw e;
       }
