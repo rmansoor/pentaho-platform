@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "build:sample": "NODE_ENV=development VITE_MOCK_API=true vite build --mode development --outDir dist-sample",
     "gate:axe": "npm run build:sample && playwright test -c playwright.gates.config.ts axe",
+    "gate:visual": "npm run build:sample && playwright test -c playwright.gates.config.ts visual",
     "gate:bundle": "vite build && node quality/bundle-budget.mjs",
     "e2e": "playwright test",
     "e2e:sso": "playwright test -c playwright.sso.config.ts"
