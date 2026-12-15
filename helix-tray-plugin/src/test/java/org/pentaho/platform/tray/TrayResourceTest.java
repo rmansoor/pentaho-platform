@@ -204,6 +204,38 @@ public class TrayResourceTest {
   }
 
   @Test
+  public void everyChangeIsAuditedWithItsUserAndResult() {
+    String job = "6f1c2d7e-0001-4a1b-8c2d-000000000001";
+    TrayResource r = auditedResource( "suzy" );
+    r.drain( "w1" );
+    r.resume( "w1" );
+    r.approve( "w1" );
+    r.cancelJob( job );
+    trayAnswers( 409, "{\"error\":\"invalid_state\"}" );
+    r.remove( "w1" );
+    auditedResource( "eve\r\nchange: user=suzy" ).drain( "w1" );
+    assertEquals( List.of(
+      "change: user=suzy POST /workers/w1/drain -> HTTP 200",
+      "change: user=suzy POST /workers/w1/resume -> HTTP 200",
+      "change: user=suzy POST /workers/w1/approve -> HTTP 200",
+      "change: user=suzy POST /jobs/" + job + "/cancel -> HTTP 200",
+      "change: user=suzy DELETE /workers/w1?force=true -> HTTP 409",
+      "change: user=eve??change: user=suzy POST /workers/w1/drain -> HTTP 409" ), audit );
+  }
+
+  @Test
+  public void refusedAndFailedChangesAreAuditedButReadsOfListsAreNot() {
+    tray.stop( 0 );
+    auditedResource( "suzy" ).drain( "w1" );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    auditedResource( "joe" ).approve( "w1" );
+    auditedResource( "joe" ).getWorkers( uri() );
+    auditedResource( "joe" ).drain( "../w1" );
+    assertEquals( List.of( "change: user=suzy POST /workers/w1/drain -> HTTP 502",
+      "change: user=joe POST /workers/w1/approve -> HTTP 403" ), audit );
+  }
+
+  @Test
   public void aNonAdminGetsNoRunLogAndTheAttemptIsAudited() throws Exception {
     when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
     Response r = auditedResource( "joe" ).getRunLog( "w1", "c1", null );
