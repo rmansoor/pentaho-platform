@@ -20,14 +20,12 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -73,8 +71,6 @@ public class HelixOidcUserService extends OidcUserService {
   /** Microsoft Entra ID: {@code tid} or {@code oid} is missing where it is needed, or is not a GUID. */
   public static final String INVALID_ENTRA_IDENTITY = "invalid_entra_identity";
   public static final String CHECK_FAILED = "local_user_check_failed";
-  /** Holds the user name when it comes from a nested claim. */
-  static final String NAME_ATTRIBUTE = "helix_user_name";
   public static final String UNKNOWN_PROVIDER = "unknown_identity_provider";
   public static final String UNVERIFIED_EMAIL = "unverified_email";
   public static final String TENANT_NOT_ALLOWED = "tenant_not_allowed";
@@ -165,7 +161,7 @@ public class HelixOidcUserService extends OidcUserService {
     try {
       SignInRules.check( registration, claims, claimed );
       if ( registration.entra() ) {
-        // from the ID token itself: userinfo answers are merged into the user's claims and would win there
+        // from the ID token itself: the user's claims also have what the userinfo answer adds, unsigned
         who = EntraIdentity.of( user.getIdToken().getClaims() );
         known = knownEntraUser( registration, who, user, claimed );
         if ( known != null ) {
@@ -213,14 +209,27 @@ public class HelixOidcUserService extends OidcUserService {
     store.record( name, roles, registrationId, user.getSubject(), tid, oid, user.getEmail() );
     // The local-account check above may have cached "not found"; cached roles may be stale.
     evict.accept( name );
-    if ( claims.containsKey( nameClaim ) && name.equals( claimed ) ) {
-      return new DefaultOidcUser( authorities, user.getIdToken(), user.getUserInfo(), nameClaim );
+    return new NamedOidcUser( authorities, user, name );
+  }
+
+  /**
+   * The signed-in user under the name checked above. The name is not looked up in the claims again: it can
+   * come from a nested claim, or from the user's earlier sign-in when they were renamed in Entra, and a
+   * claim of any name in the ID token could otherwise stand in for it.
+   */
+  private static final class NamedOidcUser extends DefaultOidcUser {
+    private static final long serialVersionUID = 1L;
+    private final String name;
+
+    NamedOidcUser( List<GrantedAuthority> authorities, OidcUser user, String name ) {
+      super( authorities, user.getIdToken(), user.getUserInfo() );
+      this.name = name;
     }
-    // a nested name claim (realm_access.x), or a user renamed in Entra: DefaultOidcUser names users by a
-    // top-level claim only
-    Map<String, Object> info = new HashMap<>( user.getUserInfo() == null ? Map.of() : user.getUserInfo().getClaims() );
-    info.put( NAME_ATTRIBUTE, name );
-    return new DefaultOidcUser( authorities, user.getIdToken(), new OidcUserInfo( info ), NAME_ATTRIBUTE );
+
+    @Override
+    public String getName() {
+      return name;
+    }
   }
 
   /**

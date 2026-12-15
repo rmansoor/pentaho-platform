@@ -308,6 +308,9 @@ public class HelixOidcUserServiceTest {
     p.setProperty( "sso.registration.kc.user-name-claim", "ext.login" );
     OidcUser user = service( p ).toPentahoUser( idpUser( Map.of( "ext", Map.of( "login", "nina" ) ) ), "kc" );
     assertEquals( "nina", user.getName() );
+    // a claim by the name Helix once used for this cannot take its place
+    OidcUser forged = service( p ).toPentahoUser( idpUser( Map.of( "ext", Map.of( "login", "nina" ), "helix_user_name", "admin" ) ), "kc" );
+    assertEquals( "nina", forged.getName() );
   }
 
   @Test

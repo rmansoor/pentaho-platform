@@ -293,14 +293,33 @@ public class EntraBindingTest {
     assertRefused( HelixOidcUserService.BOUND_ELSEWHERE, single(), token( "sub-other", null, null, NAME ) );
   }
 
+  private static OidcUser withUserinfo( OidcUser user, Map<String, Object> userinfo ) {
+    return new DefaultOidcUser( List.of(), user.getIdToken(), new OidcUserInfo( userinfo ), "sub" );
+  }
+
   @Test
   public void theIdsComeFromTheIdTokenNotFromUserinfo() {
     HelixOidcUserService s = multi( "*", "allow-unlisted-domains", "true" );
     signIn( s, alice( NAME ) );
-    OidcUser m = mallory( NAME );
-    OidcUser spoofed = new DefaultOidcUser( List.of(), m.getIdToken(),
-      new OidcUserInfo( Map.of( "sub", "sub-mallory", "tid", HOME, "oid", ALICE ) ), "sub" );
-    assertRefused( HelixOidcUserService.BOUND_ELSEWHERE, s, spoofed );
+    assertRefused( HelixOidcUserService.BOUND_ELSEWHERE, s,
+      withUserinfo( mallory( NAME ), Map.of( "sub", "sub-mallory", "tid", HOME, "oid", ALICE ) ) );
+    // an ID token without oid: one that only the unsigned userinfo answer has does not count
+    assertRefused( HelixOidcUserService.INVALID_ENTRA_IDENTITY, s, withUserinfo(
+      token( "sub-mallory", FOREIGN, null, "new@fabrikam.com" ), Map.of( "sub", "sub-mallory", "oid", MALLORY ) ) );
+    assertRefused( HelixOidcUserService.BOUND_ELSEWHERE, s, withUserinfo(
+      token( "sub-mallory", HOME, null, NAME ), Map.of( "sub", "sub-mallory", "oid", ALICE ) ) );
+  }
+
+  @Test
+  public void noClaimCanReplaceTheNameThatWasChecked() {
+    HelixOidcUserService s = multi( "*", "allow-unlisted-domains", "true" );
+    signIn( s, mallory( "mallory@fabrikam.com" ) );
+    // renamed, so the name no longer comes from preferred_username; the token brings the claim once used inside
+    Map<String, Object> claims = new HashMap<>( mallory( "m2@fabrikam.com" ).getIdToken().getClaims() );
+    claims.put( "helix_user_name", "admin" );
+    OidcUser forged = new DefaultOidcUser( List.of(),
+      new OidcIdToken( "token", Instant.now(), Instant.now().plusSeconds( 60 ), claims ), "sub" );
+    assertEquals( "mallory@fabrikam.com", signIn( s, forged ) );
   }
 
   @Test
