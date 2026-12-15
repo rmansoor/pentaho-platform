@@ -129,10 +129,12 @@ export function TrayPage() {
 
   const now = Date.now();
   const stale = env.workers.STALE ?? 0;
+  const noJobs = list.filter((w) => w.dispatchProblem).length;
   return (
     <div className="flex flex-col gap-4">
       <Summary env={env} onRefresh={refresh} fetching={workers.isFetching || environment.isFetching || queue.isFetching} />
       {stale > 0 && <Banner tone="warning">{t('tray.banners.stale', { count: stale })}</Banner>}
+      {noJobs > 0 && <Banner tone="warning">{t('tray.banners.noJobs', { count: noJobs })}</Banner>}
       {list.length === 0 ? (
         <Card className="px-[18px] py-10 text-center">
           <p className="m-0 font-semibold">{t('tray.empty.title')}</p>
