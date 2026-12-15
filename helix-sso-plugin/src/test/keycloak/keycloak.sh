@@ -9,6 +9,8 @@
 # Client "helix-server"; its secret is HELIX_SSO_KEYCLOAK_SECRET, or generated once and kept in
 # .client-secret next to this script (git-ignored). Point the plugin at it with
 #   sso.registration.keycloak.client-secret=env:HELIX_SSO_KEYCLOAK_SECRET
+# Client "helix-server-key": the same sign-in with a private key instead of a secret (private_key_jwt); the key is
+# generated into .client-key.p12 (git-ignored), and its password is the client secret.
 # Client "helix-automation": a service account for bearer-token checks (client credentials); its secret
 # is generated into .automation-secret (keycloak.sh secret automation). Client "helix-cli": a public
 # client allowing the password grant, for tests only. All three put helix-server in the token audience.
@@ -35,18 +37,32 @@ secret() {
   fi
 }
 
+# The key of client "helix-server-key" (private_key_jwt): .client-key.p12, opened with the client secret.
+client_key() {
+  if [ ! -s "$HERE/.client-key.p12" ]; then
+    (
+      umask 077
+      KEY="$(mktemp)"
+      trap 'rm -f "$KEY"' EXIT
+      openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=helix-server-key -keyout "$KEY" -out "$HERE/.client-key.crt" 2>/dev/null
+      P12_PASSWORD="$(secret)" openssl pkcs12 -export -inkey "$KEY" -in "$HERE/.client-key.crt" -out "$HERE/.client-key.p12" -passout env:P12_PASSWORD
+    )
+  fi
+}
+
 case "${1:-}" in
   up)
+    client_key
     if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
       echo "Container $NAME exists; starting it (run '$0 down' first to re-import the realm)."
       docker start "$NAME" >/dev/null
     else
       IMPORT="$(mktemp -d)"
       trap 'rm -rf "$IMPORT"' EXIT
-      CLIENT_SECRET="$(secret)" AUTOMATION_SECRET="$(automation_secret)" HELIX_URL="$HELIX_URL" python3 - "$HERE/helix-realm.template.json" "$IMPORT/helix-realm.json" <<'PY'
+      CLIENT_SECRET="$(secret)" AUTOMATION_SECRET="$(automation_secret)" CLIENT_CERTIFICATE="$(grep -v -- ----- "$HERE/.client-key.crt" | tr -d '\n')" HELIX_URL="$HELIX_URL" python3 - "$HERE/helix-realm.template.json" "$IMPORT/helix-realm.json" <<'PY'
 import os, sys
 text = open(sys.argv[1]).read()
-for key in ("CLIENT_SECRET", "AUTOMATION_SECRET", "HELIX_URL"):
+for key in ("CLIENT_SECRET", "AUTOMATION_SECRET", "CLIENT_CERTIFICATE", "HELIX_URL"):
     text = text.replace("${" + key + "}", os.environ[key])
 open(sys.argv[2], "w").write(text)
 PY

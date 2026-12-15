@@ -40,9 +40,15 @@
     <constructor-arg value="#{@ssoSettings.userStoreEnabled()}"/>
   </bean>
 
+  <!-- Private keys instead of client secrets (client-auth=private_key_jwt), from PKCS#12 files. -->
+  <bean id="clientKeys" class="org.pentaho.platform.security.sso.ClientKeys">
+    <constructor-arg ref="ssoSettings"/>
+  </bean>
+
   <!-- Issuer discovery on first use, so the server starts while an identity provider is down. -->
   <bean id="clientRegistrationRepository" class="org.pentaho.platform.security.sso.LazyClientRegistrationRepository">
     <constructor-arg ref="ssoSettings"/>
+    <constructor-arg ref="clientKeys"/>
   </bean>
 
   <!-- Sign-in only: access tokens are not kept in the HTTP session. -->
@@ -72,7 +78,7 @@
       <list>
         <bean class="org.springframework.security.oauth2.client.oidc.authentication.OidcAuthorizationCodeAuthenticationProvider">
           <constructor-arg>
-            <bean class="org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient"/>
+            <bean factory-bean="clientKeys" factory-method="tokenClient"/>
           </constructor-arg>
           <constructor-arg ref="oidcUserService"/>
           <!-- Spring's ID token checks; multi-tenant Microsoft Entra ID: the issuer of the user's own tenant -->

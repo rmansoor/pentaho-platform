@@ -1,2 +1,4 @@
 .client-secret
 .automation-secret
+.client-key.p12
+.client-key.crt

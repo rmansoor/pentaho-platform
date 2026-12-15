@@ -241,6 +241,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       stored: 'auf dem Server gespeichert',
       newValue: 'neues Geheimnis, wird beim Speichern abgelegt',
       none: 'keines (öffentlicher Client)',
+      key: 'Privater Schlüssel (in der Datei eingetragen)',
+      keyHint: 'Jede andere Auswahl entfernt beim Speichern die Einstellungen des Schlüssels aus sso.properties. Die Schlüsseldatei selbst bleibt.',
     },
     test: {
       button: 'Verbindung testen',

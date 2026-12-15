@@ -31,6 +31,29 @@ describe('Single sign-on settings', () => {
     expect(screen.getByText('from the environment variable HELIX_SSO_KEYCLOAK_SECRET')).toBeInTheDocument();
   });
 
+  it('shows a private key set in the file, and keeps it on save', async () => {
+    const admin = createFixtureAdminSource({
+      ssoSettings: {
+        ...SAMPLE_SSO_SETTINGS,
+        registrations: SAMPLE_SSO_SETTINGS.registrations.map((r, i) => (i === 0 ? { ...r, secret: { kind: 'key' } } : r)),
+      },
+    });
+    const { user } = await openSso(admin);
+    expect(screen.getByText('Private key (set in the file)')).toBeInTheDocument();
+    expect(screen.queryByText('none (public client)')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Company sign-in' }));
+    const d = within(await screen.findByRole('dialog'));
+    expect(d.getByRole('radio', { name: /^Private key \(set in the file\)/ })).toBeChecked();
+    await user.clear(d.getByLabelText(/^Button label/));
+    await user.type(d.getByLabelText(/^Button label/), 'Staff sign-in');
+    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    const saved = await admin.getSsoSettings();
+    expect(saved?.registrations[0]).toMatchObject({ displayName: 'Staff sign-in', secret: { kind: 'key' } });
+  });
+
   it('adds a provider, tests it, and saves; the secret goes to the server only', async () => {
     const { user, admin } = await openSso();
     await user.click(screen.getByRole('button', { name: 'Add identity provider' }));

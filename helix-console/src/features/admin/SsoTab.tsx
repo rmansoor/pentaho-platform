@@ -106,7 +106,9 @@ function secretText(p: SsoProviderEdit): string {
     ? t("admin.sso.secret.none")
     : c.kind === "env"
       ? t("admin.sso.secret.fromEnv", { name: c.env })
-      : t("admin.sso.secret.stored");
+      : c.kind === "key"
+        ? t("admin.sso.secret.key")
+        : t("admin.sso.secret.stored");
 }
 
 /**
@@ -991,9 +993,19 @@ function ProviderDialog({
           {hasCurrent &&
             choice(
               "keep",
-              t("admin.sso.secret.keep", {
-                current: secretText({ ...initial, secret: { kind: "keep" } }),
-              }),
+              initial.current?.kind === "key"
+                ? t("admin.sso.secret.key")
+                : t("admin.sso.secret.keep", {
+                    current: secretText({
+                      ...initial,
+                      secret: { kind: "keep" },
+                    }),
+                  }),
+              initial.current?.kind === "key" && (
+                <span className="text-[12.5px] text-fg-muted">
+                  {t("admin.sso.secret.keyHint")}
+                </span>
+              ),
             )}
           {choice(
             "env",
