@@ -85,7 +85,8 @@ public class ImportedScheduleOwners {
         it.remove();
         continue;
       }
-      AUDIT.info( "Audit: " + me + " imported schedule \"" + name + "\" to run as " + ( owner != null ? owner : me ) );
+      // the scheduler may still refuse it for its own reasons (its import helper logs those)
+      AUDIT.info( "Audit: " + me + " is importing schedule \"" + name + "\" to run as " + ( owner != null ? owner : me ) );
     }
     return refused;
   }
