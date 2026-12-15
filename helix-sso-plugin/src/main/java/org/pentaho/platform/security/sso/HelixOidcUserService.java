@@ -26,6 +26,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -88,6 +89,7 @@ public class HelixOidcUserService extends OidcUserService {
   private final FederatedUserStore store;
   private final LocalUsers localUsers;
   private final Consumer<String> evict;
+  private final GraphGroups graph;
 
   public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store ) {
     this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict );
@@ -99,6 +101,12 @@ public class HelixOidcUserService extends OidcUserService {
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
                         Consumer<String> evict ) {
+    this( settings, roleMapper, store, localUsers, evict, new GraphGroups() );
+  }
+
+  HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
+                        Consumer<String> evict, GraphGroups graph ) {
+    this.graph = graph;
     this.evict = evict;
     this.settings = settings;
     this.roleMapper = roleMapper;
@@ -152,10 +160,16 @@ public class HelixOidcUserService extends OidcUserService {
 
   @Override
   public OidcUser loadUser( OidcUserRequest request ) throws OAuth2AuthenticationException {
-    return toPentahoUser( super.loadUser( request ), request.getClientRegistration().getRegistrationId() );
+    return toPentahoUser( super.loadUser( request ), request.getClientRegistration().getRegistrationId(),
+      request.getAccessToken().getTokenValue() );
   }
 
   OidcUser toPentahoUser( OidcUser user, String registrationId ) {
+    return toPentahoUser( user, registrationId, null );
+  }
+
+  /** @param accessToken this sign-in's access token: used here at most, never kept */
+  OidcUser toPentahoUser( OidcUser user, String registrationId, String accessToken ) {
     SsoSettings.Registration registration = settings.registration( registrationId );
     if ( registration == null ) {
       throw refuse( UNKNOWN_PROVIDER, "'" + registrationId + "' is no longer a configured identity provider", registrationId, null );
@@ -201,12 +215,9 @@ public class HelixOidcUserService extends OidcUserService {
       checkOwnership( name, registrationId, user.getSubject() );
     }
 
-    List<String> groups = Claims.strings( claims, registration.groupsClaim );
-    if ( groups.isEmpty() && claims.get( "_claim_names" ) instanceof Map<?, ?> names && names.containsKey( "groups" ) ) {
-      // Entra sends no groups when a user is in too many (over 200 in an ID token): it points at Graph instead
-      logger.warn( "SSO sign-in as '" + name + "' through '" + registrationId + "': the identity provider left out the"
-        + " user's groups because there are too many (Entra group overage); only the default role is given. Send app"
-        + " roles or only the groups assigned to the application instead." );
+    Collection<String> groups = Claims.strings( claims, registration.groupsClaim );
+    if ( groups.isEmpty() && leftOutGroups( user ) ) {
+      groups = groupsLeftOut( registration, name, who, accessToken );
     }
     Set<String> roles = roleMapper.map( registrationId, groups );
     List<GrantedAuthority> authorities = new ArrayList<>();
@@ -221,6 +232,31 @@ public class HelixOidcUserService extends OidcUserService {
     // The local-account check above may have cached "not found"; cached roles may be stale.
     evict.accept( name );
     return new NamedOidcUser( authorities, user, name );
+  }
+
+  /** Entra sends no groups when a user is in too many (over 200 in an ID token): it points at Graph instead. */
+  private static boolean leftOutGroups( OidcUser user ) {
+    return user.getIdToken().getClaims().get( "_claim_names" ) instanceof Map<?, ?> names && names.containsKey( "groups" );
+  }
+
+  /** The groups from Microsoft Graph where that is turned on; none, so only the default role, otherwise or when it fails. */
+  private Collection<String> groupsLeftOut( SsoSettings.Registration r, String name, EntraIdentity who, String accessToken ) {
+    String start = "SSO sign-in as '" + name + "' through '" + r.id + "': ";
+    if ( r.graphHost == null || !"groups".equals( r.groupsClaim ) ) {
+      logger.warn( start + "the identity provider left out the user's groups because there are too many (Entra group"
+        + " overage); only the default role is given. Send app roles or only the groups assigned to the application"
+        + " instead, or set sso.registration." + r.id + ".graph-groups=true." );
+      return List.of();
+    }
+    try {
+      Set<String> groups = graph.groupsOf( r, accessToken, who );
+      logger.info( start + "read " + groups.size() + " groups from Microsoft Graph (Entra group overage)" );
+      return groups;
+    } catch ( GraphGroups.Unavailable e ) {
+      logger.warn( start + "could not read the user's groups from Microsoft Graph (Entra group overage), so only the"
+        + " default role is given: " + e.getMessage() );
+      return List.of();
+    }
   }
 
   /**
