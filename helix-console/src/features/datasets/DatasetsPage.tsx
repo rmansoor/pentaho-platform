@@ -142,6 +142,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
             <span className="sr-only">{t('datasets.search')}</span>
             <input
               type="search"
+              data-shortcut="filter"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('datasets.searchPlaceholder')}

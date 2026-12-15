@@ -129,6 +129,7 @@ export function SchedulesPage() {
             <span className="sr-only">{t('schedules.search')}</span>
             <input
               type="search"
+              data-shortcut="filter"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('schedules.searchPlaceholder')}

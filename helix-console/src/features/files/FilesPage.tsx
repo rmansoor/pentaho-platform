@@ -362,6 +362,7 @@ function Toolbar({
         <span className="sr-only">{t('files.filter.label')}</span>
         <input
           type="search"
+          data-shortcut="filter"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           onKeyDown={(e) => {

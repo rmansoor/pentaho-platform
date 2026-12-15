@@ -139,7 +139,7 @@ function MasterList({
                 checked={checked.has(item)}
                 disabled={!!locked}
                 onChange={(e) => onCheck(item, e.target.checked)}
-                className="ml-1.5 size-4 shrink-0 accent-[var(--hx-accent)] disabled:opacity-40"
+                className="ml-1 size-6 shrink-0 accent-[var(--hx-accent)] disabled:opacity-40"
               />
             )}
             <button
@@ -169,6 +169,7 @@ function ListSearch({ label, value, onChange }: { label: string; value: string; 
       <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
       <input
         type="search"
+        data-shortcut="filter"
         aria-label={label}
         placeholder={label}
         value={value}

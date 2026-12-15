@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { FilePlus2, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { BookOpen, Clock, Eye, EyeOff, FilePlus2, Info, Keyboard, Languages, MessageSquareText, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
@@ -9,7 +9,9 @@ import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
 import { usePluginAreas, usePluginCommands, usePluginNewItems } from '../api/plugin-menu';
 import { useLoadedOverlays } from '../compat/plugin-state';
-import { t } from '../i18n';
+import { useSetViewSetting, useViewSettings } from '../api/view-settings';
+import { documentationLink } from './AboutDialog';
+import { currentLanguage, LANGUAGES, t } from '../i18n';
 
 interface Command {
   id: string;
@@ -27,6 +29,10 @@ export function CommandPalette() {
   const toggleRail = useLayoutStore((s) => s.toggleRail);
   const navigate = useNavigate();
   const favorites = usePickList('favorites');
+  const recents = usePickList('recent');
+  const { settings: view } = useViewSettings();
+  const setView = useSetViewSetting();
+  const setShellDialog = useLayoutStore((s) => s.setShellDialog);
   const session = useSession();
   // Administrators can clear the server's caches from here too (CWBA-362).
   const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
@@ -55,6 +61,8 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(() => {
     const go = (to: string, search?: Record<string, string>) => () => void navigate({ to, search } as never);
+    const openPick = (f: { fullPath: string; title: string; kind: string }) =>
+      f.kind === 'folder' ? go('/files', { path: f.fullPath }) : go('/view', { path: f.fullPath, title: f.title });
     const areas = visibleNavItems(session.data).map((n) => ({
       id: `go:${n.to}`,
       label: t('shell.palette.goTo', { area: t(n.label) }),
@@ -68,13 +76,65 @@ export function CommandPalette() {
       group: t('shell.palette.favorites'),
       keywords: f.fullPath,
       icon: <Star size={16} aria-hidden="true" />,
-      run: f.kind === 'folder' ? go('/files', { path: f.fullPath }) : go('/view', { path: f.fullPath, title: f.title }),
+      run: openPick(f),
     }));
+    // SHL-06: Recent files first, as the palette's groups are ordered.
+    const recent = (recents.data ?? []).map((f) => ({
+      id: `recent:${f.fullPath}`,
+      label: f.title,
+      group: t('shell.palette.recent'),
+      keywords: f.fullPath,
+      icon: <Clock size={16} aria-hidden="true" />,
+      run: openPick(f),
+    }));
+    // The classic View menu (shell.palette.view): each says what choosing it does, as the Files View menu does.
+    const viewCommands: Command[] = [
+      {
+        id: 'view:hidden',
+        label: view.showHiddenFiles ? t('files.view.hideHidden') : t('files.view.showHidden'),
+        group: t('shell.palette.view'),
+        icon: view.showHiddenFiles ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />,
+        run: () => setView.mutate({ name: 'showHiddenFiles', value: !view.showHiddenFiles }),
+      },
+      {
+        id: 'view:tooltips',
+        label: view.descriptionsForTooltips ? t('files.view.titleTooltips') : t('files.view.descriptionTooltips'),
+        group: t('shell.palette.view'),
+        icon: <MessageSquareText size={16} aria-hidden="true" />,
+        run: () => setView.mutate({ name: 'descriptionsForTooltips', value: !view.descriptionsForTooltips }),
+      },
+      {
+        id: 'view:tree',
+        label: view.showFolderTree ? t('files.view.hideTree') : t('files.view.showTree'),
+        group: t('shell.palette.view'),
+        keywords: 'folders',
+        icon: <PanelLeft size={16} aria-hidden="true" />,
+        run: () => setView.mutate({ name: 'showFolderTree', value: !view.showFolderTree }),
+      },
+    ];
+    // The classic Help menu, and the language from the account menu.
+    const docs = documentationLink(session.data?.documentationUrl);
+    const help: Command[] = [
+      { id: 'help:shortcuts', label: t('shell.shortcuts.title'), group: t('shell.palette.help'), keywords: 'keys keyboard', icon: <Keyboard size={16} aria-hidden="true" />, run: () => setShellDialog('shortcuts') },
+      ...(docs
+        ? [{ id: 'help:docs', label: t('shell.account.documentation'), group: t('shell.palette.help'), keywords: 'help manual', icon: <BookOpen size={16} aria-hidden="true" />, run: () => void window.open(docs, '_blank', 'noopener') }]
+        : []),
+      { id: 'help:about', label: t('shell.account.about'), group: t('shell.palette.help'), keywords: 'version', icon: <Info size={16} aria-hidden="true" />, run: () => setShellDialog('about') },
+      {
+        id: 'help:language',
+        label: `${t('shell.account.language')}: ${LANGUAGES.find((l) => l.code === currentLanguage())?.name ?? ''}`,
+        group: t('shell.palette.help'),
+        keywords: 'locale language english deutsch',
+        icon: <Languages size={16} aria-hidden="true" />,
+        run: () => setShellDialog('language'),
+      },
+    ];
     const refresh = cacheRefresh.caches.map((c) => ({
       id: `refresh:${c.id}`,
       label: t('shell.palette.refresh', { name: c.label }),
       group: t('shell.palette.admin'),
-      keywords: 'cache clear reload',
+      // The cache's id too, so "mondrian" finds the Analysis (Mondrian) schema cache, as the classic menu named it.
+      keywords: `cache clear reload ${c.id.replace(/([a-z])([A-Z])/g, '$1 $2')}`,
       icon: <RefreshCw size={16} aria-hidden="true" />,
       run: () => void cacheRefresh.refresh(c),
     }));
@@ -103,6 +163,7 @@ export function CommandPalette() {
       run: go('/content', { url: item.url, title: item.label }),
     }));
     return [
+      ...recent,
       ...areas,
       ...plugins,
       { id: 'go:trash', label: t('shell.palette.goToTrash'), group: t('shell.areas'), icon: <Trash2 size={16} aria-hidden="true" />, run: go('/files/trash') },
@@ -110,6 +171,8 @@ export function CommandPalette() {
       ...fromNewMenu,
       ...fromPlugins,
       { id: 'rail', label: t('shell.palette.toggleRail'), group: t('shell.palette.view'), keywords: 'sidebar rail', icon: <PanelLeft size={16} aria-hidden="true" />, run: toggleRail },
+      ...viewCommands,
+      ...help,
       ...(refresh.length
         ? [
             { id: 'refresh:all', label: t('shell.palette.refreshAll'), group: t('shell.palette.admin'), keywords: 'cache clear reload', icon: <RefreshCw size={16} aria-hidden="true" />, run: () => void cacheRefresh.refreshAll() },
@@ -117,7 +180,7 @@ export function CommandPalette() {
           ]
         : []),
     ];
-  }, [favorites.data, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands, newItems]);
+  }, [favorites.data, recents.data, view, setView, setShellDialog, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands, newItems]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

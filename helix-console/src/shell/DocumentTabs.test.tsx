@@ -47,9 +47,9 @@ describe('Opened documents (SHL-02)', () => {
     await router.navigate({ to: '/view', search: { path: BUYER } });
     await screen.findByRole('tab', { name: 'Buyer Report' });
 
-    await user.click(screen.getByRole('button', { name: 'Close Buyer Report' }));
+    await user.click(screen.getByTitle('Close Buyer Report'));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ path: SALES }));
-    await user.click(screen.getByRole('button', { name: 'Close Product Sales' }));
+    await user.click(screen.getByTitle('Close Product Sales'));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/files$/));
     expect(router.state.location.search).toEqual({ path: '/public' });
     expect(screen.queryByRole('tablist', { name: 'Open documents' })).not.toBeInTheDocument();
