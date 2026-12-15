@@ -29,13 +29,14 @@ describe('Mail server', () => {
 
     expect(await screen.findByText('Mail server settings saved')).toBeInTheDocument();
     expect(admin.savedMail()).toMatchObject({ smtpHost: 'smtp.example.com', smtpPort: 587, useStartTls: true, userId: 'mailer', defaultFrom: 'reports@example.com' });
-    expect(admin.savedMail().rest).toMatchObject({ authMechanism: 'XOAUTH2' });
+    expect(admin.savedMail()).toMatchObject({ authMechanism: 'basic' });
+    expect(admin.savedMail().rest).toMatchObject({ debug: false });
   });
 
   it('reports a failed test email in words and a passing one', async () => {
     const { user } = await openTab('Mail server');
     await user.type(await screen.findByLabelText('Mail server (SMTP host)'), 'mail.nowhere');
-    await user.click(screen.getByRole('checkbox', { name: 'The server requires signing in' }));
+    await user.click(screen.getByRole('radio', { name: 'None' }));
     await user.type(screen.getByLabelText('From address'), 'reports@example.com');
     await user.click(screen.getByRole('button', { name: 'Send test email' }));
     expect(await screen.findByText(/test email couldn't be sent/)).toBeInTheDocument();
@@ -92,7 +93,7 @@ describe('Settings: generated content', () => {
 describe('admin helpers', () => {
   it('round-trips mail config and reads the misspelled success key', () => {
     const config = parseMailConfig({ smtpHost: 'h', smtpPort: '465', useSsl: 'true', authMechanism: 'XOAUTH2', clientId: 'c' });
-    expect(config).toMatchObject({ smtpHost: 'h', smtpPort: 465, useSsl: true, rest: { authMechanism: 'XOAUTH2', clientId: 'c' } });
+    expect(config).toMatchObject({ smtpHost: 'h', smtpPort: 465, useSsl: true, authMechanism: 'XOAUTH2', clientId: 'c' });
     expect(JSON.parse(mailConfigBody(config))).toMatchObject({ smtpHost: 'h', authMechanism: 'XOAUTH2', clientId: 'c' });
     expect(mailTestPassed('EmailTester.SUCESS')).toBe(true);
     expect(mailTestPassed('EmailTester.SUCCESS')).toBe(true);

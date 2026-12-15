@@ -1,12 +1,17 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Send } from 'lucide-react';
-import { Button, Card, Checkbox, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMailConfig, type MailConfig } from '../../api/admin';
+import { useBlocker } from '@tanstack/react-router';
+import { create } from 'zustand';
+import { CheckCircle2, Send, XCircle } from 'lucide-react';
+import { Button, Card, Checkbox, Dialog, toast } from '@helix/ui';
+import { adminKeys, SAVED_SECRET, useAdminSource, useMailConfig, type MailAuth, type MailConfig, type MailGrant, type MailTestResult } from '../../api/admin';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
+
+/** Whether the Mail tab has unsaved changes: the Administration tabs ask before leaving it (MAIL-05). */
+export const useMailDirty = create<{ dirty: boolean }>(() => ({ dirty: false }));
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
@@ -21,58 +26,139 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-/** Mail server used for emailed schedule output and test messages. */
+/** A write-only secret: a saved one is never shown, only that it is saved; typing replaces it, Remove clears it. */
+function SecretField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const saved = value === SAVED_SECRET;
+  return (
+    <Field label={label} hint={saved ? t('admin.mail.secretSaved') : undefined}>
+      {(id) => (
+        <div className="flex items-center gap-2">
+          <input
+            id={id}
+            type="password"
+            value={saved ? '' : value}
+            placeholder={saved ? t('admin.mail.secretPlaceholder') : undefined}
+            autoComplete="new-password"
+            onChange={(e) => onChange(e.target.value === '' && saved ? SAVED_SECRET : e.target.value)}
+            className={inputClass}
+          />
+          {saved && (
+            <Button size="sm" variant="ghost" onClick={() => onChange('')} aria-label={t('admin.mail.removeSecret', { name: label })}>
+              {t('admin.mail.remove')}
+            </Button>
+          )}
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** "Leave without saving?" for the Mail tab's unsaved changes. */
+export function LeaveMailDialog({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
+  if (!open) return null;
+  return (
+    <Dialog
+      open
+      onClose={onStay}
+      title={t('admin.mail.leaveTitle')}
+      description={t('admin.mail.leaveDescription')}
+      actions={
+        <>
+          <Button size="sm" onClick={onStay}>
+            {t('admin.mail.stay')}
+          </Button>
+          <Button size="sm" variant="danger" onClick={onLeave}>
+            {t('admin.mail.leave')}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+/** What is missing, in the order the form asks for it; null when the settings can be saved and tested. */
+export function mailProblem(form: MailConfig): string | null {
+  const blank = (s: string) => !s.trim();
+  if (blank(form.smtpHost)) return t('admin.mail.problems.host');
+  if (!(form.smtpPort > 0 && form.smtpPort < 65536)) return t('admin.mail.problems.port');
+  if (form.authMechanism === 'basic' && blank(form.userId)) return t('admin.mail.problems.user');
+  if (form.authMechanism === 'XOAUTH2') {
+    if (blank(form.clientId)) return t('admin.mail.problems.clientId');
+    if (blank(form.clientSecret)) return t('admin.mail.problems.clientSecret');
+    if (blank(form.tokenUrl)) return t('admin.mail.problems.tokenUrl');
+    if (form.grantType === 'refresh_token' && blank(form.refreshToken)) return t('admin.mail.problems.refreshToken');
+    if (form.grantType === 'authorization_code' && (blank(form.redirectUri) || blank(form.authorizationCode))) return t('admin.mail.problems.authorizationCode');
+  }
+  if (!/^\S+@\S+\.\S+$/.test(form.defaultFrom)) return t('admin.mail.problems.from');
+  return null;
+}
+
+/** Mail server used for emailed schedule output and test messages (S21). */
 export function MailTab() {
   const source = useAdminSource();
   const queryClient = useQueryClient();
   const saved = useMailConfig();
   const [form, setForm] = useState<MailConfig | null>(null);
+  const [result, setResult] = useState<MailTestResult | null>(null);
   const formId = useId();
 
   useEffect(() => {
     if (saved.data && !form) setForm(structuredClone(saved.data));
   }, [saved.data, form]);
 
+  const dirty = !!form && !!saved.data && JSON.stringify(form) !== JSON.stringify(saved.data);
+  useEffect(() => {
+    useMailDirty.setState({ dirty });
+    return () => useMailDirty.setState({ dirty: false });
+  }, [dirty]);
+  // MAIL-05: leaving the page (or closing the browser tab) with unsaved changes asks first.
+  const blocker = useBlocker({ shouldBlockFn: () => useMailDirty.getState().dirty, enableBeforeUnload: () => useMailDirty.getState().dirty, withResolver: true });
+
   const save = useMutation({
     mutationFn: (config: MailConfig) => source.setMailConfig(config),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: adminKeys.mail });
+      // Start again from what the server now has: its saved secrets come back masked.
+      setForm(null);
       toast(t('admin.mail.saved'));
     },
     onError: (e: Error) => toast(e.message, { tone: 'danger' }),
   });
   const test = useMutation({
     mutationFn: (config: MailConfig) => source.testMail(config),
-    onSuccess: (passed) =>
-      passed
-        ? toast(t('admin.mail.testSent'))
-        : toast(t('admin.mail.testFailed'), { tone: 'danger' }),
-    onError: (e: Error) => toast(e.message, { tone: 'danger' }),
+    onMutate: () => setResult(null),
+    onSuccess: setResult,
+    onError: (e: Error) => setResult({ ok: false, reason: e.message }),
   });
 
   if (saved.isError) return <QueryError error={saved.error} onRetry={() => void saved.refetch()} />;
   if (!form) return <p className="m-0 text-fg-muted">{t('admin.mail.loading')}</p>;
 
-  const set = <K extends keyof MailConfig>(key: K, value: MailConfig[K]) => setForm({ ...form, [key]: value });
-  const problem = !form.smtpHost.trim()
-    ? t('admin.mail.problems.host')
-    : !(form.smtpPort > 0 && form.smtpPort < 65536)
-      ? t('admin.mail.problems.port')
-      : !/^\S+@\S+\.\S+$/.test(form.defaultFrom)
-        ? t('admin.mail.problems.from')
-        : form.authenticate && !form.userId.trim()
-          ? t('admin.mail.problems.user')
-          : null;
-  const dirty = JSON.stringify(form) !== JSON.stringify(saved.data);
+  const set = <K extends keyof MailConfig>(key: K, value: MailConfig[K]) => {
+    setForm({ ...form, [key]: value });
+    setResult(null);
+  };
+  const problem = mailProblem(form);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!problem && !save.isPending) save.mutate(form);
+    if (!problem && !save.isPending && dirty) save.mutate(form);
   };
+  const auths: { value: MailAuth; label: string }[] = [
+    { value: 'no_auth', label: t('admin.mail.authNone') },
+    { value: 'basic', label: t('admin.mail.authBasic') },
+    { value: 'XOAUTH2', label: t('admin.mail.authOAuth') },
+  ];
+  const grants: { value: MailGrant; label: string }[] = [
+    { value: 'client_credentials', label: t('admin.mail.grantClient') },
+    { value: 'refresh_token', label: t('admin.mail.grantRefresh') },
+    { value: 'authorization_code', label: t('admin.mail.grantCode') },
+  ];
 
   return (
     <Card className="max-w-[720px] p-6">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
+        <h2 className="m-0 text-[15px] font-bold">{t('admin.mail.server')}</h2>
         <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
           <Field label={t('admin.mail.host')}>
             {(id) => <input id={id} value={form.smtpHost} onChange={(e) => set('smtpHost', e.target.value)} placeholder="smtp.example.com" className={inputClass} />}
@@ -95,21 +181,72 @@ export function MailTab() {
         </div>
 
         <fieldset className="m-0 flex flex-col gap-3 border-0 border-t border-divider p-0 pt-5">
-          <legend className="sr-only">{t('admin.mail.signIn')}</legend>
-          <Checkbox label={t('admin.mail.authenticate')} checked={form.authenticate} onChange={(v) => set('authenticate', v)} />
-          {form.authenticate && (
+          <legend className="float-left mb-1 p-0 text-[15px] font-bold">{t('admin.mail.signIn')}</legend>
+          <div role="radiogroup" aria-label={t('admin.mail.signIn')} className="clear-left flex flex-wrap gap-x-6 gap-y-2">
+            {auths.map((a) => (
+              <label key={a.value} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`${formId}-auth`}
+                  checked={form.authMechanism === a.value}
+                  onChange={() => setForm({ ...form, authMechanism: a.value, authenticate: a.value !== 'no_auth' })}
+                  className="accent-[var(--hx-accent)]"
+                />
+                {a.label}
+              </label>
+            ))}
+          </div>
+          {form.authMechanism === 'basic' && (
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('admin.mail.user')}>
                 {(id) => <input id={id} value={form.userId} autoComplete="off" onChange={(e) => set('userId', e.target.value)} className={inputClass} />}
               </Field>
-              <Field label={t('admin.mail.password')}>
-                {(id) => <input id={id} type="password" value={form.password} autoComplete="new-password" onChange={(e) => set('password', e.target.value)} className={inputClass} />}
+              <SecretField label={t('admin.mail.password')} value={form.password} onChange={(v) => set('password', v)} />
+            </div>
+          )}
+          {form.authMechanism === 'XOAUTH2' && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('admin.mail.user')} hint={t('admin.mail.oauthUserHint')}>
+                {(id) => <input id={id} value={form.userId} autoComplete="off" onChange={(e) => set('userId', e.target.value)} className={inputClass} />}
               </Field>
+              <Field label={t('admin.mail.grantType')}>
+                {(id) => (
+                  <select id={id} value={form.grantType} onChange={(e) => set('grantType', e.target.value as MailGrant)} className={inputClass}>
+                    {grants.map((g) => (
+                      <option key={g.value} value={g.value}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label={t('admin.mail.clientId')}>
+                {(id) => <input id={id} value={form.clientId} autoComplete="off" onChange={(e) => set('clientId', e.target.value)} className={inputClass} />}
+              </Field>
+              <SecretField label={t('admin.mail.clientSecret')} value={form.clientSecret} onChange={(v) => set('clientSecret', v)} />
+              <Field label={t('admin.mail.tokenUrl')}>
+                {(id) => <input id={id} type="url" value={form.tokenUrl} onChange={(e) => set('tokenUrl', e.target.value)} className={inputClass} />}
+              </Field>
+              <Field label={t('admin.mail.scope')}>
+                {(id) => <input id={id} value={form.scope} onChange={(e) => set('scope', e.target.value)} className={inputClass} />}
+              </Field>
+              {form.grantType === 'refresh_token' && (
+                <SecretField label={t('admin.mail.refreshToken')} value={form.refreshToken} onChange={(v) => set('refreshToken', v)} />
+              )}
+              {form.grantType === 'authorization_code' && (
+                <>
+                  <Field label={t('admin.mail.redirectUri')}>
+                    {(id) => <input id={id} type="url" value={form.redirectUri} onChange={(e) => set('redirectUri', e.target.value)} className={inputClass} />}
+                  </Field>
+                  <SecretField label={t('admin.mail.authorizationCode')} value={form.authorizationCode} onChange={(v) => set('authorizationCode', v)} />
+                </>
+              )}
             </div>
           )}
         </fieldset>
 
-        <div className="grid grid-cols-2 gap-3 border-t border-divider pt-5">
+        <h2 className="m-0 border-t border-divider pt-5 text-[15px] font-bold">{t('admin.mail.sender')}</h2>
+        <div className="grid grid-cols-2 gap-3">
           <Field label={t('admin.mail.from')}>
             {(id) => <input id={id} type="email" value={form.defaultFrom} onChange={(e) => set('defaultFrom', e.target.value)} className={inputClass} />}
           </Field>
@@ -118,8 +255,22 @@ export function MailTab() {
           </Field>
         </div>
 
+        {/* MAIL-04: the test's result in place, with the mail server's own words when it fails. */}
+        <div role="status" aria-live="polite">
+          {result && (
+            <p className={`m-0 flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-[14px] ${result.ok ? 'bg-accent-soft' : 'bg-danger-bg text-danger-fg'}`}>
+              {result.ok ? <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> : <XCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />}
+              <span>
+                {result.ok ? t('admin.mail.testSent') : t('admin.mail.testFailed')}
+                {!result.ok && result.reason && <span className="mt-1 block font-mono text-[12.5px] break-words">{result.reason}</span>}
+              </span>
+            </p>
+          )}
+        </div>
+
+        {/* MAIL-05: the save bar. */}
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-divider pt-5">
-          {problem && <span className="mr-auto text-[13px] text-fg-muted">{problem}</span>}
+          <span className="mr-auto text-[13px] text-fg-muted">{problem ?? (dirty ? t('admin.mail.unsaved') : '')}</span>
           <Button
             size="sm"
             icon={<Send size={15} aria-hidden="true" />}
@@ -129,11 +280,17 @@ export function MailTab() {
           >
             {test.isPending ? t('admin.mail.sending') : t('admin.mail.sendTest')}
           </Button>
+          {dirty && (
+            <Button size="sm" variant="ghost" onClick={() => saved.data && setForm(structuredClone(saved.data))}>
+              {t('admin.mail.discard')}
+            </Button>
+          )}
           <Button size="sm" variant="primary" type="submit" form={formId} aria-disabled={!!problem || !dirty || save.isPending} title={problem ?? (dirty ? undefined : t('files.props.noChanges'))}>
             {save.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       </form>
+      <LeaveMailDialog open={blocker.status === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
     </Card>
   );
 }
