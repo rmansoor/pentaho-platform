@@ -17,7 +17,8 @@ on:
              'extensions/src/main/java/org/pentaho/platform/web/http/api/resources/AuthenticationMethodsResource.java',
              'assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/applicationContext-spring-security.xml',
              'assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/pentahoObjects.spring.xml',
-             '.mvn/**', 'pom.xml', '.github/workflows/helix-sso.yml', '.github/ci-maven-settings.sh' ]
+             '.mvn/**', 'pom.xml', '.github/workflows/helix-sso.yml', '.github/ci-maven-settings.sh',
+             '.github/ci-mvn.sh', '.github/actions/**' ]
   workflow_dispatch:
 
 concurrency:
@@ -42,21 +43,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/maven
         with:
-          distribution: temurin
           java-version: '17'
-          cache: maven
-      - name: Maven settings
-        run: bash .github/ci-maven-settings.sh
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Build
-        run: mvn $MAVEN_ARGS -pl extensions,helix-sso-plugin -am install -DskipTests
+        id: build
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions,helix-sso-plugin -am install -DskipTests
       - name: Core SSO hook tests
-        run: mvn $MAVEN_ARGS -pl extensions test -Dtest="$CORE_SSO_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions test -Dtest="$CORE_SSO_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
       - name: Plugin tests
-        run: mvn $MAVEN_ARGS -pl helix-sso-plugin test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-sso-plugin test
       - name: Plugin zip
-        run: mvn $MAVEN_ARGS -pl helix-sso-plugin package -DskipTests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-sso-plugin package -DskipTests
       - uses: actions/upload-artifact@v4
         with:
           name: helix-sso-plugin
@@ -69,3 +68,6 @@ jobs:
           path: |
             extensions/target/surefire-reports
             helix-sso-plugin/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache
