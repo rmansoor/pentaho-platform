@@ -149,12 +149,52 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` lässt jede Organisation zu; verwenden Sie das nur mit gut durchdachtem `sso.link`
-und gut durchdachter Rollenzuordnung. Mit `*` **wählt jede Organisation den `preferred_username` ihrer
-Benutzer**: Ein fremder Mandant kann einen Namen senden, der zu einem Ihrer Benutzer passt. Helix bindet
-jeden SSO-Namen an den ersten Anbieter und das erste Konto (`sub`), mit dem er sich anmeldet, und lehnt
-alle anderen ab. Ein fremder Mandant kann also keinen Namen übernehmen, der sich schon angemeldet hat,
-wohl aber einen, der sich noch nie angemeldet hat. Listen Sie besser Mandanten-IDs auf. Bearer-Token
-(`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+und gut durchdachter Rollenzuordnung. App-Rollen weisen die Administratoren jeder Organisation selbst
+zu: Mit `groups-claim=roles` kann eine andere Organisation ihren Benutzern jede App-Rolle geben, die Sie
+zugeordnet haben.
+
+**Legen Sie fest, welche Benutzernamen zu welchem Mandanten gehören.** Jede Organisation wählt den
+`preferred_username` ihrer Benutzer selbst, daher kann ein fremder Mandant einen Namen senden, der zu
+einem Ihrer Benutzer passt. Listen Sie bei mehr als einem zugelassenen Mandanten oder bei `*` die Domains
+jedes Mandanten auf:
+
+```properties
+sso.registration.entra.tenant-domains.<tenant id>=example.com,example.de
+sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
+```
+
+- Ein Name in einer aufgelisteten Domain kann nur von diesem Mandanten aus erstmals verwendet werden.
+- **Ein neuer Name in einer anderen Domain wird abgelehnt**, ebenso ein neuer Name ohne Domain. Sollen
+  solche Namen dem zugelassenen Mandanten gehören, der sie zuerst sendet, setzen Sie
+  `allow-unlisted-domains=true`. Ein bestehendes lokales Konto wird dadurch nie geöffnet: Dafür muss der
+  Mandant aufgelistet sein, auch mit `sso.link`.
+- Steht in `allowed-tenants` genau eine Mandanten-ID, brauchen Sie `tenant-domains` nicht.
+- Für Personen, die sich schon einmal angemeldet haben, gelten diese Regeln nicht.
+
+Bearer-Token (`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+
+#### Woran Helix Entra-Benutzer erkennt
+
+Helix bindet jeden Entra-Benutzer an seine Mandanten-ID (`tid`) und Objekt-ID (`oid`), die Microsoft nie
+ändert oder neu vergibt, und nicht an seinen Namen. Das gilt auch für Registrierungen mit einem Mandanten.
+
+- **In Entra umbenannt:** Die Person behält ihren Helix-Benutzernamen, ihren Basisordner, ihre Zeitpläne
+  und Berechtigungen. Im Protokoll steht `signs in as '<Helix-Benutzer>'`.
+- **Ein Name geht an jemand anderen:** Die neue Person wird abgelehnt, weil der Name noch seinem ersten
+  Benutzer gehört. Entfernen Sie den SSO-Benutzer nicht, nur um sie hereinzulassen: Das gibt den Namen
+  frei, und die neue Person bekäme die Dateien und Berechtigungen der alten.
+- **Benutzer aus der Zeit vor dieser Version** waren über `sub` gebunden. Helix ergänzt `tid` und `oid`
+  bei ihrer nächsten Anmeldung, wenn `sub` übereinstimmt. Sie müssen nichts tun. Gibt `tenant-domains` den
+  Namen einem anderen Mandanten, wird die Anmeldung stattdessen abgelehnt, weil ihn der falsche Mandant
+  beansprucht haben könnte: Prüfen Sie den Benutzer und entfernen Sie ihn dann, um den Namen freizugeben.
+- **Eine neue App-Registrierung (Client-ID):** Die Personen behalten ihre Konten, müssen aber neue
+  Zugriffstoken erstellen.
+- **Der Scope `profile` ist erforderlich** (er gehört zu den Standard-`scopes`): Ohne ihn sendet Entra
+  keine `oid`. Eine Registrierung mit mehreren Mandanten lehnt dann neue Benutzer ab und auch Benutzer, die
+  schon an eine `oid` gebunden sind.
+- **`sso.user-store=none`:** Helix merkt sich niemanden, daher zählt jede Anmeldung als erste. Setzen Sie
+  `tenant-domains`: Ohne diese Einstellung prüft nichts, ob ein Name zum Mandanten gehört, und Helix
+  protokolliert bei jeder Anmeldung eine Warnung.
 
 ### Google
 
@@ -284,8 +324,9 @@ angemeldete Personen bleiben angemeldet. Hat zwischendurch jemand anderes gespei
 auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
-wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link` sowie die
-Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
+wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
+`tenant-domains`, `allow-unlisted-domains` sowie die Einstellungen für Benutzer, Token und reservierte
+Namen bearbeiten Sie in der Datei. Beim Speichern
 eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
 
@@ -313,6 +354,8 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.groups-claim` | der der Voreinstellung, sonst `sso.groups-claim` | Der Gruppen-Claim für diesen Anbieter (Cognito: `cognito:groups`). Ein Name mit Namensraum (`https://example.com/groups`) wird unverändert gelesen; ein Name mit Punkten, der kein Claim ist, wird in verschachtelte Claims verfolgt (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: die Workspace-Domain von Google (`hd`), sonst die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
+| `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. In der Datei bearbeiten. |
+| `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. In der Datei bearbeiten. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
 | `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
@@ -397,8 +440,11 @@ So stellen Sie bestehende Benutzer auf SSO um und behalten ihre Basisordner und 
    - alle, während der Umstellung: `sso.link.<id>=*`. Das wird bei jedem Start als Warnung
      protokolliert. Reservierte Namen bleiben abgelehnt.
 3. Jedes verknüpfte Konto wird an das Konto beim Identitätsanbieter **gebunden**, das sich zuerst damit
-   anmeldet (Anbieter und Subjekt). Danach kann niemand sonst den Namen beanspruchen, auch nicht, solange
-   die Verknüpfung besteht.
+   anmeldet (Anbieter und Subjekt; bei Entra Mandanten- und Objekt-ID). Danach kann niemand sonst den
+   Namen beanspruchen, auch nicht, solange die Verknüpfung besteht. Bei mehreren Entra-Mandanten muss die
+   erste Anmeldung von dem Mandanten kommen, dem `tenant-domains` die Domain des Namens zuordnet. Namen
+   ohne Domain lassen sich so nicht verknüpfen: Lassen Sie nur Ihren eigenen Mandanten zu, bis sich diese
+   Personen angemeldet haben.
 4. Wenn sich alle einmal angemeldet haben, entfernen Sie die Verknüpfung mit `*`.
 
 Verknüpfte Konten behalten ihr lokales Passwort. Entfernen Sie es oder deaktivieren Sie das Konto, wenn
@@ -418,7 +464,8 @@ Anmeldung, die bei der letzten Anmeldung zugeordneten Rollen und die Zugriffstok
 - seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet;
 - seine Zugriffstoken werden widerrufen;
 - der Name wird von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich
-  damit anmeldet, ihn übernimmt.
+  damit anmeldet, ihn übernimmt (bei mehreren Entra-Mandanten: die nächste Person, die die
+  [Domain-Regeln](#microsoft-entra-id-azure-ad) zulassen).
 
 Um jemanden auszusperren, entfernen oder deaktivieren Sie ihn auch beim Identitätsanbieter. Seine
 Dateien bleiben im Repository.
@@ -433,6 +480,7 @@ Als Administrator (Basic-Authentifizierung mit einem lokalen Administratorkonto)
 ```sh
 # SSO-Benutzer auflisten
 curl -u admin https://<server>/pentaho/plugin/helix-sso/api/users
+# (bei Entra-Benutzern nennen tenantId und objectId das Konto, an das sie gebunden sind)
 # einen entfernen (gibt den Namen frei und widerruft seine Token)
 curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/users/<name>
 # die Zugriffstoken eines Benutzers auflisten und eines widerrufen
@@ -503,6 +551,8 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung über &lt;Anbieter&gt; ist gerade nicht verfügbar“ | Der Identitätsanbieter ist ausgefallen oder vom Server aus nicht erreichbar, oder die Aussteller-URI ist falsch. Helix prüft das Discovery-Dokument vor der Weiterleitung (2 Sekunden Zeitlimit). | `could not read the issuer at ...` |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ | Der Name ist reserviert, gehört zu einem nicht verknüpften lokalen Konto oder ist an ein anderes Konto beim Identitätsanbieter gebunden; oder der Namens-Claim fehlt. | `SSO sign-in through '<id>' refused: ...` |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Google, Auth0 oder Entra | Die E-Mail-Adresse ist nicht bestätigt, oder die Domain bzw. der Mandant der Person steht nicht in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` oder `has not verified the email address` |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei neuen Personen aus Entra, wenn mehrere Mandanten zugelassen sind | Nichts legt fest, dass die Domain ihres Benutzernamens zu ihrem Mandanten gehört. | `refused: ... nothing gives it to tenant ...`: `tenant-domains` setzen |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
 | Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. | `Entra group overage` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | Nach dem Neuanlegen des Realms werden alle abgelehnt | Ein neuer Realm gibt Benutzern neue Subjekte, ihre Namen sind aber noch an die alten gebunden. | `belongs to another account at the identity provider` |
@@ -519,8 +569,8 @@ Der Notfallzugang ist immer `https://<server>/pentaho/Login?local=1`.
 ## Sicherheitshinweise
 
 - **Was Helix speichert:**
-  - SSO-Benutzer (Name, Rollen, Identitätsanbieter, Subjekt, E-Mail-Adresse, letzte Anmeldung) unter
-    `/etc/helix-sso/users`;
+  - SSO-Benutzer (Name, Rollen, Identitätsanbieter, Subjekt, Mandanten- und Objekt-ID bei Entra,
+    E-Mail-Adresse, letzte Anmeldung) unter `/etc/helix-sso/users`;
   - Hashes der Zugriffstoken, nie die Token selbst, unter `/etc/helix-sso/tokens`.
 
   Beides ist verborgen und nur für Administratoren zugänglich.
