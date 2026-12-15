@@ -164,4 +164,85 @@ public class EmailResourceTest {
     IEmailConfiguration emailConfig = emailResource.getEmailConfig( );
     assertNotNull( emailConfig );
   }
+
+  @Test
+  public void testSecretsAreWriteOnly() throws Exception {
+    when( mockAuthorizationPolicy.isAllowed( anyString() ) ).thenReturn( true );
+    // The service keeps what it is given, as the XML file would, and hands back a copy each time.
+    final EmailConfiguration[] stored = { new EmailConfiguration() };
+    IEmailService service = Mockito.mock( IEmailService.class );
+    Mockito.doAnswer( inv -> {
+      stored[0] = copy( inv.getArgument( 0 ) );
+      return null;
+    } ).when( service ).setEmailConfig( any( IEmailConfiguration.class ) );
+    when( service.getEmailConfig() ).thenAnswer( inv -> copy( stored[0] ) );
+    EmailResource resource = new EmailResource( service );
+
+    EmailConfiguration config = new EmailConfiguration();
+    config.setSmtpHost( "smtp.example.test" );
+    config.setSmtpPort( 25 );
+    config.setDefaultFrom( "reports@example.test" );
+    config.setPassword( "s3cret" );
+    config.setClientSecret( "client-secret" );
+    assertEquals( OK.getStatusCode(), resource.setEmailConfig( config ).getStatus() );
+
+    // Read back: the secrets are never sent, only that they are saved.
+    IEmailConfiguration read = resource.getEmailConfig();
+    assertEquals( EmailResource.SAVED_SECRET, read.getPassword() );
+    assertEquals( EmailResource.SAVED_SECRET, read.getClientSecret() );
+    assertEquals( "smtp.example.test", read.getSmtpHost() );
+
+    // Saving what was read, to the same server, keeps the saved secrets.
+    EmailConfiguration again = copy( config );
+    again.setFromName( "Reports" );
+    again.setPassword( EmailResource.SAVED_SECRET );
+    again.setClientSecret( EmailResource.SAVED_SECRET );
+    assertEquals( OK.getStatusCode(), resource.setEmailConfig( again ).getStatus() );
+    assertEquals( "s3cret", service.getEmailConfig().getPassword() );
+    assertEquals( "client-secret", service.getEmailConfig().getClientSecret() );
+
+    // Pointed at another server, a saved secret isn't sent: save and test both refuse until it is typed again.
+    EmailConfiguration moved = copy( again );
+    moved.setSmtpHost( "smtp.elsewhere.test" );
+    moved.setPassword( EmailResource.SAVED_SECRET );
+    Response refused = resource.setEmailConfig( moved );
+    assertEquals( 400, refused.getStatus() );
+    assertEquals( EmailResource.SECRET_MOVED, refused.getEntity() );
+    assertEquals( "smtp.example.test", service.getEmailConfig().getSmtpHost() );
+    assertEquals( 400, resource.sendEmailTest( moved ).getStatus() );
+    Mockito.verify( service, Mockito.never() ).sendEmailTest( any( IEmailConfiguration.class ) );
+
+    // A new port or user name counts as somewhere else too.
+    EmailConfiguration port = copy( again );
+    port.setSmtpPort( 2525 );
+    port.setPassword( EmailResource.SAVED_SECRET );
+    assertEquals( 400, resource.setEmailConfig( port ).getStatus() );
+
+    // A new value replaces it, wherever it goes; an empty one clears it.
+    moved.setPassword( "n3w" );
+    moved.setClientSecret( "" );
+    assertEquals( OK.getStatusCode(), resource.setEmailConfig( moved ).getStatus() );
+    assertEquals( "n3w", service.getEmailConfig().getPassword() );
+    assertEquals( "", service.getEmailConfig().getClientSecret() == null ? "" : service.getEmailConfig().getClientSecret() );
+  }
+
+  private static EmailConfiguration copy( final IEmailConfiguration c ) {
+    EmailConfiguration out = new EmailConfiguration();
+    out.setSmtpHost( c.getSmtpHost() );
+    out.setSmtpPort( c.getSmtpPort() );
+    out.setDefaultFrom( c.getDefaultFrom() );
+    out.setPassword( c.getPassword() );
+    out.setClientSecret( c.getClientSecret() );
+    out.setRefreshToken( c.getRefreshToken() );
+    out.setAuthorizationCode( c.getAuthorizationCode() );
+    out.setSmtpProtocol( c.getSmtpProtocol() );
+    out.setUseSsl( c.isUseSsl() );
+    out.setUseStartTls( c.isUseStartTls() );
+    out.setUserId( c.getUserId() );
+    out.setAuthMechanism( c.getAuthMechanism() );
+    out.setTokenUrl( c.getTokenUrl() );
+    out.setClientId( c.getClientId() );
+    out.setFromName( c.getFromName() );
+    return out;
+  }
 }

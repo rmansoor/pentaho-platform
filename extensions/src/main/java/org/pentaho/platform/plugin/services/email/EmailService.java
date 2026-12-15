@@ -210,7 +210,8 @@ public class EmailService implements IEmailService {
       sendEmailMessage = TEST_EMAIL_SUCCESS;
     } catch ( Exception e ) {
       logger.error( messages.getString( "EmailService.NOT_CONFIGURED" ), e );
-      sendEmailMessage = TEST_EMAIL_FAIL;
+      // The mail server's own answer (a wrong host, a refused sign-in), so the console can show it (CWBA-38).
+      sendEmailMessage = TEST_EMAIL_FAIL + failureReason( e );
     }
     return sendEmailMessage;
   }
@@ -287,6 +288,19 @@ public class EmailService implements IEmailService {
     logger.debug( "Setting the email configuration file to [" + emailConfigFile.getAbsolutePath() + "]" );
     logger.debug( "\temail config file exists = " + emailConfigFile.exists() );
     this.emailConfigFile = emailConfigFile;
+  }
+
+  /** ": " and the innermost message of a failure, or nothing when it has none. */
+  static String failureReason( final Throwable e ) {
+    Throwable t = e;
+    String message = null;
+    while ( t != null ) {
+      if ( t.getMessage() != null && !t.getMessage().isBlank() ) {
+        message = t.getMessage();
+      }
+      t = t.getCause() == t ? null : t.getCause();
+    }
+    return message == null ? "" : ": " + message.replaceAll( "\\s+", " " ).trim();
   }
 
   public boolean isValid() {
