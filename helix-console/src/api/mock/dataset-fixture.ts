@@ -2,9 +2,9 @@ import {
   DatasetError,
   type AssistantSettings,
   type ApiConnectionChange,
-  type CloudConnection,
-  type CloudConnectionChange,
-  type CloudType,
+  type VfsConnection,
+  type VfsConnectionChange,
+  type VfsType,
   type DatasetImpact,
   type LineageReport,
   type Suggestion,
@@ -195,9 +195,9 @@ export type FixtureDatasetSource = DatasetSource & {
   lake: Map<string, Array<{ name: string; modified: string; size: number; text: string }>>;
   apiConnectionsSaved: ApiConnectionChange[];
   /** CWBA-367: cloud connections, with their secrets' values (the API never returns them). */
-  cloud: Array<CloudConnection & { secretValues: Record<string, string> }>;
+  vfs: Array<VfsConnection & { secretValues: Record<string, string> }>;
   /** Names of datasets reading from each cloud connection, as a delete would list them. */
-  cloudUsage: Map<string, string[]>;
+  vfsUsage: Map<string, string[]>;
   /** Review of #30: the VFS connections datasets may use, with their roots. */
   fileAccess: Array<{ name: string; root?: string }>;
   ktrSettings: { folder: string; allowCodeSteps: boolean };
@@ -251,7 +251,7 @@ const FILE_CONNECTIONS = [
   { name: 'Archive', type: 'azure' },
 ];
 
-const CLOUD_TYPES: CloudType[] = [
+const VFS_TYPES: VfsType[] = [
   {
     key: 's3',
     label: 'Amazon S3 and S3-compatible',
@@ -302,30 +302,30 @@ const CLOUD_TYPES: CloudType[] = [
 export const FIXTURE_ROLES = ['Administrator', 'Business Analyst', 'Power User', 'Report Author'];
 export const FIXTURE_USERS = ['admin', 'pat', 'suzy', 'tiffany', ...Array.from({ length: 80 }, (_, i) => `user${i}`)];
 
-function unknownShares(c: CloudConnection): string[] | undefined {
+function unknownShares(c: VfsConnection): string[] | undefined {
   const w = [
-    ...c.roles.filter((r) => !FIXTURE_ROLES.includes(r)).map((r) => `The role "${r}" isn't known on this server; it applies once a user with it signs in`),
-    ...c.users.filter((u) => !FIXTURE_USERS.includes(u)).map((u) => `The user "${u}" isn't known on this server; it applies once they sign in`),
+    ...c.shares.filter((x) => x.kind === 'role' && !FIXTURE_ROLES.includes(x.name)).map((x) => `The role "${x.name}" isn't known on this server; it applies once a user with it signs in`),
+    ...c.shares.filter((x) => x.kind === 'user' && !FIXTURE_USERS.includes(x.name)).map((x) => `The user "${x.name}" isn't known on this server; it applies once they sign in`),
   ];
   return w.length ? w : undefined;
 }
 
-type StoredCloud = CloudConnection & { secretValues: Record<string, string> };
+type StoredVfs = VfsConnection & { secretValues: Record<string, string> };
 
-function cloudView(c: StoredCloud): CloudConnection {
-  const type = CLOUD_TYPES.find((x) => x.key === c.type);
+function vfsView(c: StoredVfs): VfsConnection {
+  const type = VFS_TYPES.find((x) => x.key === c.type);
   const secrets = Object.fromEntries((type?.fields ?? []).filter((f) => f.secret).map((f) => [f.name, !!c.secretValues[f.name]]));
   const { secretValues: _hidden, ...rest } = c;
   return structuredClone({ ...rest, secrets });
 }
 
-function applyCloud(c: StoredCloud, change: CloudConnectionChange): StoredCloud {
+function applyVfs(c: StoredVfs, change: VfsConnectionChange): StoredVfs {
   const name = (change.name ?? c.name).trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/.test(name)) throw new DatasetError(422, 'validation-failed', "The cloud connection's name is letters, digits, spaces, _ . or -", 'name');
-  const bucket = (change.bucket ?? c.bucket).trim();
-  if (!bucket || bucket.includes('/')) throw new DatasetError(422, 'validation-failed', "The cloud connection's bucket is required", 'bucket');
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/.test(name)) throw new DatasetError(422, 'validation-failed', "The VFS connection's name is letters, digits, spaces, _ . or -", 'name');
+  const container = (change.container ?? c.container).trim();
+  if (!container || container.includes('/')) throw new DatasetError(422, 'validation-failed', "The VFS connection's container is required", 'container');
   const prefix = change.prefix === undefined ? c.prefix : change.prefix?.trim() || undefined;
-  if (prefix && /(^|\/)\.\.(\/|$)|[%$\\]/.test(prefix)) throw new DatasetError(422, 'validation-failed', "The cloud connection's prefix may not contain .. folders", 'prefix');
+  if (prefix && /(^|\/)\.\.(\/|$)|[%$\\]/.test(prefix)) throw new DatasetError(422, 'validation-failed', "The VFS connection's prefix may not contain .. folders", 'prefix');
   const settings = { ...c.settings };
   for (const [k, v] of Object.entries(change.settings ?? {})) {
     if (v) settings[k] = v;
@@ -338,7 +338,7 @@ function applyCloud(c: StoredCloud, change: CloudConnectionChange): StoredCloud 
     else secretValues[k] = v;
   }
   if (change.type === 's3' || (!change.type && c.type === 's3')) {
-    if ((settings.auth ?? 'keys') === 'keys' && !secretValues.secretKey) throw new DatasetError(422, 'validation-failed', "The cloud connection's secrets.secretKey is required", 'secrets.secretKey');
+    if ((settings.auth ?? 'keys') === 'keys' && !secretValues.secretKey) throw new DatasetError(422, 'validation-failed', "The VFS connection's secrets.secretKey is required", 'secrets.secretKey');
   }
   return {
     ...c,
@@ -346,10 +346,9 @@ function applyCloud(c: StoredCloud, change: CloudConnectionChange): StoredCloud 
     type: change.type ?? c.type,
     settings,
     secretValues,
-    bucket,
+    container,
     prefix,
-    roles: change.roles ?? c.roles,
-    users: change.users ?? c.users,
+    shares: structuredClone(change.shares ?? c.shares),
     changed: new Date(0).toISOString(),
   };
 }
@@ -413,8 +412,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     reportsUsing: new Map(),
     lake: new Map(),
     apiConnectionsSaved: [],
-    cloud: [],
-    cloudUsage: new Map(),
+    vfs: [],
+    vfsUsage: new Map(),
     fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
     ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
     apiAnswers: new Map(),
@@ -1057,7 +1056,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       // Cloud connections shared with the caller (CWBA-367; the fixture's caller may use them all), then PDI's that an
       // administrator allowed for datasets (review of #30).
       return [
-        ...source.cloud.map((c) => ({ name: c.name, type: c.type })),
+        ...source.vfs.map((c) => ({ name: c.name, type: c.type })),
         ...FILE_CONNECTIONS.filter((c) => source.fileAccess.some((a) => a.name === c.name)),
       ];
     },
@@ -1077,43 +1076,43 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       }
       return [...names].sort();
     },
-    async cloudConnections() {
-      return source.cloud.map(cloudView);
+    async vfsConnections() {
+      return source.vfs.map(vfsView);
     },
-    async cloudConnectionTypes() {
-      return structuredClone(CLOUD_TYPES);
+    async vfsConnectionTypes() {
+      return structuredClone(VFS_TYPES);
     },
-    async createCloudConnection(change) {
-      source.calls.push(`cloud create ${change.name}`);
-      const c = applyCloud({ id: `cc-${source.cloud.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, bucket: '', roles: [], users: [], secretValues: {} }, change);
-      source.cloud.push(c);
-      return { ...cloudView(c), warnings: unknownShares(c) };
+    async createVfsConnection(change) {
+      source.calls.push(`vfs create ${change.name}`);
+      const c = applyVfs({ id: `cc-${source.vfs.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, container: '', shares: [], secretValues: {} }, change);
+      source.vfs.push(c);
+      return { ...vfsView(c), warnings: unknownShares(c) };
     },
-    async updateCloudConnection(id, change) {
-      source.calls.push(`cloud update ${id}`);
-      const i = source.cloud.findIndex((c) => c.id === id);
-      if (i < 0) throw new DatasetError(404, 'not-found', `No cloud connection ${id}`);
-      source.cloud[i] = applyCloud(structuredClone(source.cloud[i]!), change);
-      return { ...cloudView(source.cloud[i]!), warnings: unknownShares(source.cloud[i]!) };
+    async updateVfsConnection(id, change) {
+      source.calls.push(`vfs update ${id}`);
+      const i = source.vfs.findIndex((c) => c.id === id);
+      if (i < 0) throw new DatasetError(404, 'not-found', `No VFS connection ${id}`);
+      source.vfs[i] = applyVfs(structuredClone(source.vfs[i]!), change);
+      return { ...vfsView(source.vfs[i]!), warnings: unknownShares(source.vfs[i]!) };
     },
-    async cloudPrincipals(kind, q) {
+    async vfsPrincipals(kind, q) {
       const needle = q.trim().toLowerCase();
       const all = (kind === 'roles' ? FIXTURE_ROLES : FIXTURE_USERS).filter((n) => n.toLowerCase().includes(needle)).sort();
       return { names: all.slice(0, 50), more: all.length > 50 };
     },
-    async deleteCloudConnection(id, confirm) {
-      const c = source.cloud.find((x) => x.id === id);
-      if (!c) throw new DatasetError(404, 'not-found', `No cloud connection ${id}`);
-      const used = source.cloudUsage.get(c.name) ?? [];
+    async deleteVfsConnection(id, confirm) {
+      const c = source.vfs.find((x) => x.id === id);
+      if (!c) throw new DatasetError(404, 'not-found', `No VFS connection ${id}`);
+      const used = source.vfsUsage.get(c.name) ?? [];
       if (used.length && !confirm) {
         throw new DatasetError(409, 'in-use', `${used.length} dataset(s) read from ${c.name}`, '', used.map((name, k) => ({ path: `datasets.d${k}`, message: name })));
       }
-      source.calls.push(`cloud delete ${c.name}${confirm ? ' confirmed' : ''}`);
-      source.cloud = source.cloud.filter((x) => x.id !== id);
+      source.calls.push(`vfs delete ${c.name}${confirm ? ' confirmed' : ''}`);
+      source.vfs = source.vfs.filter((x) => x.id !== id);
     },
-    async testCloudConnection(change, id) {
-      source.calls.push(`cloud test ${id ?? change?.name ?? ''}`);
-      const saved = source.cloud.find((x) => x.id === id);
+    async testVfsConnection(change, id) {
+      source.calls.push(`vfs test ${id ?? change?.name ?? ''}`);
+      const saved = source.vfs.find((x) => x.id === id);
       const secret = change?.secrets?.secretKey ?? saved?.secretValues.secretKey;
       return secret === 'wrong' ? { ok: false, error: 'The request signature we calculated does not match (403)' } : { ok: true };
     },

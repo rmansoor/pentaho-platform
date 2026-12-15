@@ -15,16 +15,16 @@ async function openSettings(setup?: (datasets: ReturnType<typeof createFixtureDa
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
     createFixtureAdminSource(), datasets);
   await user.click(await screen.findByRole('tab', { name: 'Settings' }));
-  const card = (await screen.findByRole('heading', { name: 'Cloud connections' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
+  const card = (await screen.findByRole('heading', { name: 'VFS connections' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
   return { user, datasets, card };
 }
 
-describe('Cloud connections (CWBA-367)', () => {
+describe('VFS connections (CWBA-367, CWBA-392)', () => {
   it('creates an S3 connection limited to a folder, tests it and shares it with a role', async () => {
     const { user, datasets, card } = await openSettings();
-    expect(within(card).getByText('No cloud connections yet.')).toBeInTheDocument();
-    await user.click(within(card).getByRole('button', { name: 'Add a cloud connection' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New cloud connection' });
+    expect(within(card).getByText('No VFS connections yet.')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
     await user.type(within(dialog).getByLabelText('Name'), 'Sales bucket');
     await user.type(within(dialog).getByLabelText('Access key ID'), 'AKIAEXAMPLE');
     await user.type(within(dialog).getByLabelText('Secret access key'), 'wJalrXUtn-secret');
@@ -37,25 +37,64 @@ describe('Cloud connections (CWBA-367)', () => {
 
     const row = await within(card).findByRole('listitem', { name: 'Sales bucket' });
     expect(row).toHaveTextContent('sales-data/exports');
-    expect(row).toHaveTextContent('Shared with Business Analyst');
-    expect(datasets.calls).toContain('cloud create Sales bucket');
-    expect(datasets.cloud[0]!.secretValues.secretKey).toBe('wJalrXUtn-secret');
+    expect(row).toHaveTextContent('Shared with Business Analyst (Read)');
+    expect(datasets.calls).toContain('vfs create Sales bucket');
+    expect(datasets.vfs[0]!.secretValues.secretKey).toBe('wJalrXUtn-secret');
     // The page never shows the secret again.
     expect(document.body.textContent).not.toContain('wJalrXUtn-secret');
   });
 
-  it('keeps a saved secret when editing without retyping it, and reports a failed test', async () => {
+  it('grants read, write and scheduled output to each share separately (CWBA-392)', async () => {
     const { user, datasets, card } = await openSettings((d) => {
-      d.cloud.push({
+      d.vfs.push({
         id: 'cc-1',
         name: 'Sales bucket',
         type: 's3',
         settings: { auth: 'keys', accessKey: 'AKIA1', region: 'us-east-1' },
         secrets: {},
         secretValues: { secretKey: 'kept-secret' },
-        bucket: 'sales-data',
-        roles: [],
-        users: [],
+        container: 'sales-data',
+        shares: [{ kind: 'role', name: 'Business Analyst', access: ['READ'] }],
+      });
+    });
+    await user.click(within(card).getByRole('button', { name: 'Edit Sales bucket' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
+    const read = within(dialog).getByRole('checkbox', { name: 'Read for Business Analyst' });
+    expect(read).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Write for Business Analyst' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Business Analyst' })).not.toBeChecked();
+    // the only permission can't be unchecked: a share that grants nothing isn't saved
+    await user.click(read);
+    expect(read).toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Business Analyst' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Write for Business Analyst' }));
+    await user.click(read);
+    expect(read).not.toBeChecked();
+    // a user added in the same dialog starts with read only
+    await user.type(within(dialog).getByLabelText('Shared with users'), 'user7');
+    await user.click(await within(dialog).findByRole('option', { name: 'user7' }));
+    expect(within(dialog).getByRole('checkbox', { name: 'Read for user7' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Write for user7' })).not.toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('vfs update cc-1'));
+    expect(datasets.vfs[0]!.shares).toEqual([
+      { kind: 'role', name: 'Business Analyst', access: ['WRITE', 'SCHEDULED_OUTPUT'] },
+      { kind: 'user', name: 'user7', access: ['READ'] },
+    ]);
+    expect(await within(card).findByRole('listitem', { name: 'Sales bucket' })).toHaveTextContent('Business Analyst (Write, Scheduled output); user7 (Read)');
+  });
+
+  it('keeps a saved secret when editing without retyping it, and reports a failed test', async () => {
+    const { user, datasets, card } = await openSettings((d) => {
+      d.vfs.push({
+        id: 'cc-1',
+        name: 'Sales bucket',
+        type: 's3',
+        settings: { auth: 'keys', accessKey: 'AKIA1', region: 'us-east-1' },
+        secrets: {},
+        secretValues: { secretKey: 'kept-secret' },
+        container: 'sales-data',
+        shares: [],
       });
     });
     expect(within(card).getByText('Administrators only')).toBeInTheDocument();
@@ -67,9 +106,9 @@ describe('Cloud connections (CWBA-367)', () => {
     await user.clear(within(dialog).getByLabelText('Region'));
     await user.type(within(dialog).getByLabelText('Region'), 'eu-west-1');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(datasets.calls).toContain('cloud update cc-1'));
-    expect(datasets.cloud[0]!.secretValues.secretKey).toBe('kept-secret');
-    expect(datasets.cloud[0]!.settings.region).toBe('eu-west-1');
+    await waitFor(() => expect(datasets.calls).toContain('vfs update cc-1'));
+    expect(datasets.vfs[0]!.secretValues.secretKey).toBe('kept-secret');
+    expect(datasets.vfs[0]!.settings.region).toBe('eu-west-1');
 
     await user.click(await within(card).findByRole('button', { name: 'Edit Sales bucket' }));
     const again = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
@@ -80,8 +119,8 @@ describe('Cloud connections (CWBA-367)', () => {
 
   it('fills an S3-compatible preset and shares with listed and typed names (CWBA-376)', async () => {
     const { user, datasets, card } = await openSettings();
-    await user.click(within(card).getByRole('button', { name: 'Add a cloud connection' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New cloud connection' });
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
     await user.type(within(dialog).getByLabelText('Name'), 'R2 exports');
     await user.selectOptions(within(dialog).getByLabelText('Store'), 'Cloudflare R2');
     expect(within(dialog).getByLabelText('Endpoint (S3-compatible stores)')).toHaveValue('https://{account}.r2.cloudflarestorage.com');
@@ -110,35 +149,38 @@ describe('Cloud connections (CWBA-367)', () => {
     expect(users).toHaveTextContent('alice@example.comnot found on this server');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(datasets.calls).toContain('cloud create R2 exports'));
-    const saved = datasets.cloud.find((c) => c.name === 'R2 exports')!;
+    await waitFor(() => expect(datasets.calls).toContain('vfs create R2 exports'));
+    const saved = datasets.vfs.find((c) => c.name === 'R2 exports')!;
     expect(saved.settings).toMatchObject({ preset: 'r2', endpoint: 'https://abc123.r2.cloudflarestorage.com', pathStyleAccess: 'true' });
-    expect(saved.roles).toEqual(['Business Analyst']);
-    expect(saved.users).toEqual(['user7', 'alice@example.com']);
+    expect(saved.shares).toEqual([
+      { kind: 'role', name: 'Business Analyst', access: ['READ'] },
+      { kind: 'user', name: 'user7', access: ['READ'] },
+      { kind: 'user', name: 'alice@example.com', access: ['READ'] },
+    ]);
     // the server keeps the unknown name and says so
     expect(await screen.findByText(/The user "alice@example.com" isn't known on this server/)).toBeInTheDocument();
   });
 
   it('warns that the IAM method reads as the server itself', async () => {
     const { user, card } = await openSettings();
-    await user.click(within(card).getByRole('button', { name: 'Add a cloud connection' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New cloud connection' });
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
     await user.selectOptions(within(dialog).getByLabelText('Sign in with'), 'iam');
     expect(dialog).toHaveTextContent("Uses this server's own AWS identity");
   });
 
   it('lists the datasets that use a connection before deleting it', async () => {
     const { user, datasets, card } = await openSettings((d) => {
-      d.cloud.push({ id: 'cc-1', name: 'Sales bucket', type: 's3', settings: { auth: 'iam' }, secrets: {}, secretValues: {}, bucket: 'b', roles: [], users: [] });
-      d.cloudUsage.set('Sales bucket', ['Monthly orders (suzy)']);
+      d.vfs.push({ id: 'cc-1', name: 'Sales bucket', type: 's3', settings: { auth: 'iam' }, secrets: {}, secretValues: {}, container: 'b', shares: [] });
+      d.vfsUsage.set('Sales bucket', ['Monthly orders (suzy)']);
     });
     await user.click(await within(card).findByRole('button', { name: 'Delete Sales bucket' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete Sales bucket?' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByRole('list', { name: 'Datasets that use it' })).toHaveTextContent('Monthly orders (suzy)');
-    expect(datasets.cloud).toHaveLength(1);
+    expect(datasets.vfs).toHaveLength(1);
     await user.click(within(dialog).getByRole('button', { name: 'Delete anyway' }));
-    await waitFor(() => expect(datasets.calls).toContain('cloud delete Sales bucket confirmed'));
-    expect(await within(card).findByText('No cloud connections yet.')).toBeInTheDocument();
+    await waitFor(() => expect(datasets.calls).toContain('vfs delete Sales bucket confirmed'));
+    expect(await within(card).findByText('No VFS connections yet.')).toBeInTheDocument();
   });
 });
