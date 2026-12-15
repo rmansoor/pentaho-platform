@@ -54,7 +54,7 @@ export function serializePickList(items: PickItem[]): string {
   return JSON.stringify(items.map(({ fullPath, title, lastUse }) => ({ fullPath, title, lastUse })));
 }
 
-const pickListKey = (key: PickListKey) => ['user-settings', key] as const;
+export const pickListKey = (key: PickListKey) => ['user-settings', key] as const;
 
 export function usePickList(key: PickListKey) {
   const source = useRepoSource();
@@ -101,6 +101,38 @@ export function useToggleFavorite() {
       toast(`Couldn't update favorites: ${e.message}`, { tone: 'danger' });
     },
   });
+}
+
+/**
+ * Rewrites a pick list: shown at once, saved as the server's JSON, put back if the save fails.
+ * Used to remove a recent file (HOM-02) and to reorder favorites (HOM-03).
+ */
+export function useEditPickList(key: PickListKey) {
+  const source = useRepoSource();
+  const queryClient = useQueryClient();
+  const queryKey = pickListKey(key);
+  return useMutation({
+    mutationFn: (next: PickItem[]) => source.setUserSetting(key, serializePickList(next)),
+    onMutate: async (next) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<PickItem[]>(queryKey);
+      queryClient.setQueryData(queryKey, next);
+      return { previous };
+    },
+    onError: (e: Error, _next, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast(e.message, { tone: 'danger' });
+    },
+  });
+}
+
+/** Moves one item of a list to another index. */
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved!);
+  return next;
 }
 
 /** Records a file as opened; used once the console opens files itself. */
