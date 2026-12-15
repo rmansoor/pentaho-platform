@@ -357,24 +357,26 @@ public class ScheduleOutputFolderFilter implements Filter {
   }
 
   static String outputFolder( JsonNode root ) {
-    try {
-      JsonNode out = root.path( "outputFile" );
-      String folder = out.isTextual() ? out.asText().trim() : "";
-      if ( folder.isEmpty() ) {
-        return null;
-      }
-      // a full output path ("…/Name.*") names its folder
-      if ( folder.endsWith( ".*" ) ) {
-        folder = folder.substring( 0, Math.max( folder.lastIndexOf( '/' ), 0 ) );
-      }
-      while ( folder.length() > 1 && folder.endsWith( "/" ) ) {
-        folder = folder.substring( 0, folder.length() - 1 );
-      }
-      return folder.isEmpty() ? "/" : folder;
-    } catch ( RuntimeException e ) {
-      // not JSON the filter understands: the plugin answers it
+    JsonNode out = root.path( "outputFile" );
+    return folderOf( out.isTextual() ? out.asText() : null );
+  }
+
+  /**
+   * The folder a schedule's {@code outputFile} names, without a trailing "/"; null when it names none.
+   * A full output path ("…/Name.*") names its folder. Also used for imported schedules (CWBA-378).
+   */
+  public static String folderOf( String outputFile ) {
+    String folder = outputFile == null ? "" : outputFile.trim();
+    if ( folder.isEmpty() ) {
       return null;
     }
+    if ( folder.endsWith( ".*" ) ) {
+      folder = folder.substring( 0, Math.max( folder.lastIndexOf( '/' ), 0 ) );
+    }
+    while ( folder.length() > 1 && folder.endsWith( "/" ) ) {
+      folder = folder.substring( 0, folder.length() - 1 );
+    }
+    return folder.isEmpty() ? "/" : folder;
   }
 
   /** The platform as the filter asks it. */

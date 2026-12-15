@@ -20,6 +20,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -48,6 +49,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -58,6 +60,9 @@ import java.util.regex.Pattern;
  * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
  * approve, removing an offline worker and cancelling a job (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
+ * <p>
+ * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
+ * with the user, worker, run and position, never the text: Tray itself only sees the admin token.
  * <p>
  * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
  * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
@@ -70,8 +75,15 @@ public class TrayResource {
   static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
 
   private static final Log logger = LogFactory.getLog( TrayResource.class );
+  /** Who read which run's log. On at INFO in the server's log4j2.xml, where org.pentaho is at ERROR. */
+  static final String AUDIT = "org.pentaho.platform.tray.audit";
+  /** Tray may take 5 s to connect to a worker and 4 s to read its answer; giving up sooner would hide its reason. */
+  static final int MIN_LOG_TIMEOUT_MS = 10_000;
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern WORKER_ID = Pattern.compile( "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" );
+  /** Carte object ids are UUIDs; anything that could change the path is refused. */
+  private static final Pattern CARTE_ID = WORKER_ID;
+  private static final Pattern LINE = Pattern.compile( "^[0-9]{1,10}$" );
   /** Tray job ids are UUIDs (CWDI-187). */
   private static final Pattern JOB_ID =
     Pattern.compile( "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" );
@@ -88,6 +100,7 @@ public class TrayResource {
   private final Supplier<IAuthorizationPolicy> policy;
   private final Supplier<String> userName;
   private final HttpClient http;
+  private final Consumer<String> audit;
 
   public TrayResource() {
     this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
@@ -96,10 +109,16 @@ public class TrayResource {
 
   TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
                 HttpClient http ) {
+    this( config, policy, userName, http, LogFactory.getLog( AUDIT )::info );
+  }
+
+  TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
+                HttpClient http, Consumer<String> audit ) {
     this.config = config;
     this.policy = policy;
     this.userName = userName;
     this.http = http;
+    this.audit = audit;
   }
 
   /** {@code {"enabled": false}}, or the Tray URL and whether the settings are complete. Never the token. */
@@ -156,6 +175,30 @@ public class TrayResource {
   @Produces( MediaType.APPLICATION_JSON )
   public Response getRuns( @Context UriInfo uriInfo ) {
     return forward( "GET", "/runs", uriInfo, RUN_FILTERS, false );
+  }
+
+  /** Part of a run's log, from {@code fromLine} on, or its end without one (CWDI-230). */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/log" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getRunLog( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                             @QueryParam( "fromLine" ) String fromLine ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    String from = fromLine == null ? "0" : fromLine;
+    if ( !LINE.matcher( from ).matches() || Long.parseLong( from ) > Integer.MAX_VALUE ) {
+      return error( 400, "invalid_request", "fromLine must be a whole number of at least 0." );
+    }
+    Response response = forward( "GET", "/runs/" + workerId + "/" + carteId + "/log?fromLine=" + from, null, List.of(),
+      false, MIN_LOG_TIMEOUT_MS );
+    // Refused reads too. The ids and the position are checked above; a user name could hold anything.
+    audit.accept( "run log read: user=" + String.valueOf( userName.get() ).replaceAll( "\\p{Cntrl}", "?" ) + " worker="
+      + workerId + " run=" + carteId + " fromLine=" + from + " -> HTTP " + response.getStatus() );
+    return response;
   }
 
   /** The queue: jobs, optionally by state (CWDI-191). */
@@ -228,6 +271,11 @@ public class TrayResource {
 
   private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
                             boolean write ) {
+    return forward( method, trayPath, uriInfo, allowedParams, write, 0 );
+  }
+
+  private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
+                            boolean write, int minTimeoutMs ) {
     if ( !isAdmin() ) {
       return forbidden();
     }
@@ -242,7 +290,7 @@ public class TrayResource {
 
     String target = c.getUrl() + "/api/v1" + trayPath + query( uriInfo, allowedParams, trayPath.contains( "?" ) );
     HttpRequest.Builder request = HttpRequest.newBuilder( URI.create( target ) )
-      .timeout( Duration.ofMillis( c.getTimeoutMs() ) )
+      .timeout( Duration.ofMillis( Math.max( c.getTimeoutMs(), minTimeoutMs ) ) )
       .header( "Authorization", "Bearer " + c.getAdminToken() )
       .header( "Accept", "application/json" );
     if ( "GET".equals( method ) ) {
