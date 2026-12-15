@@ -107,6 +107,11 @@ public class SsoSettings {
     public final Map<String, String> tenantDomains;
     /** Multi-tenant Entra: let any allowed tenant claim new names outside {@link #tenantDomains}. */
     public final boolean allowUnlistedDomains;
+    /**
+     * Entra: where to read the groups of someone in too many for the ID token ({@link GraphGroups}); null =
+     * {@code graph-groups} is off.
+     */
+    public final String graphHost;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -116,14 +121,14 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts,
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
-                  Map<String, String> tenantDomains, boolean allowUnlistedDomains ) {
+                  Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -141,6 +146,7 @@ public class SsoSettings {
       this.roleMap = roleMap;
       this.tenantDomains = tenantDomains;
       this.allowUnlistedDomains = allowUnlistedDomains;
+      this.graphHost = graphHost;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -439,6 +445,16 @@ public class SsoSettings {
         if ( !scopes.contains( "openid" ) ) {
           throw invalid( prefix + "scopes must include 'openid'" );
         }
+        String graphHost = null;
+        if ( Boolean.parseBoolean( get( prefix + "graph-groups", "false" ) )
+          && ( kind == IdentityProviders.Kind.ENTRA || IdentityProviders.entraTenant( issuer ) != null ) ) {
+          graphHost = IdentityProviders.graphHost( prefix, issuer, get( prefix + "graph-host", null ) );
+          // the access token is for Graph only when a Graph permission is asked for
+          String permission = "https://" + graphHost + "/User.Read";
+          if ( scopes.stream().noneMatch( s -> s.equalsIgnoreCase( "User.Read" ) || s.equalsIgnoreCase( permission ) ) ) {
+            scopes.add( permission );
+          }
+        }
         Map<String, String> serviceAccounts = new LinkedHashMap<>();
         for ( String key : properties.stringPropertyNames() ) {
           if ( key.startsWith( prefix + "service-account." ) ) {
@@ -495,7 +511,7 @@ public class SsoSettings {
           kind, userNameClaim, groupsClaim, Collections.unmodifiableSet( domains ), Collections.unmodifiableSet( tenants ),
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
-          Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ) ) );
+          Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost ) );
       }
       return out;
     }

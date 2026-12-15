@@ -144,7 +144,8 @@ wird, und Helix lehnt Token jedes anderen Ausstellers ab. Läuft Keycloak in ein
    `trust-unverified-email=true` setzen.
 6. **Viele Gruppen:** Wer in mehr als 200 Gruppen ist, erhält gar keinen Gruppen-Claim („Overage“ bei
    Entra). Helix vergibt dann nur die Standardrolle und protokolliert das. Wählen Sie in Schritt 3
-   *Groups assigned to the application* oder verwenden Sie App-Rollen, damit die Liste kurz bleibt.
+   *Groups assigned to the application* oder verwenden Sie App-Rollen, damit die Liste kurz bleibt. Geht
+   beides nicht, kann Helix [Microsoft Graph fragen](#gruppen-aus-microsoft-graph-lesen).
 
 **Mehrere Mandanten** (`tenant=organizations`, oder `common`, um auch private Microsoft-Konten
 einzuschließen): Die Entra-Benutzer jeder Organisation könnten Ihre Anmeldung erreichen, daher müssen
@@ -181,6 +182,34 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
   SSO-Benutzer merkt (`sso.user-store=repository`, der Standard).
 
 Bearer-Token (`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+
+#### Gruppen aus Microsoft Graph lesen
+
+Bei Personen in mehr als 200 Gruppen kann Helix die Gruppen während der Anmeldung aus Microsoft Graph
+lesen. Das ist standardmäßig ausgeschaltet:
+
+```properties
+sso.registration.entra.graph-groups=true
+```
+
+- **Erteilen Sie zuerst die Berechtigung.** Helix fordert dann zusätzlich die delegierte
+  Microsoft-Graph-Berechtigung `User.Read` (*Sign in and read user profile*) an. Prüfen Sie an der
+  App-Registrierung unter **API permissions**, ob sie aufgeführt ist, und wählen Sie **Grant admin
+  consent**. Sonst werden eventuell alle bei der nächsten Anmeldung um Zustimmung gebeten, oder sie können
+  sich nicht anmelden, wenn Personen in Ihrer Organisation nicht selbst zustimmen dürfen. Bei mehreren
+  Mandanten macht das der Administrator jedes Mandanten.
+- Graph liefert die **Objekt-IDs** der Gruppen. Die Rollenzuordnung muss daher diese verwenden, auch wenn
+  Ihre ID-Token Gruppennamen enthalten. Graph liefert alle Gruppen der Person, auch über andere Gruppen
+  und einschließlich Microsoft-365-Gruppen und Verteilerlisten.
+- Helix fragt nur, wenn Entra meldet, dass es die Gruppen weggelassen hat, und nur mit
+  `groups-claim=groups` (dem Standard). Andere Anmeldungen werden nicht langsamer.
+- **Antwortet Graph nicht richtig, erhält die Person nur die Standardrolle**, und das Protokoll nennt den
+  Grund. Das geschieht auch nach 10 Sekunden oder bei mehr als 5.000 Mitgliedschaften. Diese Rollen gelten
+  bis zur nächsten Anmeldung auch für ihre Zeitpläne und Zugriffstoken.
+- Der Server muss Graph über HTTPS erreichen können. Helix leitet die Adresse aus Ihrer Anmeldeadresse ab:
+  `graph.microsoft.com`, `graph.microsoft.us` oder `microsoftgraph.chinacloudapi.cn`. Für die DoD-Cloud der
+  US-Regierung setzen Sie `sso.registration.entra.graph-host=dod-graph.microsoft.us`.
+- Bei Bearer-Token an der API hilft das nicht: Sie sind für Helix ausgestellt und bei Graph nicht gültig.
 
 #### Woran Helix Entra-Benutzer erkennt
 
@@ -336,8 +365,8 @@ auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
 wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
-`tenant-domains`, `allow-unlisted-domains` sowie die Einstellungen für Benutzer, Token und reservierte
-Namen bearbeiten Sie in der Datei. Beim Speichern
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host` sowie die Einstellungen für
+Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
 eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
 
@@ -367,6 +396,8 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
 | `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. In der Datei bearbeiten. |
 | `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. In der Datei bearbeiten. |
+| `sso.registration.<id>.graph-groups` | `false` | Entra: die Gruppen von Personen in mehr als 200 Gruppen aus Microsoft Graph lesen. Siehe [Gruppen aus Microsoft Graph lesen](#gruppen-aus-microsoft-graph-lesen). In der Datei bearbeiten. |
+| `sso.registration.<id>.graph-host` | aus der Anmeldeadresse | Entra: die Microsoft-Graph-Adresse für `graph-groups`. Nur Microsofts eigene Adressen werden akzeptiert. Nötig für die DoD-Cloud der US-Regierung. In der Datei bearbeiten. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
 | `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Ein Wert `ENC:…` ist mit dem Passwortdienst des Servers verschlüsselt; die Konsole schreibt solche Werte. Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
@@ -565,7 +596,7 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Google, Auth0 oder Entra | Die E-Mail-Adresse ist nicht bestätigt, oder die Domain bzw. der Mandant der Person steht nicht in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` oder `has not verified the email address` |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei neuen Personen aus Entra, wenn mehrere Mandanten zugelassen sind | Nichts legt fest, dass die Domain ihres Benutzernamens zu ihrem Mandanten gehört. | `refused: ... nothing gives it to tenant ...`: `tenant-domains` setzen |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
-| Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. | `Entra group overage` |
+| Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. Mit eingeschaltetem `graph-groups` hat Microsoft Graph nicht geantwortet oder abgelehnt. | `Entra group overage`; mit `graph-groups`: `could not read the user's groups from Microsoft Graph` mit dem Grund. `403` bedeutet, dass die Berechtigung fehlt. |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
 | Der Identitätsanbieter zeigt einen Fehler zur Redirect-URI, und niemand kommt zu Helix zurück | Die verwendete Adresse ist beim Identitätsanbieter nicht registriert, einschließlich des Ports. | Nichts: Der Identitätsanbieter bricht die Anmeldung ab. Vergleichen Sie die `redirect_uri` in der Adresszeile des Browsers mit den registrierten. |
@@ -589,7 +620,9 @@ Der Notfallzugang ist immer `https://<server>/pentaho/Login?local=1`.
 
   Beides ist verborgen und nur für Administratoren zugänglich.
 - **Nicht gespeichert:** Zugriffs- und Aktualisierungstoken des Identitätsanbieters werden nicht
-  aufbewahrt. Das ID-Token liegt nur für die Abmeldung in der HTTP-Sitzung.
+  aufbewahrt. Das ID-Token liegt nur für die Abmeldung in der HTTP-Sitzung. Mit eingeschaltetem
+  `graph-groups` wird das Zugriffstoken während der Anmeldung nur gegenüber Microsoft Graph verwendet und
+  danach verworfen.
 - **Cluster:** Der Anmeldestatus liegt in der HTTP-Sitzung; verwenden Sie daher Sticky Sessions, wie es
   Clustering ohnehin erfordert. Server mit gemeinsamem Repository sehen die SSO-Benutzer der anderen
   innerhalb von 5 Minuten, neue oder widerrufene Token innerhalb einer Minute.
