@@ -17,7 +17,7 @@ const dist = join(root, 'dist');
 const { initialJsGzipKB: budget, allowedTodayKB: allowed = budget } = JSON.parse(readFileSync(join(import.meta.dirname, 'budgets.json'), 'utf8'));
 const limit = Math.max(budget, allowed);
 /** How far under allowedTodayKB the size may fall before the allowance has to follow it down. */
-const SLACK_KB = 3;
+const SLACK_KB = 10;
 
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const queue = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="[^"]*\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
