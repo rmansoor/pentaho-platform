@@ -23,6 +23,10 @@ denselben, den Sie auch für andere Arbeitsanwendungen nutzen.
 Was Sie in Helix tun können, ergibt sich aus Ihren Gruppen in Ihrer Organisation. Wenn etwas fehlt,
 bitten Sie Ihren Administrator, Ihre Gruppen zu prüfen; Änderungen gelten ab der nächsten Anmeldung.
 
+**Wenn Ihre Sitzung abläuft**, während Sie arbeiten, bittet Helix Sie in einem kleinen Fenster, sich erneut
+anzumelden. Wählen Sie dort die Anmeldung über Ihre Organisation; danach machen Sie dort weiter, wo Sie
+waren.
+
 **Stattdessen mit Passwort anmelden** ist nur für lokale Helix-Konten gedacht, etwa das eines
 Administrators. Das Passwort Ihres Organisationskontos funktioniert dort nicht.
 
@@ -48,9 +52,6 @@ Anmeldeseite Ihrer Organisation nicht öffnen. Sie melden sich stattdessen mit I
 
 ### Ein Token erstellen
 
-Token werden in der Helix-Konsole erstellt (`https://<server>/pentaho/console/`). Wenn Ihr Helix sie
-noch nicht hat, wenden Sie sich an Ihren Administrator.
-
 1. Öffnen Sie in der Helix-Konsole Ihr Benutzermenü (Ihr Name unten in der linken Leiste) und wählen
    Sie **Zugriffstoken**.
 2. Geben Sie dem Token einen Namen, der sagt, wo es verwendet wird, etwa „Spoon auf meinem Laptop“,
@@ -72,6 +73,7 @@ Benutzername ist Ihr Helix-Benutzername, wie er unten in der linken Leiste der K
 - **Spoon:** **Connect** (oben rechts) > **Pentaho Repository**, mit der Repository-URL
   `https://<server>/pentaho`. Melden Sie sich mit Ihrem Benutzernamen und dem Token als Passwort an.
 - **Kitchen und Pan:** `-rep=<Repository-Name> -user=<Ihr Benutzername> -pass=<Token>`.
+  Der Repository-Name ist der, den Sie der Verbindung in Spoon auf diesem Rechner gegeben haben.
 - **Report Designer:** **File > Publish**, mit der Server-URL `https://<server>/pentaho`, Ihrem
   Benutzernamen und dem Token als Passwort.
 - **Import und Export** (`import-export.sh` / `.bat`): `--url=https://<server>/pentaho
