@@ -166,6 +166,44 @@ public class ImportedScheduleOwnersTest {
   }
 
   @Test
+  public void aCloudTargetIsLeftOutForEveryoneAndAnUnknownOwnerIsSaidForAnAdministrator() {
+    List<IJobScheduleRequest> schedules = new ArrayList<>( List.of(
+      schedule( "To S3", "cloud:c1/reports", param( ImportedScheduleOwners.ACTION_USER, "admin" ) ),
+      runAs( "Directory user", "nobody" ) ) );
+    ImportedScheduleOwners admin = new ImportedScheduleOwners( new ScheduleOutputFolderFilter.Platform() {
+      public Folder folder( String path, String user ) {
+        return Folder.WRITABLE;
+      }
+
+      public String currentUser() {
+        return "admin";
+      }
+
+      public boolean isAdministrator() {
+        return true;
+      }
+
+      public boolean userExists( String user ) {
+        return !"nobody".equals( user );
+      }
+    } );
+
+    List<String> refused = admin.vet( schedules, importLog );
+
+    assertEquals( List.of( "The schedule \"To S3\" wasn't imported: its output goes to a cloud connection, which an import "
+      + "can't set up yet; schedule it again in the console." ), refused );
+    assertEquals( List.of( "Directory user" ), names( schedules ) );
+    verify( importLog ).warn( "The schedule \"Directory user\" runs as nobody, who isn't a known user yet; it won't run until they are." );
+  }
+
+  @Test
+  public void aLineBreakInANameCantFakeAnImportLogLine() {
+    List<IJobScheduleRequest> schedules = new ArrayList<>( List.of( runAs( "X\nThe schedule \"Y\" was fine", "admin" ) ) );
+    List<String> refused = as( "suzy", false ).vet( schedules, importLog );
+    assertTrue( refused.get( 0 ), refused.get( 0 ).startsWith( "The schedule \"X?The schedule" ) );
+  }
+
+  @Test
   public void nothingToVet() {
     assertTrue( as( "suzy", false ).vet( null, importLog ).isEmpty() );
     assertTrue( as( "suzy", false ).vet( new ArrayList<>(), importLog ).isEmpty() );

@@ -114,6 +114,11 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
       if ( policy != null && !policy.isAllowed( CREATE_CONTENT ) ) {
         throw new IOException( user + " isn't allowed to create content, so nothing was saved to " + where + "." );
       }
+      // an HTML report also writes its images, to the repository: not for a cloud run
+      String mime = getStreamingAction() != null ? getStreamingAction().getMimeType( null ) : null;
+      if ( mime != null && mime.toLowerCase().contains( "html" ) ) {
+        throw new IOException( "HTML output can't be saved to " + where + ": choose PDF, Excel or CSV for this report." );
+      }
       ICloudOutputTarget.Check check = target.check( connectionId, folder, user );
       if ( check != ICloudOutputTarget.Check.OK ) {
         throw new IOException( problem( check, user, where ) );

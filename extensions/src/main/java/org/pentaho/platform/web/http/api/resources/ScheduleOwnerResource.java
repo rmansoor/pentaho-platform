@@ -81,6 +81,20 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     ScheduleOutputFolderFilter.Folder folder( String path, String user );
 
     IScheduler scheduler();
+
+    /** May `user` create content at all? */
+    default boolean canCreateContent( String user ) {
+      return true;
+    }
+
+    /** The cloud output provider (CWBA-377); null when this server has none. */
+    default org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
+      return null;
+    }
+
+    default String home( String user ) {
+      return "/home/" + user;
+    }
   }
 
   private final Platform platform;
@@ -157,6 +171,11 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     if ( owner.equals( from ) ) {
       return jobId;
     }
+    // CWBA-377: a schedule whose output goes to a cloud connection is copied with it, checked for the new owner
+    Object provider = job.getJobParams() == null ? null : job.getJobParams().get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
+    if ( provider instanceof CloudOutputStreamProvider cloud ) {
+      return changeCloudOwner( scheduler, job, cloud, from, owner );
+    }
     IJobScheduleRequest request = requestFor( job, scheduler, owner );
 
     String folder = outputFolder( request.getOutputFile() );
@@ -181,8 +200,60 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     IJobRequest old = scheduler.createJobRequest();
     old.setJobId( jobId );
     resource.removeJob( old );
-    logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \"" + job.getJobName() + "\" ("
-      + jobId + ") from " + from + " to " + owner + "; it is now " + newId );
+    logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \""
+      + ScheduleOutputFolderFilter.clean( job.getJobName() ) + "\" (" + ScheduleOutputFolderFilter.clean( jobId )
+      + ") from " + from + " to " + owner + "; it is now " + ScheduleOutputFolderFilter.clean( newId ) );
+    return newId;
+  }
+
+  private String changeCloudOwner( IScheduler scheduler, IJob job, CloudOutputStreamProvider cloud, String from, String owner )
+    throws Exception {
+    org.pentaho.platform.api.scheduler2.ICloudOutputTarget target = platform.cloudOutput();
+    if ( target == null ) {
+      throw new Refused( "Cloud output isn't available on this server." );
+    }
+    if ( !platform.canCreateContent( owner ) ) {
+      throw new Refused( owner + " isn't allowed to create content, so the schedule couldn't save its output: choose someone who is." );
+    }
+    String where = target.describe( cloud.getConnectionId() );
+    where = where == null ? "Its cloud connection" : "\"" + where + "\"";
+    org.pentaho.platform.api.scheduler2.ICloudOutputTarget.Check check = target.check( cloud.getConnectionId(), cloud.getFolder(), owner );
+    switch ( check ) {
+      case OK:
+        break;
+      case NO_CONNECTION:
+        throw new Refused( "Its cloud connection no longer exists." );
+      case OUTPUT_NOT_ALLOWED:
+        throw new Refused( where + " doesn't allow scheduled output." );
+      case BAD_PATH:
+        throw new Refused( "Its folder isn't under the root of " + where + "." );
+      default:
+        throw new Refused( where + " isn't shared with " + owner + ": share it with them first." );
+    }
+    String newId;
+    try {
+      newId = new CloudSchedules( scheduler ).copy( job, owner, platform.home( owner ), job.getJobTrigger(),
+        cloud.getConnectionId(), cloud.getFolder() );
+    } catch ( CloudSchedules.Refused e ) {
+      throw new Refused( e.getMessage() );
+    }
+    try {
+      if ( job.getState() == org.pentaho.platform.api.scheduler2.JobState.PAUSED ) {
+        scheduler.pauseJob( newId );
+      }
+      scheduler.removeJob( job.getJobId() );
+    } catch ( Exception e ) {
+      // the old one stays as it was: the copy goes
+      try {
+        scheduler.removeJob( newId );
+      } catch ( Exception e2 ) {
+        logger.error( "Couldn't remove " + newId + " after a failed owner change", e2 );
+      }
+      throw new Refused( "The scheduler couldn't change it: " + e.getMessage() );
+    }
+    logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \""
+      + ScheduleOutputFolderFilter.clean( job.getJobName() ) + "\" (" + ScheduleOutputFolderFilter.clean( job.getJobId() )
+      + ") from " + from + " to " + owner + "; it is now " + ScheduleOutputFolderFilter.clean( newId ) );
     return newId;
   }
 
@@ -327,6 +398,21 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
   /** The platform as the resource asks it. */
   static final class PentahoPlatform implements Platform {
     private final ScheduleOutputFolderFilter.PentahoPlatform users = new ScheduleOutputFolderFilter.PentahoPlatform();
+
+    @Override
+    public boolean canCreateContent( String user ) {
+      return users.canCreateContent( user );
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
+      return users.cloudOutput();
+    }
+
+    @Override
+    public String home( String user ) {
+      return users.home( user );
+    }
 
     @Override
     public String currentUser() {

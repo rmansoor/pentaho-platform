@@ -150,6 +150,26 @@ public class ScheduleOutputFolderFilter implements Filter {
     boolean isAdministrator();
 
     boolean userExists( String user );
+
+    /** May `user` (null: the signed-in user) create content at all ("Create Content")? */
+    default boolean canCreateContent( String user ) {
+      return true;
+    }
+
+    /** The cloud output provider (data-access), or null when this server has none (CWBA-377). */
+    default org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
+      return null;
+    }
+
+    /** The scheduler, for cloud schedules (CWBA-377). */
+    default org.pentaho.platform.api.scheduler2.IScheduler scheduler() {
+      return null;
+    }
+
+    /** `user`'s home folder. */
+    default String home( String user ) {
+      return "/home/" + user;
+    }
   }
 
   private final Platform platform;
@@ -246,6 +266,13 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
       return;
     }
+    // CWBA-377: a cloud connection as the output; the plugin can't take it as it is (see CloudSchedules)
+    String[] cloud = org.pentaho.platform.web.http.api.resources.CloudOutputStreamProvider.parseTarget(
+      root.path( "outputFile" ).isTextual() ? root.path( "outputFile" ).asText() : null );
+    if ( cloud != null ) {
+      saveCloud( req, res, root, me, otherOwner ? owner : me, cloud );
+      return;
+    }
     String folder = outputFolder( root );
     if ( folder != null ) {
       // the output is written as the schedule's owner: their write access is what counts
@@ -269,9 +296,111 @@ public class ScheduleOutputFolderFilter implements Filter {
       }
     }
     if ( otherOwner ) {
-      logger.info( "Audit: " + me + " scheduled \"" + root.path( "jobName" ).asText( "" ) + "\" to run as " + owner );
+      logger.info( "Audit: " + me + " scheduled \"" + clean( root.path( "jobName" ).asText( "" ) ) + "\" to run as " + owner );
     }
     chain.doFilter( replay, response );
+  }
+
+  /**
+   * Saves a schedule whose output goes to a cloud connection (CWBA-377): checked here, as its owner, then
+   * saved by {@link org.pentaho.platform.web.http.api.resources.CloudSchedules}, never by the plugin as it is.
+   */
+  private void saveCloud( HttpServletRequest req, HttpServletResponse res, JsonNode root, String me, String runAs,
+                          String[] cloud ) throws IOException {
+    String context = req.getContextPath() == null ? "" : req.getContextPath();
+    String uri = req.getRequestURI() == null ? "" : req.getRequestURI();
+    String path = normalise( uri.startsWith( context ) ? uri.substring( context.length() ) : uri );
+    String scope = SCOPE.toLowerCase( Locale.ROOT );
+    boolean create = path.equals( scope + "/job" );
+    boolean update = path.equals( scope + "/job/update" );
+    if ( !create && !update ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Only a schedule's output can go to a cloud connection." );
+      return;
+    }
+    if ( cloud[ 0 ].isBlank() ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Choose the cloud connection for the output." );
+      return;
+    }
+    for ( JsonNode p : root.path( "jobParameters" ) ) {
+      if ( "output-target".equals( p.path( "name" ).asText() ) && p.path( "stringValue" ).toString().toLowerCase( Locale.ROOT ).contains( "html" ) ) {
+        refuse( res, HttpServletResponse.SC_BAD_REQUEST,
+          "HTML output can't be saved to a cloud connection: choose PDF, Excel or CSV for this report." );
+        return;
+      }
+    }
+    org.pentaho.platform.api.scheduler2.ICloudOutputTarget target = platform.cloudOutput();
+    org.pentaho.platform.api.scheduler2.IScheduler scheduler = platform.scheduler();
+    if ( target == null || scheduler == null ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Cloud output isn't available on this server." );
+      return;
+    }
+    org.pentaho.platform.api.scheduler2.IJob replacing = null;
+    if ( update ) {
+      String jobId = root.path( "jobId" ).asText( "" );
+      try {
+        replacing = jobId.isEmpty() ? null : scheduler.getJob( jobId );
+      } catch ( Exception e ) {
+        replacing = null;
+      }
+      if ( replacing == null ) {
+        refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no schedule " + clean( jobId ) + "." );
+        return;
+      }
+      // an edit keeps the schedule's owner, as the scheduler does; only they or an administrator may make it
+      runAs = replacing.getUserName();
+      if ( !runAs.equals( me ) && !platform.isAdministrator() ) {
+        refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only " + runAs + " or an administrator can change this schedule." );
+        return;
+      }
+    }
+    boolean otherOwner = !runAs.equals( me );
+    if ( !platform.canCreateContent( otherOwner ? runAs : null ) ) {
+      refuse( res, HttpServletResponse.SC_FORBIDDEN, ( otherOwner ? runAs + " isn't" : "You aren't" )
+        + " allowed to create content, so the schedule couldn't save its output." );
+      return;
+    }
+    String where = target.describe( cloud[ 0 ] );
+    where = where == null ? "the cloud connection" : "\"" + where + "\"";
+    org.pentaho.platform.api.scheduler2.ICloudOutputTarget.Check check = target.check( cloud[ 0 ], cloud[ 1 ], runAs );
+    if ( check != org.pentaho.platform.api.scheduler2.ICloudOutputTarget.Check.OK ) {
+      String who = otherOwner ? runAs : "you";
+      switch ( check ) {
+        case BAD_PATH:
+          refuse( res, HttpServletResponse.SC_BAD_REQUEST, "The folder " + clean( cloud[ 1 ] ) + " isn't under the root of " + where + "." );
+          return;
+        case NO_CONNECTION:
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, "There is no such cloud connection." );
+          return;
+        case OUTPUT_NOT_ALLOWED:
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, where + " doesn't allow scheduled output: an administrator can allow it." );
+          return;
+        default:
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, where + " isn't shared with " + who + "." );
+          return;
+      }
+    }
+    String name = clean( root.path( "jobName" ).asText( "" ) );
+    try {
+      String newId = new org.pentaho.platform.web.http.api.resources.CloudSchedules( scheduler )
+        .save( root, runAs, platform.home( runAs ), cloud[ 0 ], cloud[ 1 ], replacing );
+      logger.info( "Audit: " + me + ( update ? " changed" : " scheduled" ) + " \"" + name + "\" to run as " + runAs
+        + " with its output to " + where + " (" + clean( org.pentaho.platform.api.scheduler2.ICloudOutputTarget.SCHEME
+        + cloud[ 0 ] + "/" + cloud[ 1 ] ) + ")" );
+      res.setStatus( HttpServletResponse.SC_OK );
+      res.setContentType( "text/plain;charset=UTF-8" );
+      res.getWriter().write( newId );
+    } catch ( org.pentaho.platform.web.http.api.resources.CloudSchedules.Refused e ) {
+      logger.warn( "Cloud schedule \"" + name + "\" refused for " + me + ": " + clean( e.getMessage() ) );
+      refuse( res, e.status(), e.getMessage() );
+    } catch ( RuntimeException e ) {
+      logger.error( "Cloud schedule \"" + name + "\" failed for " + me, e );
+      refuse( res, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "The scheduler couldn't save it." );
+    }
+  }
+
+  /** Text for a log line: control characters (a line break could fake another line) replaced. */
+  public static String clean( String text ) {
+    return text == null ? "" : text.replaceAll( "\\p{Cntrl}", "?" );
   }
 
   private static void refuse( HttpServletResponse res, int status, String message ) throws IOException {
@@ -381,6 +510,35 @@ public class ScheduleOutputFolderFilter implements Filter {
 
   /** The platform as the filter asks it. */
   public static final class PentahoPlatform implements Platform {
+    @Override
+    public boolean canCreateContent( String user ) {
+      try {
+        java.util.concurrent.Callable<Boolean> allowed = () -> {
+          IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+          return policy == null || policy.isAllowed( CREATE_CONTENT );
+        };
+        return user == null ? allowed.call() : SecurityHelper.getInstance().runAsUser( user, allowed );
+      } catch ( Exception e ) {
+        logger.warn( "Couldn't check Create Content for " + user, e );
+        return false;
+      }
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
+      return PentahoSystem.get( org.pentaho.platform.api.scheduler2.ICloudOutputTarget.class );
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.IScheduler scheduler() {
+      return PentahoSystem.get( org.pentaho.platform.api.scheduler2.IScheduler.class, "IScheduler2", null );
+    }
+
+    @Override
+    public String home( String user ) {
+      return org.pentaho.platform.repository2.ClientRepositoryPaths.getUserHomeFolderPath( user );
+    }
+
     @Override
     public Folder folder( String path, String user ) {
       if ( user == null ) {

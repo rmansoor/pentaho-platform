@@ -95,7 +95,7 @@ public class CloudSchedules {
     String temp = createTemporary( request, owner, ownerHome );
     String copy;
     try {
-      copy = copy( scheduler.getJob( temp ), owner, trigger, connectionId, folder );
+      copy = copy( scheduler.getJob( temp ), owner, null, trigger, connectionId, folder );
     } catch ( Refused e ) {
       removeOrLog( temp, "temporary" );
       throw e;
@@ -127,9 +127,11 @@ public class CloudSchedules {
 
   /**
    * Copies {@code job} to run as {@code owner}, with {@code trigger}, writing to the cloud target, and
-   * returns the copy's id. The original stays; the caller removes it.
+   * returns the copy's id. The original stays; the caller removes it. {@code ownerHome}, when given, is the
+   * owner's home folder, which the copy names as its (never written) repository path.
    */
-  public String copy( IJob job, String owner, IJobTrigger trigger, String connectionId, String folder ) throws Refused, Exception {
+  public String copy( IJob job, String owner, String ownerHome, IJobTrigger trigger, String connectionId, String folder )
+    throws Refused, Exception {
     Map<String, Serializable> params = new HashMap<>();
     if ( job.getJobParams() != null ) {
       job.getJobParams().forEach( ( k, v ) -> {
@@ -147,7 +149,11 @@ public class CloudSchedules {
       throw new Refused( 400, "Output from this kind of content can't be sent to a cloud connection." );
     }
     params.put( ACTION_USER, owner );
-    CloudOutputStreamProvider cloud = new CloudOutputStreamProvider( repo.getInputFilePath(), repo.getOutputFilePath(),
+    String path = repo.getOutputFilePath();
+    if ( ownerHome != null && path != null ) {
+      path = ownerHome + path.substring( path.lastIndexOf( '/' ) );
+    }
+    CloudOutputStreamProvider cloud = new CloudOutputStreamProvider( repo.getInputFilePath(), path,
       repo.autoCreateUniqueFilename(), repo.getAppendDateFormat(), connectionId, folder, job.getJobName() );
     Map<String, Object> asObjects = new HashMap<>( params );
     IJob created = scheduler.createJob( job.getJobName(), actionId.toString(), asObjects, trigger, cloud );
