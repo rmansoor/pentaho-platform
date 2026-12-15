@@ -53,6 +53,7 @@ const table = (list) => `| File | gzip KB | KB |\n|---|--:|--:|\n${rows(list)}`;
 const report = `## Console bundle size
 
 ${problem ? '**Over budget**' : 'Within budget'}: initial JavaScript is **${size}** gzip of ${budget} KB.
+
 ${table(first)}
 
 <details><summary>Loaded on demand: ${lazy.length} files, ${kb(sum(lazy))} KB gzip</summary>
