@@ -583,6 +583,13 @@
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>legacy-charts</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>legacy-charts-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
                   <artifactId>classic-core</artifactId>
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>

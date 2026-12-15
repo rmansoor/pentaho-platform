@@ -11,6 +11,7 @@ JDK) on the PATH.
 import fnmatch
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,14 @@ SQL = CORE + 'misc/datafactory/sql/'
 HTML = CORE + 'output/table/html/helper/'
 OLAP4J = 'org/pentaho/reporting/engine/classic/extensions/datasources/olap4j/connections/'
 
-# jar name -> [(fix, class, text that javap -c -p must print for it)]
+CHARTS = 'org/pentaho/plugin/jfreereport/reportcharts/'
+
+# The setting is read, and after the log call for "off" the method returns the chart it was given.
+CHART_SETTING = re.compile(r'String org\.pentaho\.reporting\.engine\.classic\.core\.allowScriptEvaluation\n'
+                           r'(?:(?!BSFManager).)*?Log\.error:\(Ljava/lang/Object;\)V\n'
+                           r'\s+\d+: aload_1\n\s+\d+: areturn\n', re.DOTALL)
+
+# jar name -> [(fix, class, text or pattern that javap -c -p must print for it)]
 FIXES = {
     'classic-core': [
         ('CWBA-298 JDBC policy', SQL + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.reason:'),
@@ -29,6 +37,9 @@ FIXES = {
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
+    ],
+    'legacy-charts': [
+        ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
     ],
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
@@ -60,9 +71,10 @@ def copies(root):
 
 def missing(jar, name):
     """The fixes the jar doesn't have."""
-    for fix, cls, text in FIXES[name]:
+    for fix, cls, expected in FIXES[name]:
         p = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
-        if p.returncode != 0 or text not in p.stdout:
+        found = expected.search(p.stdout) if isinstance(expected, re.Pattern) else expected in p.stdout
+        if p.returncode != 0 or not found:
             yield fix
 
 
