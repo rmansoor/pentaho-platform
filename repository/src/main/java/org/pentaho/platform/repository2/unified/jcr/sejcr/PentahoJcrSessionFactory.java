@@ -24,4 +24,17 @@ import javax.jcr.Session;
  */
 public interface PentahoJcrSessionFactory {
   Session getSession( Credentials credentials ) throws RepositoryException;
+
+  /**
+   * Takes back a session {@link #getSession} handed out (CWBA-369). Called once for each hand-out.
+   *
+   * @param session  the session as handed out
+   * @param reusable false when its user ended it (a transaction's session, at the end of the transaction): nobody may
+   *                 get it again
+   */
+  default void releaseSession( Session session, boolean reusable ) {
+    if ( !reusable ) {
+      session.logout();
+    }
+  }
 }

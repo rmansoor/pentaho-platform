@@ -50,6 +50,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Copy-and-paste of {@link JcrSessionFactory} except that this implementation delegates to a {@link
@@ -321,23 +322,28 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       LOG.debug( "unregistering custom namespaces " + namespaces );
     }
 
-    NamespaceRegistry registry = getSession().getWorkspace().getNamespaceRegistry();
+    Session session = getSession();
+    try {
+      NamespaceRegistry registry = session.getWorkspace().getNamespaceRegistry();
 
-    for ( Object key : namespaces.keySet() ) {
-      String prefix = (String) key;
-      registry.unregisterNamespace( prefix );
-    }
-
-    if ( forceNamespacesRegistration ) {
-      if ( LOG.isDebugEnabled() ) {
-        LOG.debug( "reverting back overwritten namespaces " + overwrittenNamespaces );
+      for ( Object key : namespaces.keySet() ) {
+        String prefix = (String) key;
+        registry.unregisterNamespace( prefix );
       }
-      if ( overwrittenNamespaces != null ) {
-        for ( Map.Entry<String, String> entry : overwrittenNamespaces.entrySet() ) {
-          Map.Entry<String, String> namespace = (Map.Entry<String, String>) entry;
-          registry.registerNamespace( (String) namespace.getKey(), (String) namespace.getValue() );
+
+      if ( forceNamespacesRegistration ) {
+        if ( LOG.isDebugEnabled() ) {
+          LOG.debug( "reverting back overwritten namespaces " + overwrittenNamespaces );
+        }
+        if ( overwrittenNamespaces != null ) {
+          for ( Map.Entry<String, String> entry : overwrittenNamespaces.entrySet() ) {
+            Map.Entry<String, String> namespace = (Map.Entry<String, String>) entry;
+            registry.registerNamespace( (String) namespace.getKey(), (String) namespace.getValue() );
+          }
         }
       }
+    } finally {
+      release( session );
     }
   }
 
@@ -354,9 +360,23 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     if ( LOG.isDebugEnabled() ) {
       LOG.debug( "using credentials:" + creds );
     }
-    Session session = getSessionFactory().getSession( creds );
-    session = createSessionProxy( session );
+    PentahoJcrSessionFactory owner = getSessionFactory();
+    Session session = owner.getSession( creds );
+    session = createSessionProxy( session, owner );
     return addListeners( session );
+  }
+
+  /**
+   * Gives a session from {@link #getSession()} back to the factory it came from, for others to use. Does nothing for
+   * a session that was given back already, and for sessions from elsewhere.
+   */
+  static void release( Session session ) {
+    if ( Proxy.isProxyClass( session.getClass() ) ) {
+      InvocationHandler handler = Proxy.getInvocationHandler( session );
+      if ( handler instanceof LogoutSuppressingInvocationHandler ) {
+        ( (LogoutSuppressingInvocationHandler) handler ).release();
+      }
+    }
   }
 
   /**
@@ -378,9 +398,13 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
    * @return
    */
   public Session createSessionProxy( Session session ) {
+    return createSessionProxy( session, null );
+  }
+
+  private Session createSessionProxy( Session session, PentahoJcrSessionFactory owner ) {
     return (Session) Proxy
         .newProxyInstance( this.getClass().getClassLoader(), proxyInterfaces( session ),
-            new LogoutSuppressingInvocationHandler( session ) );
+            new LogoutSuppressingInvocationHandler( session, owner ) );
   }
 
   /**
@@ -637,6 +661,10 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     return workspaceName;
   }
 
+  /**
+   * One hand-out of a session: its user gives the session back once, by {@link #release()} or by logging out
+   * (CWBA-369). The factory that owns the session decides when it really ends.
+   */
   public static class LogoutSuppressingInvocationHandler implements InvocationHandler {
     public interface LogoutDelegate {
       boolean shouldLogout();
@@ -651,8 +679,27 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     private LogoutDelegate logoutDelegate = LogoutDelegate.DefaultLogoutDelegate;
     private final Session target;
 
+    /** The factory to give the session back to; null for a session that has none. */
+    private final PentahoJcrSessionFactory owner;
+    private final AtomicBoolean givenBack = new AtomicBoolean();
+
     public LogoutSuppressingInvocationHandler( Session target ) {
+      this( target, null );
+    }
+
+    LogoutSuppressingInvocationHandler( Session target, PentahoJcrSessionFactory owner ) {
       this.target = target;
+      this.owner = owner;
+    }
+
+    void release() {
+      giveBack( true );
+    }
+
+    private void giveBack( boolean reusable ) {
+      if ( owner != null && givenBack.compareAndSet( false, true ) ) {
+        owner.releaseSession( target, reusable );
+      }
     }
 
     public void setLogoutDelegate(
@@ -666,7 +713,10 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       } else if ( method.getName().equals( "hashCode" ) ) {
         return this.hashCode();
       } else if ( method.getName().equals( "logout" ) ) {
-        if ( logoutDelegate.shouldLogout() ) {
+        boolean end = logoutDelegate.shouldLogout();
+        if ( owner != null ) {
+          giveBack( !end );
+        } else if ( end ) {
           target.logout();
         }
         return null;
@@ -683,12 +733,6 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     /** The session behind the proxy, whatever the repository engine. */
     public Session getTargetSession() {
       return target;
-    }
-
-    @Override protected void finalize() throws Throwable {
-      if ( target.isLive() ) {
-        //        target.logout();
-      }
     }
   }
 }
