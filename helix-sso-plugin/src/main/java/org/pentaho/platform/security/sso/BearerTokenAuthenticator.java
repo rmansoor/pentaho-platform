@@ -125,21 +125,20 @@ public class BearerTokenAuthenticator {
       if ( named == null || named.isBlank() ) {
         throw new BadCredentialsException( "The bearer token names no user and its client is not a service account" );
       }
-      if ( settings.isReservedUserName( named ) || !HelixOidcUserService.isUsableUserName( named ) ) {
-        throw new BadCredentialsException( "The bearer token's user name '" + named + "' is not allowed" );
-      }
       // the browser sign-in's rules, applied again: a later-tightened allow list also cuts off API access
       try {
         SignInRules.check( registration, jwt.getClaims(), named );
       } catch ( SignInRules.Refused e ) {
         throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
       }
-      FederatedUserStore.Binding bound = store.binding( named );
-      if ( bound == null || !registration.id.equals( bound.idp ) || bound.sub == null || !bound.sub.equals( jwt.getSubject() ) ) {
+      user = signedInUser( registration, jwt, named );
+      if ( user == null ) {
         throw new BadCredentialsException( "'" + named + "' has not signed in to Helix through '" + registration.id
           + "' with this account; sign in once in the browser first" );
       }
-      user = named;
+      if ( settings.isReservedUserName( user ) || !HelixOidcUserService.isUsableUserName( user ) ) {
+        throw new BadCredentialsException( "The bearer token's user name '" + user + "' is not allowed" );
+      }
       List<GrantedAuthority> mapped = new ArrayList<>();
       for ( String role : roleMapper.map( registration.id, Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
@@ -150,6 +149,27 @@ public class BearerTokenAuthenticator {
     UsernamePasswordAuthenticationToken result = UsernamePasswordAuthenticationToken.authenticated( principal, null, authorities );
     result.setDetails( Map.of( DETAIL_BEARER, registration.id ) );
     return result;
+  }
+
+  /**
+   * The Helix user the token's person is bound to by a browser sign-in, or null. For Microsoft Entra
+   * ID that is the user of their {@code tid} and {@code oid}, whatever name the token carries. Never
+   * makes or changes a binding.
+   */
+  private String signedInUser( SsoSettings.Registration registration, Jwt jwt, String named ) {
+    if ( registration.entra() ) {
+      EntraIdentity who;
+      try {
+        who = EntraIdentity.of( jwt.getClaims() );
+      } catch ( SignInRules.Refused e ) {
+        throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
+      }
+      FederatedUser known = EntraIdentity.find( store, registration, who, jwt.getSubject(), named );
+      return known == null ? null : known.getName();
+    }
+    FederatedUserStore.Binding bound = store.binding( named );
+    return bound != null && registration.id.equals( bound.idp ) && bound.sub != null && bound.sub.equals( jwt.getSubject() )
+      ? named : null;
   }
 
   /** True when this sign-in was made with an identity provider's bearer token. */

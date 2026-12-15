@@ -35,6 +35,15 @@ public class FederatedUsersResourceTest {
   }
 
   @Test
+  public void adminsSeeTheEntraAccountANameIsBoundTo() throws Exception {
+    store.record( "eva@contoso.com", List.of( "Authenticated" ), "ms", "sub-e", "72f988bf-86f1-41af-91ab-2d7cd011db47",
+      "11111111-aaaa-4aaa-8aaa-000000000001", null );
+    String body = (String) new FederatedUsersResource( store, () -> true ).list().getEntity();
+    assertTrue( body, body.contains( "\"tenantId\":\"72f988bf-86f1-41af-91ab-2d7cd011db47\"" ) );
+    assertTrue( body, body.contains( "\"objectId\":\"11111111-aaaa-4aaa-8aaa-000000000001\"" ) );
+  }
+
+  @Test
   public void othersAreRefused() throws Exception {
     store.record( "alice", List.of( "Authenticated" ), "keycloak", "sub-a", null );
     FederatedUsersResource resource = new FederatedUsersResource( store, () -> false );

@@ -284,7 +284,7 @@ public class HelixOidcUserServiceTest {
   public void entraMultiTenantChecksTheTenant() {
     HelixOidcUserService s = withProviders();
     OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "m-1", "preferred_username", "max@contoso.com",
-      "tid", TENANT ) ), "ms" );
+      "tid", TENANT, "oid", "11111111-aaaa-4aaa-8aaa-000000000001" ) ), "ms" );
     assertEquals( "max@contoso.com", user.getName() );
     assertRefused( s, Map.of( "sub", "m-2", "preferred_username", "mallory@contoso.com",
       "tid", "0000aaaa-0000-0000-0000-000000000000" ), "ms", HelixOidcUserService.TENANT_NOT_ALLOWED );

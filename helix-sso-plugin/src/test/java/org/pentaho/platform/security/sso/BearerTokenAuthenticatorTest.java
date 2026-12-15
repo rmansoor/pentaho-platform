@@ -196,6 +196,31 @@ public class BearerTokenAuthenticatorTest {
   }
 
   @Test
+  public void anEntraUsersTokenIsMatchedByTenantAndObjectId() throws Exception {
+    String tid = "72f988bf-86f1-41af-91ab-2d7cd011db47";
+    String oid = "11111111-aaaa-4aaa-8aaa-000000000001";
+    BearerTokenAuthenticator a = authenticator( true, "provider", "entra" );
+    store.record( "alice@contoso.com", List.of( "Authenticated" ), "kc", "sub-browser", tid, oid, null );
+    // renamed in Entra, and a token of another application (another sub): still the same person
+    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().subject( "sub-cli" ).claim( "tid", tid ).claim( "oid", oid )
+      .claim( "preferred_username", "alice.smith@contoso.com" ).build(), key ) ).getName() );
+    assertRefused( a, sign( claims().subject( "sub-cli" ).claim( "tid", tid )
+      .claim( "oid", "22222222-bbbb-4bbb-8bbb-000000000002" ).claim( "preferred_username", "alice@contoso.com" ).build(), key ),
+      "the same name, another account" );
+    assertRefused( a, sign( claims().subject( "sub-browser" ).claim( "tid", tid ).claim( "oid", "x" )
+      .claim( "preferred_username", "alice@contoso.com" ).build(), key ), "oid is not a GUID" );
+    // a single-tenant access token without oid: the sub still proves who it is
+    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().subject( "sub-browser" )
+      .claim( "preferred_username", "alice@contoso.com" ).build(), key ) ).getName() );
+
+    // a user not moved over yet can call the API, and the call itself changes no binding
+    store.record( "bob@contoso.com", List.of( "Authenticated" ), "kc", "sub-bob", null );
+    assertEquals( "bob@contoso.com", a.authenticate( sign( claims().subject( "sub-bob" ).claim( "tid", tid )
+      .claim( "oid", "33333333-cccc-4ccc-8ccc-000000000003" ).claim( "preferred_username", "bob@contoso.com" ).build(), key ) ).getName() );
+    org.junit.Assert.assertNull( store.user( "bob@contoso.com" ).getOid() );
+  }
+
+  @Test
   public void serviceAccountsAreNotSubjectToTheUserRules() throws Exception {
     // a client-credentials token has no user email or tenant: the admin mapped the client to a Helix user
     assertEquals( "svc-automation", authenticator( true, "allowed-domains", "example.com" ).authenticate( serviceToken() ).getName() );
