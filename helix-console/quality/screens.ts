@@ -1,0 +1,62 @@
+import type { Page } from '@playwright/test';
+
+/*
+ * Every screen the browser gates check. Each route in src/app/router.tsx needs at least one entry
+ * (routes.test.ts fails otherwise); Administration has one per tab, because its tabs share an address.
+ */
+export interface Screen {
+  /** Names the screen in reports and in axe-baseline.json. Keep it stable. */
+  name: string;
+  /** The route's path as router.tsx declares it. */
+  route: string;
+  /** The address to open, under /pentaho/console. */
+  url: string;
+  /** What is on the page once it has loaded its data. */
+  ready: (page: Page) => Promise<void>;
+}
+
+const heading = (name: string) => async (page: Page) => page.getByRole('main').getByRole('heading', { name, exact: true, level: 1 }).waitFor();
+const text = (value: string) => async (page: Page) => page.getByRole('main').getByText(value, { exact: true }).first().waitFor();
+
+const adminTab = (name: string, tab: string, ready: (page: Page) => Promise<void>): Screen => ({
+  name,
+  route: '/admin',
+  url: '/admin',
+  ready: async (page) => {
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await ready(page);
+  },
+});
+
+const REPORT = encodeURIComponent('/public/Steel Wheels/Reports/Top Customers.prpt');
+
+export const SCREENS: Screen[] = [
+  { name: 'home', route: '/home', url: '/home', ready: heading('Home') },
+  {
+    name: 'files',
+    route: '/files',
+    url: `/files?path=${encodeURIComponent('/public/Steel Wheels/Reports')}`,
+    ready: text('Income Statement'),
+  },
+  { name: 'trash', route: '/files/trash', url: '/files/trash', ready: text('The trash is empty') },
+  { name: 'schedules', route: '/schedules', url: '/schedules', ready: text('Orders refresh') },
+  { name: 'datasources', route: '/datasources', url: '/datasources', ready: text('AgileBI') },
+  { name: 'datasets', route: '/datasets', url: '/datasets', ready: text('Steel Wheels orders') },
+  { name: 'dataset-new', route: '/datasets/new', url: '/datasets/new', ready: text('Where does the data come from?') },
+  { name: 'dataset-edit', route: '/datasets/$id', url: '/datasets/orders', ready: text('Where does the data come from?') },
+  adminTab('admin-users', 'Users', text('tiffany')),
+  adminTab('admin-roles', 'Roles', text('Business Analyst')),
+  adminTab('admin-permissions', 'Permissions', text('Business Analyst')),
+  adminTab('admin-settings', 'Settings', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
+  adminTab('admin-pdi', 'PDI status', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
+  adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('tabpanel').getByRole('textbox').first().waitFor()),
+  { name: 'report', route: '/view', url: `/view?path=${REPORT}`, ready: text('How many') },
+  { name: 'content', route: '/content', url: '/content?url=/pentaho/plugin/sample/page&title=Sample', ready: heading('Sample') },
+  // The sample session has no plugin areas, so this is the route's "not found" state. Its loaded
+  // state is the same header and frame as `content`.
+  { name: 'plugin-area', route: '/p/$id', url: '/p/sample', ready: heading('Not found') },
+  { name: 'not-found', route: '(not found)', url: '/no-such-page', ready: text('Page not found') },
+];
+
+/** Routes that only send the browser on to another one. */
+export const REDIRECTS = ['/', '/index.html'];

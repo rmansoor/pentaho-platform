@@ -87,6 +87,9 @@ public class FederatedUsersResource {
       row.put( "idp", user.getIdp() );
       row.put( "email", user.getEmail() );
       row.put( "lastSignIn", user.getLastSignIn() == null ? null : user.getLastSignIn().toString() );
+      // Microsoft Entra ID: the account the name is bound to (null until its next sign-in for older users)
+      row.put( "tenantId", user.getTid() );
+      row.put( "objectId", user.getOid() );
       users.add( row );
     }
     Map<String, Object> body = new LinkedHashMap<>();

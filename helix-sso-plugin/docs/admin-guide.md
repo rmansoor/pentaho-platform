@@ -10,11 +10,10 @@ REST API with the IdP's own tokens.
 Nothing else about Helix changes. Local accounts keep working, and a local administrator can always
 sign in with a password (the "break-glass" account) when the IdP is down or misconfigured.
 
-> **The Helix console is needed for some screens.** Managing SSO users (Administration > Users) and
-> making access tokens (user menu > Access tokens) are screens of the new Helix console at
-> `/pentaho/console/`. Without the console, sign-in, sign-out, roles and schedules work as described
-> here; use the [REST calls](#without-the-helix-console) for SSO users and token revocation, but people
-> can't make access tokens.
+Managing SSO users (Administration > Users), the SSO settings (Administration > Single sign-on) and
+making access tokens (user menu > Access tokens) are screens of the Helix console at
+`/pentaho/console/`, which is part of the server. Administrators can also use
+[REST calls](#managing-sso-users-with-rest-calls), for scripts.
 
 - [What changes for users](#what-changes-for-users)
 - [Install the plugin](#install-the-plugin)
@@ -82,6 +81,9 @@ Every IdP needs the same four things. `<server>` is the address people use for H
 
 You also need a **groups claim** in the ID token, so roles can be mapped.
 
+Helix builds both addresses from the one in the browser. If people reach Helix by more than one host name
+or port, register each. Also set `fully-qualified-server-url` in `system/server.properties` to the main one.
+
 ### Keycloak
 
 1. In your realm: **Clients > Create client**. Pick OpenID Connect, client ID `helix-server`, and
@@ -93,6 +95,10 @@ You also need a **groups claim** in the ID token, so roles can be mapped.
    Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
 5. In `sso.properties`, either `provider=keycloak` with `base-url=https://<keycloak>` and
    `realm=<realm>`, or the issuer URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+
+Use one address for Keycloak that works both in people's browsers and on the Helix server. Keycloak
+names its issuer after the address it is called by, and Helix refuses tokens from any other issuer.
+With Keycloak in a container, `localhost` inside the container is not the Helix server's `localhost`.
 
 ### Microsoft Entra ID (Azure AD)
 
@@ -138,11 +144,49 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` accepts every organization; use it only with `sso.link` and role mapping you
-have thought through. With `*`, **any organization chooses its users' `preferred_username`**: a
-foreign tenant can send a name that matches one of your users. Helix binds each SSO name to the
-first provider and account (`sub`) that signs in with it and refuses any other, so a foreign tenant
-can't take over a name that has already signed in. It *can* claim a name that hasn't signed in yet.
-Prefer listing tenant ids. Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+have thought through. App roles are assigned by each organization's own administrators, so with
+`groups-claim=roles` another organization can give its users any app role you have mapped.
+
+**Say which user names belong to which tenant.** Each organization chooses its users'
+`preferred_username`, so a foreign tenant can send a name that matches one of your users. With more
+than one allowed tenant, or `*`, list each tenant's domains:
+
+```properties
+sso.registration.entra.tenant-domains.<tenant id>=example.com,example.de
+sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
+```
+
+- A name in a listed domain can only be used for the first time from that tenant.
+- **A new name in any other domain is refused**, and so is a new name without a domain. To accept
+  such names from whichever allowed tenant sends them first, set `allow-unlisted-domains=true`. That
+  never opens an existing local account: for those, the tenant must be listed, even with `sso.link`.
+- With exactly one tenant id in `allowed-tenants` you don't need `tenant-domains`.
+- People who have already signed in are not affected by these rules, as long as Helix remembers SSO users
+  (`sso.user-store=repository`, the default).
+
+Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+
+#### How Helix recognizes Entra users
+
+Helix binds each Entra user to their tenant id (`tid`) and object id (`oid`), which Microsoft never
+changes or reuses, and not to their name. This applies to single-tenant registrations too.
+
+- **Renamed in Entra:** people keep their Helix user name, home folder, schedules and permissions. The
+  log says `signs in as '<Helix user>'`.
+- **A name given to someone else:** the new person is refused, because the name still belongs to its
+  first user. Don't remove the SSO user just to let them in: removing releases the name, and the new
+  person would get the old one's files and permissions.
+- **Users from before this version** were bound by `sub`. Helix adds `tid` and `oid` at their next
+  sign-in, when the `sub` matches. There is nothing to do. If `tenant-domains` gives the name to
+  another tenant, the sign-in is refused instead, because the wrong tenant may have claimed it: check
+  the user, then remove them to release the name.
+- **A new app registration (client id):** people keep their accounts, but must make new access tokens.
+- **The `profile` scope is required** (it is in the default `scopes`): without it Entra sends no `oid`.
+  A multi-tenant registration then refuses new users, and users already bound to an `oid`.
+- **`sso.user-store=none`:** Helix remembers nobody, so every sign-in counts as a first one. With more
+  than one allowed tenant you need `tenant-domains`: without it every sign-in is refused, linked accounts
+  included, and `pentaho.log` has an error at start-up. `allow-unlisted-domains=true` lets in new names,
+  but not names your configured provider (LDAP, for example) already knows.
 
 ### Google
 
@@ -263,9 +307,9 @@ and saves nothing. Saved settings apply to the next sign-in. People already sign
 If someone else saved in between, Helix asks you to reload instead of overwriting their changes.
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
-including comments: service accounts, `sso.link` and the user, token and reserved-name settings are
-edited in the file. Saving a provider from the screen removes any preset field that provider doesn't
-use.
+including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
+`tenant-domains` and `allow-unlisted-domains` are edited in the file. Saving a provider from the screen
+removes any preset field that provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -291,9 +335,11 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: Google's Workspace domain (`hd`), otherwise the domain of a verified email. `*` accepts any. |
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
+| `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. Edit it in the file. |
+| `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. Edit it in the file. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
-| `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). Leave it out for a public client: PKCE is used instead. |
+| `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
 | `sso.registration.<id>.bearer-audience` | off | Accept this IdP's access tokens on the REST API. See [Services calling the API](#services-calling-the-api-with-idp-tokens). |
 | `sso.registration.<id>.service-account.<client id>` | (none) | The Helix user a service's client-credentials token acts as. Needs `bearer-audience`. |
@@ -307,7 +353,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
 | `sso.registration.<id>.role-map.<group>` | (none) | This IdP's own role map, written like `sso.role-map`. **An IdP with its own map uses only that one**, so a group name another IdP can send never grants roles meant for this one. Use it whenever you have more than one IdP. |
 | `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated, for every IdP without a map of its own. **Those IdPs share it:** any of them that sends a group with a mapped name gets those roles, and Helix logs a warning at start-up when two or more share it. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
-| `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** |
+| `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** The repository administrator's name (`pentahoRepoAdmin`) is always refused, listed or not. |
 | `sso.link.<id>` | (none) | Existing local accounts this IdP may sign in as. See [Moving an existing site](#moving-an-existing-site-to-sso). |
 | `sso.user-store` | `repository` | Where SSO users are remembered, so schedules, sharing and user pickers know them while they are signed out. Use `none` only when your configured provider (LDAP, for example) already knows every SSO user and their roles. |
 
@@ -374,7 +420,10 @@ To move existing users onto SSO, keeping their home folders and files:
    - everyone, during the move: `sso.link.<id>=*`. This is logged as a warning at every start-up.
      Reserved names stay refused.
 3. Each linked account is **bound** to the IdP account that first signs in with it (provider and
-   subject). After that, nobody else can claim the name, even with the link still in place.
+   subject; tenant and object id for Entra). After that, nobody else can claim the name, even with the
+   link still in place. With several Entra tenants, the first sign-in must come from the tenant that
+   `tenant-domains` gives the name's domain to. Names without a domain can't be linked that way: allow
+   only your own tenant until those people have signed in.
 4. When everyone has signed in once, remove the `*` link.
 
 Linked accounts keep their local password. Remove it, or disable the account, if people should only
@@ -391,22 +440,25 @@ tokens.
 **Remove** forgets a user:
 
 - they leave the user lists;
-- their schedules run without roles until they sign in again;
+- their schedules run without roles until they sign in again. To keep a schedule working, first hand it to
+  someone else: **Schedules**, select it, **Change owner…**;
 - their access tokens are revoked;
-- the name is released from their IdP account, so the next person to sign in with it takes it over.
+- the name is released from their IdP account, so the next person to sign in with it takes it over
+  (with several Entra tenants: the next person the [domain rules](#microsoft-entra-id-azure-ad) allow).
 
 To keep someone out, also remove or disable them at the IdP. Their files stay in the repository.
 
 SSO users are stored in the repository under `/etc/helix-sso/users`, and are included in repository
 backups and exports.
 
-### Without the Helix console
+### Managing SSO users with REST calls
 
 As an administrator (Basic authentication with a local administrator account):
 
 ```sh
 # list SSO users
 curl -u admin https://<server>/pentaho/plugin/helix-sso/api/users
+# (for Entra users, tenantId and objectId name the account they are bound to)
 # remove one (releases the name and revokes their tokens)
 curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/users/<name>
 # list a user's access tokens, and revoke one
@@ -470,8 +522,12 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Sign-in through &lt;provider&gt; is not available right now" | The IdP is down or unreachable from the server, or the issuer URI is wrong. Helix checks the discovery document before redirecting (2-second timeout). | `could not read the issuer at ...` |
 | "Single sign-on could not sign you in" | The name is reserved, belongs to an unlinked local account, or is bound to another IdP account; or the name claim is missing. | `SSO sign-in through '<id>' refused: ...` |
 | "Single sign-on could not sign you in" with Google, Auth0 or Entra | The email isn't verified, or the user's domain or tenant isn't in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` or `has not verified the email address` |
+| "Single sign-on could not sign you in" for new people from Entra, with several tenants allowed | Nothing says that their user name's domain belongs to their tenant. | `refused: ... nothing gives it to tenant ...`: set `tenant-domains` |
+| "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. | `Entra group overage` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
+| "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |
+| The IdP shows an error about the redirect URI and nobody gets back to Helix | The address people use isn't registered at the IdP, including its port. | Nothing: the IdP stops the sign-in. Compare the `redirect_uri` in the browser's address bar with the registered ones. |
 | Everyone is refused after the realm was re-created | A new realm gives users new subjects, and their names are still bound to the old ones. | `belongs to another account at the identity provider` |
 | "Too many failed sign-ins" on the password form | 10 failed password sign-ins from one address within 24 hours lock form sign-in from that address. | A server restart clears it. |
 | Sign-in fails right after the IdP, with "could not sign you in" | The server and IdP clocks differ by more than a minute, so the IdP's tokens look expired or not yet valid. | Nothing at INFO: check both clocks (NTP). Bearer calls log `The bearer token is not valid`. |
@@ -485,7 +541,8 @@ The break-glass path is always `https://<server>/pentaho/Login?local=1`.
 ## Security notes
 
 - **What Helix stores:**
-  - SSO users (name, roles, IdP, subject, email, last sign-in) under `/etc/helix-sso/users`;
+  - SSO users (name, roles, IdP, subject, Entra tenant and object id, email, last sign-in) under
+    `/etc/helix-sso/users`;
   - access-token hashes, never the tokens themselves, under `/etc/helix-sso/tokens`.
   
   Both are hidden and admin-only.

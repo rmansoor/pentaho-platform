@@ -284,7 +284,7 @@ public class HelixOidcUserServiceTest {
   public void entraMultiTenantChecksTheTenant() {
     HelixOidcUserService s = withProviders();
     OidcUser user = s.toPentahoUser( idpUser( Map.of( "sub", "m-1", "preferred_username", "max@contoso.com",
-      "tid", TENANT ) ), "ms" );
+      "tid", TENANT, "oid", "11111111-aaaa-4aaa-8aaa-000000000001" ) ), "ms" );
     assertEquals( "max@contoso.com", user.getName() );
     assertRefused( s, Map.of( "sub", "m-2", "preferred_username", "mallory@contoso.com",
       "tid", "0000aaaa-0000-0000-0000-000000000000" ), "ms", HelixOidcUserService.TENANT_NOT_ALLOWED );
@@ -308,6 +308,9 @@ public class HelixOidcUserServiceTest {
     p.setProperty( "sso.registration.kc.user-name-claim", "ext.login" );
     OidcUser user = service( p ).toPentahoUser( idpUser( Map.of( "ext", Map.of( "login", "nina" ) ) ), "kc" );
     assertEquals( "nina", user.getName() );
+    // a claim by the name Helix once used for this cannot take its place
+    OidcUser forged = service( p ).toPentahoUser( idpUser( Map.of( "ext", Map.of( "login", "nina" ), "helix_user_name", "admin" ) ), "kc" );
+    assertEquals( "nina", forged.getName() );
   }
 
   @Test

@@ -48,6 +48,8 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   static final String ROLES = "roles";
   static final String IDP = "idp";
   static final String SUB = "sub";
+  static final String TID = "tid";
+  static final String OID = "oid";
   static final String EMAIL = "email";
   static final String LAST_SIGN_IN = "last-sign-in";
 
@@ -171,6 +173,10 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     if ( user.getSub() != null ) {
       node.setProperty( SUB, user.getSub() );
     }
+    if ( user.getOid() != null ) {
+      node.setProperty( TID, user.getTid() );
+      node.setProperty( OID, user.getOid() );
+    }
     if ( user.getEmail() != null ) {
       node.setProperty( EMAIL, user.getEmail() );
     }
@@ -188,7 +194,8 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     String roles = string( node, ROLES );
     List<String> roleList = roles == null || roles.isEmpty() ? List.of() : Arrays.asList( roles.split( "\n" ) );
     DataProperty last = node.getProperty( LAST_SIGN_IN );
-    return new FederatedUser( name, roleList, string( node, IDP ), string( node, SUB ), string( node, EMAIL ),
+    return new FederatedUser( name, roleList, string( node, IDP ), string( node, SUB ), string( node, TID ),
+      string( node, OID ), string( node, EMAIL ),
       last == null || last.getDate() == null ? null : last.getDate().toInstant() );
   }
 

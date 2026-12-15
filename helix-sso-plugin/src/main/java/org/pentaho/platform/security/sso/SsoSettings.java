@@ -103,6 +103,10 @@ public class SsoSettings {
      * {@code sso.role-map}. A provider with its own map uses only that one.
      */
     public final Map<String, List<String>> roleMap;
+    /** Multi-tenant Entra: lower-case domain of a user name -> the only tenant that may claim such names. */
+    public final Map<String, String> tenantDomains;
+    /** Multi-tenant Entra: let any allowed tenant claim new names outside {@link #tenantDomains}. */
+    public final boolean allowUnlistedDomains;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -112,13 +116,14 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of() );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts,
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
-                  Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap ) {
+                  Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
+                  Map<String, String> tenantDomains, boolean allowUnlistedDomains ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -134,6 +139,8 @@ public class SsoSettings {
       this.allowedTenants = allowedTenants;
       this.trustUnverifiedEmail = trustUnverifiedEmail;
       this.roleMap = roleMap;
+      this.tenantDomains = tenantDomains;
+      this.allowUnlistedDomains = allowUnlistedDomains;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -147,6 +154,22 @@ public class SsoSettings {
      */
     public boolean entraMultiTenant() {
       return IdentityProviders.isEntraMultiTenant( issuerUri );
+    }
+
+    /** True for any Microsoft Entra ID registration: its users are known by {@link EntraIdentity}. */
+    public boolean entra() {
+      return kind == IdentityProviders.Kind.ENTRA || IdentityProviders.entraTenant( issuerUri ) != null;
+    }
+
+    /** True when {@link #allowedTenants} lets this tenant in and no other. */
+    boolean onlyTenantAllowed( String tenant ) {
+      return allowedTenants.equals( Set.of( tenant ) );
+    }
+
+    /** The tenant that {@link #tenantDomains} gives this user name's domain to, or null. */
+    String tenantOwning( String userName ) {
+      int at = userName.lastIndexOf( '@' );
+      return at < 0 ? null : tenantDomains.get( userName.substring( at + 1 ).toLowerCase( Locale.ROOT ) );
     }
   }
 
@@ -301,6 +324,18 @@ public class SsoSettings {
     }
     List<String> sharing = v.registrations.stream().filter( r -> r.roleMap.isEmpty() ).map( r -> r.id ).toList();
     return sharing.size() < 2 ? List.of() : sharing;
+  }
+
+  /**
+   * Multi-tenant Entra registrations nobody can sign in through: several tenants, no user store to
+   * remember anyone, no {@code tenant-domains} and no {@code allow-unlisted-domains}.
+   */
+  List<String> refusingEveryoneWithoutTenantDomains() {
+    if ( v.userStoreEnabled ) {
+      return List.of();
+    }
+    return v.registrations.stream().filter( r -> r.entraMultiTenant() && r.tenantDomains.isEmpty() && !r.allowUnlistedDomains
+      && ( r.allowedTenants.size() > 1 || r.allowedTenants.contains( "*" ) ) ).map( r -> r.id ).toList();
   }
 
   /**
@@ -459,9 +494,38 @@ public class SsoSettings {
           Collections.unmodifiableSet( scopes ), audience, Collections.unmodifiableMap( serviceAccounts ),
           kind, userNameClaim, groupsClaim, Collections.unmodifiableSet( domains ), Collections.unmodifiableSet( tenants ),
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
-          roleMap( prefix + "role-map." ) ) );
+          roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
+          Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ) ) );
       }
       return out;
+    }
+
+    /** {@code tenant-domains.<tenant id>=<domain>,...} as domain to tenant; a domain has one owner. */
+    private Map<String, String> tenantDomains( String prefix ) {
+      Map<String, String> owners = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( prefix ) ) {
+          continue;
+        }
+        String tenant = key.substring( prefix.length() ).toLowerCase( Locale.ROOT );
+        if ( !EntraIdentity.isGuid( tenant ) ) {
+          throw invalid( key + " must end in a directory (tenant) id, a GUID" );
+        }
+        for ( String domain : listOr( key, List.of() ) ) {
+          String d = domain.toLowerCase( Locale.ROOT );
+          if ( d.startsWith( "@" ) ) {
+            d = d.substring( 1 );
+          }
+          if ( !d.matches( "[a-z0-9.-]+\\.[a-z0-9-]+" ) ) {
+            throw invalid( key + ": '" + domain + "' is not a domain name" );
+          }
+          String other = owners.put( d, tenant );
+          if ( other != null && !other.equals( tenant ) ) {
+            throw invalid( prefix + "*: domain '" + d + "' is listed for two tenants" );
+          }
+        }
+      }
+      return Collections.unmodifiableMap( owners );
     }
 
     Map<String, Set<String>> links( List<Registration> registrations ) {
