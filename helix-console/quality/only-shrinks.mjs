@@ -18,7 +18,6 @@ const now = (file) => JSON.parse(readFileSync(join(import.meta.dirname, file), '
 const before = (file) => (git('ls-tree', '--name-only', base, file).trim() ? JSON.parse(git('show', `${base}:./${file}`)) : null);
 
 const key = (v) => `${v.screen}, ${v.theme}: ${v.rule}`;
-const limit = (b) => Math.max(b.initialJsGzipKB, b.allowedTodayKB ?? 0);
 
 const known = now('axe-baseline.json').violations;
 const keys = known.map(key);
@@ -33,13 +32,14 @@ if (knownBefore) {
   for (const v of known) if (v.elements > (allowed.get(key(v)) ?? 0)) problems.push(`${key(v)}: ${v.elements} element(s), ${allowed.get(key(v)) ?? 0} before`);
 }
 const budgetBefore = before('budgets.json');
-if (budgetBefore && limit(now('budgets.json')) > limit(budgetBefore)) {
-  problems.push(`initial JavaScript: ${limit(now('budgets.json'))} KB allowed, ${limit(budgetBefore)} KB before`);
+const budget = now('budgets.json').initialJsGzipKB;
+if (budgetBefore && budget > budgetBefore.initialJsGzipKB) {
+  problems.push(`initial JavaScript: ${budget} KB allowed, ${budgetBefore.initialJsGzipKB} KB before`);
 }
 
 if (problems.length) {
-  console.error(`The accessibility baseline and the bundle allowance can only shrink:\n  ${problems.join('\n  ')}`);
+  console.error(`The accessibility baseline and the JavaScript budget can only shrink:\n  ${problems.join('\n  ')}`);
   process.exitCode = 1;
 } else {
-  console.log(`Nothing added${knownBefore ? '' : ' (the base commit has no baseline yet)'}: ${known.length} known accessibility entries, ${limit(now('budgets.json'))} KB of initial JavaScript allowed.`);
+  console.log(`Nothing added${knownBefore ? '' : ' (the base commit has no baseline yet)'}: ${known.length} known accessibility entries, ${budget} KB of initial JavaScript allowed.`);
 }

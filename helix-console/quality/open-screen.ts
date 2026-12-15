@@ -34,5 +34,7 @@ export async function openScreen(page: Page, screen: Screen, theme: Theme) {
   await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
+  // A text whose area's texts weren't loaded (loadTexts in src/i18n) shows as its key.
+  expect(await page.locator('body').innerText()).not.toMatch(/\b(admin|datasets)\.[a-z]+[A-Za-z.]*/);
   expect(unanswered, 'Requests with no sample answer: add them to src/api/mock, or to ANSWERS in quality/open-screen.ts').toEqual([]);
 }

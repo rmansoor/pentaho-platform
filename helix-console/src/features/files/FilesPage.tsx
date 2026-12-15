@@ -4,7 +4,7 @@ import { Button, ContextMenu, IconButton, Menu, toast, type MenuItem } from '@he
 import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../../api/repo-context';
 import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
-import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
+import { LazyRunInBackgroundDialog as RunInBackgroundDialog } from '../schedules/LazyRunInBackgroundDialog';
 import { UploadDialog } from './UploadDialog';
 import type { RepoItem } from '../../api/repo';
 import { useFileMenu, type FileActionHandlers, type PasteState } from './file-actions';

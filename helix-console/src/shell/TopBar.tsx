@@ -6,7 +6,7 @@ import { useSession } from '../api/repo-context';
 import { usePluginNewItems } from '../api/plugin-menu';
 import { NewFolderDialog } from '../features/files/NewFolderDialog';
 import { UploadDialog } from '../features/files/UploadDialog';
-import { ConnectionSheet } from '../features/datasources/ConnectionSheet';
+import { LazyConnectionSheet as ConnectionSheet } from '../features/datasources/LazyConnectionSheet';
 import { NAV_RAIL_ID } from './NavRail';
 import { useLayoutStore } from './layout-store';
 import { t } from '../i18n';

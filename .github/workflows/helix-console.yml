@@ -80,7 +80,7 @@ jobs:
       - name: Use the npm version the Maven build pins
         run: npm install -g npm@11.19.0
 
-      - name: The baseline and the allowance only shrink
+      - name: The baseline and the budget only shrink
         if: github.event_name == 'pull_request'
         run: node quality/only-shrinks.mjs HEAD^1
 
