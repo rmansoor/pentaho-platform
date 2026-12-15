@@ -168,6 +168,8 @@
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
+        <!-- [helix] The VFS connections service (CWBA-392): the one-time move of the cloud connections, and its registration. -->
+        <Logger name="org.pentaho.platform.dataaccess.vfs" level="INFO"/>
 
         <!-- =========================== -->
         <!-- Mondrian Log Levels         -->
