@@ -67,3 +67,11 @@ This follows the release above, in which Oak became the default and Jackrabbit 2
   (`org.apache.jackrabbit.core.*`) has to stop doing so; the JCR API and `org.apache.jackrabbit.api` are still there.
 - **Before upgrading** a server that is still on Jackrabbit 2, migrate it on the previous release first, or run the
   migration tool from this release with the server stopped.
+
+## Repository sessions are closed when they leave the cache (CWBA-369)
+
+- On Oak, sessions that left the session cache stayed open until the server stopped. They are now closed once nobody
+  uses them, at most about 30 seconds later on a busy server; an idle server closes them with its next request.
+- `cache-size` and `cache-ttl` in `repository.spring.properties` now apply. They were read but ignored, so a server
+  always ran with 100 sessions and 300 seconds. **Check these two values before upgrading** if you ever changed them.
+- A transaction started inside another repository call no longer closes the session that call is using.
