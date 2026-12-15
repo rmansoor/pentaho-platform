@@ -135,6 +135,7 @@ export function DocumentTabs() {
           return (
             <div
               key={tab.id}
+              role="presentation"
               draggable
               onDragStart={(e) => {
                 dragging.current = tab.id;
@@ -182,16 +183,17 @@ export function DocumentTabs() {
                 <FileText size={14} aria-hidden="true" className="shrink-0" />
                 <span className="truncate">{tab.title}</span>
               </button>
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label={t('shell.tabs.closeNamed', { title: tab.title })}
-                title={t('shell.tabs.close')}
+              {/* The mouse's close button. A tab list may hold only tabs, so it isn't a button to assistive
+                  technology: from the keyboard, Delete closes the tab, and the tab's menu has Close. */}
+              <span
+                aria-hidden="true"
+                data-testid={`close-tab-${tab.id}`}
+                title={t('shell.tabs.closeNamed', { title: tab.title })}
                 onClick={() => closeTab(tab.id)}
-                className="mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-[6px] text-fg-muted hover:bg-accent-soft hover:text-fg"
+                className="mr-1.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-fg-muted hover:bg-accent-soft hover:text-fg"
               >
-                <X size={13} aria-hidden="true" />
-              </button>
+                <X size={13} />
+              </span>
             </div>
           );
         })}
