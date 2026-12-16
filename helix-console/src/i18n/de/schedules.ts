@@ -34,6 +34,9 @@ export const schedules: Catalog['schedules'] = {
   noneHint: 'Zeitpläne, die Sie für einen Bericht anlegen, erscheinen hier.',
   columns: { schedule: 'Zeitplan', repeats: 'Wiederholung', nextRun: 'Nächster Lauf', lastRun: 'Letzter Lauf', owner: 'Besitzer', state: 'Status', actions: 'Aktionen' },
   notYet: 'Noch nicht',
+  note: {
+    'rows-may-differ': 'Die Zeilen des letzten Laufs stimmen möglicherweise nicht mit der Bildschirmansicht überein. Öffnen Sie die Datei und speichern Sie sie erneut, um das zu beheben. Bei einem Dashboard steht im PDF, welche Teile zuerst dran sind.',
+  },
   runNow: 'Jetzt ausführen',
   runNamed: '{name} jetzt ausführen',
   resume: 'Fortsetzen',

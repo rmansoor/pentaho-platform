@@ -155,6 +155,10 @@ in plain words, next and last run, owner and state, with search and owner/state 
 run now, pause/resume, delete (confirmed). A status pill shows whether the scheduler as a whole is
 running; administrators can pause or start it, and a banner warns while it is paused.
 
+A schedule's owner sees a note under its name when the last run's rows may not match the screen (CWBA-446). The
+Studio plugins keep it in the owner's user setting `studio.schedule-notes`, by `lineage-id`, until a run without the
+problem (`src/features/schedules/schedule-notes.ts`).
+
 It talks to the scheduler plugin's **v1** API (`/pentaho/plugin/scheduler-plugin/api/scheduler`).
 The server logs v1 as deprecated in favour of `/api/v2/scheduler`, but 11.1 doesn't ship v2 (404), so
 all scheduler calls live in `src/api/scheduler.ts` for a later switch. Live quirks:
