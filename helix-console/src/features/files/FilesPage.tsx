@@ -22,6 +22,11 @@ import { QueryError } from './QueryError';
 import { DEFAULT_SORT, nextSort, sortItems, type Sort } from './sorting';
 import { useTrashActions } from './use-trash-actions';
 import { useFileActions } from './use-file-actions';
+import { useDetailsPanel } from './details-panel';
+import { lazySheet } from '../../shell/lazy-sheet';
+
+/** FIL-10's panel, downloaded the first time it is shown. */
+const LazyDetailsPanel = lazySheet(() => import('./DetailsPanel').then((m) => m.DetailsPanel));
 import { t } from '../../i18n';
 
 export interface FilesPageProps {
@@ -69,6 +74,8 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
     [folder.data, sort, query],
   );
   const selectedItems = items.filter((i) => current.selected.has(i.id));
+  const detailsOpen = useDetailsPanel((s) => s.open);
+  const toggleDetails = useDetailsPanel((s) => s.toggle);
   const title = rootLabel(path) ?? folder.data?.folder.title ?? lastSegment(path);
 
   function open(item: RepoItem) {
@@ -131,6 +138,14 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       onOpenFolder={onNavigate}
       onOpenTrash={onOpenTrash}
       busy={folder.isPending}
+      details={
+        <LazyDetailsPanel
+          target={detailsOpen ? { folder: folder.data?.folder ?? null, selected: selectedItems, count: folder.data?.children.length } : null}
+          onClose={toggleDetails}
+          onOpen={open}
+          onProperties={(item) => setProperties({ item, tab: 'general' })}
+        />
+      }
       toolbar={
         <Toolbar
           folder={{ path, title }}

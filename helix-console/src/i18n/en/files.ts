@@ -99,6 +99,17 @@ export const files = {
     replace: 'Replace',
     keepBoth: 'Keep both',
   },
+  details: {
+    label: 'Details',
+    title: 'Details',
+    show: 'Show the details panel',
+    hide: 'Hide the details panel',
+    close: 'Close the details panel',
+    items: 'Items',
+    totalSize: 'Total size {size}',
+    open: 'Open',
+    properties: 'Properties…',
+  },
   props: {
     leaveTitle: 'Discard your changes?',
     leaveDescription: 'The changes to its properties and sharing haven’t been saved.',

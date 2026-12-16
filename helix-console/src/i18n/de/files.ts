@@ -120,6 +120,17 @@ export const files: Catalog['files'] = {
     replace: 'Ersetzen',
     keepBoth: 'Beide behalten',
   },
+  details: {
+    label: 'Details',
+    title: 'Details',
+    show: 'Detailbereich anzeigen',
+    hide: 'Detailbereich ausblenden',
+    close: 'Detailbereich schließen',
+    items: 'Elemente',
+    totalSize: 'Gesamtgröße {size}',
+    open: 'Öffnen',
+    properties: 'Eigenschaften…',
+  },
   props: {
     leaveTitle: 'Änderungen verwerfen?',
     leaveDescription: 'Die Änderungen an Eigenschaften und Freigabe wurden nicht gespeichert.',
