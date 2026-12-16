@@ -1,0 +1,60 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { DIAGRAM_LABELS_DE, RunDiagram, type DiagramHop, type DiagramNode } from './index';
+
+const node = (key: string, more: Partial<DiagramNode> = {}): DiagramNode => ({ key, name: key, type: 'Dummy', category: 'Flow', x: 0, y: 0, ...more });
+const hop = (from: string, to: string, more: Partial<DiagramHop> = {}): DiagramHop => ({ key: `${from}>${to}`, from, to, kind: 'normal', enabled: true, ...more });
+
+describe('RunDiagram', () => {
+  it('says what each step is and does in one sentence', () => {
+    render(
+      <RunDiagram
+        label="Diagram of load_dw"
+        hops={[]}
+        nodes={[
+          node('Read', { category: 'Input', copies: 4, badge: { state: 'running', written: 12_400 } }),
+          node('Write', { badge: { state: 'error', written: 1 }, mark: { type: 'warning', text: 'Slow' } }),
+          node('Odd', { pluginMissing: true }),
+        ]}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Diagram of load_dw' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Read, Input, 4 copies run in parallel, Running, 12,400 rows written' })).toHaveTextContent('12k');
+    expect(screen.getByRole('img', { name: 'Write, Flow, Failed, 1 row written, Warning: Slow' })).toHaveAttribute('data-tone', 'error');
+    expect(screen.getByRole('img', { name: 'Odd, Missing plugin' })).toBeInTheDocument();
+  });
+
+  it('tells two entries with the same name apart by key', async () => {
+    const onOpen = vi.fn();
+    render(<RunDiagram label="d" hops={[]} nodes={[node('a', { name: 'Load' }), node('b', { name: 'Load' })]} onOpen={onOpen} />);
+    const buttons = screen.getAllByRole('button', { name: /^Open Load/ });
+    expect(buttons).toHaveLength(2);
+    buttons[1]!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'b' }));
+  });
+
+  it('draws each kind of hop, and leaves out one that leads nowhere', () => {
+    const { container } = render(
+      <RunDiagram
+        label="d"
+        nodes={[node('a'), node('b', { x: 300 }), node('c', { x: 600 })]}
+        hops={[hop('a', 'b', { kind: 'success' }), hop('b', 'c', { kind: 'error', enabled: false }), hop('a', 'gone')]}
+      />,
+    );
+    expect([...container.querySelectorAll('.react-flow__edge-path')].map((p) => p.getAttribute('marker-end')?.replace(/^.*-/, ''))).toEqual(['success)', 'off)']);
+  });
+
+  it('can be read in German', () => {
+    render(<RunDiagram label="d" labels={DIAGRAM_LABELS_DE} hops={[]} nodes={[node('Lesen', { badge: { state: 'done', written: 12_400 } })]} onOpen={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Lesen öffnen: Lesen, Flow, Beendet, 12.400 Zeilen geschrieben' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alles zeigen' })).toBeInTheDocument();
+  });
+
+  it('shows notes as text and changes nothing', () => {
+    const { container } = render(<RunDiagram label="d" hops={[]} nodes={[node('a')]} notes={[{ key: 'n', text: 'Runs at <b>six</b>', x: 0, y: 100 }]} />);
+    expect(screen.getByText('Runs at <b>six</b>')).toBeInTheDocument();
+    expect(container.querySelector('textarea, input, .react-flow__resize-control')).toBeNull();
+  });
+});

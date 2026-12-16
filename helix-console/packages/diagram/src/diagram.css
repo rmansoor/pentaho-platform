@@ -1,0 +1,195 @@
+/*
+ * The diagram's own look, in plain CSS so an app doesn't need Tailwind to see this package.
+ * Colours come from the Helix tokens; an app without them sets the --hxd-* ones.
+ */
+.hxd {
+  --hxd-surface: var(--hx-surface, #ffffff);
+  --hxd-bg: var(--hx-bg, #f7f8fc);
+  --hxd-fg: var(--hx-fg, #1a1d3a);
+  --hxd-muted: var(--hx-fg-muted, #5b6079);
+  --hxd-line: var(--hx-border-strong, #d2d7ea);
+  --hxd-accent: var(--hx-accent, #3451d1);
+  --hxd-accent-ink: var(--hx-accent-ink, #ffffff);
+  --hxd-accent-soft: var(--hx-accent-soft, #e8ecff);
+  --hxd-focus: var(--hx-focus, #3451d1);
+  --hxd-hop: light-dark(#64748b, #94a3b8);
+  --hxd-hop-good: light-dark(#15803d, #4ade80);
+  --hxd-hop-bad: light-dark(#dc2626, #f87171);
+  --hxd-hop-always: light-dark(#1e293b, #e2e8f0);
+  --hxd-hop-off: light-dark(#94a3b8, #64748b);
+  --hxd-good: #15803d;
+  --hxd-bad: #c42b1c;
+  --hxd-warn: #b45309;
+  width: 100%;
+  height: 100%;
+  background: var(--hxd-bg);
+  color: var(--hxd-fg);
+}
+
+.hxd-node {
+  position: relative;
+  display: flex;
+  width: 176px;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--hxd-line);
+  border-radius: 8px;
+  background: var(--hxd-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+button.hxd-node {
+  cursor: pointer;
+}
+button.hxd-node:hover {
+  border-color: var(--hxd-accent);
+}
+button.hxd-node:focus-visible {
+  outline: 2px solid var(--hxd-focus);
+  outline-offset: 2px;
+}
+.hxd-node[data-missing] {
+  border-style: dashed;
+}
+.hxd-node[data-tone='warning'] {
+  border-color: var(--hxd-warn);
+}
+.hxd-node[data-tone='error'] {
+  border-color: var(--hxd-bad);
+}
+.hxd-node[data-focus] {
+  border-color: var(--hxd-accent);
+  box-shadow: 0 0 0 3px var(--hxd-accent-soft);
+}
+.hxd-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--hxd-muted);
+}
+.hxd-texts {
+  min-width: 0;
+  flex: 1;
+}
+.hxd-name,
+.hxd-category {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hxd-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.hxd-category {
+  color: var(--hxd-muted);
+  font-size: 11px;
+}
+.hxd-copies {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--hxd-accent-soft);
+  color: var(--hxd-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.hxd-badge,
+.hxd-mark {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.hxd-badge {
+  top: -8px;
+  right: -8px;
+}
+.hxd-mark {
+  bottom: -8px;
+  left: -8px;
+  background: var(--hxd-warn);
+}
+.hxd-mark[data-type='error'],
+.hxd-badge[data-state='error'] {
+  background: var(--hxd-bad);
+}
+.hxd-badge[data-state='running'] {
+  background: var(--hxd-accent);
+  color: var(--hxd-accent-ink);
+}
+.hxd-badge[data-state='done'] {
+  background: var(--hxd-good);
+}
+.hxd-badge[data-state='stopped'] {
+  background: var(--hxd-warn);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hxd-badge[data-state='running'] {
+    animation: hxd-pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes hxd-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.hxd-note {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid #e8d58a;
+  border-radius: 6px;
+  background: #fff5d6;
+  color: #4a3b00;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+/* Where hops end. Not a control: nothing can be joined here. */
+.hxd .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--hxd-line);
+  background: var(--hxd-surface);
+  pointer-events: none;
+}
+.hxd-hop-label {
+  position: absolute;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--hxd-bg);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.hxd .react-flow__controls-button {
+  border-color: var(--hxd-line);
+  background: var(--hxd-surface);
+  color: var(--hxd-fg);
+  fill: currentColor;
+}
+.hxd .react-flow__controls-button:focus-visible {
+  outline: 2px solid var(--hxd-focus);
+}
+.hxd-arrows {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
