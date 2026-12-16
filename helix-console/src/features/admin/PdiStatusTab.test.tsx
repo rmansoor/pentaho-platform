@@ -56,12 +56,27 @@ describe('PDI status tab', () => {
     expect(screen.getByRole('button', { name: 'Customer dimension' })).toHaveFocus();
   });
 
-  it('shows a job’s state and log, and says that its entries are missing', async () => {
+  it('shows a job’s entries in order, with the slowest and repeated ones marked', async () => {
     const user = await openPdiTab();
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const table = await screen.findByRole('table', { name: 'Job entries' });
+    expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+      ['Finished', 'True', '0', '0'],
+      ['Finished', 'True', '0', '3.4'],
+      ['Finished', 'False', '0', '1.1'],
+    ]);
+    expect(within(table).getByRole('row', { name: /^Load orders/ })).toHaveTextContent('Slowest');
+    expect(within(table).getByRole('row', { name: /^Check rows/ })).toHaveTextContent('Ran 3 times; this is the latest');
+  });
+
+  it('shows a job’s state and log when the server can’t tell its entries, and says so', async () => {
+    const fixture = createFixtureAdminSource();
+    const admin = { ...fixture, getPdiRun: async (...args: Parameters<typeof fixture.getPdiRun>) => ({ ...(await fixture.getPdiRun(...args)), entries: undefined }) };
+    const user = await openPdiTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
     const panel = await screen.findByRole('dialog', { name: 'Nightly warehouse' });
     expect(await within(panel).findByRole('log')).toHaveTextContent('Job execution finished');
-    expect(within(panel).getByRole('region', { name: 'Job entries' })).toHaveTextContent('aren’t shown here yet');
+    expect(within(panel).getByRole('region', { name: 'Job entries' })).toHaveTextContent('The server couldn’t tell the job’s entries');
     expect(within(panel).queryByRole('table')).not.toBeInTheDocument();
   });
 
