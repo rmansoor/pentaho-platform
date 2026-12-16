@@ -140,6 +140,7 @@ public class BearerTokenAuthenticator {
         throw new BadCredentialsException( "The bearer token's user name '" + user + "' is not allowed" );
       }
       List<GrantedAuthority> mapped = new ArrayList<>();
+      // one tenant only: SsoSettings refuses bearer-audience with several. Lifting that needs TenantRoles.rolesFor here.
       for ( String role : roleMapper.map( registration.id, Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }

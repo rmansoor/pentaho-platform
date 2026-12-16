@@ -145,8 +145,7 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` accepts every organization; use it only with `sso.link` and role mapping you
-have thought through. App roles are assigned by each organization's own administrators, so with
-`groups-claim=roles` another organization can give its users any app role you have mapped.
+have thought through. See [Roles from several tenants](#roles-from-several-tenants).
 
 **Say which user names belong to which tenant.** Each organization chooses its users'
 `preferred_username`, so a foreign tenant can send a name that matches one of your users. With more
@@ -193,6 +192,51 @@ sso.registration.entra.graph-groups=true
   `graph.microsoft.com`, `graph.microsoft.us` or `microsoftgraph.chinacloudapi.cn`. For the US Government
   DoD cloud, set `sso.registration.entra.graph-host=dod-graph.microsoft.us`.
 - It doesn't help bearer tokens on the API: those are issued for Helix and can't be used for Graph.
+
+#### Roles from several tenants
+
+Groups and app roles are handed out by each organization's own administrators. With more than one allowed
+tenant, or `*`, Helix therefore looks at which tenant sent them:
+
+| The person's tenant | Roles they get |
+| --- | --- |
+| has a map of its own (`tenant-role-map`) | those of that map, and no others |
+| is listed in `admin-tenants` | all of the shared role map (`role-map`, or else `sso.role-map`) |
+| is only listed in `allowed-tenants` | those of the shared role map, **without administrator roles** |
+| is let in by `*` and named nowhere | `sso.default-role` only |
+
+```properties
+sso.registration.entra.allowed-tenants=<your tenant id>,<partner tenant id>
+sso.registration.entra.role-map.bi-admins=Administrator
+sso.registration.entra.role-map.bi-authors=Report Author
+# your own administrators
+sso.registration.entra.admin-tenants=<your tenant id>
+# the partner's groups have their own meaning
+sso.registration.entra.tenant-role-map.<partner tenant id>.consultants=Business Analyst
+```
+
+- **Administrator roles** are `Administrator` (or your server's own name for it) and every role with the
+  *Administer Security* permission. If Helix can't look that permission up, the person gets only the default
+  role, and the log says so.
+- `admin-tenants` takes tenant ids, not `*`. Naming a tenant there lets *its* administrators decide who
+  administers Helix. An administrator role in a tenant's own map counts too.
+- To let `*` in and still give some tenants the shared map, list them beside it:
+  `allowed-tenants=*,<partner tenant id>`. `tenant-domains` doesn't name a tenant for this.
+- The rules also apply to the roles kept from someone's last sign-in, which their schedules and access tokens
+  use. Roles you gave a local account in Helix itself are not touched.
+- With one allowed tenant, none of this applies: its role map counts in full.
+
+**Before you upgrade** to a version with CWBA-402, if several tenants may sign in:
+
+1. Add `sso.registration.<id>.admin-tenants=<your tenant id>` to `sso.properties`. Older versions ignore the
+   line, so you can do it in advance. **Without it, everyone who signs in through Entra loses their
+   administrator roles**, your own administrators included.
+2. Check that you can sign in with a local administrator account (`/pentaho/Login?local=1`). It isn't affected,
+   and you can add the line with it later. Restart the server after editing the file.
+3. If you use `allowed-tenants=*`: tenants you haven't named now get only the default role. Add the ids of those
+   that should keep the shared role map, as above.
+
+If the line is missing, `pentaho.log` has an error at start-up with the line to add.
 
 #### How Helix recognizes Entra users
 
@@ -448,8 +492,8 @@ If someone else saved in between, Helix asks you to reload instead of overwritin
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
 including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
 `tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
-`client-auth` and `client-key` are edited in the file. Saving a provider from the screen removes any preset
-field that provider doesn't use.
+`client-auth`, `client-key`, `admin-tenants` and `tenant-role-map` are edited in the file. Saving a provider
+from the screen removes any preset field that provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -498,6 +542,8 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.groups-claim` | `groups` | The claim that lists the user's groups, for IdPs whose preset or registration doesn't name one. |
 | `sso.default-role` | `Authenticated` | Every SSO user gets this role. |
 | `sso.registration.<id>.user-roles.<email>` | (none) | Google: the Helix roles for the person with this verified email address, comma-separated, besides `sso.default-role`. Never the Administrator role. See [Roles for named Google users](#roles-for-named-google-users). Edit it in the file. |
+| `sso.registration.<id>.tenant-role-map.<tenant id>.<group>` | (none) | With several Entra tenants: this tenant's own role map. It then uses only that one. See [Roles from several tenants](#roles-from-several-tenants). Edit it in the file. |
+| `sso.registration.<id>.admin-tenants` | (none) | With several Entra tenants: the tenant ids whose people also get the administrator roles of the shared role map. Without it, nobody does. Edit it in the file. |
 | `sso.registration.<id>.role-map.<group>` | (none) | This IdP's own role map, written like `sso.role-map`. **An IdP with its own map uses only that one**, so a group name another IdP can send never grants roles meant for this one. Use it whenever you have more than one IdP. |
 | `sso.role-map.<group>` | (none) | The Helix roles for an IdP group, comma-separated, for every IdP without a map of its own. **Those IdPs share it:** any of them that sends a group with a mapped name gets those roles, and Helix logs a warning at start-up when two or more share it. A plain key (`helix-admins`) matches the group's last path segment. A key starting with `/` matches only that full path (`sso.role-map./corp/helix-admins`). Escape spaces: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Names SSO may never sign in as (case ignored). **Add your break-glass account here.** The repository administrator's name (`pentahoRepoAdmin`) is always refused, listed or not. |
@@ -673,6 +719,7 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. With `graph-groups` on, Microsoft Graph didn't answer or refused. | `Entra group overage`; with `graph-groups`: `could not read the user's groups from Microsoft Graph`, with the reason. `403` means the permission is missing. |
 | "This Google account cannot be used here. Sign in with your company account." | It is a personal Google account, or one of another company's Workspace. If Google keeps choosing it, the person must sign out of it at Google. | `refused: '...' is a personal Google account` or `has an account of the Google Workspace '...'` |
+| Administrators from Entra have lost their administrator roles | Several tenants may sign in, and their tenant isn't in `admin-tenants`. | `administrator roles [...] are not given`, and at start-up the line to add |
 | Only the default role with Google | Google sends no groups, and the person has no `user-roles` entry, or it isn't used. | `user-roles for this address are not given, because ...`, or at start-up `user-roles names the role ...` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |

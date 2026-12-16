@@ -86,3 +86,21 @@ This follows the release above, in which Oak became the default and Jackrabbit 2
   who have left too: that also ends their access tokens. See *Upgrading* in the Google part of
   `helix-sso-plugin/docs/admin-guide.md`.
 - Other identity providers are not affected.
+
+## Single sign-on: roles from several Microsoft Entra tenants (CWBA-402)
+
+Only for Entra registrations that let several tenants in (two or more ids in `allowed-tenants`, or `*`).
+
+**Before you upgrade**, add `sso.registration.<id>.admin-tenants=<your tenant id>` to `system/helix-sso/sso.properties`.
+Earlier versions ignore the line. Without it, **everyone who signs in through that registration loses their administrator
+roles**, your own administrators included; local administrator accounts are not affected and can add the line later.
+Check that you can sign in with one. `pentaho.log` has an error at start-up with the line to add.
+
+- Administrator roles in the role map count only for tenants in `admin-tenants`. That includes every role with the
+  *Administer Security* permission.
+- **`allowed-tenants=*` gives less than before:** a tenant you haven't named gets only `sso.default-role`, not the role
+  map. List the tenants that should keep it beside the `*`: `allowed-tenants=*,<tenant id>`.
+- New: a role map for one tenant, `sso.registration.<id>.tenant-role-map.<tenant id>.<group>`.
+- The rules also apply to the roles kept from earlier sign-ins, which schedules and access tokens use.
+- Registrations with one tenant, and other identity providers, are not affected. See *Roles from several tenants* in
+  `helix-sso-plugin/docs/admin-guide.md`.

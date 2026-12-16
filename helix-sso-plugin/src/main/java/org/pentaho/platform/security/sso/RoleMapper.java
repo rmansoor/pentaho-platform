@@ -45,7 +45,11 @@ public class RoleMapper {
 
   /** The roles for groups sent by this provider: its own map when it has one, else the global map. */
   public Set<String> map( String registrationId, Collection<String> groups ) {
-    Map<String, List<String>> roleMap = this.roleMap.apply( registrationId );
+    return mapBy( this.roleMap.apply( registrationId ), groups );
+  }
+
+  /** The roles for groups by this map. */
+  Set<String> mapBy( Map<String, List<String>> roleMap, Collection<String> groups ) {
     String defaultRole = this.defaultRole.get();
     Set<String> roles = new LinkedHashSet<>();
     if ( groups != null ) {

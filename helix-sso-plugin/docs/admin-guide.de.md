@@ -158,9 +158,7 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` lässt jede Organisation zu; verwenden Sie das nur mit gut durchdachtem `sso.link`
-und gut durchdachter Rollenzuordnung. App-Rollen weisen die Administratoren jeder Organisation selbst
-zu: Mit `groups-claim=roles` kann eine andere Organisation ihren Benutzern jede App-Rolle geben, die Sie
-zugeordnet haben.
+und gut durchdachter Rollenzuordnung. Siehe [Rollen aus mehreren Mandanten](#rollen-aus-mehreren-mandanten).
 
 **Legen Sie fest, welche Benutzernamen zu welchem Mandanten gehören.** Jede Organisation wählt den
 `preferred_username` ihrer Benutzer selbst, daher kann ein fremder Mandant einen Namen senden, der zu
@@ -210,6 +208,53 @@ sso.registration.entra.graph-groups=true
   `graph.microsoft.com`, `graph.microsoft.us` oder `microsoftgraph.chinacloudapi.cn`. Für die DoD-Cloud der
   US-Regierung setzen Sie `sso.registration.entra.graph-host=dod-graph.microsoft.us`.
 - Bei Bearer-Token an der API hilft das nicht: Sie sind für Helix ausgestellt und bei Graph nicht gültig.
+
+#### Rollen aus mehreren Mandanten
+
+Gruppen und App-Rollen vergeben die Administratoren jeder Organisation selbst. Bei mehr als einem
+zugelassenen Mandanten oder bei `*` achtet Helix daher darauf, welcher Mandant sie gesendet hat:
+
+| Der Mandant der Person | Rollen, die sie erhält |
+| --- | --- |
+| hat eine eigene Zuordnung (`tenant-role-map`) | die aus dieser Zuordnung, keine anderen |
+| steht in `admin-tenants` | alle aus der gemeinsamen Rollenzuordnung (`role-map`, sonst `sso.role-map`) |
+| steht nur in `allowed-tenants` | die aus der gemeinsamen Rollenzuordnung, **ohne Administratorrollen** |
+| ist durch `*` zugelassen und nirgends genannt | nur `sso.default-role` |
+
+```properties
+sso.registration.entra.allowed-tenants=<your tenant id>,<partner tenant id>
+sso.registration.entra.role-map.bi-admins=Administrator
+sso.registration.entra.role-map.bi-authors=Report Author
+# die eigenen Administratoren
+sso.registration.entra.admin-tenants=<your tenant id>
+# die Gruppen des Partners haben ihre eigene Bedeutung
+sso.registration.entra.tenant-role-map.<partner tenant id>.consultants=Business Analyst
+```
+
+- **Administratorrollen** sind `Administrator` (oder der Name dieser Rolle auf Ihrem Server) und jede Rolle mit
+  der Berechtigung „Sicherheit verwalten“. Kann Helix diese Berechtigung nicht nachsehen, erhält die Person nur
+  die Standardrolle, und das Protokoll nennt den Grund.
+- `admin-tenants` nimmt Mandanten-IDs, nicht `*`. Wer dort steht, dessen Administratoren entscheiden mit, wer
+  Helix verwaltet. Eine Administratorrolle in der eigenen Zuordnung eines Mandanten zählt ebenfalls.
+- Sollen bei `*` einzelne Mandanten die gemeinsame Zuordnung erhalten, nennen Sie sie daneben:
+  `allowed-tenants=*,<partner tenant id>`. Ein Eintrag in `tenant-domains` genügt dafür nicht.
+- Die Regeln gelten auch für die Rollen, die von der letzten Anmeldung einer Person behalten werden und die ihre
+  Zeitpläne und Zugriffstoken verwenden. Rollen, die Sie einem lokalen Konto in Helix selbst gegeben haben,
+  bleiben unberührt.
+- Bei nur einem zugelassenen Mandanten gilt das alles nicht: Seine Rollenzuordnung zählt vollständig.
+
+**Bevor Sie** auf eine Version mit CWBA-402 **aktualisieren**, wenn sich mehrere Mandanten anmelden dürfen:
+
+1. Ergänzen Sie `sso.registration.<id>.admin-tenants=<Ihre Mandanten-ID>` in `sso.properties`. Ältere Versionen
+   ignorieren die Zeile, Sie können das also vorab tun. **Ohne sie verlieren alle, die sich über Entra anmelden,
+   ihre Administratorrollen**, auch Ihre eigenen Administratoren.
+2. Prüfen Sie, ob Sie sich mit einem lokalen Administratorkonto anmelden können (`/pentaho/Login?local=1`). Es
+   ist nicht betroffen, und Sie können die Zeile damit auch später ergänzen. Starten Sie den Server nach dem
+   Bearbeiten der Datei neu.
+3. Wenn Sie `allowed-tenants=*` verwenden: Nicht genannte Mandanten erhalten jetzt nur noch die Standardrolle.
+   Ergänzen Sie die IDs derer, die die gemeinsame Rollenzuordnung behalten sollen, wie oben.
+
+Fehlt die Zeile, enthält `pentaho.log` beim Start einen Fehler mit der Zeile, die Sie ergänzen müssen.
 
 #### Woran Helix Entra-Benutzer erkennt
 
@@ -487,8 +532,8 @@ auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
 wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
 `tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
-`client-auth`, `client-key` sowie die Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie
-in der Datei. Beim Speichern eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
+`client-auth`, `client-key`, `admin-tenants`, `tenant-role-map` sowie die Einstellungen für Benutzer, Token
+und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
 
 ## Das Plugin konfigurieren: alle Einstellungen
@@ -538,6 +583,8 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.groups-claim` | `groups` | Der Claim mit den Gruppen der Person, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. |
 | `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
 | `sso.registration.<id>.user-roles.<email>` | (keine) | Google: die Helix-Rollen für die Person mit dieser bestätigten E-Mail-Adresse, durch Kommas getrennt, zusätzlich zu `sso.default-role`. Nie die Rolle Administrator. Siehe [Rollen für namentlich genannte Google-Benutzer](#rollen-für-namentlich-genannte-google-benutzer). In der Datei bearbeiten. |
+| `sso.registration.<id>.tenant-role-map.<tenant id>.<group>` | (keine) | Bei mehreren Entra-Mandanten: die eigene Rollenzuordnung dieses Mandanten. Er verwendet dann nur diese. Siehe [Rollen aus mehreren Mandanten](#rollen-aus-mehreren-mandanten). In der Datei bearbeiten. |
+| `sso.registration.<id>.admin-tenants` | (keine) | Bei mehreren Entra-Mandanten: die Mandanten-IDs, deren Personen auch die Administratorrollen der gemeinsamen Rollenzuordnung erhalten. Ohne sie erhält sie niemand. In der Datei bearbeiten. |
 | `sso.registration.<id>.role-map.<group>` | (keine) | Die eigene Rollenzuordnung dieses Anbieters, geschrieben wie `sso.role-map`. **Ein Anbieter mit eigener Zuordnung verwendet nur diese**, sodass ein Gruppenname, den ein anderer Anbieter senden kann, nie Rollen vergibt, die für diesen gedacht sind. Verwenden Sie sie, sobald Sie mehr als einen Anbieter haben. |
 | `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt, für jeden Anbieter ohne eigene Zuordnung. **Diese Anbieter teilen sie sich:** Jeder von ihnen, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen, und Helix protokolliert beim Start eine Warnung, wenn sich zwei oder mehr sie teilen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
 | `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** Der Name des Repository-Administrators (`pentahoRepoAdmin`) wird immer abgelehnt, auch wenn er hier nicht steht. |
@@ -724,6 +771,7 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
 | Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. Mit eingeschaltetem `graph-groups` hat Microsoft Graph nicht geantwortet oder abgelehnt. | `Entra group overage`; mit `graph-groups`: `could not read the user's groups from Microsoft Graph` mit dem Grund. `403` bedeutet, dass die Berechtigung fehlt. |
 | „Dieses Google-Konto kann hier nicht verwendet werden. Melden Sie sich mit Ihrem Firmenkonto an.“ | Es ist ein privates Google-Konto oder gehört zum Workspace einer anderen Firma. Wählt Google es immer wieder aus, muss sich die Person bei Google davon abmelden. | `refused: '...' is a personal Google account` oder `has an account of the Google Workspace '...'` |
+| Administratoren aus Entra haben ihre Administratorrollen verloren | Mehrere Mandanten dürfen sich anmelden, und ihr Mandant steht nicht in `admin-tenants`. | `administrator roles [...] are not given`, und beim Start die Zeile, die zu ergänzen ist |
 | Bei Google nur die Standardrolle | Google sendet keine Gruppen, und die Person hat keinen Eintrag in `user-roles`, oder er wird nicht verwendet. | `user-roles for this address are not given, because ...`, oder beim Start `user-roles names the role ...` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
