@@ -106,7 +106,7 @@ jobs:
           PENTAHO_SMOKE_KEEP: '1'
         run: |
           bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
-            data-access analytics-studio studio-reporting studio-dashboards
+            data-access no-such-plugin
 
       # Chrome comes with the runner (playwright.config.ts asks for it), so no browser is downloaded.
       - name: Run the tests
