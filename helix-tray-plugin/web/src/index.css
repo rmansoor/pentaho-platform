@@ -3,3 +3,8 @@
 
 /* The design system is linked from helix-console/packages/ui, outside this app. */
 @source "../node_modules/@helix/ui/src";
+
+/* A run opened from a worker lies over the worker's panel: the page is dimmed once, not twice. */
+dialog[open] ~ dialog[open]::backdrop {
+  background: transparent;
+}

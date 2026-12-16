@@ -7,7 +7,7 @@ import { resetContentState } from '../../compat/content-state';
  * fires the GenericEvent "tabClosing" the GWT console fired for a closing tab, which pages such as
  * the report viewer use to release resources.
  */
-export function ContentFrame({ src, title }: { src: string; title: string }) {
+export function ContentFrame({ src, title, onLoad }: { src: string; title: string; /** Each time a page has loaded in the frame. */ onLoad?: (frame: HTMLIFrameElement) => void }) {
   const id = `helix-content-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // A new page starts with no Edit or Save until it asks for them (enableContentEdit, enableSave).
   useEffect(() => {
@@ -27,6 +27,7 @@ export function ContentFrame({ src, title }: { src: string; title: string }) {
       name={id}
       src={src}
       title={title}
+      onLoad={onLoad && ((e) => onLoad(e.currentTarget))}
       className="block h-full w-full border-0"
       // Plugin content is same-origin and needs scripts, forms, popups (export) and downloads.
       // With allow-scripts + allow-same-origin this does not isolate the content (it is the
