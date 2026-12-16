@@ -82,4 +82,26 @@ describe('RunDiagram', () => {
     expect(screen.getByText('Runs at <b>six</b>')).toBeInTheDocument();
     expect(container.querySelector('textarea, input, .react-flow__resize-control')).toBeNull();
   });
+
+  it("shows how long an entry took instead of rows, and makes a button only of what can be opened", async () => {
+    const onOpen = vi.fn();
+    const { container } = render(
+      <RunDiagram
+        label="Diagram of load_dw"
+        hops={[]}
+        onOpen={onOpen}
+        nodes={[
+          node('Start', { category: 'General', opens: false, badge: { state: 'done', took: '2 s' } }),
+          node('Load', { category: 'General', opens: true, badge: { state: 'running', took: '28 s' } }),
+          node('Mail', { category: 'Mail', opens: false, badge: { state: 'paused' } }),
+        ]}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Start, General, Finished, 2 s' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Mail, Mail, Paused' })).toBeInTheDocument();
+    expect([...container.querySelectorAll('.hxd-badge')].map((b) => b.textContent)).toEqual(['2 s', '28 s', 'Ⅱ']);
+    expect(container.querySelectorAll('button.hxd-node')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: /^Open Load/ }));
+    expect(onOpen.mock.calls[0]![0].key).toBe('Load');
+  });
 });

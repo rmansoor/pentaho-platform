@@ -123,6 +123,9 @@ public class TrayResourceRoutingTest extends JerseyTest {
     assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/log" ).queryParam( "fromLine", "7" ).queryParam( "x", "1" )
       .request().get().getStatus() );
     assertEquals( List.of( "GET /api/v1/runs/w1/b2c1/log?fromLine=7" ), List.copyOf( seen ) );
+    assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/details" ).queryParam( "path", "0:a b", "1:c" ).request().get()
+      .getStatus() );
+    assertEquals( "GET /api/v1/runs/w1/b2c1/details?path=0%3Aa+b&path=1%3Ac", List.copyOf( seen ).get( 1 ) );
     assertEquals( 400, target( "helix-tray/api/runs/w1" ).path( "{id}/log" ).resolveTemplate( "id", "%2e%2e", false )
       .request().get().getStatus() );
     assertEquals( 1, seen.size() );

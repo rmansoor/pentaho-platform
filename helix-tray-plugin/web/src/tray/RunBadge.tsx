@@ -13,12 +13,16 @@ const RUN_TONE: Record<RunState, string> = {
   failed: 'bg-danger-bg text-danger-fg',
 };
 
-export function RunBadge({ run }: { run: TrayRun }) {
+export function StateBadge({ state, title }: { state: RunState; title?: string }) {
   return (
-    <span className={cn('inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold', RUN_TONE[run.state])} title={run.status}>
-      {t(`tray.runs.state.${run.state}`)}
+    <span className={cn('inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold', RUN_TONE[state])} title={title}>
+      {t(`tray.runs.state.${state}`)}
     </span>
   );
+}
+
+export function RunBadge({ run }: { run: TrayRun }) {
+  return <StateBadge state={run.state} title={run.status} />;
 }
 
 /** How long the run took, or has been running. */

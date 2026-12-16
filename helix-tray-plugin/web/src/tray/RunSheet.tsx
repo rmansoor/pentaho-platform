@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
-import { FIND_LIMIT, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
+import { FIND_LIMIT, offersRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
 import { formatDateTime } from '../ui/format';
 import { CopyButton } from '../ui/CopyButton';
 import { Figures } from '../ui/Figures';
@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
 import { RunBadge, took } from './RunBadge';
+import { RunDetails } from './RunDetails';
 import { RunLog } from './RunLog';
 
 type RunId = NonNullable<Place['run']>;
@@ -100,6 +101,12 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
           [t('tray.run.startedBy'), t(run.trayJobId ? 'tray.run.tray' : 'tray.run.notTray')],
         ]}
       />
+
+      {offersRunDetails(worker) ? (
+        <RunDetails run={run} now={now} />
+      ) : (
+        !noLogs && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.run.noDetails')}</p>
+      )}
 
       <section aria-labelledby="tray-run-log" className="flex min-h-[320px] flex-1 flex-col gap-2">
         <h3 id="tray-run-log" className="m-0 text-[14px] font-bold">{t('tray.run.log')}</h3>
