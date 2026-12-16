@@ -12,14 +12,14 @@ export function MoveOpensDialog({ target, onAnswer }: { target: { opening: Openi
     <Dialog
       open
       onClose={() => onAnswer(false)}
-      title={t(copy ? 'files.moveOpens.copyTitle' : 'files.moveOpens.title', { count: opening.items.length })}
+      title={t(copy ? 'fileDialogs.moveOpens.copyTitle' : 'fileDialogs.moveOpens.title', { count: opening.items.length })}
       actions={
         <>
           <Button size="sm" onClick={() => onAnswer(false)}>
             {t('common.cancel')}
           </Button>
           <Button size="sm" variant="danger" onClick={() => onAnswer(true)}>
-            {t(copy ? 'files.moveOpens.copy' : 'files.moveOpens.move')}
+            {t(copy ? 'fileDialogs.moveOpens.copy' : 'fileDialogs.moveOpens.move')}
           </Button>
         </>
       }
@@ -27,7 +27,7 @@ export function MoveOpensDialog({ target, onAnswer }: { target: { opening: Openi
       <div className="flex flex-col gap-3">
         <p className="m-0 flex items-start gap-2 rounded-[10px] bg-danger-bg px-3 py-2.5 text-danger-fg">
           <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {t(copy ? 'files.moveOpens.copyWhy' : 'files.moveOpens.why', { folder: displayFolder(dest), who: opening.newReaders.join(', ') })}
+          {t(copy ? 'fileDialogs.moveOpens.copyWhy' : 'fileDialogs.moveOpens.why', { folder: displayFolder(dest), who: opening.newReaders.join(', ') })}
         </p>
         <p className="m-0 max-h-32 overflow-auto text-[13.5px] text-fg-soft">{opening.items.map((i) => i.title).join(', ')}</p>
       </div>

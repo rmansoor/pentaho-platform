@@ -7,12 +7,14 @@ import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useEditors, useOpeners, useRepoSource } from '../../api/repo-context';
 import { extensionOfPath, OVERWRITE_MODE, openUrl, type OverwriteMode, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
-import { moveOpens, type Opening } from './move-visibility';
+import type { Opening } from './move-visibility';
 import { lazySheet } from '../../shell/lazy-sheet';
 
 /** Downloaded the first time a move would open something up. */
-const LazyMoveOpensDialog = lazySheet(() => import('./MoveOpensDialog').then((m) => m.MoveOpensDialog));
-import { t } from '../../i18n';
+const LazyMoveOpensDialog = lazySheet(() =>
+  Promise.all([import('./MoveOpensDialog'), loadTexts('fileDialogs')]).then(([m]) => m.MoveOpensDialog),
+);
+import { loadTexts, t } from '../../i18n';
 
 /*
  * File actions the classic console had and Files was missing (CWBA-24): cut, copy and paste with the clash
@@ -119,6 +121,7 @@ export function useFileActions() {
       }
       // Inheriting items take the target folder's permissions, moved or copied (checked on a real server): if more
       // people could read them there, ask first. Items with their own permissions keep them either way.
+      const { moveOpens } = await import('./move-visibility');
       const opening = await moveOpens(source, elsewhere, dest);
       if (opening) {
         const go = await new Promise<boolean>((resolve) => setOpens({ opening, dest, copy: action === 'copy', resolve }));

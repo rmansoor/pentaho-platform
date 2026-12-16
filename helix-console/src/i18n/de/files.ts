@@ -120,14 +120,6 @@ export const files: Catalog['files'] = {
     replace: 'Ersetzen',
     keepBoth: 'Beide behalten',
   },
-  moveOpens: {
-    title: '{count, plural, one {Durch das Verschieben wird # Element für mehr Personen sichtbar} other {Durch das Verschieben werden # Elemente für mehr Personen sichtbar}}',
-    why: 'Sie übernehmen die Berechtigungen ihres Ordners und sind in {folder} auch sichtbar für: {who}.',
-    move: 'Trotzdem verschieben',
-    copyTitle: '{count, plural, one {Die Kopie wird für mehr Personen sichtbar} other {Die # Kopien werden für mehr Personen sichtbar}}',
-    copyWhy: 'Kopien übernehmen die Berechtigungen ihres neuen Ordners und sind in {folder} auch sichtbar für: {who}.',
-    copy: 'Trotzdem kopieren',
-  },
   applyChildren: {
     action: 'Auf alle Inhalte anwenden…',
     hint: 'Inhalte mit eigenen Berechtigungen übernehmen wieder die dieses Ordners. Erst nach Bestätigung ändert sich etwas.',
