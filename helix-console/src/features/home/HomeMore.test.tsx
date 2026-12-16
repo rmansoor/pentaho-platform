@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { parsePickList } from '../../api/pick-lists';
 import { ApiError } from '../../api/http';
 
@@ -96,8 +97,11 @@ describe('Home (CWBA-22)', () => {
   });
 
   it('shows no scheduled output to users who can’t schedule', async () => {
-    await renderApp('/home', createFixtureRepoSource({ settings, generated, permissions: { canSchedule: false } }));
+    const scheduler = createFixtureSchedulerSource();
+    const listJobs = vi.spyOn(scheduler, 'listJobs');
+    await renderApp('/home', createFixtureRepoSource({ settings, generated, permissions: { canSchedule: false } }), scheduler);
     await screen.findByRole('list', { name: 'Favorites' });
     expect(screen.queryByRole('heading', { name: 'Latest scheduled output' })).not.toBeInTheDocument();
+    expect(listJobs).not.toHaveBeenCalled(); // the server would refuse it
   });
 });
