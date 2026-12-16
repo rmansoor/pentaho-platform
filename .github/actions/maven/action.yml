@@ -31,6 +31,9 @@ runs:
       env:
         PACKAGES_READ_TOKEN: ${{ inputs.packages-token }}
         CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        CACHE_KEY: ${{ steps.cache.outputs.cache-primary-key }}
       run: |
         bash .github/ci-maven-settings.sh
-        echo "M2_CACHE_HIT=$CACHE_HIT" >> "$GITHUB_ENV" # for maven-save-cache: nothing to save after an exact hit
+        # For maven-save-cache: nothing to save after an exact hit. It can't work out the key itself: the hash of the
+        # pom.xml files differs after a server build, which writes more of them.
+        { echo "M2_CACHE_HIT=$CACHE_HIT"; echo "M2_CACHE_KEY=$CACHE_KEY"; } >> "$GITHUB_ENV"

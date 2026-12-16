@@ -10,12 +10,13 @@ runs:
       if: github.ref == 'refs/heads/helix-rebrand' && env.M2_CACHE_HIT != 'true'
       shell: bash
       run: |
-        # what this build installed (the server zips alone are gigabytes), and the markers of failed downloads
+        # What this build installed (the server zips alone are gigabytes), and the markers of failed downloads. The
+        # markers of files that don't exist stay, so that Maven doesn't ask for those again.
         find ~/.m2/repository -name maven-metadata-local.xml -exec dirname {} \; | sort -u | while read -r d; do rm -rf "$d"; done
-        find ~/.m2/repository -name '*.lastUpdated' -delete
+        { find ~/.m2/repository -name '*.lastUpdated' -exec grep -lE '\.error=.' {} + || true; } | while read -r f; do rm -f "$f"; done
         du -sh ~/.m2/repository
     - if: github.ref == 'refs/heads/helix-rebrand' && env.M2_CACHE_HIT != 'true'
       uses: actions/cache/save@v4
       with:
         path: ~/.m2/repository
-        key: m2-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+        key: ${{ env.M2_CACHE_KEY }}
