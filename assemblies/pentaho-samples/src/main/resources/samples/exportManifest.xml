@@ -5275,6 +5275,90 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Chart Gallery.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Chart Gallery.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Chart Gallery.prpt" isHidden="false" locale="en_US" description="All 17 chart types on the same four rows." title="Chart Gallery"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Customer Health.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Customer Health.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Customer Health.prpt" isHidden="false" locale="en_US" description="Survey answers per customer, with a link from each customer to its tickets." title="Customer Health"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/MRR Review.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="MRR Review.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/MRR Review.prpt" isHidden="false" locale="en_US" description="Monthly recurring revenue on one page: summary figures, two charts and a table with sparklines." title="MRR Review"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Support Tickets.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Support Tickets.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Support Tickets.prpt" isHidden="false" locale="en_US" description="One customer's support tickets, grouped by priority, with service level results." title="Support Tickets"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Encounter Summary.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Encounter Summary.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Encounter Summary.prpt" isHidden="false" locale="en_US" description="Encounters, days of stay, charges and payments by region, facility and department for one admission year." title="Encounter Summary"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Lab Results Review.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Lab Results Review.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Lab Results Review.prpt" isHidden="false" locale="en_US" description="Lab results that need attention, by category, test, flag and date, with colours for abnormal values." title="Lab Results Review"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Patient Sheet.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Patient Sheet.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Patient Sheet.prpt" isHidden="false" locale="en_US" description="One page about one patient: details, a barcode and the list of visits." title="Patient Sheet"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <!-- END studio samples -->
     <ExportManifestMondrian file="SteelWheels.xml">
         <catalogName>SteelWheels</catalogName>

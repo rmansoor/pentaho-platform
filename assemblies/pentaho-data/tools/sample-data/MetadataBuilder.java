@@ -24,6 +24,9 @@ import org.pentaho.metadata.model.SqlDataSource;
 import org.pentaho.metadata.model.SqlPhysicalColumn;
 import org.pentaho.metadata.model.SqlPhysicalModel;
 import org.pentaho.metadata.model.SqlPhysicalTable;
+import org.pentaho.metadata.model.concept.Concept;
+import org.pentaho.metadata.model.concept.security.Security;
+import org.pentaho.metadata.model.concept.security.SecurityOwner;
 import org.pentaho.metadata.model.concept.types.AggregationType;
 import org.pentaho.metadata.model.concept.types.DataType;
 import org.pentaho.metadata.model.concept.types.FieldType;
@@ -136,6 +139,12 @@ public class MetadataBuilder {
       model.setDescription( str( m.get( "description" ).asText() ) );
       model.setPhysicalModel( physical );
       model.setDomain( domain );
+      // CWBA-445: without this only administrators can read the model, and the samples in /public fail for everyone else.
+      // Everyone signed in may read it (the data is synthetic); changing it is for administrators.
+      Security security = new Security();
+      security.putOwnerRights( new SecurityOwner( SecurityOwner.OwnerType.ROLE, "Administrator" ), 31 );
+      security.putOwnerRights( new SecurityOwner( SecurityOwner.OwnerType.ROLE, "Authenticated" ), 1 );
+      model.setProperty( Concept.SECURITY_PROPERTY, security );
 
       Map<String, LogicalTable> lts = new HashMap<>();
       for ( JsonNode tn : m.get( "tables" ) ) {
