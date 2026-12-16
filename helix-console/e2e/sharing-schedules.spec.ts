@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import { chooseFor, fileRow, openFolder, REPORT, signIn, test } from './support';
+import { chooseFor, fileRow, openFolder, REPORT, type Server, signIn, test } from './support';
 
 /*
  * Sharing a file, taking a folder to another place, and schedules that write output. Each test works in
@@ -82,10 +82,16 @@ test('A folder downloaded, deleted and uploaded again has the same files', { tag
   after.forEach((bytes, i) => expect(bytes.equals(before[i]!), `${files[i]} has the same content`).toBe(true));
 });
 
+/** A report whose HTML output is one file; others write each picture next to it. */
+const SCHEDULED = { file: 'Income Statement (report).prpt', title: 'Income Statement' };
+
+/** The files a schedule wrote: they have its name, with a number from the second one on. */
+const outputs = async (server: Server, folder: string, name: string) => (await server.list(folder)).filter((file) => file.startsWith(name));
+
 /** Opens "New schedule" for the report in `folder`, names it and sets the folder for its output. */
 async function newSchedule(page: Page, folder: string, name: string, output: string) {
   await openFolder(page, folder);
-  await chooseFor(page, REPORT.title, 'Schedule…');
+  await chooseFor(page, SCHEDULED.title, 'Schedule…');
   const sheet = page.getByRole('dialog', { name: 'New schedule' });
   await sheet.getByLabel('Generated content name').fill(name);
   await sheet.getByRole('button', { name: 'Browse…' }).click();
@@ -107,7 +113,7 @@ test('A daily schedule run now writes its output to the chosen folder; deleting 
   const folder = await newFolder('schedule-daily');
   const output = `${folder}/output`;
   await server.createFolder(output);
-  await server.copyInto(folder, `${REPORT.folder}/${REPORT.file}`);
+  await server.copyInto(folder, `${REPORT.folder}/${SCHEDULED.file}`);
   await server.deleteSchedules(name);
   try {
     const sheet = await newSchedule(page, folder, name, output);
@@ -118,12 +124,12 @@ test('A daily schedule run now writes its output to the chosen folder; deleting 
     const row = scheduleRow(page, name);
     await expect(row).toContainText('Active');
     await expect(row).toContainText('Not yet');
-    expect(await server.list(output), 'no output before the first run').toEqual([]);
+    expect(await outputs(server, output, name), 'no output before the first run').toEqual([]);
 
     await row.getByRole('button', { name: `Run ${name} now` }).click();
     await expect(page.getByText(`Started "${name}"`)).toBeVisible();
-    await expect.poll(() => server.list(output), { timeout: 60_000, message: 'the run writes its output' }).toHaveLength(1);
-    expect((await server.list(output))[0]).toMatch(new RegExp(`^${name}\\.\\w+$`));
+    await expect.poll(() => outputs(server, output, name), { timeout: 60_000, message: 'the run writes its output' }).toHaveLength(1);
+    expect((await outputs(server, output, name))[0]).toMatch(new RegExp(`^${name}\\.\\w+$`));
     await page.getByRole('button', { name: 'Refresh' }).first().click();
     await expect(row, 'its last run').not.toContainText('Not yet');
 
@@ -131,7 +137,7 @@ test('A daily schedule run now writes its output to the chosen folder; deleting 
     await page.getByRole('dialog', { name: `Delete "${name}"?` }).getByRole('button', { name: 'Delete schedule' }).click();
     await expect(page.getByText(`Deleted "${name}"`)).toBeVisible();
     await expect(row).toHaveCount(0);
-    expect(await server.list(output)).toHaveLength(1);
+    expect(await outputs(server, output, name)).toHaveLength(1);
   } finally {
     await server.deleteSchedules(name);
   }
@@ -143,7 +149,7 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
   const folder = await newFolder('schedule-repeating');
   const output = `${folder}/output`;
   await server.createFolder(output);
-  await server.copyInto(folder, `${REPORT.folder}/${REPORT.file}`);
+  await server.copyInto(folder, `${REPORT.folder}/${SCHEDULED.file}`);
   await server.deleteSchedules(name);
   try {
     const sheet = await newSchedule(page, folder, name, output);
@@ -159,20 +165,20 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
     await sheet.getByLabel('From').fill(started.time);
     await sheet.getByRole('button', { name: 'Create schedule' }).click();
     await expect(page.getByText(`Scheduled "${name}"`)).toBeVisible();
-    await expect.poll(async () => (await server.list(output)).length, { timeout: 60_000, message: 'two runs by itself' }).toBeGreaterThanOrEqual(2);
+    await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 60_000, message: 'two runs by itself' }).toBeGreaterThanOrEqual(2);
 
     await page.goto('/pentaho/console/schedules');
     const row = scheduleRow(page, name);
     await row.getByRole('button', { name: `Pause ${name}` }).click();
     await expect(row).toContainText('Paused');
     await page.waitForTimeout(5_000); // a run that had already started may still write
-    const paused = (await server.list(output)).length;
+    const paused = (await outputs(server, output, name)).length;
     await page.waitForTimeout(25_000);
-    expect((await server.list(output)).length, 'no runs while paused').toBe(paused);
+    expect((await outputs(server, output, name)).length, 'no runs while paused').toBe(paused);
 
     await row.getByRole('button', { name: `Resume ${name}` }).click();
     await expect(row).toContainText('Active');
-    await expect.poll(async () => (await server.list(output)).length, { timeout: 60_000, message: 'runs again' }).toBeGreaterThan(paused);
+    await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 60_000, message: 'runs again' }).toBeGreaterThan(paused);
   } finally {
     await server.deleteSchedules(name);
   }
