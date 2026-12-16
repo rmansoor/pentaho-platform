@@ -121,7 +121,10 @@ public class CloudSchedulesTest {
     assertTrue( !params.getValue().containsKey( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) );
     CloudOutputStreamProvider cloud = (CloudOutputStreamProvider) provider.getValue();
     assertEquals( "cloud:c1/reports", cloud.getTarget() );
-    assertEquals( "yyyy-MM-dd", cloud.getAppendDateFormat() );
+    // the request says neither option (as the scheduler reads them): no timestamp, never overwrite; not the
+    // temporary job's defaults
+    assertEquals( null, cloud.getAppendDateFormat() );
+    assertTrue( cloud.autoCreateUniqueFilename() );
     assertEquals( "input file = /public/Sales.prpt:outputFile = cloud:c1/reports/Sales.*", cloud.toString() );
     // and the plugin's job is gone, after the copy exists
     InOrder order = inOrder( scheduler );
@@ -245,6 +248,101 @@ public class CloudSchedulesTest {
     when( scheduler.getJobs( any() ) ).thenReturn( java.util.List.of( left ) );
     assertEquals( 1, new CloudSchedules( scheduler ).removeLeftovers() );
     verify( scheduler ).removeJob( "suzy\tSales\tleft" );
+  }
+
+  private CloudOutputStreamProvider savedProvider( JsonNode request, IJob replacing ) throws Exception {
+    org.mockito.Mockito.clearInvocations( scheduler );
+    new CloudSchedules( scheduler ).save( request, "suzy", "/home/suzy", "c1", "reports", replacing );
+    ArgumentCaptor<org.pentaho.platform.api.scheduler2.IBackgroundExecutionStreamProvider> provider =
+      ArgumentCaptor.forClass( org.pentaho.platform.api.scheduler2.IBackgroundExecutionStreamProvider.class );
+    verify( scheduler ).createJob( anyString(), anyString(), anyMap(), any( IJobTrigger.class ), provider.capture() );
+    return (CloudOutputStreamProvider) provider.getValue();
+  }
+
+  private static JsonNode withParameters( String... nameTypeValue ) throws Exception {
+    com.fasterxml.jackson.databind.node.ObjectNode request = (com.fasterxml.jackson.databind.node.ObjectNode) runOnceNow();
+    com.fasterxml.jackson.databind.node.ArrayNode params = (com.fasterxml.jackson.databind.node.ArrayNode) request.get( "jobParameters" );
+    for ( int i = 0; i < nameTypeValue.length; i += 3 ) {
+      params.addObject().put( "name", nameTypeValue[ i ] ).put( "type", nameTypeValue[ i + 1 ] )
+        .putArray( "stringValue" ).add( nameTypeValue[ i + 2 ] );
+    }
+    return request;
+  }
+
+  @Test
+  public void overwriteAndTimestampAreReadAsThePluginReadsThem() throws Exception {
+    // the typed job parameters the scheduler plugin reads for the repository
+    CloudOutputStreamProvider cloud = savedProvider( withParameters( "autoCreateUniqueFilename", "boolean", "false",
+      "appendDateFormat", "string", "yyyy-MM-dd-HHmm" ), null );
+    assertTrue( "overwrite allowed", !cloud.autoCreateUniqueFilename() );
+    assertEquals( "yyyy-MM-dd-HHmm", cloud.getAppendDateFormat() );
+
+    // top-level fields, which the plugin ignores, and untyped parameters: ignored here too
+    com.fasterxml.jackson.databind.node.ObjectNode topLevel = (com.fasterxml.jackson.databind.node.ObjectNode) withParameters(
+      "autoCreateUniqueFilename", "string", "false" );
+    topLevel.put( "overwriteFile", "true" );
+    topLevel.put( "appendDateFormat", "yyyy" );
+    cloud = savedProvider( topLevel, null );
+    assertTrue( "saying nothing the plugin reads: never overwrite", cloud.autoCreateUniqueFilename() );
+    assertEquals( null, cloud.getAppendDateFormat() );
+  }
+
+  @Test
+  public void anEditThatDoesntSayKeepsTheSchedulesOwnOptions() throws Exception {
+    IJob old = mock( IJob.class );
+    when( old.getJobId() ).thenReturn( "suzy\tSales\told" );
+    when( old.getState() ).thenReturn( JobState.NORMAL );
+    Map<String, Object> oldParams = new HashMap<>();
+    oldParams.put( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER, new CloudOutputStreamProvider( "/public/Sales.prpt",
+      "/home/suzy/Sales.*", false, "yyyy-MM-dd", "c1", "reports", "Sales" ) );
+    when( old.getJobParams() ).thenReturn( oldParams );
+
+    CloudOutputStreamProvider cloud = savedProvider( runOnceNow(), old );
+    assertTrue( "kept: overwrite allowed", !cloud.autoCreateUniqueFilename() );
+    assertEquals( "yyyy-MM-dd", cloud.getAppendDateFormat() );
+
+    // one that says, wins
+    cloud = savedProvider( withParameters( "autoCreateUniqueFilename", "boolean", "true" ), old );
+    assertTrue( cloud.autoCreateUniqueFilename() );
+  }
+
+  /** As helix-console's RunInBackgroundDialog sends it (CWBA-374 options as typed parameters). */
+  private static final String CONSOLE_BACKGROUND = "{\"inputFile\":\"/public/Sales.prpt\",\"jobName\":\"Sales now\","
+    + "\"outputFile\":\"cloud:c1/reports\",\"runInBackground\":true,\"jobParameters\":["
+    + "{\"name\":\"appendDateFormat\",\"type\":\"string\",\"stringValue\":[\"yyyy-MM-dd\"]},"
+    + "{\"name\":\"autoCreateUniqueFilename\",\"type\":\"boolean\",\"stringValue\":[\"false\"]},"
+    + "{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"type\":\"string\",\"stringValue\":[\"suzy\"]}]}";
+
+  /** As helix-console's buildScheduleRequest sends a daily schedule (schedule-form.ts). */
+  private static final String CONSOLE_DAILY = "{\"jobName\":\"Sales\",\"inputFile\":\"/public/Sales.prpt\","
+    + "\"outputFile\":\"cloud:c1/reports\",\"timeZone\":\"America/New_York\",\"simpleJobTrigger\":{\"uiPassParam\":\"DAILY\","
+    + "\"repeatInterval\":86400,\"repeatCount\":-1,\"startHour\":6,\"startMin\":15,\"startYear\":126,\"startMonth\":11,"
+    + "\"startDay\":20,\"endTime\":null},\"jobParameters\":["
+    + "{\"name\":\"autoCreateUniqueFilename\",\"type\":\"boolean\",\"stringValue\":[\"true\"]},"
+    + "{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"type\":\"string\",\"stringValue\":[\"suzy\"]}]}";
+
+  @Test
+  public void theConsolesRunInBackgroundRunsNowWithItsOptions() throws Exception {
+    long before = System.currentTimeMillis();
+    CloudOutputStreamProvider cloud = savedProvider( JSON.readTree( CONSOLE_BACKGROUND ), null );
+    assertTrue( "overwrite allowed", !cloud.autoCreateUniqueFilename() );
+    assertEquals( "yyyy-MM-dd", cloud.getAppendDateFormat() );
+    // no trigger: run once, now (the temporary job still never fires)
+    ArgumentCaptor<Date> start = ArgumentCaptor.forClass( Date.class );
+    verify( scheduler, org.mockito.Mockito.times( 2 ) ).createSimpleJobTrigger( start.capture(), isNull(), eq( 0 ), eq( 0L ) );
+    assertTrue( start.getAllValues().contains( CloudSchedules.NEVER ) );
+    assertTrue( start.getAllValues().stream().anyMatch( d -> d.getTime() >= before ) );
+  }
+
+  @Test
+  public void theConsolesDailyScheduleKeepsItsTimeAndOptions() throws Exception {
+    CloudOutputStreamProvider cloud = savedProvider( JSON.readTree( CONSOLE_DAILY ), null );
+    assertTrue( "no overwrite", cloud.autoCreateUniqueFilename() );
+    assertEquals( null, cloud.getAppendDateFormat() );
+    ArgumentCaptor<Date> start = ArgumentCaptor.forClass( Date.class );
+    verify( scheduler, org.mockito.Mockito.atLeastOnce() ).createSimpleJobTrigger( start.capture(), any(), eq( -1 ), eq( 86400L ) );
+    // 06:15 in New York on 2026-12-20
+    assertTrue( start.getAllValues().stream().anyMatch( d -> "2026-12-20T11:15:00Z".equals( d.toInstant().toString() ) ) );
   }
 
   @Test
