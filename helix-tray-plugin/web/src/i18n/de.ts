@@ -161,6 +161,7 @@ export const de: Catalog = {
       drainDo: 'Worker leeren',
       resume: 'Fortsetzen',
       resumeHint: 'Wird geleert: Tray sendet ihm keine neuen Jobs.',
+      shuttingDown: 'Dieser Worker wird heruntergefahren. Er beendet, was gerade läuft, und bekommt keine neuen Jobs; fortsetzen lässt er sich daher nicht. Startet er wieder, registriert er sich von selbst bei Tray.',
       remove: 'Entfernen',
       removeHint: 'Diesen Worker in Tray vergessen.',
       removeConfirm: '{name} mitsamt Statusverlauf aus Tray entfernen? Startet er wieder, registriert er sich neu.',

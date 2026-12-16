@@ -314,6 +314,51 @@ describe('Tray page', () => {
     await vi.waitFor(() => expect(within(table).queryByRole('button', { name: 'Open details for worker-04' })).toBeNull());
   });
 
+  describe('a worker that is shutting down (CWDI-181)', () => {
+    async function openSheet(name: string) {
+      const source = createFixtureTraySource();
+      const mark = <W extends TrayWorker>(w: W): W => (w.name === name ? { ...w, shuttingDown: true } : w);
+      await renderPage({
+        ...source,
+        listWorkers: async (s) => (await source.listWorkers(s)).map(mark),
+        getWorker: async (id, s) => mark(await source.getWorker(id, s)),
+      });
+      const user = userEvent.setup();
+      const table = (await screen.findAllByRole('table'))[0]!;
+      await user.click(within(table).getAllByRole('button', { name: new RegExp(name) })[0]!);
+      return screen.findByRole('dialog');
+    }
+
+    it.each(['worker-02', 'worker-03'])('offers neither Resume nor Drain on %s and says why', async (name) => {
+      const sheet = await openSheet(name);
+      expect(within(sheet).getByText(/^This worker is shutting down\./)).toHaveTextContent('can’t be resumed');
+      expect(within(sheet).queryByRole('button', { name: 'Resume' })).toBeNull();
+      expect(within(sheet).queryByRole('button', { name: 'Drain' })).toBeNull();
+    });
+
+    it('can still be approved', async () => {
+      const sheet = await openSheet('worker-05');
+      expect(within(sheet).getByText(/^This worker is shutting down\./)).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    });
+
+    it('is explained in German', async () => {
+      await applyLanguage('de');
+      const sheet = await openSheet('worker-02');
+      expect(within(sheet).getByText(/^Dieser Worker wird heruntergefahren\./)).toBeInTheDocument();
+      expect(within(sheet).queryByRole('button', { name: 'Fortsetzen' })).toBeNull();
+    });
+
+    it('is not claimed for a worker an admin drained', async () => {
+      const user = await openTrayPage();
+      const table = await screen.findByRole('table', { name: 'Workers' });
+      await user.click(within(table).getByRole('button', { name: 'Open details for worker-02' }));
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+      expect(within(sheet).queryByText(/shutting down/)).toBeNull();
+    });
+  });
+
   it('approves a pending worker after asking (CWDI-179)', async () => {
     const user = await openTrayPage();
     const table = await screen.findByRole('table', { name: 'Workers' });
