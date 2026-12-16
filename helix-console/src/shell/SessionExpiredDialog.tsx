@@ -151,7 +151,7 @@ export function SessionExpiredDialog() {
       clearInterval(popupTimer.current);
       popup.close();
       setBusy(false);
-      if (refused) setError(t('shell.session.ssoRefused'));
+      if (refused) setError(t(/[?&]sso_error=company_account\b/.test(search) ? 'shell.session.ssoCompanyAccount' : 'shell.session.ssoRefused'));
       else void signedIn();
     }, 400);
   };

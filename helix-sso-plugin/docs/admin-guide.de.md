@@ -254,17 +254,38 @@ Helix bindet jeden Entra-Benutzer an seine Mandanten-ID (`tid`) und Objekt-ID (`
 3. Der Benutzername ist die bestätigte E-Mail-Adresse (Google sendet keinen `preferred_username`).
 4. **`allowed-domains` ist bei Google Pflicht:** Alle Google-Konten haben denselben Aussteller, ohne die
    Liste könnte sich also jede Person mit einem Google-Konto anmelden. Helix lädt eine
-   Google-Registrierung ohne diese Einstellung nicht. Helix prüft die Workspace-Domain von Google
-   (`hd`). Bei einem Konto ohne diese zählt die Domain der bestätigten E-Mail-Adresse: Ein privates
-   Gmail-Konto wird also abgelehnt, sofern Sie `gmail.com` nicht auflisten, aber ein privates Google-Konto
-   mit einer Adresse in Ihrer Domain wird akzeptiert. `allowed-domains=*` lässt jedes Google-Konto zu:
-   Verwenden Sie das nur bewusst.
+   Google-Registrierung ohne diese Einstellung nicht. Listen Sie Ihre Google-Workspace-Domains
+   auf. Nur Konten, die zu einem dieser Workspaces gehören, dürfen sich anmelden (Helix prüft den Claim `hd`
+   in Googles ID-Token):
+   - **Ein privates Google-Konto wird abgelehnt, auch mit einer Adresse in Ihrer Domain.** Jede Person kann
+     eines mit ihrer Firmenadresse anlegen und behält es, wenn sie geht. Sie sieht dann „Dieses Google-Konto
+     kann hier nicht verwendet werden. Melden Sie sich mit Ihrem Firmenkonto an.“
+   - Steht `gmail.com` in der Liste, darf sich jedes private Gmail-Konto anmelden.
+   - Hat Ihre Organisation mehrere Domains, nennt das Protokoll bei einer Ablehnung die, die Google sendet:
+     `has an account of the Google Workspace '...'`. Ergänzen Sie diese.
+   - `allowed-domains=*` lässt jedes Google-Konto zu: Verwenden Sie das nur bewusst.
+
+   Haben sich bisher Personen mit privaten Konten angemeldet, lesen Sie
+   [Aktualisieren](#aktualisieren-google-anmeldung-nur-mit-firmenkonten).
 5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role` und nichts
    weiter. Die Rollen von SSO-Benutzern lassen sich unter **Verwaltung > Benutzer** nicht ändern. Um
    jemandem mehr zu geben, tragen Sie die Person
    [in den Einstellungen ein](#rollen-für-namentlich-genannte-google-benutzer), oder binden Sie Google
    Workspace über einen anderen Identitätsanbieter an, der Gruppen sendet.
 6. Google hat keinen Abmelde-Endpunkt: Die Abmeldung von Helix meldet die Person nicht von Google ab.
+
+#### Aktualisieren: Google-Anmeldung nur mit Firmenkonten
+
+Vor CWBA-414 akzeptierte Helix auch ein privates Google-Konto mit einer Adresse in einer zugelassenen Domain.
+Es wird jetzt abgelehnt. Nach der Aktualisierung:
+
+- **Suchen Sie im Protokoll danach:** `is a personal Google account, not a Google Workspace account`.
+- **Wer noch bei Ihnen arbeitet**, muss das Firmenkonto verwenden. Für Helix ist das ein anderes Konto mit
+  demselben Namen; [entfernen Sie daher zuerst den SSO-Benutzer](#sso-benutzer-verwalten). Die Dateien
+  bleiben. Die Zeitpläne laufen ohne Rollen, bis sich die Person wieder anmeldet, und sie muss neue
+  Zugriffstoken erstellen.
+- **Wer gegangen ist:** Entfernen Sie auch diesen SSO-Benutzer. Die abgelehnte Anmeldung beendet weder
+  Zugriffstoken noch Zeitpläne; mit dem Entfernen fallen die Token und die Rollen weg.
 
 #### Rollen für namentlich genannte Google-Benutzer
 
@@ -278,8 +299,8 @@ jede Person diese Rollen zusätzlich zu `sso.default-role`.
 
 - Die Adresse muss mit der von Google gesendeten übereinstimmen; Groß- und Kleinschreibung spielen keine
   Rolle. Google muss sie als bestätigt kennzeichnen, und es muss ein Google-Workspace-Konto oder eine
-  Gmail-Adresse sein. Bei jeder anderen Adresse kann Google nicht wissen, ob das Postfach einen neuen
-  Besitzer hat; diese Personen melden sich daher ohne die Rollen an.
+  Gmail-Adresse sein. Mit `allowed-domains=*` melden sich Personen mit jeder anderen Adresse ohne die
+  Rollen an: Google kann nicht wissen, ob das Postfach einen neuen Besitzer hat.
 - Ein Eintrag gilt nur für die Google-Registrierung, für die er geschrieben ist. Der Benutzername muss die
   E-Mail-Adresse sein (bei Google der Standard), und `sso.user-store` muss `repository` sein.
 - **Die Rolle Administrator lässt sich so nicht vergeben.** Ein Eintrag bleibt in der Datei, wenn eine
@@ -426,7 +447,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.base-url`, `.realm` | (keycloak: Pflicht) | Die Adresse des Keycloak-Servers und der Realm. |
 | `sso.registration.<id>.user-name-claim` | der der Voreinstellung, sonst `sso.user-name-claim` | Der Claim, der für diesen Anbieter zum Benutzernamen wird (Google, Auth0: `email`; Cognito: `cognito:username`). |
 | `sso.registration.<id>.groups-claim` | der der Voreinstellung, sonst `sso.groups-claim` | Der Gruppen-Claim für diesen Anbieter (Cognito: `cognito:groups`). Ein Name mit Namensraum (`https://example.com/groups`) wird unverändert gelesen; ein Name mit Punkten, der kein Claim ist, wird in verschachtelte Claims verfolgt (`realm_access.roles`). |
-| `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: die Workspace-Domain von Google (`hd`), sonst die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
+| `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: bei Google Konten eines Google Workspace mit einer dieser Domains, keine privaten Konten mit einer solchen Adresse (`gmail.com` lässt private Gmail-Konten zu); bei anderen Anbietern die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
 | `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. In der Datei bearbeiten. |
 | `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. In der Datei bearbeiten. |
@@ -632,6 +653,7 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei neuen Personen aus Entra, wenn mehrere Mandanten zugelassen sind | Nichts legt fest, dass die Domain ihres Benutzernamens zu ihrem Mandanten gehört. | `refused: ... nothing gives it to tenant ...`: `tenant-domains` setzen |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
 | Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. Mit eingeschaltetem `graph-groups` hat Microsoft Graph nicht geantwortet oder abgelehnt. | `Entra group overage`; mit `graph-groups`: `could not read the user's groups from Microsoft Graph` mit dem Grund. `403` bedeutet, dass die Berechtigung fehlt. |
+| „Dieses Google-Konto kann hier nicht verwendet werden. Melden Sie sich mit Ihrem Firmenkonto an.“ | Es ist ein privates Google-Konto oder gehört zum Workspace einer anderen Firma. Wählt Google es immer wieder aus, muss sich die Person bei Google davon abmelden. | `refused: '...' is a personal Google account` oder `has an account of the Google Workspace '...'` |
 | Bei Google nur die Standardrolle | Google sendet keine Gruppen, und die Person hat keinen Eintrag in `user-roles`, oder er wird nicht verwendet. | `user-roles for this address are not given, because ...`, oder beim Start `user-roles names the role ...` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |

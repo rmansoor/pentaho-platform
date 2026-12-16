@@ -75,3 +75,14 @@ This follows the release above, in which Oak became the default and Jackrabbit 2
 - `cache-size` and `cache-ttl` in `repository.spring.properties` now apply. They were read but ignored, so a server
   always ran with 100 sessions and 300 seconds. **Check these two values before upgrading** if you ever changed them.
 - A transaction started inside another repository call no longer closes the session that call is using.
+
+## Single sign-on: Google sign-in needs company accounts (CWBA-414)
+
+- With `allowed-domains` set, the SSO plugin now accepts only accounts that a Google Workspace of those domains runs. A
+  **personal Google account made with a company address is refused**; until now it was accepted, also after its owner
+  had left the company. `gmail.com` in the list allows personal Gmail accounts, and `*` any Google account, as before.
+- **After upgrading,** people who signed in with such an account must use their company account. An administrator has to
+  remove their SSO user first, because Helix sees a different account with the same name. Remove the SSO users of people
+  who have left too: that also ends their access tokens. See *Upgrading* in the Google part of
+  `helix-sso-plugin/docs/admin-guide.md`.
+- Other identity providers are not affected.

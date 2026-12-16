@@ -105,6 +105,7 @@ export const shell: Catalog['shell'] = {
     signInWith: 'Mit {name} anmelden',
     orPassword: 'oder mit Benutzername und Kennwort',
     wrongPassword: 'Benutzername oder Kennwort stimmt nicht. Versuchen Sie es erneut.',
+    ssoCompanyAccount: 'Dieses Google-Konto kann hier nicht verwendet werden. Melden Sie sich mit Ihrem Firmenkonto an.',
     ssoRefused: 'Die Single-Sign-on-Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut oder verwenden Sie Ihr Kennwort.',
     notSignedIn: 'Sie sind noch nicht angemeldet. Versuchen Sie es erneut.',
     notNow: 'Nicht jetzt',

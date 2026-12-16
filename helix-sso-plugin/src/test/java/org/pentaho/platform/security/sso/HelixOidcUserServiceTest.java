@@ -255,12 +255,106 @@ public class HelixOidcUserServiceTest {
     assertEquals( "gina@example.com", user.getName() );
     assertRefused( s, Map.of( "sub", "g-2", "email", "eve@example.com", "email_verified", false, "hd", "example.com" ),
       "google", HelixOidcUserService.UNVERIFIED_EMAIL );
-    // a consumer Gmail account has no hd: its email's domain is not the Workspace's
     assertRefused( s, Map.of( "sub", "g-3", "email", "eve@gmail.com", "email_verified", true ),
-      "google", HelixOidcUserService.DOMAIN_NOT_ALLOWED );
+      "google", HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
     assertRefused( s, Map.of( "sub", "g-4", "email", "eve@example.com", "email_verified", true, "hd", "other.com" ),
-      "google", HelixOidcUserService.DOMAIN_NOT_ALLOWED );
+      "google", HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
     assertFalse( store.knows( "eve@example.com" ) );
+  }
+
+  // --- Google: only accounts an allowed Workspace runs (CWBA-414) ---
+
+  /** Google by its preset ("google") and by its issuer alone ("g2"). */
+  private HelixOidcUserService google( String allowedDomains ) {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc,entra,google,g2" );
+    p.setProperty( "sso.registration.google.provider", "google" );
+    p.setProperty( "sso.registration.g2.issuer-uri", "https://accounts.google.com" );
+    p.setProperty( "sso.registration.g2.user-name-claim", "email" );
+    for ( String id : List.of( "google", "g2" ) ) {
+      p.setProperty( "sso.registration." + id + ".client-id", "helix" );
+      p.setProperty( "sso.registration." + id + ".allowed-domains", allowedDomains );
+    }
+    p.setProperty( "sso.registration.kc.allowed-domains", "example.com" );
+    return service( p );
+  }
+
+  private static Map<String, Object> googleAccount( String sub, String email, String workspace ) {
+    Map<String, Object> claims = new HashMap<>( Map.of( "sub", sub, "email", email, "email_verified", true ) );
+    if ( workspace != null ) {
+      claims.put( "hd", workspace );
+    }
+    return claims;
+  }
+
+  @Test
+  public void aPersonalGoogleAccountWithACompanyAddressIsRefused() {
+    HelixOidcUserService s = google( "example.com" );
+    for ( String idp : List.of( "google", "g2" ) ) {
+      for ( String workspace : new String[] { null, "", " ", "other.com" } ) {
+        assertRefused( s, googleAccount( "p-1", "gone@example.com", workspace ), idp, HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
+      }
+    }
+    assertFalse( store.knows( "gone@example.com" ) );
+    assertEquals( "gina@example.com", s.toPentahoUser( idpUser( googleAccount( "g-1", "gina@example.com", "Example.COM" ) ), "google" ).getName() );
+    assertEquals( "gus@example.com", s.toPentahoUser( idpUser( googleAccount( "g-2", "gus@example.com", "example.com" ) ), "g2" ).getName() );
+  }
+
+  @Test
+  public void someoneWhoSignedInBeforeWithAPersonalAccountIsRefusedToo() {
+    store.record( "gone@example.com", List.of( "Authenticated" ), "google", "p-1", null );
+    assertRefused( google( "example.com" ), googleAccount( "p-1", "gone@example.com", null ), "google",
+      HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
+  }
+
+  @Test
+  public void theWorkspaceIsReadFromTheIdTokenOnly() {
+    OidcUser personal = idpUser( googleAccount( "p-1", "gone@example.com", null ) );
+    OidcUser claiming = new DefaultOidcUser( List.of(), personal.getIdToken(),
+      new org.springframework.security.oauth2.core.oidc.OidcUserInfo( Map.of( "sub", "p-1", "hd", "example.com" ) ), "sub" );
+    try {
+      google( "example.com" ).toPentahoUser( claiming, "google" );
+      fail( "the userinfo answer is not signed" );
+    } catch ( OAuth2AuthenticationException e ) {
+      assertEquals( HelixOidcUserService.COMPANY_ACCOUNT_NEEDED, e.getError().getErrorCode() );
+    }
+  }
+
+  @Test
+  public void gmailInTheListAllowsPersonalGmailAccountsOnly() {
+    HelixOidcUserService s = google( "example.com,gmail.com" );
+    assertEquals( "eve@gmail.com", s.toPentahoUser( idpUser( googleAccount( "e-1", "eve@gmail.com", null ) ), "google" ).getName() );
+    assertEquals( "gina@example.com", s.toPentahoUser( idpUser( googleAccount( "g-1", "gina@example.com", "example.com" ) ), "google" ).getName() );
+    for ( String email : List.of( "gone@example.com", "x@gmail.com.example.com", "x@notgmail.com" ) ) {
+      assertRefused( s, googleAccount( "p-1", email, null ), "google", HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
+    }
+    assertRefused( s, googleAccount( "p-2", "x@gmail.com", "other.com" ), "google", HelixOidcUserService.COMPANY_ACCOUNT_NEEDED );
+  }
+
+  @Test
+  public void anyGoogleAccountWhenSaidExplicitlyAndOtherProvidersByTheirAddress() {
+    assertEquals( "gone@example.com", google( "*" ).toPentahoUser( idpUser( googleAccount( "p-1", "gone@example.com", null ) ), "google" ).getName() );
+    // not Google: the verified address's domain, and an hd claim means nothing
+    HelixOidcUserService s = google( "example.com" );
+    Map<String, Object> kim = new HashMap<>( googleAccount( "k-1", "kim@example.com", null ) );
+    kim.put( "preferred_username", "kim" );
+    assertEquals( "kim", s.toPentahoUser( idpUser( kim ), "kc" ).getName() );
+    kim.putAll( Map.of( "email", "kim@other.com", "hd", "example.com" ) );
+    assertRefused( s, kim, "kc", HelixOidcUserService.DOMAIN_NOT_ALLOWED );
+  }
+
+  @Test
+  public void theSignInPageSaysWhyOnlyForTheCompanyAccount() throws Exception {
+    Map<String, String> pages = Map.of( HelixOidcUserService.COMPANY_ACCOUNT_NEEDED, "company_account",
+      HelixOidcUserService.DOMAIN_NOT_ALLOWED, "refused", HelixOidcUserService.BOUND_ELSEWHERE, "refused" );
+    for ( Map.Entry<String, String> page : pages.entrySet() ) {
+      org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
+      request.setContextPath( "/pentaho" );
+      org.springframework.mock.web.MockHttpServletResponse response = new org.springframework.mock.web.MockHttpServletResponse();
+      new SsoFailureHandler().onAuthenticationFailure( request, response,
+        new OAuth2AuthenticationException( new org.springframework.security.oauth2.core.OAuth2Error( page.getKey(), "why", null ) ) );
+      assertEquals( "/pentaho/Login?sso_error=" + page.getValue(), response.getRedirectedUrl() );
+    }
   }
 
   @Test

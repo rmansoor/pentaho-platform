@@ -88,6 +88,16 @@ describe('Session ended: sign in again in place', () => {
     expect(open).toHaveBeenCalledWith('/pentaho/sso/oidc/keycloak', 'helix-sign-in', expect.stringContaining('popup'));
   });
 
+  it('says when the Google account is not a company account', async () => {
+    const user = userEvent.setup();
+    methods = [...methods, { id: 'google', type: 'oidc', displayName: 'Google', url: 'sso/oidc/google' }];
+    const location = { origin: window.location.origin, pathname: '/pentaho/Login', search: '?sso_error=company_account' };
+    vi.spyOn(window, 'open').mockReturnValue({ closed: false, location, close: () => {}, focus: () => {} } as unknown as Window);
+    const { dialog } = await sessionEnds();
+    await user.click(await within(dialog).findByRole('button', { name: 'Sign in with Google' }));
+    expect(await within(dialog).findByText(/Sign in with your company account/)).toBeInTheDocument();
+  });
+
   it('"Not now" lets the call fail, and stops asking until the next reload', async () => {
     const user = userEvent.setup();
     const { recovered, dialog } = await sessionEnds();
