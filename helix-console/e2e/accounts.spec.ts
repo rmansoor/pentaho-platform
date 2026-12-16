@@ -76,6 +76,7 @@ test('A new user can sign in, and can no longer once deleted', { tag: ['@USR-01'
     await dialog.getByLabel('Business Analyst').check();
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText(`Created user ${user}`)).toBeVisible();
+    await expect(dialog).toBeHidden();
 
     const users = page.getByRole('list', { name: 'Users' });
     await page.getByRole('searchbox', { name: 'Search users' }).fill('E2E-new');
@@ -129,6 +130,7 @@ test('A new role keeps its members and can be deleted; a built-in one cannot', {
     await dialog.getByLabel(user).check();
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText(`Created role ${name}`)).toBeVisible();
+    await expect(dialog).toBeHidden();
 
     // from the server, not from what the page remembers
     await openAdmin(page, 'Roles');
