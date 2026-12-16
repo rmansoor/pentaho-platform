@@ -128,7 +128,7 @@ public class CloudOwnerChangeTest {
       resource().changeOwner( "suzy\tSales\t1", "tiffany" );
       fail();
     } catch ( Exception e ) {
-      assertEquals( "\"Reports bucket\" isn't shared with tiffany: share it with them first.", e.getMessage() );
+      assertEquals( "Its cloud connection doesn't exist or isn't shared with tiffany: share it with them first.", e.getMessage() );
     }
     verify( scheduler, never() ).removeJob( anyString() );
   }

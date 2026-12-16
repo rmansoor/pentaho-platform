@@ -39,7 +39,11 @@ public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
   @Override
   public boolean startup( IPentahoSession session ) {
     try {
-      install( PentahoSystem.get( IScheduler.class, "IScheduler2", null ), PentahoSystem.get( ICloudOutputTarget.class ) );
+      IScheduler scheduler = PentahoSystem.get( IScheduler.class, "IScheduler2", null );
+      if ( scheduler != null ) {
+        new CloudSchedules( scheduler ).removeLeftovers();
+      }
+      install( scheduler, PentahoSystem.get( ICloudOutputTarget.class ) );
     } catch ( Throwable t ) {
       logger.warn( "Scheduled output to cloud connections is off: " + t.getMessage() );
     }

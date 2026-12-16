@@ -45,34 +45,54 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   private String folder;
   private String scheduleName;
 
-  // this run's state, never saved with the job (CWBA-377: a failed upload must fail the run)
+  // this run's state, never saved with the job (CWBA-377: a failed upload must fail the run, and a failed
+  // run must not save a partial output)
   private transient volatile boolean runMarked;
   private transient volatile boolean opened;
-  private transient volatile boolean closed;
+  private transient volatile boolean finished;
   private transient volatile String failure;
+  private transient volatile Upload upload;
 
   /** {@link CloudRunActionInvoker}, before the run: only a run it watches may write. */
   void beginRun() {
     runMarked = true;
     opened = false;
-    closed = false;
+    finished = false;
     failure = null;
+    upload = null;
   }
 
-  /** After the run: why its output wasn't saved, or null when it was. */
-  String endRun() {
+  /**
+   * After the run, once its outcome is known: the output is saved only when the action succeeded and
+   * finished it; otherwise it is abandoned, never uploaded. Closing the stream during the run (the report
+   * engine or the scheduler may) only marks it finished, so a report that fails halfway can't save a
+   * partial output, nor replace a good one.
+   *
+   * @return why the output wasn't saved, or null when it was
+   */
+  String endRun( boolean actionSucceeded ) {
     runMarked = false;
     String where = "the cloud connection " + connectionId;
-    if ( failure != null ) {
-      return "Schedule \"" + scheduleName + "\": " + failure;
+    try {
+      if ( failure != null ) {
+        return "Schedule \"" + scheduleName + "\": " + failure;
+      }
+      if ( !opened ) {
+        return "Schedule \"" + scheduleName + "\" produced no output for " + where + ", so nothing was saved.";
+      }
+      if ( !actionSucceeded ) {
+        return "Schedule \"" + scheduleName + "\" failed, so its output wasn't saved to " + where + ".";
+      }
+      if ( !finished ) {
+        return "Schedule \"" + scheduleName + "\" didn't finish its output for " + where + ", so nothing was saved.";
+      }
+      upload.commit();
+      return failure == null ? null : "Schedule \"" + scheduleName + "\": " + failure;
+    } finally {
+      if ( upload != null ) {
+        upload.abandonIfOpen();
+      }
     }
-    if ( !opened ) {
-      return "Schedule \"" + scheduleName + "\" produced no output for " + where + ", so nothing was saved.";
-    }
-    if ( !closed ) {
-      return "Schedule \"" + scheduleName + "\" didn't finish its output for " + where + ", so nothing was saved.";
-    }
-    return null;
   }
 
   public CloudOutputStreamProvider( String inputFilePath, String ownerHomeOutputPath, boolean autoCreateUniqueFilename,
@@ -162,7 +182,8 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
       String key = ( folder.isEmpty() ? "" : folder + "/" ) + objectName();
       OutputStream out = target.open( connectionId, key, user, scheduleName, !autoCreateUniqueFilename() );
       opened = true;
-      return new Upload( out, key, where );
+      upload = new Upload( out, key, where );
+      return upload;
     } catch ( IOException | RuntimeException e ) {
       failure = e.getMessage();
       // the scheduler logs a failed run, but may close streams quietly: say it plainly here too
@@ -175,11 +196,10 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   public static String problem( ICloudOutputTarget.Check check, String user, String where ) {
     switch ( check ) {
       case NO_CONNECTION:
-        return where + " no longer exists, so nothing was saved.";
+      case NOT_SHARED:
+        return where + " doesn't exist or isn't shared with " + user + ", so nothing was saved.";
       case OUTPUT_NOT_ALLOWED:
         return where + " doesn't allow scheduled output any more, so nothing was saved.";
-      case NOT_SHARED:
-        return where + " isn't shared with " + user + ", so nothing was saved.";
       case BAD_PATH:
         return "The folder isn't under the root of " + where + ", so nothing was saved.";
       default:
@@ -193,10 +213,14 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
     return "input file = " + getInputFilePath() + ":outputFile = " + getTarget() + "/" + name;
   }
 
-  /** The cloud stream; a failed upload on close is logged before it is thrown. */
+  /**
+   * The cloud stream. Closing it during the run only marks the output finished; {@link #commit()} uploads it
+   * (the target's stream uploads when closed), {@link #abandonIfOpen()} drops it without uploading.
+   */
   private final class Upload extends FilterOutputStream {
     private final String key;
     private final String where;
+    private boolean done;
 
     Upload( OutputStream out, String key, String where ) {
       super( out );
@@ -206,21 +230,59 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
 
     @Override
     public void write( byte[] b, int off, int len ) throws IOException {
+      if ( finished ) {
+        throw new IOException( "The output was already finished." );
+      }
       out.write( b, off, len );
     }
 
     @Override
-    public void close() throws IOException {
-      if ( closed ) {
-        return;
+    public void write( int b ) throws IOException {
+      if ( finished ) {
+        throw new IOException( "The output was already finished." );
       }
+      out.write( b );
+    }
+
+    @Override
+    public void flush() throws IOException {
+      out.flush();
+    }
+
+    /** During the run: the output is complete, not yet saved. */
+    @Override
+    public void close() {
+      finished = true;
+    }
+
+    /** After a successful run: upload it (the target's stream uploads on close). */
+    void commit() {
+      done = true;
       try {
-        super.close();
-        closed = true;
+        out.close();
       } catch ( IOException | RuntimeException e ) {
         failure = "couldn't save " + key + " to " + where + ": " + e.getMessage();
         logger.error( "Schedule \"" + scheduleName + "\" couldn't save " + key + " to " + where + ": " + e.getMessage() );
-        throw e;
+      }
+    }
+
+    /**
+     * Drops an output that wasn't committed: the target's stream is aborted if it can be (its public
+     * abort() method), so nothing is uploaded; one that can't be is left unclosed, never uploaded.
+     */
+    void abandonIfOpen() {
+      if ( done ) {
+        return;
+      }
+      done = true;
+      try {
+        java.lang.reflect.Method abort = out.getClass().getMethod( "abort" );
+        abort.invoke( out );
+      } catch ( NoSuchMethodException e ) {
+        logger.warn( "Schedule \"" + scheduleName + "\": the output for " + where
+          + " wasn't saved; its temporary copy is left until the server stops (the target can't abort it)" );
+      } catch ( Exception e ) {
+        logger.warn( "Schedule \"" + scheduleName + "\": couldn't abort the output for " + where + ": " + e.getMessage() );
       }
     }
   }

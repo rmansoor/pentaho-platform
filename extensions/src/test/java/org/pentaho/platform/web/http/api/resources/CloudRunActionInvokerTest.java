@@ -206,6 +206,104 @@ public class CloudRunActionInvokerTest {
     assertTrue( status.getThrowable().getMessage().contains( "didn't finish" ) );
   }
 
+  /** A target stream that records whether it was uploaded (closed) or aborted. */
+  public static final class Spool extends ByteArrayOutputStream {
+    public boolean uploaded;
+    public boolean aborted;
+
+    @Override
+    public void close() {
+      uploaded = true;
+    }
+
+    public void abort() {
+      aborted = true;
+    }
+  }
+
+  @Test
+  public void aReportThatFailsHalfwayIsntUploadedEvenIfItsStreamWasClosed() throws Exception {
+    Spool spool = new Spool();
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( spool );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      OutputStream out = provider.getOutputStream();
+      out.write( "half a rep".getBytes() );
+      out.close(); // the engine closes it, then the report fails
+      ActionInvokeStatus status = new ActionInvokeStatus();
+      status.setStreamProvider( provider );
+      status.setExecutionStatus( false );
+      status.setThrowable( new Exception( "execution failed for an unspecified reason" ) );
+      return status;
+    } );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertFalse( status.isExecutionSuccessful() );
+    assertFalse( "a partial output is never uploaded", spool.uploaded );
+    assertTrue( spool.aborted );
+  }
+
+  @Test
+  public void anActionThatThrowsLeavesNothingUploaded() throws Exception {
+    Spool spool = new Spool();
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( spool );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    IllegalStateException boom = new IllegalStateException( "boom" );
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      provider.getOutputStream().write( 1 );
+      throw boom;
+    } );
+    try {
+      new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+      fail();
+    } catch ( IllegalStateException e ) {
+      assertSame( boom, e );
+    }
+    assertFalse( spool.uploaded );
+    assertTrue( spool.aborted );
+  }
+
+  @Test
+  public void aRunWithNoStatusIsntUploaded() throws Exception {
+    Spool spool = new Spool();
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( spool );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      OutputStream out = provider.getOutputStream();
+      out.write( 1 );
+      out.close();
+      return null;
+    } );
+    assertNull( new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params ) );
+    assertFalse( spool.uploaded );
+    assertTrue( spool.aborted );
+  }
+
+  @Test
+  public void aSuccessfulRunIsUploadedOnlyAfterItEnds() throws Exception {
+    Spool spool = new Spool();
+    when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( spool );
+    CloudOutputStreamProvider provider = cloud();
+    Map<String, Object> params = run( provider );
+    when( delegate.invokeAction( action, "suzy", params ) ).thenAnswer( i -> {
+      OutputStream out = provider.getOutputStream();
+      out.write( "report".getBytes() );
+      out.close();
+      assertFalse( "not during the run", spool.uploaded );
+      ActionInvokeStatus status = new ActionInvokeStatus();
+      status.setStreamProvider( provider );
+      status.setExecutionStatus( true );
+      return status;
+    } );
+    assertTrue( new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params ).isExecutionSuccessful() );
+    assertTrue( spool.uploaded );
+    assertFalse( spool.aborted );
+  }
+
   @Test
   public void aRunThatBypassesTheWrapperWritesNothing() throws Exception {
     try {

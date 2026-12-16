@@ -222,13 +222,14 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
       case OK:
         break;
       case NO_CONNECTION:
-        throw new Refused( "Its cloud connection no longer exists." );
+      case NOT_SHARED:
+        throw new Refused( "Its cloud connection doesn't exist or isn't shared with " + owner + ": share it with them first." );
       case OUTPUT_NOT_ALLOWED:
         throw new Refused( where + " doesn't allow scheduled output." );
       case BAD_PATH:
         throw new Refused( "Its folder isn't under the root of " + where + "." );
       default:
-        throw new Refused( where + " isn't shared with " + owner + ": share it with them first." );
+        throw new Refused( "Its cloud connection can't be used." );
     }
     String newId;
     try {

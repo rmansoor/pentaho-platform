@@ -132,7 +132,7 @@ public class CloudScheduleFilterTest {
     when( target.check( "c1", "reports", "suzy" ) ).thenReturn( ICloudOutputTarget.Check.NOT_SHARED );
     res = refused( suzy, post( "/job", ok ) );
     assertEquals( 403, res.getStatus() );
-    assertEquals( "\"Reports bucket\" isn't shared with you.", res.getContentAsString() );
+    assertEquals( "That cloud connection doesn't exist or isn't shared with you.", res.getContentAsString() );
 
     when( target.check( "c1", "reports", "suzy" ) ).thenReturn( ICloudOutputTarget.Check.OUTPUT_NOT_ALLOWED );
     assertEquals( "\"Reports bucket\" doesn't allow scheduled output: an administrator can allow it.",
@@ -143,7 +143,9 @@ public class CloudScheduleFilterTest {
     assertEquals( 400, res.getStatus() );
 
     when( target.check( "gone", "", "suzy" ) ).thenReturn( ICloudOutputTarget.Check.NO_CONNECTION );
-    assertEquals( "There is no such cloud connection.", refused( suzy, post( "/job", schedule( "cloud:gone", "pageable/pdf" ) ) ).getContentAsString() );
+    // the same answer whether it isn't there or isn't shared
+    assertEquals( "That cloud connection doesn't exist or isn't shared with you.",
+      refused( suzy, post( "/job", schedule( "cloud:gone", "pageable/pdf" ) ) ).getContentAsString() );
 
     mayCreate = false;
     when( target.check( anyString(), anyString(), anyString() ) ).thenReturn( ICloudOutputTarget.Check.OK );

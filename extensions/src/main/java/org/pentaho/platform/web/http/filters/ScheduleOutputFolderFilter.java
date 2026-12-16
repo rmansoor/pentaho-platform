@@ -369,13 +369,15 @@ public class ScheduleOutputFolderFilter implements Filter {
           refuse( res, HttpServletResponse.SC_BAD_REQUEST, "The folder " + clean( cloud[ 1 ] ) + " isn't under the root of " + where + "." );
           return;
         case NO_CONNECTION:
-          refuse( res, HttpServletResponse.SC_FORBIDDEN, "There is no such cloud connection." );
+        case NOT_SHARED:
+          // the same for both: a connection someone can't use isn't confirmed to them by its id
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, "That cloud connection doesn't exist or isn't shared with " + who + "." );
           return;
         case OUTPUT_NOT_ALLOWED:
           refuse( res, HttpServletResponse.SC_FORBIDDEN, where + " doesn't allow scheduled output: an administrator can allow it." );
           return;
         default:
-          refuse( res, HttpServletResponse.SC_FORBIDDEN, where + " isn't shared with " + who + "." );
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, "That cloud connection can't be used." );
           return;
       }
     }
