@@ -7,10 +7,13 @@ import {
   datasetKeys,
   describeError,
   useDatasetSource,
-  type CloudConnection,
-  type CloudConnectionChange,
-  type CloudField,
-  type CloudType,
+  VFS_ACCESS,
+  type VfsAccess,
+  type VfsConnection,
+  type VfsConnectionChange,
+  type VfsField,
+  type VfsShare,
+  type VfsType,
   type Problem,
 } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
@@ -28,15 +31,15 @@ interface Draft {
   /** Saved secrets the administrator chose to remove. */
   cleared: string[];
   saved: Record<string, boolean>;
-  bucket: string;
+  container: string;
   prefix: string;
-  roles: string[];
-  users: string[];
+  /** Who the connection is shared with, and what each may do (CWBA-392). */
+  shares: VfsShare[];
   /** Names typed in this session that the server's lists don't have (CWBA-376: shown as not found; saved anyway). */
   unknown: string[];
 }
 
-const draftOf = (c: CloudConnection | undefined, types: CloudType[]): Draft =>
+const draftOf = (c: VfsConnection | undefined, types: VfsType[]): Draft =>
   c
     ? {
         id: c.id,
@@ -46,18 +49,17 @@ const draftOf = (c: CloudConnection | undefined, types: CloudType[]): Draft =>
         secrets: {},
         cleared: [],
         saved: { ...c.secrets },
-        bucket: c.bucket,
+        container: c.container,
         prefix: c.prefix ?? '',
-        roles: [...c.roles],
-        users: [...c.users],
+        shares: c.shares.map((x) => ({ ...x, access: [...x.access] })),
         unknown: [],
       }
-    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, bucket: '', prefix: '', roles: [], users: [], unknown: [] };
+    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, container: '', prefix: '', shares: [], unknown: [] };
 
 /** What the server takes: only the chosen method's fields; secrets left empty are left out (kept). */
-function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange {
+function changeOf(d: Draft, type: VfsType | undefined): VfsConnectionChange {
   const method = d.settings.auth || type?.auth[0] || '';
-  const applies = (f: CloudField) => !f.auth || f.auth.includes(method);
+  const applies = (f: VfsField) => !f.auth || f.auth.includes(method);
   const fields = (type?.fields ?? []).filter(applies);
   const settings: Record<string, string | null> = {};
   const secrets: Record<string, string | null> = {};
@@ -74,41 +76,40 @@ function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange 
     type: d.type,
     settings,
     secrets,
-    bucket: d.bucket.trim(),
-    prefix: d.prefix.trim() || null,
-    roles: d.roles,
-    users: d.users,
+    container: d.container.trim(),
+    prefix: d.prefix.trim(), // '' clears it: null would keep the saved one
+    shares: d.shares,
   };
 }
 
 /**
- * Administration: cloud storage connections for datasets (CWBA-367). Administrators make S3, Azure and GCS connections
- * here, limit each to a bucket and folder, and choose who may use it; dataset authors then pick it in the dataset
- * wizard without ever seeing its credentials. Secrets are write-only: once saved, they are never shown again.
+ * Administration: VFS connections (CWBA-367, renamed from cloud connections by CWBA-392). Administrators make S3, Azure and
+ * GCS connections here, limit each to a bucket and folder, and choose who may read it, write to it or receive scheduled
+ * output; dataset authors then pick it in the dataset wizard without ever seeing its credentials. Secrets are write-only: once saved, they are never shown again.
  */
-export function CloudConnectionsCard() {
+export function VfsConnectionsCard() {
   const api = useDatasetSource();
   const queryClient = useQueryClient();
-  const connections = useQuery({ queryKey: datasetKeys.cloudConnections, queryFn: ({ signal }) => api.cloudConnections(signal) });
-  const types = useQuery({ queryKey: datasetKeys.cloudConnectionTypes, queryFn: ({ signal }) => api.cloudConnectionTypes(signal) });
+  const connections = useQuery({ queryKey: datasetKeys.vfsConnections, queryFn: ({ signal }) => api.vfsConnections(signal) });
+  const types = useQuery({ queryKey: datasetKeys.vfsConnectionTypes, queryFn: ({ signal }) => api.vfsConnectionTypes(signal) });
   const [editing, setEditing] = useState<Draft | null>(null);
-  const [deleting, setDeleting] = useState<{ connection: CloudConnection; inUse?: Problem[] } | null>(null);
+  const [deleting, setDeleting] = useState<{ connection: VfsConnection; inUse?: Problem[] } | null>(null);
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: datasetKeys.cloudConnections });
+    void queryClient.invalidateQueries({ queryKey: datasetKeys.vfsConnections });
     void queryClient.invalidateQueries({ queryKey: datasetKeys.fileConnections });
   };
 
   const remove = useMutation({
-    mutationFn: ({ id, confirm }: { id: string; confirm: boolean }) => api.deleteCloudConnection(id, confirm),
+    mutationFn: ({ id, confirm }: { id: string; confirm: boolean }) => api.deleteVfsConnection(id, confirm),
     onSuccess: () => {
-      toast(t('datasets.cloud.deleted', { name: deleting?.connection.name ?? '' }));
+      toast(t('datasets.vfs.deleted', { name: deleting?.connection.name ?? '' }));
       setDeleting(null);
       refresh();
     },
     onError: (e: Error) => {
       if (e instanceof DatasetError && e.code === 'in-use' && deleting) setDeleting({ ...deleting, inUse: e.problems });
-      else toast(t('datasets.cloud.deleteFailed', { message: describeError(e) }), { tone: 'danger' });
+      else toast(t('datasets.vfs.deleteFailed', { message: describeError(e) }), { tone: 'danger' });
     },
   });
 
@@ -119,38 +120,40 @@ export function CloudConnectionsCard() {
       <div>
         <h2 className="m-0 flex items-center gap-2 text-[17px] font-extrabold">
           <Cloud size={18} aria-hidden="true" />
-          {t('datasets.cloud.title')}
+          {t('datasets.vfs.title')}
         </h2>
-        <p className="m-0 mt-1 text-fg-muted">{t('datasets.cloud.intro')}</p>
+        <p className="m-0 mt-1 text-fg-muted">{t('datasets.vfs.intro')}</p>
       </div>
       {connections.isPending ? (
-        <p className="m-0 text-fg-muted">{t('datasets.cloud.loading')}</p>
+        <p className="m-0 text-fg-muted">{t('datasets.vfs.loading')}</p>
       ) : connections.isError ? (
         <QueryError error={connections.error} onRetry={() => void connections.refetch()} />
       ) : (
         <>
           {connections.data.length === 0 ? (
-            <p className="m-0 text-[13.5px] text-fg-muted">{t('datasets.cloud.none')}</p>
+            <p className="m-0 text-[13.5px] text-fg-muted">{t('datasets.vfs.none')}</p>
           ) : (
-            <ul aria-label={t('datasets.cloud.title')} className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul aria-label={t('datasets.vfs.title')} className="m-0 flex list-none flex-col gap-2 p-0">
               {connections.data.map((c) => (
                 <li key={c.id} aria-label={c.name} className="flex flex-wrap items-center gap-3 rounded-card border border-border px-3 py-2">
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="font-semibold">
                       {c.name} <span className="font-normal text-fg-muted">· {typeLabel(c.type)}</span>
                     </span>
-                    <span className="font-mono text-[12.5px] text-fg-muted">{c.prefix ? `${c.bucket}/${c.prefix}` : c.bucket}</span>
+                    <span className="font-mono text-[12.5px] text-fg-muted">{c.prefix ? `${c.container}/${c.prefix}` : c.container}</span>
                     <span className="text-[12.5px] text-fg-muted">
-                      {c.roles.length || c.users.length
-                        ? t('datasets.cloud.sharedWith', { who: [...c.roles, ...c.users].join(', ') })
-                        : t('datasets.cloud.adminsOnly')}
+                      {c.shares.length
+                        ? t('datasets.vfs.sharedWith', {
+                            who: c.shares.map((x) => t('datasets.vfs.sharedWithAccess', { name: x.name, access: x.access.map((a) => t(`datasets.vfs.access.${a}`)).join(', ') })).join('; '),
+                          })
+                        : t('datasets.vfs.adminsOnly')}
                     </span>
                   </div>
-                  <Button size="sm" variant="ghost" aria-label={t('datasets.cloud.editNamed', { name: c.name })} onClick={() => setEditing(draftOf(c, types.data ?? []))}>
+                  <Button size="sm" variant="ghost" aria-label={t('datasets.vfs.editNamed', { name: c.name })} onClick={() => setEditing(draftOf(c, types.data ?? []))}>
                     <Pencil size={13} aria-hidden="true" />
                     {t('common.edit')}
                   </Button>
-                  <Button size="sm" variant="ghost" aria-label={t('datasets.cloud.deleteNamed', { name: c.name })} onClick={() => setDeleting({ connection: c })}>
+                  <Button size="sm" variant="ghost" aria-label={t('datasets.vfs.deleteNamed', { name: c.name })} onClick={() => setDeleting({ connection: c })}>
                     <Trash2 size={13} aria-hidden="true" />
                     {t('common.delete')}
                   </Button>
@@ -159,12 +162,12 @@ export function CloudConnectionsCard() {
             </ul>
           )}
           {types.data && types.data.length === 0 ? (
-            <p className="m-0 text-[13px] text-fg-muted">{t('datasets.cloud.noTypes')}</p>
+            <p className="m-0 text-[13px] text-fg-muted">{t('datasets.vfs.noTypes')}</p>
           ) : (
             <div>
               <Button size="sm" disabled={!types.data} onClick={() => setEditing(draftOf(undefined, types.data ?? []))}>
                 <Plus size={14} aria-hidden="true" />
-                {t('datasets.cloud.add')}
+                {t('datasets.vfs.add')}
               </Button>
             </div>
           )}
@@ -176,7 +179,7 @@ export function CloudConnectionsCard() {
           types={types.data}
           onClose={() => setEditing(null)}
           onSaved={(c) => {
-            toast(t('datasets.cloud.saved', { name: c.name }));
+            toast(t('datasets.vfs.saved', { name: c.name }));
             // CWBA-376: names the server doesn't list were kept; say so
             for (const w of c.warnings ?? []) toast(w);
             setEditing(null);
@@ -187,8 +190,8 @@ export function CloudConnectionsCard() {
       <Dialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
-        title={t('datasets.cloud.deleteTitle', { name: deleting?.connection.name ?? '' })}
-        description={deleting?.inUse ? t('datasets.cloud.deleteInUse', { count: deleting.inUse.length }) : t('datasets.cloud.deleteIntro')}
+        title={t('datasets.vfs.deleteTitle', { name: deleting?.connection.name ?? '' })}
+        description={deleting?.inUse ? t('datasets.vfs.deleteInUse', { count: deleting.inUse.length }) : t('datasets.vfs.deleteIntro')}
         actions={
           <>
             <Button size="sm" onClick={() => setDeleting(null)}>
@@ -200,13 +203,13 @@ export function CloudConnectionsCard() {
               disabled={remove.isPending}
               onClick={() => deleting && remove.mutate({ id: deleting.connection.id, confirm: !!deleting.inUse })}
             >
-              {deleting?.inUse ? t('datasets.cloud.deleteAnyway') : t('common.delete')}
+              {deleting?.inUse ? t('datasets.vfs.deleteAnyway') : t('common.delete')}
             </Button>
           </>
         }
       >
         {deleting?.inUse && (
-          <ul aria-label={t('datasets.cloud.usedBy')} className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-[13.5px]">
+          <ul aria-label={t('datasets.vfs.usedBy')} className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-[13.5px]">
             {deleting.inUse.map((p) => (
               <li key={p.path}>{p.message}</li>
             ))}
@@ -217,7 +220,7 @@ export function CloudConnectionsCard() {
   );
 }
 
-function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; types: CloudType[]; onClose: () => void; onSaved: (c: CloudConnection) => void }) {
+function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; types: VfsType[]; onClose: () => void; onSaved: (c: VfsConnection) => void }) {
   const api = useDatasetSource();
   const [d, setD] = useState<Draft>(draft);
   const [tested, setTested] = useState<{ ok: boolean; error?: string } | null>(null);
@@ -226,6 +229,8 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
   const type = types.find((x) => x.key === d.type);
   const method = d.settings.auth || type?.auth[0] || '';
   const fields = (type?.fields ?? []).filter((f) => f.name !== 'auth' && f.name !== 'preset' && (!f.auth || f.auth.includes(method)));
+  // A problem with a secret that is on the form is shown at that field, not again below.
+  const problemShownAtASecretField = !!problem?.path && fields.some((f) => f.secret && problem.path === `secrets.${f.name}`);
   const preset = type?.presets?.find((p) => p.key === d.settings.preset);
   // CWBA-376: a preset's endpoint is a template; the placeholders must be filled in before testing or saving
   const unfilled = /\{[^}]*\}/.test(d.settings.endpoint ?? '');
@@ -249,12 +254,12 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
 
   const fail = (e: Error) => setProblem({ path: e instanceof DatasetError ? e.path : undefined, message: describeError(e) });
   const test = useMutation({
-    mutationFn: () => api.testCloudConnection(changeOf(d, type), d.id),
+    mutationFn: () => api.testVfsConnection(changeOf(d, type), d.id),
     onSuccess: setTested,
     onError: fail,
   });
   const save = useMutation({
-    mutationFn: () => (d.id ? api.updateCloudConnection(d.id, changeOf(d, type)) : api.createCloudConnection(changeOf(d, type))),
+    mutationFn: () => (d.id ? api.updateVfsConnection(d.id, changeOf(d, type)) : api.createVfsConnection(changeOf(d, type))),
     onSuccess: onSaved,
     onError: fail,
   });
@@ -284,8 +289,8 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
     <Dialog
       open
       onClose={onClose}
-      title={d.id ? t('datasets.cloud.editTitle', { name: draft.name }) : t('datasets.cloud.addTitle')}
-      description={t('datasets.cloud.editorIntro')}
+      title={d.id ? t('datasets.vfs.editTitle', { name: draft.name }) : t('datasets.vfs.addTitle')}
+      description={t('datasets.vfs.editorIntro')}
       actions={
         <>
           <Button size="sm" onClick={onClose}>
@@ -294,26 +299,26 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           <Button
             size="sm"
             disabled={test.isPending}
-            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.cloud.fillEndpoint') }) : (setProblem(null), test.mutate()))}
+            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.vfs.fillEndpoint') }) : (setProblem(null), test.mutate()))}
           >
-            {test.isPending ? t('datasets.cloud.testing') : t('datasets.cloud.test')}
+            {test.isPending ? t('datasets.vfs.testing') : t('datasets.vfs.test')}
           </Button>
           <Button
             size="sm"
             variant="primary"
             disabled={save.isPending}
-            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.cloud.fillEndpoint') }) : (setProblem(null), save.mutate()))}
+            onClick={() => (unfilled ? setProblem({ path: 'settings.endpoint', message: t('datasets.vfs.fillEndpoint') }) : (setProblem(null), save.mutate()))}
           >
-            {save.isPending ? t('datasets.cloud.saving') : t('common.save')}
+            {save.isPending ? t('datasets.vfs.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          {text(t('datasets.cloud.name'), d.name, (name) => update({ name }), { placeholder: 'Sales bucket', path: 'name' })}
+          {text(t('datasets.vfs.name'), d.name, (name) => update({ name }), { placeholder: 'Sales bucket', path: 'name' })}
           <label htmlFor={`${ids}-type`} className="flex flex-col gap-1">
-            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.cloud.type')}</span>
+            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.type')}</span>
             <select id={`${ids}-type`} value={d.type} onChange={(e) => update({ type: e.target.value, settings: {}, secrets: {}, cleared: [] })} className={inputClass}>
               {types.map((x) => (
                 <option key={x.key} value={x.key}>
@@ -325,21 +330,21 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
         </div>
         {type?.presets && type.presets.length > 0 && (
           <label htmlFor={`${ids}-preset`} className="flex flex-col gap-1">
-            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.cloud.store')}</span>
+            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.store')}</span>
             <select id={`${ids}-preset`} value={d.settings.preset ?? ''} onChange={(e) => choosePreset(e.target.value)} className={inputClass}>
-              <option value="">{t('datasets.cloud.amazonS3')}</option>
+              <option value="">{t('datasets.vfs.amazonS3')}</option>
               {type.presets.map((p) => (
                 <option key={p.key} value={p.key}>
                   {p.label}
                 </option>
               ))}
             </select>
-            {preset && <span className="text-[12px] text-fg-muted">{t('datasets.cloud.presetHint', { hint: preset.hint ?? '' })}</span>}
+            {preset && <span className="text-[12px] text-fg-muted">{t('datasets.vfs.presetHint', { hint: preset.hint ?? '' })}</span>}
           </label>
         )}
         {type && type.auth.length > 1 && (
           <label htmlFor={`${ids}-auth`} className="flex flex-col gap-1">
-            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.cloud.auth')}</span>
+            <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.auth')}</span>
             <select id={`${ids}-auth`} value={method} onChange={(e) => update({ settings: { ...d.settings, auth: e.target.value } })} className={inputClass}>
               {type.auth.map((a) => (
                 <option key={a} value={a}>
@@ -349,7 +354,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
             </select>
           </label>
         )}
-        {d.type === 's3' && method === 'iam' && <p className="m-0 text-[12.5px] text-danger-fg">{t('datasets.cloud.iamWarning')}</p>}
+        {d.type === 's3' && method === 'iam' && <p className="m-0 text-[12.5px] text-danger-fg">{t('datasets.vfs.iamWarning')}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map((f) =>
             f.secret ? (
@@ -360,6 +365,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
                 value={d.secrets[f.name] ?? ''}
                 saved={!!d.saved[f.name] && !d.cleared.includes(f.name)}
                 multiline={f.name === 'serviceAccountKey'}
+                error={problem?.path === `secrets.${f.name}` ? problem.message : undefined}
                 onChange={(v) => update({ secrets: { ...d.secrets, [f.name]: v } })}
                 onClear={() => update({ cleared: [...d.cleared, f.name], secrets: { ...d.secrets, [f.name]: '' } })}
               />
@@ -367,7 +373,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
               <label key={f.name} htmlFor={`${ids}-${f.name}`} className="flex flex-col gap-1">
                 <span className="text-[13px] font-semibold text-fg-soft">{fieldLabel(f.name)}</span>
                 <select id={`${ids}-${f.name}`} value={d.settings[f.name] ?? ''} onChange={(e) => update({ settings: { ...d.settings, [f.name]: e.target.value } })} className={inputClass}>
-                  <option value="">{t('datasets.cloud.default')}</option>
+                  <option value="">{t('datasets.vfs.default')}</option>
                   {f.choices.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -381,32 +387,86 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {text(d.type === 'azure' ? t('datasets.cloud.container') : t('datasets.cloud.bucket'), d.bucket, (bucket) => update({ bucket }), { mono: true, placeholder: 'sales-data', path: 'bucket' })}
-          {text(t('datasets.cloud.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.cloud.prefixHint'), path: 'prefix' })}
+          {text(d.type === 'azure' ? t('datasets.vfs.container') : t('datasets.vfs.bucket'), d.container, (container) => update({ container }), { mono: true, placeholder: 'sales-data', path: 'container' })}
+          {text(t('datasets.vfs.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.vfs.prefixHint'), path: 'prefix' })}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <PrincipalPicker
             kind="roles"
-            label={t('datasets.cloud.roles')}
-            hint={t('datasets.cloud.rolesHint')}
-            names={d.roles}
+            label={t('datasets.vfs.roles')}
+            hint={t('datasets.vfs.rolesHint')}
+            names={namesOf(d.shares, 'role')}
             unknown={d.unknown}
-            onChange={(roles, unknown) => update({ roles, unknown })}
+            onChange={(names, unknown) => update({ shares: withNames(d.shares, 'role', names), unknown })}
           />
-          <PrincipalPicker kind="users" label={t('datasets.cloud.users')} names={d.users} unknown={d.unknown} onChange={(users, unknown) => update({ users, unknown })} />
+          <PrincipalPicker
+            kind="users"
+            label={t('datasets.vfs.users')}
+            names={namesOf(d.shares, 'user')}
+            unknown={d.unknown}
+            onChange={(names, unknown) => update({ shares: withNames(d.shares, 'user', names), unknown })}
+          />
         </div>
-        {problem && (
+        {d.shares.length > 0 && <SharePermissions shares={d.shares} onChange={(shares) => update({ shares })} />}
+        {problem && !problemShownAtASecretField && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">
             {problem.message}
           </p>
         )}
         {tested && (
           <p role="status" className={`m-0 text-[13px] ${tested.ok ? 'text-success-fg' : 'text-danger-fg'}`}>
-            {tested.ok ? t('datasets.cloud.testOk') : t('datasets.cloud.testFailed', { message: tested.error ?? '' })}
+            {tested.ok ? t('datasets.vfs.testOk') : t('datasets.vfs.testFailed', { message: tested.error ?? '' })}
           </p>
         )}
       </div>
     </Dialog>
+  );
+}
+
+const namesOf = (shares: VfsShare[], kind: VfsShare['kind']) => shares.filter((x) => x.kind === kind).map((x) => x.name);
+
+/** The shares of one kind made to match the picked names: a name already there keeps what it may do, a new one may read. */
+function withNames(shares: VfsShare[], kind: VfsShare['kind'], names: string[]): VfsShare[] {
+  const others = shares.filter((x) => x.kind !== kind);
+  const mine = names.map((name) => shares.find((x) => x.kind === kind && x.name === name) ?? { kind, name, access: ['READ'] as VfsAccess[] });
+  return kind === 'role' ? [...mine, ...others] : [...others, ...mine];
+}
+
+/**
+ * CWBA-392: what each role or user the connection is shared with may do. Read, write and scheduled output are
+ * separate permissions; a share that grants nothing is not saved, so the last one can't be unchecked.
+ */
+function SharePermissions({ shares, onChange }: { shares: VfsShare[]; onChange: (shares: VfsShare[]) => void }) {
+  const toggle = (share: VfsShare, access: VfsAccess) => {
+    const has = share.access.includes(access);
+    if (has && share.access.length === 1) return;
+    onChange(shares.map((x) => (x === share ? { ...x, access: VFS_ACCESS.filter((a) => (a === access ? !has : x.access.includes(a))) } : x)));
+  };
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 rounded-card border border-border p-3">
+      <legend className="px-1 text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.shares')}</legend>
+      <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.vfs.sharesHint')}</p>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {shares.map((share) => (
+          <li key={`${share.kind}:${share.name}`} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="min-w-[10rem] flex-1 truncate text-[13.5px]">
+              <span className="text-fg-muted">{share.kind === 'role' ? t('datasets.vfs.kindRole') : t('datasets.vfs.kindUser')}</span> {share.name}
+            </span>
+            {VFS_ACCESS.map((a) => (
+              <label key={a} className="flex items-center gap-1.5 text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={share.access.includes(a)}
+                  aria-label={t('datasets.vfs.accessFor', { access: t(`datasets.vfs.access.${a}`), name: share.name })}
+                  onChange={() => toggle(share, a)}
+                />
+                {t(`datasets.vfs.access.${a}`)}
+              </label>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </fieldset>
   );
 }
 
@@ -440,7 +500,7 @@ function PrincipalPicker({
   }, [q]);
   const found = useQuery({
     queryKey: ['datasets', 'cloud-principals', kind, debounced],
-    queryFn: ({ signal }) => api.cloudPrincipals(kind, debounced, signal),
+    queryFn: ({ signal }) => api.vfsPrincipals(kind, debounced, signal),
     enabled: open,
     staleTime: 30_000,
   });
@@ -459,14 +519,14 @@ function PrincipalPicker({
         {label}
       </label>
       {names.length > 0 && (
-        <ul aria-label={t('datasets.cloud.chosen', { label })} className="m-0 flex list-none flex-wrap gap-1 p-0">
+        <ul aria-label={t('datasets.vfs.chosen', { label })} className="m-0 flex list-none flex-wrap gap-1 p-0">
           {names.map((n) => (
             <li key={n} className="flex items-center gap-1 rounded-control border border-border px-2 py-0.5 text-[12.5px]">
               <span>{n}</span>
-              {unknown.includes(n) && <span className="text-[11.5px] text-danger-fg">{t('datasets.cloud.notFound')}</span>}
+              {unknown.includes(n) && <span className="text-[11.5px] text-danger-fg">{t('datasets.vfs.notFound')}</span>}
               <button
                 type="button"
-                aria-label={t('datasets.cloud.removeShare', { name: n })}
+                aria-label={t('datasets.vfs.removeShare', { name: n })}
                 onClick={() => onChange(names.filter((x) => x !== n), unknown.filter((x) => x !== n))}
                 className="text-fg-muted"
               >
@@ -484,7 +544,7 @@ function PrincipalPicker({
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           value={q}
-          placeholder={kind === 'roles' ? t('datasets.cloud.findRole') : t('datasets.cloud.findUser')}
+          placeholder={kind === 'roles' ? t('datasets.vfs.findRole') : t('datasets.vfs.findUser')}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onChange={(e) => (setQ(e.target.value), setOpen(true))}
@@ -497,7 +557,7 @@ function PrincipalPicker({
           className={`${inputClass} w-full`}
         />
         {open && (
-          <ul id={`${id}-list`} role="listbox" aria-label={t('datasets.cloud.matches', { label })} className="absolute z-10 m-0 mt-1 max-h-48 w-full list-none overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
+          <ul id={`${id}-list`} role="listbox" aria-label={t('datasets.vfs.matches', { label })} className="absolute z-10 m-0 mt-1 max-h-48 w-full list-none overflow-auto rounded-card border border-border bg-surface p-1 shadow-overlay">
             {options.map((n) => (
               <li key={n} role="option" aria-selected={false} onMouseDown={(e) => (e.preventDefault(), add(n, true))} className="cursor-pointer rounded px-2 py-1 text-[13px] hover:bg-accent-soft">
                 {n}
@@ -505,11 +565,11 @@ function PrincipalPicker({
             ))}
             {typed && !typedListed && !names.includes(typed) && (
               <li role="option" aria-selected={false} onMouseDown={(e) => (e.preventDefault(), add(typed, false))} className="cursor-pointer rounded px-2 py-1 text-[13px] hover:bg-accent-soft">
-                {t('datasets.cloud.addTyped', { name: typed })}
+                {t('datasets.vfs.addTyped', { name: typed })}
               </li>
             )}
-            {found.data?.more && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.cloud.moreFound')}</li>}
-            {found.isSuccess && options.length === 0 && !typed && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.cloud.noneFound')}</li>}
+            {found.data?.more && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.vfs.moreFound')}</li>}
+            {found.isSuccess && options.length === 0 && !typed && <li className="px-2 py-1 text-[12px] text-fg-muted">{t('datasets.vfs.noneFound')}</li>}
           </ul>
         )}
       </div>
@@ -524,6 +584,7 @@ function SecretField({
   value,
   saved,
   multiline,
+  error,
   onChange,
   onClear,
 }: {
@@ -532,10 +593,13 @@ function SecretField({
   value: string;
   saved: boolean;
   multiline: boolean;
+  /** What the server said is wrong with this secret, shown under it. */
+  error?: string;
   onChange: (v: string) => void;
   onClear: () => void;
 }) {
-  const placeholder = saved ? t('datasets.cloud.secretSaved') : '';
+  const placeholder = saved ? t('datasets.vfs.secretSaved') : '';
+  const errorId = error ? `${id}-error` : undefined;
   return (
     <div className={`flex flex-col gap-1 ${multiline ? 'sm:col-span-2' : ''}`}>
       <span className="flex items-center gap-2">
@@ -543,42 +607,47 @@ function SecretField({
           {label}
         </label>
         {saved && (
-          <button type="button" aria-label={t('datasets.cloud.removeSecretNamed', { name: label })} onClick={onClear} className="text-[12px] text-fg-muted underline">
-            {t('datasets.cloud.removeSecret')}
+          <button type="button" aria-label={t('datasets.vfs.removeSecretNamed', { name: label })} onClick={onClear} className="text-[12px] text-fg-muted underline">
+            {t('datasets.vfs.removeSecret')}
           </button>
         )}
       </span>
       {multiline ? (
-        <textarea id={id} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => onChange(e.target.value)} rows={4} className="rounded-control border border-border-strong bg-surface p-2 font-mono text-[12px] text-fg" />
+        <textarea id={id} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} aria-invalid={error ? true : undefined} aria-describedby={errorId} onChange={(e) => onChange(e.target.value)} rows={4} className="rounded-control border border-border-strong bg-surface p-2 font-mono text-[12px] text-fg" />
       ) : (
-        <input id={id} type="password" autoComplete="new-password" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={inputClass} />
+        <input id={id} type="password" autoComplete="new-password" value={value} placeholder={placeholder} aria-invalid={error ? true : undefined} aria-describedby={errorId} onChange={(e) => onChange(e.target.value)} className={inputClass} />
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="m-0 text-[12.5px] text-danger-fg">
+          {error}
+        </p>
       )}
     </div>
   );
 }
 
 const FIELD_KEYS: Record<string, string> = {
-  accessKey: 'datasets.cloud.field.accessKey',
-  secretKey: 'datasets.cloud.field.secretKey',
-  sessionToken: 'datasets.cloud.field.sessionToken',
-  region: 'datasets.cloud.field.region',
-  endpoint: 'datasets.cloud.field.endpoint',
-  pathStyleAccess: 'datasets.cloud.field.pathStyleAccess',
-  accountName: 'datasets.cloud.field.accountName',
-  sharedKey: 'datasets.cloud.field.sharedKey',
-  sasToken: 'datasets.cloud.field.sasToken',
-  tenantId: 'datasets.cloud.field.tenantId',
-  clientId: 'datasets.cloud.field.clientId',
-  clientSecret: 'datasets.cloud.field.clientSecret',
-  serviceAccountKey: 'datasets.cloud.field.serviceAccountKey',
+  accessKey: 'datasets.vfs.field.accessKey',
+  secretKey: 'datasets.vfs.field.secretKey',
+  sessionToken: 'datasets.vfs.field.sessionToken',
+  region: 'datasets.vfs.field.region',
+  endpoint: 'datasets.vfs.field.endpoint',
+  pathStyleAccess: 'datasets.vfs.field.pathStyleAccess',
+  accountName: 'datasets.vfs.field.accountName',
+  sharedKey: 'datasets.vfs.field.sharedKey',
+  sasToken: 'datasets.vfs.field.sasToken',
+  tenantId: 'datasets.vfs.field.tenantId',
+  clientId: 'datasets.vfs.field.clientId',
+  clientSecret: 'datasets.vfs.field.clientSecret',
+  serviceAccountKey: 'datasets.vfs.field.serviceAccountKey',
 };
 
 const AUTH_KEYS: Record<string, string> = {
-  keys: 'datasets.cloud.authMethod.keys',
-  iam: 'datasets.cloud.authMethod.iam',
-  sharedKey: 'datasets.cloud.authMethod.sharedKey',
-  sas: 'datasets.cloud.authMethod.sas',
-  servicePrincipal: 'datasets.cloud.authMethod.servicePrincipal',
+  keys: 'datasets.vfs.authMethod.keys',
+  iam: 'datasets.vfs.authMethod.iam',
+  sharedKey: 'datasets.vfs.authMethod.sharedKey',
+  sas: 'datasets.vfs.authMethod.sas',
+  servicePrincipal: 'datasets.vfs.authMethod.servicePrincipal',
 };
 
 const fieldLabel = (name: string) => (FIELD_KEYS[name] ? t(FIELD_KEYS[name] as Parameters<typeof t>[0]) : name);
