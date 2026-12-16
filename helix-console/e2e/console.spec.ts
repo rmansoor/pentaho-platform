@@ -182,7 +182,8 @@ test('Clean-up: move the check folder to the trash', { tag: ['@FIL-13'] }, async
   await go(`/files?path=${encodeURIComponent(`/home/${user}`)}`);
   const grid = page.getByRole('grid', { name: /^Files in / });
   const row = grid.getByRole('row').filter({ hasText: CHECK_FOLDER });
-  if ((await row.count()) === 0) return;
+  await expect(grid.or(page.getByText('This folder is empty.'))).toBeVisible();
+  test.skip((await row.count()) === 0, 'needs the folder the upload made');
   await row.click();
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: /^Send to trash|^In den Papierkorb/ }).click();

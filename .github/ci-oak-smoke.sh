@@ -169,6 +169,15 @@ fi
 
 echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
+  # The sample content is imported in the background, for about a minute after the start. The importer renames each
+  # zip when it is done with it, also after an error.
+  CONTENT="$SRV/pentaho-solutions/system/default-content"
+  for (( i = 0; i < 300; i += 2 )); do
+    compgen -G "$CONTENT/*.zip" >/dev/null || break
+    sleep 2
+  done
+  ! compgen -G "$CONTENT/*.zip" >/dev/null || fail "the sample content was not imported within 300s: $(ls "$CONTENT")"
+  echo "Sample content: $(ls "$CONTENT" | tr '\n' ' ') (${i}s after the checks)"
   trap - EXIT
   echo "The server keeps running on port $PORT"
 fi
