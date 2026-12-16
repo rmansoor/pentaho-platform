@@ -236,7 +236,7 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
         <section aria-labelledby="tray-run-steps" className="flex flex-col gap-1">
           <h3 id="tray-run-steps" className="m-0 text-[14px] font-bold">{t(job ? 'tray.details.entries' : 'tray.details.steps')}</h3>
           {entries.length + notStarted.length + (details.steps?.length ?? 0) === 0 ? (
-            <p className="m-0 text-fg-muted">{t(isActiveRun(details) && !details.layout ? 'tray.details.waiting' : 'tray.details.none')}</p>
+            <p className="m-0 text-fg-muted">{t(isActiveRun(details) ? 'tray.details.waiting' : 'tray.details.none')}</p>
           ) : (
             <div className="overflow-x-auto">
               {job ? (
