@@ -99,6 +99,16 @@ export const files = {
     replace: 'Replace',
     keepBoth: 'Keep both',
   },
+  applyChildren: {
+    action: 'Apply to everything inside…',
+    hint: 'Items inside that have their own permissions go back to using this folder’s. Nothing changes until you confirm.',
+    saveFirst: 'Save this folder’s permissions first',
+    refused: {
+      root: 'Not for the repository’s top folder: it would change every folder’s permissions.',
+      etc: 'Not for system folders (/etc): the server relies on their own permissions.',
+      home: 'Not for the folder of all home folders: it would remove every user’s own permissions. Use it on one home folder.',
+    },
+  },
   props: {
     leaveTitle: 'Discard your changes?',
     leaveDescription: 'The changes to its properties and sharing haven’t been saved.',
