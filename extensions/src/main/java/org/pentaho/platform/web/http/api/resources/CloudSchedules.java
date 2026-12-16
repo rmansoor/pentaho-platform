@@ -194,7 +194,22 @@ public class CloudSchedules {
       request.path( "pdiParameters" ).fields().forEachRemaining( e -> pdi.put( e.getKey(), e.getValue().asText() ) );
       temp.setPdiParameters( pdi );
     }
-    temp.setSimpleJobTrigger( scheduler.createSimpleJobTrigger( NEVER, null, 0, 0 ) );
+    // never fires (starts in 2999); a simple trigger keeps the request's own repeat and uiPassParam, so the
+    // plugin judges it as it would the same request for the repository (it reads a missing uiPassParam as
+    // repeating); a cron schedule's trigger is built and checked here instead
+    JsonNode simple = request.get( "simpleJobTrigger" );
+    ISimpleJobTrigger never;
+    if ( simple != null && simple.isObject() ) {
+      never = scheduler.createSimpleJobTrigger( NEVER, null, simple.path( "repeatCount" ).asInt( 0 ),
+        simple.path( "repeatInterval" ).asLong( 0 ) );
+      if ( simple.hasNonNull( "uiPassParam" ) ) {
+        never.setUiPassParam( simple.path( "uiPassParam" ).asText() );
+      }
+    } else {
+      never = scheduler.createSimpleJobTrigger( NEVER, null, 0, 0 );
+      never.setUiPassParam( "RUN_ONCE" );
+    }
+    temp.setSimpleJobTrigger( never );
     ISchedulerResource resource = scheduler.createSchedulerResource();
     Object answer;
     try {

@@ -103,6 +103,7 @@ public class CloudSchedulesTest {
     assertEquals( "suzy\tSales\tcopy", id );
     // the plugin's job: never fires, and its output is a repository folder it accepts (never written)
     assertEquals( never, sent.getSimpleJobTrigger() );
+    verify( never ).setUiPassParam( "RUN_ONCE" ); // the request's own: the plugin judges it as for the repository
     assertEquals( "/home/suzy", sent.getOutputFile() );
     // the copy: now, once, with the cloud provider; the plugin's parameters (lineage, action) kept
     ArgumentCaptor<Date> start = ArgumentCaptor.forClass( Date.class );
