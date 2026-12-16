@@ -100,6 +100,10 @@ export const files = {
     keepBoth: 'Keep both',
   },
   props: {
+    leaveTitle: 'Discard your changes?',
+    leaveDescription: 'The changes to its properties and sharing haven’t been saved.',
+    keepEditing: 'Keep editing',
+    discard: 'Discard changes',
     label: 'Properties',
     general: 'General',
     sharing: 'Sharing',
