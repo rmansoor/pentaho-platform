@@ -194,6 +194,7 @@ button[data-density='compact']:hover .hxd-icon-box,
   color: #ffffff;
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .hxd-badge {
   top: -8px;
@@ -215,6 +216,7 @@ button[data-density='compact']:hover .hxd-icon-box,
 .hxd-badge[data-state='done'] {
   background: var(--hxd-good);
 }
+.hxd-badge[data-state='paused'],
 .hxd-badge[data-state='stopped'] {
   background: var(--hxd-warn);
 }

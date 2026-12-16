@@ -119,6 +119,9 @@ public class ConsolePageFilterTest {
   public void tellsPagesFromFiles() {
     assertTrue( ConsolePageFilter.isPage( "" ) );
     assertTrue( ConsolePageFilter.isPage( "datasets/new" ) );
+    assertTrue( ConsolePageFilter.isPage( "p/studio-models" ) );
+    assertTrue( "a plugin's ID may hold dots", ConsolePageFilter.isPage( "p/test.perspective.test" ) );
+    assertFalse( ConsolePageFilter.isPage( "p.js" ) );
     assertFalse( ConsolePageFilter.isPage( "assets/app.js" ) );
     assertFalse( ConsolePageFilter.isPage( "assets/fonts" ) );
     assertFalse( ConsolePageFilter.isPage( "favicon.svg" ) );

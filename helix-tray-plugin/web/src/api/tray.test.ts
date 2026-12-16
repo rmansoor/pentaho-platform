@@ -3,6 +3,7 @@ import { ApiError } from './http';
 import { environmentSchema, findRun, heartbeatLate, httpTraySource, trayErrorCode, usesSharedLogin, workerDetailSchema, workerSchema, type TrayRun, type TraySource } from './tray';
 import environmentJson from './mock/tray/environment.json';
 import workersJson from './mock/tray/workers.json';
+import detailsJobJson from './mock/tray/run-details-job.json';
 import detailsJson from './mock/tray/worker-details.json';
 
 afterEach(() => vi.restoreAllMocks());
@@ -24,6 +25,16 @@ describe('Tray API', () => {
     spy.mockResolvedValue(json(Object.values(detailsJson)[0]));
     await httpTraySource.getWorker('carte-worker-7f9c');
     expect(spy.mock.calls[1]![0]).toBe('/pentaho/plugin/helix-tray/api/workers/carte-worker-7f9c');
+  });
+
+  it('sends each entry of a path as its own parameter (CWDI-247)', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(detailsJobJson));
+    await httpTraySource.getRunDetails('w1', 'c1', [], undefined);
+    await httpTraySource.getRunDetails('w1', 'c1', [{ name: 'Load, then & check', copy: 0 }, { name: 'x', copy: 2 }], 'abc');
+    const asked = spy.mock.calls.map((c) => new URL(String(c[0]), 'http://x'));
+    expect(asked[0]!.pathname).toBe('/pentaho/plugin/helix-tray/api/runs/w1/c1/details');
+    expect([...asked[0]!.searchParams]).toEqual([]);
+    expect([...asked[1]!.searchParams]).toEqual([['path', '0:Load, then & check'], ['path', '2:x'], ['layoutId', 'abc']]);
   });
 
   it("keeps the proxy's error code and message", async () => {
