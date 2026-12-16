@@ -232,6 +232,22 @@ public class CloudSchedulesTest {
   }
 
   @Test
+  public void theTemporaryJobIsMarkedItsCopyIsntAndLeftoversAreRemoved() throws Exception {
+    new CloudSchedules( scheduler ).save( runOnceNow(), "suzy", "/home/suzy", "c1", "reports", null );
+    assertTrue( sent.getJobParameters().stream().anyMatch( p -> CloudSchedules.TEMPORARY.equals( p.getName() ) ) );
+    @SuppressWarnings( "unchecked" )
+    ArgumentCaptor<Map<String, Object>> params = ArgumentCaptor.forClass( Map.class );
+    verify( scheduler ).createJob( anyString(), anyString(), params.capture(), any( IJobTrigger.class ), any() );
+    assertTrue( !params.getValue().containsKey( CloudSchedules.TEMPORARY ) );
+
+    IJob left = mock( IJob.class );
+    when( left.getJobId() ).thenReturn( "suzy\tSales\tleft" );
+    when( scheduler.getJobs( any() ) ).thenReturn( java.util.List.of( left ) );
+    assertEquals( 1, new CloudSchedules( scheduler ).removeLeftovers() );
+    verify( scheduler ).removeJob( "suzy\tSales\tleft" );
+  }
+
+  @Test
   public void targetsAreReadFromOutputPaths() {
     assertEquals( "c1|reports/daily", String.join( "|", CloudOutputStreamProvider.parseTarget( "cloud:c1/reports/daily/" ) ) );
     assertEquals( "c1|reports", String.join( "|", CloudOutputStreamProvider.parseTarget( "cloud:c1/reports/Sales.*" ) ) );

@@ -57,6 +57,8 @@ public class CloudSchedules {
   private static final Log logger = LogFactory.getLog( CloudSchedules.class );
   static final String ACTION_USER = "ActionAdapterQuartzJob-ActionUser";
   static final String ACTION_ID = "ActionAdapterQuartzJob-ActionId";
+  /** Marks the plugin's temporary job, so one left by a server that stopped mid-save can be removed. */
+  static final String TEMPORARY = "helix-cloud-temporary";
   /** The temporary job's start: it must never fire. */
   static final Date NEVER = Date.from( ZonedDateTime.of( 2999, 1, 1, 0, 0, 0, 0, ZoneId.of( "UTC" ) ).toInstant() );
 
@@ -149,6 +151,7 @@ public class CloudSchedules {
       throw new Refused( 400, "Output from this kind of content can't be sent to a cloud connection." );
     }
     params.put( ACTION_USER, owner );
+    params.remove( TEMPORARY );
     String path = repo.getOutputFilePath();
     if ( ownerHome != null && path != null ) {
       path = ownerHome + path.substring( path.lastIndexOf( '/' ) );
@@ -188,6 +191,7 @@ public class CloudSchedules {
       params.add( ScheduleOwnerResource.param( scheduler, name, p.path( "type" ).asText( "string" ), values ) );
     }
     params.add( ScheduleOwnerResource.param( scheduler, ACTION_USER, "string", List.of( owner ) ) );
+    params.add( ScheduleOwnerResource.param( scheduler, TEMPORARY, "string", List.of( "true" ) ) );
     temp.setJobParameters( params );
     if ( request.path( "pdiParameters" ).isObject() ) {
       Map<String, String> pdi = new HashMap<>();
@@ -289,6 +293,30 @@ public class CloudSchedules {
         throw new Refused( 400, "The schedule's time \"" + text + "\" isn't one the server can read." );
       }
     }
+  }
+
+  /**
+   * Removes temporary jobs a server left when it stopped between making one and removing it (they never
+   * fire, but would show in the schedule list); says how many.
+   */
+  public int removeLeftovers() {
+    int removed = 0;
+    try {
+      List<IJob> left = scheduler.getJobs( job -> job.getJobParams() != null
+        && "true".equals( String.valueOf( job.getJobParams().get( TEMPORARY ) ) ) );
+      for ( IJob job : left == null ? List.<IJob>of() : left ) {
+        try {
+          scheduler.removeJob( job.getJobId() );
+          removed++;
+          logger.warn( "Removed a temporary job left by an interrupted cloud schedule save: " + job.getJobId() );
+        } catch ( Exception e ) {
+          logger.warn( "Couldn't remove the leftover temporary job " + job.getJobId() + ": " + e.getMessage() );
+        }
+      }
+    } catch ( Exception e ) {
+      logger.warn( "Couldn't look for leftover temporary jobs: " + e.getMessage() );
+    }
+    return removed;
   }
 
   private void removeOrLog( String jobId, String what ) {

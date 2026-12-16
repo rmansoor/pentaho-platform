@@ -196,11 +196,10 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   public static String problem( ICloudOutputTarget.Check check, String user, String where ) {
     switch ( check ) {
       case NO_CONNECTION:
-        return where + " no longer exists, so nothing was saved.";
+      case NOT_SHARED:
+        return where + " doesn't exist or isn't shared with " + user + ", so nothing was saved.";
       case OUTPUT_NOT_ALLOWED:
         return where + " doesn't allow scheduled output any more, so nothing was saved.";
-      case NOT_SHARED:
-        return where + " isn't shared with " + user + ", so nothing was saved.";
       case BAD_PATH:
         return "The folder isn't under the root of " + where + ", so nothing was saved.";
       default:
