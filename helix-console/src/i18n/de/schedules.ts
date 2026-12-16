@@ -261,4 +261,23 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# Zeitplan wurde nicht geändert} other {# Zeitpläne wurden nicht geändert}}: {problem}',
     failed: 'Der Besitzer konnte nicht geändert werden: {message}',
   },
+  /** Ausgabe in eine Cloud-Verbindung (CWBA-377). */
+  cloud: {
+    saveIn: 'Ausgabe speichern in',
+    repository: 'Repository',
+    cloud: 'Cloud-Verbindung',
+    connection: 'Cloud-Verbindung',
+    chooseConnection: 'Cloud-Verbindung auswählen',
+    noConnections: 'Für den Besitzer dieses Zeitplans ist keine Cloud-Verbindung für geplante Ausgaben freigegeben. Ein Administrator kann eine erlauben.',
+    folder: 'Ordner',
+    folderHint: 'Unterhalb des Stammverzeichnisses der Verbindung; leer lassen für das Stammverzeichnis. Pfad eingeben oder unten einen Ordner öffnen.',
+    root: 'das Stammverzeichnis',
+    subfolders: 'Ordner in {folder}',
+    up: 'Eine Ebene höher',
+    open: '{name} öffnen',
+    noSubfolders: 'Hier gibt es keine Ordner',
+    foldersFailed: 'Die Ordner konnten nicht aufgelistet werden: {message}',
+    badFolder: 'Ein Ordner darf nicht mit / beginnen und kein .. , \\ oder % enthalten',
+    note: 'Gespeichert als PDF, Excel oder CSV (nicht HTML). Cloud-Läufe werden nicht an E-Mails angehängt.',
+  },
 };

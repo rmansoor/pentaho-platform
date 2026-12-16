@@ -241,6 +241,13 @@ export interface SchedulerSource {
    * Each answers with its new id (a schedule is keyed by its owner), or why it stayed as it was.
    */
   changeOwner(jobIds: string[], owner: string): Promise<OwnerChangeResult[]>;
+  /**
+   * The cloud connections a schedule's owner may save output to (CWBA-377): those an administrator allowed
+   * for output and shared with them. `owner`, for an administrator scheduling as someone else.
+   */
+  cloudOutputTargets(owner?: string, signal?: AbortSignal): Promise<CloudOutputTarget[]>;
+  /** The subfolders of a folder under a cloud connection's root ("" is the root), for the same owner. */
+  cloudOutputFolders(connectionId: string, folder: string, owner?: string, signal?: AbortSignal): Promise<string[]>;
   /** GET /api/emailconfig/isValid: whether a mail server is set up, so schedules can email output. */
   emailConfigured(signal?: AbortSignal): Promise<boolean>;
   /** Whether the file prompts for parameters (GET /api/repo/files/{id}/parameterizable). */
@@ -273,6 +280,22 @@ async function postJob(path: string, request: object): Promise<string> {
 export type OwnerChangeResult = { jobId: string; ok: true; newJobId: string } | { jobId: string; ok: false; problem: string };
 
 const OWNER_PATH = '/helix/schedules/owner';
+const CLOUD_OUTPUT = `${PLUGIN_ROOT}/data-access/api/v2/cloud-output/targets`;
+
+/** A cloud connection a schedule may save its output to (data-access, CWBA-377). */
+export interface CloudOutputTarget {
+  id: string;
+  name: string;
+  type: string;
+  bucket: string;
+  prefix?: string;
+}
+
+const cloudTargetsSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), type: z.string(), bucket: z.string(), prefix: z.string().nullish().transform((v) => v ?? undefined) }),
+);
+
+const ownerQuery = (owner?: string) => (owner ? `owner=${encodeURIComponent(owner)}` : '');
 
 const jobBody = (id: string) => ({ body: JSON.stringify({ jobId: id }), contentType: 'application/json', accept: 'text/plain' });
 
@@ -291,6 +314,14 @@ export const httpSchedulerSource: SchedulerSource = {
   setStatus: (running) => sendOk('POST', `${BASE}/${running ? 'start' : 'pause'}`, { accept: 'text/plain' }),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
+  async cloudOutputTargets(owner, signal) {
+    const query = ownerQuery(owner);
+    return getJson(query ? `${CLOUD_OUTPUT}?${query}` : CLOUD_OUTPUT, cloudTargetsSchema, signal);
+  },
+  async cloudOutputFolders(connectionId, folder, owner, signal) {
+    const query = [`folder=${encodeURIComponent(folder)}`, ownerQuery(owner)].filter(Boolean).join('&');
+    return getJson(`${CLOUD_OUTPUT}/${encodeURIComponent(connectionId)}/folders?${query}`, z.array(z.string()), signal);
+  },
   async changeOwner(jobIds, owner) {
     const response = await send('POST', OWNER_PATH, { body: JSON.stringify({ jobIds, owner }), contentType: 'application/json', accept: 'application/json' });
     if (!response.ok) {

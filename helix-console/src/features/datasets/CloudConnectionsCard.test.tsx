@@ -127,6 +127,22 @@ describe('Cloud connections (CWBA-367)', () => {
     expect(dialog).toHaveTextContent("Uses this server's own AWS identity");
   });
 
+  it('an administrator allows scheduled output on a connection, separately from reading it (CWBA-377)', async () => {
+    const { user, datasets, card } = await openSettings((d) => {
+      d.cloud.push({ id: 'cc-1', name: 'Sales bucket', type: 's3', settings: { auth: 'iam' }, secrets: {}, secretValues: {}, bucket: 'b', roles: [], users: [] });
+    });
+    const row = await within(card).findByRole('listitem', { name: 'Sales bucket' });
+    expect(row).not.toHaveTextContent('scheduled output allowed');
+    await user.click(within(card).getByRole('button', { name: 'Edit Sales bucket' }));
+    const dialog = await screen.findByRole('dialog', { name: /Sales bucket/ });
+    const allow = within(dialog).getByRole('checkbox', { name: 'Allow scheduled output' });
+    expect(allow).not.toBeChecked();
+    await user.click(allow);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.cloud[0]!.allowOutput).toBe(true));
+    expect(await within(card).findByRole('listitem', { name: 'Sales bucket' })).toHaveTextContent('scheduled output allowed');
+  });
+
   it('lists the datasets that use a connection before deleting it', async () => {
     const { user, datasets, card } = await openSettings((d) => {
       d.cloud.push({ id: 'cc-1', name: 'Sales bucket', type: 's3', settings: { auth: 'iam' }, secrets: {}, secretValues: {}, bucket: 'b', roles: [], users: [] });

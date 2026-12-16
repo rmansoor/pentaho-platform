@@ -683,6 +683,8 @@ export interface CloudConnection {
   prefix?: string;
   roles: string[];
   users: string[];
+  /** Schedules may write their output to it (CWBA-377); separate from reading it for datasets. */
+  allowOutput?: boolean;
   createdBy?: string;
   created?: string;
   changedBy?: string;
@@ -701,6 +703,7 @@ export interface CloudConnectionChange {
   prefix?: string | null;
   roles?: string[];
   users?: string[];
+  allowOutput?: boolean;
 }
 
 export class DatasetError extends Error {
@@ -892,6 +895,7 @@ const cloudConnectionSchema = z.object({
   prefix: z.string().nullish().transform((v) => v ?? undefined),
   roles: z.array(z.string()).default([]),
   users: z.array(z.string()).default([]),
+  allowOutput: z.boolean().nullish().transform((v) => v === true),
   createdBy: z.string().optional(),
   created: z.string().optional(),
   changedBy: z.string().optional(),

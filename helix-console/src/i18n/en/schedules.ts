@@ -259,4 +259,23 @@ export const schedules = {
     refused: "{count, plural, one {# schedule wasn't changed} other {# schedules weren't changed}}: {problem}",
     failed: "Couldn't change the owner: {message}",
   },
+  /** Output to a cloud connection (CWBA-377). */
+  cloud: {
+    saveIn: 'Save the output in',
+    repository: 'Repository',
+    cloud: 'Cloud connection',
+    connection: 'Cloud connection',
+    chooseConnection: 'Choose a cloud connection',
+    noConnections: 'No cloud connection is open for scheduled output to this schedule’s owner. An administrator can allow one.',
+    folder: 'Folder',
+    folderHint: 'Under the connection’s root; leave it empty for the root. Type a path, or open a folder below.',
+    root: 'the root',
+    subfolders: 'Folders in {folder}',
+    up: 'Up one folder',
+    open: 'Open {name}',
+    noSubfolders: 'No folders here',
+    foldersFailed: "Couldn't list the folders: {message}",
+    badFolder: 'A folder can’t start with / or contain .. , \\ or %',
+    note: 'Saved as PDF, Excel or CSV (not HTML). Cloud runs aren’t attached to emails.',
+  },
 };

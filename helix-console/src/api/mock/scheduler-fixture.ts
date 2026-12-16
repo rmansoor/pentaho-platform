@@ -1,4 +1,4 @@
-import { parseJobsResponse, type SchedulerSource, type SchedulerStatus } from '../scheduler';
+import { parseJobsResponse, type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
 
 /*
  * Sample schedules in the live 11.1 /getJobs shape (strings for numbers and dates, jobParams as
@@ -63,6 +63,8 @@ export interface SchedulerFixtureOptions {
   canListBlockouts?: boolean;
   /** Users who can't write to any schedule's output folder: an owner change to them is refused. */
   ownersWhoCantWrite?: string[];
+  /** Cloud connections allowed for output (CWBA-377): `users` they're shared with (all when absent), their folders. */
+  cloudTargets?: Array<CloudOutputTarget & { users?: string[]; folders?: Record<string, string[]> }>;
 }
 
 export function createFixtureSchedulerSource(
@@ -170,6 +172,17 @@ export function createFixtureSchedulerSource(
       const id = `${owner}\t${String(r.jobName)}\t${next++}`;
       jobs[index] = { ...toFixture(r, id), owner };
       return id;
+    },
+    async cloudOutputTargets(owner) {
+      return (options.cloudTargets ?? [])
+        // for the owner asked about, else the signed-in user (the fixtures' admin), as the server answers
+        .filter((c) => !c.users || c.users.includes(owner ?? 'admin'))
+        .map(({ id, name, type, bucket, prefix }) => ({ id, name, type, bucket, ...(prefix ? { prefix } : {}) }));
+    },
+    async cloudOutputFolders(connectionId, folder) {
+      const target = (options.cloudTargets ?? []).find((c) => c.id === connectionId);
+      if (!target) throw new Error("That cloud connection doesn't exist or isn't shared with you.");
+      return target.folders?.[folder] ?? [];
     },
     async changeOwner(jobIds, owner) {
       ownerChanges.push({ jobIds, owner });

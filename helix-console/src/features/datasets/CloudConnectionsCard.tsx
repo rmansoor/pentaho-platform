@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cloud, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Button, Card, Dialog, toast } from '@helix/ui';
+import { Button, Card, Checkbox, Dialog, toast } from '@helix/ui';
 import {
   DatasetError,
   datasetKeys,
@@ -32,6 +32,7 @@ interface Draft {
   prefix: string;
   roles: string[];
   users: string[];
+  allowOutput: boolean;
   /** Names typed in this session that the server's lists don't have (CWBA-376: shown as not found; saved anyway). */
   unknown: string[];
 }
@@ -50,9 +51,10 @@ const draftOf = (c: CloudConnection | undefined, types: CloudType[]): Draft =>
         prefix: c.prefix ?? '',
         roles: [...c.roles],
         users: [...c.users],
+        allowOutput: c.allowOutput === true,
         unknown: [],
       }
-    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, bucket: '', prefix: '', roles: [], users: [], unknown: [] };
+    : { name: '', type: types[0]?.key ?? 's3', settings: {}, secrets: {}, cleared: [], saved: {}, bucket: '', prefix: '', roles: [], users: [], allowOutput: false, unknown: [] };
 
 /** What the server takes: only the chosen method's fields; secrets left empty are left out (kept). */
 function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange {
@@ -78,6 +80,7 @@ function changeOf(d: Draft, type: CloudType | undefined): CloudConnectionChange 
     prefix: d.prefix.trim() || null,
     roles: d.roles,
     users: d.users,
+    allowOutput: d.allowOutput,
   };
 }
 
@@ -144,6 +147,7 @@ export function CloudConnectionsCard() {
                       {c.roles.length || c.users.length
                         ? t('datasets.cloud.sharedWith', { who: [...c.roles, ...c.users].join(', ') })
                         : t('datasets.cloud.adminsOnly')}
+                      {c.allowOutput && ` · ${t('datasets.cloud.outputAllowed')}`}
                     </span>
                   </div>
                   <Button size="sm" variant="ghost" aria-label={t('datasets.cloud.editNamed', { name: c.name })} onClick={() => setEditing(draftOf(c, types.data ?? []))}>
@@ -394,6 +398,10 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
             onChange={(roles, unknown) => update({ roles, unknown })}
           />
           <PrincipalPicker kind="users" label={t('datasets.cloud.users')} names={d.users} unknown={d.unknown} onChange={(users, unknown) => update({ users, unknown })} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Checkbox checked={d.allowOutput} onChange={(allowOutput) => update({ allowOutput })} label={t('datasets.cloud.allowOutput')} />
+          <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('datasets.cloud.allowOutputHint')}</p>
         </div>
         {problem && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">

@@ -348,6 +348,7 @@ function applyCloud(c: StoredCloud, change: CloudConnectionChange): StoredCloud 
     secretValues,
     bucket,
     prefix,
+    allowOutput: change.allowOutput ?? c.allowOutput ?? false,
     roles: change.roles ?? c.roles,
     users: change.users ?? c.users,
     changed: new Date(0).toISOString(),
@@ -1085,7 +1086,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     },
     async createCloudConnection(change) {
       source.calls.push(`cloud create ${change.name}`);
-      const c = applyCloud({ id: `cc-${source.cloud.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, bucket: '', roles: [], users: [], secretValues: {} }, change);
+      const c = applyCloud({ id: `cc-${source.cloud.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, bucket: '', roles: [], users: [], allowOutput: false, secretValues: {} }, change);
       source.cloud.push(c);
       return { ...cloudView(c), warnings: unknownShares(c) };
     },

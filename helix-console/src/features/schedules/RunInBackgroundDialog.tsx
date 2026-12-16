@@ -9,6 +9,7 @@ import { displayFolder } from '../files/columns';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
 import { Field, inputClass } from './RecurrenceFields';
 import { ACTION_USER, isSystemParameter, outputOptions } from './schedule-form';
+import { CloudTargetField, cloudFolderProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, parseCloudOutput, useCloudTargets } from './CloudOutput';
 import { t } from '../../i18n';
 
 /** What to run in the background: a repository file the scheduler can run. */
@@ -58,6 +59,16 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
   const [folder, setFolder] = useState(home);
   const [dateFormat, setDateFormat] = useState('');
   const [overwrite, setOverwrite] = useState(false);
+  // or a cloud connection (CWBA-377)
+  const cloud = isCloudOutput(folder);
+  const [repositoryFolder, setRepositoryFolder] = useState(home);
+  const targets = useCloudTargets(undefined);
+  const chooseKind = (toCloud: boolean) => {
+    if (toCloud === cloud) return;
+    if (toCloud) setRepositoryFolder(folder);
+    setFolder(toCloud ? 'cloud:' : repositoryFolder);
+  };
+  const where = cloud ? describeCloudOutput(folder, targets.data) : displayFolder(folder);
   // The home folder becomes known once the session loads.
   useEffect(() => setFolder((f) => (f === '/public' && user ? home : f)), [user, home]);
 
@@ -73,7 +84,11 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
       ? t('schedules.background.nameInvalid')
       : hasParameters.data && !parametersComplete
         ? t('schedules.sheet.fillParameters')
-        : null;
+        : cloud && !parseCloudOutput(folder)?.connectionId
+          ? t('schedules.cloud.chooseConnection')
+          : cloud
+            ? cloudFolderProblem(parseCloudOutput(folder)!.folder)
+            : null;
 
   const run = useMutation({
     mutationFn: () => {
@@ -93,9 +108,10 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
-      toast(t('schedules.background.started', { name: trimmed, folder: displayFolder(folder) }), {
-        action: { label: t('schedules.background.openFolder'), onClick: () => void navigate({ to: '/files', search: { path: folder } } as never) },
-      });
+      toast(
+        t('schedules.background.started', { name: trimmed, folder: where }),
+        cloud ? {} : { action: { label: t('schedules.background.openFolder'), onClick: () => void navigate({ to: '/files', search: { path: folder } } as never) } },
+      );
       onClose();
     },
     onError: (e: Error) => toast(t('schedules.background.failed', { message: e.message }), { tone: 'danger' }),
@@ -124,14 +140,19 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
             </select>
           )}
         </Field>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold text-fg-soft">
-            {t('schedules.background.folder')}: <span className="font-normal text-fg">{displayFolder(folder)}</span>
-          </span>
-          <div className="max-h-[260px] overflow-y-auto rounded-control border border-border-strong p-1.5">
-            <FolderTree currentPath={folder} onSelect={setFolder} />
+        <OutputKindChoice cloud={cloud} onChange={chooseKind} />
+        {cloud ? (
+          <CloudTargetField value={folder} onChange={setFolder} />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-fg-soft">
+              {t('schedules.background.folder')}: <span className="font-normal text-fg">{displayFolder(folder)}</span>
+            </span>
+            <div className="max-h-[260px] overflow-y-auto rounded-control border border-border-strong p-1.5">
+              <FolderTree currentPath={folder} onSelect={setFolder} />
+            </div>
           </div>
-        </div>
+        )}
         <Checkbox checked={overwrite} onChange={setOverwrite} label={t('schedules.background.overwrite')} />
 
         {hasParameters.data && (
