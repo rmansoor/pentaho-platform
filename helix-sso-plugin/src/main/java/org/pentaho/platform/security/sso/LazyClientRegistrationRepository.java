@@ -114,6 +114,15 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
    * issuer against the user's own tenant.
    */
   private ClientRegistration.Builder multiTenant( SsoSettings.Registration r ) {
+    return ClientRegistrations.fromOidcConfiguration( multiTenantConfiguration( r, discovery ) );
+  }
+
+  /** Where the keys are that sign the tokens of every tenant. */
+  static String multiTenantKeys( SsoSettings.Registration r ) {
+    return String.valueOf( multiTenantConfiguration( r, LazyClientRegistrationRepository::fetchDiscovery ).get( "jwks_uri" ) );
+  }
+
+  private static Map<String, Object> multiTenantConfiguration( SsoSettings.Registration r, Function<URI, Map<String, Object>> discovery ) {
     String base = r.issuerUri.endsWith( "/" ) ? r.issuerUri.substring( 0, r.issuerUri.length() - 1 ) : r.issuerUri;
     Map<String, Object> config = discovery.apply( URI.create( base + "/.well-known/openid-configuration" ) );
     if ( config == null ) {
@@ -128,7 +137,7 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
     // ID token is checked against its own tenant's issuer
     Map<String, Object> usable = new HashMap<>( config );
     usable.put( "issuer", base );
-    return ClientRegistrations.fromOidcConfiguration( usable );
+    return usable;
   }
 
   @SuppressWarnings( "unchecked" )

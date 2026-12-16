@@ -59,14 +59,14 @@ public class CloudRunActionInvoker implements IActionInvoker {
       status = delegate.invokeAction( action, user, params );
     } catch ( Exception | Error e ) {
       // the run failed: its output, whatever was written, isn't saved
-      cloud.endRun( false );
+      asRunUser( user, () -> cloud.endRun( false ) );
       throw e;
     }
     // the run's own provider instance, if the plugin made another one
     CloudOutputStreamProvider ran = status != null && status.getStreamProvider() instanceof CloudOutputStreamProvider used
       ? used : cloud;
     boolean succeeded = status != null && status.isExecutionSuccessful() && status.getThrowable() == null;
-    String failure = ran.endRun( succeeded );
+    String failure = asRunUser( user, () -> ran.endRun( succeeded ) );
     if ( status == null ) {
       // a run with no status (the plugin's "remote" case) can't be confirmed: its output isn't saved
       logger.error( "Schedule run gave no status, so its cloud output wasn't saved"
@@ -91,6 +91,22 @@ public class CloudRunActionInvoker implements IActionInvoker {
       return failed;
     }
     return status;
+  }
+
+  /**
+   * Saves or drops the output as the run's user, in a session of their own: the run's session is gone by
+   * now, and the target checks the user's roles (a connection shared with a role) and audits the write.
+   * The thread's session is left as it was found, as the scheduler's invoker runs the action.
+   */
+  static String asRunUser( String user, java.util.concurrent.Callable<String> endRun ) {
+    try {
+      return user == null || user.isEmpty() || "system session".equals( user )
+        ? org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsAnonymous( endRun )
+        : org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsUser( user, endRun );
+    } catch ( Exception e ) {
+      logger.error( "Couldn't finish a cloud output as " + user + ": " + e.getMessage(), e );
+      return "its output couldn't be finished as " + user + ": " + e.getMessage();
+    }
   }
 
   @Override

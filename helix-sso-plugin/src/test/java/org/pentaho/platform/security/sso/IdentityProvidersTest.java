@@ -79,8 +79,8 @@ public class IdentityProvidersTest {
     assertTrue( r.entraMultiTenant() );
     assertEquals( Set.of( TENANT, "0000aaaa-0000-0000-0000-000000000000" ), r.allowedTenants );
     assertTrue( registration( "provider", "entra", "tenant", "common", "allowed-tenants", "*" ).entraMultiTenant() );
-    assertRefused( "bearer-audience is not supported", "provider", "entra", "tenant", "organizations",
-      "allowed-tenants", "*", "bearer-audience", "api://helix" );
+    assertEquals( "api://helix", registration( "provider", "entra", "tenant", "organizations",
+      "allowed-tenants", "*", "bearer-audience", "api://helix" ).bearerAudience );
   }
 
   @Test

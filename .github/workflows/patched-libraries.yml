@@ -4,7 +4,7 @@ name: patched-libraries
 # read (CWBA-400). Without this they build with the stock jars uploaded on 2026-11-29, and lose the fixes.
 #
 #   rmansoor/pentaho-reporting helix/11.1   classic-core, classic-extensions-olap4j, legacy-charts
-#                                           (CWBA-297, CWBA-298, CWBA-400)
+#                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436)
 #   rmansoor/pentaho-metadata  helix/11.1   pentaho-metadata (CWBA-339)
 #
 # The jars are built and tested in those repositories (their server-jars workflow). This one takes the green build of

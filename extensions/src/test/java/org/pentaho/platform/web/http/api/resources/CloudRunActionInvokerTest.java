@@ -62,10 +62,18 @@ public class CloudRunActionInvokerTest {
     PentahoSystem.registerObject( policy );
     when( target.check( anyString(), anyString(), anyString() ) ).thenReturn( ICloudOutputTarget.Check.OK );
     when( target.describe( "c1" ) ).thenReturn( "Reports bucket" );
+    // the output is finished as the run's user: here, as it is
+    org.pentaho.platform.api.engine.ISecurityHelper passThrough = mock( org.pentaho.platform.api.engine.ISecurityHelper.class );
+    when( passThrough.runAsUser( anyString(), org.mockito.ArgumentMatchers.<java.util.concurrent.Callable<Object>>any() ) )
+      .thenAnswer( i -> ( (java.util.concurrent.Callable<?>) i.getArgument( 1 ) ).call() );
+    when( passThrough.runAsAnonymous( org.mockito.ArgumentMatchers.<java.util.concurrent.Callable<Object>>any() ) )
+      .thenAnswer( i -> ( (java.util.concurrent.Callable<?>) i.getArgument( 0 ) ).call() );
+    org.pentaho.platform.engine.security.SecurityHelper.setMockInstance( passThrough );
   }
 
   @After
   public void tearDown() {
+    org.pentaho.platform.engine.security.SecurityHelper.setMockInstance( null );
     PentahoSystem.clearObjectFactory();
     PentahoSessionHolder.removeSession();
   }
@@ -207,7 +215,7 @@ public class CloudRunActionInvokerTest {
   }
 
   /** A target stream that records whether it was uploaded (closed) or aborted. */
-  public static final class Spool extends ByteArrayOutputStream {
+  public static class Spool extends ByteArrayOutputStream {
     public boolean uploaded;
     public boolean aborted;
 
@@ -302,6 +310,36 @@ public class CloudRunActionInvokerTest {
     assertTrue( new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params ).isExecutionSuccessful() );
     assertTrue( spool.uploaded );
     assertFalse( spool.aborted );
+  }
+
+  @Test
+  public void theOutputIsSavedAsTheRunsUserInASessionOfTheirOwn() throws Exception {
+    // the run's session is gone when the output is saved; the target checks roles and audits as that user
+    org.pentaho.platform.api.engine.ISecurityHelper security = mock( org.pentaho.platform.api.engine.ISecurityHelper.class );
+    java.util.List<String> savedAs = new java.util.ArrayList<>();
+    when( security.runAsUser( org.mockito.ArgumentMatchers.eq( "suzy" ), org.mockito.ArgumentMatchers.<java.util.concurrent.Callable<Object>>any() ) )
+      .thenAnswer( i -> {
+        savedAs.add( "suzy" );
+        return ( (java.util.concurrent.Callable<?>) i.getArgument( 1 ) ).call();
+      } );
+    org.pentaho.platform.engine.security.SecurityHelper.setMockInstance( security );
+    try {
+      Spool spool = new Spool() {
+        @Override
+        public void close() {
+          savedAs.add( "upload" );
+          super.close();
+        }
+      };
+      when( target.open( anyString(), anyString(), anyString(), anyString(), anyBoolean() ) ).thenReturn( spool );
+      CloudOutputStreamProvider provider = cloud();
+      Map<String, Object> params = run( provider );
+      runsLikeThePlugin( params, provider, true );
+      assertTrue( new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params ).isExecutionSuccessful() );
+      assertEquals( "uploaded inside suzy's own session", java.util.List.of( "suzy", "upload" ), savedAs );
+    } finally {
+      org.pentaho.platform.engine.security.SecurityHelper.setMockInstance( null );
+    }
   }
 
   @Test

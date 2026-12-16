@@ -289,6 +289,18 @@ function SsoUserCard({ user }: { user: SsoUser }) {
         <dd className="m-0">{user.email ?? t('admin.users.sso.never')}</dd>
         <dt className="text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.lastSignIn')}</dt>
         <dd className="m-0">{lastSignIn ?? t('admin.users.sso.never')}</dd>
+        {user.tenantId && (
+          <>
+            <dt className="text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.tenantId')}</dt>
+            <dd className="m-0 break-all">{user.tenantId}</dd>
+          </>
+        )}
+        {user.objectId && (
+          <>
+            <dt className="text-[13px] font-semibold text-fg-muted">{t('admin.users.sso.objectId')}</dt>
+            <dd className="m-0 break-all">{user.objectId}</dd>
+          </>
+        )}
       </dl>
       <section aria-label={t('admin.users.roles')} className="flex flex-col gap-2">
         <h3 className="m-0 text-[13px] font-semibold text-fg-muted">{t('admin.users.roles')}</h3>

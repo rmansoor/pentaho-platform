@@ -72,6 +72,16 @@
       <version>${project.version}</version>
       <scope>provided</scope>
     </dependency>
+    <!-- IRoleAuthorizationPolicyRoleBindingDao: which roles have which permissions -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <!-- AuthenticationMethod -->
       <groupId>pentaho</groupId>

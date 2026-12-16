@@ -83,13 +83,12 @@ export function createFixtureSchedulerSource(
       t.startYear === undefined
         ? new Date()
         : new Date(Number(t.startYear) + 1900, Number(t.startMonth), Number(t.startDay), Number(t.startHour), Number(t.startMin));
-    const extra = ((r.jobParameters as Array<{ name: string; stringValue: string[] }>) ?? [])
+    const extra = ((r.jobParameters as Array<{ name: string; type?: string; stringValue: string[] }>) ?? [])
       .filter((p) => p.name !== 'ActionAdapterQuartzJob-ActionUser')
+      // as the scheduler: the output's options count only typed (CWBA-374)
+      .filter((p) => (p.name === 'autoCreateUniqueFilename' ? p.type === 'boolean' : p.name === 'appendDateFormat' ? p.type === 'string' : true))
       .map((p) => ({ name: p.name, value: p.stringValue.length > 1 ? p.stringValue : (p.stringValue[0] ?? '') }));
     if (r.actionClass) extra.push({ name: 'ActionAdapterQuartzJob-ActionClass', value: String(r.actionClass) });
-    // the output's options, kept as the scheduler keeps them (CWBA-374)
-    if (r.appendDateFormat) extra.push({ name: 'appendDateFormat', value: String(r.appendDateFormat) });
-    if (r.overwriteFile !== undefined) extra.push({ name: 'autoCreateUniqueFilename', value: String(r.overwriteFile !== 'true') });
     const trigger: Record<string, string> = simple
       ? { '@type': 'simpleJobTrigger', uiPassParam: String(simple.uiPassParam), repeatInterval: String(simple.repeatInterval), repeatCount: String(simple.repeatCount), startTime: start.toISOString() }
       : { '@type': 'complexJobTrigger', uiPassParam: 'CRON', cronString: `${String(cron!.cronString)} *`, startTime: start.toISOString() };
