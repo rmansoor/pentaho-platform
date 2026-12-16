@@ -141,7 +141,7 @@
           <constructor-arg>
             <bean class="org.pentaho.platform.security.sso.BearerTokenAuthenticator">
               <constructor-arg ref="ssoSettings"/>
-              <constructor-arg ref="roleMapper"/>
+              <constructor-arg ref="tenantRoles"/>
               <constructor-arg ref="federatedUserStore"/>
             </bean>
           </constructor-arg>

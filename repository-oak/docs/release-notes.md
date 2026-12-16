@@ -104,3 +104,13 @@ Check that you can sign in with one. `pentaho.log` has an error at start-up with
 - The rules also apply to the roles kept from earlier sign-ins, which schedules and access tokens use.
 - Registrations with one tenant, and other identity providers, are not affected. See *Roles from several tenants* in
   `helix-sso-plugin/docs/admin-guide.md`.
+
+## Single sign-on: API bearer tokens from Entra, Cognito and Google (CWBA-356)
+
+- With `bearer-audience` set, the API also accepts Entra's version 1.0 access tokens, tokens from several Entra tenants,
+  Cognito access tokens and Google-signed ID tokens. See *What to set for each IdP* in
+  `helix-sso-plugin/docs/admin-guide.md`.
+- **Check before you upgrade, if services call the API with the IdP's tokens:**
+  - A token counts as a service's own only if the IdP says so. For Keycloak, the token needs its
+    `preferred_username` (`service-account-<client id>`), which the standard `profile` scope adds.
+  - Entra and Cognito **ID tokens** are refused: send access tokens.

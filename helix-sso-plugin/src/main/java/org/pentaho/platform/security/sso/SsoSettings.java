@@ -151,6 +151,8 @@ public class SsoSettings {
     final Map<String, Map<String, List<String>>> tenantRoleMaps;
     /** Several Entra tenants: those that also get the administrator roles of the shared role map. */
     final Set<String> adminTenants;
+    /** More issuers of this provider's access tokens ({@link BearerTokens}); with several Entra tenants, with {@code {tenantid}}. */
+    final List<String> bearerIssuers;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -160,7 +162,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of() );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of() );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -169,7 +171,8 @@ public class SsoSettings {
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
                   Map<String, List<String>> userRoles, ClientKey clientKey,
-                  Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants ) {
+                  Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants,
+                  List<String> bearerIssuers ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -192,6 +195,7 @@ public class SsoSettings {
       this.clientKey = clientKey;
       this.tenantRoleMaps = tenantRoleMaps;
       this.adminTenants = adminTenants;
+      this.bearerIssuers = bearerIssuers;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -210,6 +214,16 @@ public class SsoSettings {
     /** True for a Google registration, by preset or by issuer. */
     boolean google() {
       return kind == IdentityProviders.Kind.GOOGLE || IdentityProviders.isGoogle( issuerUri );
+    }
+
+    /** True for an Amazon Cognito user pool, by preset or by issuer. */
+    boolean cognito() {
+      return kind == IdentityProviders.Kind.COGNITO || issuerUri.startsWith( "https://cognito-idp." );
+    }
+
+    /** True for a tenant this registration names, not just lets in with {@code *}. */
+    boolean names( String tenant ) {
+      return tenant != null && ( allowedTenants.contains( tenant ) || adminTenants.contains( tenant ) || tenantRoleMaps.containsKey( tenant ) );
     }
 
     /** True for any Microsoft Entra ID registration: its users are known by {@link EntraIdentity}. */
@@ -559,10 +573,6 @@ public class SsoSettings {
           throw invalid( prefix + "allowed-tenants is required with a multi-tenant Microsoft Entra issuer ("
             + issuer + "): list the directory (tenant) ids whose users may sign in, or * for any organization" );
         }
-        if ( multiTenant && audience != null ) {
-          throw invalid( prefix + "bearer-audience is not supported with a multi-tenant Microsoft Entra issuer yet;"
-            + " use a single-tenant registration for bearer tokens" );
-        }
         out.add( new Registration( id,
           get( prefix + "display-name", id ),
           issuer,
@@ -574,7 +584,8 @@ public class SsoSettings {
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
           userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ),
-          tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ) ) );
+          tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ),
+          bearerIssuers( prefix, audience, multiTenant ) ) );
       }
       return out;
     }
@@ -619,6 +630,23 @@ public class SsoSettings {
         out.computeIfAbsent( tenant, t -> new LinkedHashMap<>() ).put( rest.substring( dot + 1 ), listOr( key, List.of() ) );
       }
       return Collections.unmodifiableMap( out );
+    }
+
+    private List<String> bearerIssuers( String prefix, String audience, boolean multiTenant ) {
+      List<String> issuers = listOr( prefix + "bearer-issuers", List.of() );
+      if ( !issuers.isEmpty() && audience == null ) {
+        throw invalid( prefix + "bearer-issuers needs " + prefix + "bearer-audience" );
+      }
+      for ( String issuer : issuers ) {
+        boolean perTenant = issuer.contains( IdentityProviders.ENTRA_TENANT_PLACEHOLDER );
+        if ( perTenant != multiTenant ) {
+          throw invalid( prefix + "bearer-issuers: " + issuer + ( multiTenant
+            ? " must contain {tenantid}, so that each token is checked against its own tenant"
+            : " may contain {tenantid} only with a multi-tenant Microsoft Entra issuer" ) );
+        }
+        checkIssuer( prefix + "bearer-issuers", issuer.replace( IdentityProviders.ENTRA_TENANT_PLACEHOLDER, "tenant" ) );
+      }
+      return issuers;
     }
 
     private Set<String> adminTenants( String key ) {

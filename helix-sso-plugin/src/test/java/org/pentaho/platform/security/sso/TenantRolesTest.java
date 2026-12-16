@@ -210,25 +210,6 @@ public class TenantRolesTest {
     assertEquals( Set.of( "Report Author", "Authenticated" ), signIn( s, PARTNER ) );
   }
 
-  /**
-   * API bearer tokens are mapped by {@link RoleMapper} alone, without the rules of this class. That is safe
-   * only as long as a registration for several tenants cannot accept them. Whoever lifts this limit has to
-   * use {@link TenantRoles#rolesFor} in {@link BearerTokenAuthenticator} first.
-   */
-  @Test
-  public void severalTenantsCannotUseBearerTokens() {
-    for ( String tenant : List.of( "organizations", "common" ) ) {
-      for ( String allowed : List.of( HOME, HOME + "," + PARTNER, "*" ) ) {
-        try {
-          new SsoSettings( properties( tenant, allowed, "bearer-audience", "api://helix" ), n -> null );
-          fail( "bearer tokens need the rules for several tenants" );
-        } catch ( IllegalStateException e ) {
-          assertTrue( e.getMessage(), e.getMessage().contains( "bearer-audience is not supported with a multi-tenant" ) );
-        }
-      }
-    }
-  }
-
   // --- unchanged ---
 
   @Test

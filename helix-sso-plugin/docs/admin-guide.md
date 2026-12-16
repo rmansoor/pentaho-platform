@@ -164,7 +164,7 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
 - People who have already signed in are not affected by these rules, as long as Helix remembers SSO users
   (`sso.user-store=repository`, the default).
 
-Bearer tokens (`bearer-audience`) need a single-tenant registration for now.
+[Bearer tokens](#what-to-set-for-each-idp) of people and services in these tenants follow the same rules.
 
 #### Reading groups from Microsoft Graph
 
@@ -534,6 +534,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.client-key-id` | (none) | The IdP's id for the key (`kid`), if it needs one. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
 | `sso.registration.<id>.bearer-audience` | off | Accept this IdP's access tokens on the REST API. See [Services calling the API](#services-calling-the-api-with-idp-tokens). |
+| `sso.registration.<id>.bearer-issuers` | (none) | More issuers (`iss`) of this IdP's access tokens, comma-separated, signed with the same keys. With several Entra tenants, write `{tenantid}` where the tenant ID goes. Needs `bearer-audience`. Edit it in the file. |
 | `sso.registration.<id>.service-account.<client id>` | (none) | The Helix user a service's client-credentials token acts as. Needs `bearer-audience`. |
 
 ### Users and roles
@@ -694,10 +695,36 @@ A service that already has credentials at your IdP can call `/pentaho/api/**` an
    `sso.registration.<id>.service-account.<client id>=svc-reports`. That user must exist (a local
    user is fine), and its roles are what the service can do.
 
+### What to set for each IdP
+
+| IdP | `bearer-audience` | Client ID for `service-account.<client id>` |
+| --- | --- | --- |
+| Keycloak | the client in the *Audience* mapper | the client ID |
+| Entra | what the tokens' `aud` says: the API's application (client) ID, or its *Application ID URI* (`api://...`), which only version 1.0 tokens can carry | the application (client) ID of the service |
+| Cognito | the app client ID, or the resource server's URL if the service asks for a token bound to it | the app client ID |
+| Google | the audience the service asks for | the service account's *unique ID* (a number), not its email address |
+| Auth0, Okta | the API's audience | the client ID |
+
+- **Entra** issues version 1.0 tokens unless the API's manifest asks for version 2 (`accessTokenAcceptedVersion`
+  or `requestedAccessTokenVersion` is `2`). Helix accepts both. In the US Government and China clouds, name the
+  issuer of version 1.0 tokens yourself:
+  `sso.registration.<id>.bearer-issuers=<the token's iss>`.
+- **Entra with several tenants:** each token must come from the tenant it names, and that tenant must be in
+  `allowed-tenants`. Roles follow [the rules for several tenants](#roles-from-several-tenants). With
+  `allowed-tenants=*`, a service is accepted only from a tenant named in the settings.
+- **Cognito:** only access tokens are accepted, not ID tokens.
+- **Google:** its access tokens can't be checked by anyone but Google. Send a Google-signed **ID token**
+  instead, such as a service account gets with
+  `gcloud auth print-identity-token --audiences=<audience>`.
+
 How these requests are handled:
 
 - Tokens are checked against the IdP's signing keys, issuer, audience and expiry. Anything else gets
   `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
+- **A token is a service's own only if the IdP says so**, not because it has no user name: for Entra it has no
+  `scp`, and `sub` and `oid` are the same; for Cognito, Google, Okta and Auth0 its subject is the client; for Keycloak its user is
+  `service-account-<client id>`. A person's token from the same client never gets the service's roles. A
+  token that is neither clearly a service's nor names a person is refused.
 - A person's own access token works only once that person has signed in to Helix through the
   browser with the same IdP account.
 - The IdP's sign-in rules apply to a person's access token too: a verified email when the user name

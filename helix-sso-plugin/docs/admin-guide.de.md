@@ -179,7 +179,8 @@ sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
 - Für Personen, die sich schon einmal angemeldet haben, gelten diese Regeln nicht, solange sich Helix die
   SSO-Benutzer merkt (`sso.user-store=repository`, der Standard).
 
-Bearer-Token (`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+Für [Bearer-Token](#was-sie-je-anbieter-setzen) von Personen und Diensten dieser Mandanten gelten dieselben
+Regeln.
 
 #### Gruppen aus Microsoft Graph lesen
 
@@ -574,6 +575,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.client-key-id` | (keine) | Die ID des Schlüssels beim Anbieter (`kid`), falls er eine braucht. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Muss `openid` enthalten. |
 | `sso.registration.<id>.bearer-audience` | aus | Zugriffstoken dieses Anbieters an der REST-API akzeptieren. Siehe [Dienste, die die API aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen). |
+| `sso.registration.<id>.bearer-issuers` | (keine) | Weitere Aussteller (`iss`) der Zugriffstoken dieses Anbieters, durch Kommas getrennt, mit denselben Schlüsseln signiert. Bei mehreren Entra-Mandanten steht `{tenantid}` für die Mandanten-ID. Erfordert `bearer-audience`. In der Datei bearbeiten. |
 | `sso.registration.<id>.service-account.<client id>` | (keiner) | Der Helix-Benutzer, als der das Client-Credentials-Token eines Dienstes handelt. Erfordert `bearer-audience`. |
 
 ### Benutzer und Rollen
@@ -743,11 +745,39 @@ Ein Dienst, der bereits Zugangsdaten bei Ihrem Identitätsanbieter hat, kann `/p
    `sso.registration.<id>.service-account.<client id>=svc-reports`. Dieser Benutzer muss existieren (ein
    lokaler Benutzer genügt), und seine Rollen bestimmen, was der Dienst darf.
 
+### Was Sie je Anbieter setzen
+
+| Anbieter | `bearer-audience` | Client-ID für `service-account.<client id>` |
+| --- | --- | --- |
+| Keycloak | der Client im *Audience*-Mapper | die Client-ID |
+| Entra | was im `aud` der Token steht: die Anwendungs-ID (Client-ID) der API oder ihre *Application ID URI* (`api://...`), die nur Token der Version 1.0 enthalten können | die Anwendungs-ID (Client-ID) des Dienstes |
+| Cognito | die ID des App-Clients oder die URL des Ressourcenservers, wenn der Dienst ein daran gebundenes Token anfordert | die ID des App-Clients |
+| Google | die Zielgruppe, die der Dienst anfordert | die *eindeutige ID* des Dienstkontos (eine Zahl), nicht seine E-Mail-Adresse |
+| Auth0, Okta | die Zielgruppe der API | die Client-ID |
+
+- **Entra** stellt Token der Version 1.0 aus, sofern das Manifest der API nicht Version 2 verlangt
+  (`accessTokenAcceptedVersion` oder `requestedAccessTokenVersion` ist `2`). Helix akzeptiert beide. In den
+  Clouds der US-Regierung und in China nennen Sie den Aussteller der Token der Version 1.0 selbst:
+  `sso.registration.<id>.bearer-issuers=<iss des Tokens>`.
+- **Entra mit mehreren Mandanten:** Jedes Token muss von dem Mandanten stammen, den es nennt, und dieser muss in
+  `allowed-tenants` stehen. Für die Rollen gelten [die Regeln für mehrere
+  Mandanten](#rollen-aus-mehreren-mandanten). Mit `allowed-tenants=*` wird ein Dienst nur aus einem Mandanten
+  akzeptiert, der in den Einstellungen genannt ist.
+- **Cognito:** Es werden nur Zugriffstoken akzeptiert, keine ID-Token.
+- **Google:** Googles Zugriffstoken kann nur Google selbst prüfen. Senden Sie stattdessen ein von Google
+  signiertes **ID-Token**, wie es ein Dienstkonto mit
+  `gcloud auth print-identity-token --audiences=<Zielgruppe>` erhält.
+
 So werden diese Anfragen behandelt:
 
 - Token werden gegen die Signaturschlüssel, den Aussteller, die Zielgruppe und den Ablauf des
   Identitätsanbieters geprüft. Alles andere erhält `401` mit
   `WWW-Authenticate: Bearer error="invalid_token"`.
+- **Ein Token gehört nur dann einem Dienst selbst, wenn der Anbieter das sagt**, nicht weil der Benutzername
+  fehlt: Bei Entra hat es kein `scp`, und `sub` und `oid` sind gleich; bei Cognito, Google, Okta und Auth0 ist sein Subjekt der Client; bei
+  Keycloak ist sein Benutzer `service-account-<client id>`. Das Token einer Person, die denselben Client
+  verwendet, erhält nie die Rollen des Dienstes. Ein Token, das weder eindeutig einem Dienst gehört noch eine
+  Person nennt, wird abgelehnt.
 - Das eigene Zugriffstoken einer Person funktioniert erst, wenn sich diese Person einmal mit demselben
   Konto beim Identitätsanbieter im Browser bei Helix angemeldet hat.
 - Die Anmelderegeln des Anbieters gelten auch für das Zugriffstoken einer Person: eine bestätigte
