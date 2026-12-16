@@ -41,16 +41,16 @@ describe('New menu and Create cards offer only what the user may do (CWBA-412)',
   });
 
   it('needs Create Content as well as data-source access for Database connection', async () => {
-    const user = userEvent.setup();
     await renderApp('/files?path=/home/pat', createFixtureRepoSource({ user: 'pat', administrator: false, permissions: { canCreate: false, canPublish: false } }));
-    await screen.findByRole('heading', { level: 1 });
+    // The session is there (the list is empty before it loads, which would pass on its own).
+    await within(screen.getAllByRole('navigation', { name: 'Areas' })[0]!).findByRole('button', { name: 'Account: pat' });
     // Nothing the user may create, and no plugin items in this fixture: no New button at all.
     expect(within(banner()).queryByRole('button', { name: /^New/ })).not.toBeInTheDocument();
   });
 
   it('shows no Create section to a user who can’t create anything', async () => {
     await renderApp('/home', createFixtureRepoSource({ user: 'viewer', administrator: false, permissions: { canCreate: false, canPublish: false, hasDataAccess: false } }));
-    await screen.findByRole('heading', { name: 'Favorites' });
+    await within(screen.getAllByRole('navigation', { name: 'Areas' })[0]!).findByRole('button', { name: 'Account: viewer' });
     expect(screen.queryByRole('region', { name: 'Create' })).not.toBeInTheDocument();
   });
 
