@@ -365,6 +365,68 @@ oder Gruppen in anderen Claims liefert, setzen Sie für diesen Anbieter `user-na
 `groups-claim`. Anbieter, die nur OAuth 2.0 ohne OpenID Connect beherrschen (zum Beispiel GitHub),
 werden nicht unterstützt.
 
+### Ein privater Schlüssel statt eines Client-Geheimnisses
+
+Helix kann sich beim Identitätsanbieter mit einem privaten Schlüssel und Zertifikat ausweisen
+(`private_key_jwt`) statt mit einem Client-Geheimnis. Microsoft empfiehlt das für Entra; Keycloak, Okta und
+Auth0 unterstützen es ebenfalls. Der Schlüssel verlässt den Server nie: Helix sendet eine damit signierte
+kurze Erklärung, die für jede Anmeldung neu entsteht und eine Minute gilt.
+
+1. **Erstellen Sie eine Schlüsseldatei.** Helix liest ein Format: PKCS#12 (`.p12` oder `.pfx`) mit Passwort,
+   mit genau einem RSA-Schlüssel von mindestens 2048 Bit und seinem Zertifikat. So erstellen Sie beides neu:
+
+   ```sh
+   umask 077
+   openssl req -x509 -newkey rsa:2048 -days 365 -subj "/CN=helix" -keyout client.key -out client.crt
+   openssl pkcs12 -export -inkey client.key -in client.crt -out client.p12
+   ```
+
+   Haben Sie Schlüssel und Zertifikat schon als PEM-Dateien, brauchen Sie nur den letzten Befehl. `openssl`
+   fragt nach den Passwörtern, damit sie nicht im Verlauf der Shell landen; schreiben Sie sie nicht in den
+   Befehl. Löschen Sie `client.key`, sobald `client.p12` funktioniert.
+2. **Legen Sie `client.p12` auf den Server**, außerhalb der eigenen Ordner von Helix, zum Beispiel nach
+   `/etc/helix/sso/`. Nur das Konto des Servers darf die Datei lesen:
+   `chown <Konto des Servers> client.p12 && chmod 400 client.p12`. Helix lehnt eine Datei ab, die alle auf
+   dem Rechner lesen können oder die ihre Gruppe ändern kann, ebenso eine in `pentaho-solutions/system` oder
+   in der Webanwendung. Unter Windows kann Helix das nicht prüfen: Setzen Sie die Berechtigungen selbst.
+3. **Registrieren Sie das Zertifikat** (`client.crt`, nie die `.p12`-Datei) beim Identitätsanbieter:
+   - *Entra:* **Certificates & secrets > Certificates > Upload certificate**.
+   - *Keycloak:* Wählen Sie auf dem Reiter **Credentials** des Clients **Signed JWT** und importieren Sie
+     das Zertifikat auf dem Reiter **Keys**.
+   - *Okta, Auth0:* Registrieren Sie den öffentlichen Schlüssel wie in deren Dokumentation beschrieben.
+     Erhält der Schlüssel dort eine ID, setzen Sie diese als `client-key-id`.
+4. **Ersetzen Sie in `sso.properties`** die Zeile mit `client-secret`:
+
+   ```properties
+   sso.registration.entra.client-auth=private_key_jwt
+   sso.registration.entra.client-key=/etc/helix/sso/client.p12
+   sso.registration.entra.client-key-password=env:HELIX_SSO_KEY_PASSWORD
+   ```
+
+   Starten Sie den Server neu. In `pentaho.log` steht dann `client key of 'entra' (...): in use, certificate
+   valid until ...`.
+
+**Lässt sich der Schlüssel nicht verwenden**, ist die Anmeldung über diesen Anbieter nicht verfügbar, und das
+Protokoll nennt den Grund. Helix weicht nie auf ein Client-Geheimnis aus. Andere Anbieter und lokale Konten
+funktionieren weiter.
+
+**So ersetzen Sie den Schlüssel ohne Ausfall:**
+
+1. Erstellen Sie eine neue Schlüsseldatei **mit demselben Passwort** und registrieren Sie ihr Zertifikat beim
+   Identitätsanbieter zusätzlich zum alten.
+2. Ersetzen Sie die Datei auf dem Server: Kopieren Sie die neue daneben, setzen Sie Besitzer und
+   Berechtigungen und benennen Sie sie dann auf den alten Namen um. Helix bemerkt das bei der nächsten
+   Anmeldung, ohne Neustart. Es wechselt nur, wenn der neue Schlüssel zu seinem Zertifikat passt und das
+   Zertifikat jetzt gültig ist. Sonst behält es den alten Schlüssel und protokolliert einen Fehler.
+3. Meldet das Protokoll, dass das neue Zertifikat verwendet wird, entfernen Sie das alte beim
+   Identitätsanbieter.
+
+Ein Anbieter, der nur ein Zertifikat je Client hält, wie Keycloak bei einem importierten, lehnt Anmeldungen
+zwischen den beiden Änderungen ab: Nehmen Sie sie direkt nacheinander vor.
+
+Ab 30 Tage vor dem Ablauf des verwendeten Zertifikats protokolliert Helix einmal am Tag eine Warnung, wenn
+sich jemand anmeldet, und beim Start.
+
 ## In der Konsole konfigurieren
 
 Unter **Verwaltung > Single Sign-on** ändern Sie in der Helix-Konsole die gängigsten Einstellungen, ohne
@@ -386,6 +448,10 @@ installiert ist, und nur für Benutzer mit der Berechtigung „Sicherheit verwal
   - das Geheimnis selbst, verschlüsselt (`ENC:…`) in `sso.properties` gespeichert und nie wieder
     angezeigt;
   - keines, für einen öffentlichen Client.
+
+  Einen [privaten Schlüssel](#ein-privater-schlüssel-statt-eines-client-geheimnisses) richten Sie in der Datei
+  ein. Die Seite zeigt ihn als **Privater Schlüssel (in der Datei eingetragen)** und behält ihn; jede andere
+  Auswahl entfernt beim Speichern seine Einstellungen.
 - **Rollen:** die Rolle, die jede Single-Sign-on-Person erhält, und welche Helix-Rollen jede Gruppe beim
   Identitätsanbieter vergibt. Bei mehr als einem Anbieter wählen Sie für jede Zeile den **Anbieter**
   oder *Alle Anbieter*. Ein Anbieter mit eigenen Zeilen verwendet nur diese; die Seite warnt, wenn sich
@@ -399,9 +465,9 @@ auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
 wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles` sowie die
-Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
-eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
+`client-auth`, `client-key` sowie die Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie
+in der Datei. Beim Speichern eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
 
 ## Das Plugin konfigurieren: alle Einstellungen
@@ -435,6 +501,10 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
 | `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Ein Wert `ENC:…` ist mit dem Passwortdienst des Servers verschlüsselt; die Konsole schreibt solche Werte. Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
+| `sso.registration.<id>.client-auth` | `client_secret` | `private_key_jwt` meldet Helix beim Anbieter mit einer Schlüsseldatei statt mit einem Geheimnis an. Siehe [Ein privater Schlüssel statt eines Client-Geheimnisses](#ein-privater-schlüssel-statt-eines-client-geheimnisses). In der Datei bearbeiten, wie die nächsten drei. |
+| `sso.registration.<id>.client-key` | (private_key_jwt: Pflicht) | Der vollständige Pfad der PKCS#12-Datei. |
+| `sso.registration.<id>.client-key-password` | (private_key_jwt: Pflicht) | Das Passwort der Datei: `env:NAME` (empfohlen) oder ein Wert `ENC:…`. |
+| `sso.registration.<id>.client-key-id` | (keine) | Die ID des Schlüssels beim Anbieter (`kid`), falls er eine braucht. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Muss `openid` enthalten. |
 | `sso.registration.<id>.bearer-audience` | aus | Zugriffstoken dieses Anbieters an der REST-API akzeptieren. Siehe [Dienste, die die API aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen). |
 | `sso.registration.<id>.service-account.<client id>` | (keiner) | Der Helix-Benutzer, als der das Client-Credentials-Token eines Dienstes handelt. Erfordert `bearer-audience`. |
@@ -635,6 +705,8 @@ Die Protokollzeilen sind englisch.
 | Bei Google nur die Standardrolle | Google sendet keine Gruppen, und die Person hat keinen Eintrag in `user-roles`, oder er wird nicht verwendet. | `user-roles for this address are not given, because ...`, oder beim Start `user-roles names the role ...` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
+| „Die Anmeldung über &lt;Anbieter&gt; ist gerade nicht verfügbar“, und der Anbieter verwendet einen privaten Schlüssel | Die Schlüsseldatei lässt sich nicht lesen oder verwenden, oder ihr Zertifikat ist abgelaufen. | `client key of '<id>' (...) cannot be used: ...` |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, nachdem der Schlüssel ersetzt wurde | Das neue Zertifikat ist beim Anbieter nicht registriert, oder dort steht nur noch das alte. | `client key of '<id>' (...): in use, certificate valid until ...` und das Protokoll des Anbieters |
 | Der Identitätsanbieter zeigt einen Fehler zur Redirect-URI, und niemand kommt zu Helix zurück | Die verwendete Adresse ist beim Identitätsanbieter nicht registriert, einschließlich des Ports. | Nichts: Der Identitätsanbieter bricht die Anmeldung ab. Vergleichen Sie die `redirect_uri` in der Adresszeile des Browsers mit den registrierten. |
 | Nach dem Neuanlegen des Realms werden alle abgelehnt | Ein neuer Realm gibt Benutzern neue Subjekte, ihre Namen sind aber noch an die alten gebunden. | `belongs to another account at the identity provider` |
 | „Zu viele fehlgeschlagene Anmeldungen“ im Passwortformular | 10 fehlgeschlagene Passwort-Anmeldungen von einer Adresse innerhalb von 24 Stunden sperren die Formularanmeldung von dieser Adresse. | Ein Neustart des Servers hebt die Sperre auf. |
@@ -663,6 +735,10 @@ Der Notfallzugang ist immer `https://<server>/pentaho/Login?local=1`.
   Clustering ohnehin erfordert. Server mit gemeinsamem Repository sehen die SSO-Benutzer der anderen
   innerhalb von 5 Minuten, neue oder widerrufene Token innerhalb einer Minute.
 - **Session Fixation:** Die Sitzungs-ID ändert sich bei jeder SSO-Anmeldung.
+- **Private Schlüssel:** Helix liest eine Schlüsseldatei nur dort, wohin die Einstellungen zeigen, und hält
+  den Schlüssel im Speicher. Die Einstellungs-API meldet nur, dass ein Schlüssel verwendet wird, nie Pfad,
+  Passwort oder Zertifikat. Weder der Schlüssel noch sein Passwort oder eine signierte Erklärung wird
+  protokolliert.
 - **Die Einstellungsdatei:** Wenn die Konsole `sso.properties` speichert, ist die Datei danach nur noch
   für das Konto des Servers lesbar und schreibbar. Ein in der Konsole eingegebenes Client-Geheimnis wird
   als `ENC:…` gespeichert, verschlüsselt mit dem Passwortdienst der Plattform, wie bei

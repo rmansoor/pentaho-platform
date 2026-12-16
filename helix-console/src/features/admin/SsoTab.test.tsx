@@ -42,7 +42,7 @@ describe('Single sign-on settings', () => {
     expect(screen.getByText('Private key (set in the file)')).toBeInTheDocument();
     expect(screen.queryByText('none (public client)')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Edit Company sign-in' }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const d = within(await screen.findByRole('dialog'));
     expect(d.getByRole('radio', { name: /^Private key \(set in the file\)/ })).toBeChecked();
     await user.clear(d.getByLabelText(/^Button label/));
