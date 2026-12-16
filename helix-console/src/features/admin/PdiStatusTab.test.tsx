@@ -56,6 +56,12 @@ describe('PDI status tab', () => {
     expect(screen.getByRole('button', { name: 'Customer dimension' })).toHaveFocus();
   });
 
+  it('marks no step as the slowest while the run is active', async () => {
+    const user = await openPdiTab();
+    await user.click(await screen.findByRole('button', { name: 'Load sales & returns' }));
+    expect(await screen.findByRole('table', { name: 'Steps' })).not.toHaveTextContent('Slowest');
+  });
+
   it('shows a job’s state and log, and says that its entries are missing', async () => {
     const user = await openPdiTab();
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
