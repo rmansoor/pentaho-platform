@@ -1,0 +1,113 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Download } from '@playwright/test';
+import { openFolder, REPORT, test } from './support';
+
+/* Studio editors inside the console, a report in every format it offers, and data sources. */
+
+for (const item of ['Studio Report', 'Studio Analysis', 'Studio Dashboard']) {
+  test(`New > ${item} opens in a tab of the console, and Home is one click away`, { tag: ['@TAB-01', '@SHL-02'] }, async ({ page }) => {
+    await page.goto('/pentaho/console/home');
+    await page.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: item, exact: true }).click();
+    await expect(page).toHaveURL(/\/pentaho\/console\/content\?/);
+    // the editor itself, not an error page: it has something to press
+    await expect(page.frameLocator(`iframe[title="${item}"]`).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('navigation', { name: 'Areas' }).getByRole('link', { name: 'Home', exact: true }).click();
+    await expect(page).toHaveURL(/\/pentaho\/console\/home$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+
+    // and the document is still there
+    await page.getByRole('tablist', { name: 'Open documents' }).getByRole('tab', { name: item }).click();
+    await expect(page.frameLocator(`iframe[title="${item}"]`).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
+  });
+}
+
+/** How each kind of file starts, by extension. A server error saved as "report.pdf" fails here. */
+const starts: Record<string, (bytes: Buffer) => boolean> = {
+  pdf: (b) => b.subarray(0, 5).toString() === '%PDF-',
+  xlsx: (b) => b.subarray(0, 4).toString('latin1') === 'PK\u0003\u0004',
+  xls: (b) => b.subarray(0, 4).toString('hex') === 'd0cf11e0',
+  rtf: (b) => b.subarray(0, 5).toString() === '{\\rtf',
+  html: (b) => /<html/i.test(b.toString()) && b.includes('Trains'),
+  csv: (b) => b.includes('Trains') && !/<html/i.test(b.toString()),
+  txt: (b) => b.includes('Trains') && !/<html/i.test(b.toString()),
+  mht: (b) => /MIME-Version/i.test(b.toString()),
+};
+
+test('A report downloads in every format it offers', { tag: ['@RPT-07'] }, async ({ page }) => {
+  test.setTimeout(120_000);
+  await openFolder(page, REPORT.folder);
+  await page.getByRole('row').filter({ hasText: REPORT.title }).dblclick();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const formats = await page.getByRole('menuitem').allTextContents();
+  await page.keyboard.press('Escape');
+
+  const extensions: string[] = [];
+  for (const format of formats) {
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    const started: Promise<Download> = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: format, exact: true }).click();
+    const file = await started;
+    const extension = file.suggestedFilename().split('.').at(-1)!;
+    extensions.push(extension);
+    const bytes = readFileSync(await file.path());
+    expect.soft(starts[extension]?.(bytes), `${format} (${file.suggestedFilename()}, ${bytes.length} bytes)`).toBe(true);
+  }
+  expect(extensions).toEqual(expect.arrayContaining(['pdf', 'xlsx', 'xls', 'csv', 'rtf', 'txt']));
+});
+
+test('The sample data sources are listed, and an analysis can be exported', { tag: ['@DS-01', '@DS-03'] }, async ({ page }) => {
+  await page.goto('/pentaho/console/datasources');
+  const list = page.getByRole('list', { name: 'Data sources' });
+  await page.getByRole('searchbox', { name: 'Search data sources' }).fill('steelwheels');
+  await expect(list.getByRole('listitem').filter({ hasText: 'Analysis' })).toContainText('SteelWheels');
+  const started = page.waitForEvent('download');
+  await list.getByRole('link', { name: 'Export SteelWheels', exact: true }).click();
+  const bytes = readFileSync(await (await started).path());
+  // the Mondrian schema, alone or in a zip
+  expect(bytes.includes('<Schema') || bytes.subarray(0, 2).toString() === 'PK').toBe(true);
+});
+
+test('A new connection is tested, saved, and deleted again', { tag: ['@CON-01', '@CON-02', '@CON-03', '@CON-04'] }, async ({ page, server }) => {
+  const name = 'e2e sample connection';
+  await server.deleteConnection(name);
+  try {
+    await page.goto('/pentaho/console/datasources');
+    const list = page.getByRole('list', { name: 'Data sources' });
+    await expect(list.getByRole('listitem').first()).toBeVisible();
+    await page.getByRole('button', { name: 'New database connection' }).click();
+    const sheet = page.getByRole('dialog', { name: 'New database connection' });
+    await sheet.getByLabel('Connection name').fill(name);
+    await sheet.getByLabel('Database type').selectOption({ label: 'Hypersonic' });
+    // the sample database that comes with the server
+    await sheet.getByLabel('Server (host name)').fill('localhost');
+    await sheet.getByLabel('Port').fill('9001');
+    await sheet.getByLabel('Database name').fill('sampledata');
+    await sheet.getByLabel('User name').fill('pentaho_user');
+    await sheet.getByLabel('Password').fill('not-the-password');
+    await sheet.getByRole('button', { name: 'Test connection' }).click();
+    await expect(sheet.getByText("Couldn't connect.")).toBeVisible({ timeout: 30_000 });
+    await sheet.getByLabel('Password').fill('password');
+    await sheet.getByRole('button', { name: 'Test connection' }).click();
+    await expect(sheet.getByRole('status')).toContainText(/succe|OK/i, { timeout: 30_000 });
+
+    await sheet.getByRole('button', { name: 'Create connection' }).click();
+    await expect(page.getByText(`Created connection "${name}"`)).toBeVisible();
+    await expect(sheet).toBeHidden();
+    await page.reload();
+    const row = list.getByRole('listitem').filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: `Edit ${name}` }).click();
+    const edit = page.getByRole('dialog', { name: `Edit "${name}"` });
+    await expect(edit.getByLabel('Database name')).toHaveValue('sampledata');
+    await expect(edit.getByLabel('Password'), 'the saved password is never sent back').toHaveValue('');
+    await edit.getByRole('button', { name: 'Close' }).first().click();
+
+    await row.getByRole('button', { name: `Delete ${name}` }).click();
+    await page.getByRole('dialog', { name: `Delete "${name}"?` }).getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(row).toHaveCount(0);
+  } finally {
+    await server.deleteConnection(name);
+  }
+});

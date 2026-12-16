@@ -83,6 +83,16 @@ export class Server {
     return response.body();
   }
 
+  /** Deletes a database connection; nothing happens if it doesn't exist. */
+  async deleteConnection(name: string) {
+    const connections = '/pentaho/plugin/data-access/api/datasource/jdbc/connection';
+    const response = await this.request.get(connections, { headers: { Accept: 'application/json' } });
+    expect(response.ok(), `list connections: ${response.status()}`).toBe(true);
+    if (!(await response.text()).includes(`"${name}"`)) return;
+    const removed = await this.request.delete(`${connections}/${encodeURIComponent(name)}`);
+    expect(removed.ok(), `delete connection ${name}: ${removed.status()}`).toBe(true);
+  }
+
   /** Deletes the schedules with this name. */
   async deleteSchedules(name: string) {
     const jobs = '/pentaho/plugin/scheduler-plugin/api/scheduler';
