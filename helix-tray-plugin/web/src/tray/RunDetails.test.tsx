@@ -84,6 +84,12 @@ describe("a run's details", () => {
     expect(await screen.findByRole('row', { name: /^Mail on error Not run/ })).toBeInTheDocument();
   });
 
+  it('say that figures are still to come while the worker loads what an entry runs', async () => {
+    getRunDetails.mockResolvedValue({ kind: 'trans', state: 'running', steps: [] });
+    show();
+    expect(await screen.findByText('Waiting for figures. The worker is still loading this.')).toBeInTheDocument();
+  });
+
   it('open a sub-transformation from the table and from the diagram, with the way back', async () => {
     getRunDetails.mockImplementation(async (_w, _c, path) => (path.length ? { ...TRANS, execution: { number: 2, started: '2026-12-08T10:03:41Z' } } : JOB));
     show();
