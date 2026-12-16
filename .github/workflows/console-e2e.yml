@@ -1,6 +1,6 @@
 # The Helix console's end-to-end tests (helix-console/e2e) against a real server (CWBA-418).
 #
-# Builds nothing: it starts the server zip pentaho-server-ce.yml published last (the pre-release
+# Builds no server: it starts the server zip pentaho-server-ce.yml published last (the pre-release
 # helix-rebrand-latest) with the plugins' latest green builds, as that workflow's smoke job does, and runs the
 # tests of the same commit. The run's summary lists the design document's feature IDs with their result.
 #
@@ -14,7 +14,7 @@ name: console-e2e
 on:
   workflow_call:
   workflow_dispatch:
-  # only for changes to the tests or to how they run: the server is the published build, not the pull request's
+  # only for changes to the tests or to how they run: the server is the published build with the pull request's console
   pull_request:
     paths:
       - 'helix-console/e2e/**'
@@ -107,6 +107,16 @@ jobs:
         run: |
           bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
             data-access analytics-studio studio-reporting studio-dashboards
+
+      # The published build has the console of helix-rebrand; a pull request's tests need the pull request's console.
+      - name: Use the pull request's console
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: helix-console
+        run: |
+          npm run build
+          served="$WORK/run/pentaho-server/tomcat/webapps/pentaho/console"
+          [ -f "$served/index.html" ] || { echo "::error::No console at $served"; exit 1; }
+          rm -rf "$served" && cp -R dist "$served"
 
       # Chrome comes with the runner (playwright.config.ts asks for it), so no browser is downloaded.
       - name: Run the tests
