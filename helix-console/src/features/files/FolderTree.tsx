@@ -5,7 +5,7 @@ import { useSubfolders } from '../../api/repo-context';
 import { ancestorsOf, ROOT_FOLDERS } from './paths';
 import { t } from '../../i18n';
 import { sortByName } from './sorting';
-import { DRAG_TYPE } from './use-file-actions';
+import { DRAG_TYPE } from './drag';
 
 /** Tree id of the Trash entry; not a repository path. */
 export const TRASH_NODE = 'trash:';

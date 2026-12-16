@@ -37,9 +37,7 @@ export const useClipboard = create<Clipboard>()(
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
 
-/** FIL-03: what's being dragged from the file table to a tree folder (dataTransfer can't carry the items). */
-export const DRAG_TYPE = 'application/x-helix-items';
-export const useDragged = create<{ items: RepoItem[] }>(() => ({ items: [] }));
+export { DRAG_TYPE, useDragged } from './drag';
 
 /** A file's name without its extension: what rename edits (the server keeps the extension). */
 export function baseName(item: RepoItem): string {

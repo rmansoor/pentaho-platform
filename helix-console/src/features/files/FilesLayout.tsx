@@ -3,7 +3,8 @@ import { Eye, EyeOff, MessageSquareText, PanelLeft, SlidersHorizontal } from 'lu
 import { Button, Card, Menu } from '@helix/ui';
 import { useSetViewSetting, useViewSettings } from '../../api/view-settings';
 import { FolderTree } from './FolderTree';
-import { useDragged, useFileActions } from './use-file-actions';
+import { useDragged } from './drag';
+import { useFileActions } from './use-file-actions';
 import { t } from '../../i18n';
 
 export interface FilesLayoutProps {

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
 import type { Column, Sort } from './sorting';
-import { DRAG_TYPE, useDragged } from './use-file-actions';
+import { DRAG_TYPE, useDragged } from './drag';
 import { t } from '../../i18n';
 
 export interface Selection {
