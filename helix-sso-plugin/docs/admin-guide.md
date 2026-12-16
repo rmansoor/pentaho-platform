@@ -468,7 +468,9 @@ with the Administer Security permission.
   Google, Okta, Auth0, Amazon Cognito, Keycloak, or another OpenID Connect provider) and fill in its
   own fields, such as the Entra tenant or the Okta domain: Helix works out the issuer and shows it.
   **Who may sign in** sets the allowed domains (required for Google) and the allowed Entra tenants
-  (required with `organizations` or `common`). **Advanced** has the user-name and groups claims, an
+  (required with `organizations` or `common`). For several tenants, **User names by tenant** sets
+  `tenant-domains`, and a checkbox sets `allow-unlisted-domains`. If tenants have role maps of their own in the
+  file, a note says so: the rows under **Roles** don't count for them. **Advanced** has the user-name and groups claims, an
   issuer override and `trust-unverified-email`. **Test connection** checks that the server can
   read the issuer's discovery document and signing keys. It doesn't check the client ID or secret:
   sign in once to check those.
@@ -491,9 +493,9 @@ If someone else saved in between, Helix asks you to reload instead of overwritin
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
 including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
-`client-auth`, `client-key`, `admin-tenants` and `tenant-role-map` are edited in the file. Saving a provider
-from the screen removes any preset field that provider doesn't use.
+`graph-groups`, `graph-host`, `user-roles`, `client-auth`, `client-key`, `admin-tenants` and
+`tenant-role-map` are edited in the file. Saving a provider from the screen removes any preset field that
+provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -519,8 +521,8 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: for Google, accounts run by a Google Workspace with one of these domains, not personal accounts with such an address (`gmail.com` allows personal Gmail accounts); for other IdPs, the domain of a verified email. `*` accepts any. |
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
-| `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. Edit it in the file. |
-| `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. Edit it in the file. |
+| `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. |
+| `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. |
 | `sso.registration.<id>.graph-groups` | `false` | Entra: read the groups of people in more than 200 from Microsoft Graph. See [Reading groups from Microsoft Graph](#reading-groups-from-microsoft-graph). Edit it in the file. |
 | `sso.registration.<id>.graph-host` | from the sign-in address | Entra: the Microsoft Graph address for `graph-groups`. Only Microsoft's own addresses are accepted. Needed for the US Government DoD cloud. Edit it in the file. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
@@ -625,8 +627,8 @@ use SSO.
 ## Managing SSO users
 
 **Administration > Users** in the Helix console lists SSO users under **Single sign-on users**. Selecting one shows the
-IdP they use, their email, last sign-in, the roles mapped at their last sign-in, and their access
-tokens.
+IdP they use, their email, last sign-in, the roles that count for them now, and their access tokens. For
+Entra users it also shows the tenant ID and object ID their name is bound to.
 
 ![An SSO user in Administration > Users](images/admin-sso-user.png)
 

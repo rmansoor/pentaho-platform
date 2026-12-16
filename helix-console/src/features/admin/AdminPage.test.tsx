@@ -152,6 +152,7 @@ describe('Administration: single sign-on users', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'alice' })).toBeInTheDocument();
     expect(screen.getByText('Signs in through keycloak')).toBeInTheDocument();
     expect(screen.getByText('alice@example.test')).toBeInTheDocument();
+    expect(screen.queryByText('Entra tenant ID')).not.toBeInTheDocument();
     const roles = screen.getByRole('region', { name: 'Roles' });
     expect(within(roles).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Business Analyst', 'Authenticated']);
     // read-only: no role checkboxes, no password change
@@ -162,6 +163,17 @@ describe('Administration: single sign-on users', () => {
     await user.click(within(screen.getByRole('list', { name: 'Users' })).getByRole('button', { name: 'suzy' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'suzy' })).toBeInTheDocument();
     expect(await screen.findByRole('checkbox', { name: 'Power User' })).toBeChecked();
+  });
+
+  it('shows the Entra account an SSO user is bound to', async () => {
+    const user = userEvent.setup();
+    const tenantId = '72f988bf-86f1-41af-91ab-2d7cd011db47';
+    const objectId = '11111111-aaaa-4aaa-8aaa-000000000001';
+    await open(createFixtureAdminSource({ sso: [{ ...SAMPLE_SSO_USERS[0]!, name: 'eva', idp: 'entra', tenantId, objectId }] }));
+    await user.click(within(await screen.findByRole('list', { name: 'Single sign-on users' })).getByRole('button', { name: 'eva' }));
+    expect(await screen.findByText('Entra tenant ID')).toBeInTheDocument();
+    expect(screen.getByText(tenantId)).toBeInTheDocument();
+    expect(screen.getByText(objectId)).toBeInTheDocument();
   });
 
   it('removes an SSO user after confirming', async () => {

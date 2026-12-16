@@ -504,7 +504,9 @@ installiert ist, und nur für Benutzer mit der Berechtigung „Sicherheit verwal
   OpenID-Connect-Anbieter) und füllen Sie seine eigenen Felder aus, etwa den Entra-Mandanten oder die
   Okta-Domain: Helix ermittelt den Aussteller und zeigt ihn an. **Wer sich anmelden darf** legt die
   zulässigen Domains (bei Google Pflicht) und die zulässigen Entra-Mandanten (mit `organizations` oder
-  `common` Pflicht) fest. **Erweitert** enthält die Benutzernamen- und Gruppen-Claims, das Ersetzen der
+  `common` Pflicht) fest. Bei mehreren Mandanten legt **Benutzernamen nach Mandant** `tenant-domains` fest,
+  ein Kontrollkästchen `allow-unlisted-domains`. Haben Mandanten in der Datei eigene Rollenzuordnungen, sagt
+  das ein Hinweis: Die Zeilen unter **Rollen** zählen für sie nicht. **Erweitert** enthält die Benutzernamen- und Gruppen-Claims, das Ersetzen der
   Aussteller-URL und `trust-unverified-email`. **Verbindung testen** prüft, ob der Server das
   Discovery-Dokument und die Signaturschlüssel des Ausstellers lesen kann. Client-ID und
   Client-Geheimnis prüft es nicht: Melden Sie sich dafür einmal an.
@@ -531,10 +533,9 @@ auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
 wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
-`client-auth`, `client-key`, `admin-tenants`, `tenant-role-map` sowie die Einstellungen für Benutzer, Token
-und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
-verwendet.
+`graph-groups`, `graph-host`, `user-roles`, `client-auth`, `client-key`, `admin-tenants`, `tenant-role-map`
+sowie die Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
+eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht verwendet.
 
 ## Das Plugin konfigurieren: alle Einstellungen
 
@@ -560,8 +561,8 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.groups-claim` | der der Voreinstellung, sonst `sso.groups-claim` | Der Gruppen-Claim für diesen Anbieter (Cognito: `cognito:groups`). Ein Name mit Namensraum (`https://example.com/groups`) wird unverändert gelesen; ein Name mit Punkten, der kein Claim ist, wird in verschachtelte Claims verfolgt (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: bei Google Konten eines Google Workspace mit einer dieser Domains, keine privaten Konten mit einer solchen Adresse (`gmail.com` lässt private Gmail-Konten zu); bei anderen Anbietern die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
-| `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. In der Datei bearbeiten. |
-| `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. In der Datei bearbeiten. |
+| `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. |
+| `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. |
 | `sso.registration.<id>.graph-groups` | `false` | Entra: die Gruppen von Personen in mehr als 200 Gruppen aus Microsoft Graph lesen. Siehe [Gruppen aus Microsoft Graph lesen](#gruppen-aus-microsoft-graph-lesen). In der Datei bearbeiten. |
 | `sso.registration.<id>.graph-host` | aus der Anmeldeadresse | Entra: die Microsoft-Graph-Adresse für `graph-groups`. Nur Microsofts eigene Adressen werden akzeptiert. Nötig für die DoD-Cloud der US-Regierung. In der Datei bearbeiten. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
@@ -669,7 +670,8 @@ Personen nur noch SSO verwenden sollen.
 
 **Verwaltung > Benutzer** in der Helix-Konsole listet SSO-Benutzer unter **Single-Sign-on-Benutzer** auf.
 Bei Auswahl eines Benutzers sehen Sie den verwendeten Identitätsanbieter, die E-Mail-Adresse, die letzte
-Anmeldung, die bei der letzten Anmeldung zugeordneten Rollen und die Zugriffstoken.
+Anmeldung, die Rollen, die jetzt für ihn gelten, und die Zugriffstoken. Bei Entra-Benutzern sehen Sie
+außerdem die Mandanten-ID und die Objekt-ID, an die der Name gebunden ist.
 
 ![Ein SSO-Benutzer unter Verwaltung > Benutzer](images/admin-sso-user.png)
 
