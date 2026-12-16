@@ -150,26 +150,26 @@ test('A new role keeps its members and can be deleted; a built-in one cannot', {
 });
 
 test('A user without extra roles is offered only what they may do', { tag: ['@SHL-01', '@SHL-03', '@SYS-S3'] }, async ({ page, newUser, visitor }) => {
+  // what makes something in the repository; plugins' own items are always listed (CWBA-412)
+  const creating = ['New folder', 'Upload files', 'Database connection'];
+  const restricted = ['Schedules', 'Datasets', 'Data sources', 'Administration'];
   const newMenu = async (p: typeof page) => {
     await p.goto(`/pentaho/console/files?path=${encodeURIComponent('/public')}`);
     await expect(p.getByRole('grid', { name: 'Files in Public' })).toBeVisible();
     await p.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
-    await expect(p.getByRole('menuitem', { name: 'New folder' })).toBeVisible();
+    await expect(p.getByRole('menuitem', { name: 'Studio Report' })).toBeVisible();
   };
-  const item = (p: typeof page, name: string) => p.getByRole('menuitem', { name });
   await newMenu(page);
-  await expect(item(page, 'Upload files')).toBeVisible();
-  await expect(item(page, 'Database connection')).toBeVisible();
+  for (const name of creating) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of restricted) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 
+  // a new server lets its users only read
   const user = await newUser('fewer-rights');
   const limited = await visitor();
   await signIn(limited, user);
   await newMenu(limited);
-  await expect(item(limited, 'Upload files'), 'needs Publish outside their own folder').toHaveCount(0);
-  await expect(item(limited, 'Database connection'), 'needs Manage Data Sources').toHaveCount(0);
-  for (const area of ['Data sources', 'Administration']) {
-    await expect(limited.getByRole('link', { name: area, exact: true })).toHaveCount(0);
-  }
+  for (const name of creating) await expect(limited.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
+  for (const name of restricted) await expect(limited.getByRole('link', { name, exact: true })).toHaveCount(0);
 
   // by its address, too
   await limited.goto('/pentaho/console/admin');
