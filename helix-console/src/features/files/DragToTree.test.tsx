@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { renderApp } from '../../test/render-app';
+import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+
+const REPORTS = '/public/Steel Wheels/Reports';
+const DASH = '/public/Steel Wheels/Dashboards';
+
+/** jsdom has no DataTransfer: a stand-in that keeps what's set. */
+function transfer() {
+  const data = new Map<string, string>();
+  return {
+    types: [] as string[],
+    effectAllowed: 'all',
+    dropEffect: 'none',
+    setData(type: string, value: string) {
+      data.set(type, value);
+      this.types = [...data.keys()];
+    },
+    getData: (type: string) => data.get(type) ?? '',
+    files: [],
+  };
+}
+
+async function setup() {
+  const source = createFixtureRepoSource();
+  await renderApp(`/files?path=${REPORTS}`, source);
+  const grid = await screen.findByRole('grid', { name: 'Files in Reports' });
+  const tree = screen.getByRole('tree', { name: 'Folders' });
+  const target = await waitFor(() => {
+    const node = tree.querySelector<HTMLElement>(`[data-path="${DASH}"] > div`);
+    if (!node) throw new Error('Dashboards not in the tree yet');
+    return node;
+  });
+  const row = (name: string) => within(grid).getByText(name).closest<HTMLElement>('[role="row"]')!;
+  return { source, row, target };
+}
+
+function drag(from: HTMLElement, to: HTMLElement, keys: { ctrlKey?: boolean } = {}) {
+  const dataTransfer = transfer();
+  // jsdom's drag events don't take modifier keys from the init: set them on the event.
+  const withKeys = (event: Event) => (Object.defineProperty(event, 'ctrlKey', { value: !!keys.ctrlKey }), event);
+  fireEvent.dragStart(from, { dataTransfer });
+  fireEvent(to, withKeys(createEvent.dragOver(to, { dataTransfer })));
+  fireEvent(to, withKeys(createEvent.drop(to, { dataTransfer })));
+  fireEvent.dragEnd(from, { dataTransfer });
+}
+
+describe('Files: drag onto a folder in the tree (CWBA-23, FIL-03)', () => {
+  it('moves the dragged row there', async () => {
+    const { source, row, target } = await setup();
+    drag(row('Buyer Report'), target);
+    await waitFor(() => expect(source.moves).toEqual([{ folder: DASH, ids: [expect.stringContaining('Buyer Report')] }]));
+    expect(await screen.findByText(/1 item moved to/)).toBeInTheDocument();
+  });
+
+  it('copies with Ctrl (or Alt), and carries the whole selection when a selected row is dragged', async () => {
+    const { source, row, target } = await setup();
+    fireEvent.click(row('Buyer Report'));
+    fireEvent.click(row('Inventory List'), { ctrlKey: true });
+    drag(row('Inventory List'), target, { ctrlKey: true });
+    await waitFor(() => expect(source.copies).toHaveLength(1));
+    expect(source.copies[0]).toMatchObject({ folder: DASH });
+    expect(source.copies[0]!.ids).toHaveLength(2);
+    expect(source.moves).toEqual([]);
+  });
+
+  it('ignores files dragged in from the desktop (that is upload) and anything else', async () => {
+    const { source, target } = await setup();
+    const dataTransfer = { types: ['Files'], files: [], getData: () => '', dropEffect: 'none' };
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(source.moves).toEqual([]);
+    expect(source.copies).toEqual([]);
+  });
+});

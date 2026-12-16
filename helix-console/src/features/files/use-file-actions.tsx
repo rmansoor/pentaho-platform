@@ -30,6 +30,10 @@ export const useClipboard = create<Clipboard>()(
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
 
+/** FIL-03: what's being dragged from the file table to a tree folder (dataTransfer can't carry the items). */
+export const DRAG_TYPE = 'application/x-helix-items';
+export const useDragged = create<{ items: RepoItem[] }>(() => ({ items: [] }));
+
 /** A file's name without its extension: what rename edits (the server keeps the extension). */
 export function baseName(item: RepoItem): string {
   if (item.folder) return item.name;
@@ -73,9 +77,18 @@ export function useFileActions() {
   };
 
   /** Pastes the clipboard into `dest`; asks what to do when names are taken there (Keep both, Replace, Skip). */
-  const paste = async (dest: string) => {
+  const paste = (dest: string) => {
     const { action, items } = useClipboard.getState();
-    if (!action || !items.length || busy) return;
+    if (!action) return Promise.resolve();
+    return transfer(dest, action, items, true);
+  };
+
+  /** FIL-03: items dropped on a tree folder: moved, or copied with Ctrl/Alt. The clipboard is left as it is. */
+  const drop = (dest: string, items: RepoItem[], copy: boolean) => transfer(dest, copy ? 'copy' : 'cut', items, false);
+
+  /** Copies or moves `items` into `dest` (paste and drop), with the clash dialog. */
+  const transfer = async (dest: string, action: 'cut' | 'copy', items: RepoItem[], fromClipboard: boolean) => {
+    if (!items.length || busy) return;
     if (items.some((i) => i.folder && (dest === i.path || dest.startsWith(`${i.path}/`)))) {
       toast(t('files.clipboard.intoItself'), { tone: 'danger' });
       return;
@@ -115,7 +128,7 @@ export function useFileActions() {
           await source.copyItems(dest, replaced.map((i) => i.id), mode);
           await source.moveToTrash(replaced.map((i) => i.id));
         }
-        useClipboard.setState({ action: null, items: [] });
+        if (fromClipboard) useClipboard.setState({ action: null, items: [] });
         toast(t('files.clipboard.moved', { count: plain.length + replaced.length, folder: displayFolder(dest) }));
       }
     } catch (e) {
@@ -135,6 +148,7 @@ export function useFileActions() {
     cut,
     copy,
     paste,
+    drop,
     canEdit,
     edit,
     canOpenInNewWindow,

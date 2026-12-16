@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { ChevronRight, LoaderCircle, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { useSubfolders } from '../../api/repo-context';
 import { ancestorsOf, ROOT_FOLDERS } from './paths';
 import { t } from '../../i18n';
 import { sortByName } from './sorting';
+import { DRAG_TYPE } from './use-file-actions';
 
 /** Tree id of the Trash entry; not a repository path. */
 export const TRASH_NODE = 'trash:';
@@ -15,6 +16,8 @@ export interface FolderTreeProps {
   onSelect: (path: string) => void;
   /** Without it there is no Trash node: the tree is a folder picker (Save as). */
   onOpenTrash?: () => void;
+  /** FIL-03: rows from the file table dropped on a folder; `copy` with Ctrl/Alt (Option on a Mac). */
+  onDropItems?: (dest: string, copy: boolean) => void;
 }
 
 /**
@@ -22,7 +25,7 @@ export interface FolderTreeProps {
  * visible items, Right/Left expand and collapse, Enter or Space opens the folder.
  * Children load when a node is first expanded and share the cache with the file table.
  */
-export function FolderTree({ currentPath, onSelect, onOpenTrash }: FolderTreeProps) {
+export function FolderTree({ currentPath, onSelect, onOpenTrash, onDropItems }: FolderTreeProps) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(ancestorsOf(currentPath)));
   const [focusPath, setFocusPath] = useState(currentPath);
   const treeRef = useRef<HTMLUListElement>(null);
@@ -110,6 +113,7 @@ export function FolderTree({ currentPath, onSelect, onOpenTrash }: FolderTreePro
           setOpen={setOpen}
           onSelect={onSelect}
           onFocusPath={setFocusPath}
+          onDropItems={onDropItems}
         />
       ))}
       {onOpenTrash && (<li
@@ -152,10 +156,13 @@ interface TreeNodeProps {
   setOpen: (path: string, open: boolean) => void;
   onSelect: (path: string) => void;
   onFocusPath: (path: string) => void;
+  onDropItems?: (dest: string, copy: boolean) => void;
 }
 
 function TreeNode(props: TreeNodeProps) {
-  const { path, label, level, parent, currentPath, focusPath, expanded, setOpen, onSelect, onFocusPath } = props;
+  const { path, label, level, parent, currentPath, focusPath, expanded, setOpen, onSelect, onFocusPath, onDropItems } = props;
+  const [dropping, setDropping] = useState(false);
+  const accepts = (e: DragEvent) => !!onDropItems && Array.from(e.dataTransfer.types).includes(DRAG_TYPE);
   const isOpen = expanded.has(path);
   const { data, isPending, isError } = useSubfolders(path, isOpen);
   const subfolders = data ? sortByName(data.children.filter((c) => c.folder)) : [];
@@ -180,11 +187,25 @@ function TreeNode(props: TreeNodeProps) {
     >
       <div
         onClick={() => onSelect(path)}
+        onDragOver={(e) => {
+          if (!accepts(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? 'copy' : 'move';
+          setDropping(true);
+        }}
+        onDragLeave={() => setDropping(false)}
+        onDrop={(e) => {
+          setDropping(false);
+          if (!accepts(e)) return;
+          e.preventDefault();
+          onDropItems!(path, e.ctrlKey || e.altKey);
+        }}
+        data-drop-target={dropping || undefined}
         style={{ paddingLeft: 4 + (level - 1) * 16 }}
         className={cn(
           'flex h-9 cursor-pointer items-center gap-1 rounded-[8px] pr-2.5',
           'group-focus-visible/item:outline-2 group-focus-visible/item:outline-focus',
-          selected ? 'bg-accent-soft font-bold text-accent' : 'hover:bg-bg',
+          dropping ? 'bg-accent-soft ring-2 ring-accent' : selected ? 'bg-accent-soft font-bold text-accent' : 'hover:bg-bg',
         )}
       >
         <span
