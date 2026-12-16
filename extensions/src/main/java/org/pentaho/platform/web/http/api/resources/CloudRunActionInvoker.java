@@ -54,12 +54,26 @@ public class CloudRunActionInvoker implements IActionInvoker {
       return delegate.invokeAction( action, user, params );
     }
     cloud.beginRun();
-    IActionInvokeStatus status = delegate.invokeAction( action, user, params );
+    IActionInvokeStatus status;
+    try {
+      status = delegate.invokeAction( action, user, params );
+    } catch ( Exception | Error e ) {
+      // the run failed: its output, whatever was written, isn't saved
+      cloud.endRun( false );
+      throw e;
+    }
     // the run's own provider instance, if the plugin made another one
     CloudOutputStreamProvider ran = status != null && status.getStreamProvider() instanceof CloudOutputStreamProvider used
       ? used : cloud;
-    String failure = ran.endRun();
-    if ( failure == null || status == null ) {
+    boolean succeeded = status != null && status.isExecutionSuccessful() && status.getThrowable() == null;
+    String failure = ran.endRun( succeeded );
+    if ( status == null ) {
+      // a run with no status (the plugin's "remote" case) can't be confirmed: its output isn't saved
+      logger.error( "Schedule run gave no status, so its cloud output wasn't saved"
+        + ( failure != null ? ": " + failure : "" ) );
+      return null;
+    }
+    if ( failure == null ) {
       return status;
     }
     logger.error( "Schedule run failed: " + failure );
