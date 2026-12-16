@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useBlocker } from '@tanstack/react-router';
-import { Plus, Shield, Users, User, X } from 'lucide-react';
+import { Link, useBlocker } from '@tanstack/react-router';
+import { CalendarClock, Plus, Shield, Users, User, X } from 'lucide-react';
 import { Button, Checkbox, Dialog, IconButton, Switch, Tabs, toast } from '@helix/ui';
-import { repoKeys, useAcl, useFlags, useRecipients, useRepoSource } from '../../api/repo-context';
+import { repoKeys, useAcl, useFlags, useRecipients, useRepoSource, useSession } from '../../api/repo-context';
+import { useJobs } from '../../api/scheduler-context';
 import { kindLabel, PERMISSIONS, type AclEntry, type FileAcl, type FileFlags, type Permission, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
 import { formatDateTime, formatSize } from './format';
@@ -266,7 +267,55 @@ function GeneralTab({
           </>
         )}
       </fieldset>
+      {!item.folder && <FileSchedules path={item.path} schedulingOff={flags?.schedulable === false} />}
     </div>
+  );
+}
+
+/** PRP-06: the schedules that run this file, as far as the user can see them (their own; everyone's for an administrator). */
+function FileSchedules({ path, schedulingOff }: { path: string; schedulingOff: boolean }) {
+  const canSchedule = useSession().data?.permissions.canSchedule === true;
+  // Only asked for people who can schedule: for anyone else the server may refuse.
+  const jobs = useJobs(canSchedule);
+  if (!canSchedule) return null;
+  const mine = (jobs.data ?? []).filter((j) => j.inputFile === path);
+  return (
+    <section aria-labelledby="props-schedules" className="flex flex-col gap-3 border-t border-divider pt-5">
+      <h3 id="props-schedules" className="m-0 flex items-center gap-2 text-[14px] font-bold">
+        <CalendarClock size={15} aria-hidden="true" className="text-fg-muted" />
+        {t('files.props.schedules.title')}
+      </h3>
+      {jobs.isPending ? (
+        <p className="m-0 text-fg-muted">{t('common.loading')}</p>
+      ) : jobs.isError ? (
+        <QueryError error={jobs.error} onRetry={() => void jobs.refetch()} />
+      ) : mine.length === 0 ? (
+        <p className="m-0 text-fg-muted">{t('files.props.schedules.none')}</p>
+      ) : (
+        <>
+          {schedulingOff && <p className="m-0 rounded-[8px] bg-bg px-3 py-2 text-[13px] text-fg-soft">{t('files.props.schedules.offNote', { count: mine.length })}</p>}
+          <ul aria-labelledby="props-schedules" className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {mine.map((j) => (
+              <li key={j.id} className="flex flex-col rounded-[8px] bg-bg px-3 py-2 text-[13.5px]">
+                <span className="font-semibold">{j.name}</span>
+                <span className="text-fg-muted">
+                  {[
+                    j.recurrence,
+                    j.state === 'paused' ? t('files.props.schedules.paused') : j.nextRun ? t('files.props.schedules.next', { when: formatDateTime(j.nextRun) ?? '' }) : null,
+                    j.owner,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link to="/schedules" className="text-[13px] font-semibold text-accent">
+            {t('files.props.schedules.open')}
+          </Link>
+        </>
+      )}
+    </section>
   );
 }
 
