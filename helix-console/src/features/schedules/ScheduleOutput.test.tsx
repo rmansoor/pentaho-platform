@@ -55,12 +55,14 @@ describe('Schedule output (CWBA-374)', () => {
 
     await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
     await screen.findByText(/Scheduled "Load orders"/);
-    expect(scheduler.requests.at(-1)).toMatchObject({
-      jobName: 'Load orders',
-      outputFile: '/public/Team Reports',
-      appendDateFormat: 'yyyyMMddHHmmss',
-      overwriteFile: 'false',
-    });
+    expect(scheduler.requests.at(-1)).toMatchObject({ jobName: 'Load orders', outputFile: '/public/Team Reports' });
+    // as the scheduler reads them: typed job parameters
+    expect(scheduler.requests.at(-1)!.jobParameters).toEqual(
+      expect.arrayContaining([
+        { name: 'appendDateFormat', type: 'string', stringValue: ['yyyyMMddHHmmss'] },
+        { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['true'] },
+      ]),
+    );
   });
 
   it("doesn't let the picker choose a folder the user can't write to", async () => {
@@ -84,10 +86,12 @@ describe('Schedule output (CWBA-374)', () => {
       jobName: 'Orders nightly',
       inputFile: `${DI}/Load orders.ktr`,
       outputFile: '/public/Team Reports',
-      appendDateFormat: 'yyyy-MM-dd',
-      overwriteFile: 'true',
       simpleJobTrigger: { uiPassParam: 'DAILY', repeatInterval: 86400, repeatCount: -1, startHour: 6, startMin: 0, startYear: 126, startMonth: 11, startDay: 1 },
-      jobParameters: [],
+      // as a saved schedule holds them: typed job parameters
+      jobParameters: [
+        { name: 'appendDateFormat', type: 'string', stringValue: ['yyyy-MM-dd'] },
+        { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['false'] },
+      ],
     });
     const user = userEvent.setup();
     await renderApp('/schedules', repo, scheduler);
@@ -100,13 +104,11 @@ describe('Schedule output (CWBA-374)', () => {
 
     await user.click(within(sheet).getByRole('checkbox', { name: 'Overwrite files with the same name' }));
     await user.click(within(sheet).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() =>
-      expect(scheduler.requests.at(-1)).toMatchObject({ outputFile: '/public/Team Reports', appendDateFormat: 'yyyy-MM-dd', overwriteFile: 'false' }),
-    );
-    // the options aren't sent again as report parameters
-    const names = (scheduler.requests.at(-1)!.jobParameters as Array<{ name: string }>).map((p) => p.name);
-    expect(names).not.toContain('appendDateFormat');
-    expect(names).not.toContain('autoCreateUniqueFilename');
+    await waitFor(() => expect(scheduler.requests.at(-1)).toMatchObject({ outputFile: '/public/Team Reports' }));
+    // the options once each, as the scheduler reads them (not also carried over as report parameters)
+    const params = scheduler.requests.at(-1)!.jobParameters as Array<{ name: string; type: string; stringValue: string[] }>;
+    expect(params.filter((p) => p.name === 'appendDateFormat')).toEqual([{ name: 'appendDateFormat', type: 'string', stringValue: ['yyyy-MM-dd'] }]);
+    expect(params.filter((p) => p.name === 'autoCreateUniqueFilename')).toEqual([{ name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['true'] }]);
   });
 
   it("won't save to a folder the user can no longer write to, and says why", async () => {
