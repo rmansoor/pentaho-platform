@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
-import { FIND_LIMIT, offersRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
+import { FIND_LIMIT, offersRunControl, offersRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
 import { formatDateTime } from '../ui/format';
 import { CopyButton } from '../ui/CopyButton';
 import { Figures } from '../ui/Figures';
@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
 import { RunBadge, took } from './RunBadge';
+import { RunControls } from './RunControls';
 import { RunDetails } from './RunDetails';
 import { RunLog } from './RunLog';
 
@@ -79,6 +80,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
           <span className="text-fg-soft">{t('tray.run.onWorker', { name: workerName })}</span>
         )}
       </div>
+      {offersRunControl(worker) && <RunControls run={run} now={now} />}
 
       {reason ? (
         <section aria-labelledby="tray-run-why" className="rounded-control bg-danger-bg px-4 py-3 text-danger-fg">

@@ -250,6 +250,24 @@ public class TrayResource {
     return response;
   }
 
+  /**
+   * Stops, pauses or resumes a run, whoever started it (CWDI-247). The answer says what the worker did. Waits as long
+   * as for a log: giving up earlier would leave it open whether the run was stopped.
+   */
+  @POST
+  @Path( "/runs/{workerId}/{carteId}/{action: stop|pause|resume}" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response controlRun( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                              @PathParam( "action" ) String action ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    return change( "POST", "/runs/" + workerId + "/" + carteId + "/" + action, MIN_LOG_TIMEOUT_MS );
+  }
+
   /** The queue: jobs, optionally by state (CWDI-191). */
   @GET
   @Path( "/jobs" )
@@ -322,9 +340,13 @@ public class TrayResource {
     return forward( method, trayPath, uriInfo, allowedParams, 0 );
   }
 
-  /** A change to a worker or job. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
+  /** A change to a worker, job or run. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
   private Response change( String method, String trayPath ) {
-    Response response = forward( method, trayPath, null, List.of() );
+    return change( method, trayPath, 0 );
+  }
+
+  private Response change( String method, String trayPath, int minTimeoutMs ) {
+    Response response = forward( method, trayPath, null, List.of(), minTimeoutMs );
     audit.accept( "change: user=" + auditUser() + " " + method + " " + trayPath + " -> HTTP " + response.getStatus() );
     return response;
   }
