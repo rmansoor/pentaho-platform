@@ -1,0 +1,144 @@
+# The Helix console's end-to-end tests (helix-console/e2e) against a real server (CWBA-418).
+#
+# Builds nothing: it starts the server zip pentaho-server-ce.yml published last (the pre-release
+# helix-rebrand-latest) with the plugins' latest green builds, as that workflow's smoke job does, and runs the
+# tests of the same commit. The run's summary lists the design document's feature IDs with their result.
+#
+# Nightly: GitHub fires schedules only from the default branch, which is master, so the schedule is in master's
+# console-e2e-nightly.yml, which calls this file on helix-rebrand.
+#
+# No Actions cache (the repository is at its limit) and no repository secrets. The account is the fresh server's own
+# default administrator with its sample data, on a machine that is thrown away. It signs in once, without retries.
+name: console-e2e
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  # only for changes to the tests or to how they run: the server is the published build, not the pull request's
+  pull_request:
+    paths:
+      - 'helix-console/e2e/**'
+      - 'helix-console/playwright.config.ts'
+      - '.github/workflows/console-e2e.yml'
+      - '.github/ci-oak-smoke.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: console-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: console e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the latest server build
+        id: build
+        run: |
+          WORK="$RUNNER_TEMP/e2e-server"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          # pentaho-server-ce.yml replaces the pre-release (it is gone for a moment), hence the second and third try
+          for try in 1 2 3; do
+            rm -rf "$WORK" && mkdir -p "$WORK/zip"
+            sha=$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish) \
+              && gh release download helix-rebrand-latest -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/zip" \
+              && [ "$sha" = "$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" ] \
+              && break
+            [ "$try" != 3 ] || { echo "::error title=No server build::Could not download the helix-rebrand-latest pre-release"; exit 1; }
+            sleep 60
+          done
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/helix-rebrand" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "Server build: [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)"
+            [ "$sha" = "$head" ] || echo "(helix-rebrand is at \`${head:0:10}\`; its build is not published yet, or it failed)"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # the tests that belong to the server; a pull request runs its own
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || steps.build.outputs.sha }}
+          sparse-checkout: |
+            .github
+            helix-console
+
+      - name: Download the plugins
+        run: |
+          mkdir -p "$WORK/plugins"
+          for spec in data-access:data-access.yml:data-access-plugin \
+                      pentaho-analytics-studio:analytics-studio.yml:analytics-studio \
+                      pentaho-studio-reporting:studio-reporting.yml:studio-reporting \
+                      pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards; do
+            IFS=: read -r repo wf art <<< "$spec"
+            branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name)
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "rmansoor/$repo@$branch: run $id ($sha)"
+            gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "$WORK/dl-$repo"
+            find "$WORK/dl-$repo" -name '*.zip' -exec cp {} "$WORK/plugins/" \;
+          done
+          ls -l "$WORK/plugins"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Keep in step with helix-console.node.version in helix-console/pom.xml.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          package-manager-cache: false
+
+      - name: Install the tests
+        working-directory: helix-console
+        run: npm ci --no-audit --no-fund
+
+      - name: Start the server
+        id: server
+        env:
+          PENTAHO_SMOKE_CONSOLE: '1'
+          PENTAHO_SMOKE_KEEP: '1'
+        run: |
+          bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
+            data-access analytics-studio studio-reporting studio-dashboards
+
+      # Chrome comes with the runner (playwright.config.ts asks for it), so no browser is downloaded.
+      - name: Run the tests
+        id: tests
+        working-directory: helix-console
+        env:
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+        run: npm run e2e
+
+      - name: Say that nothing was checked
+        if: ${{ failure() && steps.tests.outcome == 'skipped' }}
+        env:
+          WHY: ${{ steps.server.outcome == 'failure' && 'The server did not start cleanly. See the step "Start the server" and the server-logs artifact.' || 'See the failed step.' }}
+        run: printf '### Console e2e failed before the tests\n\nNo feature was checked. %s\n' "$WHY" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the test report
+        if: ${{ failure() && steps.tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-e2e-report
+          path: |
+            helix-console/playwright-report/
+            helix-console/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Keep the server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs
+          path: ${{ runner.temp }}/e2e-server/run/pentaho-server/tomcat/logs
+          retention-days: 7
+          if-no-files-found: ignore

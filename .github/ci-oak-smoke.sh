@@ -9,6 +9,7 @@
 # Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
 # account). Once both "Server startup in" (Tomcat) and "The system has finished initializing" (Pentaho) are logged,
 # one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
+# With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
 # Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
 set -uo pipefail
 
@@ -167,3 +168,16 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
 fi
 
 echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console"
+if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
+  # The sample content is imported in the background, for about a minute after the start. The importer renames each
+  # zip when it is done with it, also after an error.
+  CONTENT="$SRV/pentaho-solutions/system/default-content"
+  for (( i = 0; i < 300; i += 2 )); do
+    compgen -G "$CONTENT/*.zip" >/dev/null || break
+    sleep 2
+  done
+  ! compgen -G "$CONTENT/*.zip" >/dev/null || fail "the sample content was not imported within 300s: $(ls "$CONTENT")"
+  echo "Sample content: $(ls "$CONTENT" | tr '\n' ' ') (${i}s after the checks)"
+  trap - EXIT
+  echo "The server keeps running on port $PORT"
+fi
