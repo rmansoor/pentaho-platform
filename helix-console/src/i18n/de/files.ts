@@ -121,6 +121,10 @@ export const files: Catalog['files'] = {
     keepBoth: 'Beide behalten',
   },
   props: {
+    leaveTitle: 'Änderungen verwerfen?',
+    leaveDescription: 'Die Änderungen an Eigenschaften und Freigabe wurden nicht gespeichert.',
+    keepEditing: 'Weiter bearbeiten',
+    discard: 'Änderungen verwerfen',
     schedules: {
       title: 'Zeitpläne, die diese Datei ausführen',
       none: 'Keine Zeitpläne führen diese Datei aus.',

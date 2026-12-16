@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useBlocker } from '@tanstack/react-router';
 import { CalendarClock, Plus, Shield, Users, User, X } from 'lucide-react';
 import { Button, Checkbox, Dialog, IconButton, Switch, Tabs, toast } from '@helix/ui';
 import { repoKeys, useAcl, useFlags, useRecipients, useRepoSource, useSession } from '../../api/repo-context';
@@ -52,21 +52,73 @@ const sameAcl = (a: FileAcl, b: FileAcl) => {
 
 /** Properties and Sharing for one file or folder, in a side sheet. */
 export function PropertiesSheet({ item, initialTab = 'general', onClose }: PropertiesSheetProps) {
+  // PRP-07: closing with unsaved changes (Esc, the close button, Cancel, or leaving the page) asks first.
+  const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const requestClose = () => (dirty ? setAsking(true) : onClose());
+  const blocker = useBlocker({ shouldBlockFn: () => dirty, enableBeforeUnload: () => dirty, withResolver: true });
+  useEffect(() => {
+    if (item === null) setDirty(false);
+  }, [item]);
   return (
-    <Dialog
-      variant="sheet"
-      open={item !== null}
-      onClose={onClose}
-      title={item?.title ?? ''}
-      description={item ? `${kindLabel(item.kind)} · ${displayFolder(item.path.slice(0, item.path.lastIndexOf('/')))}` : undefined}
-      actions={null}
-    >
-      {item && <PropertiesBody key={item.id} item={item} initialTab={initialTab} onClose={onClose} />}
-    </Dialog>
+    <>
+      <Dialog
+        variant="sheet"
+        open={item !== null}
+        onClose={requestClose}
+        title={item?.title ?? ''}
+        description={item ? `${kindLabel(item.kind)} · ${displayFolder(item.path.slice(0, item.path.lastIndexOf('/')))}` : undefined}
+        actions={null}
+      >
+        {item && <PropertiesBody key={item.id} item={item} initialTab={initialTab} onClose={onClose} onCancel={requestClose} onDirty={setDirty} />}
+      </Dialog>
+      {(asking || blocker.status === 'blocked') && (
+        <Dialog
+          open
+          onClose={() => (asking ? setAsking(false) : blocker.reset?.())}
+          title={t('files.props.leaveTitle')}
+          description={t('files.props.leaveDescription')}
+          actions={
+            <>
+              <Button size="sm" onClick={() => (asking ? setAsking(false) : blocker.reset?.())}>
+                {t('files.props.keepEditing')}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  setDirty(false);
+                  if (asking) {
+                    setAsking(false);
+                    onClose();
+                  } else blocker.proceed?.();
+                }}
+              >
+                {t('files.props.discard')}
+              </Button>
+            </>
+          }
+        />
+      )}
+    </>
   );
 }
 
-function PropertiesBody({ item, initialTab, onClose }: { item: RepoItem; initialTab: PropertiesTab; onClose: () => void }) {
+function PropertiesBody({
+  item,
+  initialTab,
+  onClose,
+  onCancel,
+  onDirty,
+}: {
+  item: RepoItem;
+  initialTab: PropertiesTab;
+  /** After saving: close without asking. */
+  onClose: () => void;
+  /** Cancel: asks first when there are changes. */
+  onCancel: () => void;
+  onDirty: (dirty: boolean) => void;
+}) {
   const source = useRepoSource();
   const queryClient = useQueryClient();
   const acl = useAcl(item.path);
@@ -85,6 +137,9 @@ function PropertiesBody({ item, initialTab, onClose }: { item: RepoItem; initial
 
   const flagsDirty = !!(draftFlags && flags.data) && (draftFlags.hidden !== flags.data.hidden || draftFlags.schedulable !== flags.data.schedulable);
   const aclDirty = !!(draftAcl && acl.data) && !sameAcl(draftAcl, acl.data);
+  useEffect(() => {
+    onDirty(flagsDirty || aclDirty);
+  }, [flagsDirty, aclDirty, onDirty]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -98,6 +153,7 @@ function PropertiesBody({ item, initialTab, onClose }: { item: RepoItem; initial
         queryClient.invalidateQueries({ queryKey: ['repo', 'folder'] }),
       ]);
       toast(t('files.props.saved', { name: item.title }));
+      onDirty(false);
       onClose();
     },
     onError: (e: Error) => toast(t('files.props.saveFailed', { message: e.message }), { tone: 'danger' }),
@@ -128,7 +184,7 @@ function PropertiesBody({ item, initialTab, onClose }: { item: RepoItem; initial
       </Tabs>
       {/* The sheet's own footer is unused so the actions sit inside the form's state. */}
       <div className="sticky bottom-0 -mx-6 mt-auto -mb-5 flex justify-end gap-2 border-t border-divider bg-surface px-6 py-4">
-        <Button size="sm" onClick={onClose}>
+        <Button size="sm" onClick={onCancel}>
           {flagsDirty || aclDirty ? t('common.cancel') : t('common.close')}
         </Button>
         <Button
@@ -219,7 +275,8 @@ function GeneralTab({
 /** PRP-06: the schedules that run this file, as far as the user can see them (their own; everyone's for an administrator). */
 function FileSchedules({ path, schedulingOff }: { path: string; schedulingOff: boolean }) {
   const canSchedule = useSession().data?.permissions.canSchedule === true;
-  const jobs = useJobs();
+  // Only asked for people who can schedule: for anyone else the server may refuse.
+  const jobs = useJobs(canSchedule);
   if (!canSchedule) return null;
   const mine = (jobs.data ?? []).filter((j) => j.inputFile === path);
   return (

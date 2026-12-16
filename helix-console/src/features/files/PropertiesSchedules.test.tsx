@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 
 const REPORTS = '/files?path=/public/Steel Wheels/Reports';
 
@@ -39,10 +40,15 @@ describe('Properties: schedules that run the file (CWBA-26, PRP-06)', () => {
     expect(within(sheet).getByText(/Turning scheduling off stops new schedules\. The schedule below isn’t changed\./)).toBeInTheDocument();
   });
 
-  it('isn’t shown to users who can’t schedule', async () => {
-    await renderApp(REPORTS, createFixtureRepoSource({ user: 'pat', administrator: false, permissions: { canSchedule: false } }));
+  it('isn’t shown to users who can’t schedule, and doesn’t ask for their schedules', async () => {
+    const scheduler = createFixtureSchedulerSource();
+    let asked = 0;
+    const list = scheduler.listJobs.bind(scheduler);
+    scheduler.listJobs = (signal) => (asked++, list(signal));
+    await renderApp(REPORTS, createFixtureRepoSource({ user: 'pat', administrator: false, permissions: { canSchedule: false } }), scheduler);
     const { sheet } = await info('Inventory List');
     await within(sheet).findByRole('checkbox', { name: 'Hidden' });
     expect(within(sheet).queryByRole('heading', { name: 'Schedules that run this file' })).not.toBeInTheDocument();
+    expect(asked).toBe(0);
   });
 });
