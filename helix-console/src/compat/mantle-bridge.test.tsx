@@ -296,3 +296,15 @@ describe('Bridge installed in the console', () => {
     expect(events.map((e) => e.eventSubType)).toContain('locationPromptCanceled');
   });
 });
+
+describe('compat/README.md', () => {
+  it('has a row for every function the bridge installs', async () => {
+    const readme = (await import('./README.md?raw')).default;
+    const rows = new Set([...readme.matchAll(/^\| `(?:pho\.)?([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]));
+    // "showLoadingIndicator() / hideLoadingIndicator()" share a row.
+    for (const m of readme.matchAll(/\/ `([A-Za-z_$][\w$]*)\(/g)) rows.add(m[1]);
+    const installed = Object.keys(createMantleBridge(deps())).filter((k) => k !== 'pho');
+    const missing = [...installed, 'runAdhocInBackground'].filter((k) => !rows.has(k));
+    expect(missing).toEqual([]);
+  });
+});
