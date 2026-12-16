@@ -43,7 +43,7 @@ describe('apply to everything inside: the rules (CWBA-26, PRP-05)', () => {
     // Someone changes Top Customers after the preview.
     await source.setAcl(TOP, own(entry('pat', 'user', 'read')));
     const progress: number[] = [];
-    const out = await applyChanges(source, p.changes, (d) => progress.push(d));
+    const out = await applyChanges(source, { path: FOLDER, acl: folderAcl }, p.changes, (d) => progress.push(d));
     expect(out.done.map((c) => c.item.path)).toEqual([BUYER]);
     expect(out.changed.map((c) => c.item.path)).toEqual([TOP]);
     expect(progress.at(-1)).toBe(2);
@@ -61,11 +61,54 @@ describe('apply to everything inside: the rules (CWBA-26, PRP-05)', () => {
     const { source, folderAcl } = await setup();
     const p = await previewApply(source, FOLDER, folderAcl, () => {});
     if (p.kind !== 'ready') throw new Error(p.kind);
-    const out = await applyChanges(source, p.changes, () => {});
+    const out = await applyChanges(source, { path: FOLDER, acl: folderAcl }, p.changes, () => {});
     await source.setAcl(BUYER, own(entry('bob', 'user', 'read')));
     const undone = await undoChanges(source, out.done, () => {});
     expect(undone.changed.map((c) => c.item.path)).toEqual([BUYER]);
     expect((await source.getAcl(BUYER)).entries.some((e) => e.recipient === 'bob')).toBe(true);
+  });
+
+  it('counts the items that follow a changed folder, three levels down, without counting one twice', async () => {
+    const source = createFixtureRepoSource();
+    const REPORTS = '/public/Steel Wheels/Reports';
+    // Steel Wheels: everyone authenticated reads. Reports is restricted to suzy; its files follow it, except Top
+    // Customers, which has its own permissions (counted on its own, not as a follower).
+    await source.setAcl(FOLDER, own(entry('Authenticated', 'role', 'read')));
+    await source.setAcl(REPORTS, own(entry('suzy', 'user', 'read')));
+    await source.setAcl(TOP, own(entry('pat', 'user', 'read')));
+    const inReports = (await source.listDescendants(REPORTS)).length;
+    const p = await previewApply(source, FOLDER, await source.getAcl(FOLDER), () => {});
+    if (p.kind !== 'ready') throw new Error(p.kind);
+    const reports = p.changes.find((c) => c.item.path === REPORTS)!;
+    expect(reports.opens).toBe(true);
+    expect(reports.followers).toBe(inReports - 1);
+    expect(p.changes.find((c) => c.item.path === TOP)!.followers).toBe(0);
+    // Reports, everything that follows it, and Top Customers all open up to Authenticated.
+    expect(p.opening).toBe(1 + (inReports - 1) + 1);
+    expect(p.affected).toBe(p.opening);
+  });
+
+  it('changes nothing when the folder’s own permissions changed since the preview', async () => {
+    const { source, folderAcl } = await setup();
+    const p = await previewApply(source, FOLDER, folderAcl, () => {});
+    if (p.kind !== 'ready') throw new Error(p.kind);
+    await source.setAcl(FOLDER, own(entry('Authenticated', 'role', 'read', 'write')));
+    const out = await applyChanges(source, { path: FOLDER, acl: folderAcl }, p.changes, () => {});
+    expect(out).toMatchObject({ folderChanged: true, done: [], changed: [], failed: [] });
+    expect((await source.getAcl(BUYER)).inheriting).toBe(false);
+  });
+
+  it('compares what an inheriting folder effectively has', async () => {
+    const source = createFixtureRepoSource();
+    await source.setAcl(BUYER, own(entry('suzy', 'user', 'read')));
+    // Steel Wheels inherits from Public: its effective permissions are what count.
+    const folderAcl = await source.getAcl(FOLDER);
+    expect(folderAcl.inheriting).toBe(true);
+    const p = await previewApply(source, FOLDER, folderAcl, () => {});
+    if (p.kind !== 'ready') throw new Error(p.kind);
+    // Public changes, so what Steel Wheels inherits changes too.
+    await source.setAcl('/public', own(entry('Authenticated', 'role', 'read', 'write')));
+    expect((await applyChanges(source, { path: FOLDER, acl: folderAcl }, p.changes, () => {})).folderChanged).toBe(true);
   });
 
   it('refuses more than the limit, and never touches anything in a trash folder', async () => {

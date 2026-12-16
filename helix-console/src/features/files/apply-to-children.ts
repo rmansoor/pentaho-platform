@@ -43,6 +43,11 @@ export interface Change {
   loses: Who[];
   /** Someone who can't read it now will be able to: it becomes visible to more people. */
   opens: boolean;
+  /**
+   * For a folder: how many items inside it that the user can see follow it (inherit from it, not from something with
+   * its own permissions deeper down). They change with it, so they count too.
+   */
+  followers: number;
 }
 
 function diff(from: Map<string, Set<Permission>>, to: Map<string, Set<Permission>>): Who[] {
@@ -63,7 +68,7 @@ export function changeFor(item: RepoItem, before: FileAcl, folder: FileAcl): Cha
   const now = access(before);
   const after = access(folder);
   const gains = diff(now, after);
-  return { item, before, gains, loses: diff(after, now), opens: gains.some((g) => g.permissions.includes('read')) };
+  return { item, before, gains, loses: diff(after, now), opens: gains.some((g) => g.permissions.includes('read')), followers: 0 };
 }
 
 /** Same permissions, entry for entry (the order doesn't matter). */
@@ -91,7 +96,16 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T, index:
 export type Preview =
   | { kind: 'refused'; reason: MessageKey }
   | { kind: 'tooMany'; count: number }
-  | { kind: 'ready'; scanned: number; changes: Change[]; unreadable: RepoItem[] };
+  | {
+      kind: 'ready';
+      scanned: number;
+      changes: Change[];
+      unreadable: RepoItem[];
+      /** Items that become visible to more people: those that open up and the items that follow them. */
+      opening: number;
+      /** Items that change at all: those with their own permissions and their followers. */
+      affected: number;
+    };
 
 /**
  * Lists what's inside and reads each item's permissions (6 at a time), keeping those with their own. Items that open
@@ -127,10 +141,27 @@ export async function previewApply(
       return acl && !acl.inheriting ? [changeFor(item, acl, folderAcl)] : [];
     })
     .sort((a, b) => Number(b.opens) - Number(a.opens) || a.item.path.localeCompare(b.item.path));
-  return { kind: 'ready', scanned: items.length, changes, unreadable };
+  // An inheriting item follows its nearest folder with its own permissions inside this one, if there is one:
+  // that folder's change reaches it too. (One with its own permissions deeper down is counted on its own.)
+  const own = new Map(changes.map((c) => [c.item.path, c]));
+  items.forEach((item, i) => {
+    if (!acls[i]?.inheriting) return;
+    for (let p = item.path.slice(0, item.path.lastIndexOf('/')); p.length > folder.length; p = p.slice(0, p.lastIndexOf('/'))) {
+      const owner = own.get(p);
+      if (owner) {
+        owner.followers++;
+        return;
+      }
+    }
+  });
+  const opening = changes.filter((c) => c.opens).reduce((n, c) => n + 1 + c.followers, 0);
+  const affected = changes.reduce((n, c) => n + 1 + c.followers, 0);
+  return { kind: 'ready', scanned: items.length, changes, unreadable, opening, affected };
 }
 
 export interface Outcome {
+  /** The folder's own permissions changed since the preview: nothing was done; preview again. */
+  folderChanged?: boolean;
   done: Change[];
   /** Changed by someone else since the preview: left alone. */
   changed: Change[];
@@ -141,8 +172,16 @@ export interface Outcome {
  * Switches each previewed item to inheriting, 6 at a time. Each item's permissions are read again first: if they no
  * longer match the preview, it is left alone and listed.
  */
-export async function applyChanges(source: RepoSource, changes: Change[], progress: (done: number, total: number) => void): Promise<Outcome> {
+export async function applyChanges(
+  source: RepoSource,
+  folder: { path: string; acl: FileAcl },
+  changes: Change[],
+  progress: (done: number, total: number) => void,
+): Promise<Outcome> {
   const out: Outcome = { done: [], changed: [], failed: [] };
+  // Gains and losses were worked out from the folder's permissions (its effective ones when it inherits): if they
+  // changed since, the preview no longer tells the truth. Change nothing.
+  if (!sameAcl(await source.getAcl(folder.path), folder.acl)) return { ...out, folderChanged: true };
   let n = 0;
   await pool(changes, PARALLEL, async (change) => {
     try {

@@ -25,4 +25,8 @@ export const applyChildren = {
   leaveDescription: 'Permissions are still being changed. Leaving now stops part way through.',
   stay: 'Stay',
   leave: 'Leave anyway',
+  withFollowers: 'With the items inside them that follow them, {count} items change.',
+  followers: '{count, plural, one {and # item inside it that follows it} other {and # items inside it that follow it}}',
+  folderChanged: 'This folder’s permissions changed since the preview, so nothing was changed. Preview again to see what applying them would do now.',
+  previewAgain: 'Preview again',
 };

@@ -11,7 +11,7 @@ import { t } from '../../i18n';
 
 type Phase =
   | { kind: 'scanning' }
-  | { kind: 'preview'; preview: Preview }
+  | { kind: 'preview'; preview: Preview; folderAcl: FileAcl }
   | { kind: 'applying' }
   | { kind: 'applied'; outcome: Outcome }
   | { kind: 'undoing' }
@@ -38,7 +38,7 @@ export function ApplyToChildrenDialog({ target, onClose }: { target: { folder: R
     setPhase({ kind: 'scanning' });
     const abort = new AbortController();
     previewApply(source, target.folder.path, target.acl, (d, n) => setProgress([d, n]), abort.signal).then(
-      (preview) => setPhase({ kind: 'preview', preview }),
+      (preview) => setPhase({ kind: 'preview', preview, folderAcl: target.acl }),
       (e: unknown) => setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) }),
     );
     return () => abort.abort();
@@ -46,9 +46,19 @@ export function ApplyToChildrenDialog({ target, onClose }: { target: { folder: R
 
   if (!target) return null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['repo'] });
-  const run = (changes: Change[]) => {
+  const preview = () => {
+    started.current = null;
+    setPhase({ kind: 'scanning' });
+    void queryClient.fetchQuery({ queryKey: repoKeys.acl(target.folder.path), queryFn: () => source.getAcl(target.folder.path), staleTime: 0 }).then((acl) =>
+      previewApply(source, target.folder.path, acl, (d, n) => setProgress([d, n])).then(
+        (p) => setPhase({ kind: 'preview', preview: p, folderAcl: acl }),
+        (e: unknown) => setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) }),
+      ),
+    );
+  };
+  const run = (changes: Change[], folderAcl: FileAcl) => {
     setPhase({ kind: 'applying' });
-    void applyChanges(source, changes, (d, n) => setProgress([d, n])).then((outcome) => {
+    void applyChanges(source, { path: target.folder.path, acl: folderAcl }, changes, (d, n) => setProgress([d, n])).then((outcome) => {
       setPhase({ kind: 'applied', outcome });
       void refresh();
     });
@@ -89,10 +99,12 @@ export function ApplyToChildrenDialog({ target, onClose }: { target: { folder: R
     else if (p.kind === 'tooMany') body = <p className="m-0">{t('applyChildren.tooMany', { count: p.count })}</p>;
     else if (p.changes.length === 0) body = <p className="m-0">{t('applyChildren.nothing', { count: p.scanned })}</p>;
     else {
-      const opens = p.changes.filter((c) => c.opens).length;
+      const opens = p.opening;
+      const folderAcl = phase.folderAcl;
       body = (
         <div className="flex flex-col gap-3">
           <p className="m-0">{t('applyChildren.summary', { count: p.changes.length, scanned: p.scanned })}</p>
+          {p.affected > p.changes.length && <p className="m-0 text-[13px]">{t('applyChildren.withFollowers', { count: p.affected })}</p>}
           {opens > 0 && (
             <p className="m-0 flex items-start gap-2 rounded-[10px] bg-danger-bg px-3 py-2.5 text-danger-fg">
               <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -109,6 +121,7 @@ export function ApplyToChildrenDialog({ target, onClose }: { target: { folder: R
                 {c.gains.length > 0 && <span className={c.opens ? 'block text-danger-fg' : 'block'}>{t('applyChildren.gains', { who: who(c.gains) })}</span>}
                 {c.loses.length > 0 && <span className="block text-fg-muted">{t('applyChildren.loses', { who: who(c.loses) })}</span>}
                 {!c.gains.length && !c.loses.length && <span className="block text-fg-muted">{t('applyChildren.same')}</span>}
+                {c.followers > 0 && <span className={c.opens ? 'block text-danger-fg' : 'block text-fg-muted'}>{t('applyChildren.followers', { count: c.followers })}</span>}
               </li>
             ))}
           </ul>
@@ -119,12 +132,24 @@ export function ApplyToChildrenDialog({ target, onClose }: { target: { folder: R
           <Button size="sm" onClick={close}>
             {t('common.cancel')}
           </Button>
-          <Button size="sm" variant="danger" onClick={() => run(p.changes)}>
+          <Button size="sm" variant="danger" onClick={() => run(p.changes, folderAcl)}>
             {opens > 0 ? t('applyChildren.confirmOpens', { count: p.changes.length, opens }) : t('applyChildren.confirm', { count: p.changes.length })}
           </Button>
         </>
       );
     }
+  } else if (phase.kind === 'applied' && phase.outcome.folderChanged) {
+    body = <p className="m-0">{t('applyChildren.folderChanged')}</p>;
+    actions = (
+      <>
+        <Button size="sm" onClick={close}>
+          {t('common.close')}
+        </Button>
+        <Button size="sm" variant="primary" onClick={preview}>
+          {t('applyChildren.previewAgain')}
+        </Button>
+      </>
+    );
   } else if (phase.kind === 'applied' || phase.kind === 'undone') {
     const o = phase.outcome;
     body = (

@@ -25,4 +25,8 @@ export const applyChildren = {
   leaveDescription: 'Berechtigungen werden noch geändert. Wenn Sie jetzt gehen, bleibt es unvollständig.',
   stay: 'Bleiben',
   leave: 'Trotzdem verlassen',
+  withFollowers: 'Zusammen mit den Elementen darin, die ihnen folgen, ändern sich {count} Elemente.',
+  followers: '{count, plural, one {und # Element darin, das ihm folgt} other {und # Elemente darin, die ihm folgen}}',
+  folderChanged: 'Die Berechtigungen dieses Ordners haben sich seit der Vorschau geändert, daher wurde nichts geändert. Erstellen Sie eine neue Vorschau.',
+  previewAgain: 'Neue Vorschau',
 };
