@@ -1,8 +1,7 @@
 name: helix-tray
 
 # The optional Helix Tray plugin (helix-tray-plugin/): the Tray page's typecheck, tests and production build, and the
-# proxy's Java tests. The page shares @helix/ui with the console, from source, so a change there can break it too;
-# it isn't checked then, only when the plugin itself changes.
+# proxy's Java tests. The page shares @helix/ui with the console, from source, so changes there run this too.
 #
 # The Java job gets its dependencies as helix-sso.yml does: Maven Central, and Pentaho's 11.1 artifacts from rmansoor's
 # GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
@@ -11,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'helix-tray-plugin/**'
+      - 'helix-console/packages/ui/**'
       - '.github/workflows/helix-tray.yml'
   # Pull requests are checked above; pushes only to the branch they merge into.
   push:
@@ -18,6 +18,7 @@ on:
       - helix-rebrand
     paths:
       - 'helix-tray-plugin/**'
+      - 'helix-console/packages/ui/**'
       - '.github/workflows/helix-tray.yml'
   workflow_dispatch:
 
