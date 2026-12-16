@@ -191,7 +191,7 @@ const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
 const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
 
 /** How an identity provider gets its client secret, as the server reports it: never the value. */
-export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string };
+export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string } | /** a private key, set in the file */ { kind: 'key' };
 
 /** One identity provider in sso.properties. */
 export interface SsoProvider {
@@ -318,7 +318,7 @@ const ssoSettingsSchema = z.object({
       clientId: z.string().nullish(),
       scopes: z.array(z.string()),
       bearerAudience: z.string().nullish(),
-      secret: z.object({ kind: z.enum(['none', 'value', 'env']), env: z.string().nullish() }),
+      secret: z.object({ kind: z.enum(['none', 'value', 'env', 'key']), env: z.string().nullish() }),
       serviceAccounts: z.number(),
     }),
   ),

@@ -105,6 +105,7 @@ export const shell = {
     signInWith: 'Sign in with {name}',
     orPassword: 'or with your user name and password',
     wrongPassword: "That user name and password didn't work. Try again.",
+    ssoCompanyAccount: 'This Google account can’t be used here. Sign in with your company account.',
     ssoRefused: "Single sign-on didn't sign you in. Try again, or use your password.",
     notSignedIn: "You aren't signed in yet. Try again.",
     notNow: 'Not now',

@@ -234,15 +234,35 @@ changes or reuses, and not to their name. This applies to single-tenant registra
 3. The user name is the verified email address (Google sends no `preferred_username`).
 4. **`allowed-domains` is required** for Google: every Google account shares one issuer, so without
    it anyone with a Google account could sign in. Helix refuses to load a Google registration without
-   it. Helix checks Google's Workspace domain (`hd`). An account without one is checked by the domain of
-   its verified email address, so a personal Gmail account is refused unless you list `gmail.com`, but a
-   personal Google account made with an address in your domain is accepted.
-   `allowed-domains=*` lets any Google account sign in: use it only on purpose.
+   it. List your Google Workspace domains. Only accounts run by one of those Workspaces may sign in (Helix
+   checks the `hd` claim of Google's ID token):
+   - **A personal Google account is refused, even with an address in your domain.** Anyone can make one with
+     their company address, and keeps it after leaving. The person sees "This Google account cannot be used
+     here. Sign in with your company account."
+   - `gmail.com` in the list lets any personal Gmail account sign in.
+   - If your organisation has several domains, the log names the one Google sends when it refuses someone:
+     `has an account of the Google Workspace '...'`. Add that one.
+   - `allowed-domains=*` lets any Google account sign in: use it only on purpose.
+
+   See [Upgrading](#upgrading-google-sign-in-needs-company-accounts) if people signed in with personal
+   accounts before.
 5. Google sends **no groups**, so every Google user gets `sso.default-role` and nothing more. Roles of
    SSO users can't be changed in **Administration > Users**. To give someone more, name them
    [in the settings](#roles-for-named-google-users), or federate Google Workspace through another IdP
    that sends groups.
 6. Google has no sign-out endpoint: signing out of Helix doesn't sign the user out of Google.
+
+#### Upgrading: Google sign-in needs company accounts
+
+Before CWBA-414, Helix also accepted a personal Google account with an address in an allowed domain. It is now
+refused. After the upgrade:
+
+- **Look for them in the log:** `is a personal Google account, not a Google Workspace account`.
+- **Someone who still works for you** must use their company account. To Helix that is another account with the
+  same name, so first [remove their SSO user](#managing-sso-users). Their files stay. Their schedules run
+  without roles until they sign in again, and they must make new access tokens.
+- **Someone who has left:** remove their SSO user too. Refusing the sign-in doesn't end their access tokens or
+  their schedules; removing the user does away with the tokens and the roles.
 
 #### Roles for named Google users
 
@@ -255,8 +275,9 @@ Edit the entries in the file and restart the server. Each person gets these role
 `sso.default-role`, from their next sign-in.
 
 - The address must match the one Google sends; upper and lower case make no difference. Google must mark
-  it as verified, and it must be a Google Workspace account or a Gmail address. For any other address
-  Google can't know whether the mailbox has a new owner, so those people sign in without the roles.
+  it as verified, and it must be a Google Workspace account or a Gmail address. With
+  `allowed-domains=*`, people with any other address sign in without the roles: Google can't know whether
+  the mailbox has a new owner.
 - An entry works only for the Google registration it is written for. The user name must be the email
   address (Google's default), and `sso.user-store` must be `repository`.
 - **The Administrator role can't be given this way.** An entry stays in the file after a person leaves, and
@@ -334,6 +355,65 @@ document lives under, without `/.well-known/openid-configuration`. If the provid
 groups with other claims, set `user-name-claim` and `groups-claim` for that provider. Providers
 that only do OAuth 2.0, without OpenID Connect (GitHub, for example), are not supported.
 
+### A private key instead of a client secret
+
+Helix can prove who it is to the IdP with a private key and certificate (`private_key_jwt`) instead of a
+client secret. Microsoft recommends this for Entra; Keycloak, Okta and Auth0 support it too. The key never
+leaves the server: Helix sends a short signed statement, made anew for each sign-in and valid for one
+minute.
+
+1. **Make a key file.** Helix reads one format: PKCS#12 (`.p12` or `.pfx`), with a password, holding one RSA
+   key of at least 2048 bits and its certificate. To make both anew:
+
+   ```sh
+   umask 077
+   openssl req -x509 -newkey rsa:2048 -days 365 -subj "/CN=helix" -keyout client.key -out client.crt
+   openssl pkcs12 -export -inkey client.key -in client.crt -out client.p12
+   ```
+
+   If you already have the key and certificate as PEM files, only the last command is needed. `openssl` asks
+   for the passwords, so they don't end up in the shell's history; don't add them to the command. Delete
+   `client.key` once `client.p12` works.
+2. **Put `client.p12` on the server**, outside Helix's own folders, for example in `/etc/helix/sso/`. Only the
+   server's account may read it: `chown <server account> client.p12 && chmod 400 client.p12`. Helix refuses
+   a file that everyone on the machine can read, or that its group can change, and one inside
+   `pentaho-solutions/system` or the web application. On Windows, Helix can't check this: set the
+   permissions yourself.
+3. **Register the certificate** (`client.crt`, never the `.p12` file) at the IdP:
+   - *Entra:* **Certificates & secrets > Certificates > Upload certificate**.
+   - *Keycloak:* on the client's **Credentials** tab choose **Signed JWT**, then import the certificate on
+     the **Keys** tab.
+   - *Okta, Auth0:* register the public key as their documentation describes. If they give the key an id,
+     set it as `client-key-id`.
+4. **In `sso.properties`**, replace the `client-secret` line:
+
+   ```properties
+   sso.registration.entra.client-auth=private_key_jwt
+   sso.registration.entra.client-key=/etc/helix/sso/client.p12
+   sso.registration.entra.client-key-password=env:HELIX_SSO_KEY_PASSWORD
+   ```
+
+   Restart the server. `pentaho.log` then says `client key of 'entra' (...): in use, certificate valid
+   until ...`.
+
+**If the key can't be used**, sign-in through that IdP is not available, and the log says why. Helix never
+falls back to a client secret. Other IdPs and local accounts keep working.
+
+**Replacing the key without an outage:**
+
+1. Make a new key file **with the same password**, and register its certificate at the IdP next to the old
+   one.
+2. Replace the file on the server: copy the new one beside it, set its owner and permissions, then rename it
+   over the old one. Helix notices at the next sign-in, without a restart. It switches only if the new key
+   fits its certificate and the certificate is valid now. Otherwise it keeps the old key and logs an error.
+3. When the log says the new certificate is in use, remove the old one at the IdP.
+
+An IdP that holds only one certificate for a client, as Keycloak does with an imported one, refuses sign-ins
+between the two changes: make them right after each other.
+
+From 30 days before the certificate in use expires, Helix logs a warning once a day when someone signs in,
+and at start-up.
+
 ## Configure in the console
 
 **Administration > Single sign-on** in the Helix console changes the most common settings, without
@@ -353,6 +433,9 @@ with the Administer Security permission.
     set it before the server starts;
   - the secret itself, stored encrypted (`ENC:…`) in `sso.properties` and never shown again;
   - none, for a public client.
+
+  A [private key](#a-private-key-instead-of-a-client-secret) is set up in the file. The screen shows it as
+  **Private key (set in the file)** and keeps it; choosing anything else removes its settings on save.
 - **Roles:** the role every SSO user gets, and which Helix roles each IdP group gives. With more than
   one provider, choose the **Provider** of each row, or *All providers*. A provider with rows of its
   own uses only those; the screen warns when two or more providers share the rows for all providers.
@@ -364,8 +447,9 @@ If someone else saved in between, Helix asks you to reload instead of overwritin
 
 The screen rewrites only the lines it manages and keeps the rest of `sso.properties` as you wrote it,
 including comments: service accounts, `sso.link` and the user, token and reserved-name settings,
-`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host` and `user-roles` are edited in the
-file. Saving a provider from the screen removes any preset field that provider doesn't use.
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles`,
+`client-auth` and `client-key` are edited in the file. Saving a provider from the screen removes any preset
+field that provider doesn't use.
 
 ## Configure the plugin: every setting
 
@@ -389,7 +473,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.base-url`, `.realm` | (keycloak: required) | The Keycloak server's address and the realm. |
 | `sso.registration.<id>.user-name-claim` | the preset's, else `sso.user-name-claim` | The claim that becomes the user name for this IdP (Google, Auth0: `email`; Cognito: `cognito:username`). |
 | `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
-| `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: Google's Workspace domain (`hd`), otherwise the domain of a verified email. `*` accepts any. |
+| `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: for Google, accounts run by a Google Workspace with one of these domains, not personal accounts with such an address (`gmail.com` allows personal Gmail accounts); for other IdPs, the domain of a verified email. `*` accepts any. |
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
 | `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. Edit it in the file. |
 | `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. Edit it in the file. |
@@ -398,6 +482,10 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
+| `sso.registration.<id>.client-auth` | `client_secret` | `private_key_jwt` signs in to the IdP with a key file instead of a secret. See [A private key instead of a client secret](#a-private-key-instead-of-a-client-secret). Edit it in the file, like the next three. |
+| `sso.registration.<id>.client-key` | (private_key_jwt: required) | The full path of the PKCS#12 file. |
+| `sso.registration.<id>.client-key-password` | (private_key_jwt: required) | The file's password: `env:NAME` (recommended) or an `ENC:…` value. |
+| `sso.registration.<id>.client-key-id` | (none) | The IdP's id for the key (`kid`), if it needs one. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Must include `openid`. |
 | `sso.registration.<id>.bearer-audience` | off | Accept this IdP's access tokens on the REST API. See [Services calling the API](#services-calling-the-api-with-idp-tokens). |
 | `sso.registration.<id>.service-account.<client id>` | (none) | The Helix user a service's client-credentials token acts as. Needs `bearer-audience`. |
@@ -584,9 +672,12 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" for new people from Entra, with several tenants allowed | Nothing says that their user name's domain belongs to their tenant. | `refused: ... nothing gives it to tenant ...`: set `tenant-domains` |
 | "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. With `graph-groups` on, Microsoft Graph didn't answer or refused. | `Entra group overage`; with `graph-groups`: `could not read the user's groups from Microsoft Graph`, with the reason. `403` means the permission is missing. |
+| "This Google account cannot be used here. Sign in with your company account." | It is a personal Google account, or one of another company's Workspace. If Google keeps choosing it, the person must sign out of it at Google. | `refused: '...' is a personal Google account` or `has an account of the Google Workspace '...'` |
 | Only the default role with Google | Google sends no groups, and the person has no `user-roles` entry, or it isn't used. | `user-roles for this address are not given, because ...`, or at start-up `user-roles names the role ...` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |
+| "Sign-in through &lt;provider&gt; is not available right now", and the IdP uses a private key | The key file can't be read or used, or its certificate has expired. | `client key of '<id>' (...) cannot be used: ...` |
+| "Single sign-on could not sign you in" for everyone after the key was replaced | The new certificate isn't registered at the IdP, or the old one is still the only one there. | `client key of '<id>' (...): in use, certificate valid until ...`, and the IdP's own log |
 | The IdP shows an error about the redirect URI and nobody gets back to Helix | The address people use isn't registered at the IdP, including its port. | Nothing: the IdP stops the sign-in. Compare the `redirect_uri` in the browser's address bar with the registered ones. |
 | Everyone is refused after the realm was re-created | A new realm gives users new subjects, and their names are still bound to the old ones. | `belongs to another account at the identity provider` |
 | "Too many failed sign-ins" on the password form | 10 failed password sign-ins from one address within 24 hours lock form sign-in from that address. | A server restart clears it. |
@@ -613,6 +704,9 @@ The break-glass path is always `https://<server>/pentaho/Login?local=1`.
   already needs. Servers sharing a repository see each other's SSO users within 5 minutes, and new
   or revoked tokens within a minute.
 - **Session fixation:** the session id changes at every SSO sign-in.
+- **Private keys:** Helix reads a key file only where the settings point, and keeps the key in memory. The
+  settings API says only that a key is used, never its path, password or certificate. Neither the key, its
+  password nor a signed statement is logged.
 - **The settings file:** when the console saves `sso.properties`, the file becomes readable and
   writable by the server's own account only. A client secret entered in the console is stored as
   `ENC:…`, encrypted with the platform's password service, like `tray.properties`. That keeps it out of plain sight in
