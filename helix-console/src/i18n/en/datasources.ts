@@ -16,6 +16,7 @@ export const datasources = {
   editModel: 'Edit model',
   editModelNamed: 'Edit the model {name}',
   newModel: 'New analysis model',
+  modelsTab: 'Models',
   newModelHint: 'Design cubes, dimensions and measures in the model designer',
   deleteNamed: 'Delete {name}',
   deleteTitle: 'Delete "{name}"?',
