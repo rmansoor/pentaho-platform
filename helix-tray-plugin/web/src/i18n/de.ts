@@ -255,6 +255,7 @@ export const de: Catalog = {
       notUpdated: 'Diese Zahlen werden nicht mehr aktualisiert.',
       open: 'In {name} hineinsehen',
       notRun: 'Nicht gelaufen',
+      waiting: 'Warten auf Zahlen. Der Worker lädt dies noch.',
       none: 'Keine Schritte vorhanden.',
       columns: {
         step: 'Schritt',
