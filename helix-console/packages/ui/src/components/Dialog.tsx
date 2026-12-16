@@ -14,13 +14,17 @@ export interface DialogProps {
   dismissible?: boolean;
   /** `sheet`: a full-height panel on the right, for properties and editors. */
   variant?: 'dialog' | 'sheet';
+  /** A sheet with room for tables and logs. */
+  wide?: boolean;
+  /** Sheet only: what stands before the title, such as a Back button. */
+  leading?: ReactNode;
 }
 
 /**
  * Modal dialog on the native <dialog> element: the browser traps focus, makes the page inert,
  * and returns focus to the opener on close.
  */
-export function Dialog({ open, onClose, title, description, children, actions, dismissible = true, variant = 'dialog' }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, actions, dismissible = true, variant = 'dialog', wide = false, leading }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -44,7 +48,7 @@ export function Dialog({ open, onClose, title, description, children, actions, d
       className={cn(
         'border-0 bg-surface p-0 text-fg shadow-overlay backdrop:bg-[rgb(15_18_48/0.45)]',
         variant === 'sheet'
-          ? 'mt-0 mr-0 mb-0 ml-auto h-dvh max-h-dvh w-[min(520px,100vw)] rounded-l-card'
+          ? cn('mt-0 mr-0 mb-0 ml-auto h-dvh max-h-dvh rounded-l-card', wide ? 'w-[min(860px,100vw)]' : 'w-[min(520px,100vw)]')
           : 'm-auto w-[min(440px,calc(100vw-32px))] rounded-card',
       )}
     >
@@ -52,16 +56,19 @@ export function Dialog({ open, onClose, title, description, children, actions, d
         (variant === 'sheet' ? (
           <div className="flex h-full flex-col">
             <div className="flex flex-col gap-1 border-b border-divider px-6 pt-6 pb-4">
-              <h2 id={titleId} className="m-0 truncate text-lg font-extrabold tracking-[-0.01em]">
-                {title}
-              </h2>
+              <div className="flex min-w-0 items-center gap-3">
+                {leading}
+                <h2 id={titleId} className="m-0 truncate text-lg font-extrabold tracking-[-0.01em]">
+                  {title}
+                </h2>
+              </div>
               {description && (
                 <div id={descriptionId} className="truncate text-[13px] text-fg-muted">
                   {description}
                 </div>
               )}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 focus-visible:-outline-offset-2">{children}</div>
             {actions && <div className="flex flex-wrap justify-end gap-2 border-t border-divider px-6 py-4">{actions}</div>}
           </div>
         ) : (

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   createRootRoute,
   createRoute,
@@ -165,7 +166,17 @@ const editDatasetRoute = createRoute({
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
-  component: AdminPage,
+  // The open tab, and where its plugin panel is (CWDI-246): a link to a worker or run in Tray can be shared.
+  validateSearch: (search: Record<string, unknown>): { tab?: string; at?: string } => ({
+    ...(typeof search.tab === 'string' && search.tab ? { tab: search.tab } : {}),
+    ...(typeof search.at === 'string' && search.at && search.at.length <= 500 ? { at: search.at } : {}),
+  }),
+  component: function AdminRoute() {
+    const address = adminRoute.useSearch();
+    const navigate = adminRoute.useNavigate();
+    const onAddress = useCallback((next: { tab?: string; at?: string }) => void navigate({ search: next, replace: true }), [navigate]);
+    return <AdminPage address={address} onAddress={onAddress} />;
+  },
 });
 
 const viewRoute = createRoute({
