@@ -490,7 +490,8 @@ const mantleSettingsSchema = z.object({
 /**
  * Reads the plugin content types from GET /api/mantle/settings, the same settings the GWT console
  * uses: plugin-content-type-N = ".prpt", plugin-content-type-N-command-M = "RUN",
- * plugin-content-type-N-command-perspective-M = "viewer" ("None" means generatedContent).
+ * plugin-content-type-N-command-perspective-M = "viewer" ("None" means generatedContent). A type without any
+ * command (CDF's .xcdf) opens with generatedContent too, the server's default for a plugin's files.
  * Extensions arrive with stray dots ("..xaction"). Exported for tests.
  */
 export function parseOpeners(json: unknown): Openers {
@@ -503,6 +504,7 @@ export function parseOpeners(json: unknown): Openers {
       const perspective = settings.get(`plugin-content-type-${i}-command-perspective-${c}`) ?? '';
       openers[ext] = !perspective || perspective === 'None' ? 'generatedContent' : perspective;
     }
+    if (ext && !settings.has(`plugin-content-type-${i}-command-0`)) openers[ext] ??= 'generatedContent';
   }
   return openers;
 }

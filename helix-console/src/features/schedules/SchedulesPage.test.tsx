@@ -5,6 +5,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { describeRecurrence, parseJobsResponse } from '../../api/scheduler';
+import { NOTES_SETTING, parseNotes } from './schedule-notes';
 
 const open = (scheduler = createFixtureSchedulerSource()) => renderApp('/schedules', createFixtureRepoSource(), scheduler);
 const table = () => screen.getByRole('table', { name: 'Schedules' });
@@ -91,6 +92,36 @@ describe('Schedules', () => {
   it('shows an empty state when there are no schedules', async () => {
     await open(createFixtureSchedulerSource({ jobs: [] }));
     expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
+  });
+});
+
+describe('a note from the last run (CWBA-446)', () => {
+  const job = (name: string, owner: string, lineage: string) => ({
+    id: `${owner}\t${name}\t1`,
+    name,
+    owner,
+    state: 'NORMAL' as const,
+    input: `/public/${name}.xview`,
+    trigger: { '@type': 'simpleJobTrigger', repeatInterval: '86400', repeatCount: '-1' },
+    extra: [{ name: 'lineage-id', value: lineage }],
+  });
+
+  it('shows on the owner’s own schedule only', async () => {
+    const repo = createFixtureRepoSource();
+    const me = (await repo.getSession()).userName;
+    await repo.setUserSetting(NOTES_SETTING, JSON.stringify({ L1: { kind: 'rows-may-differ', at: '2026-12-16T12:00:00Z' }, L3: { kind: 'rows-may-differ' } }));
+    const scheduler = createFixtureSchedulerSource({ jobs: [job('Noted', me, 'L1'), job('Fine', me, 'L2'), job('Other', `${me}-2`, 'L3')] });
+    await renderApp('/schedules', repo, scheduler);
+    await screen.findByRole('table', { name: 'Schedules' });
+    expect(await within(rowFor('Noted')).findByText(/may not match the screen/)).toBeInTheDocument();
+    expect(screen.getAllByText(/may not match the screen/)).toHaveLength(1);
+  });
+
+  it('leaves out what it can’t read', () => {
+    expect(parseNotes(null)).toEqual({});
+    expect(parseNotes('{oops')).toEqual({});
+    expect(parseNotes('null')).toEqual({});
+    expect(parseNotes('{"a":{"kind":"new-kind"},"b":null,"c":{"kind":"rows-may-differ"}}')).toEqual({ c: 'rows-may-differ' });
   });
 });
 

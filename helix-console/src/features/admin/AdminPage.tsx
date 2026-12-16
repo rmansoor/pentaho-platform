@@ -38,14 +38,37 @@ type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'ss
  * Administration: users, roles, role permissions, settings, PDI status, the panels plugins add (such as Tray), the
  * mail server and, with the SSO plugin, single sign-on.
  */
-export function AdminPage() {
-  const [tab, setTab] = useState<Tab>('users');
+/** What the console's address says about Administration: the open tab, and the place inside a plugin's panel. */
+export interface AdminAddress {
+  tab?: string;
+  at?: string;
+}
+
+const BUILT_IN = ['users', 'roles', 'permissions', 'settings', 'pdi', 'mail', 'sso'];
+const isTab = (id: string | undefined): id is Tab => !!id && (BUILT_IN.includes(id) || id.startsWith('plugin:'));
+
+/**
+ * `address` says where to start; from then on the page decides and reports through `onAddress`, so leaving a tab always
+ * goes through the questions below (unsaved mail settings, a plugin's own).
+ */
+export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress; onAddress?: (address: AdminAddress) => void }) {
+  const [tab, setTabOnly] = useState<Tab>(isTab(address.tab) ? address.tab : 'users');
+  const [at, setAt] = useState(address.at ?? '');
+  const setTab = (next: Tab) => {
+    setTabOnly(next);
+    setAt('');
+  };
+  useEffect(() => {
+    const next: AdminAddress = { ...(tab === 'users' ? {} : { tab }), ...(tab.startsWith('plugin:') && at ? { at } : {}) };
+    if (next.tab !== address.tab || next.at !== address.at) onAddress?.(next);
+  }, [tab, at, address.tab, address.at, onAddress]);
   // MAIL-05: switching away from the Mail tab with unsaved changes asks first.
   const [leavingFor, setLeavingFor] = useState<Tab | null>(null);
   // The Single sign-on tab appears only when the Helix SSO plugin answers.
   const sso = useSsoSettings();
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
-  const panels = usePluginAdminPanels().data ?? [];
+  const pluginPanels = usePluginAdminPanels();
+  const panels = pluginPanels.data ?? [];
   const panelOf = (id: Tab) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -73,7 +96,12 @@ export function AdminPage() {
       >
         {(current) =>
           panelOf(current) ? (
-            <PluginPanelTab key={current} panel={panelOf(current)!} />
+            <PluginPanelTab key={current} panel={panelOf(current)!} at={at} onAt={setAt} />
+          ) : current.startsWith('plugin:') ? (
+            // From an address: the panel isn't known yet, or its plugin isn't installed.
+            <p role={pluginPanels.isPending ? 'status' : 'alert'} className="m-0 text-fg-muted">
+              {pluginPanels.isPending ? t('common.loading') : t('shell.plugins.notFoundTitle')}
+            </p>
           ) : current === 'users' ? (
             <UsersTab />
           ) : current === 'roles' ? (

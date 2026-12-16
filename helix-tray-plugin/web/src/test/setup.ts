@@ -17,4 +17,6 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
 afterEach(() => {
   cleanup();
   useToasts.setState({ toasts: [] });
+  // The open worker or run is in the address: the next test starts with none.
+  window.history.replaceState(null, '', '/');
 });
