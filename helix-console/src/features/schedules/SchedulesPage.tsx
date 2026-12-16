@@ -49,6 +49,10 @@ export function SchedulesPage() {
   const admin = useSession().data?.isAdministrator === true;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [reowning, setReowning] = useState<ScheduledJob[] | null>(null);
+  // SCH-02: next run between two dates (either end may be open); SCH-06: delete the ticked ones.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [bulk, setBulk] = useState<ScheduledJob[] | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
   const act = useMutation({
@@ -79,8 +83,11 @@ export function SchedulesPage() {
     return (jobs.data ?? [])
       .filter((j) => (!owner || j.owner === owner) && (!state || j.state === state))
       .filter((j) => !q || j.name.toLowerCase().includes(q) || (j.inputFile ?? '').toLowerCase().includes(q))
+      // A paused schedule has no next run on screen, so it isn't in any range.
+      .filter((j) => inRange(j.state === 'paused' ? null : j.nextRun, from, to))
       .sort((a, b) => (a.nextRun?.getTime() ?? Infinity) - (b.nextRun?.getTime() ?? Infinity));
-  }, [jobs.data, query, owner, state]);
+  }, [jobs.data, query, owner, state, from, to]);
+
   // still listed and shown: the boxes' choice
   const chosen = visible.filter((j) => picked.has(j.id));
 
@@ -162,7 +169,37 @@ export function SchedulesPage() {
               ))}
             </select>
           </label>
+          <fieldset className="m-0 flex items-center gap-2 border-0 p-0 text-[13px] text-fg-muted">
+            <legend className="float-left mr-2 p-0">{t('schedules.nextRunFilter.label')}</legend>
+            <input
+              type="date"
+              aria-label={t('schedules.nextRunFilter.from')}
+              value={from}
+              max={to || undefined}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg"
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              type="date"
+              aria-label={t('schedules.nextRunFilter.to')}
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg"
+            />
+            {(from || to) && (
+              <Button size="sm" variant="ghost" onClick={() => (setFrom(''), setTo(''))}>
+                {t('schedules.nextRunFilter.clear')}
+              </Button>
+            )}
+          </fieldset>
           <div className="flex-1" />
+          {chosen.length > 0 && (
+            <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setBulk(chosen)}>
+              {t('schedules.bulk.action', { count: chosen.length })}
+            </Button>
+          )}
           {admin && (
             <Button
               size="sm"
@@ -197,7 +234,8 @@ export function SchedulesPage() {
               <caption className="sr-only">{t('schedules.title')}</caption>
               <thead>
                 <tr className="text-[12.5px] font-semibold text-fg-muted">
-                  {admin && (
+                  {/* Anyone can tick schedules: to delete several, or (administrators) to change their owner. */}
+                  {(
                     <th scope="col" className="w-10 pl-[18px]">
                       <input
                         type="checkbox"
@@ -222,7 +260,7 @@ export function SchedulesPage() {
               <tbody>
                 {visible.map((job) => (
                   <tr key={job.id} className="border-t border-divider align-middle hover:bg-bg">
-                    {admin && (
+                    {(
                       <td className="w-10 pl-[18px]">
                         <input
                           type="checkbox"
@@ -328,6 +366,13 @@ export function SchedulesPage() {
       <BlockoutsCard />
 
       <ScheduleSheet target={editing ? { kind: 'edit', job: editing } : null} onClose={() => setEditing(null)} />
+      <BulkDeleteDialog
+        jobs={bulk}
+        onClose={(deleted) => {
+          setBulk(null);
+          if (deleted.length) setPicked((was) => new Set([...was].filter((id) => !deleted.includes(id))));
+        }}
+      />
       {admin && (
         <ChangeOwnerDialog
           jobs={reowning}
@@ -354,5 +399,83 @@ export function SchedulesPage() {
         }
       />
     </div>
+  );
+}
+
+/** "2026-12-16" → that day's start (from) or end (to), in the browser's time zone. */
+function inRange(next: Date | null, from: string, to: string): boolean {
+  if (!from && !to) return true;
+  if (!next) return false;
+  const t = next.getTime();
+  if (from && t < new Date(`${from}T00:00:00`).getTime()) return false;
+  if (to && t > new Date(`${to}T23:59:59.999`).getTime()) return false;
+  return true;
+}
+
+/**
+ * SCH-06: deletes the ticked schedules after asking, naming how many. Each is deleted on its own, so one failure
+ * doesn't stop the rest; the dialog then says which couldn't be deleted and why.
+ */
+function BulkDeleteDialog({ jobs, onClose }: { jobs: ScheduledJob[] | null; onClose: (deleted: string[]) => void }) {
+  const source = useSchedulerSource();
+  const queryClient = useQueryClient();
+  const [failed, setFailed] = useState<{ job: ScheduledJob; reason: string }[] | null>(null);
+  const [deleted, setDeleted] = useState<string[]>([]);
+  const remove = useMutation({
+    mutationFn: async (list: ScheduledJob[]) => {
+      const results = await Promise.allSettled(list.map((j) => source.removeJob(j.id)));
+      return list.map((job, i) => ({ job, result: results[i]! }));
+    },
+    onSuccess: (outcome) => {
+      const ok = outcome.filter((o) => o.result.status === 'fulfilled').map((o) => o.job.id);
+      const bad = outcome.flatMap((o) => (o.result.status === 'rejected' ? [{ job: o.job, reason: String((o.result.reason as Error)?.message ?? o.result.reason) }] : []));
+      setDeleted(ok);
+      if (ok.length) toast(t('schedules.bulk.deleted', { count: ok.length }));
+      if (bad.length) setFailed(bad);
+      else close(ok);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: schedulerKeys.all }),
+  });
+  const close = (ids: string[] = deleted) => {
+    setFailed(null);
+    setDeleted([]);
+    onClose(ids);
+  };
+  if (!jobs) return null;
+  return (
+    <Dialog
+      open
+      onClose={() => !remove.isPending && close()}
+      title={failed ? t('schedules.bulk.failedTitle', { count: failed.length }) : t('schedules.bulk.title', { count: jobs.length })}
+      description={failed ? undefined : t('schedules.bulk.description')}
+      actions={
+        failed ? (
+          <Button size="sm" onClick={() => close()}>
+            {t('common.close')}
+          </Button>
+        ) : (
+          <>
+            <Button size="sm" onClick={() => close([])}>
+              {t('common.cancel')}
+            </Button>
+            <Button size="sm" variant="danger" aria-disabled={remove.isPending} onClick={() => !remove.isPending && remove.mutate(jobs)}>
+              {remove.isPending ? t('schedules.bulk.deleting') : t('schedules.bulk.action', { count: jobs.length })}
+            </Button>
+          </>
+        )
+      }
+    >
+      {failed ? (
+        <ul aria-label={t('schedules.bulk.failedList')} className="m-0 flex max-h-56 list-none flex-col gap-2 overflow-auto p-0">
+          {failed.map(({ job, reason }) => (
+            <li key={job.id} className="rounded-[8px] bg-danger-bg px-3 py-2 text-[13.5px] text-danger-fg">
+              <strong>{job.name}</strong>: {reason}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 max-h-40 overflow-auto text-[14px] text-fg-soft">{jobs.map((j) => j.name).join(', ')}</p>
+      )}
+    </Dialog>
   );
 }
