@@ -77,7 +77,7 @@ function changeOf(d: Draft, type: VfsType | undefined): VfsConnectionChange {
     settings,
     secrets,
     container: d.container.trim(),
-    prefix: d.prefix.trim() || null,
+    prefix: d.prefix.trim(), // '' clears it: null would keep the saved one
     shares: d.shares,
   };
 }
@@ -229,6 +229,8 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
   const type = types.find((x) => x.key === d.type);
   const method = d.settings.auth || type?.auth[0] || '';
   const fields = (type?.fields ?? []).filter((f) => f.name !== 'auth' && f.name !== 'preset' && (!f.auth || f.auth.includes(method)));
+  // A problem with a secret that is on the form is shown at that field, not again below.
+  const problemShownAtASecretField = !!problem?.path && fields.some((f) => f.secret && problem.path === `secrets.${f.name}`);
   const preset = type?.presets?.find((p) => p.key === d.settings.preset);
   // CWBA-376: a preset's endpoint is a template; the placeholders must be filled in before testing or saving
   const unfilled = /\{[^}]*\}/.test(d.settings.endpoint ?? '');
@@ -363,6 +365,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
                 value={d.secrets[f.name] ?? ''}
                 saved={!!d.saved[f.name] && !d.cleared.includes(f.name)}
                 multiline={f.name === 'serviceAccountKey'}
+                error={problem?.path === `secrets.${f.name}` ? problem.message : undefined}
                 onChange={(v) => update({ secrets: { ...d.secrets, [f.name]: v } })}
                 onClear={() => update({ cleared: [...d.cleared, f.name], secrets: { ...d.secrets, [f.name]: '' } })}
               />
@@ -405,7 +408,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           />
         </div>
         {d.shares.length > 0 && <SharePermissions shares={d.shares} onChange={(shares) => update({ shares })} />}
-        {problem && (
+        {problem && !problemShownAtASecretField && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">
             {problem.message}
           </p>
@@ -581,6 +584,7 @@ function SecretField({
   value,
   saved,
   multiline,
+  error,
   onChange,
   onClear,
 }: {
@@ -589,10 +593,13 @@ function SecretField({
   value: string;
   saved: boolean;
   multiline: boolean;
+  /** What the server said is wrong with this secret, shown under it. */
+  error?: string;
   onChange: (v: string) => void;
   onClear: () => void;
 }) {
   const placeholder = saved ? t('datasets.vfs.secretSaved') : '';
+  const errorId = error ? `${id}-error` : undefined;
   return (
     <div className={`flex flex-col gap-1 ${multiline ? 'sm:col-span-2' : ''}`}>
       <span className="flex items-center gap-2">
@@ -606,9 +613,14 @@ function SecretField({
         )}
       </span>
       {multiline ? (
-        <textarea id={id} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => onChange(e.target.value)} rows={4} className="rounded-control border border-border-strong bg-surface p-2 font-mono text-[12px] text-fg" />
+        <textarea id={id} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} aria-invalid={error ? true : undefined} aria-describedby={errorId} onChange={(e) => onChange(e.target.value)} rows={4} className="rounded-control border border-border-strong bg-surface p-2 font-mono text-[12px] text-fg" />
       ) : (
-        <input id={id} type="password" autoComplete="new-password" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={inputClass} />
+        <input id={id} type="password" autoComplete="new-password" value={value} placeholder={placeholder} aria-invalid={error ? true : undefined} aria-describedby={errorId} onChange={(e) => onChange(e.target.value)} className={inputClass} />
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="m-0 text-[12.5px] text-danger-fg">
+          {error}
+        </p>
       )}
     </div>
   );

@@ -324,7 +324,8 @@ function applyVfs(c: StoredVfs, change: VfsConnectionChange): StoredVfs {
   if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/.test(name)) throw new DatasetError(422, 'validation-failed', "The VFS connection's name is letters, digits, spaces, _ . or -", 'name');
   const container = (change.container ?? c.container).trim();
   if (!container || container.includes('/')) throw new DatasetError(422, 'validation-failed', "The VFS connection's container is required", 'container');
-  const prefix = change.prefix === undefined ? c.prefix : change.prefix?.trim() || undefined;
+  // As the server reads it: left out or null keeps the saved folder, '' removes it.
+  const prefix = change.prefix == null ? c.prefix : change.prefix.trim() || undefined;
   if (prefix && /(^|\/)\.\.(\/|$)|[%$\\]/.test(prefix)) throw new DatasetError(422, 'validation-failed', "The VFS connection's prefix may not contain .. folders", 'prefix');
   const settings = { ...c.settings };
   for (const [k, v] of Object.entries(change.settings ?? {})) {

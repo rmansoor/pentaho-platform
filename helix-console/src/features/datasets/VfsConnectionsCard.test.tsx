@@ -183,4 +183,73 @@ describe('VFS connections (CWBA-367, CWBA-392)', () => {
     await waitFor(() => expect(datasets.calls).toContain('vfs delete Sales bucket confirmed'));
     expect(await within(card).findByText('No VFS connections yet.')).toBeInTheDocument();
   });
+
+  it('clearing "Folder in the bucket" sends an empty folder, so the server removes it instead of keeping it (review of #114)', async () => {
+    const { user, datasets, card } = await openSettings((d) => {
+      d.vfs.push({
+        id: 'cc-1',
+        name: 'Sales bucket',
+        type: 's3',
+        settings: { auth: 'keys', accessKey: 'AKIA1', region: 'us-east-1' },
+        secrets: {},
+        secretValues: { secretKey: 'kept-secret' },
+        container: 'sales-data',
+        prefix: 'exports',
+        shares: [{ kind: 'role', name: 'Business Analyst', access: ['READ'] }],
+      });
+    });
+    const sent: unknown[] = [];
+    const update = datasets.updateVfsConnection.bind(datasets);
+    datasets.updateVfsConnection = (id, change) => {
+      sent.push(change.prefix);
+      return update(id, change);
+    };
+    await user.click(within(card).getByRole('button', { name: 'Edit Sales bucket' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
+    expect(within(dialog).getByLabelText('Folder in the bucket')).toHaveValue('exports');
+    await user.clear(within(dialog).getByLabelText('Folder in the bucket'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('vfs update cc-1'));
+    expect(sent).toEqual(['']);                       // not null: the server reads null as "keep what is saved"
+    expect(datasets.vfs[0]!.prefix).toBeUndefined();
+    expect(await within(card).findByRole('listitem', { name: 'Sales bucket' })).not.toHaveTextContent('exports');
+  });
+
+  it('a problem with a secret is shown next to that field, once (review of #114)', async () => {
+    const { user, card } = await openSettings();
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
+    await user.type(within(dialog).getByLabelText('Name'), 'Sales bucket');
+    await user.type(within(dialog).getByLabelText('Access key ID'), 'AKIAEXAMPLE');
+    await user.type(within(dialog).getByLabelText('Bucket'), 'sales-data');
+    // no secret key: the server answers 422 for secrets.secretKey
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    const field = within(dialog).getByLabelText('Secret access key');
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    const message = document.getElementById(field.getAttribute('aria-describedby') ?? 'none');
+    expect(message).not.toBeNull();
+    expect(message).toHaveTextContent('secrets.secretKey is required');
+    expect(field.parentElement).toContainElement(message as HTMLElement);       // next to the field
+    expect(within(dialog).getAllByRole('alert')).toHaveLength(1);                // and not repeated below the form
+
+    // typing in the field and saving again clears it
+    await user.type(field, 'wJalrXUtn-secret');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New VFS connection' })).not.toBeInTheDocument());
+  });
+
+  it('a problem with something other than a secret is still shown below the form', async () => {
+    const { user, card } = await openSettings();
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
+    await user.type(within(dialog).getByLabelText('Name'), 'Sales bucket');
+    await user.type(within(dialog).getByLabelText('Access key ID'), 'AKIAEXAMPLE');
+    await user.type(within(dialog).getByLabelText('Secret access key'), 'wJalrXUtn-secret');
+    // no bucket
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('container is required');
+    expect(within(dialog).getByLabelText('Secret access key')).not.toHaveAttribute('aria-invalid');
+  });
 });
