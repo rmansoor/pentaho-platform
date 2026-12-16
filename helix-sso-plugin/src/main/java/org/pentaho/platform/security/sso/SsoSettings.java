@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -74,6 +76,35 @@ import java.util.function.UnaryOperator;
  */
 public class SsoSettings {
 
+  /** A private key file to sign in to the identity provider with ({@link ClientKeys}). Never prints its password. */
+  static final class ClientKey {
+    final String path;
+    final String password;
+    /** The provider's name for the key ({@code kid}), or null. */
+    final String id;
+
+    ClientKey( String path, String password, String id ) {
+      this.path = path;
+      this.password = password;
+      this.id = id;
+    }
+
+    @Override
+    public boolean equals( Object o ) {
+      return o instanceof ClientKey k && path.equals( k.path ) && password.equals( k.password ) && Objects.equals( id, k.id );
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash( path, id );
+    }
+
+    @Override
+    public String toString() {
+      return "ClientKey{" + path + "}";
+    }
+  }
+
   /** One configured identity provider. */
   public static final class Registration {
     public final String id;
@@ -114,6 +145,8 @@ public class SsoSettings {
     public final String graphHost;
     /** Google: lower-case email address to the roles it gives ({@link NamedUserRoles}), besides the default role. */
     public final Map<String, List<String>> userRoles;
+    /** The key that replaces {@link #clientSecret}; null = a secret, or a public client. */
+    final ClientKey clientKey;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -123,7 +156,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of() );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -131,7 +164,7 @@ public class SsoSettings {
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
-                  Map<String, List<String>> userRoles ) {
+                  Map<String, List<String>> userRoles, ClientKey clientKey ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -151,6 +184,7 @@ public class SsoSettings {
       this.allowUnlistedDomains = allowUnlistedDomains;
       this.graphHost = graphHost;
       this.userRoles = userRoles;
+      this.clientKey = clientKey;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -527,7 +561,7 @@ public class SsoSettings {
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
-          userRoles( prefix + "user-roles.", issuer, userNameClaim ) ) );
+          userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ) ) );
       }
       return out;
     }
@@ -612,6 +646,36 @@ public class SsoSettings {
         }
       }
       return Collections.unmodifiableMap( map );
+    }
+
+    /** {@code client-auth=private_key_jwt} and its key file; every half-done combination is a mistake, not a fallback. */
+    private ClientKey clientKey( String prefix, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
+      String how = get( prefix + "client-auth", null );
+      if ( how != null && !how.equals( "private_key_jwt" ) && !how.equals( "client_secret" ) ) {
+        throw invalid( prefix + "client-auth must be client_secret (the default) or private_key_jwt, not '" + how + "'" );
+      }
+      if ( !"private_key_jwt".equals( how ) ) {
+        for ( String name : List.of( "client-key", "client-key-password", "client-key-id" ) ) {
+          if ( get( prefix + name, null ) != null ) {
+            throw invalid( prefix + name + " needs " + prefix + "client-auth=private_key_jwt" );
+          }
+        }
+        return null;
+      }
+      if ( get( prefix + "client-secret", null ) != null ) {
+        throw invalid( prefix + "client-secret is not used with client-auth=private_key_jwt: remove one of them" );
+      }
+      String path = required( prefix + "client-key" );
+      try {
+        if ( !Path.of( path ).isAbsolute() ) {
+          throw invalid( prefix + "client-key must be the full path of the key file" );
+        }
+      } catch ( InvalidPathException e ) {
+        throw invalid( prefix + "client-key is not a file path" );
+      }
+      required( prefix + "client-key-password" );
+      return new ClientKey( path, secret( prefix + "client-key-password", environment, decrypt ),
+        get( prefix + "client-key-id", null ) );
     }
 
     private String secret( String key, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {

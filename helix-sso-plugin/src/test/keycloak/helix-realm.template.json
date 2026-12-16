@@ -112,6 +112,23 @@
       ]
     },
     {
+      "clientId": "helix-server-key",
+      "name": "Helix server, signing in with a private key (private_key_jwt)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${HELIX_URL}/pentaho/*"
+      ],
+      "attributes": {
+        "jwt.credential.certificate": "${CLIENT_CERTIFICATE}",
+        "post.logout.redirect.uris": "${HELIX_URL}/pentaho/*"
+      }
+    },
+    {
       "clientId": "helix-automation",
       "name": "Helix automation (service account)",
       "enabled": true,

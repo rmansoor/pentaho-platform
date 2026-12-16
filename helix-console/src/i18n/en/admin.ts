@@ -238,6 +238,8 @@ export const admin = {
       stored: 'stored on the server',
       newValue: 'new secret, stored when you save',
       none: 'none (public client)',
+      key: 'Private key (set in the file)',
+      keyHint: 'Any other choice removes the key’s settings from sso.properties when you save. The key file itself stays.',
     },
     test: {
       button: 'Test connection',
