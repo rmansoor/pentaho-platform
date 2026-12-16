@@ -72,8 +72,9 @@ export class Server {
   async list(folder: string): Promise<string[]> {
     const response = await this.request.get(`${API}/repo/files/${pathId(folder)}/children?showHidden=true&filter=*`, { headers: { Accept: 'application/json' } });
     expect(response.ok(), `list ${folder}: ${response.status()}`).toBe(true);
-    const { repositoryFileDto = [] } = (await response.json()) as { repositoryFileDto?: { name: string } | { name: string }[] };
-    return [repositoryFileDto].flat().map((file) => file.name).sort();
+    // an empty folder has a null in place of its files
+    const { repositoryFileDto } = (await response.json()) as { repositoryFileDto?: { name: string } | ({ name: string } | null)[] | null };
+    return [repositoryFileDto].flat().flatMap((file) => file?.name ?? []).sort();
   }
 
   async read(path: string): Promise<Buffer> {
@@ -87,8 +88,9 @@ export class Server {
     const jobs = '/pentaho/plugin/scheduler-plugin/api/scheduler';
     const response = await this.request.get(`${jobs}/getJobs`, { headers: { Accept: 'application/json' } });
     expect(response.ok(), `getJobs: ${response.status()}`).toBe(true);
-    const { job = [] } = (await response.json()) as { job?: { jobId: string; jobName: string } | { jobId: string; jobName: string }[] };
-    for (const { jobId } of [job].flat().filter((j) => j.jobName === name)) {
+    type Job = { jobId: string; jobName: string };
+    const { job } = ((await response.json()) ?? {}) as { job?: Job | Job[] | null };
+    for (const { jobId } of [job ?? []].flat().filter((j) => j.jobName === name)) {
       const removed = await this.request.delete(`${jobs}/removeJob`, { data: { jobId }, headers: { Accept: 'text/plain' } });
       expect(removed.ok(), `removeJob ${name}: ${removed.status()}`).toBe(true);
     }
@@ -172,7 +174,7 @@ export async function openAdmin(page: Page, tab: string) {
   await page.getByRole('tab', { name: tab, exact: true }).click();
 }
 
-/** A report of the sample data that needs no parameters. */
+/** A report of the sample data that runs without choosing anything: its parameters have defaults. */
 export const REPORT = { folder: '/public/Steel Wheels/Reports', file: 'Inventory List (report).prpt', title: 'Inventory List' };
 
 /** The rows of the folder's file table. */

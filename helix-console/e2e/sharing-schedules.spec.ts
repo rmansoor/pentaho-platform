@@ -93,6 +93,10 @@ async function newSchedule(page: Page, folder: string, name: string, output: str
   await picker.getByLabel('Go to folder').fill(output);
   await picker.getByLabel('Go to folder').press('Enter');
   await picker.getByRole('button', { name: 'Choose', exact: true }).click();
+  await expect(picker).toBeHidden();
+  // the report has parameters (all with defaults); the schedule can be saved once they are there
+  await expect(sheet.getByRole('heading', { name: 'Report parameters' })).toBeVisible();
+  await expect(sheet.getByText("Loading the report's parameters…")).toHaveCount(0);
   return sheet;
 }
 
