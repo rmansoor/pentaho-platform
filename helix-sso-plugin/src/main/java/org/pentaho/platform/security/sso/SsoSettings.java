@@ -147,6 +147,10 @@ public class SsoSettings {
     public final Map<String, List<String>> userRoles;
     /** The key that replaces {@link #clientSecret}; null = a secret, or a public client. */
     final ClientKey clientKey;
+    /** Several Entra tenants: tenant id to its own group-to-role map ({@link TenantRoles}). */
+    final Map<String, Map<String, List<String>>> tenantRoleMaps;
+    /** Several Entra tenants: those that also get the administrator roles of the shared role map. */
+    final Set<String> adminTenants;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -156,7 +160,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of() );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -164,7 +168,8 @@ public class SsoSettings {
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
-                  Map<String, List<String>> userRoles, ClientKey clientKey ) {
+                  Map<String, List<String>> userRoles, ClientKey clientKey,
+                  Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -185,6 +190,8 @@ public class SsoSettings {
       this.graphHost = graphHost;
       this.userRoles = userRoles;
       this.clientKey = clientKey;
+      this.tenantRoleMaps = tenantRoleMaps;
+      this.adminTenants = adminTenants;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -208,6 +215,11 @@ public class SsoSettings {
     /** True for any Microsoft Entra ID registration: its users are known by {@link EntraIdentity}. */
     public boolean entra() {
       return kind == IdentityProviders.Kind.ENTRA || IdentityProviders.entraTenant( issuerUri ) != null;
+    }
+
+    /** True when people of more than one Entra tenant may sign in: two or more ids, or {@code *}. */
+    boolean severalTenants() {
+      return entraMultiTenant() && ( allowedTenants.size() != 1 || allowedTenants.contains( "*" ) );
     }
 
     /** True when {@link #allowedTenants} lets this tenant in and no other. */
@@ -561,7 +573,8 @@ public class SsoSettings {
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
-          userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ) ) );
+          userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ),
+          tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ) ) );
       }
       return out;
     }
@@ -588,6 +601,35 @@ public class SsoSettings {
         }
       }
       return Collections.unmodifiableMap( out );
+    }
+
+    /** {@code tenant-role-map.<tenant id>.<group>=<roles>}, by tenant. */
+    private Map<String, Map<String, List<String>>> tenantRoleMaps( String prefix ) {
+      Map<String, Map<String, List<String>>> out = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( prefix ) ) {
+          continue;
+        }
+        String rest = key.substring( prefix.length() );
+        int dot = rest.indexOf( '.' );
+        String tenant = ( dot < 0 ? rest : rest.substring( 0, dot ) ).toLowerCase( Locale.ROOT );
+        if ( !EntraIdentity.isGuid( tenant ) || dot < 0 || dot == rest.length() - 1 ) {
+          throw invalid( key + " must be " + prefix + "<directory (tenant) id>.<group or app role>" );
+        }
+        out.computeIfAbsent( tenant, t -> new LinkedHashMap<>() ).put( rest.substring( dot + 1 ), listOr( key, List.of() ) );
+      }
+      return Collections.unmodifiableMap( out );
+    }
+
+    private Set<String> adminTenants( String key ) {
+      Set<String> out = new LinkedHashSet<>();
+      for ( String tenant : listOr( key, List.of() ) ) {
+        if ( !EntraIdentity.isGuid( tenant ) ) {
+          throw invalid( key + " must list directory (tenant) ids (GUIDs), not '" + tenant + "'" );
+        }
+        out.add( tenant.toLowerCase( Locale.ROOT ) );
+      }
+      return Collections.unmodifiableSet( out );
     }
 
     /** {@code tenant-domains.<tenant id>=<domain>,...} as domain to tenant; a domain has one owner. */

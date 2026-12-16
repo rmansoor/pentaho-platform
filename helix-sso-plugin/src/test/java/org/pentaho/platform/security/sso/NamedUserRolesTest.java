@@ -72,7 +72,7 @@ public class NamedUserRolesTest {
   private HelixOidcUserService service( String... extra ) {
     SsoSettings settings = settings( extra );
     return new HelixOidcUserService( settings, new RoleMapper( settings ), store, name -> false, name -> { },
-      new GraphGroups(), new NamedUserRoles( settings, administrator, List::of ) );
+      new GraphGroups(), new NamedUserRoles( settings, administrator, List::of ), new TenantRoles( settings, new RoleMapper( settings ) ) );
   }
 
   private static String entry( String email ) {
