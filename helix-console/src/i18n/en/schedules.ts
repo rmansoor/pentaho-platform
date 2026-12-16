@@ -32,6 +32,9 @@ export const schedules = {
   noneHint: 'Schedules you create from a report appear here.',
   columns: { schedule: 'Schedule', repeats: 'Repeats', nextRun: 'Next run', lastRun: 'Last run', owner: 'Owner', state: 'State', actions: 'Actions' },
   notYet: 'Not yet',
+  note: {
+    'rows-may-differ': 'The rows of the last run may not match the screen. To fix it, open the file and save it again. For a dashboard, the PDF says which parts to fix first.',
+  },
   runNow: 'Run now',
   runNamed: 'Run {name} now',
   resume: 'Resume',
