@@ -166,6 +166,8 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
         <!-- [helix] Audit: who imported which schedules, and who they run as (CWBA-378) -->
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
+        <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
+        <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
         <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->

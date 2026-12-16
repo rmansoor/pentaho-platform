@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 /*
  * Live checks against a running Pentaho server with the console installed at /pentaho/console/.
- * Not part of `npm test` or CI: they need a server and an account.
+ * Not part of `npm test` or the pull request checks: they need a server and an account. Every night
+ * .github/workflows/console-e2e.yml runs them against a new server from the latest build.
  *
  *   HELIX_URL=http://localhost:8090 HELIX_USER=admin HELIX_PASSWORD=... npm run e2e
  *
@@ -15,7 +16,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  reporter: [['list']],
+  forbidOnly: !!process.env.CI,
+  reporter: [['list'], ['./e2e/feature-report.ts'], ...(process.env.CI ? [['html', { open: 'never' }] as const] : [])],
   use: {
     baseURL: process.env.HELIX_URL ?? 'http://localhost:8090',
     channel: 'chrome',

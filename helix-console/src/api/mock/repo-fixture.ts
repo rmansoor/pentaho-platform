@@ -8,6 +8,7 @@ import {
   type FileAcl,
   type FileFlags,
   type OverwriteMode,
+  type RepoItem,
   type RepoSource,
 } from '../repo';
 import { ApiError } from '../http';
@@ -237,6 +238,17 @@ export function createFixtureRepoSource(
         .filter((c) => listOptions?.showHidden || !c.hidden)
         .map((c) => ({ file: dto(c, `${base}/${c.name}`) }));
       return parseFolderResponse({ file: dto(node, path), children });
+    },
+    async listDescendants(path, signal) {
+      const out: RepoItem[] = [];
+      const walk = async (p: string) => {
+        for (const child of (await this.listFolder(p, signal, { showHidden: true })).children) {
+          out.push(child);
+          if (child.folder) await walk(child.path);
+        }
+      };
+      await walk(path);
+      return out;
     },
     async listSubfolders(path, signal, listOptions) {
       const all = await this.listFolder(path, signal, listOptions);

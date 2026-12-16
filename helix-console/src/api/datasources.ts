@@ -262,7 +262,8 @@ export function useDataSourceSource() {
 
 export function useDataSources() {
   const source = useContext(Context);
-  return useQuery({ queryKey: dataSourceKeys.all, queryFn: ({ signal }) => source.list(signal) });
+  // always: coming back from Studio Models' tab, a model made there is listed
+  return useQuery({ queryKey: dataSourceKeys.all, queryFn: ({ signal }) => source.list(signal), refetchOnMount: 'always' });
 }
 
 /** Whether to offer the model designer (CWBA-314); asked once per session. */
@@ -274,7 +275,7 @@ export function useModelDesigner() {
 /** The models this user may edit in Studio Models; not asked when the designer isn't there. */
 export function useEditableModels(enabled: boolean) {
   const source = useContext(Context);
-  return useQuery({ queryKey: ['datasources', 'editableModels'], queryFn: ({ signal }) => source.editableModels(signal), enabled, retry: false });
+  return useQuery({ queryKey: ['datasources', 'editableModels'], queryFn: ({ signal }) => source.editableModels(signal), enabled, retry: false, refetchOnMount: 'always' });
 }
 
 export function useDatabaseTypes(enabled = true) {

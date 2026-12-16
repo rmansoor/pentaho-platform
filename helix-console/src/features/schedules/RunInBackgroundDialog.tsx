@@ -8,7 +8,7 @@ import { FolderTree } from '../files/FolderTree';
 import { displayFolder } from '../files/columns';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
 import { Field, inputClass } from './RecurrenceFields';
-import { ACTION_USER, isSystemParameter } from './schedule-form';
+import { ACTION_USER, isSystemParameter, outputOptions } from './schedule-form';
 import { t } from '../../i18n';
 
 /** What to run in the background: a repository file the scheduler can run. */
@@ -83,10 +83,12 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
         inputFile: target.file,
         jobName: trimmed,
         outputFile: folder,
-        overwriteFile: String(overwrite),
-        appendDateFormat: dateFormat || null,
         runInBackground: true,
-        jobParameters: [...parameters.filter((p) => !isSystemParameter(p.name)), { name: ACTION_USER, type: 'string', stringValue: [user || 'admin'] }],
+        jobParameters: [
+          ...parameters.filter((p) => !isSystemParameter(p.name)),
+          ...outputOptions(dateFormat, overwrite),
+          { name: ACTION_USER, type: 'string', stringValue: [user || 'admin'] },
+        ],
       });
     },
     onSuccess: async () => {

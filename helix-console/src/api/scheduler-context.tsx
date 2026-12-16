@@ -19,10 +19,11 @@ export function useSchedulerSource(): SchedulerSource {
   return useContext(SchedulerSourceContext);
 }
 
-export function useJobs() {
+/** `enabled`: false to not ask at all (e.g. for a user who can't schedule). */
+export function useJobs(enabled = true) {
   const source = useSchedulerSource();
   // Next-run times move as jobs fire, so keep the list fresh while it is on screen.
-  return useQuery({ queryKey: schedulerKeys.jobs, queryFn: ({ signal }) => source.listJobs(signal), refetchInterval: 60_000 });
+  return useQuery({ queryKey: schedulerKeys.jobs, queryFn: ({ signal }) => source.listJobs(signal), refetchInterval: 60_000, enabled });
 }
 
 export function useSchedulerStatus() {

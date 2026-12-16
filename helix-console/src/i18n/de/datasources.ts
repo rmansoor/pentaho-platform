@@ -18,6 +18,7 @@ export const datasources: Catalog['datasources'] = {
   editModel: 'Modell bearbeiten',
   editModelNamed: 'Modell {name} bearbeiten',
   newModel: 'Neues Analysemodell',
+  modelsTab: 'Modelle',
   newModelHint: 'Würfel, Dimensionen und Kennzahlen im Modell-Designer gestalten',
   deleteNamed: '{name} löschen',
   deleteTitle: '„{name}“ löschen?',

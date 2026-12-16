@@ -79,6 +79,7 @@ describe('Database connection editor', () => {
   it('is offered from the New menu too', async () => {
     const user = userEvent.setup();
     await open();
+    await screen.findAllByRole('button', { name: /^New/ });
     await user.click(screen.getAllByRole('button', { name: /^New/ }).find((b) => b.getAttribute('aria-haspopup') === 'menu')!);
     await user.click(screen.getByRole('menuitem', { name: 'Database connection' }));
     expect(await screen.findByRole('dialog', { name: 'New database connection' })).toBeInTheDocument();

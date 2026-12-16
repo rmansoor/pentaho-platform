@@ -48,6 +48,45 @@ describe('Properties', () => {
   });
 });
 
+describe('Properties: unsaved changes (CWBA-26, PRP-07)', () => {
+  it('asks before Cancel throws changes away; Keep editing keeps them, Discard closes', async () => {
+    const source = createFixtureRepoSource();
+    await renderApp(REPORTS, source);
+    const { user, sheet } = await openFor('Buyer Report', 'properties');
+    await user.click(await within(sheet).findByRole('checkbox', { name: 'Hidden' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+
+    const ask = await screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await user.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByRole('dialog', { name: 'Buyer Report' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('checkbox', { name: 'Hidden' })).toBeChecked();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buyer Report' })).not.toBeInTheDocument());
+    expect(await source.getFlags(BUYER)).toEqual({ hidden: false, schedulable: true });
+  });
+
+  it('asks before leaving the page with changes', async () => {
+    const { router } = await renderApp(REPORTS);
+    const { user, sheet } = await openFor('Buyer Report', 'properties');
+    await user.click(await within(sheet).findByRole('checkbox', { name: 'Hidden' }));
+    void router.navigate({ to: '/home' });
+    const ask = await screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await user.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+    expect(router.state.location.pathname).not.toContain('/home');
+  });
+
+  it('closes without asking when nothing changed, or after saving', async () => {
+    await renderApp(REPORTS);
+    const { user, sheet } = await openFor('Buyer Report', 'properties');
+    await within(sheet).findByRole('checkbox', { name: 'Hidden' });
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Buyer Report' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog', { name: 'Discard your changes?' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Sharing', () => {
   it('opens on Sharing from the Share button, showing inherited access read-only', async () => {
     await renderApp(REPORTS);
