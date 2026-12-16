@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
-import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
+import { parsePdiRun, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath, type PdiRun, type PdiRunDetails, type PdiStatus } from './pdi-status';
 import { EMPTY_PRESET, isEntraMultiTenant, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
 import { t } from '../i18n';
 
@@ -500,6 +500,8 @@ export interface AdminSource {
   listTokensOf(user: string, signal?: AbortSignal): Promise<AccessTokenInfo[]>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
+  /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
+  getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
   getSsoSettings(signal?: AbortSignal): Promise<SsoSettings | null>;
   /** Saves them; the server checks them first and applies them at once. */
@@ -575,6 +577,7 @@ export const httpAdminSource: AdminSource = {
     return mailTestResult(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
+  getPdiRun: async (run, from, signal) => parsePdiRun(await getText(pdiRunPath(run, from), signal, 'text/xml'), run.kind),
   refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
   async listSsoUsers(signal) {
     try {

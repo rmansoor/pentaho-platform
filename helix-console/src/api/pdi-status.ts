@@ -1,4 +1,4 @@
-import { CONTEXT_ROOT } from './http';
+import { ApiError, CONTEXT_ROOT } from './http';
 
 /*
  * PDI status: the Carte servlet the platform maps at /kettle/*. GET /kettle/status?xml=Y returns
@@ -15,7 +15,7 @@ export type PdiRunState = 'running' | 'waiting' | 'finished' | 'failed' | 'stopp
 export interface PdiRun {
   kind: PdiRunKind;
   name: string;
-  /** Carte object id; with the name it addresses the run's own status page. */
+  /** Carte object id; with the name it addresses the run. */
   id: string;
   /** Status as Kettle words it ("Running", "Finished (with errors)", ...). */
   status: string;
@@ -64,6 +64,17 @@ const num = (parent: Element, tag: string): number | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
+function runOf(e: Element, kind: PdiRunKind): PdiRun {
+  const status = text(e, 'status_desc') ?? '';
+  const run: PdiRun = { kind, name: text(e, kind === 'job' ? 'jobname' : 'transname') ?? '', id: text(e, 'id') ?? '', status, state: stateOf(status) };
+  const error = text(e, 'error_desc');
+  const logDate = text(e, 'log_date');
+  if (error) run.error = error;
+  if (logDate) run.logDate = logDate;
+  if (kind === 'transformation') run.paused = text(e, 'paused') === 'Y';
+  return run;
+}
+
 /** Parses GET /kettle/status?xml=Y. Throws when the body is not a <serverstatus>. */
 export function parsePdiStatus(xml: string): PdiStatus {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -71,25 +82,16 @@ export function parsePdiStatus(xml: string): PdiStatus {
   if (doc.getElementsByTagName('parsererror').length || root?.tagName !== 'serverstatus') {
     throw new Error('The PDI status service did not answer with a server status.');
   }
-  const runs = (listTag: string, itemTag: string, nameTag: string, kind: PdiRunKind): PdiRun[] => {
+  const runs = (listTag: string, itemTag: string, kind: PdiRunKind): PdiRun[] => {
     const list = [...root.children].find((c) => c.tagName === listTag);
     return [...(list?.children ?? [])]
       .filter((e) => e.tagName === itemTag)
-      .map((e) => {
-        const status = text(e, 'status_desc') ?? '';
-        const run: PdiRun = { kind, name: text(e, nameTag) ?? '', id: text(e, 'id') ?? '', status, state: stateOf(status) };
-        const error = text(e, 'error_desc');
-        const logDate = text(e, 'log_date');
-        if (error) run.error = error;
-        if (logDate) run.logDate = logDate;
-        if (kind === 'transformation') run.paused = text(e, 'paused') === 'Y';
-        return run;
-      });
+      .map((e) => runOf(e, kind));
   };
   const os = [text(root, 'os_name'), text(root, 'os_version'), text(root, 'os_arch')].filter(Boolean).join(' ');
   const status: PdiStatus = {
     status: text(root, 'statusdesc') ?? '',
-    runs: [...runs('transstatuslist', 'transstatus', 'transname', 'transformation'), ...runs('jobstatuslist', 'jobstatus', 'jobname', 'job')],
+    runs: [...runs('transstatuslist', 'transstatus', 'transformation'), ...runs('jobstatuslist', 'jobstatus', 'job')],
   };
   const figures: Array<[keyof PdiStatus, string]> = [
     ['memoryFree', 'memory_free'],
@@ -107,10 +109,71 @@ export function parsePdiStatus(xml: string): PdiStatus {
   return status;
 }
 
-/** Carte's own page for one run (steps, log), shown in the console's content frame. */
-export function pdiRunUrl(run: Pick<PdiRun, 'kind' | 'name' | 'id'>): string {
+/** One copy of a step, as Kettle counts it. */
+export interface PdiStep {
+  name: string;
+  copy: number;
+  /** As Kettle words it ("Running", "Finished", ...). */
+  status: string;
+  read: number;
+  written: number;
+  input: number;
+  output: number;
+  updated: number;
+  rejected: number;
+  errors: number;
+  seconds: number;
+  /** Rows per second as Kettle writes it; "-" when it has none. */
+  speed: string;
+}
+
+/** One run with its steps (none for a job: Carte doesn't tell) and the log since the line asked for. */
+export interface PdiRunDetails extends PdiRun {
+  steps: PdiStep[];
+  log: string;
+  /** Ask from here next time, for the lines after these. */
+  lastLine: number;
+}
+
+/** One run as XML. The log starts after line `from` of the server's log buffer. */
+export function pdiRunPath(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from = 0): string {
   const servlet = run.kind === 'transformation' ? 'transStatus' : 'jobStatus';
-  return `${CONTEXT_ROOT}/kettle/${servlet}/?name=${encodeURIComponent(run.name)}&id=${encodeURIComponent(run.id)}`;
+  return `${CONTEXT_ROOT}/kettle/${servlet}/?name=${encodeURIComponent(run.name)}&id=${encodeURIComponent(run.id)}&xml=Y&from=${from}`;
+}
+
+/** Carte sends the log gzipped and in Base64, with the CDATA marks as part of the text. */
+async function unpack(packed: string): Promise<string> {
+  const base64 = packed.replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').replace(/\s+/g, '');
+  if (!base64) return '';
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return new Response(new Response(bytes).body!.pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+/** Parses GET /kettle/transStatus or jobStatus with xml=Y. Carte answers a run it has dropped with a <webresult>. */
+export async function parsePdiRun(xml: string, kind: PdiRunKind): Promise<PdiRunDetails> {
+  const root = new DOMParser().parseFromString(xml, 'text/xml').documentElement;
+  if (root?.tagName === 'webresult') throw new ApiError(404, 'kettle', text(root, 'message') ?? 'No such run.', 'run_gone');
+  if (root?.tagName !== (kind === 'job' ? 'jobstatus' : 'transstatus')) throw new Error('The PDI status service did not answer with a run.');
+  const list = [...root.children].find((c) => c.tagName === 'stepstatuslist');
+  return {
+    ...runOf(root, kind),
+    steps: [...(list?.children ?? [])].map((e) => ({
+      name: text(e, 'stepname') ?? '',
+      copy: num(e, 'copy') ?? 0,
+      status: text(e, 'statusDescription') ?? '',
+      read: num(e, 'linesRead') ?? 0,
+      written: num(e, 'linesWritten') ?? 0,
+      input: num(e, 'linesInput') ?? 0,
+      output: num(e, 'linesOutput') ?? 0,
+      updated: num(e, 'linesUpdated') ?? 0,
+      rejected: num(e, 'linesRejected') ?? 0,
+      errors: num(e, 'errors') ?? 0,
+      seconds: num(e, 'seconds') ?? 0,
+      speed: text(e, 'speed') ?? '-',
+    })),
+    log: await unpack(text(root, 'logging_string') ?? ''),
+    lastLine: num(root, 'last_log_line_nr') ?? 0,
+  };
 }
 
 /** "3 d 4 h", "4 h 12 min", "12 min". */

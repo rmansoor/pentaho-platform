@@ -1,5 +1,6 @@
+import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
@@ -7,7 +8,8 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource, SAMPLE_PDI_STATUS_XML } from '../../api/mock/admin-fixture';
 import { httpAdminSource } from '../../api/admin';
-import { formatUptime, parsePdiStatus, pdiRunUrl, stateOf } from '../../api/pdi-status';
+import { ApiError } from '../../api/http';
+import { formatUptime, parsePdiRun, parsePdiStatus, pdiRunPath, stateOf, type PdiRunDetails } from '../../api/pdi-status';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,14 +37,57 @@ describe('PDI status tab', () => {
     expect(screen.getByText('Linux 6.8.0 amd64')).toBeInTheDocument();
   });
 
-  it('opens a run’s Carte page (steps and log) in the content frame', async () => {
+  it('opens a run in a panel of its own, with its steps and log, and no Carte page', async () => {
+    const opened = vi.spyOn(window, 'open');
     const user = await openPdiTab();
-    const table = await screen.findByRole('table', { name: 'Transformations and jobs' });
-    await user.click(within(table).getByRole('button', { name: 'Nightly warehouse' }));
-    expect(await screen.findByTitle('Nightly warehouse')).toHaveAttribute(
-      'src',
-      '/pentaho/kettle/jobStatus/?name=Nightly%20warehouse&id=c3a9e2b1-2222-4d4d-9999-1a2b3c4d5e6f',
-    );
+    await user.click(await screen.findByRole('button', { name: 'Customer dimension' }));
+    const panel = await screen.findByRole('dialog', { name: 'Customer dimension' });
+    expect(within(panel).getByText('Table "dim_customer" not found')).toBeInTheDocument();
+    const steps = await within(panel).findByRole('table', { name: 'Steps' });
+    const row = (name: RegExp) => within(steps).getByRole('row', { name });
+    expect(within(row(/^Read customers/)).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Finished', '0', '48,210', '48,210', '0', '0', '0', '0', '9.1', '5298']);
+    expect(row(/^Sort rows/)).toHaveTextContent('Slowest');
+    expect(row(/^Update dimension/)).toHaveClass('bg-danger-bg');
+    expect(within(panel).getByRole('log', { name: 'Log of Customer dimension' })).toHaveTextContent('ERROR (version 11.1)');
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(opened).not.toHaveBeenCalled();
+    await user.click(within(panel).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Customer dimension' })).toHaveFocus();
+  });
+
+  it('shows a job’s state and log, and says that its entries are missing', async () => {
+    const user = await openPdiTab();
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const panel = await screen.findByRole('dialog', { name: 'Nightly warehouse' });
+    expect(await within(panel).findByRole('log')).toHaveTextContent('Job execution finished');
+    expect(within(panel).getByRole('region', { name: 'Job entries' })).toHaveTextContent('aren’t shown here yet');
+    expect(within(panel).queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('follows a run until it ends, asking only for the new lines', async () => {
+    const admin = createFixtureAdminSource();
+    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Running', state: 'running', steps: [], log: 'one\n', lastLine: 7 };
+    const getPdiRun = vi
+      .fn<typeof admin.getPdiRun>()
+      .mockResolvedValueOnce(base)
+      .mockResolvedValue({ ...base, status: 'Finished', state: 'finished', log: 'two\n', lastLine: 9 });
+    admin.getPdiRun = getPdiRun;
+    const user = await openPdiTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const log = await screen.findByRole('log');
+    await waitFor(() => expect(log).toHaveTextContent('one two'), { timeout: 8_000 });
+    expect(getPdiRun.mock.calls.map((c) => c[1])).toEqual([0, 7]);
+  }, 12_000);
+
+  it('says so when the server has forgotten the run', async () => {
+    const admin = createFixtureAdminSource();
+    admin.getPdiRun = async () => {
+      throw new ApiError(404, 'x', 'gone', 'run_gone');
+    };
+    const user = await openPdiTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This server no longer has this run.');
   });
 
   it('says so when nothing is running', async () => {
@@ -54,6 +99,21 @@ describe('PDI status tab', () => {
 });
 
 describe('PDI status parsing', () => {
+  it('reads one run with its steps and unpacks its log', async () => {
+    const log = '2026/11/28 16:02:11 - Größe.0 - <b>row</b>\n';
+    const packed = gzipSync(log).toString('base64');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<transstatus><transname>Load</transname><id>a1</id><status_desc>Running</status_desc><error_desc/><log_date>2026/11/28 16:02:11.318</log_date><paused>N</paused>
+<stepstatuslist><stepstatus><stepname>A &lt;b&gt;</stepname><copy>1</copy><linesRead>5</linesRead><linesWritten>4</linesWritten><linesInput>3</linesInput><linesOutput>2</linesOutput><linesUpdated>1</linesUpdated><linesRejected>6</linesRejected><errors>7</errors><statusDescription>Running</statusDescription><seconds>1.5</seconds><speed> 3</speed><priority>0/1</priority><stopped>N</stopped><paused>N</paused></stepstatus></stepstatuslist>
+<first_log_line_nr>0</first_log_line_nr><last_log_line_nr>88</last_log_line_nr><result/><logging_string>&lt;![CDATA[${packed}]]&gt;</logging_string></transstatus>`;
+    expect(await parsePdiRun(xml, 'transformation')).toEqual({
+      kind: 'transformation', name: 'Load', id: 'a1', status: 'Running', state: 'running', paused: false, logDate: '2026/11/28 16:02:11.318', log, lastLine: 88,
+      steps: [{ name: 'A <b>', copy: 1, status: 'Running', read: 5, written: 4, input: 3, output: 2, updated: 1, rejected: 6, errors: 7, seconds: 1.5, speed: '3' }],
+    });
+    await expect(parsePdiRun('<webresult><result>ERROR</result><message>no job</message><id/></webresult>', 'job')).rejects.toMatchObject({ code: 'run_gone' });
+    await expect(parsePdiRun('<html><body>Login</body></html>', 'job')).rejects.toThrow('did not answer with a run');
+  });
+
   it('reads Kettle’s serverstatus XML', () => {
     const status = parsePdiStatus(SAMPLE_PDI_STATUS_XML);
     expect(status).toMatchObject({ status: 'Online', memoryFree: 412090368, memoryTotal: 1073741824, cpuCores: 8, threadCount: 164, loadAverage: 1.42 });
@@ -84,7 +144,7 @@ describe('PDI status parsing', () => {
   });
 
   it('builds the run page URL and uptime text', () => {
-    expect(pdiRunUrl({ kind: 'transformation', name: 'A & B', id: 'x/1' })).toBe('/pentaho/kettle/transStatus/?name=A%20%26%20B&id=x%2F1');
+    expect(pdiRunPath({ kind: 'transformation', name: 'A & B', id: 'x/1' }, 12)).toBe('/pentaho/kettle/transStatus/?name=A%20%26%20B&id=x%2F1&xml=Y&from=12');
     expect(formatUptime(12 * 60_000)).toBe('12 min');
     expect(formatUptime((4 * 60 + 12) * 60_000)).toBe('4 h 12 min');
   });
