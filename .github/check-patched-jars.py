@@ -52,6 +52,10 @@ FIXES = {
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
          'public int hashCode();'),
     ],
+    'mondrian': [
+        ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
+         'Method desubstitute:'),
+    ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at
 REQUIRED = [f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar' for name in FIXES]
