@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPage } from '../test/render-page';
 import { createFixtureTraySource, type TrayFixtureMode } from '../api/mock/tray-fixture';
@@ -88,22 +88,18 @@ describe('Tray page', () => {
     expect(items[1]).toHaveTextContent('Online');
   });
 
-  it("links each worker's address to its Carte status page, in a new tab", async () => {
+  it('shows addresses as text: nothing on the page leads to Carte (CWDI-246)', async () => {
     const user = await openTrayPage();
     const table = await screen.findByRole('table', { name: 'Workers' });
-    const link = within(table).getByRole('link', { name: 'Open the Carte status page for worker-01' });
-    expect(link).toHaveAttribute('href', 'https://worker-01.internal:8081/kettle/status/');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(link).toHaveTextContent('https://worker-01.internal:8081');
-
-    await user.click(within(table).getByRole('button', { name: 'Open details for worker-02' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-02' });
-    expect(within(sheet).getByRole('link', { name: 'Open the Carte status page for worker-02' })).toHaveAttribute(
-      'href',
-      'https://worker-02.internal:8081/kettle/status/',
-    );
-    expect(within(sheet).getByText(/Carte asks for its own login/)).toBeInTheDocument();
+    await screen.findByRole('table', { name: 'Runs' });
+    expect(table).toHaveTextContent('https://worker-01.internal:8081');
+    await user.click(within(table).getByRole('button', { name: 'Open details for worker-01' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Worker worker-01' });
+    expect(within(sheet).getByText('https://worker-01.internal:8081')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Copy the address' }));
+    expect(await navigator.clipboard.readText()).toBe('https://worker-01.internal:8081');
+    expect(document.querySelector('a, [target=_blank]')).toBeNull();
+    expect(window.location.href).not.toContain('internal');
   });
 
   it('shows the legacy worker without figures', async () => {
@@ -154,7 +150,6 @@ describe('Tray page', () => {
     expect(within(table).getByRole('columnheader', { name: /Letztes Lebenszeichen/ })).toBeInTheDocument();
     expect(screen.getByText('Ausführungsumgebung')).toBeInTheDocument();
     expect(screen.getByText(/1 Worker hat Lebenszeichen verpasst/)).toBeInTheDocument();
-    expect(within(table).getByRole('link', { name: 'Carte-Statusseite von worker-01 öffnen' })).toBeInTheDocument();
   });
 
   it('flags workers whose plugin still needs the shared Carte login (CWDI-217)', async () => {
@@ -265,27 +260,151 @@ describe('Tray page', () => {
     expect(within(legacy).queryByRole('heading', { name: 'Over time' })).toBeNull();
   });
 
-  it('lists runs newest first, filters them, pages through them and links each to its log on Carte (CWDI-177)', async () => {
+  it('lists runs newest first, filters them and pages through them (CWDI-177)', async () => {
     const user = await openTrayPage();
     const runs = await screen.findByRole('table', { name: 'Runs' });
     expect(within(runs).getAllByRole('row')).toHaveLength(51);
     expect(screen.getByText('50 runs shown')).toBeInTheDocument();
-    const log = within(runs).getAllByRole('link', { name: /^Open the log of .* on Carte/ })[0]!;
-    expect(log.getAttribute('href')).toMatch(/\/kettle\/(trans|job)Status\/\?name=.+&id=.+/);
-    expect(log).toHaveAttribute('target', '_blank');
-    // worker-03's plugin is too old to offer logs; worker-01's does, so its runs open here instead (CWDI-230).
-    expect(log.closest('tr')).not.toHaveTextContent('worker-01');
-    const own = within(runs).getAllByRole('rowheader').map((h) => h.closest('tr')!).find((r) => r.textContent!.includes('worker-01'))!;
-    expect(within(own).getByRole('button', { name: /^View the log of/ })).toBeInTheDocument();
-    expect(within(own).queryByRole('link')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     expect(await screen.findByText('100 runs shown')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Run state'), 'failed');
-    const failed = await screen.findByText('27 runs shown');
-    expect(failed).toBeInTheDocument();
+    expect(await screen.findByText('27 runs shown')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Runs' })).queryByText('Finished')).toBeNull();
+  });
+
+  it("leads from the failed runs it counts to exactly those, by Tray's clock (CWDI-246)", async () => {
+    const source = createFixtureTraySource();
+    const listRuns = vi.fn(source.listRuns);
+    const at = new Date(Date.now() - 3 * 60_000).toISOString(); // Tray's clock is three minutes behind
+    await renderPage({ ...source, listRuns, getEnvironment: async () => ({ ...(await source.getEnvironment()), at }) });
+    const user = userEvent.setup();
+    const count = await screen.findByRole('button', { name: '6 failed runs in the last 24 hours: show the list' });
+    await user.click(count);
+    expect(await screen.findByText(`${count.textContent} runs shown`)).toBeInTheDocument();
+    expect(listRuns).toHaveBeenCalledWith({ state: 'failed', from: new Date(Date.parse(at) - 86_400_000).toISOString() }, null, expect.anything());
+    expect(screen.getByRole('heading', { name: 'Runs' })).toHaveFocus();
+    expect(screen.getByLabelText('Started')).toHaveValue('24h');
+
+    // The second click: the reason, in full.
+    await user.click(within(screen.getByRole('table', { name: 'Runs' })).getAllByRole('button', { name: /^Open / })[0]!);
+    const reason = within(await screen.findByRole('dialog', { name: /^Run of / })).getByRole('region', { name: 'Why it failed' });
+    expect(within(reason).getByRole('button', { name: 'Copy the error' })).toBeInTheDocument();
+  });
+
+  describe("a worker's runs (CWDI-246)", () => {
+    const openWorker = async (name: string) => {
+      const user = await openTrayPage();
+      const table = await screen.findByRole('table', { name: 'Workers' });
+      await user.click(within(table).getByRole('button', { name: `Open details for ${name}` }));
+      return { user, sheet: await screen.findByRole('dialog', { name: `Worker ${name}` }) };
+    };
+
+    it('are in its panel, running ones first', async () => {
+      const { user, sheet } = await openWorker('worker-01');
+      const running = await within(sheet).findByRole('list', { name: 'Running now' });
+      expect(within(running).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        expect.stringMatching(/^Open fact_sales: Running, running \d+ min$/),
+        expect.stringMatching(/^Open dim_customer: Running/),
+        expect.stringMatching(/^Open score_leads: Running/),
+      ]);
+      const recent = within(sheet).getByRole('list', { name: 'Recent runs' });
+      expect(running.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(recent).getAllByRole('button')).toHaveLength(10);
+      expect(within(recent).queryByText('Running')).toBeNull();
+      await user.click(within(sheet).getByRole('button', { name: 'Show more' }));
+      expect(within(recent).getAllByRole('button')).toHaveLength(20);
+    });
+
+    it('include one still going that is older than the latest fifty', async () => {
+      const source = createFixtureTraySource();
+      const old = { ...(await source.listRuns({ workerId: 'carte-worker-7f9c', state: 'running' }, null)).runs[0]!, carteId: 'old', name: 'nightly', startedAt: '2020-01-01T00:00:00Z' };
+      await renderPage({
+        ...source,
+        listRuns: async (q, c) => {
+          const page = await source.listRuns(q, c);
+          return q.workerId === 'carte-worker-7f9c' && q.state === 'running' ? { ...page, runs: [...page.runs, old] } : page;
+        },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Open details for worker-01' }));
+      expect(await screen.findByRole('button', { name: /^Open nightly: Running/ })).toBeInTheDocument();
+    });
+
+    it('open over the panel, and Back returns to it as it was', async () => {
+      const { user, sheet } = await openWorker('worker-01');
+      const recent = await within(sheet).findByRole('list', { name: 'Recent runs' });
+      await user.click(within(sheet).getByRole('button', { name: 'Show more' }));
+      const button = within(recent).getAllByRole('button')[12]!;
+      await user.click(button);
+      const run = await screen.findByRole('dialog', { name: /^Run of / });
+      expect(window.location.hash).toMatch(/^#\/workers\/carte-worker-7f9c\/runs\/[0-9a-f-]+$/);
+      expect(await within(run).findByRole('log')).toBeInTheDocument();
+
+      await user.click(within(run).getByRole('button', { name: 'Back to worker-01' }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: /^Run of / })).toBeNull());
+      expect(window.location.hash).toBe('#/workers/carte-worker-7f9c');
+      // The same panel, not a new one: what was unfolded still is.
+      expect(button).toBeInTheDocument();
+      expect(within(recent).getAllByRole('button')).toHaveLength(20);
+    });
+
+    it.each([
+      ['etl-box (9.4)', /Install the Tray plugin/],
+      ['worker-03', /Update Carte and its Tray plugin/],
+    ])('say what %s needs before it can deliver logs', async (name, text) => {
+      const { user, sheet } = await openWorker(name);
+      expect(within(sheet).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
+      await user.click(within(await within(sheet).findByRole('list', { name: 'Recent runs' })).getAllByRole('button')[0]!);
+      const run = await screen.findByRole('dialog', { name: /^Run of / });
+      expect(within(run).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
+      expect(within(run).queryByRole('log')).toBeNull();
+    });
+  });
+
+  describe('the address (CWDI-246)', () => {
+    const go = (hash: string) =>
+      act(async () => {
+        window.location.hash = hash;
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+    it('opens a run from a shared link, over its worker', async () => {
+      const { runs } = await createFixtureTraySource().listRuns({ workerId: 'carte-worker-7f9c', limit: 500 }, null);
+      const last = runs.at(-1)!;
+      window.history.replaceState(null, '', `/#/workers/carte-worker-7f9c/runs/${last.carteId}`);
+      await openTrayPage();
+      const run = await screen.findByRole('dialog', { name: `Run of ${last.name}` });
+      expect(within(run).getByRole('button', { name: 'Back to worker-01' })).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Worker worker-01' })).toBeInTheDocument();
+    });
+
+    it("follows the browser's Back, keeping the page's filters", async () => {
+      const user = await openTrayPage();
+      await user.selectOptions(await screen.findByLabelText('Run state'), 'failed');
+      await screen.findByText('27 runs shown');
+      await user.click(within(screen.getByRole('table', { name: 'Runs' })).getAllByRole('button', { name: /^Open / })[0]!);
+      const run = await screen.findByRole('dialog', { name: /^Run of / });
+      expect(within(run).queryByRole('button', { name: /^Back to/ })).toBeNull();
+      await act(async () => {
+        window.history.back();
+        await new Promise((r) => setTimeout(r, 50));
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByLabelText('Run state')).toHaveValue('failed');
+      expect(screen.getByText('27 runs shown')).toBeInTheDocument();
+    });
+
+    it('says so when the worker or run is gone, and opens nothing for a broken link', async () => {
+      await openTrayPage();
+      await screen.findByRole('table', { name: 'Workers' });
+      await go('#/workers/nobody');
+      expect(await screen.findByText(/^Tray doesn’t know this worker/)).toBeInTheDocument();
+      await go('#/runs/carte-worker-7f9c/no-such-run');
+      expect(await screen.findByText('Run not found')).toBeInTheDocument();
+      await go('#/workers/..%2F..%2Fapi');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('drains and resumes a worker, and removes an offline one after asking (CWDI-177)', async () => {
