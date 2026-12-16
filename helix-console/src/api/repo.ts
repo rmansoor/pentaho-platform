@@ -551,7 +551,11 @@ export const httpRepoSource: RepoSource = {
     return parseFolderResponse(await getJson(`/repo/files/${toPathId(path)}/tree?${query}`, z.unknown(), signal));
   },
   async getItem(path, signal) {
-    return parseItemResponse(await getJson(`/repo/files/${toPathId(path)}/properties`, z.unknown(), signal));
+    const properties = getJson(`/repo/files/${toPathId(path)}/properties`, z.unknown(), signal).catch((e: unknown) => {
+      // For a path that doesn't exist the server answers 204 with no body, not 404 (CWBA-434).
+      throw e instanceof ApiError && e.status === 204 ? new ApiError(404, e.url, '404 Not Found') : e;
+    });
+    return parseItemResponse(await properties);
   },
   async listChildrenPage(path, { offset, limit, showHidden }, signal) {
     const query = `filter=*&showHidden=${showHidden === true}&offset=${offset}&limit=${limit}&foldersFirst=true`;
