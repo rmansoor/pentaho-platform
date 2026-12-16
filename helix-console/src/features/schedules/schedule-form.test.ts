@@ -26,8 +26,6 @@ describe('buildScheduleRequest', () => {
       jobName: 'Sales',
       inputFile: '/public/Reports/Sales.prpt',
       outputFile: '/home/admin',
-      appendDateFormat: null,
-      overwriteFile: 'false',
       timeZone: 'America/New_York',
       simpleJobTrigger: {
         uiPassParam: 'DAILY',
@@ -40,8 +38,24 @@ describe('buildScheduleRequest', () => {
         startDay: 26,
         endTime: null,
       },
-      jobParameters: [{ name: 'ActionAdapterQuartzJob-ActionUser', type: 'string', stringValue: ['admin'] }],
+      // the output's options as the scheduler reads them: typed job parameters (it ignores top-level fields)
+      jobParameters: [
+        { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['true'] },
+        { name: 'ActionAdapterQuartzJob-ActionUser', type: 'string', stringValue: ['admin'] },
+      ],
     });
+  });
+
+  it("sends the timestamp and overwrite as the scheduler reads them, never as top-level fields", () => {
+    const body = buildScheduleRequest(base({ dateFormat: 'yyyy-MM-dd', overwrite: true }), '/f.prpt', 'admin');
+    expect(body.jobParameters).toEqual(
+      expect.arrayContaining([
+        { name: 'appendDateFormat', type: 'string', stringValue: ['yyyy-MM-dd'] },
+        { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['false'] },
+      ]),
+    );
+    expect(body).not.toHaveProperty('overwriteFile');
+    expect(body).not.toHaveProperty('appendDateFormat');
   });
 
   it('once and every N hours', () => {

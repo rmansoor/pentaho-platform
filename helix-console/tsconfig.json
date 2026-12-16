@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["vite/client", "@testing-library/jest-dom", "node"]
   },
-  "include": ["src", "packages/ui/src", "vite.config.ts", "quality", "playwright.gates.config.ts"]
+  "include": ["src", "packages/ui/src", "vite.config.ts", "quality", "playwright.gates.config.ts", "e2e", "playwright.config.ts"]
 }

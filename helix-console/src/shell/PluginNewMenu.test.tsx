@@ -24,7 +24,7 @@ describe('The New menu', () => {
   it('adds what deployed plugins declare after its own entries, and opens them in the content frame', async () => {
     const user = userEvent.setup();
     const { router } = await open();
-    await user.click(screen.getByRole('button', { name: 'New' }));
+    await user.click(await screen.findByRole('button', { name: 'New' }));
     const menu = await screen.findByRole('menu');
     await within(menu).findByRole('menuitem', { name: 'CDE Dashboard' });
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
@@ -47,7 +47,7 @@ describe('The New menu', () => {
   it('keeps only its own entries when no plugin adds any', async () => {
     const user = userEvent.setup();
     await open([]);
-    await user.click(screen.getByRole('button', { name: 'New' }));
+    await user.click(await screen.findByRole('button', { name: 'New' }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
     expect(within(menu).queryByRole('separator')).not.toBeInTheDocument();

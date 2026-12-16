@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
+import { BASEPATH } from '../../app/router';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -59,18 +60,49 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     { kind: 'metadata' as const, id: 'steel-wheels.xmi' },
     { kind: 'dsw' as const, id: 'Sample_CSV.xmi' },
   ];
+  /** The console's own address for a plugin page: also what Ctrl/Cmd-click opens (CWBA-387). */
+  const inConsole = (url: string, title: string) => `${BASEPATH === '/' ? '' : BASEPATH}/content?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`;
   const editLink = (i: number) => within(items()[i]!).queryByRole('link', { name: /Edit the model/ });
 
   it('offers Edit on analysis, metadata and wizard data sources, opening each in Studio Models', async () => {
     await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD));
     await screen.findByRole('list', { name: 'Data sources' });
-    expect(await within(items()[2]!).findByRole('link', { name: 'Edit the model SteelWheels' })).toHaveAttribute('href', `${D}analysis/SteelWheels`);
-    expect(within(items()[3]!).getByRole('link', { name: 'Edit the model steel-wheels.xmi' })).toHaveAttribute('href', `${D}metadata/steel-wheels.xmi`);
+    expect(await within(items()[2]!).findByRole('link', { name: 'Edit the model SteelWheels' })).toHaveAttribute('href', inConsole(`${D}analysis/SteelWheels`, 'SteelWheels'));
+    expect(within(items()[3]!).getByRole('link', { name: 'Edit the model steel-wheels.xmi' })).toHaveAttribute('href', inConsole(`${D}metadata/steel-wheels.xmi`, 'steel-wheels.xmi'));
     // a wizard data source opens its metadata domain
-    expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV.xmi' })).toHaveAttribute('href', `${D}metadata/Sample_CSV.xmi`);
+    expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV.xmi' })).toHaveAttribute('href', inConsole(`${D}metadata/Sample_CSV.xmi`, 'Sample_CSV.xmi'));
     // not connections
     expect(editLink(0)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', D);
+    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', inConsole(D, 'Models'));
+  });
+
+  it('opens the model designer in a tab: the rail and Home stay', async () => {
+    const user = userEvent.setup();
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD));
+    for (const [link, title, page] of [
+      ['New analysis model', 'Models', D],
+      ['Edit the model SteelWheels', 'SteelWheels', `${D}analysis/SteelWheels`],
+      ['Edit the model steel-wheels.xmi', 'steel-wheels.xmi', `${D}metadata/steel-wheels.xmi`],
+    ] as const) {
+      await user.click(await screen.findByRole('link', { name: link }));
+      expect(await screen.findByRole('tab', { name: title, selected: true })).toBeInTheDocument();
+      expect(document.querySelector(`iframe[title="${title}"]`)).toHaveAttribute('src', page);
+      await user.click(screen.getByRole('link', { name: 'Data sources' }));
+      await screen.findByRole('list', { name: 'Data sources' });
+    }
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('asks for the list again on the way back, so a new model is there', async () => {
+    const user = userEvent.setup();
+    const source = createFixtureDataSourceSource(WITH_WIZARD);
+    const list = vi.spyOn(source, 'list');
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), source);
+    await user.click(await screen.findByRole('link', { name: 'New analysis model' }));
+    const asked = list.mock.calls.length;
+    await user.click(screen.getByRole('link', { name: 'Data sources' }));
+    await screen.findByRole('list', { name: 'Data sources' });
+    expect(list.mock.calls.length).toBeGreaterThan(asked);
   });
 
   it('offers Edit only on the models this user may change', async () => {
