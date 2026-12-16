@@ -414,6 +414,86 @@ public class SsoSettingsResourceTest {
     assertTrue( reg.path( "trustUnverifiedEmail" ).asBoolean() );
   }
 
+  private static final String T1 = "72f988bf-86f1-41af-91ab-2d7cd011db47";
+  private static final String T2 = "0a0a0a0a-0000-4000-8000-00000000000a";
+
+  private void severalTenants() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=ms",
+      "sso.registration.ms.provider=entra",
+      "sso.registration.ms.tenant=organizations",
+      "sso.registration.ms.client-id=helix",
+      "sso.registration.ms.allowed-tenants=" + T1 + "," + T2,
+      "sso.registration.ms.tenant-domains." + T1.toUpperCase() + "=example.com, example.de",
+      "sso.registration.ms.tenant-domains." + T2 + "=partner.example",
+      "sso.registration.ms.allow-unlisted-domains=true",
+      "sso.registration.ms.admin-tenants=" + T1,
+      "sso.registration.ms.tenant-role-map." + T2 + ".authors=Report Author",
+      "sso.registration.ms.tenant-role-map." + T2.toUpperCase() + ".readers=Business Analyst",
+      "sso.registration.ms.graph-groups=true",
+      "" ), StandardCharsets.UTF_8 );
+  }
+
+  private JsonNode saveMs( String extra ) throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    return body( resource.put( null, put( version, "{\"id\":\"ms\",\"provider\":\"entra\",\"issuerUri\":null,"
+      + "\"preset\":{\"tenant\":\"organizations\"},\"allowedDomains\":[],\"allowedTenants\":[\"" + T1 + "\",\"" + T2 + "\"],"
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\",\"profile\"]," + extra + "\"secret\":{\"kind\":\"keep\"}}" ) ) );
+  }
+
+  @Test
+  public void tenantDomainsAreShownAndSaved() throws Exception {
+    severalTenants();
+    JsonNode reg = body( resource.get() ).path( "registrations" ).get( 0 );
+    assertEquals( 2, reg.path( "tenantDomains" ).size() );
+    JsonNode first = reg.path( "tenantDomains" ).get( 1 );
+    assertEquals( T1.toUpperCase(), first.path( "tenant" ).asText() );
+    assertEquals( "[\"example.com\",\"example.de\"]", first.path( "domains" ).toString() );
+    assertTrue( reg.path( "allowUnlistedDomains" ).asBoolean() );
+    assertEquals( "one tenant, written in two ways", 1, reg.path( "tenantRoleMaps" ).asInt() );
+
+    JsonNode out = saveMs( "\"tenantDomains\":[{\"tenant\":\" " + T1.toUpperCase() + "\",\"domains\":[\"new.example\",\" \"]}],"
+      + "\"allowUnlistedDomains\":false," );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( java.util.Map.of( "new.example", T1 ), live.registration( "ms" ).tenantDomains );
+    assertFalse( live.registration( "ms" ).allowUnlistedDomains );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "example.de" ) || text.contains( "partner.example" ) || text.contains( "allow-unlisted" ) );
+    // what the screen doesn't show stays as written
+    for ( String kept : List.of( "admin-tenants=" + T1, "tenant-role-map." + T2 + ".authors=Report Author",
+      "tenant-role-map." + T2.toUpperCase() + ".readers=Business Analyst", "graph-groups=true" ) ) {
+      assertTrue( kept, text.contains( "sso.registration.ms." + kept ) );
+    }
+  }
+
+  @Test
+  public void aScreenThatDoesNotShowTenantDomainsKeepsThem() throws Exception {
+    severalTenants();
+    JsonNode out = saveMs( "" );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( 3, live.registration( "ms" ).tenantDomains.size() );
+    assertTrue( live.registration( "ms" ).allowUnlistedDomains );
+  }
+
+  @Test
+  public void mistakesInTenantDomainsAreNamedAndNothingIsSaved() throws Exception {
+    severalTenants();
+    String before = Files.readString( path );
+    String good = "{\"tenant\":\"" + T1 + "\",\"domains\":[\"example.com\"]}";
+    for ( String[] bad : new String[][] {
+      { "{\"tenant\":\"contoso\",\"domains\":[\"example.com\"]}", "directory (tenant) ID" },
+      { good + "," + good.replace( T1, T1.toUpperCase() ), "listed twice" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\" \"]}", "at least one domain" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\"a.com,b.com\"]}", "comma" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\"contoso\"]}", "not a domain name" },
+      { good + "," + good.replace( T1, T2 ), "listed for two tenants" } } ) {
+      JsonNode out = saveMs( "\"tenantDomains\":[" + bad[ 0 ] + "]," );
+      assertFalse( out.toString(), out.path( "saved" ).asBoolean() );
+      assertTrue( out.toString(), out.path( "problem" ).asText().contains( bad[ 1 ] ) );
+    }
+    assertEquals( before, Files.readString( path ) );
+  }
+
   @Test
   public void aScreenThatNamesTheProviderOwnsThePresetSettings() throws Exception {
     String version = body( resource.get() ).path( "version" ).asText();
