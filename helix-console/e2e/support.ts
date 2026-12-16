@@ -46,12 +46,54 @@ export class Server {
     if ((await this.names('roles')).includes(name)) await this.put(`/userroledao/deleteRoles?roleNames=${name}`);
   }
 
-  /** Deletes a file or folder for good; nothing happens if it doesn't exist (204). */
-  async deleteFile(path: string) {
+  /** The file's ID, or null if it doesn't exist (the server answers 204). */
+  private async idOf(path: string): Promise<string | null> {
     const response = await this.request.get(`${API}/repo/files/${pathId(path)}/properties`, { headers: { Accept: 'application/json' } });
-    if (response.status() !== 200) return;
-    const { id } = (await response.json()) as { id: string };
-    await this.put('/repo/files/deletepermanent', { data: id, headers: { 'Content-Type': 'text/plain' } });
+    return response.status() === 200 ? ((await response.json()) as { id: string }).id : null;
+  }
+
+  /** Deletes a file or folder for good; nothing happens if it doesn't exist. */
+  async deleteFile(path: string) {
+    const id = await this.idOf(path);
+    if (id) await this.put('/repo/files/deletepermanent', { data: id, headers: { 'Content-Type': 'text/plain' } });
+  }
+
+  async createFolder(path: string) {
+    await this.put(`/repo/dirs/${pathId(path)}`);
+  }
+
+  async copyInto(folder: string, path: string) {
+    const id = await this.idOf(path);
+    expect(id, `${path} is in the sample data`).not.toBeNull();
+    await this.put(`/repo/files/${pathId(folder)}/children?mode=1`, { data: id!, headers: { 'Content-Type': 'text/plain' } });
+  }
+
+  /** The names of what is in a folder, sorted. */
+  async list(folder: string): Promise<string[]> {
+    const response = await this.request.get(`${API}/repo/files/${pathId(folder)}/children?showHidden=true&filter=*`, { headers: { Accept: 'application/json' } });
+    expect(response.ok(), `list ${folder}: ${response.status()}`).toBe(true);
+    // an empty folder has a null in place of its files
+    const { repositoryFileDto } = (await response.json()) as { repositoryFileDto?: { name: string } | ({ name: string } | null)[] | null };
+    return [repositoryFileDto].flat().flatMap((file) => file?.name ?? []).sort();
+  }
+
+  async read(path: string): Promise<Buffer> {
+    const response = await this.request.get(`${API}/repo/files/${pathId(path)}/download?withManifest=false`);
+    expect(response.ok(), `download ${path}: ${response.status()}`).toBe(true);
+    return response.body();
+  }
+
+  /** Deletes the schedules with this name. */
+  async deleteSchedules(name: string) {
+    const jobs = '/pentaho/plugin/scheduler-plugin/api/scheduler';
+    const response = await this.request.get(`${jobs}/getJobs`, { headers: { Accept: 'application/json' } });
+    expect(response.ok(), `getJobs: ${response.status()}`).toBe(true);
+    type Job = { jobId: string; jobName: string };
+    const { job } = ((await response.json()) ?? {}) as { job?: Job | Job[] | null };
+    for (const { jobId } of [job ?? []].flat().filter((j) => j.jobName === name)) {
+      const removed = await this.request.delete(`${jobs}/removeJob`, { data: { jobId }, headers: { Accept: 'text/plain' } });
+      expect(removed.ok(), `removeJob ${name}: ${removed.status()}`).toBe(true);
+    }
   }
 }
 
@@ -59,6 +101,8 @@ interface Fixtures {
   server: Server;
   /** Makes a user for this test: `const ann = await newUser('ann')`. */
   newUser: (name: string, roles?: string[]) => Promise<string>;
+  /** Makes a folder under Public for this test and gives its path. */
+  newFolder: (name: string) => Promise<string>;
   /** A page in a browser of its own, where nobody is signed in. */
   visitor: () => Promise<Page>;
 }
@@ -79,6 +123,17 @@ export const test = base.extend<Fixtures>({
       return user;
     });
     for (const user of made) await server.deleteUser(user);
+  },
+  newFolder: async ({ server }, use) => {
+    const made: string[] = [];
+    await use(async (name) => {
+      const folder = `/public/e2e-${name}`;
+      await server.deleteFile(folder);
+      made.push(folder);
+      await server.createFolder(folder);
+      return folder;
+    });
+    for (const folder of made) await server.deleteFile(folder);
   },
   visitor: async ({ browser }, use) => {
     const pages: Page[] = [];
@@ -117,4 +172,21 @@ export const account = (page: Page, user: string) => page.getByRole('button', { 
 export async function openAdmin(page: Page, tab: string) {
   await page.goto('/pentaho/console/admin');
   await page.getByRole('tab', { name: tab, exact: true }).click();
+}
+
+/** A report of the sample data that runs without choosing anything: its parameters have defaults. */
+export const REPORT = { folder: '/public/Steel Wheels/Reports', file: 'Inventory List (report).prpt', title: 'Inventory List' };
+
+/** The rows of the folder's file table. */
+export const fileRow = (page: Page, text: string) => page.getByRole('grid', { name: /^Files in / }).getByRole('row').filter({ hasText: text });
+
+export async function openFolder(page: Page, folder: string) {
+  await page.goto(`/pentaho/console/files?path=${encodeURIComponent(folder)}`);
+  await expect(page.getByRole('heading', { level: 1, name: folder.slice(folder.lastIndexOf('/') + 1) })).toBeVisible();
+}
+
+/** Opens the menu of a file in the folder on screen, and chooses from it. */
+export async function chooseFor(page: Page, title: string, action: string | RegExp) {
+  await fileRow(page, title).getByRole('button', { name: /^Actions for / }).click();
+  await page.getByRole('menuitem', { name: action }).click();
 }
