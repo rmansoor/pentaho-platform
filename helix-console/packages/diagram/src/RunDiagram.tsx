@@ -21,7 +21,7 @@ import { createContext, memo, useContext, useEffect, useId, useMemo, useState } 
 import { SIZE, densityFor, type Density } from './density';
 import { HOP_COLOR, HOP_OFF } from './hops';
 import { DIAGRAM_LABELS_EN, type DiagramLabels } from './labels';
-import type { DiagramBadge, DiagramHop, DiagramNode, DiagramNote, HopKind } from './types';
+import type { DiagramBadge, DiagramHop, DiagramNode, DiagramNote, HopKind, RunState } from './types';
 
 /** The compact look's icon box, which hops join. */
 const ICON = 36;
@@ -52,9 +52,12 @@ type StepNodeType = Node<{ node: DiagramNode; focused: boolean; density: Density
 type NoteNodeType = Node<{ text: string }, 'note'>;
 type HopEdgeType = Edge<{ kind: HopKind; enabled: boolean }, 'hop'>;
 
-function badgeText({ state, written }: DiagramBadge): string {
+const NO_ROWS: Record<RunState, string> = { running: '…', paused: 'Ⅱ', done: '✓', stopped: '■', error: '!' };
+
+function badgeText({ state, written, took }: DiagramBadge): string {
   if (state === 'error') return '!';
-  if (state === 'done' && written === 0) return '✓';
+  if (took) return took;
+  if (written === undefined || (state === 'done' && written === 0)) return NO_ROWS[state];
   if (written > 999_999) return `${Math.floor(written / 1_000_000)}M`;
   return written > 999 ? `${Math.floor(written / 1000)}k` : String(written);
 }
@@ -72,7 +75,7 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
   const { badge, mark, copies = 1 } = node;
   const category = node.pluginMissing ? labels.pluginMissing : node.category;
   // One sentence for a screen reader, instead of "!" and "12k" read on their own.
-  const spoken = [node.name, category, copies > 1 && labels.copies(copies), badge && labels.badge(badge.state, badge.written), mark && labels.mark(mark.type, mark.text)]
+  const spoken = [node.name, category, copies > 1 && labels.copies(copies), badge && labels.badge(badge), mark && labels.mark(mark.type, mark.text)]
     .filter(Boolean)
     .join(', ');
   const look = {
@@ -106,7 +109,7 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
         </span>
       )}
       {badge && (
-        <span className="hxd-badge" data-state={badge.state} title={labels.badge(badge.state, badge.written)}>
+        <span className="hxd-badge" data-state={badge.state} title={labels.badge(badge)}>
           {badgeText(badge)}
         </span>
       )}
@@ -115,7 +118,7 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
   return (
     <>
       <Handle type="target" position={Position.Left} isConnectable={false} style={density === 'compact' ? { top: ICON / 2, left: 32 } : undefined} />
-      {onOpen ? (
+      {onOpen && node.opens !== false ? (
         <button type="button" {...look} aria-label={`${labels.open(node)}: ${spoken}`} onClick={() => onOpen(node)}>
           {inside}
         </button>
@@ -196,7 +199,7 @@ export interface RunDiagramProps {
   labels?: DiagramLabels;
   /** Centres one node and outlines it; `at` makes a repeat request a new one. */
   focus?: { key: string; at: number };
-  /** Makes every node a button. */
+  /** Makes each node a button, except those with `opens: false`. */
   onOpen?: (node: DiagramNode) => void;
 }
 

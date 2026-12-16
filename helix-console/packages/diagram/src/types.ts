@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 
-export type RunState = 'running' | 'done' | 'stopped' | 'error';
+export type RunState = 'running' | 'paused' | 'done' | 'stopped' | 'error';
 /** What a step or entry is doing in the run shown. */
 export interface DiagramBadge {
   state: RunState;
-  /** Rows written. */
-  written: number;
+  /** Rows written. Leave it out for what writes none, such as a job's entry. */
+  written?: number;
+  /** How long it took, or has been running, as shown: "28 s". Shown instead of the rows. */
+  took?: string;
 }
 /** What a check said about a step: its worst remark. */
 export interface DiagramMark {
@@ -31,6 +33,8 @@ export interface DiagramNode {
   badge?: DiagramBadge;
   mark?: DiagramMark;
   tooltip?: string;
+  /** False: not a button, though the diagram has `onOpen`. */
+  opens?: boolean;
 }
 
 export type HopKind = 'normal' | 'error' | 'success' | 'failure' | 'unconditional';
