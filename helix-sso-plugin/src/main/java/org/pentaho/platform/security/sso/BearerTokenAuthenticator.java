@@ -25,9 +25,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoders;
@@ -37,6 +35,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,8 +50,8 @@ import java.util.function.Function;
  *   discovery document) and must carry the configured audience, the provider's issuer and a valid
  *   time window. Unsigned tokens are refused.</li>
  *   <li>A client-credentials token of a client listed under {@code service-account.<client id>} acts as
- *   that Helix user, with that user's current roles. A token is treated as a client's own when it
- *   names no user, or names Keycloak's service-account user for the client.</li>
+ *   that Helix user, with that user's current roles. A token is a client's own only when the provider says
+ *   so ({@link BearerTokens#isClientsOwn}), never because it names no user.</li>
  *   <li>Any other token must name a user (the configured user-name claim) who has signed in to Helix
  *   through this provider before, with the same subject: bearer tokens never create users or claim
  *   names. Roles come from the token's groups through the role map, as at sign-in.</li>
@@ -69,19 +68,19 @@ public class BearerTokenAuthenticator {
   }
 
   private final SsoSettings settings;
-  private final RoleMapper roleMapper;
+  private final TenantRoles tenantRoles;
   private final FederatedUserStore store;
   private final Function<String, UserDetails> users;
   private final Decoders decoders;
 
-  public BearerTokenAuthenticator( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store ) {
-    this( settings, roleMapper, store, BearerTokenAuthenticator::platformUser, new CachingDecoders() );
+  public BearerTokenAuthenticator( SsoSettings settings, TenantRoles tenantRoles, FederatedUserStore store ) {
+    this( settings, tenantRoles, store, BearerTokenAuthenticator::platformUser, new CachingDecoders() );
   }
 
-  BearerTokenAuthenticator( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store,
+  BearerTokenAuthenticator( SsoSettings settings, TenantRoles tenantRoles, FederatedUserStore store,
                             Function<String, UserDetails> users, Decoders decoders ) {
     this.settings = settings;
-    this.roleMapper = roleMapper;
+    this.tenantRoles = tenantRoles;
     this.store = store;
     this.users = users;
     this.decoders = decoders;
@@ -93,7 +92,7 @@ public class BearerTokenAuthenticator {
   }
 
   public Authentication authenticate( String token ) throws AuthenticationException {
-    SsoSettings.Registration registration = registrationFor( issuerOf( token ) );
+    SsoSettings.Registration registration = registrationFor( claimsOf( token ) );
     Jwt jwt;
     try {
       jwt = decoders.decoderFor( registration ).decode( token );
@@ -101,13 +100,20 @@ public class BearerTokenAuthenticator {
       throw new BadCredentialsException( "The bearer token is not valid: " + e.getMessage() );
     }
 
-    String client = jwt.getClaimAsString( "client_id" ) != null ? jwt.getClaimAsString( "client_id" ) : jwt.getClaimAsString( "azp" );
-    String named = Claims.string( jwt.getClaims(), registration.userNameClaim );
+    Map<String, Object> claims = jwt.getClaims();
+    String client = BearerTokens.client( registration, claims );
+    String named = BearerTokens.userName( registration, claims );
     String user;
     Collection<? extends GrantedAuthority> authorities;
-    if ( client != null && registration.serviceAccounts.containsKey( client )
-      && ( named == null || named.equals( "service-account-" + client ) ) ) {
+    if ( BearerTokens.isClientsOwn( registration, claims, client ) ) {
       user = registration.serviceAccounts.get( client );
+      if ( user == null ) {
+        throw new BadCredentialsException( "Client '" + client + "' is not one of sso.registration." + registration.id + ".service-account" );
+      }
+      if ( registration.severalTenants() && !registration.names( BearerTokens.tenant( claims ) ) ) {
+        throw new BadCredentialsException( "Service account '" + client + "' comes from tenant " + BearerTokens.tenant( claims )
+          + ", which sso.registration." + registration.id + ".allowed-tenants does not name" );
+      }
       UserDetails details;
       try {
         details = users.apply( user );
@@ -122,12 +128,16 @@ public class BearerTokenAuthenticator {
       }
       authorities = details.getAuthorities();
     } else {
+      if ( ( named == null || named.isBlank() ) && registration.entra() ) {
+        named = "oid " + Claims.string( claims, "oid" ); // for messages: the person is found by tid and oid
+      }
       if ( named == null || named.isBlank() ) {
-        throw new BadCredentialsException( "The bearer token names no user and its client is not a service account" );
+        throw new BadCredentialsException( "The bearer token names no user (" + registration.userNameClaim + "), and does not say"
+          + " that it is its client's own" );
       }
       // the browser sign-in's rules, applied again: a later-tightened allow list also cuts off API access
       try {
-        SignInRules.check( registration, jwt.getClaims(), named );
+        SignInRules.check( registration, jwt.getClaims(), jwt.getClaims(), named );
       } catch ( SignInRules.Refused e ) {
         throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
       }
@@ -140,7 +150,8 @@ public class BearerTokenAuthenticator {
         throw new BadCredentialsException( "The bearer token's user name '" + user + "' is not allowed" );
       }
       List<GrantedAuthority> mapped = new ArrayList<>();
-      for ( String role : roleMapper.map( registration.id, Claims.strings( jwt.getClaims(), registration.groupsClaim ) ) ) {
+      for ( String role : tenantRoles.rolesFor( registration, BearerTokens.tenant( claims ),
+        Claims.strings( claims, registration.groupsClaim ), user ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }
       authorities = mapped;
@@ -177,25 +188,29 @@ public class BearerTokenAuthenticator {
     return authentication != null && authentication.getDetails() instanceof Map<?, ?> m && m.containsKey( DETAIL_BEARER );
   }
 
-  private static String issuerOf( String token ) {
+  /** The token's claims, not checked yet: only to choose the provider that then checks them. */
+  private static Map<String, Object> claimsOf( String token ) {
     try {
-      String issuer = JWTParser.parse( token ).getJWTClaimsSet().getIssuer();
-      if ( issuer == null ) {
+      Map<String, Object> claims = JWTParser.parse( token ).getJWTClaimsSet().getClaims();
+      if ( Claims.string( claims, "iss" ) == null ) {
         throw new BadCredentialsException( "The bearer token has no issuer" );
       }
-      return issuer;
+      return claims;
     } catch ( java.text.ParseException e ) {
       throw new BadCredentialsException( "The bearer token is not a JWT" );
     }
   }
 
-  private SsoSettings.Registration registrationFor( String issuer ) {
-    for ( SsoSettings.Registration r : settings.registrations() ) {
-      if ( r.bearerAudience != null && sameIssuer( r.issuerUri, issuer ) ) {
-        return r;
-      }
-    }
-    throw new BadCredentialsException( "No identity provider accepts bearer tokens from issuer " + issuer );
+  /** The provider that issued the token: one it is meant for if there are several, one tenant's before many tenants'. */
+  private SsoSettings.Registration registrationFor( Map<String, Object> claims ) {
+    String issuer = Claims.string( claims, "iss" );
+    return settings.registrations().stream()
+      .filter( r -> r.bearerAudience != null && BearerTokens.issues( r, issuer, BearerTokens.tenant( claims ) ) )
+      .min( Comparator.comparing( ( SsoSettings.Registration r ) -> !BearerTokens.meantForHelix( r, claims ) )
+        .thenComparing( SsoSettings.Registration::entraMultiTenant ) )
+      .orElseThrow( () -> new BadCredentialsException( "No identity provider accepts bearer tokens from issuer "
+        // not checked by anyone yet: keep it on its own line of the log
+        + issuer.replaceAll( "\\p{Cntrl}", "?" ) ) );
   }
 
   static boolean sameIssuer( String a, String b ) {
@@ -214,11 +229,9 @@ public class BearerTokenAuthenticator {
     return service.loadUserByUsername( name );
   }
 
-  /** The audience check: the token's "aud" must include the configured audience. */
-  static OAuth2TokenValidator<Jwt> audience( String expected ) {
-    return jwt -> jwt.getAudience() != null && jwt.getAudience().contains( expected )
-      ? OAuth2TokenValidatorResult.success()
-      : OAuth2TokenValidatorResult.failure( new OAuth2Error( "invalid_token", "The token is not meant for " + expected, null ) );
+  /** The checks on a token whose signature is good: dates, issuer, audience and kind. */
+  static OAuth2TokenValidator<Jwt> validator( SsoSettings.Registration r ) {
+    return new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefault(), BearerTokens.validator( r ) );
   }
 
   /** Decoders from each provider's discovery document, made on first use and kept; a failure is retried. */
@@ -234,13 +247,14 @@ public class BearerTokenAuthenticator {
       }
       JwtDecoder decoder;
       try {
-        decoder = JwtDecoders.fromIssuerLocation( r.issuerUri );
+        // several tenants share their keys; whose a token is, its issuer says (BearerTokens)
+        decoder = r.entraMultiTenant() ? NimbusJwtDecoder.withJwkSetUri( LazyClientRegistrationRepository.multiTenantKeys( r ) ).build()
+          : JwtDecoders.fromIssuerLocation( r.issuerUri );
       } catch ( RuntimeException e ) {
         throw new BadCredentialsException( "Cannot reach identity provider '" + r.id + "' to check the bearer token" );
       }
       if ( decoder instanceof NimbusJwtDecoder nimbus ) {
-        nimbus.setJwtValidator( new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefaultWithIssuer( r.issuerUri ),
-          audience( r.bearerAudience ) ) );
+        nimbus.setJwtValidator( validator( r ) );
       }
       decoders.put( r.id, Map.entry( r, decoder ) );
       return decoder;

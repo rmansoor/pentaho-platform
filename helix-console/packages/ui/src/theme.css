@@ -182,3 +182,8 @@
     outline-offset: 2px;
   }
 }
+
+/* Compact density (ACC-04): every spacing utility is 12.5% tighter; text sizes stay as they are. */
+:root[data-density="compact"] {
+  --spacing: 0.21875rem;
+}

@@ -76,6 +76,8 @@ public class HelixOidcUserService extends OidcUserService {
   public static final String UNKNOWN_PROVIDER = "unknown_identity_provider";
   public static final String UNVERIFIED_EMAIL = "unverified_email";
   public static final String TENANT_NOT_ALLOWED = "tenant_not_allowed";
+  /** Google, with {@code allowed-domains}: a personal account, or one of another company. The sign-in page says so. */
+  public static final String COMPANY_ACCOUNT_NEEDED = "company_account_needed";
   public static final String DOMAIN_NOT_ALLOWED = "domain_not_allowed";
 
   /** Whether a name belongs to an existing local (non-federated) account. */
@@ -86,16 +88,17 @@ public class HelixOidcUserService extends OidcUserService {
   private static final Log logger = LogFactory.getLog( HelixOidcUserService.class );
 
   private final SsoSettings settings;
-  private final RoleMapper roleMapper;
   private final FederatedUserStore store;
   private final LocalUsers localUsers;
   private final Consumer<String> evict;
   private final GraphGroups graph;
   private final NamedUserRoles namedRoles;
+  private final TenantRoles tenantRoles;
 
-  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles ) {
+  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles,
+                               TenantRoles tenantRoles ) {
     this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict, new GraphGroups(),
-      namedRoles );
+      namedRoles, tenantRoles );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers ) {
@@ -104,16 +107,17 @@ public class HelixOidcUserService extends OidcUserService {
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
                         Consumer<String> evict ) {
-    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ) );
+    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ),
+      new TenantRoles( settings, roleMapper ) );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
-                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles ) {
+                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles, TenantRoles tenantRoles ) {
+    this.tenantRoles = tenantRoles;
     this.namedRoles = namedRoles;
     this.graph = graph;
     this.evict = evict;
     this.settings = settings;
-    this.roleMapper = roleMapper;
     this.store = store;
     this.localUsers = localUsers;
     for ( String id : settings.linkingAllLocalUsers() ) {
@@ -188,7 +192,7 @@ public class HelixOidcUserService extends OidcUserService {
     EntraIdentity who = null;
     FederatedUser known = null;
     try {
-      SignInRules.check( registration, claims, claimed );
+      SignInRules.check( registration, claims, user.getIdToken().getClaims(), claimed );
       if ( registration.entra() ) {
         // from the ID token itself: the user's claims also have what the userinfo answer adds, unsigned
         who = EntraIdentity.of( user.getIdToken().getClaims() );
@@ -227,7 +231,7 @@ public class HelixOidcUserService extends OidcUserService {
     if ( groups.isEmpty() && leftOutGroups( user ) ) {
       groups = groupsLeftOut( registration, name, who, accessToken );
     }
-    Set<String> roles = new LinkedHashSet<>( roleMapper.map( registrationId, groups ) );
+    Set<String> roles = new LinkedHashSet<>( tenantRoles.rolesFor( registration, tenantOf( user ), groups, name ) );
     roles.addAll( namedRoles.rolesFor( registration, user, name, store ) );
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {

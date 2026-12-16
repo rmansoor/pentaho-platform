@@ -91,7 +91,8 @@
   // ?local=1 always shows the password form (the break-glass path) and never redirects.
   boolean localForm = "1".equals(request.getParameter("local"));
   String ssoError = request.getParameter("sso_error");
-  if (ssoError != null && !"unavailable".equals(ssoError) && !"refused".equals(ssoError)) {
+  if (ssoError != null && !"unavailable".equals(ssoError) && !"refused".equals(ssoError)
+      && !"company_account".equals(ssoError)) {
     ssoError = "refused";
   }
   // The identity provider named in an error: only a published method's own display name, never the raw parameter.
@@ -210,6 +211,8 @@
     errorText = ssoErrorIdp != null
       ? msg.getString("UI.PUC.LOGIN.SSO.UNAVAILABLE", Encode.forHtml(ssoErrorIdp))
       : msg.getString("UI.PUC.LOGIN.SSO.UNAVAILABLE_ANY");
+  } else if ("company_account".equals(ssoError)) {
+    errorText = msg.getString("UI.PUC.LOGIN.SSO.COMPANY_ACCOUNT");
   } else if ("refused".equals(ssoError)) {
     errorText = msg.getString("UI.PUC.LOGIN.SSO.REFUSED");
   }

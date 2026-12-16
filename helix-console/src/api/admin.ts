@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { parsePdiStatus, PDI_STATUS_PATH, type PdiStatus } from './pdi-status';
-import { EMPTY_PRESET, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
+import { EMPTY_PRESET, isEntraMultiTenant, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
 import { t } from '../i18n';
 
 /*
@@ -185,13 +185,16 @@ export interface SsoUser {
   email: string | null;
   /** ISO time of their last sign-in. */
   lastSignIn: string | null;
+  /** Microsoft Entra ID: the directory and the account in it that this user is bound to; null for other providers. */
+  tenantId?: string | null;
+  objectId?: string | null;
 }
 
 const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
 const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
 
 /** How an identity provider gets its client secret, as the server reports it: never the value. */
-export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string };
+export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string } | /** a private key, set in the file */ { kind: 'key' };
 
 /** One identity provider in sso.properties. */
 export interface SsoProvider {
@@ -214,6 +217,12 @@ export interface SsoProvider {
   /** Only users of these domains / Entra tenants may sign in; empty = any. */
   allowedDomains: string[];
   allowedTenants: string[];
+  /** Several Entra tenants: whose user names are whose. Undefined = an older plugin that doesn't report it. */
+  tenantDomains?: SsoTenantDomains[];
+  /** Several Entra tenants: new names in other domains go to whichever allowed tenant sends them first. */
+  allowUnlistedDomains?: boolean;
+  /** How many tenants have a role map of their own; edited in the file. */
+  tenantRoleMaps?: number;
   trustUnverifiedEmail: boolean;
   clientId: string | null;
   scopes: string[];
@@ -224,6 +233,12 @@ export interface SsoProvider {
   serviceAccounts: number;
   /** This provider's own group-to-role map; empty = it uses the map for all providers. */
   roleMap: SsoRoleMapping[];
+}
+
+/** The user-name domains that belong to one Entra tenant. */
+export interface SsoTenantDomains {
+  tenant: string;
+  domains: string[];
 }
 
 export interface SsoRoleMapping {
@@ -313,12 +328,15 @@ const ssoSettingsSchema = z.object({
       effectiveGroupsClaim: z.string().nullish(),
       allowedDomains: z.array(z.string()).nullish(),
       allowedTenants: z.array(z.string()).nullish(),
+      tenantDomains: z.array(z.object({ tenant: z.string(), domains: z.array(z.string()) })).nullish(),
+      allowUnlistedDomains: z.boolean().nullish(),
+      tenantRoleMaps: z.number().nullish(),
       trustUnverifiedEmail: z.boolean().nullish(),
       roleMap: z.array(z.object({ group: z.string(), roles: z.array(z.string()) })).nullish(),
       clientId: z.string().nullish(),
       scopes: z.array(z.string()),
       bearerAudience: z.string().nullish(),
-      secret: z.object({ kind: z.enum(['none', 'value', 'env']), env: z.string().nullish() }),
+      secret: z.object({ kind: z.enum(['none', 'value', 'env', 'key']), env: z.string().nullish() }),
       serviceAccounts: z.number(),
     }),
   ),
@@ -343,6 +361,9 @@ function toSsoSettings(body: z.infer<typeof ssoSettingsSchema>): SsoSettings {
       effectiveGroupsClaim: r.effectiveGroupsClaim ?? null,
       allowedDomains: r.allowedDomains ?? [],
       allowedTenants: r.allowedTenants ?? [],
+      tenantDomains: r.tenantDomains ?? undefined,
+      allowUnlistedDomains: r.allowUnlistedDomains ?? undefined,
+      tenantRoleMaps: r.tenantRoleMaps ?? undefined,
       trustUnverifiedEmail: r.trustUnverifiedEmail ?? false,
       roleMap: r.roleMap ?? [],
       clientId: r.clientId ?? null,
@@ -372,6 +393,10 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
       groupsClaim: r.groupsClaim,
       allowedDomains: r.allowedDomains,
       allowedTenants: r.allowedTenants,
+      // only where the screen shows them; left out, the server keeps what the file says
+      ...(isEntraMultiTenant(r.provider, r.preset) && r.tenantDomains
+        ? { tenantDomains: r.tenantDomains, allowUnlistedDomains: r.allowUnlistedDomains ?? false }
+        : {}),
       trustUnverifiedEmail: r.trustUnverifiedEmail,
       // this provider's rows: with any, the map for all providers no longer applies to it
       roleMap: edit.roleMap.filter((m) => m.scope === r.id).map(({ group, roles }) => ({ group, roles })),
@@ -433,6 +458,8 @@ const ssoUsers = z.object({
       idp: z.string().nullish(),
       email: z.string().nullish(),
       lastSignIn: z.string().nullish(),
+      tenantId: z.string().nullish(),
+      objectId: z.string().nullish(),
     }),
   ),
 });
@@ -554,7 +581,7 @@ export const httpAdminSource: AdminSource = {
       const body = await getJson(SSO_USERS, ssoUsers, signal);
       if (!body.enabled) return null;
       return body.users
-        .map((u) => ({ name: u.name, roles: u.roles, idp: u.idp ?? null, email: u.email ?? null, lastSignIn: u.lastSignIn ?? null }))
+        .map((u) => ({ name: u.name, roles: u.roles, idp: u.idp ?? null, email: u.email ?? null, lastSignIn: u.lastSignIn ?? null, tenantId: u.tenantId ?? null, objectId: u.objectId ?? null }))
         .sort((a, b) => a.name.localeCompare(b.name));
     } catch (e) {
       // No SSO plugin: the plugin path does not exist.

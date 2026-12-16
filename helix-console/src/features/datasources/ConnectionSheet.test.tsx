@@ -31,7 +31,7 @@ describe('Database connection editor', () => {
     await user.type(within(sheet).getByLabelText('Password'), 's3cret');
 
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
-    expect(await within(sheet).findByText('Connection to database [ dw ] succeeded')).toBeInTheDocument();
+    expect(await within(sheet).findByText('Connected to "dw".')).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
     expect(await screen.findByText('Created connection "Warehouse"')).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('Database connection editor', () => {
     await user.type(within(sheet).getByLabelText('Connection name'), 'Broken');
     await user.type(within(sheet).getByLabelText('Database name'), 'x');
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
-    expect(await within(sheet).findByText(/Couldn't connect/)).toBeInTheDocument();
+    expect(await within(sheet).findByText("Couldn't connect: no database answers at localhost:9001. Check the server and port.")).toBeInTheDocument();
   });
 
   it('edits a JNDI connection, keeping fields the form does not show', async () => {
@@ -79,6 +79,7 @@ describe('Database connection editor', () => {
   it('is offered from the New menu too', async () => {
     const user = userEvent.setup();
     await open();
+    await screen.findAllByRole('button', { name: /^New/ });
     await user.click(screen.getAllByRole('button', { name: /^New/ }).find((b) => b.getAttribute('aria-haspopup') === 'menu')!);
     await user.click(screen.getByRole('menuitem', { name: 'Database connection' }));
     expect(await screen.findByRole('dialog', { name: 'New database connection' })).toBeInTheDocument();

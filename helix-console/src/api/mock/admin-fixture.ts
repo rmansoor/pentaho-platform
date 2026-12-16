@@ -177,7 +177,9 @@ export function createFixtureAdminSource(
       passwords.set(user, password);
     },
     async changeOwnPassword(user, oldPassword, newPassword) {
-      if (passwords.get(user) !== oldPassword) throw new ApiError(400, user, 'Your current password is incorrect.');
+      // As the server answers: 403 for a wrong current password, 400 with its rule for a refused new one.
+      if (passwords.get(user) !== oldPassword) throw new ApiError(403, user, 'Forbidden');
+      if (newPassword.length < 3) throw new ApiError(400, user, 'Passwords need at least 3 characters.');
       passwords.set(user, newPassword);
     },
     async assignRoles(user, add) {
@@ -292,6 +294,11 @@ export function createFixtureAdminSource(
           effectiveGroupsClaim: r.groupsClaim ?? PRESET_CLAIMS[r.provider]?.groups ?? 'groups',
           allowedDomains: [...r.allowedDomains],
           allowedTenants: [...r.allowedTenants],
+          // as the server: kept as they were when the screen doesn't send them
+          ...(isEntraMultiTenant(r.provider, r.preset) && r.tenantDomains
+            ? { tenantDomains: structuredClone(r.tenantDomains), allowUnlistedDomains: r.allowUnlistedDomains ?? false }
+            : { tenantDomains: before.get(r.id)?.tenantDomains, allowUnlistedDomains: before.get(r.id)?.allowUnlistedDomains }),
+          tenantRoleMaps: before.get(r.id)?.tenantRoleMaps,
           trustUnverifiedEmail: r.trustUnverifiedEmail,
           clientId: r.clientId,
           scopes: r.scopes,

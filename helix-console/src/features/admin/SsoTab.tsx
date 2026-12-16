@@ -39,6 +39,7 @@ const inputClass =
   "h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg disabled:opacity-60";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ENV = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function Field({
   label,
@@ -106,7 +107,9 @@ function secretText(p: SsoProviderEdit): string {
     ? t("admin.sso.secret.none")
     : c.kind === "env"
       ? t("admin.sso.secret.fromEnv", { name: c.env })
-      : t("admin.sso.secret.stored");
+      : c.kind === "key"
+        ? t("admin.sso.secret.key")
+        : t("admin.sso.secret.stored");
 }
 
 /**
@@ -237,6 +240,8 @@ export function SsoTab() {
                     effectiveGroupsClaim: null,
                     allowedDomains: [],
                     allowedTenants: [],
+                    tenantDomains: [],
+                    allowUnlistedDomains: false,
                     trustUnverifiedEmail: false,
                     clientId: "",
                     scopes: ["openid", "profile", "email"],
@@ -639,6 +644,12 @@ function ProviderDialog({
   const [scopes, setScopes] = useState(initial.scopes.join(", "));
   const [domains, setDomains] = useState(initial.allowedDomains.join(", "));
   const [tenants, setTenants] = useState(initial.allowedTenants.join(", "));
+  // domains as typed, one row for each tenant
+  const [owners, setOwners] = useState(
+    (initial.tenantDomains ?? []).map((o) => ({ tenant: o.tenant, domains: o.domains.join(", ") })),
+  );
+  const setOwner = (row: number, next: Partial<(typeof owners)[number]>) =>
+    setOwners(owners.map((o, i) => (i === row ? { ...o, ...next } : o)));
   const [checks, setChecks] = useState<SsoIssuerCheck[] | null>(null);
   const hasCurrent =
     !isNew && initial.current != null && initial.current.kind !== "none";
@@ -672,6 +683,15 @@ function ProviderDialog({
   });
   const workedOut = isPreset ? presetIssuer(kind, p.preset) : null;
   const multiTenant = isEntraMultiTenant(kind, p.preset);
+  // undefined: an older plugin, which would not save them
+  const ownersShown = multiTenant && initial.tenantDomains !== undefined;
+  const ownersProblem = !ownersShown
+    ? null
+    : owners.some((o) => !GUID.test(o.tenant.trim()) || splitList(o.domains).length === 0)
+      ? t("admin.sso.problems.tenantDomains")
+      : new Set(owners.map((o) => o.tenant.trim().toLowerCase())).size < owners.length
+        ? t("admin.sso.problems.tenantTwice")
+        : null;
   const testable = isPreset ? (override ? overrideOk : !!workedOut) : issuerOk;
   const sameKind = kind === initial.provider;
   const defaultUserNameClaim =
@@ -714,7 +734,7 @@ function ProviderDialog({
                           ? t("admin.sso.problems.env")
                           : p.secret.kind === "value" && !p.secret.value.trim()
                             ? t("admin.sso.problems.secret")
-                            : null;
+                            : ownersProblem;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -735,6 +755,9 @@ function ProviderDialog({
       groupsClaim: trimmed(p.groupsClaim),
       allowedDomains: domainList,
       allowedTenants: kind === "entra" ? tenantList : [],
+      tenantDomains: ownersShown
+        ? owners.map((o) => ({ tenant: o.tenant.trim(), domains: splitList(o.domains) }))
+        : initial.tenantDomains,
       clientId: trimmed(p.clientId),
       bearerAudience: trimmed(p.bearerAudience),
       scopes: scopeList,
@@ -991,9 +1014,19 @@ function ProviderDialog({
           {hasCurrent &&
             choice(
               "keep",
-              t("admin.sso.secret.keep", {
-                current: secretText({ ...initial, secret: { kind: "keep" } }),
-              }),
+              initial.current?.kind === "key"
+                ? t("admin.sso.secret.key")
+                : t("admin.sso.secret.keep", {
+                    current: secretText({
+                      ...initial,
+                      secret: { kind: "keep" },
+                    }),
+                  }),
+              initial.current?.kind === "key" && (
+                <span className="text-[12.5px] text-fg-muted">
+                  {t("admin.sso.secret.keyHint")}
+                </span>
+              ),
             )}
           {choice(
             "env",
@@ -1102,6 +1135,60 @@ function ProviderDialog({
                 />
               )}
             </Field>
+          )}
+          {ownersShown && (
+            <div role="group" aria-label={t("admin.sso.provider.tenantDomains")} className="flex flex-col gap-2">
+              <p className="m-0 text-[13px] font-semibold text-fg-soft">{t("admin.sso.provider.tenantDomains")}</p>
+              <p className="m-0 text-[12.5px] text-fg-muted">{t("admin.sso.provider.tenantDomainsHint")}</p>
+              {owners.map((o, i) => (
+                // rows have no identity of their own
+                <div key={i} className="flex flex-wrap items-center gap-2">
+                  <input
+                    aria-label={t("admin.sso.provider.tenantRow", { row: i + 1 })}
+                    value={o.tenant}
+                    placeholder={t("admin.sso.provider.fields.tenant")}
+                    autoComplete="off"
+                    onChange={(e) => setOwner(i, { tenant: e.target.value })}
+                    className={`${inputClass} min-w-0 flex-[1_1_220px]`}
+                  />
+                  <input
+                    aria-label={t("admin.sso.provider.tenantDomainsRow", { row: i + 1 })}
+                    value={o.domains}
+                    placeholder="example.com, example.de"
+                    autoComplete="off"
+                    onChange={(e) => setOwner(i, { domains: e.target.value })}
+                    className={`${inputClass} min-w-0 flex-[1_1_180px]`}
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("admin.sso.provider.removeTenant", { row: i + 1 })}
+                    icon={<Trash2 size={15} aria-hidden="true" />}
+                    onClick={() => setOwners(owners.filter((_, k) => k !== i))}
+                  />
+                </div>
+              ))}
+              <div>
+                <Button
+                  size="sm"
+                  icon={<Plus size={15} aria-hidden="true" />}
+                  onClick={() => setOwners([...owners, { tenant: "", domains: "" }])}
+                >
+                  {t("admin.sso.provider.addTenant")}
+                </Button>
+              </div>
+              <Checkbox
+                label={t("admin.sso.provider.allowUnlisted")}
+                checked={p.allowUnlistedDomains ?? false}
+                onChange={(v) => set({ allowUnlistedDomains: v })}
+              />
+              <p className="m-0 text-[12.5px] text-fg-muted">{t("admin.sso.provider.allowUnlistedHint")}</p>
+            </div>
+          )}
+          {multiTenant && !!initial.tenantRoleMaps && (
+            <p className="m-0 rounded-control border border-divider p-2.5 text-[12.5px] text-fg-muted">
+              {t("admin.sso.provider.tenantRoleMaps", { count: initial.tenantRoleMaps })}
+            </p>
           )}
         </fieldset>
         <details

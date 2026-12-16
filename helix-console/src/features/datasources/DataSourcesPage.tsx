@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Boxes, Cable, Database, Download, FileCode2, Pencil, PencilRuler, Plus, RefreshCw, Search, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import {
@@ -63,14 +64,16 @@ export function DataSourcesPage() {
       <header className="flex flex-wrap items-end gap-3">
         <h1 className="m-0 min-w-0 flex-1 text-[28px] font-extrabold tracking-[-0.02em]">{t('datasources.title')}</h1>
         {designer && (
-          <a
-            href={modelDesignerUrl()}
+          // a console tab, so the rail and Home stay (CWBA-387)
+          <Link
+            to="/content"
+            search={{ url: modelDesignerUrl(), title: t('datasources.modelsTab') }}
             title={t('datasources.newModelHint')}
             className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
           >
             <Boxes size={15} aria-hidden="true" />
             {t('datasources.newModel')}
-          </a>
+          </Link>
         )}
         <Button variant="primary" size="sm" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setEditing({ kind: 'new' })}>
           {t('datasources.newConnection')}
@@ -152,14 +155,15 @@ export function DataSourcesPage() {
                     const href = modelEditUrl(source, editable);
                     return (
                       href && (
-                        <a
-                          href={href}
+                        <Link
+                          to="/content"
+                          search={{ url: href, title: source.id }}
                           aria-label={t('datasources.editModelNamed', { name: source.id })}
                           title={t('datasources.editModel')}
                           className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
                         >
                           <PencilRuler size={16} aria-hidden="true" />
-                        </a>
+                        </Link>
                       )
                     );
                   })()}

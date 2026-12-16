@@ -98,6 +98,48 @@ public class SsoSettingsResourceTest {
     assertEquals( "Administrator", body( r ).path( "roleMap" ).get( 0 ).path( "roles" ).get( 0 ).asText() );
   }
 
+  private void withAKeyFile() throws Exception {
+    Files.writeString( path, Files.readString( path ).replace( "sso.registration.kc.client-secret=very-secret-value",
+      "sso.registration.kc.client-auth=private_key_jwt\nsso.registration.kc.client-key=/secret/place/kc.p12\n"
+        + "sso.registration.kc.client-key-password=very-secret-value\nsso.registration.kc.client-key-id=kid-1" ) );
+  }
+
+  private static String save( String version, String secret ) {
+    return "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"displayName\":\"New name\",\"issuerUri\":"
+      + "\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":" + secret
+      + "}],\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}";
+  }
+
+  @Test
+  public void aPrivateKeyIsNamedOnlyAsSuchAndKeptOnSave() throws Exception {
+    withAKeyFile();
+    String text = (String) resource.get().getEntity();
+    for ( String told : List.of( "very-secret-value", "/secret/place", "kc.p12", "kid-1" ) ) {
+      assertFalse( text, text.contains( told ) );
+    }
+    JsonNode secret = JSON.readTree( text ).path( "registrations" ).get( 0 ).path( "secret" );
+    assertEquals( "{\"kind\":\"key\"}", secret.toString() );
+
+    JsonNode out = body( resource.put( null, save( JSON.readTree( text ).path( "version" ).asText(), "{\"kind\":\"keep\"}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertFalse( out.toString().contains( "very-secret-value" ) );
+    assertEquals( "/secret/place/kc.p12", live.registration( "kc" ).clientKey.path );
+    assertEquals( "very-secret-value", live.registration( "kc" ).clientKey.password );
+    assertTrue( Files.readString( path ).contains( "sso.registration.kc.client-key-id=kid-1" ) );
+  }
+
+  @Test
+  public void aSecretChosenOnTheScreenReplacesThePrivateKey() throws Exception {
+    withAKeyFile();
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, save( version, "{\"kind\":\"env\",\"env\":\"NEW_SECRET\"}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( "from-env", live.registration( "kc" ).clientSecret );
+    org.junit.Assert.assertNull( live.registration( "kc" ).clientKey );
+    assertFalse( Files.readString( path ).contains( "client-key" ) );
+    assertFalse( Files.readString( path ).contains( "client-auth" ) );
+  }
+
   @Test
   public void nonAdministratorsAreRefused() throws Exception {
     admin.set( false );
@@ -370,6 +412,86 @@ public class SsoSettingsResourceTest {
     assertEquals( "[\"t1\",\"t2\"]", reg.path( "allowedTenants" ).toString() );
     assertEquals( "[]", reg.path( "allowedDomains" ).toString() );
     assertTrue( reg.path( "trustUnverifiedEmail" ).asBoolean() );
+  }
+
+  private static final String T1 = "72f988bf-86f1-41af-91ab-2d7cd011db47";
+  private static final String T2 = "0a0a0a0a-0000-4000-8000-00000000000a";
+
+  private void severalTenants() throws Exception {
+    Files.writeString( path, String.join( "\n",
+      "sso.registrations=ms",
+      "sso.registration.ms.provider=entra",
+      "sso.registration.ms.tenant=organizations",
+      "sso.registration.ms.client-id=helix",
+      "sso.registration.ms.allowed-tenants=" + T1 + "," + T2,
+      "sso.registration.ms.tenant-domains." + T1.toUpperCase() + "=example.com, example.de",
+      "sso.registration.ms.tenant-domains." + T2 + "=partner.example",
+      "sso.registration.ms.allow-unlisted-domains=true",
+      "sso.registration.ms.admin-tenants=" + T1,
+      "sso.registration.ms.tenant-role-map." + T2 + ".authors=Report Author",
+      "sso.registration.ms.tenant-role-map." + T2.toUpperCase() + ".readers=Business Analyst",
+      "sso.registration.ms.graph-groups=true",
+      "" ), StandardCharsets.UTF_8 );
+  }
+
+  private JsonNode saveMs( String extra ) throws Exception {
+    String version = body( resource.get() ).path( "version" ).asText();
+    return body( resource.put( null, put( version, "{\"id\":\"ms\",\"provider\":\"entra\",\"issuerUri\":null,"
+      + "\"preset\":{\"tenant\":\"organizations\"},\"allowedDomains\":[],\"allowedTenants\":[\"" + T1 + "\",\"" + T2 + "\"],"
+      + "\"clientId\":\"helix\",\"scopes\":[\"openid\",\"profile\"]," + extra + "\"secret\":{\"kind\":\"keep\"}}" ) ) );
+  }
+
+  @Test
+  public void tenantDomainsAreShownAndSaved() throws Exception {
+    severalTenants();
+    JsonNode reg = body( resource.get() ).path( "registrations" ).get( 0 );
+    assertEquals( 2, reg.path( "tenantDomains" ).size() );
+    JsonNode first = reg.path( "tenantDomains" ).get( 1 );
+    assertEquals( T1.toUpperCase(), first.path( "tenant" ).asText() );
+    assertEquals( "[\"example.com\",\"example.de\"]", first.path( "domains" ).toString() );
+    assertTrue( reg.path( "allowUnlistedDomains" ).asBoolean() );
+    assertEquals( "one tenant, written in two ways", 1, reg.path( "tenantRoleMaps" ).asInt() );
+
+    JsonNode out = saveMs( "\"tenantDomains\":[{\"tenant\":\" " + T1.toUpperCase() + "\",\"domains\":[\"new.example\",\" \"]}],"
+      + "\"allowUnlistedDomains\":false," );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( java.util.Map.of( "new.example", T1 ), live.registration( "ms" ).tenantDomains );
+    assertFalse( live.registration( "ms" ).allowUnlistedDomains );
+    String text = Files.readString( path );
+    assertFalse( text, text.contains( "example.de" ) || text.contains( "partner.example" ) || text.contains( "allow-unlisted" ) );
+    // what the screen doesn't show stays as written
+    for ( String kept : List.of( "admin-tenants=" + T1, "tenant-role-map." + T2 + ".authors=Report Author",
+      "tenant-role-map." + T2.toUpperCase() + ".readers=Business Analyst", "graph-groups=true" ) ) {
+      assertTrue( kept, text.contains( "sso.registration.ms." + kept ) );
+    }
+  }
+
+  @Test
+  public void aScreenThatDoesNotShowTenantDomainsKeepsThem() throws Exception {
+    severalTenants();
+    JsonNode out = saveMs( "" );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( 3, live.registration( "ms" ).tenantDomains.size() );
+    assertTrue( live.registration( "ms" ).allowUnlistedDomains );
+  }
+
+  @Test
+  public void mistakesInTenantDomainsAreNamedAndNothingIsSaved() throws Exception {
+    severalTenants();
+    String before = Files.readString( path );
+    String good = "{\"tenant\":\"" + T1 + "\",\"domains\":[\"example.com\"]}";
+    for ( String[] bad : new String[][] {
+      { "{\"tenant\":\"contoso\",\"domains\":[\"example.com\"]}", "directory (tenant) ID" },
+      { good + "," + good.replace( T1, T1.toUpperCase() ), "listed twice" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\" \"]}", "at least one domain" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\"a.com,b.com\"]}", "comma" },
+      { "{\"tenant\":\"" + T1 + "\",\"domains\":[\"contoso\"]}", "not a domain name" },
+      { good + "," + good.replace( T1, T2 ), "listed for two tenants" } } ) {
+      JsonNode out = saveMs( "\"tenantDomains\":[" + bad[ 0 ] + "]," );
+      assertFalse( out.toString(), out.path( "saved" ).asBoolean() );
+      assertTrue( out.toString(), out.path( "problem" ).asText().contains( bad[ 1 ] ) );
+    }
+    assertEquals( before, Files.readString( path ) );
   }
 
   @Test

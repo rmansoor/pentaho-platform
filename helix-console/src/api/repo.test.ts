@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseFolderResponse, toPathId } from './repo';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { httpRepoSource, parseFolderResponse, toPathId } from './repo';
 
 describe('toPathId', () => {
   it('encodes slashes as colons and escapes colons in names', () => {
@@ -66,5 +66,19 @@ describe('parseFolderResponse', () => {
       children: [{ file: { name: 'sales.prpt', path: '/x/sales.prpt', title: 'Ventes', folder: 'false' } }],
     });
     expect(folder.children[0]?.title).toBe('Ventes');
+  });
+});
+
+describe('getItem', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is a 404 for a path that doesn't exist, which the server answers with 204 and no body (CWBA-434)", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
+    await expect(httpRepoSource.getItem('/public/no-such-folder')).rejects.toMatchObject({ name: 'ApiError', status: 404 });
+  });
+
+  it('keeps any other error as it is', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 403 })));
+    await expect(httpRepoSource.getItem('/public/secret')).rejects.toMatchObject({ name: 'ApiError', status: 403 });
   });
 });

@@ -9,6 +9,7 @@ import {
   useDataSourceSource,
   type ConnectionForm,
 } from '../../api/datasources';
+import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 
@@ -71,7 +72,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const test = useMutation({
     mutationFn: (body: string) => source.testConnection(body),
     onSuccess: setResult,
-    onError: (e: Error) => setResult({ ok: false, message: e.message }),
+    onError: (e: Error) => setResult({ ok: false, message: e instanceof ApiError && e.status >= 500 ? t('datasources.connection.failed.notRun') : e.message }),
   });
   const save = useMutation({
     mutationFn: ({ name, body }: { name: string; body: string }) => source.saveConnection(name, body),
@@ -196,7 +197,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
             className={cn('flex items-center gap-3 rounded-card px-4 py-3', result.ok ? 'bg-success-bg text-success-fg' : 'bg-danger-bg text-danger-fg')}
           >
             {result.ok ? <CheckCircle2 size={18} aria-hidden="true" /> : <XCircle size={18} aria-hidden="true" />}
-            <span>{result.ok ? result.message : t('datasources.connection.failed')}</span>
+            <span>{result.message}</span>
           </div>
         )}
       </form>

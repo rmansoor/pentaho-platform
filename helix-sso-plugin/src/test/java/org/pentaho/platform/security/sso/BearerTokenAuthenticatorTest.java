@@ -28,8 +28,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 import java.time.Clock;
@@ -82,10 +80,9 @@ public class BearerTokenAuthenticatorTest {
   private BearerTokenAuthenticator authenticator( boolean bearer, String... extra ) throws Exception {
     SsoSettings s = settings( bearer, extra );
     NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey( key.toRSAPublicKey() ).build();
-    decoder.setJwtValidator( new DelegatingOAuth2TokenValidator<>( JwtValidators.createDefaultWithIssuer( ISSUER ),
-      BearerTokenAuthenticator.audience( "helix-server" ) ) );
+    decoder.setJwtValidator( BearerTokenAuthenticator.validator( s.registration( "kc" ) ) );
     // the settings' own mapper: a provider with its own role map uses that one
-    return new BearerTokenAuthenticator( s, new RoleMapper( s ), store, name -> {
+    return new BearerTokenAuthenticator( s, new TenantRoles( s, new RoleMapper( s ) ), store, name -> {
       UserDetails u = users.get( name );
       if ( u == null ) {
         throw new UsernameNotFoundException( name );
@@ -202,20 +199,20 @@ public class BearerTokenAuthenticatorTest {
     BearerTokenAuthenticator a = authenticator( true, "provider", "entra" );
     store.record( "alice@contoso.com", List.of( "Authenticated" ), "kc", "sub-browser", tid, oid, null );
     // renamed in Entra, and a token of another application (another sub): still the same person
-    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().subject( "sub-cli" ).claim( "tid", tid ).claim( "oid", oid )
+    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().claim( "azp", "a-client" ).claim( "scp", "user" ).subject( "sub-cli" ).claim( "tid", tid ).claim( "oid", oid )
       .claim( "preferred_username", "alice.smith@contoso.com" ).build(), key ) ).getName() );
-    assertRefused( a, sign( claims().subject( "sub-cli" ).claim( "tid", tid )
+    assertRefused( a, sign( claims().claim( "azp", "a-client" ).claim( "scp", "user" ).subject( "sub-cli" ).claim( "tid", tid )
       .claim( "oid", "22222222-bbbb-4bbb-8bbb-000000000002" ).claim( "preferred_username", "alice@contoso.com" ).build(), key ),
       "the same name, another account" );
-    assertRefused( a, sign( claims().subject( "sub-browser" ).claim( "tid", tid ).claim( "oid", "x" )
+    assertRefused( a, sign( claims().claim( "azp", "a-client" ).claim( "scp", "user" ).subject( "sub-browser" ).claim( "tid", tid ).claim( "oid", "x" )
       .claim( "preferred_username", "alice@contoso.com" ).build(), key ), "oid is not a GUID" );
     // a single-tenant access token without oid: the sub still proves who it is
-    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().subject( "sub-browser" )
+    assertEquals( "alice@contoso.com", a.authenticate( sign( claims().claim( "azp", "a-client" ).claim( "scp", "user" ).subject( "sub-browser" )
       .claim( "preferred_username", "alice@contoso.com" ).build(), key ) ).getName() );
 
     // a user not moved over yet can call the API, and the call itself changes no binding
     store.record( "bob@contoso.com", List.of( "Authenticated" ), "kc", "sub-bob", null );
-    assertEquals( "bob@contoso.com", a.authenticate( sign( claims().subject( "sub-bob" ).claim( "tid", tid )
+    assertEquals( "bob@contoso.com", a.authenticate( sign( claims().claim( "azp", "a-client" ).claim( "scp", "user" ).subject( "sub-bob" ).claim( "tid", tid )
       .claim( "oid", "33333333-cccc-4ccc-8ccc-000000000003" ).claim( "preferred_username", "bob@contoso.com" ).build(), key ) ).getName() );
     org.junit.Assert.assertNull( store.user( "bob@contoso.com" ).getOid() );
   }

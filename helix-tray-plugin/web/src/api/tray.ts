@@ -62,6 +62,8 @@ export const workerSchema = z.object({
   snapshot: snapshotSchema.nullish(),
   /** Why Tray can't send this worker jobs, in Tray's words (CWDI-236); absent when it can, and from older Trays. */
   dispatchProblem: z.string().nullish(),
+  /** True while the worker finishes its runs before it stops (CWDI-181); absent otherwise, and from older Trays. */
+  shuttingDown: z.boolean().nullish(),
 });
 export type TrayWorker = z.infer<typeof workerSchema>;
 

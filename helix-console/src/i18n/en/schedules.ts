@@ -226,6 +226,21 @@ export const schedules = {
     },
   },
   /** Who a schedule runs as (CWBA-373), for administrators. */
+  nextRunFilter: {
+    label: 'Next run',
+    from: 'Next run from',
+    to: 'Next run until',
+    clear: 'Any date',
+  },
+  bulk: {
+    action: '{count, plural, one {Delete # schedule} other {Delete # schedules}}',
+    title: '{count, plural, one {Delete # schedule?} other {Delete # schedules?}}',
+    description: 'They stop running. Output they already made stays where it is.',
+    deleting: 'Deleting…',
+    deleted: '{count, plural, one {Deleted # schedule} other {Deleted # schedules}}',
+    failedTitle: '{count, plural, one {# schedule couldn’t be deleted} other {# schedules couldn’t be deleted}}',
+    failedList: 'Schedules that couldn’t be deleted',
+  },
   ownership: {
     label: 'Schedule owner',
     hint: 'The schedule runs as this user, with their permissions to read the content and write the output.',

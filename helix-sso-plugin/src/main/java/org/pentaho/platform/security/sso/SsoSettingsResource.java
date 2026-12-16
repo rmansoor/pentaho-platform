@@ -44,6 +44,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -88,7 +89,10 @@ public class SsoSettingsResource {
   static final List<String> REGISTRATION_KEYS =
     List.of( "display-name", "provider", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience",
       "tenant", "authority-host", "domain", "authorization-server", "user-pool-id", "region", "base-url", "realm",
-      "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email", "role-map.*" );
+      "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email", "role-map.*",
+      "tenant-domains.*", "allow-unlisted-domains" );
+  /** A private key instead of the client secret: edited in the file only, dropped when the screen sets a secret. */
+  private static final List<String> CLIENT_KEY_KEYS = List.of( "client-auth", "client-key", "client-key-password", "client-key-id" );
   /** A preset's own settings: the JSON field and its key in {@code sso.registration.<id>.}. */
   static final Map<String, String> PRESET_KEYS = presetKeys();
   /** The preset settings each provider uses; any other is removed when the screen saves. */
@@ -397,6 +401,12 @@ public class SsoSettingsResource {
       r.put( "effectiveGroupsClaim", resolved != null ? resolved.groupsClaim : null );
       list( value( p, prefix + "allowed-domains" ) ).forEach( r.putArray( "allowedDomains" )::add );
       list( value( p, prefix + "allowed-tenants" ) ).forEach( r.putArray( "allowedTenants" )::add );
+      tenantDomainRows( p, prefix + "tenant-domains.", r.putArray( "tenantDomains" ) );
+      r.put( "allowUnlistedDomains", Boolean.parseBoolean( value( p, prefix + "allow-unlisted-domains" ) ) );
+      // edited in the file only; the screen says that there are some
+      r.put( "tenantRoleMaps", p.stringPropertyNames().stream().filter( k -> k.startsWith( prefix + "tenant-role-map." ) )
+        .map( k -> k.substring( ( prefix + "tenant-role-map." ).length() ).split( "\\.", 2 )[ 0 ].toLowerCase( Locale.ROOT ) )
+        .distinct().count() );
       r.put( "trustUnverifiedEmail", Boolean.parseBoolean( value( p, prefix + "trust-unverified-email" ) ) );
       roleMapRows( p, prefix + "role-map.", r.putArray( "roleMap" ) );
       r.put( "clientId", value( p, prefix + "client-id" ) );
@@ -406,7 +416,10 @@ public class SsoSettingsResource {
       r.put( "bearerAudience", value( p, prefix + "bearer-audience" ) );
       ObjectNode secret = r.putObject( "secret" );
       String s = value( p, prefix + "client-secret" );
-      if ( s == null ) {
+      if ( "private_key_jwt".equals( value( p, prefix + "client-auth" ) ) ) {
+        // where the key is, and anything about it, stays on the server
+        secret.put( "kind", "key" );
+      } else if ( s == null ) {
         secret.put( "kind", "none" );
       } else if ( s.startsWith( "env:" ) ) {
         secret.put( "kind", "env" );
@@ -427,6 +440,17 @@ public class SsoSettingsResource {
     out.put( "defaultRole", defaultRole == null ? "Authenticated" : defaultRole );
     out.put( "autoRedirect", Boolean.parseBoolean( value( p, "sso.auto-redirect" ) ) );
     return out;
+  }
+
+  /** The user-name domains of each tenant, by tenant. */
+  private static void tenantDomainRows( Properties p, String keyPrefix, ArrayNode out ) {
+    for ( String key : new TreeSet<>( p.stringPropertyNames() ) ) {
+      if ( key.startsWith( keyPrefix ) ) {
+        ObjectNode row = out.addObject();
+        row.put( "tenant", key.substring( keyPrefix.length() ) );
+        list( p.getProperty( key ) ).forEach( row.putArray( "domains" )::add );
+      }
+    }
   }
 
   /** The rows of a role map, by group. */
@@ -480,7 +504,7 @@ public class SsoSettingsResource {
         roleRows( r.path( "roleMap" ), prefix + "role-map.", id, current, changes );
       }
       if ( r.has( "provider" ) ) {
-        providerSettings( r, id, prefix, issuer, changes );
+        providerSettings( r, id, prefix, issuer, current, changes );
       } else {
         // an older screen: it knows no presets, so leave them as written
         SsoSettings.Registration preset = presetOnly( current, id );
@@ -497,6 +521,10 @@ public class SsoSettingsResource {
       changes.put( prefix + "scopes", scopes.isEmpty() ? null : String.join( ",", scopes ) );
       changes.put( prefix + "bearer-audience", text( r, "bearerAudience" ) );
       JsonNode secret = r.path( "secret" );
+      if ( !"keep".equals( secret.path( "kind" ).asText( "" ) ) ) {
+        // a secret, or none, chosen on the screen replaces a key set in the file
+        CLIENT_KEY_KEYS.forEach( key -> changes.put( prefix + key, null ) );
+      }
       switch ( secret.path( "kind" ).asText( "" ) ) {
         case "keep" -> {
           if ( current.getProperty( prefix + "client-secret" ) == null
@@ -538,7 +566,8 @@ public class SsoSettingsResource {
    * restrictions are all the screen's, so one left out is removed. {@code issuerUri} is the
    * provider's issuer for {@code oidc}, and an optional override for a preset.
    */
-  private static void providerSettings( JsonNode r, String id, String prefix, String issuer, Map<String, String> changes ) {
+  private static void providerSettings( JsonNode r, String id, String prefix, String issuer, Properties current,
+                                        Map<String, String> changes ) {
     IdentityProviders.Kind kind = IdentityProviders.Kind.of( text( r, "provider" ) );
     if ( kind == null ) {
       throw new IllegalArgumentException( "Choose a known kind of identity provider for '" + id + "'." );
@@ -554,6 +583,37 @@ public class SsoSettingsResource {
     changes.put( prefix + "allowed-domains", joined( r.path( "allowedDomains" ), "allowed domain" ) );
     changes.put( prefix + "allowed-tenants", joined( r.path( "allowedTenants" ), "allowed tenant" ) );
     changes.put( prefix + "trust-unverified-email", r.path( "trustUnverifiedEmail" ).asBoolean( false ) ? "true" : null );
+    // sent only where the screen shows them, for several Entra tenants; not sent = kept as written
+    if ( r.path( "tenantDomains" ).isArray() ) {
+      tenantDomains( r.path( "tenantDomains" ), prefix + "tenant-domains.", id, current, changes );
+    }
+    if ( r.path( "allowUnlistedDomains" ).isBoolean() ) {
+      changes.put( prefix + "allow-unlisted-domains", r.path( "allowUnlistedDomains" ).asBoolean() ? "true" : null );
+    }
+  }
+
+  /** Tenant rows as {@code <keyPrefix><tenant id>=<domain>,...}; a tenant that is not sent is removed. */
+  private static void tenantDomains( JsonNode rows, String keyPrefix, String id, Properties current, Map<String, String> changes ) {
+    Set<String> tenants = new LinkedHashSet<>();
+    for ( JsonNode row : rows ) {
+      String tenant = row.path( "tenant" ).asText( "" ).trim().toLowerCase( Locale.ROOT );
+      if ( !EntraIdentity.isGuid( tenant ) ) {
+        throw new IllegalArgumentException( "Enter each tenant's directory (tenant) ID for '" + id + "'." );
+      }
+      if ( !tenants.add( tenant ) ) {
+        throw new IllegalArgumentException( "The tenant " + tenant + " is listed twice for '" + id + "'." );
+      }
+      String domains = joined( row.path( "domains" ), "domain" );
+      if ( domains == null ) {
+        throw new IllegalArgumentException( "Enter at least one domain for the tenant " + tenant + "." );
+      }
+      changes.put( keyPrefix + tenant, domains );
+    }
+    for ( String key : current.stringPropertyNames() ) {
+      if ( key.startsWith( keyPrefix ) && !changes.containsKey( key ) ) {
+        changes.put( key, null );
+      }
+    }
   }
 
   /** A JSON list as a comma-separated setting; null when empty. */

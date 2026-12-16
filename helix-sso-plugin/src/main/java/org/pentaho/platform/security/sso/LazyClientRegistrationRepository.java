@@ -46,12 +46,18 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
 
   /** Reads a discovery document (used for multi-tenant Microsoft Entra ID); null or throws when it cannot. */
   private final Function<URI, Map<String, Object>> discovery;
+  private final ClientKeys keys;
 
-  public LazyClientRegistrationRepository( SsoSettings settings ) {
-    this( settings, LazyClientRegistrationRepository::fetchDiscovery );
+  public LazyClientRegistrationRepository( SsoSettings settings, ClientKeys keys ) {
+    this( settings, LazyClientRegistrationRepository::fetchDiscovery, keys );
   }
 
   LazyClientRegistrationRepository( SsoSettings settings, Function<URI, Map<String, Object>> discovery ) {
+    this( settings, discovery, new ClientKeys( settings ) );
+  }
+
+  LazyClientRegistrationRepository( SsoSettings settings, Function<URI, Map<String, Object>> discovery, ClientKeys keys ) {
+    this.keys = keys;
     this.settings = settings;
     this.discovery = discovery;
   }
@@ -62,6 +68,9 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
     if ( r == null ) {
       resolved.remove( registrationId );
       return null;
+    }
+    if ( r.clientKey != null && keys.keyFor( r ) == null ) {
+      return null; // unavailable, and ClientKeys logged why: better than a refusal after the provider's own page
     }
     Resolved cached = resolved.get( registrationId );
     if ( cached != null && cached.from() == r ) {
@@ -77,7 +86,9 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
         .scope( r.scopes )
         // sub is always there; the user name claim is checked, with a clear refusal, by HelixOidcUserService
         .userNameAttributeName( "sub" );
-      if ( r.clientSecret == null ) {
+      if ( r.clientKey != null ) {
+        builder.clientAuthenticationMethod( ClientAuthenticationMethod.PRIVATE_KEY_JWT );
+      } else if ( r.clientSecret == null ) {
         // A public client: no secret, PKCE protects the code exchange.
         builder.clientAuthenticationMethod( ClientAuthenticationMethod.NONE );
       } else {
@@ -103,6 +114,15 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
    * issuer against the user's own tenant.
    */
   private ClientRegistration.Builder multiTenant( SsoSettings.Registration r ) {
+    return ClientRegistrations.fromOidcConfiguration( multiTenantConfiguration( r, discovery ) );
+  }
+
+  /** Where the keys are that sign the tokens of every tenant. */
+  static String multiTenantKeys( SsoSettings.Registration r ) {
+    return String.valueOf( multiTenantConfiguration( r, LazyClientRegistrationRepository::fetchDiscovery ).get( "jwks_uri" ) );
+  }
+
+  private static Map<String, Object> multiTenantConfiguration( SsoSettings.Registration r, Function<URI, Map<String, Object>> discovery ) {
     String base = r.issuerUri.endsWith( "/" ) ? r.issuerUri.substring( 0, r.issuerUri.length() - 1 ) : r.issuerUri;
     Map<String, Object> config = discovery.apply( URI.create( base + "/.well-known/openid-configuration" ) );
     if ( config == null ) {
@@ -117,7 +137,7 @@ public class LazyClientRegistrationRepository implements ClientRegistrationRepos
     // ID token is checked against its own tenant's issuer
     Map<String, Object> usable = new HashMap<>( config );
     usable.put( "issuer", base );
-    return ClientRegistrations.fromOidcConfiguration( usable );
+    return usable;
   }
 
   @SuppressWarnings( "unchecked" )

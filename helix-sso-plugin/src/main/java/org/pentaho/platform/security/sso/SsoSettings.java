@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -74,6 +76,35 @@ import java.util.function.UnaryOperator;
  */
 public class SsoSettings {
 
+  /** A private key file to sign in to the identity provider with ({@link ClientKeys}). Never prints its password. */
+  static final class ClientKey {
+    final String path;
+    final String password;
+    /** The provider's name for the key ({@code kid}), or null. */
+    final String id;
+
+    ClientKey( String path, String password, String id ) {
+      this.path = path;
+      this.password = password;
+      this.id = id;
+    }
+
+    @Override
+    public boolean equals( Object o ) {
+      return o instanceof ClientKey k && path.equals( k.path ) && password.equals( k.password ) && Objects.equals( id, k.id );
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash( path, id );
+    }
+
+    @Override
+    public String toString() {
+      return "ClientKey{" + path + "}";
+    }
+  }
+
   /** One configured identity provider. */
   public static final class Registration {
     public final String id;
@@ -114,6 +145,14 @@ public class SsoSettings {
     public final String graphHost;
     /** Google: lower-case email address to the roles it gives ({@link NamedUserRoles}), besides the default role. */
     public final Map<String, List<String>> userRoles;
+    /** The key that replaces {@link #clientSecret}; null = a secret, or a public client. */
+    final ClientKey clientKey;
+    /** Several Entra tenants: tenant id to its own group-to-role map ({@link TenantRoles}). */
+    final Map<String, Map<String, List<String>>> tenantRoleMaps;
+    /** Several Entra tenants: those that also get the administrator roles of the shared role map. */
+    final Set<String> adminTenants;
+    /** More issuers of this provider's access tokens ({@link BearerTokens}); with several Entra tenants, with {@code {tenantid}}. */
+    final List<String> bearerIssuers;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -123,7 +162,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of() );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of() );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -131,7 +170,9 @@ public class SsoSettings {
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
-                  Map<String, List<String>> userRoles ) {
+                  Map<String, List<String>> userRoles, ClientKey clientKey,
+                  Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants,
+                  List<String> bearerIssuers ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -151,6 +192,10 @@ public class SsoSettings {
       this.allowUnlistedDomains = allowUnlistedDomains;
       this.graphHost = graphHost;
       this.userRoles = userRoles;
+      this.clientKey = clientKey;
+      this.tenantRoleMaps = tenantRoleMaps;
+      this.adminTenants = adminTenants;
+      this.bearerIssuers = bearerIssuers;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -166,9 +211,29 @@ public class SsoSettings {
       return IdentityProviders.isEntraMultiTenant( issuerUri );
     }
 
+    /** True for a Google registration, by preset or by issuer. */
+    boolean google() {
+      return kind == IdentityProviders.Kind.GOOGLE || IdentityProviders.isGoogle( issuerUri );
+    }
+
+    /** True for an Amazon Cognito user pool, by preset or by issuer. */
+    boolean cognito() {
+      return kind == IdentityProviders.Kind.COGNITO || issuerUri.startsWith( "https://cognito-idp." );
+    }
+
+    /** True for a tenant this registration names, not just lets in with {@code *}. */
+    boolean names( String tenant ) {
+      return tenant != null && ( allowedTenants.contains( tenant ) || adminTenants.contains( tenant ) || tenantRoleMaps.containsKey( tenant ) );
+    }
+
     /** True for any Microsoft Entra ID registration: its users are known by {@link EntraIdentity}. */
     public boolean entra() {
       return kind == IdentityProviders.Kind.ENTRA || IdentityProviders.entraTenant( issuerUri ) != null;
+    }
+
+    /** True when people of more than one Entra tenant may sign in: two or more ids, or {@code *}. */
+    boolean severalTenants() {
+      return entraMultiTenant() && ( allowedTenants.size() != 1 || allowedTenants.contains( "*" ) );
     }
 
     /** True when {@link #allowedTenants} lets this tenant in and no other. */
@@ -508,10 +573,6 @@ public class SsoSettings {
           throw invalid( prefix + "allowed-tenants is required with a multi-tenant Microsoft Entra issuer ("
             + issuer + "): list the directory (tenant) ids whose users may sign in, or * for any organization" );
         }
-        if ( multiTenant && audience != null ) {
-          throw invalid( prefix + "bearer-audience is not supported with a multi-tenant Microsoft Entra issuer yet;"
-            + " use a single-tenant registration for bearer tokens" );
-        }
         out.add( new Registration( id,
           get( prefix + "display-name", id ),
           issuer,
@@ -522,7 +583,9 @@ public class SsoSettings {
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
-          userRoles( prefix + "user-roles.", issuer, userNameClaim ) ) );
+          userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ),
+          tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ),
+          bearerIssuers( prefix, audience, multiTenant ) ) );
       }
       return out;
     }
@@ -549,6 +612,52 @@ public class SsoSettings {
         }
       }
       return Collections.unmodifiableMap( out );
+    }
+
+    /** {@code tenant-role-map.<tenant id>.<group>=<roles>}, by tenant. */
+    private Map<String, Map<String, List<String>>> tenantRoleMaps( String prefix ) {
+      Map<String, Map<String, List<String>>> out = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( prefix ) ) {
+          continue;
+        }
+        String rest = key.substring( prefix.length() );
+        int dot = rest.indexOf( '.' );
+        String tenant = ( dot < 0 ? rest : rest.substring( 0, dot ) ).toLowerCase( Locale.ROOT );
+        if ( !EntraIdentity.isGuid( tenant ) || dot < 0 || dot == rest.length() - 1 ) {
+          throw invalid( key + " must be " + prefix + "<directory (tenant) id>.<group or app role>" );
+        }
+        out.computeIfAbsent( tenant, t -> new LinkedHashMap<>() ).put( rest.substring( dot + 1 ), listOr( key, List.of() ) );
+      }
+      return Collections.unmodifiableMap( out );
+    }
+
+    private List<String> bearerIssuers( String prefix, String audience, boolean multiTenant ) {
+      List<String> issuers = listOr( prefix + "bearer-issuers", List.of() );
+      if ( !issuers.isEmpty() && audience == null ) {
+        throw invalid( prefix + "bearer-issuers needs " + prefix + "bearer-audience" );
+      }
+      for ( String issuer : issuers ) {
+        boolean perTenant = issuer.contains( IdentityProviders.ENTRA_TENANT_PLACEHOLDER );
+        if ( perTenant != multiTenant ) {
+          throw invalid( prefix + "bearer-issuers: " + issuer + ( multiTenant
+            ? " must contain {tenantid}, so that each token is checked against its own tenant"
+            : " may contain {tenantid} only with a multi-tenant Microsoft Entra issuer" ) );
+        }
+        checkIssuer( prefix + "bearer-issuers", issuer.replace( IdentityProviders.ENTRA_TENANT_PLACEHOLDER, "tenant" ) );
+      }
+      return issuers;
+    }
+
+    private Set<String> adminTenants( String key ) {
+      Set<String> out = new LinkedHashSet<>();
+      for ( String tenant : listOr( key, List.of() ) ) {
+        if ( !EntraIdentity.isGuid( tenant ) ) {
+          throw invalid( key + " must list directory (tenant) ids (GUIDs), not '" + tenant + "'" );
+        }
+        out.add( tenant.toLowerCase( Locale.ROOT ) );
+      }
+      return Collections.unmodifiableSet( out );
     }
 
     /** {@code tenant-domains.<tenant id>=<domain>,...} as domain to tenant; a domain has one owner. */
@@ -607,6 +716,36 @@ public class SsoSettings {
         }
       }
       return Collections.unmodifiableMap( map );
+    }
+
+    /** {@code client-auth=private_key_jwt} and its key file; every half-done combination is a mistake, not a fallback. */
+    private ClientKey clientKey( String prefix, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
+      String how = get( prefix + "client-auth", null );
+      if ( how != null && !how.equals( "private_key_jwt" ) && !how.equals( "client_secret" ) ) {
+        throw invalid( prefix + "client-auth must be client_secret (the default) or private_key_jwt, not '" + how + "'" );
+      }
+      if ( !"private_key_jwt".equals( how ) ) {
+        for ( String name : List.of( "client-key", "client-key-password", "client-key-id" ) ) {
+          if ( get( prefix + name, null ) != null ) {
+            throw invalid( prefix + name + " needs " + prefix + "client-auth=private_key_jwt" );
+          }
+        }
+        return null;
+      }
+      if ( get( prefix + "client-secret", null ) != null ) {
+        throw invalid( prefix + "client-secret is not used with client-auth=private_key_jwt: remove one of them" );
+      }
+      String path = required( prefix + "client-key" );
+      try {
+        if ( !Path.of( path ).isAbsolute() ) {
+          throw invalid( prefix + "client-key must be the full path of the key file" );
+        }
+      } catch ( InvalidPathException e ) {
+        throw invalid( prefix + "client-key is not a file path" );
+      }
+      required( prefix + "client-key-password" );
+      return new ClientKey( path, secret( prefix + "client-key-password", environment, decrypt ),
+        get( prefix + "client-key-id", null ) );
     }
 
     private String secret( String key, UnaryOperator<String> environment, UnaryOperator<String> decrypt ) {
