@@ -1,5 +1,5 @@
 import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQueries } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -8,17 +8,14 @@ import {
   Clock,
   Database,
   ExternalLink,
-  FilePlus2,
   FileOutput,
   FolderClosed,
   FolderOpen,
-  FolderPlus,
   GripVertical,
   MoreHorizontal,
   Star,
   StarOff,
   Trash2,
-  Upload,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -28,8 +25,7 @@ import { kindLabel, type RepoItem } from '../../api/repo';
 import { useRepoSource } from '../../api/repo-context';
 import { ApiError } from '../../api/http';
 import { useJobs } from '../../api/scheduler-context';
-import { usePluginNewItems } from '../../api/plugin-menu';
-import { useLayoutStore } from '../../shell/layout-store';
+import { useNewActions, useNewTarget } from '../../shell/new-actions';
 import { useFileActions } from '../files/use-file-actions';
 import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
@@ -142,9 +138,6 @@ function useScheduledOutput(enabled: boolean) {
 /** Work page: create actions, then the user's favorites, recent files and latest scheduled output. */
 export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   const session = useSession();
-  const navigate = useNavigate();
-  const setNewAction = useLayoutStore((s) => s.setNewAction);
-  const pluginNew = usePluginNewItems().data ?? [];
   // Same rule as the rail: hide ways into areas the bootstrap says this user can't use.
   const quickActions = QUICK_ACTIONS.filter((a) => !a.requires || !session.data || session.data.permissions[a.requires]);
   const canSchedule = session.data?.permissions.canSchedule === true;
@@ -229,17 +222,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
     );
   };
 
-  const create: { id: string; label: string; icon: ReactNode; run: () => void }[] = [
-    { id: 'folder', label: t('shell.newFolder'), icon: <FolderPlus size={19} strokeWidth={1.9} />, run: () => setNewAction('folder') },
-    { id: 'upload', label: t('shell.uploadFiles'), icon: <Upload size={19} strokeWidth={1.9} />, run: () => setNewAction('upload') },
-    { id: 'connection', label: t('shell.databaseConnection'), icon: <Database size={19} strokeWidth={1.9} />, run: () => setNewAction('connection') },
-    ...pluginNew.map((item) => ({
-      id: `plugin:${item.url}`,
-      label: item.label,
-      icon: <FilePlus2 size={19} strokeWidth={1.9} />,
-      run: () => void navigate({ to: '/content', search: { url: item.url, title: item.label } } as never),
-    })),
-  ];
+  // The same list as the New menu (CWBA-412): only what the user may do.
+  const create = useNewActions(useNewTarget());
   const browse = (
     <Button size="sm" icon={<FolderClosed size={15} aria-hidden="true" />} onClick={() => onOpenFolder(session.data ? `/home/${session.data.userName}` : '/public')}>
       {t('home.browse')}
@@ -250,7 +234,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
     <div className="flex flex-col gap-7 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
 
-      {/* HOM-01: the New menu's actions, plugins' included. */}
+      {/* HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything. */}
+      {create.length > 0 && (
       <section aria-labelledby="home-create" className="flex flex-col gap-3">
         <h2 id="home-create" className="m-0 text-[15px] font-bold">
           {t('home.create')}
@@ -264,7 +249,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
                 className="flex w-full items-center gap-3 rounded-card bg-surface p-3.5 text-left font-semibold text-fg shadow-card hover:ring-2 hover:ring-accent-soft"
               >
                 <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
-                  {c.icon}
+                  <c.Icon size={19} strokeWidth={1.9} />
                 </span>
                 <span className="min-w-0 truncate">{c.label}</span>
               </button>
@@ -272,6 +257,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           ))}
         </ul>
       </section>
+      )}
 
       <nav aria-label={t('home.quickActions')} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
         {quickActions.map(({ to, label, detail, icon: Icon }) => (
