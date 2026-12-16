@@ -356,6 +356,8 @@ export interface RepoSource {
    */
   listChildrenPage(path: string, page: { offset: number; limit: number; showHidden?: boolean }, signal?: AbortSignal): Promise<ChildrenPage>;
   listTrash(signal?: AbortSignal): Promise<RepoItem[]>;
+  /** Everything inside a folder that the user can see, at any depth, hidden items included (not the folder). */
+  listDescendants(path: string, signal?: AbortSignal): Promise<RepoItem[]>;
   /** The files a report or job has generated (schedules, Run in background), newest last or in any order. */
   generatedContent(path: string, signal?: AbortSignal): Promise<RepoItem[]>;
   moveToTrash(ids: string[]): Promise<void>;
@@ -563,6 +565,13 @@ export const httpRepoSource: RepoSource = {
   },
   async generatedContent(path, signal) {
     return parseTrashResponse(await getJson(`/repo/files/${toPathId(path)}/generatedContent`, z.unknown(), signal));
+  },
+  async listDescendants(path, signal) {
+    const json = await getJson(`/repo/files/${toPathId(path)}/tree?depth=-1&showHidden=true&filter=*`, z.unknown(), signal);
+    const out: RepoItem[] = [];
+    const walk = (node: TreeDto) => node.children.forEach((c) => (out.push(toItem(c.file)), walk(c)));
+    walk(treeDtoSchema.parse(json));
+    return out;
   },
   async listTrash(signal) {
     return parseTrashResponse(await getJson('/repo/files/deleted', z.unknown(), signal));

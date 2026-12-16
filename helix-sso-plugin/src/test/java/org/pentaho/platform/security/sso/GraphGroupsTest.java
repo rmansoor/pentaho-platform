@@ -274,7 +274,7 @@ public class GraphGroupsTest {
     }
     SsoSettings settings = new SsoSettings( p, n -> null );
     return new HelixOidcUserService( settings, new RoleMapper( settings ), store, "suzy"::equals, name -> { }, lookup(),
-      new NamedUserRoles( settings ) );
+      new NamedUserRoles( settings ), new TenantRoles( settings, new RoleMapper( settings ) ) );
   }
 
   /** A token of someone in too many groups: Entra names where to ask, which Helix does not use. */

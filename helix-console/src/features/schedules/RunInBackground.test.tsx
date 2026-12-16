@@ -40,14 +40,19 @@ describe('Run in background (CWBA-31)', () => {
       inputFile: `${FOLDER}/Load orders.ktr`,
       jobName: 'Orders today',
       outputFile: '/public',
-      overwriteFile: 'true',
-      appendDateFormat: 'yyyy-MM-dd',
       runInBackground: true,
     });
     // No trigger: the scheduler runs it now.
     expect(request).not.toHaveProperty('simpleJobTrigger');
     expect(request).not.toHaveProperty('cronJobTrigger');
-    expect(request.jobParameters).toEqual([{ name: ACTION_USER, type: 'string', stringValue: ['admin'] }]);
+    // the output's options as the scheduler reads them: typed job parameters (it ignores top-level fields)
+    expect(request).not.toHaveProperty('overwriteFile');
+    expect(request).not.toHaveProperty('appendDateFormat');
+    expect(request.jobParameters).toEqual([
+      { name: 'appendDateFormat', type: 'string', stringValue: ['yyyy-MM-dd'] },
+      { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['false'] },
+      { name: ACTION_USER, type: 'string', stringValue: ['admin'] },
+    ]);
 
     // BG-02: the toast says where the output goes, and opens that folder.
     expect(await screen.findByText(/Running "Orders today" in the background; the output goes to Public/)).toBeInTheDocument();
@@ -61,7 +66,11 @@ describe('Run in background (CWBA-31)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Run in background' });
     await user.click(within(sheet).getByRole('button', { name: 'Run' }));
     await waitFor(() => expect(scheduler.requests).toHaveLength(1));
-    expect(scheduler.requests[0]).toMatchObject({ outputFile: '/home/admin', overwriteFile: 'false', appendDateFormat: null });
+    expect(scheduler.requests[0]).toMatchObject({ outputFile: '/home/admin' });
+    expect(scheduler.requests[0]!.jobParameters).toEqual([
+      { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['true'] },
+      { name: ACTION_USER, type: 'string', stringValue: ['admin'] },
+    ]);
   });
 
   it('needs a name', async () => {

@@ -294,6 +294,11 @@ export function createFixtureAdminSource(
           effectiveGroupsClaim: r.groupsClaim ?? PRESET_CLAIMS[r.provider]?.groups ?? 'groups',
           allowedDomains: [...r.allowedDomains],
           allowedTenants: [...r.allowedTenants],
+          // as the server: kept as they were when the screen doesn't send them
+          ...(isEntraMultiTenant(r.provider, r.preset) && r.tenantDomains
+            ? { tenantDomains: structuredClone(r.tenantDomains), allowUnlistedDomains: r.allowUnlistedDomains ?? false }
+            : { tenantDomains: before.get(r.id)?.tenantDomains, allowUnlistedDomains: before.get(r.id)?.allowUnlistedDomains }),
+          tenantRoleMaps: before.get(r.id)?.tenantRoleMaps,
           trustUnverifiedEmail: r.trustUnverifiedEmail,
           clientId: r.clientId,
           scopes: r.scopes,

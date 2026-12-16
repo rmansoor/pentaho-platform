@@ -128,6 +128,16 @@ export const files: Catalog['files'] = {
     copyWhy: 'Kopien übernehmen die Berechtigungen ihres neuen Ordners und sind in {folder} auch sichtbar für: {who}.',
     copy: 'Trotzdem kopieren',
   },
+  applyChildren: {
+    action: 'Auf alle Inhalte anwenden…',
+    hint: 'Inhalte mit eigenen Berechtigungen übernehmen wieder die dieses Ordners. Erst nach Bestätigung ändert sich etwas.',
+    saveFirst: 'Speichern Sie zuerst die Berechtigungen dieses Ordners',
+    refused: {
+      root: 'Nicht für den obersten Ordner des Repositorys: Das würde die Berechtigungen aller Ordner ändern.',
+      etc: 'Nicht für Systemordner (/etc): Der Server verlässt sich auf deren eigene Berechtigungen.',
+      home: 'Nicht für den Ordner aller Home-Ordner: Das würde die eigenen Berechtigungen aller Benutzer entfernen. Verwenden Sie es für einen einzelnen Home-Ordner.',
+    },
+  },
   props: {
     leaveTitle: 'Änderungen verwerfen?',
     leaveDescription: 'Die Änderungen an Eigenschaften und Freigabe wurden nicht gespeichert.',

@@ -263,6 +263,70 @@ describe('Single sign-on settings', () => {
     expect(screen.getByLabelText('Group, row 1')).toHaveValue('helix-admins');
   });
 
+  const HOME = '72f988bf-86f1-41af-91ab-2d7cd011db47';
+  const PARTNER = '0a0a0a0a-0000-4000-8000-00000000000a';
+
+  function entra(tenant: string, more: object) {
+    const sample = SAMPLE_SSO_SETTINGS.registrations[0]!;
+    return createFixtureAdminSource({
+      ssoSettings: {
+        ...SAMPLE_SSO_SETTINGS,
+        registrations: [
+          { ...sample, provider: 'entra', issuerUri: `https://login.microsoftonline.com/${tenant}/v2.0`, issuerUriOverride: null, preset: { ...EMPTY_PRESET, tenant }, allowedTenants: [HOME, PARTNER], ...more },
+        ],
+      },
+    });
+  }
+
+  it('edits which domains belong to which Entra tenant', async () => {
+    const { user, admin } = await openSso(entra('organizations', { tenantDomains: [{ tenant: HOME, domains: ['example.com', 'example.de'] }], allowUnlistedDomains: false, tenantRoleMaps: 2 }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Edit Company sign-in' }));
+    expect(d.getByLabelText('Tenant ID, row 1')).toHaveValue(HOME);
+    expect(d.getByLabelText('Domains, row 1')).toHaveValue('example.com, example.de');
+    expect(d.getByText(/^2 tenants have role maps of their own in sso.properties/)).toBeInTheDocument();
+
+    await user.click(d.getByRole('button', { name: 'Add tenant' }));
+    expect(d.getByText(/Give each tenant its directory/)).toBeInTheDocument();
+    await user.type(d.getByLabelText('Tenant ID, row 2'), HOME.toUpperCase());
+    await user.type(d.getByLabelText('Domains, row 2'), 'partner.example');
+    expect(d.getByText('A tenant is listed twice.')).toBeInTheDocument();
+    await user.clear(d.getByLabelText('Tenant ID, row 2'));
+    await user.type(d.getByLabelText('Tenant ID, row 2'), 'partner.example');
+    expect(d.getByText(/Give each tenant its directory/)).toBeInTheDocument();
+    await user.clear(d.getByLabelText('Tenant ID, row 2'));
+    await user.type(d.getByLabelText('Tenant ID, row 2'), PARTNER);
+    expect(d.queryByText(/Give each tenant its directory/)).not.toBeInTheDocument();
+    await user.click(d.getByRole('checkbox', { name: 'Accept new user names in other domains' }));
+    await user.click(d.getByRole('button', { name: 'Remove tenant, row 1' }));
+    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    expect((await admin.getSsoSettings())?.registrations[0]).toMatchObject({
+      tenantDomains: [{ tenant: PARTNER, domains: ['partner.example'] }],
+      allowUnlistedDomains: true,
+      tenantRoleMaps: 2,
+    });
+  });
+
+  it('shows tenants and their domains only with several Entra tenants, and only if the plugin knows them', async () => {
+    const { user, admin } = await openSso(entra(HOME, { tenantDomains: [{ tenant: HOME, domains: ['example.com'] }], tenantRoleMaps: 1 }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Edit Company sign-in' }));
+    expect(d.queryByRole('group', { name: 'User names by tenant' })).not.toBeInTheDocument();
+    expect(d.queryByText(/role map of its own/)).not.toBeInTheDocument();
+    await user.click(d.getByRole('button', { name: 'Done' }));
+    const saved = (await admin.getSsoSettings())!;
+    const edit = (tenant: string, more: object) =>
+      JSON.parse(
+        ssoSettingsBody({ ...saved, roleMap: [], registrations: [{ ...saved.registrations[0]!, preset: { ...EMPTY_PRESET, tenant }, secret: { kind: 'keep' }, ...more }] }),
+      ).registrations[0];
+    // not shown, not sent: the server keeps what the file says
+    expect(edit(HOME, {})).not.toHaveProperty('tenantDomains');
+    expect(edit('organizations', { tenantDomains: undefined })).not.toHaveProperty('tenantDomains');
+    expect(edit('organizations', {})).toMatchObject({ tenantDomains: [{ tenant: HOME, domains: ['example.com'] }], allowUnlistedDomains: false });
+  });
+
   it('sends only what the server reads', () => {
     const body = JSON.parse(
       ssoSettingsBody({

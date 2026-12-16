@@ -73,6 +73,9 @@ service acts as that user. Run the browser checks with
 bearer check; without it, that check is skipped. A user's own access token works only after that
 user has signed in to Helix through the provider once.
 
+`BearerTokensKeycloakTest` checks the same against a running Keycloak without a Helix server: run it with the
+`-Dsso.keycloak.issuer` shown above.
+
 Re-creating the realm (`down`, then `up`) gives every Keycloak user a new subject. SSO names are
 bound to the subject that first used them, so remove the old users first (Administration > Users >
 Single sign-on users, or `DELETE /pentaho/plugin/helix-sso/api/users/<name>`).

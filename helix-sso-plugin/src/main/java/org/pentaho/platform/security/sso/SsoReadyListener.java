@@ -24,6 +24,10 @@ public class SsoReadyListener implements IPluginLifecycleListener, IPlatformRead
     if ( roles != null ) {
       roles.report();
     }
+    TenantRoles tenants = TenantRoles.live();
+    if ( tenants != null ) {
+      tenants.report( true );
+    }
   }
 
   @Override
