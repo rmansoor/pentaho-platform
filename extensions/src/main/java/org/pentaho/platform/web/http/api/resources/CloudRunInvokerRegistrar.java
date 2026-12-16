@@ -15,7 +15,6 @@ package org.pentaho.platform.web.http.api.resources;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.action.IActionInvoker;
-import org.pentaho.platform.api.engine.IPentahoRegistrableObjectFactory;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
 import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
@@ -34,23 +33,47 @@ import java.util.HashMap;
 public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
   private static final Log logger = LogFactory.getLog( CloudRunInvokerRegistrar.class );
   static final String DELEGATE = "org.pentaho.platform.scheduler2.action.DefaultActionInvoker";
-  /** Below the default: another registered invoker is used instead of this one. */
-  static final int PRIORITY = -100;
+  /** The default (0): PentahoSystem never returns a reference ranked below 0. */
+  static final int PRIORITY = 0;
 
   @Override
   public boolean startup( IPentahoSession session ) {
     try {
-      CloudRunActionInvoker invoker = create( PentahoSystem.get( IScheduler.class, "IScheduler2", null ),
-        PentahoSystem.get( ICloudOutputTarget.class ) );
-      if ( invoker != null ) {
-        PentahoSystem.registerReference( new SingletonPentahoObjectReference<>( IActionInvoker.class, invoker,
-          new HashMap<>(), PRIORITY ), IPentahoRegistrableObjectFactory.Types.INTERFACES );
-        logger.info( "Scheduled output to cloud connections is on: failed uploads fail their runs" );
-      }
+      install( PentahoSystem.get( IScheduler.class, "IScheduler2", null ), PentahoSystem.get( ICloudOutputTarget.class ) );
     } catch ( Throwable t ) {
       logger.warn( "Scheduled output to cloud connections is off: " + t.getMessage() );
     }
     return true;
+  }
+
+  /**
+   * Registers the invoker when it may be, and says whether it did. Another registered invoker isn't
+   * competed with (PentahoSystem can't rank this one below it and still find it): nothing is registered,
+   * and cloud runs then fail closed.
+   */
+  static boolean install( IScheduler scheduler, ICloudOutputTarget target ) {
+    java.util.List<IActionInvoker> others = PentahoSystem.getAll( IActionInvoker.class );
+    if ( others != null && !others.isEmpty() ) {
+      logger.warn( "Scheduled output to cloud connections is off: another action invoker is registered ("
+        + others.get( 0 ).getClass().getName() + ")" );
+      return false;
+    }
+    CloudRunActionInvoker invoker = create( scheduler, target );
+    if ( invoker == null ) {
+      return false;
+    }
+    register( invoker );
+    logger.info( "Scheduled output to cloud connections is on: failed uploads fail their runs" );
+    return true;
+  }
+
+  /**
+   * Publishes it as an IActionInvoker, by name: a reference typed IActionInvoker published "as its
+   * interfaces" would be published as the interfaces of IActionInvoker, which are none.
+   */
+  static void register( CloudRunActionInvoker invoker ) {
+    PentahoSystem.registerReference( new SingletonPentahoObjectReference<>( IActionInvoker.class, invoker,
+      new HashMap<>(), PRIORITY ), IActionInvoker.class );
   }
 
   /** The invoker to register, or null (with the reason logged) when it mustn't be. */

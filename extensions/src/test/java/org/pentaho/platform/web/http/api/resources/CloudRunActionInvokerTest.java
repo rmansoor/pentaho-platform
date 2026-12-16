@@ -218,13 +218,20 @@ public class CloudRunActionInvokerTest {
   }
 
   @Test
-  public void anotherRegisteredInvokerIsUsedInsteadOfThisOne() {
+  public void onceRegisteredTheSchedulerFindsIt() {
+    // as ActionAdapterQuartzJob asks: PentahoSystem.get( IActionInvoker.class )
+    CloudRunActionInvoker ours = new CloudRunActionInvoker( delegate );
+    CloudRunInvokerRegistrar.register( ours );
+    assertSame( ours, PentahoSystem.get( IActionInvoker.class ) );
+  }
+
+  @Test
+  public void anotherRegisteredInvokerIsntCompetedWith() {
     IActionInvoker other = mock( IActionInvoker.class );
     PentahoSystem.registerObject( other );
-    PentahoSystem.registerReference( new org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference<>(
-      IActionInvoker.class, new CloudRunActionInvoker( delegate ), new HashMap<>(), CloudRunInvokerRegistrar.PRIORITY ),
-      org.pentaho.platform.api.engine.IPentahoRegistrableObjectFactory.Types.INTERFACES );
+    assertFalse( CloudRunInvokerRegistrar.install( mock( IScheduler.class ), target ) );
     assertSame( other, PentahoSystem.get( IActionInvoker.class ) );
+    assertEquals( 1, PentahoSystem.getAll( IActionInvoker.class ).size() );
   }
 
   @Test
@@ -233,6 +240,6 @@ public class CloudRunActionInvokerTest {
     assertNull( CloudRunInvokerRegistrar.create( null, target ) );
     // the plugin isn't on this class path: its invoker can't be loaded, so nothing is made (and nothing thrown)
     assertNull( CloudRunInvokerRegistrar.create( mock( IScheduler.class ), target ) );
-    assertTrue( CloudRunInvokerRegistrar.PRIORITY < 0 );
+    assertEquals( 0, CloudRunInvokerRegistrar.PRIORITY );
   }
 }
