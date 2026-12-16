@@ -99,6 +99,14 @@ export const files = {
     replace: 'Replace',
     keepBoth: 'Keep both',
   },
+  moveOpens: {
+    title: '{count, plural, one {Moving makes # item visible to more people} other {Moving makes # items visible to more people}}',
+    why: 'They use their folder’s permissions, so in {folder} they can also be seen by: {who}.',
+    move: 'Move anyway',
+    copyTitle: '{count, plural, one {The copy will be visible to more people} other {The # copies will be visible to more people}}',
+    copyWhy: 'Copies use their new folder’s permissions, so in {folder} they can also be seen by: {who}.',
+    copy: 'Copy anyway',
+  },
   props: {
     leaveTitle: 'Discard your changes?',
     leaveDescription: 'The changes to its properties and sharing haven’t been saved.',

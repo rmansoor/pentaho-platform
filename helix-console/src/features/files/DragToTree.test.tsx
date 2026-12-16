@@ -74,4 +74,37 @@ describe('Files: drag onto a folder in the tree (CWBA-23, FIL-03)', () => {
     expect(source.moves).toEqual([]);
     expect(source.copies).toEqual([]);
   });
+
+  it('asks first when the move lets more people see what moves; Cancel moves nothing', async () => {
+    const { source, row, target } = await setup();
+    // Reports is restricted to suzy; Buyer Report follows it. Dashboards is open to everyone signed in.
+    await source.setAcl(REPORTS, { owner: 'admin', ownerKind: 'user', inheriting: false, entries: [{ recipient: 'suzy', kind: 'user', permissions: new Set(['read']), modifiable: true }] });
+    drag(row('Buyer Report'), target);
+    const ask = await screen.findByRole('dialog', { name: 'Moving makes 1 item visible to more people' });
+    expect(ask).toHaveTextContent('can also be seen by: Authenticated');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /visible to more people/ })).not.toBeInTheDocument());
+    expect(source.moves).toEqual([]);
+
+    drag(row('Buyer Report'), target);
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /visible to more people/ })).getByRole('button', { name: 'Move anyway' }));
+    await waitFor(() => expect(source.moves).toHaveLength(1));
+  });
+
+  it('doesn’t ask for an item with its own permissions: they go with it', async () => {
+    const { source, row, target } = await setup();
+    await source.setAcl(`${REPORTS}/Buyer Report.prpt`, { owner: 'admin', ownerKind: 'user', inheriting: false, entries: [{ recipient: 'suzy', kind: 'user', permissions: new Set(['read']), modifiable: true }] });
+    drag(row('Buyer Report'), target);
+    await waitFor(() => expect(source.moves).toHaveLength(1));
+    expect(screen.queryByRole('dialog', { name: /visible to more people/ })).not.toBeInTheDocument();
+  });
+
+  it('asks for a copy too: copies use their new folder’s permissions', async () => {
+    const { source, row, target } = await setup();
+    await source.setAcl(REPORTS, { owner: 'admin', ownerKind: 'user', inheriting: false, entries: [{ recipient: 'suzy', kind: 'user', permissions: new Set(['read']), modifiable: true }] });
+    drag(row('Buyer Report'), target, { ctrlKey: true });
+    const ask = await screen.findByRole('dialog', { name: 'The copy will be visible to more people' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Copy anyway' }));
+    await waitFor(() => expect(source.copies).toHaveLength(1));
+  });
 });

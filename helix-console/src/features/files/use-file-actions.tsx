@@ -7,6 +7,11 @@ import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useEditors, useOpeners, useRepoSource } from '../../api/repo-context';
 import { extensionOfPath, OVERWRITE_MODE, openUrl, type OverwriteMode, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
+import { moveOpens, type Opening } from './move-visibility';
+import { lazySheet } from '../../shell/lazy-sheet';
+
+/** Downloaded the first time a move would open something up. */
+const LazyMoveOpensDialog = lazySheet(() => import('./MoveOpensDialog').then((m) => m.MoveOpensDialog));
 import { t } from '../../i18n';
 
 /*
@@ -50,6 +55,7 @@ export function useFileActions() {
   const clipboard = useClipboard();
   const [clash, setClash] = useState<{ dest: string; names: string[]; resolve: (mode: OverwriteMode | null) => void } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opens, setOpens] = useState<{ opening: Opening; dest: string; copy: boolean; resolve: (move: boolean) => void } | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: repoKeys.all });
 
@@ -111,6 +117,14 @@ export function useFileActions() {
         if (chosen === null) return;
         mode = chosen;
       }
+      // Inheriting items take the target folder's permissions, moved or copied (checked on a real server): if more
+      // people could read them there, ask first. Items with their own permissions keep them either way.
+      const opening = await moveOpens(source, elsewhere, dest);
+      if (opening) {
+        const go = await new Promise<boolean>((resolve) => setOpens({ opening, dest, copy: action === 'copy', resolve }));
+        setOpens(null);
+        if (!go) return;
+      }
       const clashIds = new Set(clashing.map((i) => i.id));
       if (action === 'copy') {
         const here = items.filter((i) => parentOf(i.path) === dest);
@@ -139,7 +153,12 @@ export function useFileActions() {
     }
   };
 
-  const dialogs: ReactNode = <PasteClashDialog request={clash} />;
+  const dialogs: ReactNode = (
+    <>
+      <PasteClashDialog request={clash} />
+      <LazyMoveOpensDialog target={opens} onAnswer={(move) => opens?.resolve(move)} />
+    </>
+  );
 
   return {
     clipboard,
