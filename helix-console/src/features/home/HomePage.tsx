@@ -112,7 +112,7 @@ function useReachable(items: PickItem[] | undefined) {
 /** HOM-04: the latest 5 files the user's schedules have generated, newest first. */
 function useScheduledOutput(enabled: boolean) {
   const source = useRepoSource();
-  const jobs = useJobs();
+  const jobs = useJobs(enabled); // the server refuses the list without the right to schedule
   const inputs = useMemo(
     () => (enabled ? [...new Set((jobs.data ?? []).map((j) => j.inputFile).filter((f): f is string => !!f))].slice(0, 20) : []),
     [jobs.data, enabled],
