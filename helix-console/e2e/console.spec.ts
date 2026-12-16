@@ -5,12 +5,16 @@ import { readFileSync } from 'node:fs';
  * Live checks of the console against a real server. They read what is there, and write only
  * inside one folder they create (/home/<user>/helix-ci-check), which the last check moves to the
  * trash. User settings are only read.
+ *
+ * The tags are the feature IDs of the Helix Console design document (feature-report.ts).
+ *
+ * The tests run in order, but not in Playwright's serial mode: after a failure the rest still run, on a
+ * new page with the same session, so one broken feature doesn't hide the others. Each test therefore
+ * opens the page it needs. Only the upload needs an earlier test: it uses the file the download got.
  */
 
 const REPORTS = '/public/Steel Wheels/Reports';
 const CHECK_FOLDER = 'helix-ci-check';
-
-test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 const warnings: string[] = [];
@@ -39,12 +43,12 @@ test.beforeAll(async ({ browser }) => {
   await expect(page.getByRole('navigation').first()).toBeVisible();
 });
 
-test('The console opens at Home, also from /index.html', async () => {
+test('The console opens at Home, also from /index.html', { tag: ['@SHL-09'] }, async () => {
   await expect(page).toHaveURL(/\/pentaho\/console\/home$/);
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
 });
 
-test('Areas outside the first download load when opened', async () => {
+test('Areas outside the first download load when opened', { tag: ['@SHL-01'] }, async () => {
   const chunk = page.waitForResponse((r) => /\/assets\/SchedulesPage-[^/]+\.js$/.test(r.url()));
   await go('/schedules');
   expect((await chunk).status()).toBe(200);
@@ -56,7 +60,7 @@ test.afterAll(async () => {
   await page.context().close();
 });
 
-test('Files lists a folder through the paged /children call, and the tree asks for folders only', async () => {
+test('Files lists a folder through the paged /children call, and the tree asks for folders only', { tag: ['@FIL-01', '@FIL-04'] }, async () => {
   const children = page.waitForResponse((r) => r.url().includes('/children?') && r.url().includes('offset=0'));
   const subfolders = page.waitForResponse((r) => r.url().includes('/tree?') && r.url().includes('FOLDERS'));
   await go(`/files?path=${encodeURIComponent(REPORTS)}`);
@@ -72,7 +76,7 @@ test('Files lists a folder through the paged /children call, and the tree asks f
   await expect(page.getByRole('button', { name: 'View' })).toBeVisible();
 });
 
-test('Refreshing a console page or opening it from a bookmark works (ConsolePageFilter)', async () => {
+test('Refreshing a console page or opening it from a bookmark works (ConsolePageFilter)', { tag: ['@G-01'] }, async () => {
   const response = await page.goto(`/pentaho/console/files?path=${encodeURIComponent(REPORTS)}`);
   expect(response?.status(), 'deep link to /console/files').toBe(200);
   await expect(page.getByRole('grid', { name: 'Files in Reports' })).toBeVisible();
@@ -80,7 +84,7 @@ test('Refreshing a console page or opening it from a bookmark works (ConsolePage
   await expect(page.getByRole('grid', { name: 'Files in Reports' })).toBeVisible();
 });
 
-test('Filter this folder narrows the table and clears with Escape', async () => {
+test('Filter this folder narrows the table and clears with Escape', { tag: ['@FIL-06'] }, async () => {
   await go(`/files?path=${encodeURIComponent(REPORTS)}`);
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
   await expect(grid).toBeVisible();
@@ -96,8 +100,9 @@ test('Filter this folder narrows the table and clears with Escape', async () => 
   await expect(grid.getByRole('row')).toHaveCount(all);
 });
 
-test('Download exports the folder as a .zip with its manifest', async () => {
+test('Download exports the folder as a .zip with its manifest', { tag: ['@DWN-02'] }, async () => {
   // a single file downloads as itself (CWBA-371); a folder is the export another server imports
+  await go(`/files?path=${encodeURIComponent(REPORTS)}`);
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
   await expect(grid).toBeVisible();
   await page.getByRole('button', { name: 'More actions' }).click();
@@ -115,7 +120,7 @@ test('Download exports the folder as a .zip with its manifest', async () => {
   downloaded = { path, name: file.suggestedFilename() };
 });
 
-test('Upload imports that .zip into a new folder', async () => {
+test('Upload imports that .zip into a new folder', { tag: ['@FIL-11', '@UPL-02'] }, async () => {
   test.skip(!downloaded, 'needs the download');
   const user = await page.evaluate(async () => (await fetch('/pentaho/api/session/userName')).text());
   const home = `/home/${user}`;
@@ -142,7 +147,7 @@ test('Upload imports that .zip into a new folder', async () => {
   await expect(page.getByRole('grid', { name: `Files in ${CHECK_FOLDER}` }).getByRole('row').nth(1)).toBeVisible();
 });
 
-test('Administration > PDI status reads the Carte servlet', async () => {
+test('Administration > PDI status reads the Carte servlet', { tag: ['@SYS-09'] }, async () => {
   const status = page.waitForResponse((r) => r.url().includes('/kettle/status?xml=Y'));
   await go('/admin');
   await page.getByRole('tab', { name: 'PDI status' }).click();
@@ -152,7 +157,7 @@ test('Administration > PDI status reads the Carte servlet', async () => {
   await expect(page.getByText('Memory', { exact: true })).toBeVisible();
 });
 
-test('Opening a report loads the plugins without unsupported-bridge warnings', async () => {
+test('Opening a report loads the plugins without unsupported-bridge warnings', { tag: ['@FIL-16', '@TAB-03'] }, async () => {
   await go(`/files?path=${encodeURIComponent(REPORTS)}`);
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
   const report = grid.getByRole('row').filter({ hasText: /Report|List|Statement|Customers/ }).first();
@@ -172,12 +177,13 @@ test('Opening a report loads the plugins without unsupported-bridge warnings', a
   expect(unsupported, unsupported.join('\n')).toEqual([]);
 });
 
-test('Clean-up: move the check folder to the trash', async () => {
+test('Clean-up: move the check folder to the trash', { tag: ['@FIL-13'] }, async () => {
   const user = await page.evaluate(async () => (await fetch('/pentaho/api/session/userName')).text());
   await go(`/files?path=${encodeURIComponent(`/home/${user}`)}`);
   const grid = page.getByRole('grid', { name: /^Files in / });
   const row = grid.getByRole('row').filter({ hasText: CHECK_FOLDER });
-  if ((await row.count()) === 0) return;
+  await expect(grid.or(page.getByText('This folder is empty.'))).toBeVisible();
+  test.skip((await row.count()) === 0, 'needs the folder the upload made');
   await row.click();
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: /^Send to trash|^In den Papierkorb/ }).click();

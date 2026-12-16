@@ -53,7 +53,7 @@ export function isSystemParameter(name: string): boolean {
     name.startsWith('ActionAdapterQuartzJob-') ||
     name === 'lineage-id' ||
     name === 'uiPassParam' ||
-    // the output's options (CWBA-374): sent as the request's appendDateFormat and overwriteFile
+    // the output's options (CWBA-374): sent from the form, as typed parameters (outputOptions)
     name === 'appendDateFormat' ||
     name === 'autoCreateUniqueFilename'
   );
@@ -289,17 +289,28 @@ export function buildScheduleRequest(form: ScheduleForm, inputFile: string, owne
     jobName: form.name.trim(),
     inputFile,
     outputFile: form.outputFolder,
-    appendDateFormat: form.dateFormat || null,
-    overwriteFile: String(form.overwrite),
     timeZone: form.timeZone,
     ...buildTrigger(form),
     jobParameters: [
       ...reportParameters.filter((p) => !isSystemParameter(p.name)),
       ...emailParameters(form.email),
       ...form.keep,
+      ...outputOptions(form.dateFormat, form.overwrite),
       { name: ACTION_USER, type: 'string', stringValue: [owner] },
     ],
   };
+}
+
+/**
+ * The output's options as the scheduler reads them (CWBA-374): only typed job parameters count, a
+ * "string" appendDateFormat and a "boolean" autoCreateUniqueFilename (false = replace a file of the same
+ * name). It ignores top-level fields of the request.
+ */
+export function outputOptions(dateFormat: string, overwrite: boolean): JobParameter[] {
+  return [
+    ...(dateFormat ? [{ name: 'appendDateFormat', type: 'string', stringValue: [dateFormat] }] : []),
+    { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: [String(!overwrite)] },
+  ];
 }
 
 /** The trigger half of a JobScheduleRequest: { simpleJobTrigger } or { cronJobTrigger }. */

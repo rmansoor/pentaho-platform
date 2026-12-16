@@ -228,6 +228,21 @@ export const schedules: Catalog['schedules'] = {
     },
   },
   /** Als wer ein Zeitplan läuft (CWBA-373), für Administratoren. */
+  nextRunFilter: {
+    label: 'Nächste Ausführung',
+    from: 'Nächste Ausführung ab',
+    to: 'Nächste Ausführung bis',
+    clear: 'Beliebiges Datum',
+  },
+  bulk: {
+    action: '{count, plural, one {# Zeitplan löschen} other {# Zeitpläne löschen}}',
+    title: '{count, plural, one {# Zeitplan löschen?} other {# Zeitpläne löschen?}}',
+    description: 'Sie werden nicht mehr ausgeführt. Bereits erzeugte Ausgaben bleiben erhalten.',
+    deleting: 'Wird gelöscht…',
+    deleted: '{count, plural, one {# Zeitplan gelöscht} other {# Zeitpläne gelöscht}}',
+    failedTitle: '{count, plural, one {# Zeitplan konnte nicht gelöscht werden} other {# Zeitpläne konnten nicht gelöscht werden}}',
+    failedList: 'Zeitpläne, die nicht gelöscht werden konnten',
+  },
   ownership: {
     label: 'Besitzer des Zeitplans',
     hint: 'Der Zeitplan läuft als dieser Benutzer, mit dessen Berechtigungen zum Lesen des Inhalts und Schreiben der Ausgabe.',

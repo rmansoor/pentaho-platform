@@ -1,7 +1,7 @@
 import { expect, test as setup } from '@playwright/test';
 
 /** Signs in once through the server's own login page and keeps the session for the tests. */
-setup('sign in once', async ({ page }) => {
+setup('sign in once', { tag: ['@LOG-01'] }, async ({ page }) => {
   const user = process.env.HELIX_USER;
   const password = process.env.HELIX_PASSWORD;
   if (!user || !password) throw new Error('Set HELIX_USER and HELIX_PASSWORD.');

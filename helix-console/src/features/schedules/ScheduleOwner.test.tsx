@@ -70,7 +70,9 @@ describe('Changing who a schedule runs as (CWBA-373)', () => {
   it('offers none of this to someone who isn\'t an administrator', async () => {
     const { user, table } = await schedules({ admin: false });
     expect(screen.queryByRole('button', { name: 'Change owner…' })).not.toBeInTheDocument();
-    expect(within(table).queryByRole('checkbox')).not.toBeInTheDocument();
+    // The row boxes are there for everyone since CWBA-32 (bulk delete); ticking one offers delete, not Change owner.
+    await user.click(within(table).getByRole('checkbox', { name: 'Select Orders refresh' }));
+    expect(screen.queryByRole('button', { name: 'Change owner…' })).not.toBeInTheDocument();
     await user.click(within(table).getByRole('button', { name: 'Edit Orders refresh' }));
     const sheet = await screen.findByRole('dialog', { name: 'Edit "Orders refresh"' });
     expect(within(sheet).queryByLabelText('Schedule owner')).not.toBeInTheDocument();
