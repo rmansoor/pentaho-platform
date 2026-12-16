@@ -90,8 +90,9 @@ const numbers = () => new Intl.NumberFormat(document.documentElement.lang || und
 const FIGURES = ['read', 'written', 'input', 'output', 'updated', 'rejected', 'errors'] as const;
 const numberCell = 'px-2 py-2 text-right tabular-nums whitespace-nowrap';
 
-function Steps({ steps }: { steps: PdiStep[] }) {
-  const slowest = longest(steps.filter((s) => /^(finished|stopped)/i.test(s.status)), (s) => s.seconds);
+function Steps({ steps, active }: { steps: PdiStep[]; active: boolean }) {
+  // While the run is active, what still runs may take longer yet.
+  const slowest = active ? null : longest(steps.filter((s) => /^(finished|stopped)/i.test(s.status)), (s) => s.seconds);
   const format = numbers();
   return (
     <div className="overflow-x-auto">
@@ -128,8 +129,8 @@ function Steps({ steps }: { steps: PdiStep[] }) {
   );
 }
 
-function Entries({ entries }: { entries: PdiEntry[] }) {
-  const slowest = longest(entries.filter((e) => e.ms !== undefined), (e) => e.ms!);
+function Entries({ entries, active }: { entries: PdiEntry[]; active: boolean }) {
+  const slowest = active ? null : longest(entries.filter((e) => e.ms !== undefined), (e) => e.ms!);
   const format = numbers();
   return (
     <div className="overflow-x-auto">
@@ -232,9 +233,9 @@ export function PdiRunSheet({ run, onClose }: { run: PdiRun; onClose: () => void
           <section aria-labelledby="pdi-run-steps" className="flex flex-col gap-1">
             <h3 id="pdi-run-steps" className="m-0 text-[14px] font-bold">{t(run.kind === 'job' ? 'admin.pdi.run.entries' : 'admin.pdi.run.steps')}</h3>
             {details.steps.length ? (
-              <Steps steps={details.steps} />
+              <Steps steps={details.steps} active={canChange(details)} />
             ) : details.entries?.length ? (
-              <Entries entries={details.entries} />
+              <Entries entries={details.entries} active={canChange(details)} />
             ) : (
               <p className="m-0 max-w-[70ch] text-fg-muted">
                 {t(run.kind !== 'job' ? 'admin.pdi.run.noSteps' : details.entries ? 'admin.pdi.run.noEntryYet' : 'admin.pdi.run.noEntries')}
