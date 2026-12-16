@@ -12,7 +12,11 @@ export function MoveOpensDialog({ target, onAnswer }: { target: { opening: Openi
     <Dialog
       open
       onClose={() => onAnswer(false)}
-      title={t(copy ? 'fileDialogs.moveOpens.copyTitle' : 'fileDialogs.moveOpens.title', { count: opening.items.length })}
+      title={
+        opening.items.length
+          ? t(copy ? 'fileDialogs.moveOpens.copyTitle' : 'fileDialogs.moveOpens.title', { count: opening.items.length })
+          : t('fileDialogs.moveOpens.uncheckedTitle')
+      }
       actions={
         <>
           <Button size="sm" onClick={() => onAnswer(false)}>
@@ -25,11 +29,20 @@ export function MoveOpensDialog({ target, onAnswer }: { target: { opening: Openi
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="m-0 flex items-start gap-2 rounded-[10px] bg-danger-bg px-3 py-2.5 text-danger-fg">
-          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {t(copy ? 'fileDialogs.moveOpens.copyWhy' : 'fileDialogs.moveOpens.why', { folder: displayFolder(dest), who: opening.newReaders.join(', ') })}
-        </p>
-        <p className="m-0 max-h-32 overflow-auto text-[13.5px] text-fg-soft">{opening.items.map((i) => i.title).join(', ')}</p>
+        {opening.items.length > 0 && (
+          <>
+            <p className="m-0 flex items-start gap-2 rounded-[10px] bg-danger-bg px-3 py-2.5 text-danger-fg">
+              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              {t(copy ? 'fileDialogs.moveOpens.copyWhy' : 'fileDialogs.moveOpens.why', { folder: displayFolder(dest), who: opening.newReaders.join(', ') })}
+            </p>
+            <p className="m-0 max-h-32 overflow-auto text-[13.5px] text-fg-soft">{opening.items.map((i) => i.title).join(', ')}</p>
+          </>
+        )}
+        {opening.unchecked.length > 0 && (
+          <p className="m-0 text-[13.5px] text-fg-soft">
+            {t('fileDialogs.moveOpens.unchecked', { folder: displayFolder(dest), names: opening.unchecked.map((i) => i.title).join(', ') })}
+          </p>
+        )}
       </div>
     </Dialog>
   );

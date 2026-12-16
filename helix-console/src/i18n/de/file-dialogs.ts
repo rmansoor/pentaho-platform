@@ -7,5 +7,7 @@ export const fileDialogs = {
     copyTitle: '{count, plural, one {Die Kopie wird für mehr Personen sichtbar} other {Die # Kopien werden für mehr Personen sichtbar}}',
     copyWhy: 'Kopien übernehmen die Berechtigungen ihres neuen Ordners und sind in {folder} auch sichtbar für: {who}.',
     copy: 'Trotzdem kopieren',
+    uncheckedTitle: 'Wer dies dort sehen kann, ließ sich nicht prüfen',
+    unchecked: 'Es ließ sich nicht prüfen, wer diese in {folder} sehen kann: {names}.',
   },
 };
