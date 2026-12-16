@@ -1,10 +1,22 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DIAGRAM_LABELS_DE, RunDiagram, type DiagramHop, type DiagramNode } from './index';
 
 const node = (key: string, more: Partial<DiagramNode> = {}): DiagramNode => ({ key, name: key, type: 'Dummy', category: 'Flow', x: 0, y: 0, ...more });
 const hop = (from: string, to: string, more: Partial<DiagramHop> = {}): DiagramHop => ({ key: `${from}>${to}`, from, to, kind: 'normal', enabled: true, ...more });
+
+// jsdom has no layout, so nothing ever changes size.
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 describe('RunDiagram', () => {
   it('says what each step is and does in one sentence', () => {
@@ -44,6 +56,19 @@ describe('RunDiagram', () => {
       />,
     );
     expect([...container.querySelectorAll('.react-flow__edge-path')].map((p) => p.getAttribute('marker-end')?.replace(/^.*-/, ''))).toEqual(['success)', 'off)']);
+  });
+
+  it('is compact where cards would overlap, stays so while figures arrive, and can be switched', async () => {
+    const tight = [node('a'), node('b', { x: 110 })];
+    const { container, rerender } = render(<RunDiagram label="d" hops={[]} nodes={[]} />);
+    rerender(<RunDiagram label="d" hops={[]} nodes={tight} />);
+    const looks = () => [...container.querySelectorAll('.hxd-node')].map((n) => n.getAttribute('data-density'));
+    expect(looks()).toEqual(['compact', 'compact']);
+    rerender(<RunDiagram label="d" hops={[]} nodes={[node('a'), node('b', { x: 900 })]} />);
+    expect(looks()).toEqual(['compact', 'compact']);
+    await userEvent.click(screen.getByRole('button', { name: 'Show steps as cards' }));
+    expect(looks()).toEqual(['card', 'card']);
+    expect(screen.getByRole('button', { name: 'Show steps compact' })).toBeInTheDocument();
   });
 
   it('can be read in German', () => {

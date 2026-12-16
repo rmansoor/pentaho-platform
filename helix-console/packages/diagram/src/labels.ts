@@ -13,6 +13,9 @@ export interface DiagramLabels {
   zoomOut: string;
   fit: string;
   controls: string;
+  /** The button that changes how big steps are drawn. */
+  showCompact: string;
+  showCards: string;
 }
 
 export const DIAGRAM_LABELS_EN: DiagramLabels = {
@@ -27,7 +30,9 @@ export const DIAGRAM_LABELS_EN: DiagramLabels = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   fit: 'Show everything',
-  controls: 'Zoom',
+  controls: 'View',
+  showCompact: 'Show steps compact',
+  showCards: 'Show steps as cards',
 };
 
 export const DIAGRAM_LABELS_DE: DiagramLabels = {
@@ -42,5 +47,7 @@ export const DIAGRAM_LABELS_DE: DiagramLabels = {
   zoomIn: 'Vergrößern',
   zoomOut: 'Verkleinern',
   fit: 'Alles zeigen',
-  controls: 'Zoom',
+  controls: 'Ansicht',
+  showCompact: 'Schritte kompakt zeigen',
+  showCards: 'Schritte als Karten zeigen',
 };

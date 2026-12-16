@@ -1,6 +1,7 @@
 import {
   Background,
   BaseEdge,
+  ControlButton,
   Controls,
   EdgeLabelRenderer,
   Handle,
@@ -15,14 +16,15 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ArrowDownToLine, ArrowUpFromLine, Box, Boxes, Code, Database, GitBranch, GitMerge, Search, Shuffle, type LucideIcon } from 'lucide-react';
-import { createContext, memo, useContext, useEffect, useId, useMemo } from 'react';
+import { ArrowDownToLine, ArrowUpFromLine, Box, Boxes, Code, Database, GitBranch, GitMerge, RectangleHorizontal, Search, Shuffle, Square, type LucideIcon } from 'lucide-react';
+import { createContext, memo, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { SIZE, densityFor, type Density } from './density';
 import { HOP_COLOR, HOP_OFF } from './hops';
 import { DIAGRAM_LABELS_EN, type DiagramLabels } from './labels';
 import type { DiagramBadge, DiagramHop, DiagramNode, DiagramNote, HopKind } from './types';
 
-const WIDTH = 176;
-const HEIGHT = 54;
+/** The compact look's icon box, which hops join. */
+const ICON = 36;
 const NOTE = { width: 160, height: 60 };
 
 /** Kettle's categories, by their English names. Its own step artwork is under its own licence and not in this package. */
@@ -46,7 +48,7 @@ interface Shared {
 }
 const SharedContext = createContext<Shared>({ labels: DIAGRAM_LABELS_EN, arrows: '' });
 
-type StepNodeType = Node<{ node: DiagramNode; focused: boolean }, 'step'>;
+type StepNodeType = Node<{ node: DiagramNode; focused: boolean; density: Density }, 'step'>;
 type NoteNodeType = Node<{ text: string }, 'note'>;
 type HopEdgeType = Edge<{ kind: HopKind; enabled: boolean }, 'hop'>;
 
@@ -65,7 +67,7 @@ function StepIcon({ node }: { node: DiagramNode }) {
   return <Icon className="hxd-icon" aria-hidden="true" />;
 }
 
-const StepNode = memo(function StepNode({ data: { node, focused } }: NodeProps<StepNodeType>) {
+const StepNode = memo(function StepNode({ data: { node, focused, density } }: NodeProps<StepNodeType>) {
   const { labels, onOpen } = useContext(SharedContext);
   const { badge, mark, copies = 1 } = node;
   const category = node.pluginMissing ? labels.pluginMissing : node.category;
@@ -75,22 +77,22 @@ const StepNode = memo(function StepNode({ data: { node, focused } }: NodeProps<S
     .join(', ');
   const look = {
     className: 'hxd-node',
-    title: node.tooltip ?? `${node.name} (${node.type})`,
+    'data-density': density,
+    // The compact look cuts long names.
+    title: node.tooltip ? `${node.name}\n${node.tooltip}` : `${node.name} (${node.type})`,
     'data-tone': badge?.state === 'error' ? 'error' : mark?.type,
     'data-missing': node.pluginMissing || undefined,
     'data-focus': focused || undefined,
   };
   const inside = (
     <>
-      <StepIcon node={node} />
+      <span className="hxd-icon-box">
+        <StepIcon node={node} />
+      </span>
       <span className="hxd-texts">
-        <span className="hxd-name" style={{ display: 'block' }}>
-          {node.name}
-        </span>
-        {category && (
-          <span className="hxd-category" style={{ display: 'block' }}>
-            {category}
-          </span>
+        <span className="hxd-name">{node.name}</span>
+        {category && density === 'card' && (
+          <span className="hxd-category">{category}</span>
         )}
       </span>
       {copies > 1 && (
@@ -112,7 +114,7 @@ const StepNode = memo(function StepNode({ data: { node, focused } }: NodeProps<S
   );
   return (
     <>
-      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <Handle type="target" position={Position.Left} isConnectable={false} style={density === 'compact' ? { top: ICON / 2, left: 32 } : undefined} />
       {onOpen ? (
         <button type="button" {...look} aria-label={`${labels.open(node)}: ${spoken}`} onClick={() => onOpen(node)}>
           {inside}
@@ -122,7 +124,7 @@ const StepNode = memo(function StepNode({ data: { node, focused } }: NodeProps<S
           {inside}
         </div>
       )}
-      <Handle type="source" position={Position.Right} isConnectable={false} />
+      <Handle type="source" position={Position.Right} isConnectable={false} style={density === 'compact' ? { top: ICON / 2, right: 32 } : undefined} />
     </>
   );
 });
@@ -174,11 +176,11 @@ function Arrows({ id }: { id: string }) {
   );
 }
 
-/** Brings one step into view; a new `at` repeats the request. */
+/** Brings the middle of one step into view; a new `at` repeats the request. */
 function Focus({ target }: { target?: { x: number; y: number; at: number } }) {
   const flow = useReactFlow();
   useEffect(() => {
-    if (target) void flow.setCenter(target.x + WIDTH / 2, target.y + HEIGHT / 2, { zoom: Math.max(flow.getZoom(), 1) });
+    if (target) void flow.setCenter(target.x, target.y, { zoom: Math.max(flow.getZoom(), 1) });
     // Only a new request moves the picture, not each new set of figures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.x, target?.y, target?.at]);
@@ -200,10 +202,18 @@ export interface RunDiagramProps {
 
 /**
  * A transformation or job as a picture: nothing in it can be moved, joined or changed, and it asks no server anything.
- * It fills its parent, which needs a height. Give it a new `key` for another file, so the picture is fitted again.
+ * It fills its parent, which needs a height. React Flow is large: load this with `lazy()`, never in a first download.
+ * Give it a new `key` for another file, so the picture is fitted again.
  */
 export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LABELS_EN, focus, onOpen }: RunDiagramProps) {
   const arrows = `hxd${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  // Cards, or compact where the file's layout is too tight for them: decided once, when there is something to draw, so
+  // nothing changes size as figures arrive. The button overrides it.
+  const [fits, setFits] = useState<Density | null>(nodes.length ? densityFor(nodes) : null);
+  if (!fits && nodes.length) setFits(densityFor(nodes));
+  const [chosen, setChosen] = useState<Density | null>(null);
+  const density = chosen ?? fits ?? 'card';
+  const size = SIZE[density];
   const shared = useMemo(() => ({ labels, onOpen, arrows }), [labels, onOpen, arrows]);
   const flowNodes = useMemo<(StepNodeType | NoteNodeType)[]>(
     () => [
@@ -220,17 +230,19 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
         id: node.key,
         type: 'step',
         position: { x: node.x, y: node.y },
+        // The icon, not the name's box, is at the file's position: as in Spoon, and so beside the same notes.
+        origin: [size.left / size.width, 0],
         // Known before the browser has measured them, so hops are there at once.
-        initialWidth: WIDTH,
-        initialHeight: HEIGHT,
+        initialWidth: size.width,
+        initialHeight: size.height,
         handles: [
-          { type: 'target', position: Position.Left, x: 0, y: HEIGHT / 2, width: 1, height: 1 },
-          { type: 'source', position: Position.Right, x: WIDTH, y: HEIGHT / 2, width: 1, height: 1 },
+          { type: 'target', position: Position.Left, x: size.left, y: (density === 'card' ? size.height : ICON) / 2, width: 1, height: 1 },
+          { type: 'source', position: Position.Right, x: size.width - size.left, y: (density === 'card' ? size.height : ICON) / 2, width: 1, height: 1 },
         ],
-        data: { node, focused: focus?.key === node.key },
+        data: { node, density, focused: focus?.key === node.key },
       })),
     ],
-    [nodes, notes, focus?.key],
+    [nodes, notes, focus?.key, density, size],
   );
   const edges = useMemo<HopEdgeType[]>(() => {
     const known = new Set(nodes.map((n) => n.key));
@@ -251,7 +263,8 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
-            fitViewOptions={{ padding: 0.15, maxZoom: 1.2 }}
+            // Room below for the zoom buttons, so they cover no step.
+            fitViewOptions={{ padding: { top: '24px', left: '24px', right: '24px', bottom: '56px' }, maxZoom: 1.2 }}
             minZoom={0.1}
             maxZoom={2.5}
             nodesDraggable={false}
@@ -264,7 +277,6 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
             zoomOnScroll={false}
             preventScrolling={false}
             zoomOnDoubleClick={false}
-            proOptions={{ hideAttribution: true }}
             ariaLabelConfig={{
               'controls.ariaLabel': labels.controls,
               'controls.zoomIn.ariaLabel': labels.zoomIn,
@@ -273,8 +285,16 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
             }}
           >
             <Background gap={16} size={1} />
-            <Controls showInteractive={false} position="bottom-left" />
-            <Focus target={target && { x: target.x, y: target.y, at: focus!.at }} />
+            <Controls showInteractive={false} position="bottom-left" orientation="horizontal">
+              <ControlButton
+                onClick={() => setChosen(density === 'card' ? 'compact' : 'card')}
+                title={density === 'card' ? labels.showCompact : labels.showCards}
+                aria-label={density === 'card' ? labels.showCompact : labels.showCards}
+              >
+                {density === 'card' ? <Square aria-hidden="true" style={{ fill: 'none' }} /> : <RectangleHorizontal aria-hidden="true" style={{ fill: 'none' }} />}
+              </ControlButton>
+            </Controls>
+            <Focus target={target && { x: target.x + size.width / 2 - size.left, y: target.y + size.height / 2, at: focus!.at }} />
           </ReactFlow>
         </ReactFlowProvider>
       </div>

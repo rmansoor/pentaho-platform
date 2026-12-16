@@ -26,10 +26,17 @@
   color: var(--hxd-fg);
 }
 
+/* React Flow has a dark background of its own. */
+.hxd .react-flow,
+.hxd .react-flow__background {
+  background: transparent;
+}
+
 .hxd-node {
   position: relative;
   display: flex;
   width: 176px;
+  height: 52px;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
@@ -44,6 +51,8 @@
 }
 button.hxd-node {
   cursor: pointer;
+  /* React Flow turns the mouse off for nodes that can't be moved or selected. */
+  pointer-events: all;
 }
 button.hxd-node:hover {
   border-color: var(--hxd-accent);
@@ -89,6 +98,80 @@ button.hxd-node:focus-visible {
   color: var(--hxd-muted);
   font-size: 11px;
 }
+.hxd-name,
+.hxd-category {
+  display: block;
+}
+.hxd-icon-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+/* Where the file's layout is tighter than cards: the icon where Spoon has it, the name underneath. */
+.hxd-node[data-density='compact'] {
+  width: 100px;
+  height: 66px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-density='compact'] .hxd-icon-box {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hxd-line);
+  border-radius: 6px;
+  background: var(--hxd-surface);
+}
+button[data-density='compact']:hover .hxd-icon-box,
+[data-density='compact'][data-focus] .hxd-icon-box {
+  border-color: var(--hxd-accent);
+}
+[data-density='compact'][data-missing] .hxd-icon-box {
+  border-style: dashed;
+}
+[data-density='compact'][data-tone='warning'] .hxd-icon-box {
+  border-color: var(--hxd-warn);
+}
+[data-density='compact'][data-tone='error'] .hxd-icon-box {
+  border-color: var(--hxd-bad);
+}
+[data-density='compact'] .hxd-texts {
+  max-width: 100%;
+  flex: none;
+}
+[data-density='compact'] .hxd-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hxd-bg) 80%, transparent);
+  font-size: 11px;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+[data-density='compact'] .hxd-copies {
+  position: absolute;
+  top: -6px;
+  left: 20px;
+}
+[data-density='compact'] .hxd-badge {
+  right: 18px;
+}
+[data-density='compact'] .hxd-mark {
+  top: 18px;
+  bottom: auto;
+  left: 22px;
+}
+
 .hxd-copies {
   padding: 0 4px;
   border-radius: 4px;
