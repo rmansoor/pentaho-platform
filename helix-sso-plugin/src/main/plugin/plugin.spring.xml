@@ -108,9 +108,7 @@
       </bean>
     </property>
     <property name="authenticationFailureHandler">
-      <bean class="org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler">
-        <constructor-arg value="/Login?sso_error=refused"/>
-      </bean>
+      <bean class="org.pentaho.platform.security.sso.SsoFailureHandler"/>
     </property>
   </bean>
 

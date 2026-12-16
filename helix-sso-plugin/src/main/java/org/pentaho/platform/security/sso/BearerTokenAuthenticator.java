@@ -127,7 +127,7 @@ public class BearerTokenAuthenticator {
       }
       // the browser sign-in's rules, applied again: a later-tightened allow list also cuts off API access
       try {
-        SignInRules.check( registration, jwt.getClaims(), named );
+        SignInRules.check( registration, jwt.getClaims(), jwt.getClaims(), named );
       } catch ( SignInRules.Refused e ) {
         throw new BadCredentialsException( "The bearer token is refused: " + e.getMessage() );
       }

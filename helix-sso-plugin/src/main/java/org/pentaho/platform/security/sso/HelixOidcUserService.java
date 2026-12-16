@@ -76,6 +76,8 @@ public class HelixOidcUserService extends OidcUserService {
   public static final String UNKNOWN_PROVIDER = "unknown_identity_provider";
   public static final String UNVERIFIED_EMAIL = "unverified_email";
   public static final String TENANT_NOT_ALLOWED = "tenant_not_allowed";
+  /** Google, with {@code allowed-domains}: a personal account, or one of another company. The sign-in page says so. */
+  public static final String COMPANY_ACCOUNT_NEEDED = "company_account_needed";
   public static final String DOMAIN_NOT_ALLOWED = "domain_not_allowed";
 
   /** Whether a name belongs to an existing local (non-federated) account. */
@@ -188,7 +190,7 @@ public class HelixOidcUserService extends OidcUserService {
     EntraIdentity who = null;
     FederatedUser known = null;
     try {
-      SignInRules.check( registration, claims, claimed );
+      SignInRules.check( registration, claims, user.getIdToken().getClaims(), claimed );
       if ( registration.entra() ) {
         // from the ID token itself: the user's claims also have what the userinfo answer adds, unsigned
         who = EntraIdentity.of( user.getIdToken().getClaims() );

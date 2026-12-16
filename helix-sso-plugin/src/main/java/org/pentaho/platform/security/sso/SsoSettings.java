@@ -166,6 +166,11 @@ public class SsoSettings {
       return IdentityProviders.isEntraMultiTenant( issuerUri );
     }
 
+    /** True for a Google registration, by preset or by issuer. */
+    boolean google() {
+      return kind == IdentityProviders.Kind.GOOGLE || IdentityProviders.isGoogle( issuerUri );
+    }
+
     /** True for any Microsoft Entra ID registration: its users are known by {@link EntraIdentity}. */
     public boolean entra() {
       return kind == IdentityProviders.Kind.ENTRA || IdentityProviders.entraTenant( issuerUri ) != null;

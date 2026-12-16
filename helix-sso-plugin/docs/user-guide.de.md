@@ -42,6 +42,7 @@ Rechner neu anmelden muss.
 | --- | --- |
 | „Die Anmeldung über &lt;Anbieter&gt; ist gerade nicht verfügbar“ | Der Anmeldedienst Ihrer Organisation ist nicht erreichbar. Versuchen Sie es in einigen Minuten erneut. |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ | Helix hat dieses Konto abgelehnt, zum Beispiel weil Ihr Benutzername zu einem anderen Helix-Konto gehört. Wenden Sie sich an Ihren Administrator und nennen Sie die Uhrzeit Ihres Versuchs. |
+| „Dieses Google-Konto kann hier nicht verwendet werden“ | Sie haben ein privates Google-Konto verwendet. Melden Sie sich erneut an und wählen Sie Ihr Firmenkonto. Bietet Google keine Auswahl an, melden Sie sich zuerst bei Google vom privaten Konto ab. |
 | Sie sind angemeldet, können aber etwas nicht sehen oder tun | Ihre Gruppen geben Ihnen diese Berechtigung in Helix nicht. Wenden Sie sich an Ihren Administrator. |
 
 ## Zugriffstoken für Desktop- und Befehlszeilenwerkzeuge

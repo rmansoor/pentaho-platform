@@ -234,15 +234,35 @@ changes or reuses, and not to their name. This applies to single-tenant registra
 3. The user name is the verified email address (Google sends no `preferred_username`).
 4. **`allowed-domains` is required** for Google: every Google account shares one issuer, so without
    it anyone with a Google account could sign in. Helix refuses to load a Google registration without
-   it. Helix checks Google's Workspace domain (`hd`). An account without one is checked by the domain of
-   its verified email address, so a personal Gmail account is refused unless you list `gmail.com`, but a
-   personal Google account made with an address in your domain is accepted.
-   `allowed-domains=*` lets any Google account sign in: use it only on purpose.
+   it. List your Google Workspace domains. Only accounts run by one of those Workspaces may sign in (Helix
+   checks the `hd` claim of Google's ID token):
+   - **A personal Google account is refused, even with an address in your domain.** Anyone can make one with
+     their company address, and keeps it after leaving. The person sees "This Google account cannot be used
+     here. Sign in with your company account."
+   - `gmail.com` in the list lets any personal Gmail account sign in.
+   - If your organisation has several domains, the log names the one Google sends when it refuses someone:
+     `has an account of the Google Workspace '...'`. Add that one.
+   - `allowed-domains=*` lets any Google account sign in: use it only on purpose.
+
+   See [Upgrading](#upgrading-google-sign-in-needs-company-accounts) if people signed in with personal
+   accounts before.
 5. Google sends **no groups**, so every Google user gets `sso.default-role` and nothing more. Roles of
    SSO users can't be changed in **Administration > Users**. To give someone more, name them
    [in the settings](#roles-for-named-google-users), or federate Google Workspace through another IdP
    that sends groups.
 6. Google has no sign-out endpoint: signing out of Helix doesn't sign the user out of Google.
+
+#### Upgrading: Google sign-in needs company accounts
+
+Before CWBA-414, Helix also accepted a personal Google account with an address in an allowed domain. It is now
+refused. After the upgrade:
+
+- **Look for them in the log:** `is a personal Google account, not a Google Workspace account`.
+- **Someone who still works for you** must use their company account. To Helix that is another account with the
+  same name, so first [remove their SSO user](#managing-sso-users). Their files stay. Their schedules run
+  without roles until they sign in again, and they must make new access tokens.
+- **Someone who has left:** remove their SSO user too. Refusing the sign-in doesn't end their access tokens or
+  their schedules; removing the user does away with the tokens and the roles.
 
 #### Roles for named Google users
 
@@ -255,8 +275,9 @@ Edit the entries in the file and restart the server. Each person gets these role
 `sso.default-role`, from their next sign-in.
 
 - The address must match the one Google sends; upper and lower case make no difference. Google must mark
-  it as verified, and it must be a Google Workspace account or a Gmail address. For any other address
-  Google can't know whether the mailbox has a new owner, so those people sign in without the roles.
+  it as verified, and it must be a Google Workspace account or a Gmail address. With
+  `allowed-domains=*`, people with any other address sign in without the roles: Google can't know whether
+  the mailbox has a new owner.
 - An entry works only for the Google registration it is written for. The user name must be the email
   address (Google's default), and `sso.user-store` must be `repository`.
 - **The Administrator role can't be given this way.** An entry stays in the file after a person leaves, and
@@ -389,7 +410,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.base-url`, `.realm` | (keycloak: required) | The Keycloak server's address and the realm. |
 | `sso.registration.<id>.user-name-claim` | the preset's, else `sso.user-name-claim` | The claim that becomes the user name for this IdP (Google, Auth0: `email`; Cognito: `cognito:username`). |
 | `sso.registration.<id>.groups-claim` | the preset's, else `sso.groups-claim` | The groups claim for this IdP (Cognito: `cognito:groups`). A namespaced name (`https://example.com/groups`) is read as it is; a dotted name that isn't a claim is followed into nested claims (`realm_access.roles`). |
-| `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: Google's Workspace domain (`hd`), otherwise the domain of a verified email. `*` accepts any. |
+| `sso.registration.<id>.allowed-domains` | any; required for Google | Only users of these domains may sign in: for Google, accounts run by a Google Workspace with one of these domains, not personal accounts with such an address (`gmail.com` allows personal Gmail accounts); for other IdPs, the domain of a verified email. `*` accepts any. |
 | `sso.registration.<id>.allowed-tenants` | any; required for multi-tenant Entra | Only users of these Entra tenant ids (`tid`) may sign in. `*` accepts any. |
 | `sso.registration.<id>.tenant-domains.<tenant id>` | (none); needed with several Entra tenants | The domains of the user names that belong to this tenant, comma-separated. Only this tenant may use such a name for the first time. A domain can have one tenant. Edit it in the file. |
 | `sso.registration.<id>.allow-unlisted-domains` | `false` | With several Entra tenants, accept new names outside `tenant-domains` from whichever allowed tenant sends them first. Never applies to existing local accounts. Edit it in the file. |
@@ -584,6 +605,7 @@ All SSO messages are in `tomcat/logs/pentaho.log` under `org.pentaho.platform.se
 | "Single sign-on could not sign you in" for new people from Entra, with several tenants allowed | Nothing says that their user name's domain belongs to their tenant. | `refused: ... nothing gives it to tenant ...`: set `tenant-domains` |
 | "Single sign-on could not sign you in" with Entra after changing `scopes` | Without `profile`, Entra sends no `oid`. | `the ID token has no tid or oid`, or `belongs to another account` |
 | Only the default role with Entra | The groups claim isn't configured, or the user is in more than 200 groups. With `graph-groups` on, Microsoft Graph didn't answer or refused. | `Entra group overage`; with `graph-groups`: `could not read the user's groups from Microsoft Graph`, with the reason. `403` means the permission is missing. |
+| "This Google account cannot be used here. Sign in with your company account." | It is a personal Google account, or one of another company's Workspace. If Google keeps choosing it, the person must sign out of it at Google. | `refused: '...' is a personal Google account` or `has an account of the Google Workspace '...'` |
 | Only the default role with Google | Google sends no groups, and the person has no `user-roles` entry, or it isn't used. | `user-roles for this address are not given, because ...`, or at start-up `user-roles names the role ...` |
 | They sign in, but can't schedule or save | The mapped roles lack those permissions. | (see [Roles and permissions](#roles-and-permissions)) |
 | "Single sign-on could not sign you in" for everyone, right after signing in at the IdP | The client secret is wrong. If you encrypted it yourself, check that it didn't include a line break from a file. Save it again in **Administration > Single sign-on**, which trims it. | Nothing in `pentaho.log`; the address ends in `sso_error=refused`. The IdP's own log shows an invalid client (Keycloak: `invalid_client_credentials`). |

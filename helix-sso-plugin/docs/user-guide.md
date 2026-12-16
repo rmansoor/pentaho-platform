@@ -41,6 +41,7 @@ again.
 | --- | --- |
 | "Sign-in through &lt;provider&gt; is not available right now" | Your organisation's sign-in service can't be reached. Try again in a few minutes. |
 | "Single sign-on could not sign you in" | Helix refused this account, for example because your user name belongs to another Helix account. Ask your administrator, and tell them the time you tried. |
+| "This Google account cannot be used here" | You used a personal Google account. Choose **Sign in** again and pick your company account. If Google doesn't let you choose, sign out of the personal one at Google first. |
 | You sign in but can't see or do something | Your groups don't give you that permission in Helix. Ask your administrator. |
 
 ## Access tokens for desktop and command-line tools
