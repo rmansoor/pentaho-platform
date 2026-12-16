@@ -1,0 +1,16 @@
+# Starts the Helix console's end-to-end tests every night (CWBA-418). GitHub fires schedules only from the default
+# branch, so this file is on master; everything else is in console-e2e.yml on helix-rebrand, which it calls.
+name: console-e2e-nightly
+
+on:
+  schedule:
+    - cron: '17 8 * * *' # UTC
+  workflow_dispatch:
+  push: { branches: [ CWBA-418-nightly-trigger ] } # temporary: to try the call
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    uses: rmansoor/pentaho-platform/.github/workflows/console-e2e.yml@CWBA-418-nightly-e2e
