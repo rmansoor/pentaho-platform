@@ -28,9 +28,9 @@ import java.io.IOException;
  * Serves the Helix console's pages. The console is a single-page app in {@code /console/}: its router
  * owns addresses such as {@code /console/datasets/new}, which are not files, so a refresh, a bookmark
  * or a link to one would otherwise be a 404. A GET for an address under {@code /console/} whose last
- * part has no file extension, {@code /console/} itself included (the webapp's welcome files don't list
- * {@code index.html}), is forwarded to {@code /console/index.html}; files ({@code assets/…},
- * {@code favicon.svg}) are served as they are.
+ * part has no file extension, or for a plugin's area ({@code /console/p/…}), is forwarded to
+ * {@code /console/index.html}; so is {@code /console/} itself (the webapp's welcome files don't list
+ * {@code index.html}). Files ({@code assets/…}, {@code favicon.svg}) are served as they are.
  * <p>
  * The page itself is sent with {@code Cache-Control: no-cache}, so browsers check for a new one after
  * an upgrade; the assets it loads carry a content hash in their names and can be cached for good.
@@ -41,6 +41,8 @@ public class ConsolePageFilter implements Filter {
 
   static final String PREFIX = "/console/";
   static final String PAGE = PREFIX + "index.html";
+  /** Where the console's router keeps the areas plugins add ({@code /p/$id} in its router.tsx). */
+  private static final String PLUGIN_AREA = "p/";
 
   private ServletContext context;
 
@@ -71,8 +73,14 @@ public class ConsolePageFilter implements Filter {
     }
   }
 
-  /** A router address: its last part has no extension ({@code datasets/new}, not {@code assets/app.js}). */
+  /**
+   * A router address: its last part has no extension ({@code datasets/new}, not {@code assets/app.js}), or it is a
+   * plugin's area, which ends in the plugin's own ID and may hold dots ({@code p/test.perspective.test}).
+   */
   static boolean isPage( String rest ) {
+    if ( rest.startsWith( PLUGIN_AREA ) ) {
+      return true;
+    }
     String last = rest.substring( rest.lastIndexOf( '/' ) + 1 );
     return !last.contains( "." ) && !rest.startsWith( "assets/" );
   }

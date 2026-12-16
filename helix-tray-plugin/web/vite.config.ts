@@ -11,8 +11,8 @@ export default defineConfig({
   base: '/pentaho/content/helix-tray/resources/web/',
   plugins: [react(), tailwindcss()],
   resolve: {
-    // @helix/ui is linked from helix-console/packages/ui as source: it must use this app's single React.
-    dedupe: ['react', 'react-dom', 'zustand', 'lucide-react', '@tanstack/react-query'],
+    // @helix/ui and @helix/diagram are linked from helix-console/packages as source: they must use this app's single React.
+    dedupe: ['react', 'react-dom', 'zustand', 'lucide-react', '@tanstack/react-query', '@xyflow/react'],
   },
   server: {
     port: 5174,
@@ -23,6 +23,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
-    server: { deps: { inline: [/@helix\/ui/, /helix-console/] } },
+    server: { deps: { inline: [/@helix\//, /helix-console/] } },
   },
 });
