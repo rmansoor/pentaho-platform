@@ -505,4 +505,12 @@ public class EmailServiceTest extends TestCase {
     assertEquals( true, BLANK_CONFIG.equals( emptyConfig ) );
   }
 
+
+  @Test
+  public void testFailureReasonIsTheInnermostMessage() {
+    Exception e = new RuntimeException( "Mail server connection failed",
+      new java.net.UnknownHostException( "smtp.wrong.example:\n no such host" ) );
+    org.junit.Assert.assertEquals( ": smtp.wrong.example: no such host", EmailService.failureReason( e ) );
+    org.junit.Assert.assertEquals( "", EmailService.failureReason( new RuntimeException() ) );
+  }
 }

@@ -56,6 +56,12 @@
     <constructor-arg ref="ssoSettings"/>
     <constructor-arg ref="roleMapper"/>
     <constructor-arg ref="federatedUserStore"/>
+    <constructor-arg ref="namedUserRoles"/>
+  </bean>
+
+  <!-- Roles for people named by email address (Google); SsoReadyListener (plugin.xml) checks their names at start-up. -->
+  <bean id="namedUserRoles" class="org.pentaho.platform.security.sso.NamedUserRoles" factory-method="forPlatform">
+    <constructor-arg ref="ssoSettings"/>
   </bean>
 
   <!-- The OIDC sign-in's own authentication manager. Its events go to the PLATFORM's publisher

@@ -112,6 +112,8 @@ public class SsoSettings {
      * {@code graph-groups} is off.
      */
     public final String graphHost;
+    /** Google: lower-case email address to the roles it gives ({@link NamedUserRoles}), besides the default role. */
+    public final Map<String, List<String>> userRoles;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -121,14 +123,15 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of() );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts,
                   IdentityProviders.Kind kind, String userNameClaim, String groupsClaim, Set<String> allowedDomains,
                   Set<String> allowedTenants, boolean trustUnverifiedEmail, Map<String, List<String>> roleMap,
-                  Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost ) {
+                  Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
+                  Map<String, List<String>> userRoles ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -147,6 +150,7 @@ public class SsoSettings {
       this.tenantDomains = tenantDomains;
       this.allowUnlistedDomains = allowUnlistedDomains;
       this.graphHost = graphHost;
+      this.userRoles = userRoles;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -220,6 +224,12 @@ public class SsoSettings {
       this.userStoreEnabled = store.equals( "repository" );
       this.registrations = Collections.unmodifiableList( reader.registrations( environment, decrypt, userNameClaim, groupsClaim ) );
       this.links = Collections.unmodifiableMap( reader.links( registrations ) );
+      for ( Registration r : registrations ) {
+        if ( !userStoreEnabled && !r.userRoles.isEmpty() ) {
+          // without it, nobody would notice that an address has a new owner
+          throw invalid( "sso.registration." + r.id + ".user-roles needs sso.user-store=repository" );
+        }
+      }
       this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
       if ( autoRedirect && registrations.size() != 1 ) {
         throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
@@ -511,9 +521,34 @@ public class SsoSettings {
           kind, userNameClaim, groupsClaim, Collections.unmodifiableSet( domains ), Collections.unmodifiableSet( tenants ),
           Boolean.parseBoolean( get( prefix + "trust-unverified-email", "false" ) ),
           roleMap( prefix + "role-map." ), tenantDomains( prefix + "tenant-domains." ),
-          Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost ) );
+          Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
+          userRoles( prefix + "user-roles.", issuer, userNameClaim ) ) );
       }
       return out;
+    }
+
+    /** {@code user-roles.<email>=<role>,...}, for Google, whose user names are then the email addresses. */
+    private Map<String, List<String>> userRoles( String prefix, String issuer, String userNameClaim ) {
+      Map<String, List<String>> out = new LinkedHashMap<>();
+      for ( String key : properties.stringPropertyNames() ) {
+        if ( !key.startsWith( prefix ) ) {
+          continue;
+        }
+        if ( !IdentityProviders.isGoogle( issuer ) ) {
+          throw invalid( key + " works only for Google: for other providers, map groups to roles with role-map" );
+        }
+        if ( !"email".equals( userNameClaim ) ) {
+          throw invalid( key + " needs user-name-claim=email (Google's default)" );
+        }
+        String email = key.substring( prefix.length() ).toLowerCase( Locale.ROOT );
+        if ( !email.matches( "[^@\\s]+@[a-z0-9.-]+\\.[a-z0-9-]+" ) ) {
+          throw invalid( key + " must end in an email address" );
+        }
+        if ( out.put( email, listOr( key, List.of() ) ) != null ) {
+          throw invalid( prefix + email + " is there twice (upper and lower case make no difference)" );
+        }
+      }
+      return Collections.unmodifiableMap( out );
     }
 
     /** {@code tenant-domains.<tenant id>=<domain>,...} as domain to tenant; a domain has one owner. */
