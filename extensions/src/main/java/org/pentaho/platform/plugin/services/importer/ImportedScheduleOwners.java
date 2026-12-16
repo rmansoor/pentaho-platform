@@ -68,12 +68,16 @@ public class ImportedScheduleOwners {
     boolean admin = platform.isAdministrator();
     for ( Iterator<IJobScheduleRequest> it = schedules.iterator(); it.hasNext(); ) {
       IJobScheduleRequest schedule = it.next();
-      String name = schedule.getJobName();
+      // a name goes into log lines: control characters (a line break could fake a line) are replaced
+      String name = ScheduleOutputFolderFilter.clean( schedule.getJobName() );
       String problem;
       String owner = null;
       try {
         owner = owner( schedule );
-        problem = admin ? null : problemFor( owner, me, schedule );
+        // CWBA-377: the import helper would send a cloud target to the owner's home: left out, for everyone
+        problem = org.pentaho.platform.web.http.api.resources.CloudOutputStreamProvider.parseTarget( schedule.getOutputFile() ) != null
+          ? "its output goes to a cloud connection, which an import can't set up yet; schedule it again in the console."
+          : admin ? null : problemFor( owner, me, schedule );
       } catch ( IllegalArgumentException e ) {
         problem = e.getMessage();
       }
@@ -85,8 +89,16 @@ public class ImportedScheduleOwners {
         it.remove();
         continue;
       }
+      if ( admin && owner != null && !owner.equals( me ) && !platform.userExists( owner ) ) {
+        // a restore may name a directory or SSO user not known yet: imported as it is, but said
+        String sentence = "The schedule \"" + name + "\" runs as " + ScheduleOutputFolderFilter.clean( owner )
+          + ", who isn't a known user yet; it won't run until they are.";
+        importLog.warn( sentence );
+        AUDIT.warn( "Audit: " + me + ": " + sentence );
+      }
       // the scheduler may still refuse it for its own reasons (its import helper logs those)
-      AUDIT.info( "Audit: " + me + " is importing schedule \"" + name + "\" to run as " + ( owner != null ? owner : me ) );
+      AUDIT.info( "Audit: " + me + " is importing schedule \"" + name + "\" to run as "
+        + ScheduleOutputFolderFilter.clean( owner != null ? owner : me ) );
     }
     return refused;
   }
