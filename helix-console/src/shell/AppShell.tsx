@@ -12,6 +12,7 @@ import { SessionExpiredDialog } from './SessionExpiredDialog';
 import { AreaGuard } from './AreaGuard';
 import { ServerBanner } from './ServerBanner';
 import { ShellDialogs } from './ShellDialogs';
+import { useLoadAppearance } from './appearance';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -35,6 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);
   const setPaletteOpen = useLayoutStore((s) => s.setPaletteOpen);
   const hasTabs = useTabsStore((s) => s.tabs.length > 0);
+  // The user's theme and density (ACC-04), from the server.
+  useLoadAppearance();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
