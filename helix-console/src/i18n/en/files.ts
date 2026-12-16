@@ -100,6 +100,14 @@ export const files = {
     keepBoth: 'Keep both',
   },
   props: {
+    schedules: {
+      title: 'Schedules that run this file',
+      none: 'No schedules run this file.',
+      next: 'next {when}',
+      paused: 'paused',
+      open: 'Open Schedules',
+      offNote: '{count, plural, one {Turning scheduling off stops new schedules. The schedule below isn’t changed.} other {Turning scheduling off stops new schedules. The # schedules below aren’t changed.}}',
+    },
     label: 'Properties',
     general: 'General',
     sharing: 'Sharing',

@@ -121,6 +121,14 @@ export const files: Catalog['files'] = {
     keepBoth: 'Beide behalten',
   },
   props: {
+    schedules: {
+      title: 'Zeitpläne, die diese Datei ausführen',
+      none: 'Keine Zeitpläne führen diese Datei aus.',
+      next: 'nächste {when}',
+      paused: 'angehalten',
+      open: 'Zeitpläne öffnen',
+      offNote: '{count, plural, one {Ohne Planung können keine neuen Zeitpläne erstellt werden. Der Zeitplan unten bleibt unverändert.} other {Ohne Planung können keine neuen Zeitpläne erstellt werden. Die # Zeitpläne unten bleiben unverändert.}}',
+    },
     label: 'Eigenschaften',
     general: 'Allgemein',
     sharing: 'Freigabe',
