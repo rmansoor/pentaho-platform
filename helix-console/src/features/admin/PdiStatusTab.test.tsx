@@ -83,7 +83,7 @@ describe('PDI status tab', () => {
   it('says so when the server has forgotten the run', async () => {
     const admin = createFixtureAdminSource();
     admin.getPdiRun = async () => {
-      throw new ApiError(404, 'x', 'gone', 'run_gone');
+      throw new ApiError(404, 'x', 'gone');
     };
     const user = await openPdiTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
@@ -110,7 +110,7 @@ describe('PDI status parsing', () => {
       kind: 'transformation', name: 'Load', id: 'a1', status: 'Running', state: 'running', paused: false, logDate: '2026/11/28 16:02:11.318', log, lastLine: 88,
       steps: [{ name: 'A <b>', copy: 1, status: 'Running', read: 5, written: 4, input: 3, output: 2, updated: 1, rejected: 6, errors: 7, seconds: 1.5, speed: '3' }],
     });
-    await expect(parsePdiRun('<webresult><result>ERROR</result><message>no job</message><id/></webresult>', 'job')).rejects.toMatchObject({ code: 'run_gone' });
+    await expect(parsePdiRun('<webresult><result>ERROR</result><message>no job</message><id/></webresult>', 'job')).rejects.toMatchObject({ status: 404 });
     await expect(parsePdiRun('<html><body>Login</body></html>', 'job')).rejects.toThrow('did not answer with a run');
   });
 

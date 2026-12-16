@@ -152,7 +152,7 @@ async function unpack(packed: string): Promise<string> {
 /** Parses GET /kettle/transStatus or jobStatus with xml=Y. Carte answers a run it has dropped with a <webresult>. */
 export async function parsePdiRun(xml: string, kind: PdiRunKind): Promise<PdiRunDetails> {
   const root = new DOMParser().parseFromString(xml, 'text/xml').documentElement;
-  if (root?.tagName === 'webresult') throw new ApiError(404, 'kettle', text(root, 'message') ?? 'No such run.', 'run_gone');
+  if (root?.tagName === 'webresult') throw new ApiError(404, 'kettle', text(root, 'message') ?? 'No such run.');
   if (root?.tagName !== (kind === 'job' ? 'jobstatus' : 'transstatus')) throw new Error('The PDI status service did not answer with a run.');
   const list = [...root.children].find((c) => c.tagName === 'stepstatuslist');
   return {

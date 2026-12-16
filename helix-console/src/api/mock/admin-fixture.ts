@@ -11,7 +11,7 @@ const pdiStep = (name: string, status: string, rows: number, seconds: number, mo
 /** The sample's runs, opened: their steps, and a log that comes once. */
 function samplePdiRun(id: string, from: number): PdiRunDetails {
   const run = parsePdiStatus(SAMPLE_PDI_STATUS_XML).runs.find((r) => r.id === id);
-  if (!run) throw new ApiError(404, id, 'No such run.', 'run_gone');
+  if (!run) throw new ApiError(404, id, 'No such run.');
   const at = (run.logDate ?? '').replace(/\.\d+$/, '');
   const failed = run.state === 'failed';
   const log = [`${at} - ${run.name} - ${run.kind === 'job' ? 'Start of job execution' : 'Dispatching started for transformation'}`];
