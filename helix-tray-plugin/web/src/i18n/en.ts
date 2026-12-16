@@ -159,6 +159,7 @@ export const en = {
       drainDo: 'Drain worker',
       resume: 'Resume',
       resumeHint: 'Draining: Tray sends it no new jobs.',
+      shuttingDown: 'This worker is shutting down. It finishes what it runs and gets no new jobs, so it can’t be resumed. When it starts again, it registers with Tray by itself.',
       remove: 'Remove',
       removeHint: 'Forget this worker in Tray.',
       removeConfirm: 'Remove {name} from Tray, with its state history? If it starts again it registers as new.',

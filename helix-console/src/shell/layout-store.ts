@@ -23,7 +23,7 @@ export interface LayoutState {
 }
 
 export type NewAction = 'folder' | 'upload' | 'connection';
-export type ShellDialog = 'about' | 'language' | 'shortcuts';
+export type ShellDialog = 'about' | 'language' | 'shortcuts' | 'appearance';
 
 export const LAYOUT_STORAGE_KEY = 'helix.console.layout';
 

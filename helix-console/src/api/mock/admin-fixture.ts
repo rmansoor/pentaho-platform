@@ -177,7 +177,9 @@ export function createFixtureAdminSource(
       passwords.set(user, password);
     },
     async changeOwnPassword(user, oldPassword, newPassword) {
-      if (passwords.get(user) !== oldPassword) throw new ApiError(400, user, 'Your current password is incorrect.');
+      // As the server answers: 403 for a wrong current password, 400 with its rule for a refused new one.
+      if (passwords.get(user) !== oldPassword) throw new ApiError(403, user, 'Forbidden');
+      if (newPassword.length < 3) throw new ApiError(400, user, 'Passwords need at least 3 characters.');
       passwords.set(user, newPassword);
     },
     async assignRoles(user, add) {

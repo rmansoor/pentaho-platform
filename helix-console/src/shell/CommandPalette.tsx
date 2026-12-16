@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { BookOpen, Clock, Eye, EyeOff, FilePlus2, Info, Keyboard, Languages, MessageSquareText, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { Palette, Rows3, BookOpen, Clock, Eye, EyeOff, FilePlus2, Info, Keyboard, Languages, MessageSquareText, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
@@ -11,6 +11,7 @@ import { usePluginAreas, usePluginCommands, usePluginNewItems } from '../api/plu
 import { useLoadedOverlays } from '../compat/plugin-state';
 import { useSetViewSetting, useViewSettings } from '../api/view-settings';
 import { documentationLink } from './AboutDialog';
+import { useSetAppearance } from './appearance';
 import { currentLanguage, LANGUAGES, t } from '../i18n';
 
 interface Command {
@@ -33,6 +34,7 @@ export function CommandPalette() {
   const { settings: view } = useViewSettings();
   const setView = useSetViewSetting();
   const setShellDialog = useLayoutStore((s) => s.setShellDialog);
+  const setAppearance = useSetAppearance();
   const session = useSession();
   // Administrators can clear the server's caches from here too (CWBA-362).
   const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
@@ -114,6 +116,24 @@ export function CommandPalette() {
     ];
     // The classic Help menu, and the language from the account menu.
     const docs = documentationLink(session.data?.documentationUrl);
+    const appearance: Command[] = [
+      ...(['system', 'light', 'dark'] as const).map((theme) => ({
+        id: `theme:${theme}`,
+        label: t('shell.appearance.themeCommand', { theme: t(`shell.appearance.${theme}`) }),
+        group: t('shell.palette.view'),
+        keywords: 'appearance colour color mode',
+        icon: <Palette size={16} aria-hidden="true" />,
+        run: () => setAppearance.mutate({ theme }),
+      })),
+      ...(['comfortable', 'compact'] as const).map((density) => ({
+        id: `density:${density}`,
+        label: t('shell.appearance.densityCommand', { density: t(`shell.appearance.${density}`) }),
+        group: t('shell.palette.view'),
+        keywords: 'appearance spacing',
+        icon: <Rows3 size={16} aria-hidden="true" />,
+        run: () => setAppearance.mutate({ density }),
+      })),
+    ];
     const help: Command[] = [
       { id: 'help:shortcuts', label: t('shell.shortcuts.title'), group: t('shell.palette.help'), keywords: 'keys keyboard', icon: <Keyboard size={16} aria-hidden="true" />, run: () => setShellDialog('shortcuts') },
       ...(docs
@@ -172,6 +192,7 @@ export function CommandPalette() {
       ...fromPlugins,
       { id: 'rail', label: t('shell.palette.toggleRail'), group: t('shell.palette.view'), keywords: 'sidebar rail', icon: <PanelLeft size={16} aria-hidden="true" />, run: toggleRail },
       ...viewCommands,
+      ...appearance,
       ...help,
       ...(refresh.length
         ? [
@@ -180,7 +201,7 @@ export function CommandPalette() {
           ]
         : []),
     ];
-  }, [favorites.data, recents.data, view, setView, setShellDialog, session.data, navigate, toggleRail, cacheRefresh, pluginAreas, pluginCommands, newItems]);
+  }, [favorites.data, recents.data, view, setView, setShellDialog, session.data, navigate, toggleRail, setAppearance, cacheRefresh, pluginAreas, pluginCommands, newItems]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
