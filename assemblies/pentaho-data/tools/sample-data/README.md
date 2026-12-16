@@ -69,6 +69,9 @@ under a second. The standalone `start_hypersonic` scripts keep both databases in
 
 ## Notes
 
+- `SET DATABASE SQL AVG SCALE 4` in both scripts gives averages four decimals. Without it HSQLDB cuts the average of a
+  whole-number column (scores, waits, days) off to a whole number. It runs on every start, so databases that already
+  exist get it too.
 - The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the
   domain is `healthcare.xmi`, like `steel-wheels`), so Studio reports reference `healthcare.xmi` and `saas.xmi`.
 
