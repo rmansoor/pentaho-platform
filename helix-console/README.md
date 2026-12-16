@@ -248,8 +248,12 @@ render; without a server (`dev:mock`) the browser's language. **Account menu ›
 choice with `POST /api/system/locale` (as PUC's language menu does) and reloads, so content the server
 renders (report prompts, embedded GWT pages) switches too. Unsupported locales fall back to English.
 
-To add a language: copy `src/i18n/de` to the new code, translate it, and add the code to `LANGUAGES`
-and the loaders in `src/i18n/index.ts`. The `Catalog` type fails the build on a missing or extra key,
+The Datasets and Administration texts load with those areas (`AREAS` in `src/i18n/index.ts`), so only
+code in those areas may use `datasets.*` and `admin.*` keys; anywhere else they show as the bare key until
+the area has been opened. The exception is `admin.refresh.*` (`cache-refresh.ts`), which the command palette uses.
+
+To add a language: copy `src/i18n/de` to the new code, translate it, and add the code to `LANGUAGES`,
+the loaders and `AREAS` in `src/i18n/index.ts`. The `Catalog` type fails the build on a missing or extra key,
 and `i18n.test.ts` fails if a message doesn't parse or uses different placeholders than English.
 Each language is its own chunk, loaded only when used.
 
@@ -274,6 +278,8 @@ npm run dev:mock   # same, backed by a sample repository (no server needed)
 npm test           # Vitest + Testing Library
 npm run build      # typecheck + production build into dist/
 ```
+
+Pull requests also go through the bundle budget and accessibility gates in [quality/](quality/README.md).
 
 ### Against a live server
 

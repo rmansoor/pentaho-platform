@@ -11,10 +11,17 @@ import { BridgeHost } from '../compat/BridgeHost';
 import { SessionExpiredDialog } from './SessionExpiredDialog';
 import { AreaGuard } from './AreaGuard';
 import { ServerBanner } from './ServerBanner';
+import { ShellDialogs } from './ShellDialogs';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+/** The page's own filter or search box: what `/` focuses. Pages mark it with data-shortcut="filter". */
+function pageFilter(): HTMLInputElement | null {
+  const boxes = document.querySelectorAll<HTMLInputElement>('main [data-shortcut="filter"]');
+  return Array.from(boxes).find((b) => b.getClientRects().length > 0 || !b.closest('[hidden]')) ?? null;
 }
 
 /**
@@ -38,6 +45,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (isTypingTarget(e.target)) return;
         e.preventDefault();
         toggleRail();
+      } else if ((e.key === '/' || e.key === '?') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Single-key shortcuts (G-04): never while typing, nor behind an open dialog.
+        if (isTypingTarget(e.target) || document.querySelector('dialog[open]')) return;
+        if (e.key === '?') {
+          e.preventDefault();
+          useLayoutStore.getState().setShellDialog('shortcuts');
+          return;
+        }
+        const box = pageFilter();
+        if (!box) return;
+        e.preventDefault();
+        box.focus();
+        box.select();
       } else if (e.key === 'Escape' && useLayoutStore.getState().drawerOpen) {
         setDrawerOpen(false);
       }
@@ -92,6 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <Toaster dismissLabel={t('common.dismiss')} />
       <CommandPalette />
+      <ShellDialogs />
       <BridgeHost />
       <SessionExpiredDialog />
     </div>

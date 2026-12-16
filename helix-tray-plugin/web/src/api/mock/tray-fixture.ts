@@ -11,6 +11,7 @@ import {
   type MetricPoint,
   type MetricStep,
   metricSeriesSchema,
+  runLogSchema,
   runSchema,
   type TrayRun,
   STEP_MS,
@@ -23,10 +24,11 @@ import detailsJson from './tray/worker-details.json';
 import jobsJson from './tray/jobs.json';
 import metricsJson from './tray/metrics.json';
 import runsJson from './tray/runs.json';
+import runLogJson from './tray/run-log.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
- * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers: commit 4dc4f1f, with capabilities; jobs.json: 362eca5;
+ * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers and run-log.json: commit f82afed; jobs.json: 362eca5;
  * metrics.json, 24 h of 1-minute points for carte-worker-7f9c, and runs.json, 200 runs: CWDI-169):
  * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
  * ended). Refresh them from there rather than editing them here.
@@ -145,6 +147,17 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const start = cursor ? Number(cursor) : 0;
       const page = matching.slice(start, start + 50);
       return { runs: page, nextCursor: start + 50 < matching.length ? String(start + 50) : null };
+    },
+    // The log's end, then one more line as the run ends.
+    getRunLog: async (workerId, carteId, fromLine) => {
+      if (failing) return fail();
+      await wait();
+      if (!runs.some((r) => r.workerId === workerId && r.carteId === carteId)) {
+        throw new ApiError(404, '/tray/runs/log', 'Tray knows no such run on this worker.', 'unknown_run');
+      }
+      const first = runLogSchema.parse(runLogJson);
+      if (fromLine === 0) return first;
+      return { ...first, text: '2026/12/08 10:03:55 - load_dw - Job execution finished\n', nextLine: fromLine + 1, running: false };
     },
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),

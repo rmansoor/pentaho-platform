@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPage } from '../test/render-page';
 import { createFixtureTraySource, type TrayFixtureMode } from '../api/mock/tray-fixture';
+import type { TrayWorker } from '../api/tray';
 import { applyLanguage } from '../i18n';
 
 afterEach(() => applyLanguage('en'));
@@ -167,6 +168,60 @@ describe('Tray page', () => {
     expect(within(legacy).queryByText('Shared login')).toBeNull();
   });
 
+  describe('a worker Tray sends no jobs (CWDI-236)', () => {
+    const NO_WAY = 'Tray has no way to sign in to this worker: its Tray plugin is older than CWDI-217 and ';
+    async function openWith(dispatchProblem: string | undefined) {
+      const source = createFixtureTraySource();
+      const mark = <W extends TrayWorker>(w: W): W => (w.name === 'worker-04' ? { ...w, dispatchProblem } : w);
+      await renderPage({
+        ...source,
+        listWorkers: async (s) => (await source.listWorkers(s)).map(mark),
+        getWorker: async (id, s) => mark(await source.getWorker(id, s)),
+      });
+      await screen.findAllByRole('table');
+      return { user: userEvent.setup(), table: screen.getAllByRole('table')[0]! };
+    }
+
+    it.each([
+      ['tray.carte.username is empty', /none is set/],
+      ["tray.workers.allowed-cidrs is empty, so Tray doesn't send it the shared Carte login", /no ranges are set/],
+      ["its address isn't https, so Tray doesn't send it the shared Carte login unless tray.carte.allow-http=true", /not https/],
+    ])('explains "%s" and what to do', async (problem, text) => {
+      const { user, table } = await openWith(NO_WAY + problem);
+      expect(screen.getByText(/^1 worker gets no jobs from Tray/)).toBeInTheDocument();
+      const row = within(table).getByRole('rowheader', { name: /worker-04/ }).closest('tr')!;
+      expect(within(row).getByText('No jobs')).toHaveAttribute('title', expect.stringMatching(text));
+      expect(within(row).queryByText('Shared login')).toBeNull();
+      await user.click(within(table).getByRole('button', { name: 'Open details for worker-04' }));
+      const notice = within(await screen.findByRole('dialog')).getByRole('region', { name: 'Tray sends this worker no jobs' });
+      expect(notice).toHaveTextContent(text);
+      expect(notice).toHaveTextContent('upgrade the Tray plugin and Carte');
+      expect(notice).not.toHaveTextContent('CWDI');
+    });
+
+    it('shows a reason it does not know as Tray wrote it, as text', async () => {
+      const { user, table } = await openWith('Something <b>new</b> is wrong');
+      await user.click(within(table).getByRole('button', { name: 'Open details for worker-04' }));
+      const notice = within(await screen.findByRole('dialog')).getByRole('region', { name: 'Tray sends this worker no jobs' });
+      expect(notice).toHaveTextContent('Something <b>new</b> is wrong');
+      expect(notice).not.toHaveTextContent('Best fix');
+    });
+
+    it('says nothing when Tray reports no problem', async () => {
+      await openWith(undefined);
+      expect(screen.queryByText('No jobs')).toBeNull();
+      expect(screen.queryByText(/no jobs from Tray/)).toBeNull();
+    });
+
+    it('is translated into German', async () => {
+      await applyLanguage('de');
+      const { user, table } = await openWith(`${NO_WAY}tray.carte.username is empty`);
+      expect(screen.getByText(/^1 Worker bekommt keine Jobs von Tray/)).toBeInTheDocument();
+      await user.click(within(table).getAllByRole('button', { name: /worker-04/ })[0]!);
+      expect(within(await screen.findByRole('dialog')).getByRole('region', { name: 'Tray sendet diesem Worker keine Jobs' })).toHaveTextContent('Carte-Konto');
+    });
+  });
+
   it("charts a worker's load, heap, slots and threads, with a crosshair, ranges and a table (CWDI-176)", async () => {
     const user = await openTrayPage();
     const table = await screen.findByRole('table', { name: 'Workers' });
@@ -218,6 +273,11 @@ describe('Tray page', () => {
     const log = within(runs).getAllByRole('link', { name: /^Open the log of .* on Carte/ })[0]!;
     expect(log.getAttribute('href')).toMatch(/\/kettle\/(trans|job)Status\/\?name=.+&id=.+/);
     expect(log).toHaveAttribute('target', '_blank');
+    // worker-03's plugin is too old to offer logs; worker-01's does, so its runs open here instead (CWDI-230).
+    expect(log.closest('tr')).not.toHaveTextContent('worker-01');
+    const own = within(runs).getAllByRole('rowheader').map((h) => h.closest('tr')!).find((r) => r.textContent!.includes('worker-01'))!;
+    expect(within(own).getByRole('button', { name: /^View the log of/ })).toBeInTheDocument();
+    expect(within(own).queryByRole('link')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Show more' }));
     expect(await screen.findByText('100 runs shown')).toBeInTheDocument();

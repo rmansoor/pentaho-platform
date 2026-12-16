@@ -84,6 +84,7 @@ export function DataSourcesPage() {
             <span className="sr-only">{t('datasources.search')}</span>
             <input
               type="search"
+              data-shortcut="filter"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('datasources.searchPlaceholder')}

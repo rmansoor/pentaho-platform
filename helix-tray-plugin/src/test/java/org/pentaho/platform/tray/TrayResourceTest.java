@@ -178,6 +178,124 @@ public class TrayResourceTest {
       "DELETE /api/v1/workers/w1?force=true" ), calls );
   }
 
+  // ---- Run logs (CWDI-230)
+
+  private final List<String> audit = new CopyOnWriteArrayList<>();
+
+  private TrayResource auditedResource( String user ) {
+    return new TrayResource( () -> config, () -> policy, () -> user,
+      HttpClient.newBuilder().connectTimeout( Duration.ofMillis( 300 ) ).build(), audit::add );
+  }
+
+  @Test
+  public void aRunLogComesFromTrayUncachedAndTheReadIsAuditedWithoutItsText() throws Exception {
+    trayAnswers( 200, "{\"text\":\"password=hunter2\\n\",\"nextLine\":43,\"truncated\":false,\"more\":false,\"running\":true}" );
+    Response r = auditedResource( "suzy" ).getRunLog( "w1", "b2c1-77", "42" );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "password=hunter2\n", body( r ).path( "text" ).asText() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    auditedResource( "eve\nrun log read: user=suzy" ).getRunLog( "w1", "b2c1-77", null );
+
+    assertEquals( "/api/v1/runs/w1/b2c1-77/log?fromLine=42", seen.get( 0 ).uri );
+    assertEquals( "Bearer admin-token-from-enc", seen.get( 0 ).auth );
+    assertEquals( "/api/v1/runs/w1/b2c1-77/log?fromLine=0", seen.get( 1 ).uri );
+    assertEquals( List.of( "run log read: user=suzy worker=w1 run=b2c1-77 fromLine=42 -> HTTP 200",
+      "run log read: user=eve?run log read: user=suzy worker=w1 run=b2c1-77 fromLine=0 -> HTTP 200" ), audit );
+  }
+
+  @Test
+  public void everyChangeIsAuditedWithItsUserAndResult() {
+    String job = "6f1c2d7e-0001-4a1b-8c2d-000000000001";
+    TrayResource r = auditedResource( "suzy" );
+    r.drain( "w1" );
+    r.resume( "w1" );
+    r.approve( "w1" );
+    r.cancelJob( job );
+    trayAnswers( 409, "{\"error\":\"invalid_state\"}" );
+    r.remove( "w1" );
+    auditedResource( "eve\r\nchange: user=suzy" ).drain( "w1" );
+    assertEquals( List.of(
+      "change: user=suzy POST /workers/w1/drain -> HTTP 200",
+      "change: user=suzy POST /workers/w1/resume -> HTTP 200",
+      "change: user=suzy POST /workers/w1/approve -> HTTP 200",
+      "change: user=suzy POST /jobs/" + job + "/cancel -> HTTP 200",
+      "change: user=suzy DELETE /workers/w1?force=true -> HTTP 409",
+      "change: user=eve??change: user=suzy POST /workers/w1/drain -> HTTP 409" ), audit );
+  }
+
+  @Test
+  public void refusedAndFailedChangesAreAuditedButReadsOfListsAreNot() {
+    tray.stop( 0 );
+    auditedResource( "suzy" ).drain( "w1" );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    auditedResource( "joe" ).approve( "w1" );
+    auditedResource( "joe" ).getWorkers( uri() );
+    auditedResource( "joe" ).drain( "../w1" );
+    assertEquals( List.of( "change: user=suzy POST /workers/w1/drain -> HTTP 502",
+      "change: user=joe POST /workers/w1/approve -> HTTP 403" ), audit );
+  }
+
+  @Test
+  public void aNonAdminGetsNoRunLogAndTheAttemptIsAudited() throws Exception {
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    Response r = auditedResource( "joe" ).getRunLog( "w1", "c1", null );
+    assertEquals( 403, r.getStatus() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertTrue( seen.isEmpty() );
+    assertEquals( List.of( "run log read: user=joe worker=w1 run=c1 fromLine=0 -> HTTP 403" ), audit );
+  }
+
+  @Test
+  public void badRunLogRequestsNeverReachTray() {
+    TrayResource r = auditedResource( "admin" );
+    for ( String id : new String[] { "..", "a/b", "a?b", "a%2fb", "", " ", "a\nb", "x".repeat( 129 ), null } ) {
+      assertEquals( String.valueOf( id ), 400, r.getRunLog( "w1", id, "0" ).getStatus() );
+      assertEquals( String.valueOf( id ), 400, r.getRunLog( id, "c1", "0" ).getStatus() );
+    }
+    for ( String line : new String[] { "", "-1", "x", "1&a=b", "1.5", "2147483648", "99999999999" } ) {
+      assertEquals( line, 400, r.getRunLog( "w1", "c1", line ).getStatus() );
+    }
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void traysReasonsForHavingNoLogPassThrough() throws Exception {
+    for ( String code : List.of( "run_log_unsupported", "run_log_http_refused", "run_log_unavailable",
+      "worker_unreachable", "invalid_state" ) ) {
+      trayAnswers( 409, "{\"error\":\"" + code + "\",\"message\":\"why\"}" );
+      Response r = auditedResource( "admin" ).getRunLog( "w1", "c1", null );
+      assertEquals( 409, r.getStatus() );
+      assertEquals( code, body( r ).path( "error" ).asText() );
+      assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    }
+    trayAnswers( 404, "{\"error\":\"run_gone\",\"message\":\"why\"}" );
+    assertEquals( "run_gone", body( auditedResource( "admin" ).getRunLog( "w1", "c1", null ) ).path( "error" ).asText() );
+  }
+
+  @Test
+  public void aRunLogMayTakeLongerThanTheUsualTimeout() {
+    delayMs = 900; // the settings say 300 ms, which other calls keep
+    trayAnswers( 200, "{}" );
+    assertEquals( 200, auditedResource( "admin" ).getRunLog( "w1", "c1", null ).getStatus() );
+    assertEquals( 502, auditedResource( "admin" ).getEnvironment().getStatus() );
+  }
+
+  /** org.pentaho is at ERROR in the server's log settings: without its own entry the audit logger writes nothing. */
+  @Test
+  public void theServersLogSettingsTurnTheAuditLoggerOn() throws Exception {
+    org.w3c.dom.NodeList loggers = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+      .parse( new java.io.File( "../assemblies/pentaho-war/src/main/webapp/WEB-INF/classes/log4j2.xml" ) )
+      .getElementsByTagName( "Logger" );
+    for ( int i = 0; i < loggers.getLength(); i++ ) {
+      org.w3c.dom.Element logger = (org.w3c.dom.Element) loggers.item( i );
+      if ( TrayResource.AUDIT.equals( logger.getAttribute( "name" ) ) ) {
+        assertEquals( "INFO", logger.getAttribute( "level" ) );
+        return;
+      }
+    }
+    org.junit.Assert.fail( "no logger " + TrayResource.AUDIT + " in log4j2.xml" );
+  }
+
   @Test
   public void nonAdminsAreRefusedAndNothingReachesTray() throws Exception {
     when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );

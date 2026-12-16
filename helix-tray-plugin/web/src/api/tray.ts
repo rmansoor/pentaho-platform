@@ -60,6 +60,8 @@ export const workerSchema = z.object({
   leaseExpiresAt: instant.nullish(),
   heartbeatSeconds: z.number().optional(),
   snapshot: snapshotSchema.nullish(),
+  /** Why Tray can't send this worker jobs, in Tray's words (CWDI-236); absent when it can, and from older Trays. */
+  dispatchProblem: z.string().nullish(),
 });
 export type TrayWorker = z.infer<typeof workerSchema>;
 
@@ -142,6 +144,21 @@ export const runSchema = z.object({
 export type TrayRun = z.infer<typeof runSchema>;
 export const runPageSchema = z.object({ runs: z.array(runSchema), nextCursor: z.string().nullable().optional() });
 export type RunPage = z.infer<typeof runPageSchema>;
+
+/** Part of a run's log (CWDI-230). `more`: the next part is ready now; `truncated`: lines are or may be missing. */
+export const runLogSchema = z.object({
+  text: z.string(),
+  nextLine: z.number().int().min(0),
+  truncated: z.boolean(),
+  more: z.boolean(),
+  running: z.boolean(),
+});
+export type RunLogPart = z.infer<typeof runLogSchema>;
+
+/** Whether Tray can fetch logs from this worker: its plugin offers them, and Tray may ask it. */
+export const offersRunLog = (w: TrayWorker | undefined): boolean =>
+  !!w?.capabilities?.includes('run-log') && w.state !== 'PENDING' && w.state !== 'DEREGISTERED';
+
 export interface RunFilter {
   state?: RunState;
   workerId?: string;
@@ -185,6 +202,8 @@ export interface TraySource {
   cancelJob(id: string): Promise<TrayJob>;
   getMetrics(id: string, from: Date, step: MetricStep, signal?: AbortSignal): Promise<MetricSeries>;
   listRuns(filter: RunFilter, cursor: string | null, signal?: AbortSignal): Promise<RunPage>;
+  /** The log from `fromLine` on; 0 starts at its end. Not for React Query: log text must not stay in a cache. */
+  getRunLog(workerId: string, carteId: string, fromLine: number, signal?: AbortSignal): Promise<RunLogPart>;
   drainWorker(id: string): Promise<TrayWorker>;
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
@@ -212,6 +231,8 @@ export const httpTraySource: TraySource = {
     if (cursor) q.set('cursor', cursor);
     return getApiJson(`${TRAY_API}/runs?${q}`, runPageSchema, signal);
   },
+  getRunLog: (workerId, carteId, fromLine, signal) =>
+    getApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/log?fromLine=${fromLine}`, runLogSchema, signal),
   drainWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/drain`, workerSchema),
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),

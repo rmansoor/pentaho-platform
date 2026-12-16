@@ -119,6 +119,16 @@ public class TrayResourceRoutingTest extends JerseyTest {
   }
 
   @Test
+  public void routesARunLogToTrayAndRefusesAnEncodedPath() {
+    assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/log" ).queryParam( "fromLine", "7" ).queryParam( "x", "1" )
+      .request().get().getStatus() );
+    assertEquals( List.of( "GET /api/v1/runs/w1/b2c1/log?fromLine=7" ), List.copyOf( seen ) );
+    assertEquals( 400, target( "helix-tray/api/runs/w1" ).path( "{id}/log" ).resolveTemplate( "id", "%2e%2e", false )
+      .request().get().getStatus() );
+    assertEquals( 1, seen.size() );
+  }
+
+  @Test
   public void unknownMethodsAreNotAllowed() {
     assertEquals( 405, target( "helix-tray/api/workers/w1" ).request().put( Entity.json( "{}" ) ).getStatus() );
     assertEquals( 405, target( "helix-tray/api/workers/w1/drain" ).request().get().getStatus() );

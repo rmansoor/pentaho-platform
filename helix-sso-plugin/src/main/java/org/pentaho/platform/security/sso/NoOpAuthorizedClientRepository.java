@@ -19,7 +19,8 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 
 /**
- * Sign-in only: the server never calls APIs with the user's access token, so it is not kept
+ * Sign-in only: the server never calls APIs with the user's access token after the sign-in
+ * ({@link GraphGroups} uses it during one), so it is not kept
  * (nothing from this plugin's classloader goes into the HTTP session).
  */
 public class NoOpAuthorizedClientRepository implements OAuth2AuthorizedClientRepository {

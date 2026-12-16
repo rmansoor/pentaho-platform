@@ -9,9 +9,9 @@ import { useTrashActions } from '../files/use-trash-actions';
 import { MoveDialog } from '../files/MoveDialog';
 import { RenameField } from '../files/RenameField';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
-import { RunInBackgroundDialog } from '../schedules/RunInBackgroundDialog';
+import { LazyRunInBackgroundDialog as RunInBackgroundDialog } from '../schedules/LazyRunInBackgroundDialog';
 import { extensionOfPath, kindOf, openUrl, toPathId, type RepoItem } from '../../api/repo';
-import { parsePickList, recordRecent, serializePickList, usePickList, useToggleFavorite } from '../../api/pick-lists';
+import { parsePickList, pickListKey, recordRecent, serializePickList, usePickList, useToggleFavorite, type PickItem } from '../../api/pick-lists';
 import { API_ROOT } from '../../api/http';
 import { displayFolder } from '../files/columns';
 import { PropertiesSheet } from '../files/PropertiesSheet';
@@ -149,6 +149,9 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   useEffect(() => {
     if (!url || recorded.current === path) return;
     recorded.current = path;
+    // Acceptance (HOM-02): the file is at the top of Recents at once, before the save comes back.
+    const shown = queryClient.getQueryData<PickItem[]>(pickListKey('recent'));
+    if (shown) queryClient.setQueryData(pickListKey('recent'), recordRecent(shown, path, title));
     void (async () => {
       try {
         const next = recordRecent(parsePickList(await source.getUserSetting('recent')), path, title);

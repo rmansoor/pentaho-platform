@@ -11,11 +11,10 @@ Sonst ändert sich an Helix nichts. Lokale Konten funktionieren weiter, und ein 
 kann sich jederzeit mit Passwort anmelden (das „Notfallkonto“), wenn der Identitätsanbieter ausgefallen
 oder falsch konfiguriert ist.
 
-> **Für einige Seiten wird die Helix-Konsole benötigt.** Die Verwaltung der SSO-Benutzer
-> (Verwaltung > Benutzer) und das Erstellen von Zugriffstoken (Benutzermenü > Zugriffstoken) sind Seiten
-> der neuen Helix-Konsole unter `/pentaho/console/`. Ohne die Konsole funktionieren Anmeldung, Abmeldung,
-> Rollen und Zeitpläne wie hier beschrieben; für SSO-Benutzer und den Widerruf von Token gibt es die
-> [REST-Aufrufe](#ohne-die-helix-konsole), aber Benutzer können keine Zugriffstoken erstellen.
+SSO-Benutzer verwalten (Verwaltung > Benutzer), die SSO-Einstellungen (Verwaltung > Single Sign-on) und
+Zugriffstoken erstellen (Benutzermenü > Zugriffstoken) sind Seiten der Helix-Konsole unter
+`/pentaho/console/`, die zum Server gehört. Administratoren können für Skripte auch
+[REST-Aufrufe](#sso-benutzer-mit-rest-aufrufen-verwalten) verwenden.
 
 - [Was sich für Benutzer ändert](#was-sich-für-benutzer-ändert)
 - [Plugin installieren](#plugin-installieren)
@@ -87,6 +86,10 @@ erreichbar ist, etwa `https://bi.example.com`, und `<id>` ist der Name, den Sie 
 
 Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet werden können.
 
+Helix bildet beide Adressen aus der Adresse im Browser. Wenn Helix unter mehreren Hostnamen oder Ports
+erreichbar ist, registrieren Sie jede davon. Setzen Sie außerdem `fully-qualified-server-url` in
+`system/server.properties` auf die Hauptadresse.
+
 ### Keycloak
 
 1. In Ihrem Realm: **Clients > Create client**. Wählen Sie OpenID Connect, Client-ID `helix-server`,
@@ -99,6 +102,11 @@ Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet 
    dem ID-Token hinzu.
 5. In `sso.properties` entweder `provider=keycloak` mit `base-url=https://<keycloak>` und
    `realm=<realm>`, oder die Aussteller-URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+
+Verwenden Sie für Keycloak eine Adresse, die sowohl in den Browsern der Benutzer als auch auf dem
+Helix-Server funktioniert. Keycloak benennt seinen Aussteller nach der Adresse, unter der es aufgerufen
+wird, und Helix lehnt Token jedes anderen Ausstellers ab. Läuft Keycloak in einem Container, ist
+`localhost` im Container nicht das `localhost` des Helix-Servers.
 
 ### Microsoft Entra ID (Azure AD)
 
@@ -136,7 +144,8 @@ Außerdem braucht das ID-Token einen **Gruppen-Claim**, damit Rollen zugeordnet 
    `trust-unverified-email=true` setzen.
 6. **Viele Gruppen:** Wer in mehr als 200 Gruppen ist, erhält gar keinen Gruppen-Claim („Overage“ bei
    Entra). Helix vergibt dann nur die Standardrolle und protokolliert das. Wählen Sie in Schritt 3
-   *Groups assigned to the application* oder verwenden Sie App-Rollen, damit die Liste kurz bleibt.
+   *Groups assigned to the application* oder verwenden Sie App-Rollen, damit die Liste kurz bleibt. Geht
+   beides nicht, kann Helix [Microsoft Graph fragen](#gruppen-aus-microsoft-graph-lesen).
 
 **Mehrere Mandanten** (`tenant=organizations`, oder `common`, um auch private Microsoft-Konten
 einzuschließen): Die Entra-Benutzer jeder Organisation könnten Ihre Anmeldung erreichen, daher müssen
@@ -149,12 +158,83 @@ sso.registration.entra.allowed-tenants=<tenant id>,<partner tenant id>
 ```
 
 `allowed-tenants=*` lässt jede Organisation zu; verwenden Sie das nur mit gut durchdachtem `sso.link`
-und gut durchdachter Rollenzuordnung. Mit `*` **wählt jede Organisation den `preferred_username` ihrer
-Benutzer**: Ein fremder Mandant kann einen Namen senden, der zu einem Ihrer Benutzer passt. Helix bindet
-jeden SSO-Namen an den ersten Anbieter und das erste Konto (`sub`), mit dem er sich anmeldet, und lehnt
-alle anderen ab. Ein fremder Mandant kann also keinen Namen übernehmen, der sich schon angemeldet hat,
-wohl aber einen, der sich noch nie angemeldet hat. Listen Sie besser Mandanten-IDs auf. Bearer-Token
-(`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+und gut durchdachter Rollenzuordnung. App-Rollen weisen die Administratoren jeder Organisation selbst
+zu: Mit `groups-claim=roles` kann eine andere Organisation ihren Benutzern jede App-Rolle geben, die Sie
+zugeordnet haben.
+
+**Legen Sie fest, welche Benutzernamen zu welchem Mandanten gehören.** Jede Organisation wählt den
+`preferred_username` ihrer Benutzer selbst, daher kann ein fremder Mandant einen Namen senden, der zu
+einem Ihrer Benutzer passt. Listen Sie bei mehr als einem zugelassenen Mandanten oder bei `*` die Domains
+jedes Mandanten auf:
+
+```properties
+sso.registration.entra.tenant-domains.<tenant id>=example.com,example.de
+sso.registration.entra.tenant-domains.<partner tenant id>=partner.example
+```
+
+- Ein Name in einer aufgelisteten Domain kann nur von diesem Mandanten aus erstmals verwendet werden.
+- **Ein neuer Name in einer anderen Domain wird abgelehnt**, ebenso ein neuer Name ohne Domain. Sollen
+  solche Namen dem zugelassenen Mandanten gehören, der sie zuerst sendet, setzen Sie
+  `allow-unlisted-domains=true`. Ein bestehendes lokales Konto wird dadurch nie geöffnet: Dafür muss der
+  Mandant aufgelistet sein, auch mit `sso.link`.
+- Steht in `allowed-tenants` genau eine Mandanten-ID, brauchen Sie `tenant-domains` nicht.
+- Für Personen, die sich schon einmal angemeldet haben, gelten diese Regeln nicht, solange sich Helix die
+  SSO-Benutzer merkt (`sso.user-store=repository`, der Standard).
+
+Bearer-Token (`bearer-audience`) erfordern vorerst eine Registrierung mit einem Mandanten.
+
+#### Gruppen aus Microsoft Graph lesen
+
+Bei Personen in mehr als 200 Gruppen kann Helix die Gruppen während der Anmeldung aus Microsoft Graph
+lesen. Das ist standardmäßig ausgeschaltet:
+
+```properties
+sso.registration.entra.graph-groups=true
+```
+
+- **Erteilen Sie zuerst die Berechtigung.** Helix fordert dann zusätzlich die delegierte
+  Microsoft-Graph-Berechtigung `User.Read` (*Sign in and read user profile*) an. Prüfen Sie an der
+  App-Registrierung unter **API permissions**, ob sie aufgeführt ist, und wählen Sie **Grant admin
+  consent**. Sonst werden eventuell alle bei der nächsten Anmeldung um Zustimmung gebeten, oder sie können
+  sich nicht anmelden, wenn Personen in Ihrer Organisation nicht selbst zustimmen dürfen. Bei mehreren
+  Mandanten macht das der Administrator jedes Mandanten.
+- Graph liefert die **Objekt-IDs** der Gruppen. Die Rollenzuordnung muss daher diese verwenden, auch wenn
+  Ihre ID-Token Gruppennamen enthalten. Graph liefert alle Gruppen der Person, auch über andere Gruppen
+  und einschließlich Microsoft-365-Gruppen und Verteilerlisten.
+- Helix fragt nur, wenn Entra meldet, dass es die Gruppen weggelassen hat, und nur mit
+  `groups-claim=groups` (dem Standard). Andere Anmeldungen werden nicht langsamer.
+- **Antwortet Graph nicht richtig, erhält die Person nur die Standardrolle**, und das Protokoll nennt den
+  Grund. Das geschieht auch nach 10 Sekunden oder bei mehr als 5.000 Mitgliedschaften. Diese Rollen gelten
+  bis zur nächsten Anmeldung auch für ihre Zeitpläne und Zugriffstoken.
+- Der Server muss Graph über HTTPS erreichen können. Helix leitet die Adresse aus Ihrer Anmeldeadresse ab:
+  `graph.microsoft.com`, `graph.microsoft.us` oder `microsoftgraph.chinacloudapi.cn`. Für die DoD-Cloud der
+  US-Regierung setzen Sie `sso.registration.entra.graph-host=dod-graph.microsoft.us`.
+- Bei Bearer-Token an der API hilft das nicht: Sie sind für Helix ausgestellt und bei Graph nicht gültig.
+
+#### Woran Helix Entra-Benutzer erkennt
+
+Helix bindet jeden Entra-Benutzer an seine Mandanten-ID (`tid`) und Objekt-ID (`oid`), die Microsoft nie
+ändert oder neu vergibt, und nicht an seinen Namen. Das gilt auch für Registrierungen mit einem Mandanten.
+
+- **In Entra umbenannt:** Die Person behält ihren Helix-Benutzernamen, ihren Basisordner, ihre Zeitpläne
+  und Berechtigungen. Im Protokoll steht `signs in as '<Helix-Benutzer>'`.
+- **Ein Name geht an jemand anderen:** Die neue Person wird abgelehnt, weil der Name noch seinem ersten
+  Benutzer gehört. Entfernen Sie den SSO-Benutzer nicht, nur um sie hereinzulassen: Das gibt den Namen
+  frei, und die neue Person bekäme die Dateien und Berechtigungen der alten.
+- **Benutzer aus der Zeit vor dieser Version** waren über `sub` gebunden. Helix ergänzt `tid` und `oid`
+  bei ihrer nächsten Anmeldung, wenn `sub` übereinstimmt. Sie müssen nichts tun. Gibt `tenant-domains` den
+  Namen einem anderen Mandanten, wird die Anmeldung stattdessen abgelehnt, weil ihn der falsche Mandant
+  beansprucht haben könnte: Prüfen Sie den Benutzer und entfernen Sie ihn dann, um den Namen freizugeben.
+- **Eine neue App-Registrierung (Client-ID):** Die Personen behalten ihre Konten, müssen aber neue
+  Zugriffstoken erstellen.
+- **Der Scope `profile` ist erforderlich** (er gehört zu den Standard-`scopes`): Ohne ihn sendet Entra
+  keine `oid`. Eine Registrierung mit mehreren Mandanten lehnt dann neue Benutzer ab und auch Benutzer, die
+  schon an eine `oid` gebunden sind.
+- **`sso.user-store=none`:** Helix merkt sich niemanden, daher zählt jede Anmeldung als erste. Bei mehr
+  als einem zugelassenen Mandanten brauchen Sie `tenant-domains`: Ohne diese Einstellung wird jede
+  Anmeldung abgelehnt, auch bei verknüpften Konten, und `pentaho.log` enthält beim Start einen Fehler.
+  `allow-unlisted-domains=true` lässt neue Namen zu, aber keine Namen, die Ihr konfigurierter Anbieter
+  (zum Beispiel LDAP) schon kennt.
 
 ### Google
 
@@ -175,12 +255,46 @@ wohl aber einen, der sich noch nie angemeldet hat. Listen Sie besser Mandanten-I
 4. **`allowed-domains` ist bei Google Pflicht:** Alle Google-Konten haben denselben Aussteller, ohne die
    Liste könnte sich also jede Person mit einem Google-Konto anmelden. Helix lädt eine
    Google-Registrierung ohne diese Einstellung nicht. Helix prüft die Workspace-Domain von Google
-   (`hd`); ein privates Gmail-Konto hat keine und wird abgelehnt. `allowed-domains=*` lässt jedes
-   Google-Konto zu (nur mit der Standardrolle): Verwenden Sie das nur bewusst.
-5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role`. Weitere
-   Rollen vergeben Sie von Hand unter **Verwaltung > Benutzer**, oder Sie binden Google Workspace über
-   einen anderen Identitätsanbieter an, der Gruppen sendet.
+   (`hd`). Bei einem Konto ohne diese zählt die Domain der bestätigten E-Mail-Adresse: Ein privates
+   Gmail-Konto wird also abgelehnt, sofern Sie `gmail.com` nicht auflisten, aber ein privates Google-Konto
+   mit einer Adresse in Ihrer Domain wird akzeptiert. `allowed-domains=*` lässt jedes Google-Konto zu:
+   Verwenden Sie das nur bewusst.
+5. Google sendet **keine Gruppen**, daher erhält jeder Google-Benutzer `sso.default-role` und nichts
+   weiter. Die Rollen von SSO-Benutzern lassen sich unter **Verwaltung > Benutzer** nicht ändern. Um
+   jemandem mehr zu geben, tragen Sie die Person
+   [in den Einstellungen ein](#rollen-für-namentlich-genannte-google-benutzer), oder binden Sie Google
+   Workspace über einen anderen Identitätsanbieter an, der Gruppen sendet.
 6. Google hat keinen Abmelde-Endpunkt: Die Abmeldung von Helix meldet die Person nicht von Google ab.
+
+#### Rollen für namentlich genannte Google-Benutzer
+
+```properties
+sso.registration.google.user-roles.gina@example.com=Report Author,Power User
+sso.registration.google.user-roles.gus@example.com=Business Analyst
+```
+
+Bearbeiten Sie die Einträge in der Datei und starten Sie den Server neu. Ab der nächsten Anmeldung erhält
+jede Person diese Rollen zusätzlich zu `sso.default-role`.
+
+- Die Adresse muss mit der von Google gesendeten übereinstimmen; Groß- und Kleinschreibung spielen keine
+  Rolle. Google muss sie als bestätigt kennzeichnen, und es muss ein Google-Workspace-Konto oder eine
+  Gmail-Adresse sein. Bei jeder anderen Adresse kann Google nicht wissen, ob das Postfach einen neuen
+  Besitzer hat; diese Personen melden sich daher ohne die Rollen an.
+- Ein Eintrag gilt nur für die Google-Registrierung, für die er geschrieben ist. Der Benutzername muss die
+  E-Mail-Adresse sein (bei Google der Standard), und `sso.user-store` muss `repository` sein.
+- **Die Rolle Administrator lässt sich so nicht vergeben.** Ein Eintrag bleibt in der Datei, wenn eine
+  Person geht, und ihre Adresse kann an jemand anderen gehen. Verwenden Sie ein lokales Administratorkonto
+  oder Gruppen eines anderen Identitätsanbieters. Seien Sie bei anderen Rollen mit der Berechtigung
+  „Sicherheit verwalten“ ebenso vorsichtig: Diese verhindert Helix nicht.
+- Ein Rollenname, den der Server nicht kennt, wird beim Start in `pentaho.log` gemeldet. Rollennamen müssen
+  genau übereinstimmen.
+- **Entfernen Sie einen Eintrag**, verliert die Person die Rollen bei ihrer nächsten Anmeldung. Bis dahin
+  behalten ihre Zeitpläne und Zugriffstoken sie. Damit das sofort geschieht, [entfernen Sie auch den
+  SSO-Benutzer](#sso-benutzer-verwalten).
+- **Wenn jemand geht, entfernen Sie den Eintrag, starten den Server neu und entfernen erst dann den
+  SSO-Benutzer.** Solange es den SSO-Benutzer gibt, wird ein neuer Besitzer der Adresse abgelehnt. Ist er
+  entfernt, kann sich die nächste Person mit dieser Adresse anmelden und bekäme die Rollen eines noch
+  vorhandenen Eintrags.
 
 ### Okta
 
@@ -284,7 +398,8 @@ angemeldete Personen bleiben angemeldet. Hat zwischendurch jemand anderes gespei
 auf, die Seite neu zu laden, statt dessen Änderungen zu überschreiben.
 
 Die Seite schreibt nur die Zeilen neu, die sie verwaltet, und lässt den Rest von `sso.properties` so,
-wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link` sowie die
+wie Sie ihn geschrieben haben, einschließlich Kommentaren: Dienstkonten, `sso.link`,
+`tenant-domains`, `allow-unlisted-domains`, `graph-groups`, `graph-host`, `user-roles` sowie die
 Einstellungen für Benutzer, Token und reservierte Namen bearbeiten Sie in der Datei. Beim Speichern
 eines Anbieters über die Seite werden Voreinstellungsfelder entfernt, die dieser Anbieter nicht
 verwendet.
@@ -313,9 +428,13 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.groups-claim` | der der Voreinstellung, sonst `sso.groups-claim` | Der Gruppen-Claim für diesen Anbieter (Cognito: `cognito:groups`). Ein Name mit Namensraum (`https://example.com/groups`) wird unverändert gelesen; ein Name mit Punkten, der kein Claim ist, wird in verschachtelte Claims verfolgt (`realm_access.roles`). |
 | `sso.registration.<id>.allowed-domains` | alle; bei Google Pflicht | Nur Benutzer dieser Domains dürfen sich anmelden: die Workspace-Domain von Google (`hd`), sonst die Domain einer bestätigten E-Mail-Adresse. `*` lässt alle zu. |
 | `sso.registration.<id>.allowed-tenants` | alle; bei Entra mit mehreren Mandanten Pflicht | Nur Benutzer dieser Entra-Mandanten-IDs (`tid`) dürfen sich anmelden. `*` lässt alle zu. |
+| `sso.registration.<id>.tenant-domains.<tenant id>` | (keine); nötig bei mehreren Entra-Mandanten | Die Domains der Benutzernamen, die zu diesem Mandanten gehören, durch Kommas getrennt. Nur dieser Mandant darf einen solchen Namen erstmals verwenden. Eine Domain kann nur zu einem Mandanten gehören. In der Datei bearbeiten. |
+| `sso.registration.<id>.allow-unlisted-domains` | `false` | Bei mehreren Entra-Mandanten neue Namen außerhalb von `tenant-domains` von dem zugelassenen Mandanten akzeptieren, der sie zuerst sendet. Gilt nie für bestehende lokale Konten. In der Datei bearbeiten. |
+| `sso.registration.<id>.graph-groups` | `false` | Entra: die Gruppen von Personen in mehr als 200 Gruppen aus Microsoft Graph lesen. Siehe [Gruppen aus Microsoft Graph lesen](#gruppen-aus-microsoft-graph-lesen). In der Datei bearbeiten. |
+| `sso.registration.<id>.graph-host` | aus der Anmeldeadresse | Entra: die Microsoft-Graph-Adresse für `graph-groups`. Nur Microsofts eigene Adressen werden akzeptiert. Nötig für die DoD-Cloud der US-Regierung. In der Datei bearbeiten. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | Mit `user-name-claim=email` auch eine Adresse akzeptieren, die der Anbieter nicht als `email_verified` kennzeichnet. Lassen Sie das aus, außer der Anbieter sendet nur Adressen, die er selbst kontrolliert. Damit zählt auch die Domain einer unbestätigten E-Mail-Adresse für `allowed-domains`. |
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
-| `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
+| `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Ein Wert `ENC:…` ist mit dem Passwortdienst des Servers verschlüsselt; die Konsole schreibt solche Werte. Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
 | `sso.registration.<id>.scopes` | `openid,profile,email` | Muss `openid` enthalten. |
 | `sso.registration.<id>.bearer-audience` | aus | Zugriffstoken dieses Anbieters an der REST-API akzeptieren. Siehe [Dienste, die die API aufrufen](#dienste-die-die-api-mit-token-des-identitätsanbieters-aufrufen). |
 | `sso.registration.<id>.service-account.<client id>` | (keiner) | Der Helix-Benutzer, als der das Client-Credentials-Token eines Dienstes handelt. Erfordert `bearer-audience`. |
@@ -327,9 +446,10 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.user-name-claim` | `preferred_username` | Der Claim, der zum Helix-Benutzernamen wird, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. **Er ist dauerhaft:** Basisordner, Dateibesitzer, Zeitpläne und Berechtigungen verwenden ihn; ändern Sie ihn also nicht, nachdem sich Personen angemeldet haben. |
 | `sso.groups-claim` | `groups` | Der Claim mit den Gruppen der Person, für Anbieter, deren Voreinstellung oder Registrierung keinen nennt. |
 | `sso.default-role` | `Authenticated` | Jede SSO-Person erhält diese Rolle. |
+| `sso.registration.<id>.user-roles.<email>` | (keine) | Google: die Helix-Rollen für die Person mit dieser bestätigten E-Mail-Adresse, durch Kommas getrennt, zusätzlich zu `sso.default-role`. Nie die Rolle Administrator. Siehe [Rollen für namentlich genannte Google-Benutzer](#rollen-für-namentlich-genannte-google-benutzer). In der Datei bearbeiten. |
 | `sso.registration.<id>.role-map.<group>` | (keine) | Die eigene Rollenzuordnung dieses Anbieters, geschrieben wie `sso.role-map`. **Ein Anbieter mit eigener Zuordnung verwendet nur diese**, sodass ein Gruppenname, den ein anderer Anbieter senden kann, nie Rollen vergibt, die für diesen gedacht sind. Verwenden Sie sie, sobald Sie mehr als einen Anbieter haben. |
 | `sso.role-map.<group>` | (keine) | Die Helix-Rollen für eine Gruppe beim Identitätsanbieter, durch Kommas getrennt, für jeden Anbieter ohne eigene Zuordnung. **Diese Anbieter teilen sie sich:** Jeder von ihnen, der eine Gruppe mit einem zugeordneten Namen sendet, erhält diese Rollen, und Helix protokolliert beim Start eine Warnung, wenn sich zwei oder mehr sie teilen. Ein einfacher Schlüssel (`helix-admins`) passt auf das letzte Pfadsegment der Gruppe. Ein Schlüssel, der mit `/` beginnt, passt nur auf genau diesen Pfad (`sso.role-map./corp/helix-admins`). Leerzeichen maskieren: `sso.role-map.data\ team=Report Author`. |
-| `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** |
+| `sso.reserved-user-names` | `admin` | Namen, mit denen sich SSO nie anmelden darf (Groß-/Kleinschreibung egal). **Tragen Sie hier Ihr Notfallkonto ein.** Der Name des Repository-Administrators (`pentahoRepoAdmin`) wird immer abgelehnt, auch wenn er hier nicht steht. |
 | `sso.link.<id>` | (keine) | Bestehende lokale Konten, als die sich dieser Anbieter anmelden darf. Siehe [Eine bestehende Installation umstellen](#eine-bestehende-installation-auf-sso-umstellen). |
 | `sso.user-store` | `repository` | Wo SSO-Benutzer gespeichert werden, damit Zeitpläne, Freigaben und Benutzerauswahlen sie auch kennen, während sie abgemeldet sind. Verwenden Sie `none` nur, wenn Ihr konfigurierter Anbieter (zum Beispiel LDAP) bereits jeden SSO-Benutzer und seine Rollen kennt. |
 
@@ -397,8 +517,11 @@ So stellen Sie bestehende Benutzer auf SSO um und behalten ihre Basisordner und 
    - alle, während der Umstellung: `sso.link.<id>=*`. Das wird bei jedem Start als Warnung
      protokolliert. Reservierte Namen bleiben abgelehnt.
 3. Jedes verknüpfte Konto wird an das Konto beim Identitätsanbieter **gebunden**, das sich zuerst damit
-   anmeldet (Anbieter und Subjekt). Danach kann niemand sonst den Namen beanspruchen, auch nicht, solange
-   die Verknüpfung besteht.
+   anmeldet (Anbieter und Subjekt; bei Entra Mandanten- und Objekt-ID). Danach kann niemand sonst den
+   Namen beanspruchen, auch nicht, solange die Verknüpfung besteht. Bei mehreren Entra-Mandanten muss die
+   erste Anmeldung von dem Mandanten kommen, dem `tenant-domains` die Domain des Namens zuordnet. Namen
+   ohne Domain lassen sich so nicht verknüpfen: Lassen Sie nur Ihren eigenen Mandanten zu, bis sich diese
+   Personen angemeldet haben.
 4. Wenn sich alle einmal angemeldet haben, entfernen Sie die Verknüpfung mit `*`.
 
 Verknüpfte Konten behalten ihr lokales Passwort. Entfernen Sie es oder deaktivieren Sie das Konto, wenn
@@ -415,10 +538,12 @@ Anmeldung, die bei der letzten Anmeldung zugeordneten Rollen und die Zugriffstok
 **Entfernen** vergisst einen Benutzer:
 
 - er verschwindet aus den Benutzerlisten;
-- seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet;
+- seine Zeitpläne laufen ohne Rollen, bis er sich wieder anmeldet. Soll ein Zeitplan weiterlaufen,
+  übergeben Sie ihn vorher: **Zeitpläne**, den Zeitplan auswählen, **Besitzer ändern…**;
 - seine Zugriffstoken werden widerrufen;
 - der Name wird von seinem Konto beim Identitätsanbieter gelöst, sodass die nächste Person, die sich
-  damit anmeldet, ihn übernimmt.
+  damit anmeldet, ihn übernimmt (bei mehreren Entra-Mandanten: die nächste Person, die die
+  [Domain-Regeln](#microsoft-entra-id-azure-ad) zulassen).
 
 Um jemanden auszusperren, entfernen oder deaktivieren Sie ihn auch beim Identitätsanbieter. Seine
 Dateien bleiben im Repository.
@@ -426,13 +551,14 @@ Dateien bleiben im Repository.
 SSO-Benutzer werden im Repository unter `/etc/helix-sso/users` gespeichert und sind in
 Repository-Sicherungen und -Exporten enthalten.
 
-### Ohne die Helix-Konsole
+### SSO-Benutzer mit REST-Aufrufen verwalten
 
 Als Administrator (Basic-Authentifizierung mit einem lokalen Administratorkonto):
 
 ```sh
 # SSO-Benutzer auflisten
 curl -u admin https://<server>/pentaho/plugin/helix-sso/api/users
+# (bei Entra-Benutzern nennen tenantId und objectId das Konto, an das sie gebunden sind)
 # einen entfernen (gibt den Namen frei und widerruft seine Token)
 curl -u admin -X DELETE https://<server>/pentaho/plugin/helix-sso/api/users/<name>
 # die Zugriffstoken eines Benutzers auflisten und eines widerrufen
@@ -503,8 +629,13 @@ Die Protokollzeilen sind englisch.
 | „Die Anmeldung über &lt;Anbieter&gt; ist gerade nicht verfügbar“ | Der Identitätsanbieter ist ausgefallen oder vom Server aus nicht erreichbar, oder die Aussteller-URI ist falsch. Helix prüft das Discovery-Dokument vor der Weiterleitung (2 Sekunden Zeitlimit). | `could not read the issuer at ...` |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ | Der Name ist reserviert, gehört zu einem nicht verknüpften lokalen Konto oder ist an ein anderes Konto beim Identitätsanbieter gebunden; oder der Namens-Claim fehlt. | `SSO sign-in through '<id>' refused: ...` |
 | „Die Anmeldung per Single Sign-on war nicht möglich“ bei Google, Auth0 oder Entra | Die E-Mail-Adresse ist nicht bestätigt, oder die Domain bzw. der Mandant der Person steht nicht in `allowed-domains` / `allowed-tenants`. | `refused: ... not in sso.registration.<id>.allowed-...` oder `has not verified the email address` |
-| Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. | `Entra group overage` |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei neuen Personen aus Entra, wenn mehrere Mandanten zugelassen sind | Nichts legt fest, dass die Domain ihres Benutzernamens zu ihrem Mandanten gehört. | `refused: ... nothing gives it to tenant ...`: `tenant-domains` setzen |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei Entra nach einer Änderung von `scopes` | Ohne `profile` sendet Entra keine `oid`. | `the ID token has no tid or oid` oder `belongs to another account` |
+| Bei Entra nur die Standardrolle | Der Gruppen-Claim ist nicht konfiguriert, oder die Person ist in mehr als 200 Gruppen. Mit eingeschaltetem `graph-groups` hat Microsoft Graph nicht geantwortet oder abgelehnt. | `Entra group overage`; mit `graph-groups`: `could not read the user's groups from Microsoft Graph` mit dem Grund. `403` bedeutet, dass die Berechtigung fehlt. |
+| Bei Google nur die Standardrolle | Google sendet keine Gruppen, und die Person hat keinen Eintrag in `user-roles`, oder er wird nicht verwendet. | `user-roles for this address are not given, because ...`, oder beim Start `user-roles names the role ...` |
 | Anmeldung klappt, aber Planen oder Speichern nicht | Den zugeordneten Rollen fehlen diese Berechtigungen. | (siehe [Rollen und Berechtigungen](#rollen-und-berechtigungen)) |
+| „Die Anmeldung per Single Sign-on war nicht möglich“ bei allen, direkt nach der Anmeldung beim Identitätsanbieter | Das Client-Geheimnis ist falsch. Wenn Sie es selbst verschlüsselt haben, prüfen Sie, ob ein Zeilenumbruch aus einer Datei mit verschlüsselt wurde. Speichern Sie es unter **Verwaltung > Single Sign-on** neu; dabei wird es bereinigt. | Nichts in `pentaho.log`; die Adresse endet auf `sso_error=refused`. Das Protokoll des Identitätsanbieters zeigt einen ungültigen Client (Keycloak: `invalid_client_credentials`). |
+| Der Identitätsanbieter zeigt einen Fehler zur Redirect-URI, und niemand kommt zu Helix zurück | Die verwendete Adresse ist beim Identitätsanbieter nicht registriert, einschließlich des Ports. | Nichts: Der Identitätsanbieter bricht die Anmeldung ab. Vergleichen Sie die `redirect_uri` in der Adresszeile des Browsers mit den registrierten. |
 | Nach dem Neuanlegen des Realms werden alle abgelehnt | Ein neuer Realm gibt Benutzern neue Subjekte, ihre Namen sind aber noch an die alten gebunden. | `belongs to another account at the identity provider` |
 | „Zu viele fehlgeschlagene Anmeldungen“ im Passwortformular | 10 fehlgeschlagene Passwort-Anmeldungen von einer Adresse innerhalb von 24 Stunden sperren die Formularanmeldung von dieser Adresse. | Ein Neustart des Servers hebt die Sperre auf. |
 | Anmeldung schlägt direkt nach dem Identitätsanbieter fehl, mit „war nicht möglich“ | Die Uhren von Server und Identitätsanbieter weichen um mehr als eine Minute ab, daher wirken die Token abgelaufen oder noch nicht gültig. | Auf INFO-Ebene nichts: Prüfen Sie beide Uhren (NTP). Bearer-Aufrufe protokollieren `The bearer token is not valid`. |
@@ -519,13 +650,15 @@ Der Notfallzugang ist immer `https://<server>/pentaho/Login?local=1`.
 ## Sicherheitshinweise
 
 - **Was Helix speichert:**
-  - SSO-Benutzer (Name, Rollen, Identitätsanbieter, Subjekt, E-Mail-Adresse, letzte Anmeldung) unter
-    `/etc/helix-sso/users`;
+  - SSO-Benutzer (Name, Rollen, Identitätsanbieter, Subjekt, Mandanten- und Objekt-ID bei Entra,
+    E-Mail-Adresse, letzte Anmeldung) unter `/etc/helix-sso/users`;
   - Hashes der Zugriffstoken, nie die Token selbst, unter `/etc/helix-sso/tokens`.
 
   Beides ist verborgen und nur für Administratoren zugänglich.
 - **Nicht gespeichert:** Zugriffs- und Aktualisierungstoken des Identitätsanbieters werden nicht
-  aufbewahrt. Das ID-Token liegt nur für die Abmeldung in der HTTP-Sitzung.
+  aufbewahrt. Das ID-Token liegt nur für die Abmeldung in der HTTP-Sitzung. Mit eingeschaltetem
+  `graph-groups` wird das Zugriffstoken während der Anmeldung nur gegenüber Microsoft Graph verwendet und
+  danach verworfen.
 - **Cluster:** Der Anmeldestatus liegt in der HTTP-Sitzung; verwenden Sie daher Sticky Sessions, wie es
   Clustering ohnehin erfordert. Server mit gemeinsamem Repository sehen die SSO-Benutzer der anderen
   innerhalb von 5 Minuten, neue oder widerrufene Token innerhalb einer Minute.

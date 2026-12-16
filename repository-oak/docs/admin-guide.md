@@ -69,6 +69,9 @@ after. Keep the Jackrabbit 2 data until you are sure; then the directory and its
   online backup. Document store: back up the database as usual (the `oak_*` tables).
 - **Garbage collection** runs daily on a single server (`oak.gc.intervalHours`, `oak.gc.maxRevisionAgeHours`): old
   revisions and removed binaries on the document store, compaction on the file store. On a cluster, set it on one node.
+- **Session cache** (both stores): `cache-size` (100) and `cache-ttl` (300 seconds) in `repository.spring.properties`.
+  Helix keeps that many repository sessions for reuse, one for each user and server thread, for that long after their
+  last use. Raise `cache-size` towards the number of busy Tomcat threads if many people work at once. 0 keeps none.
 - **Cache** (document store): `oak.cacheSizeMb`, default 256. Raise it to 1024 only for folders of several thousand
   files; whole-tree walks of large repositories get slower with a bigger cache (CWBA-280).
 - **Logs** go to `tomcat/logs/pentaho.log` as before.

@@ -4,8 +4,10 @@ import { files } from './files';
 import { home } from './home';
 import { schedules } from './schedules';
 import { datasources } from './datasources';
-import { admin } from './admin';
-import { datasets } from './datasets';
+import { refresh } from './cache-refresh';
 
-/** The English catalog: the source every other language translates. */
-export const en = { common, shell, files, home, schedules, datasources, datasets, admin };
+/**
+ * The English catalog: the source every other language translates. These texts are in the first
+ * download; ./admin and ./datasets load with their areas (AREAS in ../index.ts).
+ */
+export const en = { common, shell, files, home, schedules, datasources, admin: { refresh } };

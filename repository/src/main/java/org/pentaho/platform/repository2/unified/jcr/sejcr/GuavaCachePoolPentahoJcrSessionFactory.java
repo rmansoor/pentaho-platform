@@ -14,15 +14,16 @@
 
 package org.pentaho.platform.repository2.unified.jcr.sejcr;
 
+import com.google.common.base.Ticker;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.google.common.cache.RemovalListener;
+import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.extensions.jcr.SessionFactoryUtils;
 
 import javax.jcr.Credentials;
 import javax.jcr.Repository;
@@ -30,27 +31,55 @@ import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.SimpleCredentials;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * JCR Session Factory which caches Sessions by Credentials per Thread. The size of the cache and TTL of the entries can
- * be configured with repository.spring.properties
+ * be configured with repository.spring.properties (cache-size, cache-ttl).
+ * <p>
+ * A session handed out is on loan until its user gives it back ({@link #releaseSession}). The same thread can hold
+ * several loans of one session: a call nested in another, or a transaction inside a call. A session that has left the
+ * cache is logged out once no loan is left (CWBA-369); until then whoever has it can finish.
  * <p>
  * Created by nbaker on 6/9/14.
  */
 class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFactory
   implements PentahoJcrSessionFactory {
 
-  static final String USAGE_COUNT = "usage_count"; // attribute key for tracking session usages
+  static final int DEFAULT_TTL_SECONDS = 300;
 
-  private CredentialsStrategySessionFactory credentialsStrategySessionFactory;
-  private int cacheDuration = 300;
-  private int cacheSize = 100;
+  static final int DEFAULT_SIZE = 100;
 
-  private Logger logger = LoggerFactory.getLogger( getClass() );
-  private PentahoTransactionManager transactionManager;
+  /**
+   * How long an evicted session stays open after its last use. Files read with it load some values later, after the
+   * loan (RepositoryFileProxy): they open another session when this one is closed, but not when it closes under them.
+   */
+  static final long LINGER_NANOS = TimeUnit.SECONDS.toNanos( 30 );
 
+  private static final int ATTEMPTS = 3;
+
+  private final Logger logger = LoggerFactory.getLogger( getClass() );
+
+  private final PentahoTransactionManager transactionManager;
+
+  private final Ticker ticker;
+
+  /** False with cache-size=0 or cache-ttl=0: each session is used once. */
+  private final boolean caching;
+
+  /** By credentials, partitioned by thread: two threads with the same credentials can't use the same Session. */
+  private final LoadingCache<CacheKey, PooledSession> sessionCache;
+
+  /** Every open session of this pool, in the cache or not, by identity. */
+  private final Map<Session, PooledSession> open = Collections.synchronizedMap( new IdentityHashMap<>() );
+
+  /** Evicted sessions without a loan, waiting to be logged out. */
+  private final Queue<PooledSession> lingering = new ConcurrentLinkedQueue<>();
 
   public GuavaCachePoolPentahoJcrSessionFactory( Repository repository, String workspace ) {
     this( repository, workspace, null );
@@ -58,143 +87,184 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
 
   public GuavaCachePoolPentahoJcrSessionFactory( Repository repository, String workspace,
                                                  PentahoTransactionManager transactionManager ) {
+    this( repository, workspace, transactionManager, Ticker.systemTicker() );
+  }
+
+  GuavaCachePoolPentahoJcrSessionFactory( Repository repository, String workspace,
+                                          PentahoTransactionManager transactionManager, Ticker ticker ) {
     super( repository, workspace );
     this.transactionManager = transactionManager;
-
-    ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
-    if ( systemConfig != null && systemConfig.getConfiguration( "repository" ) != null ) {
-      try {
-        this.cacheDuration =
-          Integer.parseInt( systemConfig.getConfiguration( "repository" ).getProperties().getProperty(
-            "cache-ttl", "300" ) );
-
-
-        this.cacheSize =
-          Integer.parseInt( systemConfig.getConfiguration( "repository" ).getProperties().getProperty(
-            "cache-size", "100" ) );
-      } catch ( IOException e ) {
-        logger.info( "Could not find repository.cache-duration" );
-      }
-    }
-  }
-
-  /**
-   * Session cache by credentials, partitioned by thread. Two threads obtaining sessions for the same credentials cannot
-   * use the same Session.
-   * <p>
-   * Sessions from the cache will have a "usage_count" attribute set to track if still in use, to verify they can be
-   * safely logged out on eviction. See
-   * {@link PentahoJcrTemplate#execute(org.springframework.extensions.jcr.JcrCallback,
-   * boolean)}
-   */
-  private LoadingCache<CacheKey, Session> sessionCache =
-    CacheBuilder.newBuilder()
-      .expireAfterAccess( cacheDuration, TimeUnit.SECONDS )
-      .maximumSize( cacheSize )
-      .removalListener( (RemovalListener<CacheKey, Session>) objectObjectRemovalNotification -> {
-        Session session = objectObjectRemovalNotification.getValue();
-        boolean sessionIsLive = session.isLive();
-        if ( sessionIsLive && sessionIsUnused( session ) ) {
-          logger.debug( "Logging out cached session after eviction " + session );
-          session.logout();
-        } else if ( sessionIsLive ) {
-          logger.warn( "Session has expired from cache, but still marked as in use.  May be orphaned.  " + session );
-        }
-      } ).recordStats()
-      .build( new CacheLoader<CacheKey, Session>() {
-        @Override public Session load( CacheKey credKey ) throws Exception {
-          Session session = GuavaCachePoolPentahoJcrSessionFactory.super.getSession( credKey.creds );
-          if ( !setAttribute( session, USAGE_COUNT, new AtomicInteger( 0 ) ) ) {
-            logger.warn( "Expected a Jackrabbit SessionImpl.  Will not be tracking usage." );
-          }
-          return session;
+    this.ticker = ticker;
+    // the cache takes these when it is built: read them first
+    int ttl = setting( "cache-ttl", DEFAULT_TTL_SECONDS );
+    int size = setting( "cache-size", DEFAULT_SIZE );
+    this.caching = ttl > 0 && size > 0;
+    this.sessionCache = CacheBuilder.newBuilder()
+      .ticker( ticker )
+      .expireAfterAccess( ttl, TimeUnit.SECONDS )
+      .maximumSize( size )
+      .removalListener( (RemovalListener<CacheKey, PooledSession>) removal -> removal.getValue().evicted() )
+      .recordStats()
+      .build( new CacheLoader<CacheKey, PooledSession>() {
+        @Override public PooledSession load( CacheKey key ) throws Exception {
+          PooledSession pooled =
+            new PooledSession( GuavaCachePoolPentahoJcrSessionFactory.super.getSession( key.creds ) );
+          open.put( pooled.session, pooled );
+          return pooled;
         }
       } );
-
-  /**
-   * Sets a session attribute where the session can hold one: Jackrabbit 2's sessions have a public
-   * {@code setAttribute(String, Object)}; standard JCR (Oak) has none. Found by reflection, since the server no longer
-   * ships Jackrabbit 2 (CWBA-182).
-   *
-   * @return whether the attribute was set
-   */
-  static boolean setAttribute( Session session, String name, Object value ) {
-    try {
-      session.getClass().getMethod( "setAttribute", String.class, Object.class ).invoke( session, name, value );
-      return true;
-    } catch ( NoSuchMethodException e ) {
-      return false;
-    } catch ( ReflectiveOperationException e ) {
-      throw new IllegalStateException( "Cannot set session attribute " + name, e );
-    }
   }
 
-  private boolean sessionIsUnused( Session session ) {
-    return session.getAttribute( USAGE_COUNT ) instanceof AtomicInteger
-      && ( (AtomicInteger) session.getAttribute( USAGE_COUNT ) ).get() == 0;
+  /** A setting of repository.spring.properties; the default when it is missing or not a number of 0 or more. */
+  private int setting( String name, int defaultValue ) {
+    ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
+    IConfiguration repositoryConfig = systemConfig == null ? null : systemConfig.getConfiguration( "repository" );
+    if ( repositoryConfig == null ) {
+      return defaultValue;
+    }
+    String value = null;
+    try {
+      value = repositoryConfig.getProperties().getProperty( name );
+      int number = value == null || value.trim().isEmpty() ? defaultValue : Integer.parseInt( value.trim() );
+      if ( number >= 0 ) {
+        return number;
+      }
+    } catch ( IOException e ) {
+      logger.warn( "Could not read the repository settings; using " + name + "=" + defaultValue, e );
+      return defaultValue;
+    } catch ( NumberFormatException e ) {
+      // reported below
+    }
+    logger.error( "Not a valid " + name + " in repository.spring.properties: " + value + ". Using " + defaultValue );
+    return defaultValue;
   }
 
   @Override public Session getSession( Credentials creds ) throws RepositoryException {
-
-
-    // Aquire from cache
-    Session session;
-
-    if ( transactionManager == null || !transactionManager.isCreatingTransaction() ) {
-      if ( logger.isDebugEnabled() ) {
-        logger.debug( "Thread is not transacted, checking cache for session: " + creds );
-      }
-      try {
-        CacheKey key = new CacheKey( creds );
-        // find or create
-        session = sessionCache.get( key );
-        if ( !session.isLive() ) {
-          if ( logger.isDebugEnabled() ) {
-            logger.debug( "Cached session is not longer alive. disposing: " + creds );
-          }
-          sessionCache.invalidate( key );
-          session = sessionCache.get( key );
-        }
-
-        if ( SessionFactoryUtils.isSessionThreadBound( session, credentialsStrategySessionFactory ) ) {
-          if ( logger.isDebugEnabled() ) {
-            logger.debug(
-              "Session is bound to a transaction. This should never happen, ignoring this session and creating a new "
-                +
-                "session: "
-                + creds );
-          }
-          sessionCache.invalidate( key );
-          session = sessionCache.get( key );
-        }
-
-        session.refresh( false );
-        
-        // Increment usage count to track factory retrieval
-        // This must be decremented by PentahoJcrTemplate.decrementFactoryProtection()
-        // to maintain balanced reference counting and prevent premature cache eviction
-        Object usageCount = session.getAttribute( USAGE_COUNT );
-        if ( usageCount instanceof AtomicInteger ) {
-          int newCount = ( (AtomicInteger) usageCount ).incrementAndGet();
-          if ( logger.isDebugEnabled() ) {
-            logger.debug( "[JCR-FACTORY-RETRIEVE] Thread=" + Thread.currentThread().getName()
-              + " SessionId=" + System.identityHashCode( session )
-              + " RefCount=" + newCount
-              + " User=" + ( (SimpleCredentials) creds ).getUserID() );
-          }
-        }
-
-      } catch ( Exception e ) {
-        logger.error( "Error obtaining session from cache. Creating one directly instead: " + creds, e );
-        session = super.getSession( creds );
-      }
-    } else {
-      if ( logger.isDebugEnabled() ) {
-        logger.debug( "Thread is transacted, obtaining session directly, not cached: " + creds );
-      }
-      session = super.getSession( creds );
+    logOutLingering();
+    if ( !caching ) {
+      return super.getSession( creds );
     }
-    return session;
+    if ( transactionManager != null && transactionManager.isCreatingTransaction() ) {
+      logger.debug( "Thread is transacted, obtaining session directly, not cached: {}", creds );
+      return super.getSession( creds );
+    }
+    try {
+      CacheKey key = new CacheKey( creds );
+      for ( int i = 0; i < ATTEMPTS; i++ ) {
+        PooledSession pooled = sessionCache.get( key );
+        if ( pooled.lend() ) {
+          try {
+            pooled.session.refresh( false );
+          } catch ( RepositoryException | RuntimeException e ) {
+            releaseSession( pooled.session, false );
+            throw e;
+          }
+          return pooled.session;
+        }
+        // ended, or evicted since: only this thread uses this key, so the next one is new
+        sessionCache.asMap().remove( key, pooled );
+      }
+      logger.debug( "The cached session was evicted before it could be used; using a session of its own" );
+    } catch ( Exception e ) {
+      logger.error( "Error obtaining session from cache. Creating one directly instead: " + creds, e );
+    }
+    return super.getSession( creds );
+  }
+
+  @Override public void releaseSession( Session session, boolean reusable ) {
+    PooledSession pooled = open.get( session );
+    if ( pooled == null ) {
+      // handed out directly, not cached: used once
+      super.releaseSession( session, reusable );
+    } else {
+      pooled.giveBack( reusable );
+    }
+    logOutLingering();
+  }
+
+  /** Logs out evicted sessions nobody has used for a while. Runs with the pool's other calls; needs no thread. */
+  private void logOutLingering() {
+    PooledSession next = lingering.peek();
+    while ( next != null && next.hasLingered() ) {
+      if ( lingering.remove( next ) ) {
+        next.logout();
+      }
+      next = lingering.peek();
+    }
+  }
+
+  /** Open sessions of this pool, for tests. */
+  int openSessions() {
+    return open.size();
+  }
+
+  LoadingCache<?, ?> cache() {
+    return sessionCache;
+  }
+
+  /** A session and its loans. State changes are under its lock; the session is logged out outside it. */
+  private final class PooledSession {
+    private final Session session;
+    private int loans;
+    private boolean ended;
+    private boolean evicted;
+    private long lastUsed = ticker.read();
+
+    private PooledSession( Session session ) {
+      this.session = session;
+    }
+
+    /** One more loan, unless the session may not be handed out any more. */
+    synchronized boolean lend() {
+      if ( ended || evicted || !session.isLive() ) {
+        return false;
+      }
+      loans++;
+      return true;
+    }
+
+    void giveBack( boolean reusable ) {
+      boolean logout;
+      synchronized ( this ) {
+        loans--;
+        lastUsed = ticker.read();
+        ended |= !reusable;
+        logout = ended && loans <= 0;
+        if ( evicted && !ended && loans <= 0 ) {
+          lingering.add( this );
+        }
+      }
+      if ( logout ) {
+        logout();
+      }
+    }
+
+    /** Left the cache: expired, over the maximum size, or replaced. */
+    void evicted() {
+      boolean logout;
+      synchronized ( this ) {
+        evicted = true;
+        logout = loans <= 0 && ( ended || !session.isLive() || hasLingered() );
+        if ( loans <= 0 && !logout ) {
+          lingering.add( this );
+        }
+      }
+      if ( logout ) {
+        logout();
+      }
+    }
+
+    synchronized boolean hasLingered() {
+      return ticker.read() - lastUsed >= LINGER_NANOS;
+    }
+
+    void logout() {
+      open.remove( session );
+      if ( session.isLive() ) {
+        logger.debug( "Logging out cached session {}", session );
+        session.logout();
+      }
+    }
   }
 
   /**

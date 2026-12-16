@@ -16,17 +16,21 @@ import { TrashPage } from '../features/files/TrashPage';
 import { HomePage } from '../features/home/HomePage';
 import { ContentPage } from '../features/viewer/ContentPage';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
-import { t } from '../i18n';
+import { loadTexts, t, type TextArea } from '../i18n';
 import { PluginAreaPage } from '../features/plugins/PluginAreaPage';
 import { tabId, useTabsStore } from '../shell/tabs-store';
+
+/** An area's page, with the texts that aren't in the first download. */
+const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([page, loadTexts(...areas)]).then(([module]) => module);
 
 // Home and Files are in the first download; the other areas load the first time they are opened
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
 const SchedulesPage = lazyRouteComponent(() => import('../features/schedules/SchedulesPage'), 'SchedulesPage');
 const DataSourcesPage = lazyRouteComponent(() => import('../features/datasources/DataSourcesPage'), 'DataSourcesPage');
-const DatasetsPage = lazyRouteComponent(() => import('../features/datasets/DatasetsPage'), 'DatasetsPage');
-const DatasetEditorPage = lazyRouteComponent(() => import('../features/datasets/DatasetEditorPage'), 'DatasetEditorPage');
-const AdminPage = lazyRouteComponent(() => import('../features/admin/AdminPage'), 'AdminPage');
+const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets'), 'DatasetsPage');
+const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets'), 'DatasetEditorPage');
+// Its Settings tab has the datasets' settings.
+const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
 const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');
 
 /** `values` from the address: parameter name -> its values (strings); anything else is ignored. */

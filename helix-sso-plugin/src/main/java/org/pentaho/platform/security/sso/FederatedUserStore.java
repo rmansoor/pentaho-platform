@@ -31,6 +31,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * The users the identity provider has signed in, with the roles mapped at their last sign-in. Lets
@@ -95,13 +96,42 @@ public class FederatedUserStore {
     return u == null ? null : new Binding( u.getIdp(), u.getSub() );
   }
 
+  /** The user of exactly this name, or null. */
+  public FederatedUser user( String name ) {
+    return name == null ? null : current().get( name );
+  }
+
+  /** The users the filter accepts, in no particular order. */
+  List<FederatedUser> matching( Predicate<FederatedUser> filter ) {
+    return current().values().stream().filter( filter ).toList();
+  }
+
+  /**
+   * Reads the repository again now, so users who signed in on another server a moment ago are known.
+   *
+   * @return false when it could not be read: who a name belongs to is then not known
+   */
+  public boolean refresh() {
+    if ( !enabled ) {
+      return true;
+    }
+    synchronized ( this ) {
+      return loadNow( clock.instant(), loadedAt == null );
+    }
+  }
+
   /** Records a sign-in; the roles replace those of the previous sign-in. */
   public void record( String user, Collection<String> roles, String idp, String sub, String email ) {
+    record( user, roles, idp, sub, null, null, email );
+  }
+
+  /** Records a sign-in with Microsoft Entra ID's {@code tid} and {@code oid} (null for other providers). */
+  public void record( String user, Collection<String> roles, String idp, String sub, String tid, String oid, String email ) {
     if ( !enabled ) {
       return;
     }
     load();
-    FederatedUser signedIn = new FederatedUser( user, new ArrayList<>( roles ), idp, sub, email, clock.instant() );
+    FederatedUser signedIn = new FederatedUser( user, new ArrayList<>( roles ), idp, sub, tid, oid, email, clock.instant() );
     users.put( user, signedIn );
     try {
       persistence.save( signedIn );
@@ -180,23 +210,35 @@ public class FederatedUserStore {
       if ( loadedAt != last ) {
         return; // another thread reloaded meanwhile
       }
-      try {
-        List<FederatedUser> stored = persistence.loadAll();
-        if ( last == null ) {
-          stored = importLegacyFile( stored );
-        }
-        Map<String, FederatedUser> fresh = new ConcurrentHashMap<>();
-        for ( FederatedUser user : stored ) {
-          fresh.put( user.getName(), user );
-        }
-        users.keySet().retainAll( fresh.keySet() );
-        users.putAll( fresh );
-        loadedAt = now;
-      } catch ( Exception e ) {
-        // Not ready yet (start-up) or a repository failure: answer from memory, retry on the next call.
-        logger.debug( "Could not load SSO users from the repository yet", e );
-      }
+      loadNow( now, last == null );
     }
+  }
+
+  /** Call with the lock held; false when the repository could not be read. */
+  private boolean loadNow( Instant now, boolean first ) {
+    try {
+      List<FederatedUser> stored = persistence.loadAll();
+      if ( first ) {
+        stored = importLegacyFile( stored );
+      }
+      Map<String, FederatedUser> fresh = new ConcurrentHashMap<>();
+      for ( FederatedUser user : stored ) {
+        fresh.put( user.getName(), user );
+      }
+      // someone who signed in while the repository was being read may be missing from it: keep them
+      users.values().removeIf( user -> !fresh.containsKey( user.getName() ) && !signedInSince( user, now ) );
+      fresh.forEach( ( name, user ) -> users.merge( name, user, ( held, read ) -> signedInSince( held, now ) ? held : read ) );
+      loadedAt = now;
+      return true;
+    } catch ( Exception e ) {
+      // Not ready yet (start-up) or a repository failure: answer from memory, retry on the next call.
+      logger.debug( "Could not load SSO users from the repository yet", e );
+      return false;
+    }
+  }
+
+  private static boolean signedInSince( FederatedUser user, Instant start ) {
+    return user.getLastSignIn() != null && !user.getLastSignIn().isBefore( start );
   }
 
   private List<FederatedUser> importLegacyFile( List<FederatedUser> stored ) {

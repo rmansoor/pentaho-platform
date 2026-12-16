@@ -17,7 +17,8 @@ import java.util.Objects;
 
 /**
  * A user the identity provider signed in, with the roles mapped at their last sign-in. The name is
- * bound to the identity provider ({@code idp}) and subject ({@code sub}) that first signed in with it.
+ * bound to the identity provider ({@code idp}) and subject ({@code sub}) that first signed in with it; for
+ * Microsoft Entra ID to the tenant and object id ({@code tid}, {@code oid}).
  */
 public final class FederatedUser {
 
@@ -25,14 +26,24 @@ public final class FederatedUser {
   private final List<String> roles;
   private final String idp;
   private final String sub;
+  private final String tid;
+  private final String oid;
   private final String email;
   private final Instant lastSignIn;
 
   public FederatedUser( String name, List<String> roles, String idp, String sub, String email, Instant lastSignIn ) {
+    this( name, roles, idp, sub, null, null, email, lastSignIn );
+  }
+
+  /** {@code tid} and {@code oid} identify a person only together: one without the other is dropped. */
+  public FederatedUser( String name, List<String> roles, String idp, String sub, String tid, String oid, String email,
+                        Instant lastSignIn ) {
     this.name = Objects.requireNonNull( name, "name" );
     this.roles = roles == null ? List.of() : List.copyOf( roles );
     this.idp = idp;
     this.sub = sub;
+    this.tid = oid == null ? null : tid;
+    this.oid = tid == null ? null : oid;
     this.email = email;
     this.lastSignIn = lastSignIn;
   }
@@ -54,6 +65,16 @@ public final class FederatedUser {
     return sub;
   }
 
+  /** Microsoft Entra ID's directory (tenant) id; null for other providers and for records not yet moved over. */
+  public String getTid() {
+    return tid;
+  }
+
+  /** Microsoft Entra ID's object id of the account in {@link #getTid}; null exactly when that is. */
+  public String getOid() {
+    return oid;
+  }
+
   public String getEmail() {
     return email;
   }
@@ -72,12 +93,13 @@ public final class FederatedUser {
     }
     FederatedUser that = (FederatedUser) o;
     return name.equals( that.name ) && roles.equals( that.roles ) && Objects.equals( idp, that.idp ) && Objects.equals( sub, that.sub )
+      && Objects.equals( tid, that.tid ) && Objects.equals( oid, that.oid )
       && Objects.equals( email, that.email ) && Objects.equals( lastSignIn, that.lastSignIn );
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash( name, roles, idp, sub, email, lastSignIn );
+    return Objects.hash( name, roles, idp, sub, tid, oid, email, lastSignIn );
   }
 
   @Override

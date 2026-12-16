@@ -164,7 +164,15 @@
         <!-- [helix] Audit: who made a schedule run as someone else, and owner changes (CWBA-373) -->
         <Logger name="org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter" level="INFO"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
+        <!-- [helix] Audit: who imported which schedules, and who they run as (CWBA-378) -->
+        <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
         <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
+
+        <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
+        <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
+
+        <!-- [helix] Audit of the Tray page (CWDI-230): who read which run's log (user, worker, run, position, result; never the log's text), and who drained, resumed, approved or removed a worker or cancelled a job. -->
+        <Logger name="org.pentaho.platform.tray.audit" level="INFO"/>
 
         <!-- =========================== -->
         <!-- Mondrian Log Levels         -->

@@ -108,6 +108,12 @@ public class SolutionImportHandler implements IPlatformImportHandler {
   }
 
   private List<IImportHelper> importHelpers = new ArrayList<>();
+  /** Which of a manifest's schedules the importer may create (CWBA-378). */
+  private ImportedScheduleOwners scheduleOwners = new ImportedScheduleOwners();
+
+  void setScheduleOwners( ImportedScheduleOwners scheduleOwners ) {
+    this.scheduleOwners = scheduleOwners;
+  }
 
   public SolutionImportHandler( List<IMimeType> mimeTypes ) {
     this.mimeTypes = mimeTypes;
@@ -183,6 +189,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     if ( manifest != null ) {
       // to be removed when interfaces are updated
       overwriteFile = bundle.overwriteInRepository();
+      // CWBA-378: the scheduler's import helper creates schedules as the owners the manifest names, so
+      // only those the importer may create are left for it
+      scheduleOwners.vet( manifest.getScheduleList(), getLogger() );
       runImportHelpers( getImportCtx( importState ) );
     }
     if ( importState.partialImport ) {

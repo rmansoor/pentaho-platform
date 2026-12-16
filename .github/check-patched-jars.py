@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Fails when a Pentaho Server zip (or an unpacked server folder) ships a library jar without our fixes (CWBA-400).
+
+    check-patched-jars.py <pentaho-server-ce zip or folder>
+
+The jars come from a Maven registry under one unchanging SNAPSHOT version, so a build can pick up the stock jar without
+anyone noticing: that is how :8090 lost the JDBC protection on 2026-12-13. Every copy in the server is checked, also
+those of the Kettle plugins: their class loaders prefer the plugin's own jar to the one in WEB-INF/lib. Needs javap (a
+JDK) on the PATH.
+"""
+import fnmatch
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+CORE = 'org/pentaho/reporting/engine/classic/core/modules/'
+SQL = CORE + 'misc/datafactory/sql/'
+HTML = CORE + 'output/table/html/helper/'
+OLAP4J = 'org/pentaho/reporting/engine/classic/extensions/datasources/olap4j/connections/'
+
+CHARTS = 'org/pentaho/plugin/jfreereport/reportcharts/'
+
+# The setting is read, and after the log call for "off" the method returns the chart it was given.
+CHART_SETTING = re.compile(r'String org\.pentaho\.reporting\.engine\.classic\.core\.allowScriptEvaluation\n'
+                           r'(?:(?!BSFManager).)*?Log\.error:\(Ljava/lang/Object;\)V\n'
+                           r'\s+\d+: aload_1\n\s+\d+: areturn\n', re.DOTALL)
+
+# jar name -> [(fix, class, text or pattern that javap -c -p must print for it)]
+FIXES = {
+    'classic-core': [
+        ('CWBA-298 JDBC policy', SQL + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.reason:'),
+        ('CWBA-297 HTML link filter', HTML + 'WriterService', f'Method {HTML}LinkFilteringXmlWriter."<init>":'),
+    ],
+    'classic-extensions-olap4j': [
+        ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
+    ],
+    'legacy-charts': [
+        ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
+    ],
+    'pentaho-metadata': [
+        ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
+         'public int hashCode();'),
+    ],
+}
+# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at
+REQUIRED = [f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar' for name in FIXES]
+
+
+def library(path):
+    """The patched library a file is a copy of, or None."""
+    return next((n for n in FIXES if fnmatch.fnmatch(os.path.basename(path), f'{n}-[0-9]*.jar')), None)
+
+
+def copies(root):
+    """(path in the server, jar bytes) for every copy of the patched libraries."""
+    if os.path.isdir(root):
+        root = os.path.abspath(root)
+        for folder, _, files in os.walk(root):
+            for f in filter(library, files):
+                with open(os.path.join(folder, f), 'rb') as jar:
+                    yield os.path.relpath(jar.name, os.path.dirname(root)), jar.read()
+    else:
+        with zipfile.ZipFile(root) as z:
+            for path in filter(library, z.namelist()):
+                yield path, z.read(path)
+
+
+def missing(jar, name):
+    """The fixes the jar doesn't have."""
+    for fix, cls, expected in FIXES[name]:
+        p = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
+        found = expected.search(p.stdout) if isinstance(expected, re.Pattern) else expected in p.stdout
+        if p.returncode != 0 or not found:
+            yield fix
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    found, problems = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        jar = os.path.join(tmp, 'checked.jar')
+        for path, data in copies(sys.argv[1]):
+            with open(jar, 'wb') as f:
+                f.write(data)
+            lost = list(missing(jar, library(path)))
+            found.append(path)
+            problems += [f'{path} lacks {fix}' for fix in lost]
+            print(('MISSING ' + ', '.join(lost)) if lost else 'ok', hashlib.sha256(data).hexdigest()[:12], path, sep='\t')
+    for pattern in REQUIRED:
+        if not any(fnmatch.fnmatch('/' + path, pattern) for path in found):
+            problems.append(f'no jar matches {pattern}')
+    for p in problems:
+        print(f'::error title=Patched jar missing::{p}')
+    if problems:
+        sys.exit('The server would ship without fixes. Publish the jars (patched-libraries workflow), then build again.')
+    print(f'{len(found)} jars have the fixes')
+
+
+if __name__ == '__main__':
+    main()

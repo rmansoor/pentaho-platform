@@ -1,11 +1,12 @@
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, cn } from '@helix/ui';
-import { RUN_STATES, useTrayRuns, type RunFilter, type RunState, type TrayRun, type TrayWorker } from '../api/tray';
+import { RUN_STATES, useTrayRuns, type RunFilter, type RunState, type TrayRun, type TrayWorker, offersRunLog } from '../api/tray';
 import { formatDateTime } from '../ui/format';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
 import { carteRunUrl, duration } from './format';
+import { RunLogSheet } from './RunLogSheet';
 
 /** Badge colours per run state; failures in the danger tone, runs in progress in the success tone. */
 const RUN_TONE: Record<RunState, string> = {
@@ -28,10 +29,12 @@ const selectClass = 'h-9 rounded-control border border-border bg-surface px-2.5 
 
 /**
  * Run history (CWDI-177): every transformation and job the workers reported, newest first, 50 at a time. Each run
- * links to its page on Carte, which shows the log; Carte asks for its own login there.
+ * opens its log, through Tray (CWDI-230), when its worker offers that; otherwise it links to its page on Carte, which
+ * shows the log and asks for Carte's own login.
  */
 export function RunsTable({ workers, now }: { workers: TrayWorker[]; now: number }) {
   const [filter, setFilter] = useState<RunFilter>({});
+  const [logOf, setLogOf] = useState<TrayRun | null>(null);
   const runs = useTrayRuns(filter, true);
   const byId = new Map(workers.map((w) => [w.workerId, w]));
   const rows = runs.data?.pages.flatMap((p) => p.runs) ?? [];
@@ -118,7 +121,16 @@ export function RunsTable({ workers, now }: { workers: TrayWorker[]; now: number
                       <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-fg-soft">{r.startedAt ? formatDateTime(new Date(r.startedAt)) : '—'}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] tabular-nums text-fg-soft">{took(r, now)}</td>
                       <td className="whitespace-nowrap px-[18px] py-2.5 text-[12.5px]">
-                        {href ? (
+                        {offersRunLog(worker) ? (
+                          <button
+                            type="button"
+                            onClick={() => setLogOf(r)}
+                            aria-label={t('tray.runLog.openFor', { name: r.name })}
+                            className="cursor-pointer border-0 bg-transparent p-0 text-accent hover:underline"
+                          >
+                            {t('tray.runLog.open')}
+                          </button>
+                        ) : href ? (
                           <a
                             href={href}
                             target="_blank"
@@ -149,6 +161,9 @@ export function RunsTable({ workers, now }: { workers: TrayWorker[]; now: number
             )}
           </div>
         </>
+      )}
+      {logOf && (
+        <RunLogSheet key={`${logOf.workerId}/${logOf.carteId}`} run={logOf} worker={byId.get(logOf.workerId)} onClose={() => setLogOf(null)} />
       )}
     </Card>
   );

@@ -552,6 +552,52 @@
               <overWriteSnapshots>true</overWriteSnapshots>
             </configuration>
           </execution>
+          <!-- The Pentaho Reporting Output step (pentaho-reporting-plugins) and Automatic Documentation (pdi-core-plugins)
+               bring their own reporting engine, and prefer it to the server's. Their zips are prebuilt with the stock
+               engine, without the JDBC policy (CWBA-298): give them the server's jars (CWBA-400).
+               .github/check-patched-jars.py checks the result. -->
+          <execution>
+            <id>patched-reporting-engine</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-core-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-extensions-olap4j</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-extensions-olap4j-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>legacy-charts</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>legacy-charts-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
+                  <destFileName>classic-core-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
 

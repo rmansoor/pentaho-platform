@@ -1,5 +1,6 @@
 import { fixtureReportPrompt } from './report-fixture';
 import {
+  kindOf,
   OVERWRITE_MODE,
   parseFolderResponse,
   parseItemResponse,
@@ -124,6 +125,8 @@ export interface FixtureOptions {
   user?: string;
   /** Per-user settings as stored on the server (e.g. favorites JSON). */
   settings?: Record<string, string>;
+  /** Generated files by source path: [output path, created ISO date]. */
+  generated?: Record<string, Array<[string, string]>>;
   /** Whether the signed-in user is an administrator (default true). */
   administrator?: boolean;
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
@@ -255,6 +258,23 @@ export function createFixtureRepoSource(
       if (options.noPaging) return { items: ordered, done: true };
       const items = ordered.slice(offset, offset + limit);
       return { items, done: items.length !== limit || offset + limit >= ordered.length };
+    },
+    async generatedContent(path) {
+      await wait();
+      return (options.generated?.[path] ?? []).map(([out, when]) => {
+        const name = out.slice(out.lastIndexOf('/') + 1);
+        return {
+          id: `id:${out}`,
+          path: out,
+          name,
+          title: name.replace(/\.[^.]+$/, ''),
+          folder: false,
+          hidden: false,
+          kind: kindOf(out),
+          created: new Date(when),
+          modified: new Date(when),
+        };
+      });
     },
     async listTrash() {
       await wait();
