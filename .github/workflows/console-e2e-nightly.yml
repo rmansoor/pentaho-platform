@@ -6,11 +6,10 @@ on:
   schedule:
     - cron: '17 8 * * *' # UTC
   workflow_dispatch:
-  push: { branches: [ CWBA-418-nightly-trigger ] } # temporary: to try the call
 
 permissions:
   contents: read
 
 jobs:
   nightly:
-    uses: rmansoor/pentaho-platform/.github/workflows/console-e2e.yml@CWBA-418-nightly-e2e
+    uses: rmansoor/pentaho-platform/.github/workflows/console-e2e.yml@helix-rebrand
