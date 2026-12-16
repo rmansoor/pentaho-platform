@@ -48,6 +48,16 @@ desktop and command-line tools).
    identity provider to `sso.properties`. On a server people use, leave out the first and last of these,
    and don't put the test realm's users on a server others can reach.
 
+### Signing in with a private key (CWBA-357)
+
+The realm's client `helix-server-key` takes a signed statement instead of a secret. `keycloak.sh up` makes its
+key (`.client-key.p12`, opened with the client secret; git-ignored). To check it against the running Keycloak,
+from Keycloak's sign-in page to the tokens, and with a key Keycloak doesn't know:
+
+    mvn test -Dtest=ClientKeysKeycloakTest -Dsso.keycloak.issuer=http://localhost:8180/realms/helix -Dsso.keycloak.helix=http://localhost:8080
+
+Use the `HELIX_URL` that Keycloak was started with. Without the issuer the test is skipped.
+
 ### Bearer tokens on the API (CWBA-294)
 
 The realm also has `helix-automation` (a service account: client credentials) and `helix-cli` (a

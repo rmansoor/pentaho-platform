@@ -62,7 +62,8 @@ import java.util.regex.Pattern;
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
  * <p>
  * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
- * with the user, worker, run and position, never the text: Tray itself only sees the admin token.
+ * with the user, worker, run and position, never the text: Tray itself only sees the admin token. Every change to a
+ * worker or job is written there too.
  * <p>
  * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
  * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
@@ -75,7 +76,10 @@ public class TrayResource {
   static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
 
   private static final Log logger = LogFactory.getLog( TrayResource.class );
-  /** Who read which run's log. On at INFO in the server's log4j2.xml, where org.pentaho is at ERROR. */
+  /**
+   * Who read which run's log, and who changed a worker or job. On at INFO in the server's log4j2.xml, where
+   * org.pentaho is at ERROR.
+   */
   static final String AUDIT = "org.pentaho.platform.tray.audit";
   /** Tray may take 5 s to connect to a worker and 4 s to read its answer; giving up sooner would hide its reason. */
   static final int MIN_LOG_TIMEOUT_MS = 10_000;
@@ -146,35 +150,35 @@ public class TrayResource {
   @Path( "/environment" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getEnvironment() {
-    return forward( "GET", "/environment", null, List.of(), false );
+    return forward( "GET", "/environment", null, List.of() );
   }
 
   @GET
   @Path( "/workers" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getWorkers( @Context UriInfo uriInfo ) {
-    return forward( "GET", "/workers", uriInfo, WORKER_FILTERS, false );
+    return forward( "GET", "/workers", uriInfo, WORKER_FILTERS );
   }
 
   @GET
   @Path( "/workers/{id}" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getWorker( @PathParam( "id" ) String id ) {
-    return validId( id ) ? forward( "GET", "/workers/" + id, null, List.of(), false ) : badId();
+    return validId( id ) ? forward( "GET", "/workers/" + id, null, List.of() ) : badId();
   }
 
   @GET
   @Path( "/workers/{id}/metrics" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getWorkerMetrics( @PathParam( "id" ) String id, @Context UriInfo uriInfo ) {
-    return validId( id ) ? forward( "GET", "/workers/" + id + "/metrics", uriInfo, METRIC_FILTERS, false ) : badId();
+    return validId( id ) ? forward( "GET", "/workers/" + id + "/metrics", uriInfo, METRIC_FILTERS ) : badId();
   }
 
   @GET
   @Path( "/runs" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getRuns( @Context UriInfo uriInfo ) {
-    return forward( "GET", "/runs", uriInfo, RUN_FILTERS, false );
+    return forward( "GET", "/runs", uriInfo, RUN_FILTERS );
   }
 
   /** Part of a run's log, from {@code fromLine} on, or its end without one (CWDI-230). */
@@ -194,10 +198,10 @@ public class TrayResource {
       return error( 400, "invalid_request", "fromLine must be a whole number of at least 0." );
     }
     Response response = forward( "GET", "/runs/" + workerId + "/" + carteId + "/log?fromLine=" + from, null, List.of(),
-      false, MIN_LOG_TIMEOUT_MS );
+      MIN_LOG_TIMEOUT_MS );
     // Refused reads too. The ids and the position are checked above; a user name could hold anything.
-    audit.accept( "run log read: user=" + String.valueOf( userName.get() ).replaceAll( "\\p{Cntrl}", "?" ) + " worker="
-      + workerId + " run=" + carteId + " fromLine=" + from + " -> HTTP " + response.getStatus() );
+    audit.accept( "run log read: user=" + auditUser() + " worker=" + workerId + " run=" + carteId + " fromLine=" + from
+      + " -> HTTP " + response.getStatus() );
     return response;
   }
 
@@ -206,14 +210,14 @@ public class TrayResource {
   @Path( "/jobs" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getJobs( @Context UriInfo uriInfo ) {
-    return forward( "GET", "/jobs", uriInfo, JOB_FILTERS, false );
+    return forward( "GET", "/jobs", uriInfo, JOB_FILTERS );
   }
 
   @GET
   @Path( "/jobs/{id}" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getJob( @PathParam( "id" ) String id ) {
-    return validJobId( id ) ? forward( "GET", "/jobs/" + id, null, List.of(), false ) : badJobId();
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id, null, List.of() ) : badJobId();
   }
 
   /** Where a queued job would run now, and why each worker was or wasn't picked. */
@@ -221,7 +225,7 @@ public class TrayResource {
   @Path( "/jobs/{id}/placement" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getJobPlacement( @PathParam( "id" ) String id ) {
-    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/placement", null, List.of(), false ) : badJobId();
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/placement", null, List.of() ) : badJobId();
   }
 
   /** Every time the job was sent to a worker. */
@@ -229,7 +233,7 @@ public class TrayResource {
   @Path( "/jobs/{id}/attempts" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response getJobAttempts( @PathParam( "id" ) String id ) {
-    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/attempts", null, List.of(), false ) : badJobId();
+    return validJobId( id ) ? forward( "GET", "/jobs/" + id + "/attempts", null, List.of() ) : badJobId();
   }
 
   /** Cancels a job; Tray stops it on Carte if a worker holds it, and answers 409 once it has ended. */
@@ -237,28 +241,28 @@ public class TrayResource {
   @Path( "/jobs/{id}/cancel" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response cancelJob( @PathParam( "id" ) String id ) {
-    return validJobId( id ) ? forward( "POST", "/jobs/" + id + "/cancel", null, List.of(), true ) : badJobId();
+    return validJobId( id ) ? change( "POST", "/jobs/" + id + "/cancel" ) : badJobId();
   }
 
   @POST
   @Path( "/workers/{id}/drain" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response drain( @PathParam( "id" ) String id ) {
-    return validId( id ) ? forward( "POST", "/workers/" + id + "/drain", null, List.of(), true ) : badId();
+    return validId( id ) ? change( "POST", "/workers/" + id + "/drain" ) : badId();
   }
 
   @POST
   @Path( "/workers/{id}/resume" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response resume( @PathParam( "id" ) String id ) {
-    return validId( id ) ? forward( "POST", "/workers/" + id + "/resume", null, List.of(), true ) : badId();
+    return validId( id ) ? change( "POST", "/workers/" + id + "/resume" ) : badId();
   }
 
   @POST
   @Path( "/workers/{id}/approve" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response approve( @PathParam( "id" ) String id ) {
-    return validId( id ) ? forward( "POST", "/workers/" + id + "/approve", null, List.of(), true ) : badId();
+    return validId( id ) ? change( "POST", "/workers/" + id + "/approve" ) : badId();
   }
 
   /** Removes an offline or deregistered worker from Tray (Tray refuses any other state with 409). */
@@ -266,16 +270,27 @@ public class TrayResource {
   @Path( "/workers/{id}" )
   @Produces( MediaType.APPLICATION_JSON )
   public Response remove( @PathParam( "id" ) String id ) {
-    return validId( id ) ? forward( "DELETE", "/workers/" + id + "?force=true", null, List.of(), true ) : badId();
+    return validId( id ) ? change( "DELETE", "/workers/" + id + "?force=true" ) : badId();
+  }
+
+  private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams ) {
+    return forward( method, trayPath, uriInfo, allowedParams, 0 );
+  }
+
+  /** A change to a worker or job. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
+  private Response change( String method, String trayPath ) {
+    Response response = forward( method, trayPath, null, List.of() );
+    audit.accept( "change: user=" + auditUser() + " " + method + " " + trayPath + " -> HTTP " + response.getStatus() );
+    return response;
+  }
+
+  /** The signed-in user on one line: a user name could hold anything. */
+  private String auditUser() {
+    return String.valueOf( userName.get() ).replaceAll( "\\p{Cntrl}", "?" );
   }
 
   private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
-                            boolean write ) {
-    return forward( method, trayPath, uriInfo, allowedParams, write, 0 );
-  }
-
-  private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
-                            boolean write, int minTimeoutMs ) {
+                            int minTimeoutMs ) {
     if ( !isAdmin() ) {
       return forbidden();
     }
@@ -320,9 +335,6 @@ public class TrayResource {
     if ( status >= 500 ) {
       logger.warn( "Tray answered HTTP " + status + " for " + method + " " + trayPath );
       return error( 502, "tray_error", "Tray answered HTTP " + status + "." );
-    }
-    if ( write ) {
-      logger.info( "Tray: " + userName.get() + " " + method + " " + trayPath + " -> HTTP " + status );
     }
     Response.ResponseBuilder out = Response.status( status ).cacheControl( noStore() );
     String body = response.body();

@@ -22,7 +22,7 @@ import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { usePluginAdminPanels } from '../../api/plugin-menu';
-import { MailTab } from './MailTab';
+import { LeaveMailDialog, MailTab, useMailDirty } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
@@ -40,6 +40,8 @@ type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'ss
  */
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('users');
+  // MAIL-05: switching away from the Mail tab with unsaved changes asks first.
+  const [leavingFor, setLeavingFor] = useState<Tab | null>(null);
   // The Single sign-on tab appears only when the Helix SSO plugin answers.
   const sso = useSsoSettings();
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
@@ -64,6 +66,7 @@ export function AdminPage() {
         onChange={(next) => {
           // A plugin panel that registered (mantle_registerSysAdminPanel) may keep the user, e.g. with unsaved changes.
           if (next === tab) return;
+          if (tab === 'mail' && useMailDirty.getState().dirty) return setLeavingFor(next);
           if (!tab.startsWith('plugin:')) return setTab(next);
           void askToLeaveAdminPanel(tab.slice('plugin:'.length)).then((ok) => ok && setTab(next));
         }}
@@ -88,6 +91,15 @@ export function AdminPage() {
           )
         }
       </Tabs>
+      <LeaveMailDialog
+        open={leavingFor !== null}
+        onStay={() => setLeavingFor(null)}
+        onLeave={() => {
+          useMailDirty.setState({ dirty: false });
+          setTab(leavingFor!);
+          setLeavingFor(null);
+        }}
+      />
     </div>
   );
 }
@@ -139,7 +151,7 @@ function MasterList({
                 checked={checked.has(item)}
                 disabled={!!locked}
                 onChange={(e) => onCheck(item, e.target.checked)}
-                className="ml-1.5 size-4 shrink-0 accent-[var(--hx-accent)] disabled:opacity-40"
+                className="ml-1 size-6 shrink-0 accent-[var(--hx-accent)] disabled:opacity-40"
               />
             )}
             <button
@@ -169,6 +181,7 @@ function ListSearch({ label, value, onChange }: { label: string; value: string; 
       <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
       <input
         type="search"
+        data-shortcut="filter"
         aria-label={label}
         placeholder={label}
         value={value}

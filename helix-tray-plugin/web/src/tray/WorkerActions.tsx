@@ -3,9 +3,13 @@ import { Button } from '@helix/ui';
 import { useWorkerAction, type TrayWorker, type WorkerAction } from '../api/tray';
 import { t } from '../i18n';
 
-/** The actions that fit the worker's state. */
+/**
+ * The actions that fit the worker's state. A worker that is shutting down can't be resumed (Tray refuses it) and gets no
+ * new jobs anyway, so there is nothing to drain or resume; only an approval still counts, for when it is back.
+ */
 function actionsFor(worker: TrayWorker): WorkerAction[] {
   if (worker.state === 'PENDING') return ['approve', 'reject'];
+  if (worker.shuttingDown) return [];
   if (worker.state === 'ONLINE' || worker.state === 'STALE') return ['drain'];
   if (worker.state === 'DRAINING') return ['resume'];
   if (worker.state === 'OFFLINE' || worker.state === 'DEREGISTERED') return ['remove'];
@@ -33,7 +37,7 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
   const [error, setError] = useState<string | null>(null);
   const run = useWorkerAction();
   const actions = actionsFor(worker);
-  if (actions.length === 0 || worker.legacy) return null;
+  if ((actions.length === 0 && !worker.shuttingDown) || worker.legacy) return null;
 
   const go = (action: WorkerAction) => {
     setError(null);
@@ -52,7 +56,8 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
   return (
     <section aria-labelledby="tray-sheet-actions" className="flex flex-col gap-2">
       <h3 id="tray-sheet-actions" className="sr-only">{t('tray.actions.title')}</h3>
-      {confirming ? (
+      {worker.shuttingDown && <p className="m-0 rounded-control bg-accent-soft px-3 py-2 text-[12.5px] text-accent">{t('tray.actions.shuttingDown')}</p>}
+      {actions.length === 0 ? null : confirming ? (
         <div className="flex flex-col gap-2 rounded-card bg-bg p-3">
           <p className="m-0 text-[13px]">{t(CONFIRM[confirming], { name: worker.name })}</p>
           <div className="flex gap-2">

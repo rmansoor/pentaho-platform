@@ -52,72 +52,23 @@ jobs:
 
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v5
+      # Everything except Maven Central goes to the GitHub Packages registry (.github/ci-maven-settings.sh), including
+      # the vendor repositories still declared in Pentaho's parent POMs (they don't answer). The registry serves any of
+      # rmansoor's packages through one URL. The token stays in an environment variable; settings.xml only refers to it.
+      - uses: ./.github/actions/maven
         with:
-          distribution: temurin
           java-version: '17'
-          cache: maven
-
-      # Everything except Maven Central goes to the GitHub Packages registry, including the
-      # vendor repositories still declared in Pentaho's parent POMs (they don't answer).
-      # The registry serves any of rmansoor's packages through this URL. The token stays in an
-      # environment variable; settings.xml only refers to it.
-      - name: Write Maven settings
-        run: |
-          mkdir -p ~/.m2
-          cat > ~/.m2/settings.xml <<'EOF'
-          <settings>
-            <servers>
-              <server>
-                <id>github-packages</id>
-                <username>${env.GITHUB_ACTOR}</username>
-                <password>${env.PACKAGES_READ_TOKEN}</password>
-              </server>
-            </servers>
-            <mirrors>
-              <mirror>
-                <id>github-packages</id>
-                <mirrorOf>*,!central,!ci-repository,!github-packages</mirrorOf>
-                <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
-              </mirror>
-            </mirrors>
-            <!-- Three artifacts the registry refuses (capital letters): .mvn/ci-repository/README.md -->
-            <profiles>
-              <profile>
-                <id>ci-repository</id>
-                <repositories>
-                  <repository>
-                    <id>github-packages</id>
-                    <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
-                    <snapshots><enabled>true</enabled></snapshots>
-                  </repository>
-                  <repository>
-                    <id>ci-repository</id>
-                    <url>file://${env.GITHUB_WORKSPACE}/.mvn/ci-repository</url>
-                  </repository>
-                </repositories>
-                <pluginRepositories>
-                  <pluginRepository>
-                    <id>github-packages</id>
-                    <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
-                    <snapshots><enabled>true</enabled></snapshots>
-                  </pluginRepository>
-                </pluginRepositories>
-              </profile>
-            </profiles>
-            <activeProfiles>
-              <activeProfile>ci-repository</activeProfile>
-            </activeProfiles>
-          </settings>
-          EOF
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
 
       # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
       # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
+      # -U: the cached Maven repository can hold an older snapshot of a library we patch (CWBA-400).
       - name: Build
+        id: build
         env:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: >-
-          mvn -B -ntp -DskipTests
+          .github/ci-mvn.sh -B -ntp -U -DskipTests
           -DnodeDownloadRoot=https://nodejs.org/dist/ -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/
           install
 
@@ -130,6 +81,10 @@ jobs:
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
 
+      # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
+      - name: Check that the zip has our library fixes
+        run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
@@ -137,6 +92,10 @@ jobs:
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
+
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache
 
     outputs:
       zip-path: ${{ steps.zip.outputs.path }}

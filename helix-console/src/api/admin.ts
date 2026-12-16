@@ -31,23 +31,70 @@ async function put(path: string, body?: unknown) {
   }
 }
 
-/** Mail server settings (/api/emailconfig). OAuth fields are carried through unchanged. */
+/** How the console signs in to the mail server: the server's EmailConstants AUTH_TYPE_*. */
+export type MailAuth = 'no_auth' | 'basic' | 'XOAUTH2';
+export type MailGrant = 'client_credentials' | 'refresh_token' | 'authorization_code';
+
+/**
+ * What the server sends in place of a saved secret (EmailResource.SAVED_SECRET): secrets are write-only. Sent back
+ * unchanged it keeps the saved value; an empty value clears it.
+ */
+export const SAVED_SECRET = '********';
+
+/** The server's 400 answer when a saved secret would go to another server (EmailResource.SECRET_MOVED). */
+export const SECRET_MOVED = 'EmailConfig.SAVED_SECRET_NEEDS_SAME_SERVER';
+
+/** The secrets a mail configuration holds; the server never sends them back. */
+export const MAIL_SECRETS = ['password', 'clientSecret', 'refreshToken', 'authorizationCode'] as const;
+export type MailSecret = (typeof MAIL_SECRETS)[number];
+
+/**
+ * Whether a saved secret may go where this form sends mail: the server keeps one only for the same host, port,
+ * protocol, TLS settings and user name, and for OAuth the same token URL and client ID (EmailResource.sameDestination).
+ */
+export function sameMailDestination(a: MailConfig, b: MailConfig): boolean {
+  const same =
+    a.smtpHost.trim().toLowerCase() === b.smtpHost.trim().toLowerCase() &&
+    a.smtpPort === b.smtpPort &&
+    a.smtpProtocol.toLowerCase() === b.smtpProtocol.toLowerCase() &&
+    a.useSsl === b.useSsl &&
+    a.useStartTls === b.useStartTls &&
+    a.userId.trim() === b.userId.trim();
+  return same && (a.authMechanism !== 'XOAUTH2' || (a.tokenUrl.trim() === b.tokenUrl.trim() && a.clientId.trim() === b.clientId.trim()));
+}
+
+/** Mail server settings (/api/emailconfig). */
 export interface MailConfig {
   smtpHost: string;
   smtpPort: number;
   smtpProtocol: string;
   useSsl: boolean;
   useStartTls: boolean;
+  /** Kept in step with authMechanism: the server reads both. */
   authenticate: boolean;
+  authMechanism: MailAuth;
   userId: string;
   password: string;
+  /** OAuth 2.0 (MAIL-02). */
+  clientId: string;
+  clientSecret: string;
+  tokenUrl: string;
+  scope: string;
+  grantType: MailGrant;
+  redirectUri: string;
+  refreshToken: string;
+  authorizationCode: string;
   defaultFrom: string;
   fromName: string;
   /** Everything else the server sent (authMechanism, clientId, …), returned as-is on save. */
   rest: Record<string, unknown>;
 }
 
-const MAIL_KEYS = ['smtpHost', 'smtpPort', 'smtpProtocol', 'useSsl', 'useStartTls', 'authenticate', 'userId', 'password', 'defaultFrom', 'fromName'] as const;
+const MAIL_KEYS = [
+  'smtpHost', 'smtpPort', 'smtpProtocol', 'useSsl', 'useStartTls', 'authenticate', 'authMechanism', 'userId', 'password',
+  'clientId', 'clientSecret', 'tokenUrl', 'scope', 'grantType', 'redirectUri', 'refreshToken', 'authorizationCode', 'defaultFrom', 'fromName',
+] as const;
+const GRANTS: MailGrant[] = ['client_credentials', 'refresh_token', 'authorization_code'];
 
 export function parseMailConfig(json: unknown): MailConfig {
   const o = (json ?? {}) as Record<string, unknown>;
@@ -61,8 +108,18 @@ export function parseMailConfig(json: unknown): MailConfig {
     useSsl: bool('useSsl'),
     useStartTls: bool('useStartTls'),
     authenticate: bool('authenticate'),
+    // Older files have no mechanism: signing in meant a user name and password.
+    authMechanism: str('authMechanism').toUpperCase() === 'XOAUTH2' ? 'XOAUTH2' : bool('authenticate') ? 'basic' : 'no_auth',
     userId: str('userId'),
     password: str('password'),
+    clientId: str('clientId'),
+    clientSecret: str('clientSecret'),
+    tokenUrl: str('tokenUrl'),
+    scope: str('scope'),
+    grantType: (GRANTS as string[]).includes(str('grantType')) ? (str('grantType') as MailGrant) : 'client_credentials',
+    redirectUri: str('redirectUri'),
+    refreshToken: str('refreshToken'),
+    authorizationCode: str('authorizationCode'),
     defaultFrom: str('defaultFrom'),
     fromName: str('fromName'),
     rest,
@@ -71,11 +128,24 @@ export function parseMailConfig(json: unknown): MailConfig {
 
 export function mailConfigBody(config: MailConfig): string {
   const { rest, ...fields } = config;
-  return JSON.stringify({ ...rest, ...fields });
+  return JSON.stringify({ ...rest, ...fields, authenticate: fields.authMechanism !== 'no_auth' });
 }
 
 /** The test endpoint answers a message key; note the server's spelling of SUCESS. */
 export const mailTestPassed = (result: string) => /EmailTester\.SUC+ESS/.test(result);
+
+/** A test email's outcome; a failure carries the mail server's own words when the server sends them. */
+export interface MailTestResult {
+  ok: boolean;
+  reason?: string;
+}
+
+/** "EmailTester.FAIL: Couldn't connect to host…" → the reason after the key. */
+export function mailTestResult(result: string): MailTestResult {
+  if (mailTestPassed(result)) return { ok: true };
+  const reason = /EmailTester\.FAIL:\s*(.+)/s.exec(result)?.[1]?.trim();
+  return reason ? { ok: false, reason } : { ok: false };
+}
 
 /** What each role may do (/api/userroledao/logicalRoleMap). */
 export interface RolePermissions {
@@ -121,7 +191,7 @@ const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
 const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
 
 /** How an identity provider gets its client secret, as the server reports it: never the value. */
-export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string };
+export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string } | /** a private key, set in the file */ { kind: 'key' };
 
 /** One identity provider in sso.properties. */
 export interface SsoProvider {
@@ -248,7 +318,7 @@ const ssoSettingsSchema = z.object({
       clientId: z.string().nullish(),
       scopes: z.array(z.string()),
       bearerAudience: z.string().nullish(),
-      secret: z.object({ kind: z.enum(['none', 'value', 'env']), env: z.string().nullish() }),
+      secret: z.object({ kind: z.enum(['none', 'value', 'env', 'key']), env: z.string().nullish() }),
       serviceAccounts: z.number(),
     }),
   ),
@@ -388,7 +458,7 @@ export interface AdminSource {
   getMailConfig(signal?: AbortSignal): Promise<MailConfig>;
   setMailConfig(config: MailConfig): Promise<void>;
   /** Sends a test email with these (unsaved) settings; true when the server reports success. */
-  testMail(config: MailConfig): Promise<boolean>;
+  testMail(config: MailConfig): Promise<MailTestResult>;
   /** Users who sign in through SSO; null when the SSO plugin is not installed or keeps no users. */
   listSsoUsers(signal?: AbortSignal): Promise<SsoUser[] | null>;
   /** Forgets an SSO user: they leave the pickers until they sign in again. */
@@ -468,12 +538,14 @@ export const httpAdminSource: AdminSource = {
   getMailConfig: async (signal) => parseMailConfig(await getJson('/emailconfig/getEmailConfig', z.unknown(), signal)),
   async setMailConfig(config) {
     const response = await send('PUT', '/emailconfig/setEmailConfig', { body: mailConfigBody(config), contentType: 'application/json' });
+    if (response.status === 400 && (await response.text()).includes(SECRET_MOVED)) throw new ApiError(400, '/emailconfig/setEmailConfig', t('admin.mail.secretMoved'));
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/setEmailConfig', t('common.errors.mailNotSaved', { status: response.status }));
   },
   async testMail(config) {
     const response = await send('PUT', '/emailconfig/sendEmailTest', { body: mailConfigBody(config), contentType: 'application/json', accept: 'text/plain' });
+    if (response.status === 400 && (await response.clone().text()).includes(SECRET_MOVED)) return { ok: false, reason: t('admin.mail.secretMoved') };
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/sendEmailTest', t('common.errors.mailTestFailed', { status: response.status }));
-    return mailTestPassed(await response.text());
+    return mailTestResult(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
   refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),

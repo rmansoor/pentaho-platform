@@ -26,6 +26,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -74,6 +76,8 @@ public class HelixOidcUserService extends OidcUserService {
   public static final String UNKNOWN_PROVIDER = "unknown_identity_provider";
   public static final String UNVERIFIED_EMAIL = "unverified_email";
   public static final String TENANT_NOT_ALLOWED = "tenant_not_allowed";
+  /** Google, with {@code allowed-domains}: a personal account, or one of another company. The sign-in page says so. */
+  public static final String COMPANY_ACCOUNT_NEEDED = "company_account_needed";
   public static final String DOMAIN_NOT_ALLOWED = "domain_not_allowed";
 
   /** Whether a name belongs to an existing local (non-federated) account. */
@@ -88,9 +92,12 @@ public class HelixOidcUserService extends OidcUserService {
   private final FederatedUserStore store;
   private final LocalUsers localUsers;
   private final Consumer<String> evict;
+  private final GraphGroups graph;
+  private final NamedUserRoles namedRoles;
 
-  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store ) {
-    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict );
+  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles ) {
+    this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict, new GraphGroups(),
+      namedRoles );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers ) {
@@ -99,6 +106,13 @@ public class HelixOidcUserService extends OidcUserService {
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
                         Consumer<String> evict ) {
+    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ) );
+  }
+
+  HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
+                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles ) {
+    this.namedRoles = namedRoles;
+    this.graph = graph;
     this.evict = evict;
     this.settings = settings;
     this.roleMapper = roleMapper;
@@ -152,10 +166,16 @@ public class HelixOidcUserService extends OidcUserService {
 
   @Override
   public OidcUser loadUser( OidcUserRequest request ) throws OAuth2AuthenticationException {
-    return toPentahoUser( super.loadUser( request ), request.getClientRegistration().getRegistrationId() );
+    return toPentahoUser( super.loadUser( request ), request.getClientRegistration().getRegistrationId(),
+      request.getAccessToken().getTokenValue() );
   }
 
   OidcUser toPentahoUser( OidcUser user, String registrationId ) {
+    return toPentahoUser( user, registrationId, null );
+  }
+
+  /** @param accessToken this sign-in's access token: used here at most, never kept */
+  OidcUser toPentahoUser( OidcUser user, String registrationId, String accessToken ) {
     SsoSettings.Registration registration = settings.registration( registrationId );
     if ( registration == null ) {
       throw refuse( UNKNOWN_PROVIDER, "'" + registrationId + "' is no longer a configured identity provider", registrationId, null );
@@ -170,7 +190,7 @@ public class HelixOidcUserService extends OidcUserService {
     EntraIdentity who = null;
     FederatedUser known = null;
     try {
-      SignInRules.check( registration, claims, claimed );
+      SignInRules.check( registration, claims, user.getIdToken().getClaims(), claimed );
       if ( registration.entra() ) {
         // from the ID token itself: the user's claims also have what the userinfo answer adds, unsigned
         who = EntraIdentity.of( user.getIdToken().getClaims() );
@@ -198,17 +218,19 @@ public class HelixOidcUserService extends OidcUserService {
       if ( holder != null && holder.getOid() != null ) {
         throw refuse( BOUND_ELSEWHERE, "'" + name + "' belongs to another account at the identity provider", registrationId, name );
       }
+      if ( !registration.userRoles.isEmpty() && store.user( name ) == null && !store.refresh() ) {
+        // the name may be someone's, and may carry roles: the users must be readable to say whose it is
+        throw refuse( CHECK_FAILED, "could not read the SSO users to check who '" + name + "' belongs to", registrationId, name );
+      }
       checkOwnership( name, registrationId, user.getSubject() );
     }
 
-    List<String> groups = Claims.strings( claims, registration.groupsClaim );
-    if ( groups.isEmpty() && claims.get( "_claim_names" ) instanceof Map<?, ?> names && names.containsKey( "groups" ) ) {
-      // Entra sends no groups when a user is in too many (over 200 in an ID token): it points at Graph instead
-      logger.warn( "SSO sign-in as '" + name + "' through '" + registrationId + "': the identity provider left out the"
-        + " user's groups because there are too many (Entra group overage); only the default role is given. Send app"
-        + " roles or only the groups assigned to the application instead." );
+    Collection<String> groups = Claims.strings( claims, registration.groupsClaim );
+    if ( groups.isEmpty() && leftOutGroups( user ) ) {
+      groups = groupsLeftOut( registration, name, who, accessToken );
     }
-    Set<String> roles = roleMapper.map( registrationId, groups );
+    Set<String> roles = new LinkedHashSet<>( roleMapper.map( registrationId, groups ) );
+    roles.addAll( namedRoles.rolesFor( registration, user, name, store ) );
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {
       authorities.add( new SimpleGrantedAuthority( role ) );
@@ -221,6 +243,31 @@ public class HelixOidcUserService extends OidcUserService {
     // The local-account check above may have cached "not found"; cached roles may be stale.
     evict.accept( name );
     return new NamedOidcUser( authorities, user, name );
+  }
+
+  /** Entra sends no groups when a user is in too many (over 200 in an ID token): it points at Graph instead. */
+  private static boolean leftOutGroups( OidcUser user ) {
+    return user.getIdToken().getClaims().get( "_claim_names" ) instanceof Map<?, ?> names && names.containsKey( "groups" );
+  }
+
+  /** The groups from Microsoft Graph where that is turned on; none, so only the default role, otherwise or when it fails. */
+  private Collection<String> groupsLeftOut( SsoSettings.Registration r, String name, EntraIdentity who, String accessToken ) {
+    String start = "SSO sign-in as '" + name + "' through '" + r.id + "': ";
+    if ( r.graphHost == null || !"groups".equals( r.groupsClaim ) ) {
+      logger.warn( start + "the identity provider left out the user's groups because there are too many (Entra group"
+        + " overage); only the default role is given. Send app roles or only the groups assigned to the application"
+        + " instead, or set sso.registration." + r.id + ".graph-groups=true." );
+      return List.of();
+    }
+    try {
+      Set<String> groups = graph.groupsOf( r, accessToken, who );
+      logger.info( start + "read " + groups.size() + " groups from Microsoft Graph (Entra group overage)" );
+      return groups;
+    } catch ( GraphGroups.Unavailable e ) {
+      logger.warn( start + "could not read the user's groups from Microsoft Graph (Entra group overage), so only the"
+        + " default role is given: " + e.getMessage() );
+      return List.of();
+    }
   }
 
   /**

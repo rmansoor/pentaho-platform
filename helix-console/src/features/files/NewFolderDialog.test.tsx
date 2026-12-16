@@ -6,7 +6,7 @@ import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { folderNameProblem } from './NewFolderDialog';
 
 async function openNewFolder(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: /^New/ }));
+  await user.click(within(screen.getAllByRole('banner')[0]!).getByRole('button', { name: /^New/ }));
   await user.click(screen.getByRole('menuitem', { name: 'New folder' }));
   return screen.getByRole('dialog', { name: 'New folder' });
 }

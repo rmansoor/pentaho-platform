@@ -1,0 +1,22 @@
+name: Save the Maven repository
+description: >-
+  Saves the job's downloads, with the build extensions and plugins, for later runs. Use it as a job's last step, when
+  the build worked, even if a test failed. Only helix-rebrand saves: pull requests read its caches, and GitHub drops the
+  oldest above 10 GB for the repository.
+runs:
+  using: composite
+  steps:
+    - name: Keep only what was downloaded
+      if: github.ref == 'refs/heads/helix-rebrand' && env.M2_CACHE_HIT != 'true'
+      shell: bash
+      run: |
+        # What this build installed (the server zips alone are gigabytes), and the markers of failed downloads. The
+        # markers of files that don't exist stay, so that Maven doesn't ask for those again.
+        find ~/.m2/repository -name maven-metadata-local.xml -exec dirname {} \; | sort -u | while read -r d; do rm -rf "$d"; done
+        { find ~/.m2/repository -name '*.lastUpdated' -exec grep -lE '\.error=.' {} + || true; } | while read -r f; do rm -f "$f"; done
+        du -sh ~/.m2/repository
+    - if: github.ref == 'refs/heads/helix-rebrand' && env.M2_CACHE_HIT != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.m2/repository
+        key: ${{ env.M2_CACHE_KEY }}

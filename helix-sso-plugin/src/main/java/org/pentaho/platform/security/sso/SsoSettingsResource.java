@@ -89,6 +89,8 @@ public class SsoSettingsResource {
     List.of( "display-name", "provider", "issuer-uri", "client-id", "client-secret", "scopes", "bearer-audience",
       "tenant", "authority-host", "domain", "authorization-server", "user-pool-id", "region", "base-url", "realm",
       "user-name-claim", "groups-claim", "allowed-domains", "allowed-tenants", "trust-unverified-email", "role-map.*" );
+  /** A private key instead of the client secret: edited in the file only, dropped when the screen sets a secret. */
+  private static final List<String> CLIENT_KEY_KEYS = List.of( "client-auth", "client-key", "client-key-password", "client-key-id" );
   /** A preset's own settings: the JSON field and its key in {@code sso.registration.<id>.}. */
   static final Map<String, String> PRESET_KEYS = presetKeys();
   /** The preset settings each provider uses; any other is removed when the screen saves. */
@@ -406,7 +408,10 @@ public class SsoSettingsResource {
       r.put( "bearerAudience", value( p, prefix + "bearer-audience" ) );
       ObjectNode secret = r.putObject( "secret" );
       String s = value( p, prefix + "client-secret" );
-      if ( s == null ) {
+      if ( "private_key_jwt".equals( value( p, prefix + "client-auth" ) ) ) {
+        // where the key is, and anything about it, stays on the server
+        secret.put( "kind", "key" );
+      } else if ( s == null ) {
         secret.put( "kind", "none" );
       } else if ( s.startsWith( "env:" ) ) {
         secret.put( "kind", "env" );
@@ -497,6 +502,10 @@ public class SsoSettingsResource {
       changes.put( prefix + "scopes", scopes.isEmpty() ? null : String.join( ",", scopes ) );
       changes.put( prefix + "bearer-audience", text( r, "bearerAudience" ) );
       JsonNode secret = r.path( "secret" );
+      if ( !"keep".equals( secret.path( "kind" ).asText( "" ) ) ) {
+        // a secret, or none, chosen on the screen replaces a key set in the file
+        CLIENT_KEY_KEYS.forEach( key -> changes.put( prefix + key, null ) );
+      }
       switch ( secret.path( "kind" ).asText( "" ) ) {
         case "keep" -> {
           if ( current.getProperty( prefix + "client-secret" ) == null

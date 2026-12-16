@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
-import { parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
+import { t } from '../../i18n';
+import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus } from '../pdi-status';
 
@@ -108,7 +109,7 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
 export function createFixtureAdminSource(
-  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null } = {},
+  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   savedMail: () => MailConfig;
@@ -144,7 +145,7 @@ export function createFixtureAdminSource(
     ['Business Analyst', ['org.pentaho.security.publish']],
     ['Power User', ['org.pentaho.repository.read', 'org.pentaho.repository.create', 'org.pentaho.scheduler.manage']],
   ]);
-  let mail: MailConfig = parseMailConfig({ authenticate: true, smtpPort: 25, smtpProtocol: 'smtp', authMechanism: 'XOAUTH2', clientId: '' });
+  let mail: MailConfig = parseMailConfig(options.mail ?? { authenticate: true, smtpPort: 25, smtpProtocol: 'smtp', authMechanism: 'basic', debug: false });
   const need = (user: string) => {
     const r = users.get(user);
     if (!r) throw new ApiError(404, user, `No user ${user}`);
@@ -176,7 +177,9 @@ export function createFixtureAdminSource(
       passwords.set(user, password);
     },
     async changeOwnPassword(user, oldPassword, newPassword) {
-      if (passwords.get(user) !== oldPassword) throw new ApiError(400, user, 'Your current password is incorrect.');
+      // As the server answers: 403 for a wrong current password, 400 with its rule for a refused new one.
+      if (passwords.get(user) !== oldPassword) throw new ApiError(403, user, 'Forbidden');
+      if (newPassword.length < 3) throw new ApiError(400, user, 'Passwords need at least 3 characters.');
       passwords.set(user, newPassword);
     },
     async assignRoles(user, add) {
@@ -203,12 +206,27 @@ export function createFixtureAdminSource(
       if (role === 'Administrator') throw new ApiError(403, role, 'The Administrator role cannot be changed.');
       grants.set(role, [...ids]);
     },
-    getMailConfig: async () => structuredClone(mail),
-    async setMailConfig(config) {
-      mail = structuredClone(config);
+    // As the server does: saved secrets go out as SAVED_SECRET, and SAVED_SECRET coming back keeps them.
+    getMailConfig: async () => {
+      const out = structuredClone(mail);
+      for (const k of MAIL_SECRETS) if (out[k]) out[k] = SAVED_SECRET;
+      return out;
     },
-    // A host named "smtp.example.com" works; anything else fails, like an unreachable server.
-    testMail: async (config) => config.smtpHost === 'smtp.example.com',
+    async setMailConfig(config) {
+      if (MAIL_SECRETS.some((k) => config[k] === SAVED_SECRET) && !sameMailDestination(config, mail)) {
+        throw new ApiError(400, '/emailconfig/setEmailConfig', t('admin.mail.secretMoved'));
+      }
+      const next = structuredClone(config);
+      for (const k of MAIL_SECRETS) if (next[k] === SAVED_SECRET) next[k] = mail[k];
+      mail = next;
+    },
+    // A host named "smtp.example.com" works; anything else fails, as an unreachable server does, with its words.
+    testMail: async (config) =>
+      MAIL_SECRETS.some((k) => config[k] === SAVED_SECRET) && !sameMailDestination(config, mail)
+        ? { ok: false, reason: t('admin.mail.secretMoved') }
+        : config.smtpHost === 'smtp.example.com'
+        ? { ok: true }
+        : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
     refreshed,
     // A path with "broken" in it fails, like a cache whose plugin errors.

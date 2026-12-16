@@ -1,11 +1,13 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut } from 'lucide-react';
+import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
 import { AccessTokensDialog } from './AccessTokensDialog';
-import { AboutDialog, documentationLink } from './AboutDialog';
+import { documentationLink } from './AboutDialog';
+import { useLayoutStore } from './layout-store';
+import { ApiError } from '../api/http';
 import { LOGOUT_URL } from '../api/http';
 import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
 import { saveServerLocale } from '../i18n/server';
@@ -22,9 +24,8 @@ const initials = (name: string) =>
 export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const session = useSession();
   const [changing, setChanging] = useState(false);
-  const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const setShellDialog = useLayoutStore((s) => s.setShellDialog);
   // Help › Documentation, as the GWT console had it: pentaho.xml's documentation-url.
   const docs = documentationLink(session.data?.documentationUrl);
   // The menu item shows only where the SSO plugin offers access tokens.
@@ -40,8 +41,9 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           {
             label: `${t('shell.account.language')}: ${languageName}`,
             icon: <Languages size={15} aria-hidden="true" />,
-            onSelect: () => setChoosingLanguage(true),
+            onSelect: () => setShellDialog('language'),
           },
+          { label: t('shell.appearance.menu'), icon: <Palette size={15} aria-hidden="true" />, onSelect: () => setShellDialog('appearance') },
           // Hidden for LDAP and other external user stores (ACC-01); the bootstrap says which.
           ...(session.data?.canChangePassword === false
             ? []
@@ -52,7 +54,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           ...(docs
             ? [{ label: t('shell.account.documentation'), icon: <BookOpen size={15} aria-hidden="true" />, onSelect: () => void window.open(docs, '_blank', 'noopener') }]
             : []),
-          { label: t('shell.account.about'), icon: <Info size={15} aria-hidden="true" />, onSelect: () => setAboutOpen(true) },
+          { label: t('shell.account.about'), icon: <Info size={15} aria-hidden="true" />, onSelect: () => setShellDialog('about') },
           {
             label: t('shell.account.signOut'),
             icon: <LogOut size={15} aria-hidden="true" />,
@@ -65,24 +67,27 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           <button
             type="button"
             {...props}
-            aria-label={name ? t('shell.account.labelNamed', { name }) : t('shell.account.label')}
             title={collapsed ? name : undefined}
             className={cn(
               'flex w-full items-center gap-2.5 rounded-control py-1.5 text-left text-rail-fg-strong hover:bg-rail-hover',
               collapsed ? 'justify-center px-0' : 'px-2',
             )}
           >
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-rail-active text-xs font-bold">
-              {session.isPending ? '' : initials(name)}
+            {/* The initials are drawn by CSS, so the button's name, "Account: admin", holds all of its visible text. */}
+            <span
+              aria-hidden="true"
+              data-initials={session.isPending ? '' : initials(name)}
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-rail-active text-xs font-bold before:content-[attr(data-initials)]"
+            />
+            <span className={cn('truncate text-[13px]', collapsed && 'sr-only')}>
+              <span className="sr-only">{name ? t('shell.account.labelPrefix') : t('shell.account.label')}</span>{' '}
+              {name || (session.isError ? t('shell.account.signedOut') : '')}
             </span>
-            <span className={cn('truncate text-[13px]', collapsed && 'sr-only')}>{name || (session.isError ? t('shell.account.signedOut') : '')}</span>
           </button>
         )}
       />
       <ChangeOwnPasswordDialog open={changing} user={name} onClose={() => setChanging(false)} />
-      <LanguageDialog open={choosingLanguage} onClose={() => setChoosingLanguage(false)} />
       <AccessTokensDialog open={tokensOpen} user={name} onClose={() => setTokensOpen(false)} />
-      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </>
   );
 }
@@ -93,21 +98,32 @@ function ChangeOwnPasswordDialog({ open, user, onClose }: { open: boolean; user:
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  // ACC-01: why the server refused, in the dialog: a wrong current password, or its password rules.
+  const [refused, setRefused] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
       setCurrent('');
       setNext('');
       setConfirm('');
+      setRefused(null);
     }
   }, [open]);
 
   const change = useMutation({
     mutationFn: () => admin.changeOwnPassword(user, current, next),
+    onMutate: () => setRefused(null),
     onSuccess: () => {
       toast(t('shell.password.changed'));
       onClose();
     },
-    onError: (e: Error) => toast(e.message, { tone: 'danger' }),
+    onError: (e: Error) =>
+      setRefused(
+        e instanceof ApiError && e.status === 403
+          ? t('shell.password.wrongCurrent')
+          : e instanceof ApiError && e.status === 400
+            ? t('shell.password.rules', { message: e.message })
+            : e.message,
+      ),
   });
 
   const problem = !current
@@ -155,6 +171,11 @@ function ChangeOwnPasswordDialog({ open, user, onClose }: { open: boolean; user:
         {field(t('shell.password.current'), current, setCurrent, 'current-password')}
         {field(t('shell.password.new'), next, setNext, 'new-password')}
         {field(t('shell.password.confirm'), confirm, setConfirm, 'new-password')}
+        {refused && (
+          <p role="alert" className="m-0 rounded-[10px] bg-danger-bg px-3 py-2.5 text-[14px] text-danger-fg">
+            {refused}
+          </p>
+        )}
       </form>
     </Dialog>
   );
@@ -164,7 +185,7 @@ function ChangeOwnPasswordDialog({ open, user, onClose }: { open: boolean; user:
  * Choose the console's language. It is saved as the user's Pentaho locale and the page reloads, so
  * report prompts and embedded pages, which the server renders, switch too (PUC does the same).
  */
-function LanguageDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [choice, setChoice] = useState<Language>(currentLanguage());
   useEffect(() => {
     if (open) setChoice(currentLanguage());

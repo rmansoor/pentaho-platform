@@ -98,6 +98,48 @@ public class SsoSettingsResourceTest {
     assertEquals( "Administrator", body( r ).path( "roleMap" ).get( 0 ).path( "roles" ).get( 0 ).asText() );
   }
 
+  private void withAKeyFile() throws Exception {
+    Files.writeString( path, Files.readString( path ).replace( "sso.registration.kc.client-secret=very-secret-value",
+      "sso.registration.kc.client-auth=private_key_jwt\nsso.registration.kc.client-key=/secret/place/kc.p12\n"
+        + "sso.registration.kc.client-key-password=very-secret-value\nsso.registration.kc.client-key-id=kid-1" ) );
+  }
+
+  private static String save( String version, String secret ) {
+    return "{\"version\":\"" + version + "\",\"registrations\":[{\"id\":\"kc\",\"displayName\":\"New name\",\"issuerUri\":"
+      + "\"https://idp.example.com/realms/helix\",\"clientId\":\"helix\",\"bearerAudience\":\"helix\",\"secret\":" + secret
+      + "}],\"roleMap\":[],\"defaultRole\":\"Authenticated\",\"autoRedirect\":false}";
+  }
+
+  @Test
+  public void aPrivateKeyIsNamedOnlyAsSuchAndKeptOnSave() throws Exception {
+    withAKeyFile();
+    String text = (String) resource.get().getEntity();
+    for ( String told : List.of( "very-secret-value", "/secret/place", "kc.p12", "kid-1" ) ) {
+      assertFalse( text, text.contains( told ) );
+    }
+    JsonNode secret = JSON.readTree( text ).path( "registrations" ).get( 0 ).path( "secret" );
+    assertEquals( "{\"kind\":\"key\"}", secret.toString() );
+
+    JsonNode out = body( resource.put( null, save( JSON.readTree( text ).path( "version" ).asText(), "{\"kind\":\"keep\"}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertFalse( out.toString().contains( "very-secret-value" ) );
+    assertEquals( "/secret/place/kc.p12", live.registration( "kc" ).clientKey.path );
+    assertEquals( "very-secret-value", live.registration( "kc" ).clientKey.password );
+    assertTrue( Files.readString( path ).contains( "sso.registration.kc.client-key-id=kid-1" ) );
+  }
+
+  @Test
+  public void aSecretChosenOnTheScreenReplacesThePrivateKey() throws Exception {
+    withAKeyFile();
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, save( version, "{\"kind\":\"env\",\"env\":\"NEW_SECRET\"}" ) ) );
+    assertTrue( out.toString(), out.path( "saved" ).asBoolean() );
+    assertEquals( "from-env", live.registration( "kc" ).clientSecret );
+    org.junit.Assert.assertNull( live.registration( "kc" ).clientKey );
+    assertFalse( Files.readString( path ).contains( "client-key" ) );
+    assertFalse( Files.readString( path ).contains( "client-auth" ) );
+  }
+
   @Test
   public void nonAdministratorsAreRefused() throws Exception {
     admin.set( false );

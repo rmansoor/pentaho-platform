@@ -1,0 +1,85 @@
+name: helix-tray
+
+# The optional Helix Tray plugin (helix-tray-plugin/): the Tray page's typecheck, tests and production build, and the
+# proxy's Java tests. The page shares @helix/ui with the console, from source, so changes there run this too.
+#
+# The Java job gets its dependencies as helix-sso.yml does: Maven Central, and Pentaho's 11.1 artifacts from rmansoor's
+# GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
+
+on:
+  pull_request:
+    paths:
+      - 'helix-tray-plugin/**'
+      - 'helix-console/packages/ui/**'
+      - '.github/workflows/helix-tray.yml'
+  # Pull requests are checked above; pushes only to the branch they merge into.
+  push:
+    branches:
+      - helix-rebrand
+    paths:
+      - 'helix-tray-plugin/**'
+      - 'helix-console/packages/ui/**'
+      - '.github/workflows/helix-tray.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helix-tray-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    name: Tray page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: helix-tray-plugin/web
+    steps:
+      - uses: actions/checkout@v5
+
+      # Keep in step with helix-tray.node.version / helix-tray.npm.version in helix-tray-plugin/pom.xml.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          cache: npm
+          cache-dependency-path: helix-tray-plugin/web/package-lock.json
+      - name: Use the npm version the Maven build pins
+        run: npm install -g npm@11.19.0
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npx vite build
+
+  proxy:
+    name: Tray proxy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # read by the Maven settings (~/.m2/settings.xml) in every Maven step
+      PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+      MAVEN_ARGS: -B -ntp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Maven settings
+        run: bash .github/ci-maven-settings.sh
+      - name: Build the platform modules it uses
+        run: mvn $MAVEN_ARGS -pl core -am install -DskipTests
+      # The page job covers web/, so Maven's own Node download, build and tests are skipped here.
+      - name: Proxy tests
+        run: mvn $MAVEN_ARGS -pl helix-tray-plugin test -Dskip.installnodenpm=true -Dskip.npm=true

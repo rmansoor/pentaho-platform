@@ -124,8 +124,10 @@ public class EmailResource extends AbstractJaxRSResource {
   public Response setEmailConfig( EmailConfiguration emailConfiguration ) {
     if ( canAdminister() ) {
       try {
-        emailService.setEmailConfig( emailConfiguration );
+        emailService.setEmailConfig( withSavedSecrets( emailConfiguration ) );
         return Response.ok().build();
+      } catch ( SecretMovedException e ) {
+        return Response.status( Response.Status.BAD_REQUEST ).entity( SECRET_MOVED ).type( MediaType.TEXT_PLAIN ).build();
       } catch ( Exception e ) {
         return Response.serverError().build();
       }
@@ -145,7 +147,7 @@ public class EmailResource extends AbstractJaxRSResource {
   public IEmailConfiguration getEmailConfig() {
     if ( canAdminister() ) {
       try {
-        return emailService.getEmailConfig();
+        return masked( emailService.getEmailConfig() );
       } catch ( Exception e ) {
         return new EmailConfiguration();
       }
@@ -166,7 +168,11 @@ public class EmailResource extends AbstractJaxRSResource {
   @Produces( { MediaType.TEXT_PLAIN, MediaType.APPLICATION_JSON } )
   public Response sendEmailTest( EmailConfiguration emailConfiguration ) throws Exception {
     if ( canAdminister() ) {
-      return Response.ok( emailService.sendEmailTest( emailConfiguration ) ).build();
+      try {
+        return Response.ok( emailService.sendEmailTest( withSavedSecrets( emailConfiguration ) ) ).build();
+      } catch ( SecretMovedException e ) {
+        return Response.status( Response.Status.BAD_REQUEST ).entity( SECRET_MOVED ).type( MediaType.TEXT_PLAIN ).build();
+      }
     } else {
       return Response.status( UNAUTHORIZED ).build();
     }
@@ -193,6 +199,80 @@ public class EmailResource extends AbstractJaxRSResource {
    * Check if user has the rights to administrator
    * 
    */
+  /**
+   * What getEmailConfig sends in place of a saved password, client secret, refresh token or authorization code: secrets
+   * are write-only (CWBA-38). Sent back unchanged (on save or test), it keeps the saved value; an empty value clears it.
+   */
+  public static final String SAVED_SECRET = "********";
+
+  private static String mask( final String secret ) {
+    return secret == null || secret.isEmpty() ? secret : SAVED_SECRET;
+  }
+
+  private static String keep( final String incoming, final String saved ) {
+    return SAVED_SECRET.equals( incoming ) ? saved : incoming;
+  }
+
+  /** The configuration with its secrets replaced by {@link #SAVED_SECRET}. Works on the copy the service returns. */
+  static IEmailConfiguration masked( final IEmailConfiguration config ) {
+    if ( config != null ) {
+      config.setPassword( mask( config.getPassword() ) );
+      config.setClientSecret( mask( config.getClientSecret() ) );
+      config.setRefreshToken( mask( config.getRefreshToken() ) );
+      config.setAuthorizationCode( mask( config.getAuthorizationCode() ) );
+    }
+    return config;
+  }
+
+  /** The answer (400) when a request keeps a saved secret but sends it somewhere else: it must be typed again. */
+  public static final String SECRET_MOVED = "EmailConfig.SAVED_SECRET_NEEDS_SAME_SERVER";
+
+  private static final class SecretMovedException extends Exception {
+    private static final long serialVersionUID = 1L;
+  }
+
+  private static String text( final Object o ) {
+    return o == null ? "" : o.toString().trim();
+  }
+
+  /**
+   * Whether a saved secret may go where this configuration sends it: the same server, port, protocol, TLS settings and
+   * user name, and for OAuth the same token URL and client ID. Anywhere else, the secret must be typed again, so that
+   * changing the host and pressing Test can't hand the saved password to another server.
+   */
+  static boolean sameDestination( final IEmailConfiguration a, final IEmailConfiguration b ) {
+    if ( a == null || b == null ) {
+      return false;
+    }
+    boolean same = text( a.getSmtpHost() ).equalsIgnoreCase( text( b.getSmtpHost() ) )
+      && text( a.getSmtpPort() ).equals( text( b.getSmtpPort() ) )
+      && text( a.getSmtpProtocol() ).equalsIgnoreCase( text( b.getSmtpProtocol() ) )
+      && a.isUseSsl() == b.isUseSsl() && a.isUseStartTls() == b.isUseStartTls()
+      && text( a.getUserId() ).equals( text( b.getUserId() ) );
+    if ( same && "XOAUTH2".equalsIgnoreCase( text( a.getAuthMechanism() ) ) ) {
+      same = text( a.getTokenUrl() ).equals( text( b.getTokenUrl() ) ) && text( a.getClientId() ).equals( text( b.getClientId() ) );
+    }
+    return same;
+  }
+
+  /** Puts the saved secrets back where the request carries {@link #SAVED_SECRET}, if they go where they went before. */
+  private <T extends IEmailConfiguration> T withSavedSecrets( final T config ) throws SecretMovedException {
+    if ( config == null
+      || !( SAVED_SECRET.equals( config.getPassword() ) || SAVED_SECRET.equals( config.getClientSecret() )
+        || SAVED_SECRET.equals( config.getRefreshToken() ) || SAVED_SECRET.equals( config.getAuthorizationCode() ) ) ) {
+      return config;
+    }
+    final IEmailConfiguration saved = emailService.getEmailConfig();
+    if ( !sameDestination( config, saved ) ) {
+      throw new SecretMovedException();
+    }
+    config.setPassword( keep( config.getPassword(), saved == null ? null : saved.getPassword() ) );
+    config.setClientSecret( keep( config.getClientSecret(), saved == null ? null : saved.getClientSecret() ) );
+    config.setRefreshToken( keep( config.getRefreshToken(), saved == null ? null : saved.getRefreshToken() ) );
+    config.setAuthorizationCode( keep( config.getAuthorizationCode(), saved == null ? null : saved.getAuthorizationCode() ) );
+    return config;
+  }
+
   private boolean canAdminister() {
     return policy.isAllowed( RepositoryReadAction.NAME ) && policy.isAllowed( RepositoryCreateAction.NAME )
         && ( policy.isAllowed( AdministerSecurityAction.NAME ) );
