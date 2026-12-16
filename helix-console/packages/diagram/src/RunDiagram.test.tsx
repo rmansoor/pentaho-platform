@@ -101,7 +101,9 @@ describe('RunDiagram', () => {
     expect(screen.getByRole('img', { name: 'Mail, Mail, Paused' })).toBeInTheDocument();
     expect([...container.querySelectorAll('.hxd-badge')].map((b) => b.textContent)).toEqual(['2 s', '28 s', 'Ⅱ']);
     expect(container.querySelectorAll('button.hxd-node')).toHaveLength(1);
-    await userEvent.click(screen.getByRole('button', { name: /^Open Load/ }));
+    // The mouse works through diagram.css, which jsdom doesn't load.
+    screen.getByRole('button', { name: /^Open Load/ }).focus();
+    await userEvent.keyboard('{Enter}');
     expect(onOpen.mock.calls[0]![0].key).toBe('Load');
   });
 });

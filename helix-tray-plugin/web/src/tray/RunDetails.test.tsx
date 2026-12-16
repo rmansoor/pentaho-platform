@@ -104,7 +104,9 @@ describe("a run's details", () => {
     const diagram = await screen.findByRole('group', { name: 'Diagram of load_dw. The table below says the same.' });
     expect(within(diagram).getByRole('img', { name: 'Start, General, Finished, under 1 s' })).toBeInTheDocument();
     expect(within(diagram).getByRole('img', { name: 'Mail on error, Mail' })).toBeInTheDocument();
-    await userEvent.click(within(diagram).getByRole('button', { name: /^Open fact_sales: fact_sales, General, Running, 1 min 19 s/ }));
+    // The mouse works through the diagram's stylesheet, which tests don't load.
+    within(diagram).getByRole('button', { name: /^Open fact_sales: fact_sales, General, Running, 1 min 19 s/ }).focus();
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(getRunDetails.mock.lastCall![2]).toEqual([{ name: 'fact_sales', copy: 0 }]));
     const inside = await screen.findByRole('group', { name: /^Diagram of fact_sales/ });
     expect(within(inside).getByRole('img', { name: 'Check customer, Lookup, 2 copies run in parallel, Running, 41,188 rows written' })).toBeInTheDocument();
@@ -134,7 +136,11 @@ describe("a run's details", () => {
     const { layout: _, ...without } = TRANS;
     getRunDetails.mockResolvedValueOnce(TRANS).mockResolvedValueOnce({ ...without, steps: [{ ...TRANS.steps![0]!, written: 50_000 }] });
     const { update } = show({ ...run, kind: 'trans' });
-    const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    // One more: React Query tells the page of an answer in a timer of its own.
+    const tick = async (ms: number) => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+    };
     await tick(0);
     expect(getRunDetails.mock.calls[0]![3]).toBeUndefined();
     await tick(DETAILS_POLL_MS);
@@ -173,7 +179,7 @@ describe("a run's details", () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('table', { name: 'Job entries' })).toBeInTheDocument();
     await act(() => queryClient.refetchQueries());
-    expect(screen.getByRole('status')).toHaveTextContent('These figures are no longer being updated. Tray couldn’t reach the worker');
+    expect(await screen.findByRole('status')).toHaveTextContent('These figures are no longer being updated. Tray couldn’t reach the worker');
     expect(screen.getByRole('table', { name: 'Job entries' })).toBeInTheDocument();
   });
 
