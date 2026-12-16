@@ -377,6 +377,26 @@ FOLDER_DESC = {
 }
 
 
+# CWBA-445: reports made in the web Report Designer. The .prpt files are kept as they are (nothing here writes them);
+# only their manifest entries are. The server shows the description in the file (Report properties); keep both the same.
+PRPTS = {
+    "public/Meridian Health/Reports/Encounter Summary.prpt":
+        "Encounters, days of stay, charges and payments by region, facility and department for one admission year.",
+    "public/Meridian Health/Reports/Lab Results Review.prpt":
+        "Lab results that need attention, by category, test, flag and date, with colours for abnormal values.",
+    "public/Meridian Health/Reports/Patient Sheet.prpt":
+        "One page about one patient: details, a barcode and the list of visits.",
+    "public/Flowboard SaaS/Reports/MRR Review.prpt":
+        "Monthly recurring revenue on one page: summary figures, two charts and a table with sparklines.",
+    "public/Flowboard SaaS/Reports/Support Tickets.prpt":
+        "One customer's support tickets, grouped by priority, with service level results.",
+    "public/Flowboard SaaS/Reports/Customer Health.prpt":
+        "Survey answers per customer, with a link from each customer to its tickets.",
+    "public/Flowboard SaaS/Reports/Chart Gallery.prpt":
+        "All 17 chart types on the same four rows.",
+}
+
+
 def main():
     docs = {}
     docs.update(healthcare_docs())
@@ -391,8 +411,12 @@ def main():
         parts = path.split("/")
         for i in range(2, len(parts)):
             folders.add("/".join(parts[:i]))
+    for path in PRPTS:
+        if not os.path.isfile(os.path.join(SAMPLES, *path.split("/"))):
+            raise SystemExit("missing " + path)
     entries = "".join(entity(f, f.rsplit("/", 1)[-1], True, FOLDER_DESC.get(f)) for f in sorted(folders))
     entries += "".join(entity(p, d["title"], False, d.get("description")) for p, d in sorted(docs.items()))
+    entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".prpt")], False, d) for p, d in sorted(PRPTS.items()))
 
     mpath = os.path.join(SAMPLES, "exportManifest.xml")
     with open(mpath, encoding="utf-8") as f:

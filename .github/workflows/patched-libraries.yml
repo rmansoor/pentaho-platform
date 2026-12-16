@@ -6,12 +6,13 @@ name: patched-libraries
 #   rmansoor/pentaho-reporting helix/11.1   classic-core, classic-extensions-olap4j, legacy-charts
 #                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436)
 #   rmansoor/pentaho-metadata  helix/11.1   pentaho-metadata (CWBA-339)
+#   rmansoor/mondrian          helix/11.1   mondrian (CWBA-439)
 #
 # The jars are built and tested in those repositories (their server-jars workflow). This one takes the green build of
 # each branch's newest commit and publishes it. It runs here because a workflow's own token can publish Maven packages
 # only to the workflow's own repository.
 #
-# Run it after a merge to either helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand), then run
+# Run it after a merge to any helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand), then run
 # pentaho-server-ce. It also runs when this file changes on helix-rebrand.
 
 on:
@@ -55,11 +56,11 @@ jobs:
 
       # From here on, everything runs outside the checkout: in it, Maven would read the server's pom.xml, whose modules
       # the sparse checkout leaves out.
-      # Both downloads come first, so nothing is published when either branch has no green build.
+      # All downloads come first, so nothing is published when any branch has no green build.
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
         run: |
-          for repo in pentaho-reporting pentaho-metadata; do
+          for repo in pentaho-reporting pentaho-metadata mondrian; do
             head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
             # event=push: a pull request's build is not published, whatever its branch is called
             id=$(gh api "repos/rmansoor/$repo/actions/workflows/server-jars.yml/runs?event=push&status=success&head_sha=$head" \
@@ -69,14 +70,14 @@ jobs:
             echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
           done
           ls -l jars
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata; do
+          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian; do
             [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
           done
 
       - name: Publish
         working-directory: ${{ runner.temp }}
         run: |
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata; do
+          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian; do
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
               -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"
           done
@@ -87,7 +88,7 @@ jobs:
         run: |
           fail=0
           for ga in org.pentaho.reporting.engine:classic-core org.pentaho.reporting.engine:classic-extensions-olap4j \
-                    org.pentaho.reporting.engine:legacy-charts org.pentaho:pentaho-metadata; do
+                    org.pentaho.reporting.engine:legacy-charts org.pentaho:pentaho-metadata pentaho:mondrian; do
             a=${ga##*:}
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
               -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$ga:$VERSION" -Dtransitive=false

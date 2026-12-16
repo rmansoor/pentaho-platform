@@ -84,6 +84,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const [reportValues, setReportValues] = useState<Record<string, string[]> | undefined>(undefined);
   const schedulable = useSchedulableExtensions();
   const session = useSession();
+  const maySchedule = session.data?.permissions.canSchedule !== false;
   // Run in background (CWBA-31) needs the right to run schedules.
   const mayRunInBackground = session.data?.permissions.canExecuteSchedules !== false;
   const recorded = useRef<string | null>(null);
@@ -224,7 +225,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
         <Button size="sm" icon={<Share2 size={15} aria-hidden="true" />} onClick={() => setSharing(true)}>
           {t('files.share')}
         </Button>
-        {schedulable.data?.includes(ext) && (
+        {schedulable.data?.includes(ext) && maySchedule && (
           <Button size="sm" icon={<CalendarPlus size={15} aria-hidden="true" />} onClick={() => setScheduling(true)}>
             {t('files.schedule')}
           </Button>
