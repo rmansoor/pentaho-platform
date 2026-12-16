@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
 import {
+  isActiveRun,
   environmentSchema,
   jobSchema,
   type TrayJob,
@@ -148,16 +149,21 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const limit = query.limit ?? 50;
       return { runs: matching.slice(start, start + limit), nextCursor: start + limit < matching.length ? String(start + limit) : null };
     },
-    // The log's end, then one more line as the run ends.
+    // The contract's log under the run's own name. One still going ends with the second part.
     getRunLog: async (workerId, carteId, fromLine) => {
       if (failing) return fail();
       await wait();
-      if (!runs.some((r) => r.workerId === workerId && r.carteId === carteId)) {
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) {
         throw new ApiError(404, '/tray/runs/log', 'Tray knows no such run on this worker.', 'unknown_run');
       }
-      const first = runLogSchema.parse(runLogJson);
-      if (fromLine === 0) return first;
-      return { ...first, text: '2026/12/08 10:03:55 - load_dw - Job execution finished\n', nextLine: fromLine + 1, running: false };
+      const sample = runLogSchema.parse(runLogJson);
+      const first = { ...sample, text: sample.text.replaceAll('load_dw', run.name) };
+      const end = run.state === 'failed'
+        ? `2026/12/08 10:03:55 - ${run.name} - ERROR (version 10.1.0.2-301, build 10.1.0.2-301) : ${run.error ?? 'Errors detected'}\n`
+        : `2026/12/08 10:03:55 - ${run.name} - Execution finished\n`;
+      if (!isActiveRun(run)) return { ...first, text: first.text + end, nextLine: first.nextLine + 1, running: false };
+      return fromLine === 0 ? first : { ...first, text: end, nextLine: fromLine + 1, running: false };
     },
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),

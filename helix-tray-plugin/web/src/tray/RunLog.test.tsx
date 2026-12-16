@@ -201,6 +201,30 @@ describe('Run log', () => {
     expect(logText()).toBe('one');
   });
 
+  it('never shows lines of the run that was open before, however late they arrive', async () => {
+    const other: TrayRun = { ...run, carteId: 'other-run', name: 'other', state: 'failed' };
+    const pending = new Map<string, (p: RunLogPart) => void>();
+    // A source that doesn't stop when it is told to: its answer still comes.
+    getRunLog.mockImplementation((_w, carteId) => new Promise((resolve) => pending.set(carteId, resolve)));
+    const queryClient = createQueryClient();
+    const source: TraySource = { ...createFixtureTraySource(), getRunLog, listRuns: async () => ({ runs: [run, other] }) };
+    const sheet = (of: TrayRun) => (
+      <AppProviders queryClient={queryClient} traySource={source}>
+        <RunSheet run={of} from={null} workers={[worker]} now={Date.now()} />
+      </AppProviders>
+    );
+    const { rerender } = render(sheet(run));
+    await tick(0);
+    rerender(sheet(other));
+    await tick(0);
+    expect([...pending.keys()]).toEqual(['c1', 'other-run']);
+    await act(async () => pending.get('other-run')!(part('mine - ERROR: my own\n', 1, { running: false })));
+    await act(async () => pending.get('c1')!(part('theirs - ERROR: not mine\n', 1, { running: false })));
+    expect(screen.getByRole('log', { name: 'Log text of other' }).textContent).toBe('mine - ERROR: my own');
+    expect(screen.getByRole('region', { name: 'Why it failed' })).toHaveTextContent('my own');
+    expect(document.body).not.toHaveTextContent('not mine');
+  });
+
   describe('error lines', () => {
     const failed: TrayRun = { ...run, state: 'failed', status: 'Finished (with errors)' };
     const text = 'a - Start\n2026/12/08 10:03:40 - Table input.0 - ERROR (version 10.1.0.2-301, build 1) : No such table\nb - ERROR: second\nc - No ERRORS here\n';

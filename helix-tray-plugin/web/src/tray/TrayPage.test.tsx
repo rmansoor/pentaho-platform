@@ -15,7 +15,7 @@ async function openTrayPage(mode: TrayFixtureMode = 'normal') {
 }
 
 const rowNames = (table: HTMLElement) =>
-  within(table).getAllByRole('row').slice(1).map((r) => within(r).getByRole('rowheader').querySelector('span')!.textContent);
+  within(table).getAllByRole('row').slice(1).map((r) => within(r).getByRole('rowheader').querySelector('span > span')!.textContent);
 
 describe('Tray page', () => {
   it('summarises the environment and lists every worker', async () => {
