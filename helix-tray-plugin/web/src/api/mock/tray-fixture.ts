@@ -139,14 +139,14 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const points = id === metricsJson.workerId ? fold(minutes.filter((p) => Date.parse(p.at) >= from.getTime()), step) : [];
       return { workerId: id, step, points };
     },
-    listRuns: async (filter, cursor) => {
+    listRuns: async (query, cursor) => {
       if (failing) return fail();
       await wait();
       if (mode === 'empty') return { runs: [], nextCursor: null };
-      const matching = runs.filter((r) => (!filter.state || r.state === filter.state) && (!filter.workerId || r.workerId === filter.workerId));
+      const matching = runs.filter((r) => (!query.state || r.state === query.state) && (!query.workerId || r.workerId === query.workerId) && (!query.from || Date.parse(r.startedAt ?? '') >= Date.parse(query.from)));
       const start = cursor ? Number(cursor) : 0;
-      const page = matching.slice(start, start + 50);
-      return { runs: page, nextCursor: start + 50 < matching.length ? String(start + 50) : null };
+      const limit = query.limit ?? 50;
+      return { runs: matching.slice(start, start + limit), nextCursor: start + limit < matching.length ? String(start + limit) : null };
     },
     // The log's end, then one more line as the run ends.
     getRunLog: async (workerId, carteId, fromLine) => {
