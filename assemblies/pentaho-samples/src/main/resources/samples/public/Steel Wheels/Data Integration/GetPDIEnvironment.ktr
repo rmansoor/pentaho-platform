@@ -140,18 +140,6 @@ it also in the Row Normaliser step</note>
         <variable>${user.language}</variable>
         </field>
       <field>
-        <name>user.home</name>
-        <variable>${user.home}</variable>
-        </field>
-      <field>
-        <name>KETTLE_HOME</name>
-        <variable>${KETTLE_HOME}</variable>
-        </field>
-      <field>
-        <name>pentaho.solutionpath</name>
-        <variable>${pentaho.solutionpath}</variable>
-        </field>
-      <field>
         <name>Internal.Transformation.Filename.Directory</name>
         <variable>${Internal.Transformation.Filename.Directory}</variable>
         </field>
@@ -207,16 +195,7 @@ it also in the Row Normaliser step</note>
         </field>      <field>        <name>user.language</name>
         <value>user.language</value>
         <norm>Value</norm>
-        </field>      <field>        <name>user.home</name>
-        <value>user.home</value>
-        <norm>Value</norm>
-        </field>      <field>        <name>KETTLE_HOME</name>
-        <value>KETTLE_HOME</value>
-        <norm>Value</norm>
-        </field>      <field>        <name>pentaho.solutionpath</name>
-        <value>pentaho.solutionpath</value>
-        <norm>Value</norm>
-        </field>      <field>        <name>Internal.Transformation.Filename.Directory</name>
+        </field><field>        <name>Internal.Transformation.Filename.Directory</name>
         <value>Internal.Transformation.Filename.Directory</value>
         <norm>Value</norm>
         </field>      <field>        <name>Internal.Transformation.Filename.Name</name>
