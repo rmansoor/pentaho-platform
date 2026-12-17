@@ -66,7 +66,7 @@ export interface TrayFixtureOptions {
 
 const URL = 'https://tray.internal:8443';
 
-export function createFixtureTraySource({ mode = 'normal', now = Date.now(), delayMs = 0 }: TrayFixtureOptions = {}): TraySource {
+export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now = Date.now(), delayMs = 0 }: TrayFixtureOptions = {}): TraySource {
   const shift = now - FIXTURE_NOW;
   const workers: TrayWorker[] = workerSchema.array().parse(rebase(workersJson.workers, shift));
   const details: Record<string, TrayWorkerDetail> = Object.fromEntries(
@@ -118,7 +118,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     return changed;
   };
 
-  return {
+  const source: TraySource = {
     getConfig: async () => {
       await wait();
       return config;
@@ -241,6 +241,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       return detail;
     },
   };
+  return source;
 }
 
 /** Folds 1-minute points into coarser steps the way Tray does: averages of averages are close enough for a mock. */

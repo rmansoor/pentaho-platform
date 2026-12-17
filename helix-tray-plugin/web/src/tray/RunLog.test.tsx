@@ -44,7 +44,8 @@ async function open(strict = false, of: TrayRun = run) {
   );
   const view = render(strict ? <StrictMode>{sheet}</StrictMode> : sheet);
   await tick(0);
-  if (of.state !== 'running') await tick(0); // an ended run asks first whether Tray keeps its log
+  // An ended run asks first whether Tray keeps its log; the answer and then the log take a few turns.
+  if (of.state !== 'running') for (let i = 0; i < 4; i++) await tick(0);
   return { ...view, queryClient };
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -218,7 +219,7 @@ describe('Run log', () => {
     await tick(0);
     rerender(sheet(other));
     await tick(0);
-    await tick(0); // it has ended, so whether Tray keeps its log is asked first
+    for (let i = 0; i < 4; i++) await tick(0); // as in open()
     expect([...pending.keys()]).toEqual(['c1', 'other-run']);
     await act(async () => pending.get('other-run')!(part('mine - ERROR: my own\n', 1, { running: false })));
     await act(async () => pending.get('c1')!(part('theirs - ERROR: not mine\n', 1, { running: false })));
