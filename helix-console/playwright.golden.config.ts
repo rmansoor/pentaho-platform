@@ -9,8 +9,6 @@ import { defineConfig } from '@playwright/test';
  * The goldens are made only by the report-goldens workflow (GOLDEN_CI=1), on its pinned image: pictures and page
  * breaks depend on fonts and the system. A local run compares; it can't rewrite them (golden.golden.ts refuses).
  */
-const ci = !!process.env.GOLDEN_CI;
-
 export default defineConfig({
   testDir: './quality/golden',
   testMatch: '*.golden.ts',
@@ -18,8 +16,9 @@ export default defineConfig({
   workers: 2,
   retries: 0,
   timeout: 180_000,
-  // locally nothing is written, not even a missing golden
-  updateSnapshots: ci ? 'missing' : 'none',
+  // Nothing is written unless asked (--update-snapshots, which only the workflow's update may use): a missing golden
+  // fails, it isn't quietly made.
+  updateSnapshots: 'none',
   // one golden per report, format and part; no platform suffix: there is one platform, the workflow's
   snapshotPathTemplate: '{testDir}/expected/{arg}{ext}',
   expect: { toMatchSnapshot: { maxDiffPixelRatio: 0.002, threshold: 0.2 } },

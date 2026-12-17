@@ -38,7 +38,12 @@ export function todayPattern(today: Date): RegExp {
 }
 
 export const TODAY = '<TODAY>';
-export const maskToday = (text: string, today: Date) => text.replace(todayPattern(today), TODAY);
+/**
+ * Today's date, and the server's own address: drill links carry it (http://localhost:8080/pentaho/…), and the
+ * repository is public, so it never goes into a golden. Only an origin followed by /pentaho/ is the server's.
+ */
+export const maskToday = (text: string, today: Date) =>
+  text.replace(todayPattern(today), TODAY).replace(/https?:\/\/[^/\s"'<>()]+\/pentaho\//g, '<SERVER>/pentaho/');
 
 /** One thing a golden compares: text exactly, or a picture with a tolerance. */
 export type Part = { name: string; text: string } | { name: string; png: Buffer; masks?: Box[] };
