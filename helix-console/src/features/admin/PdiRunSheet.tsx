@@ -26,6 +26,11 @@ export function PdiRunBadge({ run }: { run: Pick<PdiRun, 'state' | 'status' | 'p
 export const shortDate = (logDate?: string) => logDate?.replace(/\//g, '-').replace(/\.\d+$/, '') ?? '—';
 
 const POLL_MS = 5_000;
+const RETRY_MS = 2_000;
+/** How often a read that failed is tried again by itself before the panel says so. */
+const RETRIES = 2;
+/** Asking again can't help: the server no longer has the run, or the user may not see it. */
+const isFinal = (e: unknown) => e instanceof ApiError && [401, 403, 404].includes(e.status);
 const MAX_LINES = 10_000;
 const canChange = (run: PdiRun) => run.state === 'running' || run.state === 'waiting';
 
@@ -44,7 +49,8 @@ function useOpenRun(run: PdiRun) {
   useEffect(() => {
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const later = () => void (timer = setTimeout(() => void read(), POLL_MS));
+    let failures = 0;
+    const later = (ms = POLL_MS) => void (timer = setTimeout(() => void read(), ms));
     const read = async () => {
       if (document.hidden) return later();
       try {
@@ -53,6 +59,7 @@ function useOpenRun(run: PdiRun) {
         lastLine.current = now.lastLine;
         setDetails(now);
         setError(null);
+        failures = 0;
         const more = now.log.replace(/\r?\n$/, '');
         if (more) {
           setLog((before) => {
@@ -62,7 +69,9 @@ function useOpenRun(run: PdiRun) {
         }
         if (canChange(now)) later();
       } catch (e) {
-        if (!abort.signal.aborted) setError(e);
+        if (abort.signal.aborted) return;
+        if (!isFinal(e) && ++failures <= RETRIES) later(RETRY_MS);
+        else setError(e);
       }
     };
     void read();

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -101,6 +102,23 @@ describe('PDI status tab', () => {
     expect(getPdiRun.mock.calls.map((c) => c[1])).toEqual([0, 7]);
   }, 12_000);
 
+  it('tries a failed read twice more by itself before it says so', async () => {
+    const admin = createFixtureAdminSource();
+    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Finished', state: 'finished', steps: [], log: 'one\n', lastLine: 7 };
+    const getPdiRun = vi.fn<typeof admin.getPdiRun>().mockRejectedValue(new ApiError(502, 'x', 'Bad gateway'));
+    admin.getPdiRun = getPdiRun;
+    const user = await openPdiTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    await waitFor(() => expect(getPdiRun).toHaveBeenCalledTimes(2), { timeout: 4_000 });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const alert = await screen.findByRole('alert', {}, { timeout: 4_000 });
+    expect(getPdiRun).toHaveBeenCalledTimes(3);
+    getPdiRun.mockRejectedValueOnce(new ApiError(502, 'x', 'Bad gateway')).mockResolvedValue(base);
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('log', {}, { timeout: 4_000 })).toHaveTextContent('one');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  }, 15_000);
+
   it('says so when the server has forgotten the run', async () => {
     const admin = createFixtureAdminSource();
     admin.getPdiRun = async () => {
@@ -119,6 +137,9 @@ describe('PDI status tab', () => {
   });
 });
 
+/** Taken from a Pentaho Server with sample runs, unchanged. */
+const real = (file: string) => readFileSync(`src/test/pdi/${file}`, 'utf8');
+
 describe('PDI status parsing', () => {
   it('reads one run with its steps and unpacks its log', async () => {
     const log = '2026/11/28 16:02:11 - Größe.0 - <b>row</b>\n';
@@ -133,6 +154,40 @@ describe('PDI status parsing', () => {
     });
     await expect(parsePdiRun('<webresult><result>ERROR</result><message>no job</message><id/></webresult>', 'job')).rejects.toMatchObject({ status: 404 });
     await expect(parsePdiRun('<html><body>Login</body></html>', 'job')).rejects.toThrow('did not answer with a run');
+  });
+
+  it('reads what a real server answered for a transformation that failed', async () => {
+    const run = await parsePdiRun(real('trans-failed.xml'), 'transformation');
+    expect(run).toMatchObject({ name: 'Fehler & Ende', status: 'Finished (with errors)', state: 'failed', lastLine: 3168 });
+    expect(run.steps.map((s) => [s.name, s.status, s.read, s.written, s.errors])).toEqual([
+      ['gen', 'Stopped', 0, 301, 0],
+      ['Rechnen <x>', 'Stopped', 250, 249, 1],
+      ['Ziel', 'Stopped', 249, 249, 0],
+    ]);
+    const lines = run.log.trimEnd().split(/\r?\n/);
+    expect(lines).toHaveLength(14);
+    expect(lines[3]).toBe('2026-12-16 22:08:39.544 - Rechnen <x>.0 - Ungültig: Größe < 5 & <b>fett</b>');
+  });
+
+  it('reads what a real server answered for a job', async () => {
+    const run = await parsePdiRun(real('job-finished.xml'), 'job');
+    expect(run).toMatchObject({ name: 'Nachtlauf & Prüfung', status: 'Finished', state: 'finished', steps: [] });
+    expect(run.log).toContain('Starting entry [Laden: Größe < 5 & mehr]');
+    expect(run.log.trimEnd()).toMatch(/Job execution finished$/);
+  });
+
+  it('knows a run the server has dropped, though Carte fails with a 500', async () => {
+    const run = { kind: 'transformation' as const, name: 'Load', id: 'gone' };
+    const answers = (status: Response) =>
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => (String(url).includes('transStatus') ? new Response(real('trans-dropped.html'), { status: 500 }) : status));
+    answers(new Response(SAMPLE_PDI_STATUS_XML, { status: 200 }));
+    await expect(httpAdminSource.getPdiRun(run, 0)).rejects.toMatchObject({ status: 404 });
+    // Anything else that goes wrong stays what it is.
+    answers(new Response('', { status: 500 }));
+    await expect(httpAdminSource.getPdiRun(run, 0)).rejects.toMatchObject({ status: 500 });
+    const listed = parsePdiStatus(SAMPLE_PDI_STATUS_XML).runs[0]!;
+    answers(new Response(SAMPLE_PDI_STATUS_XML, { status: 200 }));
+    await expect(httpAdminSource.getPdiRun(listed, 0)).rejects.toMatchObject({ status: 500 });
   });
 
   it('reads Kettle’s serverstatus XML', () => {

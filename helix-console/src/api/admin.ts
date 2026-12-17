@@ -577,13 +577,21 @@ export const httpAdminSource: AdminSource = {
     return mailTestResult(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
-  getPdiRun: async (run, from, signal) => {
-    const [xml, job] = await Promise.all([
-      getText(pdiRunPath(run, from), signal, 'text/xml'),
-      // The state and log are worth showing without the entries.
-      run.kind === 'job' ? getJson(pdiJobDetailsPath(run.id), pdiJobDetailsSchema, signal).catch(() => undefined) : undefined,
-    ]);
-    return { ...(await parsePdiRun(xml, run.kind)), entries: job?.entries };
+  async getPdiRun(run, from, signal) {
+    try {
+      const [xml, job] = await Promise.all([
+        getText(pdiRunPath(run, from), signal, 'text/xml'),
+        // The state and log are worth showing without the entries.
+        run.kind === 'job' ? getJson(pdiJobDetailsPath(run.id), pdiJobDetailsSchema, signal).catch(() => undefined) : undefined,
+      ]);
+      return { ...(await parsePdiRun(xml, run.kind)), entries: job?.entries };
+    } catch (e) {
+      // For a transformation it has dropped, Carte fails with a 500 and an error page. Its list knows better.
+      if (!(e instanceof ApiError) || e.status < 500) throw e;
+      const now = await httpAdminSource.getPdiStatus(signal).catch(() => null);
+      if (!now || now.runs.some((r) => r.id === run.id)) throw e;
+      throw new ApiError(404, pdiRunPath(run, from), 'The server no longer has this run.');
+    }
   },
   refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
   async listSsoUsers(signal) {

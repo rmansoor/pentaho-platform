@@ -54,6 +54,16 @@ describe('plugin New-menu entries', () => {
     expect(fr[0]!.label).toBe('CDE Dashboard');
   });
 
+  it('asks for an English bundle only where there is no base bundle (CWBA-452)', async () => {
+    for (const locale of ['en', 'en_US']) {
+      const source = createFixturePluginMenuSource(SAMPLE_OVERLAYS);
+      await pluginNewItems(source, locale);
+      expect(source.bundlesRead.filter((p) => /_en(_US)?\.properties$/.test(p))).toEqual([]);
+    }
+    const only = createFixturePluginMenuSource(SAMPLE_OVERLAYS, { 'content/pentaho-cdf-dd/lang/messages_en.properties': 'Launcher.CDE=CDE Dashboard\n' });
+    expect((await pluginNewItems(only, 'en')).some((i) => i.label === 'CDE Dashboard')).toBe(true);
+  });
+
   it('tries the regional bundle only when there is no language bundle', async () => {
     const withLanguage = createFixturePluginMenuSource(SAMPLE_OVERLAYS);
     await pluginNewItems(withLanguage, 'de_DE');

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transstatus>
+  <transname>Fehler &amp; Ende</transname>
+  <id>1125629d-856a-4048-8f40-b5fd775d86c5</id>
+  <status_desc>Finished (with errors)</status_desc>
+  <error_desc/>
+  <log_date>2026/12/16 22:08:39.552</log_date>
+  <paused>N</paused>
+  <stepstatuslist>
+    <stepstatus><stepname>gen</stepname><copy>0</copy><linesRead>0</linesRead><linesWritten>301</linesWritten><linesInput>0</linesInput><linesOutput>0</linesOutput><linesUpdated>0</linesUpdated><linesRejected>0</linesRejected><errors>0</errors><statusDescription>Stopped</statusDescription><seconds>26.4</seconds><speed> 11</speed><priority>-</priority><stopped>Y</stopped><paused>N</paused></stepstatus>
+    <stepstatus><stepname>Rechnen &lt;x&gt;</stepname><copy>0</copy><linesRead>250</linesRead><linesWritten>249</linesWritten><linesInput>0</linesInput><linesOutput>0</linesOutput><linesUpdated>0</linesUpdated><linesRejected>0</linesRejected><errors>1</errors><statusDescription>Stopped</statusDescription><seconds>26.4</seconds><speed> 9</speed><priority>-</priority><stopped>Y</stopped><paused>N</paused></stepstatus>
+    <stepstatus><stepname>Ziel</stepname><copy>0</copy><linesRead>249</linesRead><linesWritten>249</linesWritten><linesInput>0</linesInput><linesOutput>0</linesOutput><linesUpdated>0</linesUpdated><linesRejected>0</linesRejected><errors>0</errors><statusDescription>Stopped</statusDescription><seconds>26.4</seconds><speed> 9</speed><priority>-</priority><stopped>Y</stopped><paused>N</paused></stepstatus>
+  </stepstatuslist>
+  <first_log_line_nr>0</first_log_line_nr>
+  <last_log_line_nr>3168</last_log_line_nr>
+<result><lines_input>0</lines_input>
+<lines_output>0</lines_output>
+<lines_read>0</lines_read>
+<lines_written>0</lines_written>
+<lines_updated>0</lines_updated>
+<lines_rejected>0</lines_rejected>
+<lines_deleted>0</lines_deleted>
+<nr_errors>1</nr_errors>
+<nr_files_retrieved>0</nr_files_retrieved>
+<entry_nr>0</entry_nr>
+<result>Y</result>
+<exit_status>0</exit_status>
+<is_stopped>Y</is_stopped>
+<log_channel_id>ed387407-a361-4c71-819e-64696bf8612d</log_channel_id>
+<log_text/>
+<elapsedTimeMillis>0</elapsedTimeMillis>
+<executionId/>
+</result>  <logging_string>&lt;![CDATA[H4sIAAAAAAAA/8WUwY7TMBCGz/AUwwV1pdZrp83SRm0lxHZZQKKrtBESiIObTBOzqR3Zzrb7NLwF
+J259MZwERLtq0RYhcXE8k/j7J7899qh30WFeh12A5wW0HzCPDPo96MAVZjlqeA4TmaCLL4UpuI0z
+IVMwlmuLCSyVBqu5NG6y4lYoCZ/21n1+6j0U6A6I36sEQowziRKGmzGhLp6E4TSE1h1qU4EYI4xQ
+Qjuz9y9vZtfTeRsWpcgTcDlYarWCBk07tAf0BWGUOOzivvkqLe/PIIBI4qbAuKoVtVb6P5ejdEoK
+lJZniiSCxEojwU2MRWUdeYfW5jj5FQdwQrWRTLffcyvSAF7r7bftV4Qh+G4Xhovx0nGH54vxCbgT
+Pn3CLdxoFaMxSpOimYVq3YrkrVRrCTNV6hjPTkQ+sKo+ZcRYLAwpDeoEl0Ji8oXf8TjnxpDIJS+b
+5FuXfFUnd6s59L5aHjDK2D+rjoSlnGcaeUJ0KVu/o1rK908VqpaRBTd4Xs9yLlOyw9+FM7/fPYb3
+D+CvhBQmc53x06WqsVtvRrQN02oIR57vHh9GXm/QhqhKTUZHjfIP3Bjz/ZshQdt0opLoDISVO/1Q
+7yishc2aBjXk7wWEgVuR59V/2MxJuEE3As/+AP0oMH+kH5UR+37QI374ngOmKB8Hrm3uUraL/QGO
+5HVtmQUAAA==
+]]&gt;</logging_string>
+</transstatus>
