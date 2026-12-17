@@ -577,7 +577,17 @@ export const httpAdminSource: AdminSource = {
     return mailTestResult(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
-  getPdiRun: async (run, from, signal) => parsePdiRun(await getText(pdiRunPath(run, from), signal, 'text/xml'), run.kind),
+  async getPdiRun(run, from, signal) {
+    try {
+      return await parsePdiRun(await getText(pdiRunPath(run, from), signal, 'text/xml'), run.kind);
+    } catch (e) {
+      // For a transformation it has dropped, Carte fails with a 500 and an error page. Its list knows better.
+      if (!(e instanceof ApiError) || e.status < 500) throw e;
+      const now = await httpAdminSource.getPdiStatus(signal).catch(() => null);
+      if (!now || now.runs.some((r) => r.id === run.id)) throw e;
+      throw new ApiError(404, pdiRunPath(run, from), 'The server no longer has this run.');
+    }
+  },
   refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
   async listSsoUsers(signal) {
     try {
