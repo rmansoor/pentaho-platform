@@ -7,7 +7,8 @@
 # The goldens are made here and nowhere else: pictures and page breaks depend on fonts and the system, so the image is
 # pinned (ubuntu-24.04, the packages below, Java and Node versions) and the installed versions must match
 # quality/golden/IMAGE.txt. "update" writes new goldens as an artifact, to be reviewed and committed by hand.
-# "clock_offset" runs the server with its clock moved (libfaketime), to show no report depends on today's date.
+# "clock_offset" runs with the machine's clock moved (date -s, time sync off; put back afterwards), to show no report
+# depends on today's date. libfaketime isn't used: it hangs the JVM's timers.
 #
 # Nightly: master's console-e2e-nightly.yml calls this file on helix-rebrand, as it calls console-e2e.yml.
 name: report-goldens
@@ -21,7 +22,7 @@ on:
         type: boolean
         default: false
       clock_offset:
-        description: 'Move the server clock, e.g. +30d (libfaketime); empty for the real date'
+        description: 'Move the clock, as date -d understands it, e.g. +30 days; empty for the real date'
         type: string
         default: ''
   pull_request:
@@ -74,7 +75,7 @@ jobs:
       - name: Install the fonts and tools the goldens are made with
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends poppler-utils fonts-dejavu-core fonts-liberation2 faketime
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils fonts-dejavu-core fonts-liberation2
           dpkg-query -W -f='${Package} ${Version}\n' poppler-utils fonts-dejavu-core fonts-liberation2 > "$RUNNER_TEMP/image.txt"
           cat "$RUNNER_TEMP/image.txt"
           # (no IMAGE.txt yet on the first run, which makes the goldens)
@@ -101,15 +102,20 @@ jobs:
         working-directory: helix-console
         run: npx playwright install --with-deps --only-shell chromium
 
-      - name: Start the server (UTC, en-US; clock moved if asked)
+      - name: Move the clock
+        if: ${{ inputs.clock_offset != '' }}
+        run: |
+          # the real time, and the uptime then, to put the clock back to the real time later
+          echo "REAL_CLOCK=$(date +%s) $(cut -d. -f1 /proc/uptime)" >> "$GITHUB_ENV"
+          sudo timedatectl set-ntp false
+          sudo date -s "@$(date -d "$CLOCK_OFFSET" +%s)" > /dev/null
+          echo "Clock moved by $CLOCK_OFFSET: $(date -u)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the server (UTC, en-US)
         env:
           PENTAHO_SMOKE_KEEP: '1'
           JAVA_TOOL_OPTIONS: -Duser.timezone=UTC -Duser.language=en -Duser.country=US -Dfile.encoding=UTF-8
         run: |
-          if [ -n "$CLOCK_OFFSET" ]; then
-            export LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 FAKETIME="$CLOCK_OFFSET" FAKETIME_DONT_FAKE_MONOTONIC=1
-            echo "Server clock moved by $CLOCK_OFFSET" >> "$GITHUB_STEP_SUMMARY"
-          fi
           bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" reporting
 
       # No goldens yet (the first pull request): make them as an artifact to review and commit, and fail until then.
@@ -136,6 +142,14 @@ jobs:
           else
             npm run golden
           fi
+
+      - name: Put the clock back
+        if: ${{ always() && env.REAL_CLOCK != '' }}
+        run: |
+          read -r real up <<< "$REAL_CLOCK"
+          sudo date -s "@$(( real + $(cut -d. -f1 /proc/uptime) - up ))" > /dev/null
+          sudo timedatectl set-ntp true
+          date -u
 
       - name: Keep the new goldens
         if: ${{ success() && env.UPDATE == '1' }}

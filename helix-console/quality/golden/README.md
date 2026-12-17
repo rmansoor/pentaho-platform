@@ -28,7 +28,7 @@ Sample reports are rendered on a real server in every format the server offers. 
 
 ## No report depends on today
 
-Reports are rendered with fixed parameter values (`reports.ts`), never with a default of "today". The workflow's `clock_offset` input runs the server with its clock moved (libfaketime), for example `+30d`: the goldens must still match.
+Reports are rendered with fixed parameter values (`reports.ts`), never with a default of "today". The workflow's `clock_offset` input moves the machine's clock before the server starts, for example `+30 days` (`date -s`, with time sync off; it's put back afterwards), and the goldens must still match. libfaketime isn't used: it hangs the JVM's timers.
 
 ## Figures checked against SQL
 
