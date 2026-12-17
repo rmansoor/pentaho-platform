@@ -39,6 +39,8 @@ FIXES = {
         ('CWBA-297 HTML link filter', HTML + 'WriterService', f'Method {HTML}LinkFilteringXmlWriter."<init>":'),
         ('CWBA-436 crosstabs with empty cells', 'org/pentaho/reporting/engine/classic/core/states/crosstab/DimensionNode',
          COLUMN_LOOPS),
+        ('CWBA-436 crosstab values under their own column', 'org/pentaho/reporting/engine/classic/core/states/crosstab/SortedMergeCrosstabSpecification',
+         'Method followRows:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),

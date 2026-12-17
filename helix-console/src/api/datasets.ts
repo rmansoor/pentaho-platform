@@ -34,7 +34,7 @@ import { ApiError, getJson, getResponse, PLUGIN_ROOT, send } from './http';
  */
 
 const BASE = `${PLUGIN_ROOT}/data-access/api/v2/datasets`;
-const CLOUD = `${PLUGIN_ROOT}/data-access/api/v2/settings/cloud-connections`;
+const VFS = `${PLUGIN_ROOT}/data-access/api/v2/settings/vfs-connections`;
 
 export const COLUMN_TYPES = ['STRING', 'INTEGER', 'DECIMAL', 'BOOLEAN', 'DATE', 'TIMESTAMP'] as const;
 export type ColumnType = (typeof COLUMN_TYPES)[number];
@@ -636,8 +636,8 @@ export interface Problem {
 }
 
 /** An error the datasets API explained: its code, the field at fault and every problem found. */
-/** One field of a cloud connection type (CWBA-367): secret ones are write-only. */
-export interface CloudField {
+/** One field of a VFS connection type (CWBA-367, CWBA-392): secret ones are write-only. */
+export interface VfsField {
   name: string;
   secret: boolean;
   /** The authentication methods it belongs to (none: every one). */
@@ -647,7 +647,7 @@ export interface CloudField {
 }
 
 /** CWBA-376: an S3-compatible store: its endpoint as a template ({region}, {account}… to fill in), region and path-style. */
-export interface CloudPreset {
+export interface VfsPreset {
   key: string;
   label: string;
   endpoint: string;
@@ -656,14 +656,14 @@ export interface CloudPreset {
   hint?: string;
 }
 
-/** A kind of cloud connection (CWBA-376: every provider, each through its vendor's SDK). */
-export interface CloudType {
+/** A kind of VFS connection: every storage provider on the server (CWBA-392). */
+export interface VfsType {
   key: string;
   label: string;
   auth: string[];
-  fields: CloudField[];
+  fields: VfsField[];
   /** S3: the S3-compatible stores offered as presets. */
-  presets?: CloudPreset[];
+  presets?: VfsPreset[];
 }
 
 /** CWBA-376: roles or users found on the server for "Shared with", a page at a time. */
@@ -672,19 +672,28 @@ export interface Principals {
   more: boolean;
 }
 
-/** A cloud storage connection as administrators see it: secrets only say whether one is saved. */
-export interface CloudConnection {
+/** What a share lets a role or user do with a VFS connection (CWBA-392); each is separate. */
+export type VfsAccess = 'READ' | 'WRITE' | 'SCHEDULED_OUTPUT';
+export const VFS_ACCESS: VfsAccess[] = ['READ', 'WRITE', 'SCHEDULED_OUTPUT'];
+
+/** A role or user a connection is shared with, and what it may do. */
+export interface VfsShare {
+  kind: 'role' | 'user';
+  name: string;
+  access: VfsAccess[];
+}
+
+/** A VFS connection as administrators see it: secrets only say whether one is saved. */
+export interface VfsConnection {
   id: string;
   name: string;
   type: string;
   settings: Record<string, string>;
   secrets: Record<string, boolean>;
-  bucket: string;
+  /** The bucket (S3, Google Cloud Storage) or container (Azure). */
+  container: string;
   prefix?: string;
-  roles: string[];
-  users: string[];
-  /** Schedules may write their output to it (CWBA-377); separate from reading it for datasets. */
-  allowOutput?: boolean;
+  shares: VfsShare[];
   createdBy?: string;
   created?: string;
   changedBy?: string;
@@ -693,17 +702,15 @@ export interface CloudConnection {
   warnings?: string[];
 }
 
-/** A cloud connection as sent: a secret left out or null keeps the saved one, '' removes it. */
-export interface CloudConnectionChange {
+/** A VFS connection as sent: a secret left out or null keeps the saved one, '' removes it; shares left out are kept. */
+export interface VfsConnectionChange {
   name?: string;
   type?: string;
   settings?: Record<string, string | null>;
   secrets?: Record<string, string | null>;
-  bucket?: string;
+  container?: string;
   prefix?: string | null;
-  roles?: string[];
-  users?: string[];
-  allowOutput?: boolean;
+  shares?: VfsShare[];
 }
 
 export class DatasetError extends Error {
@@ -885,17 +892,17 @@ const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z
 const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
 const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
 const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
-const cloudConnectionSchema = z.object({
+const vfsConnectionSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.string(),
   settings: z.record(z.string(), z.string()).default({}),
   secrets: z.record(z.string(), z.boolean()).default({}),
-  bucket: z.string(),
+  container: z.string(),
   prefix: z.string().nullish().transform((v) => v ?? undefined),
-  roles: z.array(z.string()).default([]),
-  users: z.array(z.string()).default([]),
-  allowOutput: z.boolean().nullish().transform((v) => v === true),
+  shares: z
+    .array(z.object({ kind: z.enum(['role', 'user']), name: z.string(), access: z.array(z.enum(['READ', 'WRITE', 'SCHEDULED_OUTPUT'])) }))
+    .default([]),
   createdBy: z.string().optional(),
   created: z.string().optional(),
   changedBy: z.string().optional(),
@@ -903,7 +910,7 @@ const cloudConnectionSchema = z.object({
   warnings: z.array(z.string()).nullish().transform((v) => v ?? undefined),
 });
 const principalsSchema = z.object({ names: z.array(z.string()), more: z.boolean() });
-const cloudTypesSchema = z.array(
+const vfsTypesSchema = z.array(
   z.object({
     key: z.string(),
     label: z.string(),
@@ -1152,18 +1159,18 @@ export interface DatasetSource {
   remoteFiles(connection: string, folder: string, pattern: string, signal?: AbortSignal): Promise<Array<{ name: string; modified: string; size: number }>>;
   /** The subfolders of a folder of a file connection, to browse under its root (CWBA-367). */
   remoteFolders(connection: string, folder: string, signal?: AbortSignal): Promise<string[]>;
-  /** Administrators: the cloud storage connections (CWBA-367); secrets only say whether one is saved. */
-  cloudConnections(signal?: AbortSignal): Promise<CloudConnection[]>;
+  /** Administrators: the VFS connections (CWBA-367, CWBA-392); secrets only say whether one is saved. */
+  vfsConnections(signal?: AbortSignal): Promise<VfsConnection[]>;
   /** Administrators: the kinds this server can make, with their fields. */
-  cloudConnectionTypes(signal?: AbortSignal): Promise<CloudType[]>;
-  createCloudConnection(change: CloudConnectionChange): Promise<CloudConnection>;
-  updateCloudConnection(id: string, change: CloudConnectionChange): Promise<CloudConnection>;
+  vfsConnectionTypes(signal?: AbortSignal): Promise<VfsType[]>;
+  createVfsConnection(change: VfsConnectionChange): Promise<VfsConnection>;
+  updateVfsConnection(id: string, change: VfsConnectionChange): Promise<VfsConnection>;
   /** Refused (409 in-use, the datasets in `problems`) while datasets read from it, unless `confirm`. */
-  deleteCloudConnection(id: string, confirm?: boolean): Promise<void>;
+  deleteVfsConnection(id: string, confirm?: boolean): Promise<void>;
   /** Lists the root without saving; with `id`, the saved secrets fill those left out. The error holds no secret. */
-  testCloudConnection(change: CloudConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
+  testVfsConnection(change: VfsConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
   /** Administrators (CWBA-376): roles or users whose names contain `q`, searched on the server. */
-  cloudPrincipals(kind: 'roles' | 'users', q: string, signal?: AbortSignal): Promise<Principals>;
+  vfsPrincipals(kind: 'roles' | 'users', q: string, signal?: AbortSignal): Promise<Principals>;
   /** The named API connections for REST sources (names, addresses and header names). */
   apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
   /** Administrators: replace the API connections. */
@@ -1430,28 +1437,28 @@ export const httpDatasetSource: DatasetSource = {
     return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}/folders?folder=${enc(folder)}`, signal), schema))
       .folders;
   },
-  async cloudConnections(signal) {
-    return read(await getResponse(CLOUD, signal), z.array(cloudConnectionSchema));
+  async vfsConnections(signal) {
+    return read(await getResponse(VFS, signal), z.array(vfsConnectionSchema));
   },
-  async cloudConnectionTypes(signal) {
-    return read(await getResponse(`${CLOUD}/types`, signal), cloudTypesSchema);
+  async vfsConnectionTypes(signal) {
+    return read(await getResponse(`${VFS}/types`, signal), vfsTypesSchema);
   },
-  async createCloudConnection(change) {
-    const response = await send('POST', CLOUD, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
-    return read(response, cloudConnectionSchema);
+  async createVfsConnection(change) {
+    const response = await send('POST', VFS, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
+    return read(response, vfsConnectionSchema);
   },
-  async updateCloudConnection(id, change) {
-    const response = await send('PUT', `${CLOUD}/${enc(id)}`, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
-    return read(response, cloudConnectionSchema);
+  async updateVfsConnection(id, change) {
+    const response = await send('PUT', `${VFS}/${enc(id)}`, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
+    return read(response, vfsConnectionSchema);
   },
-  async deleteCloudConnection(id, confirm) {
-    await send('DELETE', `${CLOUD}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+  async deleteVfsConnection(id, confirm) {
+    await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
   },
-  async cloudPrincipals(kind, q, signal) {
-    return read(await getResponse(`${CLOUD}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
+  async vfsPrincipals(kind, q, signal) {
+    return read(await getResponse(`${VFS}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
   },
-  async testCloudConnection(change, id) {
-    const response = await send('POST', `${CLOUD}/test${id ? `?id=${enc(id)}` : ''}`, {
+  async testVfsConnection(change, id) {
+    const response = await send('POST', `${VFS}/test${id ? `?id=${enc(id)}` : ''}`, {
       body: change ? JSON.stringify(change) : '',
       contentType: 'application/json',
       accept: 'application/json',
@@ -1553,8 +1560,8 @@ export const datasetKeys = {
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
   remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
-  cloudConnections: ['datasets', 'cloud-connections'] as const,
-  cloudConnectionTypes: ['datasets', 'cloud-connection-types'] as const,
+  vfsConnections: ['datasets', 'vfs-connections'] as const,
+  vfsConnectionTypes: ['datasets', 'vfs-connection-types'] as const,
   fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
   transformationSettings: ['datasets', 'transformation-settings'] as const,
   transformation: (path: string) => ['datasets', 'transformation', path] as const,

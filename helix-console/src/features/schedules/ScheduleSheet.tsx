@@ -13,7 +13,7 @@ import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
 import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { OwnerField } from './ScheduleOwner';
-import { CloudTargetField, isCloudOutput, OutputKindChoice } from './CloudOutput';
+import { CloudTargetField, cloudTargetProblem, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
 import { formatDateTime } from '../files/format';
 import { currentLocale, t } from '../../i18n';
 import {
@@ -88,6 +88,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const [repositoryFolder, setRepositoryFolder] = useState(cloud ? home : form.outputFolder);
   const outputAccess = useFileAccess(folderItem(cloud ? home : form.outputFolder), !cloud);
   const outputReadOnly = !cloud && (outputAccess.isError || outputAccess.data?.write === false);
+  const cloudOwner = isAdmin && owner !== user ? owner : undefined;
+  const cloudTargets = useCloudTargets(cloudOwner, cloud);
   const chooseKind = (toCloud: boolean) => {
     if (toCloud === cloud) return;
     if (toCloud) setRepositoryFolder(form.outputFolder);
@@ -137,7 +139,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     scheduleFormProblem(form) ??
     (hasParameters.data && !parametersComplete ? t('schedules.sheet.fillParameters') : null) ??
     (neverRuns ? t('schedules.blockouts.conflict.blocked') : null) ??
-    (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null);
+    (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null) ??
+    (cloud ? cloudTargetProblem(form.outputFolder, cloudTargets.data) : null);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -200,7 +203,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
         </div>
         <OutputKindChoice cloud={cloud} onChange={chooseKind} />
         {cloud ? (
-          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={isAdmin && owner !== user ? owner : undefined} />
+          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} />
         ) : (
           <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
             {(id) => (

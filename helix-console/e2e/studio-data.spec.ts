@@ -107,16 +107,35 @@ test('A new connection is saved, listed, opened again without its password, and 
   }
 });
 
-// CWBA-438: the server answers 404, so every connection "couldn't connect"
-test.fixme('Test connection tells a right password from a wrong one', { tag: ['@CON-03'] }, async ({ page }) => {
-  await page.goto('/pentaho/console/datasources');
-  await page.getByRole('button', { name: 'New database connection' }).click();
-  const sheet = page.getByRole('dialog', { name: 'New database connection' });
-  await fillConnection(sheet, 'e2e never saved', 'not-the-password');
-  await sheet.getByRole('button', { name: 'Test connection' }).click();
-  await expect(sheet.getByText("Couldn't connect.")).toBeVisible({ timeout: 30_000 });
-  await sheet.getByLabel('Password').fill('password');
-  await sheet.getByRole('button', { name: 'Test connection' }).click();
-  await expect(sheet.getByText("Couldn't connect.")).toBeHidden();
-  await expect(sheet.getByRole('status')).toContainText('sampledata', { timeout: 30_000 });
+test('Test connection tells a right password from a wrong one, and uses the saved one only for the saved address', { tag: ['@CON-03'] }, async ({ page, server }) => {
+  const name = 'e2e tested connection';
+  await server.deleteConnection(name);
+  try {
+    await page.goto('/pentaho/console/datasources');
+    await page.getByRole('button', { name: 'New database connection' }).click();
+    const sheet = page.getByRole('dialog', { name: 'New database connection' });
+    const answer = sheet.getByRole('status');
+    const test = async () => {
+      await page.getByRole('dialog').getByRole('button', { name: 'Test connection' }).click();
+    };
+    await fillConnection(sheet, name, 'not-the-password');
+    await test();
+    await expect(answer).toContainText('refused the user name or password', { timeout: 30_000 });
+    await sheet.getByLabel('Password').fill('password');
+    await test();
+    await expect(answer).toContainText('Connected to "sampledata".', { timeout: 30_000 });
+    await sheet.getByRole('button', { name: 'Create connection' }).click();
+    await expect(sheet).toBeHidden();
+
+    await page.getByRole('button', { name: `Edit ${name}` }).click();
+    const edit = page.getByRole('dialog', { name: `Edit "${name}"` });
+    await expect(edit.getByLabel('Password')).toHaveValue('');
+    await test();
+    await expect(edit.getByRole('status'), 'the saved password').toContainText('Connected to "sampledata".', { timeout: 30_000 });
+    await edit.getByLabel('Server (host name)').fill('127.0.0.1');
+    await test();
+    await expect(edit.getByRole('status'), 'another address').toContainText('Type the password to test this');
+  } finally {
+    await server.deleteConnection(name);
+  }
 });

@@ -40,10 +40,10 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
 
   it('saves to a folder under a connection, browsed, with the output options as the scheduler reads them', async () => {
     const { user, sheet, scheduler } = await openSchedule();
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud connection' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
     // only the connections open to the owner (admin here; c2 is shared with tiffany only)
-    const connection = within(sheet).getByLabelText('Cloud connection', { selector: 'select' });
-    await waitFor(() => expect(within(connection).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a cloud connection', 'Reports bucket']));
+    const connection = within(sheet).getByLabelText('VFS connection', { selector: 'select' });
+    await waitFor(() => expect(within(connection).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a VFS connection', 'Reports bucket']));
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'true');
 
     await user.selectOptions(connection, 'c1');
@@ -54,7 +54,7 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
     expect(within(sheet).getByLabelText('Folder')).toHaveValue('');
     // typing works too
     await user.type(within(sheet).getByLabelText('Folder'), 'daily/europe');
-    expect(sheet).toHaveTextContent('Cloud runs aren’t attached to emails');
+    expect(sheet).toHaveTextContent('isn’t attached to emails');
 
     await user.click(within(sheet).getByRole('checkbox', { name: 'Overwrite files with the same name' }));
     await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
@@ -66,8 +66,8 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
 
   it("refuses a folder that would leave the connection's root, before asking the server", async () => {
     const { user, sheet } = await openSchedule();
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud connection' }));
-    await user.selectOptions(await within(sheet).findByLabelText('Cloud connection', { selector: 'select' }), 'c1');
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    await user.selectOptions(await within(sheet).findByLabelText('VFS connection', { selector: 'select' }), 'c1');
     await user.type(within(sheet).getByLabelText('Folder'), '../other');
     expect(within(sheet).getByRole('alert')).toHaveTextContent('A folder can’t start with / or contain ..');
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'true');
@@ -75,15 +75,15 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
 
   it('says so when no connection is open for scheduled output', async () => {
     const { user, sheet } = await openSchedule(createFixtureSchedulerSource({ jobs: [], cloudTargets: [] }));
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud connection' }));
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No cloud connection is open for scheduled output');
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No VFS connection is open for scheduled output');
   });
 
   it('going back to the repository keeps the folder that was chosen there', async () => {
     const { user, sheet } = await openSchedule();
     const location = within(sheet).getByLabelText('Generated content location');
     const before = (location as HTMLInputElement).value;
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud connection' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
     await user.click(within(sheet).getByRole('radio', { name: 'Repository' }));
     expect(within(sheet).getByLabelText('Generated content location')).toHaveValue(before);
   });
@@ -101,8 +101,8 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
     await renderApp('/schedules', createFixtureRepoSource(), scheduler);
     await user.click(await screen.findByRole('button', { name: 'Edit Orders nightly' }));
     const sheet = await screen.findByRole('dialog', { name: 'Edit "Orders nightly"' });
-    expect(within(sheet).getByRole('radio', { name: 'Cloud connection' })).toBeChecked();
-    await waitFor(() => expect(within(sheet).getByLabelText('Cloud connection', { selector: 'select' })).toHaveValue('c1'));
+    expect(within(sheet).getByRole('radio', { name: 'VFS connection' })).toBeChecked();
+    await waitFor(() => expect(within(sheet).getByLabelText('VFS connection', { selector: 'select' })).toHaveValue('c1'));
     expect(within(sheet).getByLabelText('Folder')).toHaveValue('daily');
     await user.click(within(sheet).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(scheduler.requests.at(-1)!.outputFile).toBe('cloud:c1/daily'));
@@ -117,8 +117,8 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Run in background' }));
     const sheet = await screen.findByRole('dialog', { name: 'Run in background' });
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud connection' }));
-    await user.selectOptions(await within(sheet).findByLabelText('Cloud connection', { selector: 'select' }), 'c1');
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    await user.selectOptions(await within(sheet).findByLabelText('VFS connection', { selector: 'select' }), 'c1');
     await user.click(await within(sheet).findByRole('button', { name: 'Open monthly' }));
     await user.click(within(sheet).getByRole('button', { name: 'Run' }));
     await waitFor(() => expect(scheduler.requests).toHaveLength(1));
@@ -130,9 +130,71 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
   it('speaks German', async () => {
     await applyLanguage('de_DE');
     const { user, sheet } = await openSchedule();
-    await user.click(within(sheet).getByRole('radio', { name: 'Cloud-Verbindung' }));
-    expect(await within(sheet).findByLabelText('Cloud-Verbindung', { selector: 'select' })).toBeInTheDocument();
-    expect(sheet).toHaveTextContent('Cloud-Läufe werden nicht an E-Mails angehängt');
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS-Verbindung' }));
+    expect(await within(sheet).findByLabelText('VFS-Verbindung', { selector: 'select' })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent('werden nicht an E-Mails angehängt');
+  });
+});
+
+describe('VFS connection targets, as they change (CWBA-377 review)', () => {
+  afterEach(async () => {
+    await applyLanguage('en');
+  });
+
+  it("says why when the connections can't be listed", async () => {
+    const { user, sheet } = await openSchedule(createFixtureSchedulerSource({ jobs: [], cloudTargetsFail: true }));
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent("Couldn't list the VFS connections");
+  });
+
+  it('a stored target the owner may no longer use stays, is said, and blocks saving until another is chosen', async () => {
+    const scheduler = withCloud();
+    await scheduler.createJob({
+      jobName: 'Orders nightly',
+      inputFile: `${DI}/Load orders.ktr`,
+      outputFile: 'cloud:revoked/daily',
+      simpleJobTrigger: { uiPassParam: 'DAILY', repeatInterval: 86400, repeatCount: -1, startHour: 6, startMin: 0, startYear: 126, startMonth: 11, startDay: 1 },
+      jobParameters: [],
+    });
+    const user = userEvent.setup();
+    await renderApp('/schedules', createFixtureRepoSource(), scheduler);
+    await user.click(await screen.findByRole('button', { name: 'Edit Orders nightly' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Orders nightly"' });
+    const select = await within(sheet).findByLabelText('VFS connection', { selector: 'select' });
+    await waitFor(() => expect(select).toHaveValue('revoked'));
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('isn’t open to the schedule’s owner for scheduled output any more');
+    expect(within(sheet).getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'true');
+
+    await user.selectOptions(select, 'c1');
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'false'));
+  });
+
+  it('Run in background asks for the connections only once a VFS connection is chosen', async () => {
+    const scheduler = withCloud();
+    const user = userEvent.setup();
+    await renderApp(`/files?path=${DI}`, createFixtureRepoSource(), scheduler);
+    const grid = await screen.findByRole('grid', { name: 'Files in Data Integration' });
+    await user.click(within(grid).getByText('Load orders').closest('[role="row"]')!);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Run in background' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Run in background' });
+    expect(scheduler.cloudCalls).toEqual([]);
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    await waitFor(() => expect(scheduler.cloudCalls).toEqual(['targets']));
+  });
+
+  it('lists a typed folder once typing pauses, and a folder not there yet is created by the first run', async () => {
+    const { user, sheet, scheduler } = await openSchedule();
+    await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
+    await user.selectOptions(await within(sheet).findByLabelText('VFS connection', { selector: 'select' }), 'c1');
+    await within(sheet).findByRole('button', { name: 'Open daily' });
+    const before = scheduler.cloudCalls.filter((c) => c.startsWith('folders')).length;
+    await user.type(within(sheet).getByLabelText('Folder'), 'archive2027');
+    expect(await within(sheet).findByText('This folder isn’t there yet: the first run creates it.')).toBeInTheDocument();
+    // one listing for the whole name, not one per keystroke
+    expect(scheduler.cloudCalls.filter((c) => c.startsWith('folders')).length - before).toBe(1);
+    expect(within(sheet).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'false');
   });
 });
 

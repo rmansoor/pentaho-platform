@@ -32,6 +32,9 @@ export const schedules = {
   noneHint: 'Schedules you create from a report appear here.',
   columns: { schedule: 'Schedule', repeats: 'Repeats', nextRun: 'Next run', lastRun: 'Last run', owner: 'Owner', state: 'State', actions: 'Actions' },
   notYet: 'Not yet',
+  note: {
+    'rows-may-differ': 'The rows of the last run may not match the screen. To fix it, open the file and save it again. For a dashboard, the PDF says which parts to fix first.',
+  },
   runNow: 'Run now',
   runNamed: 'Run {name} now',
   resume: 'Resume',
@@ -259,14 +262,18 @@ export const schedules = {
     refused: "{count, plural, one {# schedule wasn't changed} other {# schedules weren't changed}}: {problem}",
     failed: "Couldn't change the owner: {message}",
   },
-  /** Output to a cloud connection (CWBA-377). */
+  /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Save the output in',
     repository: 'Repository',
-    cloud: 'Cloud connection',
-    connection: 'Cloud connection',
-    chooseConnection: 'Choose a cloud connection',
-    noConnections: 'No cloud connection is open for scheduled output to this schedule’s owner. An administrator can allow one.',
+    cloud: 'VFS connection',
+    connection: 'VFS connection',
+    chooseConnection: 'Choose a VFS connection',
+    noConnections: 'No VFS connection is open for scheduled output to this schedule’s owner. An administrator can allow one.',
+    targetsFailed: "Couldn't list the VFS connections: {message}",
+    notOpen: 'This VFS connection isn’t open to the schedule’s owner for scheduled output any more. Choose another one to save.',
+    unavailable: 'No longer available',
+    newFolder: 'This folder isn’t there yet: the first run creates it.',
     folder: 'Folder',
     folderHint: 'Under the connection’s root; leave it empty for the root. Type a path, or open a folder below.',
     root: 'the root',
@@ -276,6 +283,6 @@ export const schedules = {
     noSubfolders: 'No folders here',
     foldersFailed: "Couldn't list the folders: {message}",
     badFolder: 'A folder can’t start with / or contain .. , \\ or %',
-    note: 'Saved as PDF, Excel or CSV (not HTML). Cloud runs aren’t attached to emails.',
+    note: 'Saved as PDF, Excel or CSV (not HTML). Output saved to a VFS connection isn’t attached to emails.',
   },
 };

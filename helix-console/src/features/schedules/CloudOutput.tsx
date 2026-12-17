@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUp, Folder } from 'lucide-react';
 import { Button, cn } from '@helix/ui';
 import { useSchedulerSource } from '../../api/scheduler-context';
 import type { CloudOutputTarget } from '../../api/scheduler';
+import { ApiError } from '../../api/http';
 import { Field, inputClass } from './RecurrenceFields';
 import { t } from '../../i18n';
 
@@ -44,13 +45,37 @@ export function describeCloudOutput(output: string, targets: CloudOutputTarget[]
   return parsed.folder ? `${name} / ${parsed.folder.split('/').join(' / ')}` : name;
 }
 
-export function useCloudTargets(owner: string | undefined) {
+/** The connections open to `owner` for output; asked for only when `enabled` (a VFS connection is chosen). */
+export function useCloudTargets(owner: string | undefined, enabled = true) {
   const scheduler = useSchedulerSource();
   return useQuery({
     queryKey: ['scheduler', 'cloud-targets', owner ?? ''],
     queryFn: ({ signal }) => scheduler.cloudOutputTargets(owner, signal),
     staleTime: 60_000,
+    enabled,
   });
+}
+
+/**
+ * Why the output can't go to this connection as things stand, or null: a stored target the owner may no
+ * longer use (revoked, or the owner changed). Saving waits until another is chosen; the stored one is kept.
+ */
+export function cloudTargetProblem(output: string, targets: CloudOutputTarget[] | undefined): string | null {
+  const parsed = parseCloudOutput(output);
+  if (!parsed) return null;
+  if (!parsed.connectionId) return t('schedules.cloud.chooseConnection');
+  if (targets && !targets.some((c) => c.id === parsed.connectionId)) return t('schedules.cloud.notOpen');
+  return cloudFolderProblem(parsed.folder);
+}
+
+/** `value`, once it has stopped changing for `ms`. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
 }
 
 /** Repository or cloud connection: where the generated content goes. */
@@ -82,12 +107,18 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
   const targets = useCloudTargets(owner);
   const parsed = parseCloudOutput(value) ?? { connectionId: '', folder: '' };
   const folderProblem = cloudFolderProblem(parsed.folder);
+  const known = targets.data?.some((c) => c.id === parsed.connectionId) ?? false;
+  // the storage is asked once typing has paused, not for every half-typed name
+  const settledFolder = useSettled(trimSlashes(parsed.folder), 500);
   const folders = useQuery({
-    queryKey: ['scheduler', 'cloud-folders', parsed.connectionId, trimSlashes(parsed.folder), owner ?? ''],
-    queryFn: ({ signal }) => scheduler.cloudOutputFolders(parsed.connectionId, trimSlashes(parsed.folder), owner, signal),
-    enabled: !!parsed.connectionId && !folderProblem,
+    queryKey: ['scheduler', 'cloud-folders', parsed.connectionId, settledFolder, owner ?? ''],
+    queryFn: ({ signal }) => scheduler.cloudOutputFolders(parsed.connectionId, settledFolder, owner, signal),
+    enabled: !!parsed.connectionId && known && !cloudFolderProblem(settledFolder),
     staleTime: 30_000,
+    retry: false,
   });
+  // a folder that isn't there yet: the first run creates it
+  const notYet = folders.error instanceof ApiError && folders.error.status === 404;
 
   const set = (patch: Partial<typeof parsed>) => {
     const next = { ...parsed, ...patch };
@@ -96,7 +127,14 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
   const current = trimSlashes(parsed.folder);
   const up = () => set({ folder: current.includes('/') ? current.slice(0, current.lastIndexOf('/')) : '' });
 
-  if (targets.isSuccess && targets.data.length === 0) {
+  if (targets.isError) {
+    return (
+      <p role="alert" className="m-0 text-[13px] text-danger-fg">
+        {t('schedules.cloud.targetsFailed', { message: (targets.error as Error).message })}
+      </p>
+    );
+  }
+  if (targets.isSuccess && targets.data.length === 0 && !parsed.connectionId) {
     return (
       <p role="alert" className="m-0 text-[13px] text-fg-muted">
         {t('schedules.cloud.noConnections')}
@@ -117,10 +155,17 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
                 {c.name}
               </option>
             ))}
+            {/* the stored target, kept until another is chosen, though the owner may no longer use it */}
+            {targets.isSuccess && parsed.connectionId && !known && <option value={parsed.connectionId}>{t('schedules.cloud.unavailable')}</option>}
           </select>
         )}
       </Field>
-      {parsed.connectionId && (
+      {targets.isSuccess && parsed.connectionId && !known && (
+        <p role="alert" className="-mt-2 m-0 text-[13px] text-danger-fg">
+          {t('schedules.cloud.notOpen')}
+        </p>
+      )}
+      {parsed.connectionId && known && (
         <>
           <Field label={t('schedules.cloud.folder')} hint={folderProblem ? undefined : t('schedules.cloud.folderHint')}>
             {(id) => (
@@ -148,7 +193,9 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
                   </Button>
                 )}
               </div>
-              {folders.isError ? (
+              {notYet ? (
+                <p className="m-0 text-[13px] text-fg-muted">{t('schedules.cloud.newFolder')}</p>
+              ) : folders.isError ? (
                 <p role="alert" className="m-0 text-[13px] text-danger-fg">
                   {t('schedules.cloud.foldersFailed', { message: (folders.error as Error).message })}
                 </p>

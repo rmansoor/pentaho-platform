@@ -9,7 +9,7 @@ import { displayFolder } from '../files/columns';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
 import { Field, inputClass } from './RecurrenceFields';
 import { ACTION_USER, isSystemParameter, outputOptions } from './schedule-form';
-import { CloudTargetField, cloudFolderProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, parseCloudOutput, useCloudTargets } from './CloudOutput';
+import { CloudTargetField, cloudTargetProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
 import { t } from '../../i18n';
 
 /** What to run in the background: a repository file the scheduler can run. */
@@ -62,7 +62,8 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
   // or a cloud connection (CWBA-377)
   const cloud = isCloudOutput(folder);
   const [repositoryFolder, setRepositoryFolder] = useState(home);
-  const targets = useCloudTargets(undefined);
+  // asked for only once a VFS connection is chosen (servers without it don't answer)
+  const targets = useCloudTargets(undefined, cloud);
   const chooseKind = (toCloud: boolean) => {
     if (toCloud === cloud) return;
     if (toCloud) setRepositoryFolder(folder);
@@ -84,11 +85,9 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
       ? t('schedules.background.nameInvalid')
       : hasParameters.data && !parametersComplete
         ? t('schedules.sheet.fillParameters')
-        : cloud && !parseCloudOutput(folder)?.connectionId
-          ? t('schedules.cloud.chooseConnection')
-          : cloud
-            ? cloudFolderProblem(parseCloudOutput(folder)!.folder)
-            : null;
+        : cloud
+          ? cloudTargetProblem(folder, targets.data)
+          : null;
 
   const run = useMutation({
     mutationFn: () => {

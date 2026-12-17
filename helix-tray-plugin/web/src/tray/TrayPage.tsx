@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, IconButton } from '@helix/ui';
-import { trayErrorCode, trayKeys, useTrayConfig, useTrayEnvironment, useTrayQueue, useTrayWorkers, type TrayEnvironment, type TrayWorker } from '../api/tray';
+import { trayErrorCode, trayKeys, useRememberRun, useTrayConfig, useTrayEnvironment, useTrayQueue, useTrayWorkers, type RunFilter, type TrayEnvironment } from '../api/tray';
 import { QueryError } from '../ui/QueryError';
 import { WorkersTable } from './WorkersTable';
 import { QueueTable } from './QueueTable';
 import { RunsTable } from './RunsTable';
+import { RunSheet } from './RunSheet';
 import { WorkerSheet } from './WorkerSheet';
 import { ago } from './format';
+import { goTo, usePlace } from './place';
 import { t } from '../i18n';
 
 const PROPERTIES_SNIPPET = `tray.enabled=true
@@ -54,16 +56,27 @@ function Banner({ tone, title, children, onRetry }: { tone: 'danger' | 'warning'
   );
 }
 
-/** The environment at a glance: workers by state, slots in use, and the oldest heartbeat. */
-function Summary({ env, onRefresh, fetching }: { env: TrayEnvironment; onRefresh: () => void; fetching: boolean }) {
-  const figures: Array<[string, string]> = [
+/** The environment at a glance: workers by state, slots in use, failed runs (which lead to their list), and the oldest heartbeat. */
+function Summary({ env, onRefresh, fetching, onFailedRuns }: { env: TrayEnvironment; onRefresh: () => void; fetching: boolean; onFailedRuns: () => void }) {
+  const failed = env.runs24h.failed;
+  const figures: Array<[string, ReactNode]> = [
     [t('tray.summary.online'), String(env.workers.ONLINE ?? 0)],
     [t('tray.summary.stale'), String(env.workers.STALE ?? 0)],
     [t('tray.summary.offline'), String(env.workers.OFFLINE ?? 0)],
     [t('tray.summary.draining'), String(env.workers.DRAINING ?? 0)],
-    ...(env.approvalRequired || (env.workers.PENDING ?? 0) > 0 ? [[t('tray.summary.pending'), String(env.workers.PENDING ?? 0)] as [string, string]] : []),
+    ...(env.approvalRequired || (env.workers.PENDING ?? 0) > 0 ? [[t('tray.summary.pending'), String(env.workers.PENDING ?? 0)] as [string, ReactNode]] : []),
     [t('tray.summary.slots'), t('tray.summary.slotsOf', { used: env.slots.inUse, total: env.slots.total })],
     [t('tray.summary.queued'), String(env.queueDepth)],
+    [
+      t('tray.summary.failedRuns'),
+      failed > 0 ? (
+        <button type="button" onClick={onFailedRuns} aria-label={t('tray.summary.showFailed', { count: failed })} className="font-bold text-danger-fg underline underline-offset-4">
+          {failed}
+        </button>
+      ) : (
+        '0'
+      ),
+    ],
     [t('tray.summary.oldestBeat'), env.oldestHeartbeatAgeSeconds === null ? t('tray.summary.none') : ago(env.oldestHeartbeatAgeSeconds)],
   ];
   return (
@@ -75,7 +88,7 @@ function Summary({ env, onRefresh, fetching }: { env: TrayEnvironment; onRefresh
           <RefreshCw size={16} aria-hidden="true" className={fetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
         </IconButton>
       </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:grid-cols-8">
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:grid-cols-9">
         {figures.map(([label, value]) => (
           <div key={label}>
             <dt className="text-[12.5px] font-semibold text-fg-muted">{label}</dt>
@@ -95,7 +108,10 @@ export function TrayPage() {
   const workers = useTrayWorkers(usable);
   const queue = useTrayQueue(usable);
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState<TrayWorker | null>(null);
+  const place = usePlace();
+  const remember = useRememberRun();
+  const [runFilter, setRunFilter] = useState<RunFilter>({});
+  const runsHeading = useRef<HTMLHeadingElement>(null);
 
   if (config.isPending) return <p className="m-0 text-fg-muted">{t('tray.loading')}</p>;
   if (config.isError) return <QueryError error={config.error} onRetry={() => void config.refetch()} />;
@@ -128,11 +144,16 @@ export function TrayPage() {
   if (!env || !list) return <p className="m-0 text-fg-muted">{t('tray.loading')}</p>;
 
   const now = Date.now();
+  const showFailedRuns = () => {
+    setRunFilter({ state: 'failed', last24h: true });
+    runsHeading.current?.scrollIntoView?.({ block: 'start' });
+    runsHeading.current?.focus({ preventScroll: true });
+  };
   const stale = env.workers.STALE ?? 0;
   const noJobs = list.filter((w) => w.dispatchProblem).length;
   return (
     <div className="flex flex-col gap-4">
-      <Summary env={env} onRefresh={refresh} fetching={workers.isFetching || environment.isFetching || queue.isFetching} />
+      <Summary env={env} onRefresh={refresh} fetching={workers.isFetching || environment.isFetching || queue.isFetching} onFailedRuns={showFailedRuns} />
       {stale > 0 && <Banner tone="warning">{t('tray.banners.stale', { count: stale })}</Banner>}
       {noJobs > 0 && <Banner tone="warning">{t('tray.banners.noJobs', { count: noJobs })}</Banner>}
       {list.length === 0 ? (
@@ -141,15 +162,27 @@ export function TrayPage() {
           <p className="m-0 mx-auto mt-1 max-w-[60ch] text-fg-muted">{t('tray.empty.hint')}</p>
         </Card>
       ) : (
-        <WorkersTable workers={list} now={now} onOpen={setOpen} />
+        <WorkersTable workers={list} now={now} onOpen={(w) => goTo({ workerId: w.workerId })} />
       )}
       {queue.isError ? (
         <QueryError error={queue.error} onRetry={() => void queue.refetch()} />
       ) : queue.data ? (
         <QueueTable jobs={queue.data} workers={list} now={now} />
       ) : null}
-      <RunsTable workers={list} now={now} />
-      <WorkerSheet worker={open} onClose={() => setOpen(null)} />
+      <RunsTable
+        workers={list}
+        now={now}
+        filter={runFilter}
+        onFilter={setRunFilter}
+        onOpen={(run) => {
+          remember(run);
+          goTo({ run });
+        }}
+        headingRef={runsHeading}
+      />
+      <WorkerSheet workerId={place.workerId} worker={list.find((w) => w.workerId === place.workerId)} now={now} onClose={() => goTo({})} />
+      {/* After the worker's sheet: a run opened from it lies on top. */}
+      <RunSheet run={place.run} from={place.workerId} workers={list} now={now} />
     </div>
   );
 }

@@ -34,6 +34,9 @@ export const schedules: Catalog['schedules'] = {
   noneHint: 'Zeitpläne, die Sie für einen Bericht anlegen, erscheinen hier.',
   columns: { schedule: 'Zeitplan', repeats: 'Wiederholung', nextRun: 'Nächster Lauf', lastRun: 'Letzter Lauf', owner: 'Besitzer', state: 'Status', actions: 'Aktionen' },
   notYet: 'Noch nicht',
+  note: {
+    'rows-may-differ': 'Die Zeilen des letzten Laufs stimmen möglicherweise nicht mit der Bildschirmansicht überein. Öffnen Sie die Datei und speichern Sie sie erneut, um das zu beheben. Bei einem Dashboard steht im PDF, welche Teile zuerst dran sind.',
+  },
   runNow: 'Jetzt ausführen',
   runNamed: '{name} jetzt ausführen',
   resume: 'Fortsetzen',
@@ -261,14 +264,18 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# Zeitplan wurde nicht geändert} other {# Zeitpläne wurden nicht geändert}}: {problem}',
     failed: 'Der Besitzer konnte nicht geändert werden: {message}',
   },
-  /** Ausgabe in eine Cloud-Verbindung (CWBA-377). */
+  /** Ausgabe in eine VFS-Verbindung (CWBA-377). */
   cloud: {
     saveIn: 'Ausgabe speichern in',
     repository: 'Repository',
-    cloud: 'Cloud-Verbindung',
-    connection: 'Cloud-Verbindung',
-    chooseConnection: 'Cloud-Verbindung auswählen',
-    noConnections: 'Für den Besitzer dieses Zeitplans ist keine Cloud-Verbindung für geplante Ausgaben freigegeben. Ein Administrator kann eine erlauben.',
+    cloud: 'VFS-Verbindung',
+    connection: 'VFS-Verbindung',
+    chooseConnection: 'VFS-Verbindung auswählen',
+    noConnections: 'Für den Besitzer dieses Zeitplans ist keine VFS-Verbindung für geplante Ausgaben freigegeben. Ein Administrator kann eine erlauben.',
+    targetsFailed: 'Die VFS-Verbindungen konnten nicht aufgelistet werden: {message}',
+    notOpen: 'Diese VFS-Verbindung ist für den Besitzer des Zeitplans nicht mehr für geplante Ausgaben freigegeben. Wählen Sie eine andere, um zu speichern.',
+    unavailable: 'Nicht mehr verfügbar',
+    newFolder: 'Diesen Ordner gibt es noch nicht: Der erste Lauf legt ihn an.',
     folder: 'Ordner',
     folderHint: 'Unterhalb des Stammverzeichnisses der Verbindung; leer lassen für das Stammverzeichnis. Pfad eingeben oder unten einen Ordner öffnen.',
     root: 'das Stammverzeichnis',
@@ -278,6 +285,6 @@ export const schedules: Catalog['schedules'] = {
     noSubfolders: 'Hier gibt es keine Ordner',
     foldersFailed: 'Die Ordner konnten nicht aufgelistet werden: {message}',
     badFolder: 'Ein Ordner darf nicht mit / beginnen und kein .. , \\ oder % enthalten',
-    note: 'Gespeichert als PDF, Excel oder CSV (nicht HTML). Cloud-Läufe werden nicht an E-Mails angehängt.',
+    note: 'Gespeichert als PDF, Excel oder CSV (nicht HTML). In eine VFS-Verbindung gespeicherte Ausgaben werden nicht an E-Mails angehängt.',
   },
 };
