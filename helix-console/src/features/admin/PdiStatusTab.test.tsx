@@ -85,7 +85,7 @@ describe('PDI status tab', () => {
         return { ...run, state: 'stopped' as const, entries: run.entries!.map((e, i) => (i === 1 ? { ...e, state: 'stopped' as const, result: undefined } : e)) };
       },
     };
-    const user = await openPdiTab({ admin });
+    const user = await openPdiTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
     const table = await screen.findByRole('table', { name: 'Job entries' });
     expect(within(within(table).getByRole('row', { name: /^Load orders/ })).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Ended when the job was stopped', '—', '0', '3.4']);
