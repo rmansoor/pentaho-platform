@@ -72,8 +72,19 @@ for (const report of REPORTS) {
 
         // the paginated HTML as a person sees it, with today's date replaced in the page
         if (pictures && format.id === 'html-page') {
-          await page.goto(url);
-          await page.waitForLoadState('networkidle');
+          // The stylesheet and pictures are temporary files on the server, named per user; another render by the same user
+          // can clear them first (seen once in a month-ahead run). Never compare a page that didn't load: reload, then fail.
+          let broken: string[] = [];
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            await page.goto(url);
+            await page.waitForLoadState('networkidle');
+            broken = await page.evaluate(() => [
+              ...[...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].filter((l) => !l.sheet).map((l) => l.href),
+              ...[...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src),
+            ]);
+            if (!broken.length) break;
+          }
+          expect(broken, `${report.id}: the page's stylesheet and pictures load`).toEqual([]);
           await page.evaluate(
             ([source, flags, token]) => {
               const re = new RegExp(source, flags);
