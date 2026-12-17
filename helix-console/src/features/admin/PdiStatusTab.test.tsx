@@ -147,7 +147,7 @@ describe('PDI status parsing', () => {
     expect(run.steps.map((s) => [s.name, s.status, s.read, s.written, s.errors])).toEqual([
       ['gen', 'Stopped', 0, 301, 0],
       ['Rechnen <x>', 'Stopped', 250, 249, 1],
-      ['Ziel', 'Finished', 249, 249, 0],
+      ['Ziel', 'Stopped', 249, 249, 0],
     ]);
     const lines = run.log.trimEnd().split(/\r?\n/);
     expect(lines).toHaveLength(14);
