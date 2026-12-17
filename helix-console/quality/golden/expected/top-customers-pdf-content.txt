@@ -1,47 +1,47 @@
 pages: 1
 --- page 1
-STEELWHEELS                                                                                                  Corporate Buying Office
-                                                                                                              Top Customers (report)
-                                                                                                           As of <TODAY>
+STEELWHEELS  Corporate Buying Office
+Top Customers (report)
+As of <TODAY>
 
 
 
 
-                                                    Top 3 Customers
+Top 3 Customers
 
 
 
-             Customers             Sales ($)                                  Volume (units)
+Customers  Sales ($)  Volume (units)
 
-                                   0      100,000   200,000   300,000                                              0
-
-
-            Muscle Machine Inc               95,657                                       Muscle Machine Inc            774
+0  100,000  200,000  300,000  0
 
 
-    Mini Gifts Distributors Ltd.             94,211                                Mini Gifts Distributors Ltd.         791
+Muscle Machine Inc  95,657  Muscle Machine Inc  774
 
 
-Online Diecast Creations Co.              63,981                               Online Diecast Creations Co.            585
+Mini Gifts Distributors Ltd.  94,211  Mini Gifts Distributors Ltd.  791
 
 
-               Other Customers                                          333,579             Other Customers                   2,809
+Online Diecast Creations Co.  63,981  Online Diecast Creations Co.  585
+
+
+Other Customers  333,579  Other Customers  2,809
 
 
 
 
-                               Customer                                    Sales (US $)      Volume (Units)            % of Total
+Customer  Sales (US $)  Volume (Units)  % of Total
 
 
-Muscle Machine Inc                                                          $ 95,657                 774                16.28 %
+Muscle Machine Inc  $ 95,657  774  16.28 %
 
 
-Mini Gifts Distributors Ltd.                                                $ 94,211                 791                16.04 %
+Mini Gifts Distributors Ltd.  $ 94,211  791  16.04 %
 
 
-Online Diecast Creations Co.                                                $ 63,981                 585                10.89 %
+Online Diecast Creations Co.  $ 63,981  585  10.89 %
 
 
-Other Customers                                                            $ 333,579               2,809                56.79 %
+Other Customers  $ 333,579  2,809  56.79 %
 
-Total                                                                      $ 587,428               4,959               100.00 %
+Total  $ 587,428  4,959  100.00 %
