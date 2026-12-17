@@ -20,7 +20,7 @@ beforeAll(() => {
 
 describe('RunDiagram', () => {
   it('says what each step is and does in one sentence', () => {
-    render(
+    const { container } = render(
       <RunDiagram
         label="Diagram of load_dw"
         hops={[]}
@@ -32,7 +32,8 @@ describe('RunDiagram', () => {
       />,
     );
     expect(screen.getByRole('group', { name: 'Diagram of load_dw' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Read, Input, 4 copies run in parallel, Running, 12,400 rows written' })).toHaveTextContent('12k');
+    expect(screen.getByRole('img', { name: 'Read, Input, 4 copies run in parallel, Running, 12,400 rows written' })).toBeInTheDocument();
+    expect([...container.querySelectorAll('.hxd-badge')].map((b) => b.textContent)).toEqual(['12k', '!']);
     expect(screen.getByRole('img', { name: 'Write, Flow, Failed, 1 row written, Warning: Slow' })).toHaveAttribute('data-tone', 'error');
     expect(screen.getByRole('img', { name: 'Odd, Missing plugin' })).toBeInTheDocument();
   });
