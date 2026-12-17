@@ -7,7 +7,14 @@ import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useEditors, useOpeners, useRepoSource } from '../../api/repo-context';
 import { extensionOfPath, OVERWRITE_MODE, openUrl, type OverwriteMode, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
-import { t } from '../../i18n';
+import type { Opening } from './move-visibility';
+import { lazySheet } from '../../shell/lazy-sheet';
+
+/** Downloaded the first time a move would open something up. */
+const LazyMoveOpensDialog = lazySheet(() =>
+  Promise.all([import('./MoveOpensDialog'), loadTexts('fileDialogs')]).then(([m]) => m.MoveOpensDialog),
+);
+import { loadTexts, t } from '../../i18n';
 
 /*
  * File actions the classic console had and Files was missing (CWBA-24): cut, copy and paste with the clash
@@ -30,6 +37,8 @@ export const useClipboard = create<Clipboard>()(
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
 
+export { DRAG_TYPE, useDragged } from './drag';
+
 /** A file's name without its extension: what rename edits (the server keeps the extension). */
 export function baseName(item: RepoItem): string {
   if (item.folder) return item.name;
@@ -46,6 +55,7 @@ export function useFileActions() {
   const clipboard = useClipboard();
   const [clash, setClash] = useState<{ dest: string; names: string[]; resolve: (mode: OverwriteMode | null) => void } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opens, setOpens] = useState<{ opening: Opening; dest: string; copy: boolean; resolve: (move: boolean) => void } | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: repoKeys.all });
 
@@ -73,9 +83,18 @@ export function useFileActions() {
   };
 
   /** Pastes the clipboard into `dest`; asks what to do when names are taken there (Keep both, Replace, Skip). */
-  const paste = async (dest: string) => {
+  const paste = (dest: string) => {
     const { action, items } = useClipboard.getState();
-    if (!action || !items.length || busy) return;
+    if (!action) return Promise.resolve();
+    return transfer(dest, action, items, true);
+  };
+
+  /** FIL-03: items dropped on a tree folder: moved, or copied with Ctrl/Alt. The clipboard is left as it is. */
+  const drop = (dest: string, items: RepoItem[], copy: boolean) => transfer(dest, copy ? 'copy' : 'cut', items, false);
+
+  /** Copies or moves `items` into `dest` (paste and drop), with the clash dialog. */
+  const transfer = async (dest: string, action: 'cut' | 'copy', items: RepoItem[], fromClipboard: boolean) => {
+    if (!items.length || busy) return;
     if (items.some((i) => i.folder && (dest === i.path || dest.startsWith(`${i.path}/`)))) {
       toast(t('files.clipboard.intoItself'), { tone: 'danger' });
       return;
@@ -98,6 +117,15 @@ export function useFileActions() {
         if (chosen === null) return;
         mode = chosen;
       }
+      // Inheriting items take the target folder's permissions, moved or copied (checked on a real server): if more
+      // people could read them there, ask first. Items with their own permissions keep them either way.
+      const { moveOpens } = await import('./move-visibility');
+      const opening = await moveOpens(source, elsewhere, dest);
+      if (opening) {
+        const go = await new Promise<boolean>((resolve) => setOpens({ opening, dest, copy: action === 'copy', resolve }));
+        setOpens(null);
+        if (!go) return;
+      }
       const clashIds = new Set(clashing.map((i) => i.id));
       if (action === 'copy') {
         const here = items.filter((i) => parentOf(i.path) === dest);
@@ -115,7 +143,7 @@ export function useFileActions() {
           await source.copyItems(dest, replaced.map((i) => i.id), mode);
           await source.moveToTrash(replaced.map((i) => i.id));
         }
-        useClipboard.setState({ action: null, items: [] });
+        if (fromClipboard) useClipboard.setState({ action: null, items: [] });
         toast(t('files.clipboard.moved', { count: plain.length + replaced.length, folder: displayFolder(dest) }));
       }
     } catch (e) {
@@ -126,7 +154,12 @@ export function useFileActions() {
     }
   };
 
-  const dialogs: ReactNode = <PasteClashDialog request={clash} />;
+  const dialogs: ReactNode = (
+    <>
+      <PasteClashDialog request={clash} />
+      <LazyMoveOpensDialog target={opens} onAnswer={(move) => opens?.resolve(move)} />
+    </>
+  );
 
   return {
     clipboard,
@@ -135,6 +168,7 @@ export function useFileActions() {
     cut,
     copy,
     paste,
+    drop,
     canEdit,
     edit,
     canOpenInNewWindow,

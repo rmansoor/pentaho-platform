@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
 import type { Column, Sort } from './sorting';
+import { DRAG_TYPE, useDragged } from './drag';
 import { t } from '../../i18n';
 
 export interface Selection {
@@ -37,6 +38,8 @@ export interface FileTableProps {
   rowMenu?: (item: RepoItem, tabbable: boolean) => ReactNode;
   /** A row being renamed: its name cell shows `editor` instead. */
   renaming?: { id: string; editor: ReactNode };
+  /** FIL-03: rows can be dragged onto a folder in the tree (the selection, or the row dragged). */
+  draggable?: boolean;
 }
 
 /** Keeps keys and clicks inside a row's menu or name editor from reaching the row's own handlers. */
@@ -63,6 +66,7 @@ export function FileTable({
   onContextMenu,
   rowMenu,
   renaming,
+  draggable,
 }: FileTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const { selected, anchor } = selection;
@@ -220,6 +224,15 @@ export function FileTable({
               tabIndex={item.id === tabStop ? 0 : -1}
               onClick={(e) => onRowClick(e, item)}
               onDoubleClick={() => onOpen?.(item)}
+              draggable={draggable || undefined}
+              onDragStart={(e) => {
+                if (!draggable) return;
+                const dragged = selected.has(item.id) ? items.filter((i) => selected.has(i.id)) : [item];
+                useDragged.setState({ items: dragged });
+                e.dataTransfer.setData(DRAG_TYPE, dragged.map((i) => i.path).join('\n'));
+                e.dataTransfer.effectAllowed = 'copyMove';
+              }}
+              onDragEnd={() => useDragged.setState({ items: [] })}
               onContextMenu={(e) => {
                 if (!onContextMenu) return;
                 e.preventDefault();
