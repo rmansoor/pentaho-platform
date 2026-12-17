@@ -36,7 +36,7 @@ function samplePdiRun(id: string, from: number): PdiRunDetails {
           ]
         : undefined,
     log: from ? '' : `${log.join('\n')}\n`,
-    lastLine: 42,
+    nextLine: 43,
   };
 }
 

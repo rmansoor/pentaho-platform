@@ -44,7 +44,7 @@ function useOpenRun(run: PdiRun) {
   const [log, setLog] = useState<{ lines: string[]; shortened: boolean }>({ lines: [], shortened: false });
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
-  const lastLine = useRef(0);
+  const nextLine = useRef(0);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -54,9 +54,9 @@ function useOpenRun(run: PdiRun) {
     const read = async () => {
       if (document.hidden) return later();
       try {
-        const now = await source.getPdiRun(run, lastLine.current, abort.signal);
+        const now = await source.getPdiRun(run, nextLine.current, abort.signal);
         if (abort.signal.aborted) return;
-        lastLine.current = now.lastLine;
+        nextLine.current = now.nextLine;
         setDetails(now);
         setError(null);
         failures = 0;

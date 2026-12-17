@@ -152,10 +152,10 @@ export interface PdiRunDetails extends PdiRun {
   entries?: PdiEntry[];
   log: string;
   /** Ask from here next time, for the lines after these. */
-  lastLine: number;
+  nextLine: number;
 }
 
-/** One run as XML. The log starts after line `from` of the server's log buffer. */
+/** One run as XML. The log starts at line `from` of the server's log buffer, that line included. */
 export function pdiRunPath(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from = 0): string {
   const servlet = run.kind === 'transformation' ? 'transStatus' : 'jobStatus';
   return `${CONTEXT_ROOT}/kettle/${servlet}/?name=${encodeURIComponent(run.name)}&id=${encodeURIComponent(run.id)}&xml=Y&from=${from}`;
@@ -192,7 +192,7 @@ export async function parsePdiRun(xml: string, kind: PdiRunKind): Promise<PdiRun
       speed: text(e, 'speed') ?? '-',
     })),
     log: await unpack(text(root, 'logging_string') ?? ''),
-    lastLine: num(root, 'last_log_line_nr') ?? 0,
+    nextLine: (num(root, 'last_log_line_nr') ?? 0) + 1,
   };
 }
 
