@@ -91,8 +91,23 @@ describe('Upload of an exported .zip (import)', () => {
 
     await screen.findByText('Uploaded 2 files');
     expect(source.uploads).toEqual([
-      { folder: '/public/Steel Wheels/Reports', names: ['Quarterly.prpt', 'Reports.zip'], overwrite: false, archivePermissions: true, archiveOwner: false },
+      { folder: '/public/Steel Wheels/Reports', names: ['Quarterly.prpt', 'Reports.zip'], overwrite: false, archivePermissions: true, archiveOwner: false, charset: 'UTF-8', logLevel: 'ERROR' },
     ]);
+  });
+
+  it('sends the character encoding and import log level chosen under More import options (CWBA-25)', async () => {
+    const user = userEvent.setup();
+    const source = createFixtureRepoSource();
+    await renderApp(REPORTS, source);
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+    const dialog = await openUpload(user);
+    await user.upload(within(dialog).getByLabelText(/Drop files here/), [new File(['PK'], 'Ventes.zip', { type: 'application/zip' })]);
+    await user.click(within(dialog).getByText('More import options'));
+    await user.selectOptions(within(dialog).getByLabelText('Character encoding'), 'ISO-8859-1');
+    await user.selectOptions(within(dialog).getByLabelText('Import log'), 'Each file imported');
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    await screen.findByText(/Uploaded/);
+    expect(source.uploads[0]).toMatchObject({ charset: 'ISO-8859-1', logLevel: 'INFO' });
   });
 
   it('shows the server’s import log, sandboxed, when an import fails', async () => {
@@ -127,9 +142,14 @@ describe('import and export requests', () => {
     expect(sent?.get('overwriteAclPermissions')).toBe('true');
     expect(sent?.get('overwriteFile')).toBe('true');
     expect(sent?.get('fileNameOverride')).toBe(encodeURIComponent('Ventes été.zip'));
+    // Defaults as the server's: UTF-8 and errors only.
+    expect(sent?.get('charSet')).toBe('UTF-8');
+    expect(sent?.get('logLevel')).toBe('ERROR');
 
-    await httpRepoSource.upload('/public', [file], { overwrite: false, archivePermissions: false, archiveOwner: false });
+    await httpRepoSource.upload('/public', [file], { overwrite: false, archivePermissions: false, archiveOwner: false, charset: 'windows-1252', logLevel: 'DEBUG' });
     expect(sent?.get('retainOwnership')).toBe('true');
+    expect(sent?.get('charSet')).toBe('windows-1252');
+    expect(sent?.get('logLevel')).toBe('DEBUG');
     expect(sent?.get('applyAclPermissions')).toBe('false');
   });
 

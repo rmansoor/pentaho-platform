@@ -5,6 +5,7 @@ import { Button, Checkbox, cn, Dialog, toast } from '@helix/ui';
 import { repoKeys, useRepoSource } from '../../api/repo-context';
 import { displayFolder } from './columns';
 import { formatSize } from './format';
+import { IMPORT_CHARSETS, IMPORT_LOG_LEVELS, type ImportLogLevel } from '../../api/repo';
 import { t } from '../../i18n';
 
 export interface UploadDialogProps {
@@ -25,6 +26,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   const [overwrite, setOverwrite] = useState(false);
   const [archivePermissions, setArchivePermissions] = useState(false);
   const [archiveOwner, setArchiveOwner] = useState(false);
+  const [charset, setCharset] = useState<string>('UTF-8');
+  const [logLevel, setLogLevel] = useState<ImportLogLevel>('ERROR');
   const [dragging, setDragging] = useState(false);
   const [log, setLog] = useState<string | null>(null);
   /** Share of the files sent, 0..1; null when not uploading. At 1 the server is importing. */
@@ -38,6 +41,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
       setOverwrite(false);
       setArchivePermissions(false);
       setArchiveOwner(false);
+      setCharset('UTF-8');
+      setLogLevel('ERROR');
       setLog(null);
       setShowLog(false);
     }
@@ -59,6 +64,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
           overwrite,
           archivePermissions: hasZip && archivePermissions,
           archiveOwner: hasZip && archiveOwner,
+          charset,
+          logLevel,
           onProgress: setProgress,
         })
         .finally(() => setProgress(null));
@@ -157,6 +164,33 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
             </div>
           </fieldset>
         )}
+
+        {/* The classic import dialog's other two settings, rarely changed. */}
+        <details className="text-[13.5px]">
+          <summary className="cursor-pointer font-semibold text-fg-soft">{t('files.upload.more')}</summary>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] text-fg-soft">{t('files.upload.charset')}</span>
+              <select value={charset} onChange={(e) => setCharset(e.target.value)} className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg">
+                {IMPORT_CHARSETS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] text-fg-soft">{t('files.upload.logLevel')}</span>
+              <select value={logLevel} onChange={(e) => setLogLevel(e.target.value as ImportLogLevel)} className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg">
+                {IMPORT_LOG_LEVELS.map((l) => (
+                  <option key={l} value={l}>
+                    {t(`files.upload.logLevels.${l}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </details>
 
         {progress !== null && <UploadProgress fraction={progress} />}
 
