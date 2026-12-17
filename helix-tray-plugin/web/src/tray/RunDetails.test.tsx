@@ -84,6 +84,19 @@ describe("a run's details", () => {
     expect(row('Job entries', 'Mail on error')).toBeInTheDocument();
   });
 
+  it("say no more about an entry than is known when its job was stopped", async () => {
+    const entries = [JOB.entries![0]!, { ...JOB.entries![1]!, state: 'stopped' as const, ms: 2000 }];
+    getRunDetails.mockResolvedValue({ ...JOB, state: 'stopped', entries });
+    const { unmount } = show({ ...run, state: 'stopped' });
+    expect(await screen.findByRole('row', { name: /stg_orders.*Ended when the job was stopped/ })).toBeInTheDocument();
+    expect(row('Job entries', JOB.entries![0]!.name)).toHaveTextContent('Finished');
+    unmount();
+    // Somebody stopped only what this entry ran, and the job went on: that is known.
+    getRunDetails.mockResolvedValue({ ...JOB, state: 'finished', entries });
+    show({ ...run, state: 'finished' });
+    expect(await screen.findByRole('row', { name: /stg_orders.*Stopped/ })).toBeInTheDocument();
+  });
+
   it('say "Not run" for entries a job that has ended left out', async () => {
     getRunDetails.mockResolvedValue({ ...JOB, state: 'finished' });
     show({ ...run, state: 'finished' });

@@ -281,6 +281,7 @@ export const en = {
       notUpdated: 'These figures are no longer being updated.',
       open: 'Look inside {name}',
       notRun: 'Not run',
+      endedByStop: 'Ended when the job was stopped',
       waiting: 'Waiting for figures. The worker is still loading this.',
       none: 'No steps to show.',
       columns: {
