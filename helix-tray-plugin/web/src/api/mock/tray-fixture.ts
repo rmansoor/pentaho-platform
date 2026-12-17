@@ -57,6 +57,8 @@ export type TrayFixtureMode = 'normal' | 'empty' | 'disabled' | 'incomplete' | '
 
 export interface TrayFixtureOptions {
   mode?: TrayFixtureMode;
+  /** Whether Tray keeps the logs of ended runs (CWDI-250); it does unless told otherwise. */
+  keptLogs?: 'on' | 'off';
   /** The moment the fixtures' "now" maps to; defaults to the current time. */
   now?: number;
   delayMs?: number;
@@ -168,6 +170,18 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       if (!isActiveRun(run)) return { ...first, text: first.text + end, nextLine: first.nextLine + 1, running: false };
       return fromLine === 0 ? first : { ...first, text: end, nextLine: fromLine + 1, running: false };
     },
+    getKeptLog: async (workerId, carteId) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, '/tray/runs/kept', 'Tray knows no such run on this worker.', 'unknown_run');
+      const nothing = { shortened: false, truncated: false, details: false, retentionDays: 14 };
+      if (keptLogs === 'off') return { ...nothing, state: 'off', reason: 'no_key' };
+      if (isActiveRun(run) || !run.endedAt) return { ...nothing, state: 'none' };
+      return { ...nothing, state: 'kept', details: true, keptAt: run.endedAt, expiresAt: new Date(Date.parse(run.endedAt) + 14 * 86_400_000).toISOString() };
+    },
+    getKeptLogText: (workerId, carteId, _from, signal) => source.getRunLog(workerId, carteId, 0, signal),
+    getKeptDetails: (workerId, carteId, path, signal) => source.getRunDetails(workerId, carteId, path, undefined, signal),
     // The contract's job, and its transformation for every transformation and every entry that opens.
     getRunDetails: async (workerId, carteId, path, layoutId) => {
       if (failing) return fail();

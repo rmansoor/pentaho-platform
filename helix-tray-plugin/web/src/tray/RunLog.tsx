@@ -4,10 +4,10 @@ import { ApiError } from '../api/http';
 import type { TrayRun } from '../api/tray';
 import { t, type MessageKey } from '../i18n';
 import { QueryError } from '../ui/QueryError';
-import { MAX_LINES, useRunLog } from './useRunLog';
+import { MAX_KEPT_LINES, MAX_LINES, useRunLog } from './useRunLog';
 
 /** Tray's reasons for not having a log, in the page's words. Any other error shows as it does elsewhere. */
-const REASONS: Record<string, MessageKey> = {
+export const REASONS: Record<string, MessageKey> = {
   unknown_run: 'tray.runLog.errors.unknownRun',
   unknown_worker: 'tray.runLog.errors.unknownRun',
   run_gone: 'tray.runLog.errors.gone',
@@ -16,6 +16,9 @@ const REASONS: Record<string, MessageKey> = {
   run_log_unavailable: 'tray.runLog.errors.unavailable',
   worker_unreachable: 'tray.runLog.errors.unreachable',
   invalid_state: 'tray.runLog.errors.state',
+  audit_off: 'tray.kept.errors.auditOff',
+  kept_log_locked: 'tray.kept.errors.locked',
+  not_kept: 'tray.kept.errors.notKept',
   // A Tray from before CWDI-230 has no such endpoint.
   not_found: 'tray.runLog.errors.oldTray',
 };
@@ -50,8 +53,11 @@ export function firstErrorOf(lines: string[]): string | null {
 }
 
 /** A run's log, followed while it runs. Mount it per run: unmounting drops the text. */
-export function RunLog({ run, onFirstError }: { run: TrayRun; onFirstError?: (text: string | null) => void }) {
-  const log = useRunLog(run.workerId, run.carteId);
+export function RunLog({ run, kept = false, onFirstError, onFailed }: { run: TrayRun; kept?: boolean; onFirstError?: (text: string | null) => void; onFailed?: () => void }) {
+  const log = useRunLog(run.workerId, run.carteId, kept);
+  useEffect(() => {
+    if (log.error) onFailed?.();
+  }, [log.error, onFailed]);
   const box = useRef<HTMLPreElement>(null);
   const firstMark = useRef<HTMLElement>(null);
   /** Stay at the end until the reader scrolls up, and again once they scroll back down. */
@@ -89,7 +95,7 @@ export function RunLog({ run, onFirstError }: { run: TrayRun; onFirstError?: (te
       </div>
 
       {log.truncated && <p className="m-0 rounded-control bg-warning-bg px-3 py-2 text-[12.5px] text-warning-fg">{t('tray.runLog.truncated')}</p>}
-      {log.dropped && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.runLog.dropped', { count: MAX_LINES })}</p>}
+      {log.dropped && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.runLog.dropped', { count: kept ? MAX_KEPT_LINES : MAX_LINES })}</p>}
 
       {log.error &&
         (reason ? (
