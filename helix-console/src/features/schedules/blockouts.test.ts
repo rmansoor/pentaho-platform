@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { parseJobsResponse } from '../../api/scheduler';
 import {
   blockoutFormFromJob,
@@ -15,6 +15,10 @@ import {
   zonedInstant,
   type BlockoutForm,
 } from './blockouts';
+import { loadTexts } from '../../i18n';
+
+// The Schedules texts load with their area (not in the first download).
+beforeAll(() => loadTexts('schedules'));
 import type { Recurrence } from './schedule-form';
 
 const NY = 'America/New_York';

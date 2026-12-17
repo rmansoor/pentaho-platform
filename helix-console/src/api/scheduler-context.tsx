@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { loadTexts } from '../i18n';
 import { httpSchedulerSource, type SchedulerSource } from './scheduler';
 
 const SchedulerSourceContext = createContext<SchedulerSource>(httpSchedulerSource);
@@ -23,7 +24,7 @@ export function useSchedulerSource(): SchedulerSource {
 export function useJobs(enabled = true) {
   const source = useSchedulerSource();
   // Next-run times move as jobs fire, so keep the list fresh while it is on screen.
-  return useQuery({ queryKey: schedulerKeys.jobs, queryFn: ({ signal }) => source.listJobs(signal), refetchInterval: 60_000, enabled });
+  return useQuery({ queryKey: schedulerKeys.jobs, queryFn: async ({ signal }) => (await loadTexts('schedules'), source.listJobs(signal)), refetchInterval: 60_000, enabled });
 }
 
 export function useSchedulerStatus() {
@@ -34,5 +35,5 @@ export function useSchedulerStatus() {
 /** Blockout times. Only administrators may list them; for anyone else the query errors (no retry). */
 export function useBlockouts(enabled = true) {
   const source = useSchedulerSource();
-  return useQuery({ queryKey: schedulerKeys.blockouts, queryFn: ({ signal }) => source.listBlockouts(signal), enabled, retry: false, staleTime: 30_000 });
+  return useQuery({ queryKey: schedulerKeys.blockouts, queryFn: async ({ signal }) => (await loadTexts('schedules'), source.listBlockouts(signal)), enabled, retry: false, staleTime: 30_000 });
 }
