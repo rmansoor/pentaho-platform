@@ -127,6 +127,8 @@ export const jobSchema = z.object({
   endedAt: instant.nullable(),
   placement: z.string().nullable(),
   error: z.string().nullable(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
 });
 export type TrayJob = z.infer<typeof jobSchema>;
 
@@ -146,6 +148,8 @@ export const runSchema = z.object({
   state: openState<RunState>(),
   status: z.string(),
   error: z.string().nullable().optional(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
   startedAt: instant.nullable().optional(),
   endedAt: instant.nullable().optional(),
   durationMs: z.number().nullable().optional(),

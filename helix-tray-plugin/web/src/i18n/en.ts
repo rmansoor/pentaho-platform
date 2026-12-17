@@ -192,6 +192,11 @@ export const en = {
       keep: 'Keep as is',
       failed: 'That didn’t work: {message}',
     },
+    givenUp: {
+      restarted: 'The worker restarted before it reported how this run ended.',
+      gone: 'The worker stopped answering before it reported how this run ended.',
+      notReported: 'The worker never reported that it started this run.',
+    },
     runs: {
       filterTime: 'Started',
       anyTime: 'Any time',

@@ -194,6 +194,11 @@ export const de: Catalog = {
       keep: 'Nichts ändern',
       failed: 'Das hat nicht geklappt: {message}',
     },
+    givenUp: {
+      restarted: 'Der Worker wurde neu gestartet, bevor er gemeldet hat, wie diese Ausführung endete.',
+      gone: 'Der Worker hat nicht mehr geantwortet, bevor er gemeldet hat, wie diese Ausführung endete.',
+      notReported: 'Der Worker hat nie gemeldet, dass er diese Ausführung gestartet hat.',
+    },
     runs: {
       filterTime: 'Gestartet',
       anyTime: 'Beliebig',

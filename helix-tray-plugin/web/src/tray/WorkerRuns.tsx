@@ -6,7 +6,7 @@ import { formatDateTime } from '../ui/format';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
 import { goTo } from './place';
-import { runStateLabel } from './format';
+import { errorText, runStateLabel } from './format';
 import { RunBadge, runUnreachable, took, UnreachableNote } from './RunBadge';
 
 const STEP = 10;
@@ -32,7 +32,7 @@ function RunList({ label, runs, worker, now }: { label: string; runs: TrayRun[];
                 {t(`tray.queue.kind.${r.kind}`)}
                 {r.startedAt ? ` · ${formatDateTime(new Date(r.startedAt))}` : ''}
               </span>
-              {r.error && <span className="line-clamp-2 text-[12px] break-words text-danger-fg">{r.error}</span>}
+              {errorText(r) && <span className="line-clamp-2 text-[12px] break-words text-danger-fg">{errorText(r)}</span>}
             </span>
             <span className="text-[12.5px] whitespace-nowrap tabular-nums text-fg-soft">{took(r, now)}</span>
             {runUnreachable(r, worker) && <UnreachableNote />}

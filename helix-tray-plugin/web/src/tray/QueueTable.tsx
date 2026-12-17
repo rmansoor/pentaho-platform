@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Card, cn } from '@helix/ui';
 import { useCancelJob, type TrayJob, type TrayWorker } from '../api/tray';
 import { t } from '../i18n';
-import { ago, duration, jobStateLabel } from './format';
+import { ago, duration, errorText, jobStateLabel } from './format';
 
 /** Badge colours per job state, in the workers' tone family. */
 const JOB_TONE: Record<string, string | undefined> = {
@@ -137,7 +137,7 @@ export function QueueTable({ jobs, workers, now }: { jobs: TrayJob[]; workers: T
                     </td>
                     <td className={cn('max-w-[340px] px-3 py-2.5 text-[12.5px]', r.waiting ? 'text-warning-fg' : 'text-fg-soft')}>
                       {r.text}
-                      {j.error && <span className="mt-1 block break-words text-danger-fg">{t('tray.queue.before', { error: j.error })}</span>}
+                      {errorText(j) && <span className="mt-1 block break-words text-danger-fg">{t('tray.queue.before', { error: errorText(j)! })}</span>}
                     </td>
                     <td className="px-3 py-2.5 tabular-nums text-[12.5px]">{t('tray.queue.attemptsOf', { done: j.attempts, max: j.maxAttempts })}</td>
                     <td className="px-[18px] py-2.5">

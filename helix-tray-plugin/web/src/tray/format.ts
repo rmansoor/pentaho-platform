@@ -1,4 +1,4 @@
-import { currentLocale, t } from '../i18n';
+import { currentLocale, t, type MessageKey } from '../i18n';
 import { JOB_STATES, RUN_STATES, WORKER_STATES, type JobState, type RunState, type WorkerState } from '../api/tray';
 
 /** Badge colours per state, in the same tone family as the PDI status tab. */
@@ -28,6 +28,18 @@ export function runStateLabel(state: RunState): string {
 export function jobStateLabel(state: JobState): string {
   const s = known(JOB_STATES, state);
   return s ? t(`tray.queue.state.${s}`) : state;
+}
+
+const GIVEN_UP: Record<string, MessageKey | undefined> = {
+  worker_restarted: 'tray.givenUp.restarted',
+  worker_gone: 'tray.givenUp.gone',
+  not_reported: 'tray.givenUp.notReported',
+};
+
+/** Why a run or job ended, in the page's words where it knows the code, else in Tray's. */
+export function errorText({ error, errorCode }: { error?: string | null; errorCode?: string | null }): string | null {
+  const key = errorCode && Object.hasOwn(GIVEN_UP, errorCode) ? GIVEN_UP[errorCode] : undefined;
+  return key ? t(key) : error || null;
 }
 
 /** "12 seconds ago", "3 minutes ago", in the console's language. */

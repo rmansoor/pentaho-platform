@@ -8,6 +8,7 @@ import { Figures } from '../ui/Figures';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
 import { KeptNote } from './Kept';
+import { errorText } from './format';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
 import { RunBadge, runUnreachable, took, UnreachableNote } from './RunBadge';
@@ -83,7 +84,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
   const isKept = !isActiveRun(run) && kept.data?.state === 'kept' && (!reading || workerFailed);
   const asked = isActiveRun(run) && live.data && !live.error;
   const shown: TrayRun = asked ? { ...run, state: live.data.state } : run;
-  const reason = run.error || (run.state === 'failed' ? firstError : null);
+  const reason = errorText(run) || (run.state === 'failed' ? firstError : null);
 
   return (
     <div className="flex min-h-full flex-col gap-5">

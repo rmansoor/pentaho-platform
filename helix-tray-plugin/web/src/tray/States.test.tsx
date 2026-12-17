@@ -81,6 +81,21 @@ describe('states of runs, jobs and workers (CWDI-340)', () => {
     expect(await rowOf('Runs', /the_run/)).not.toHaveTextContent('Worker not reachable');
   });
 
+  it.each([
+    ['worker_restarted', 'The worker restarted before it reported how this run ended.'],
+    ['worker_gone', 'The worker stopped answering before it reported how this run ended.'],
+    ['not_reported', 'The worker never reported that it started this run.'],
+    ['some_new_code', 'What Tray says.'],
+    ['constructor', 'What Tray says.'],
+  ])('the code %s is put into words, or Tray’s sentence shows', async (errorCode, text) => {
+    const user = await page({ run: { state: 'lost', error: 'What Tray says.', errorCode }, job: { error: 'What Tray says.', errorCode } });
+    const row = await rowOf('Runs', /the_run/);
+    expect(row).toHaveTextContent(text);
+    expect(await rowOf('Queue', /refresh_marts/)).toHaveTextContent(`Before: ${text}`);
+    await user.click(within(row).getByRole('button'));
+    expect(within(await screen.findByRole('dialog', { name: /the_run/ })).getByRole('region', { name: /^How this run ended/ })).toHaveTextContent(text);
+  });
+
   it('a job that is tried again shows how the attempt before it ended', async () => {
     await page({ job: { attempts: 1, maxAttempts: 2, error: `attempt 1 of 2 lost: ${REASON}` } });
     const row = await rowOf('Queue', /refresh_marts/);
