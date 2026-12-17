@@ -143,9 +143,35 @@ test('Upload imports that .zip into a new folder', { tag: ['@FIL-11', '@UPL-02']
   await expect(upload.getByRole('group', { name: 'When uploading a .zip downloaded from Helix' })).toBeVisible();
   await upload.getByRole('button', { name: 'Upload' }).click();
   await expect(page.getByText(`Uploaded "${downloaded!.name}"`)).toBeVisible({ timeout: 30_000 });
-  // the folder's export: at least one item (the folder, or its contents) arrived
   await expect(page.getByRole('grid', { name: `Files in ${CHECK_FOLDER}` }).getByRole('row').nth(1)).toBeVisible();
+
+  // CWBA-25: the export re-imports identically: the same files and folders, with the same titles and sizes.
+  const original = await tree(REPORTS);
+  const target = `${home}/${CHECK_FOLDER}`;
+  const imported = await tree(target);
+  // A folder's export carries the folder itself: what arrived is <check folder>/Reports.
+  const root = imported.some((e) => e.path === '/Reports') ? await tree(`${target}/Reports`) : imported;
+  expect(root).toEqual(original);
 });
+
+/** Everything under a folder, as [relative path, folder, title, size], sorted: what an identical re-import must match. */
+async function tree(path: string) {
+  const entries = await page.evaluate(async (p) => {
+    const id = encodeURIComponent(p.replace(/\//g, ':'));
+    const json = await (await fetch(`/pentaho/api/repo/files/${id}/tree?depth=-1&showHidden=true&filter=*`, { headers: { Accept: 'application/json' } })).json();
+    const out: { path: string; folder: boolean; title: string; size: number }[] = [];
+    type Node = { file: { path: string; folder: string | boolean; title?: string; fileSize?: string | number }; children?: Node | Node[] };
+    const walk = (n: Node) => {
+      for (const c of n.children === undefined ? [] : Array.isArray(n.children) ? n.children : [n.children]) {
+        out.push({ path: c.file.path.slice(p.length), folder: String(c.file.folder) === 'true', title: c.file.title ?? '', size: Number(c.file.fileSize ?? 0) });
+        walk(c);
+      }
+    };
+    walk(json);
+    return out;
+  }, path);
+  return entries.sort((a, b) => a.path.localeCompare(b.path));
+}
 
 test('Administration > PDI status reads the Carte servlet', { tag: ['@SYS-09'] }, async () => {
   const status = page.waitForResponse((r) => r.url().includes('/kettle/status?xml=Y'));
