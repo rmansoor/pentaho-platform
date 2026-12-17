@@ -192,11 +192,16 @@ export function adminPanelsOf(overlay: Overlay): Array<{ id: string; label: stri
 /**
  * Reads a bundle: the base file, overridden by the language's. Only when there is no language file
  * is the locale's tried (bundles like messages_zh_CN), so most lookups make no request that 404s.
+ * For English the base file is enough: it holds the English texts, and many plugins have no _en file.
  */
 export async function loadBundle(source: PluginMenuSource, uri: string, locale: string, signal?: AbortSignal): Promise<Record<string, string>> {
   const base = uri.replace(/^\/+/, '').replace(/\.properties$/, '');
   const tag = locale.replace('-', '_');
   const language = tag.split('_')[0]!;
+  if (language === 'en') {
+    const english = (await source.bundle(`${base}.properties`, signal)) ?? (await source.bundle(`${base}_en.properties`, signal));
+    return english ? parseProperties(english) : {};
+  }
   const [main, lang] = await Promise.all([source.bundle(`${base}.properties`, signal), language ? source.bundle(`${base}_${language}.properties`, signal) : null]);
   const regional = !lang && tag !== language ? await source.bundle(`${base}_${tag}.properties`, signal) : null;
   return Object.assign({}, ...[main, lang ?? regional].map((t) => (t ? parseProperties(t) : {})));

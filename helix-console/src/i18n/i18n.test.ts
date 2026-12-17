@@ -11,10 +11,12 @@ import { applyChildren as applyChildrenEn } from './en/apply-children';
 import { applyChildren as applyChildrenDe } from './de/apply-children';
 import { fileDialogs as fileDialogsEn } from './en/file-dialogs';
 import { fileDialogs as fileDialogsDe } from './de/file-dialogs';
+import { schedules as schedulesEn } from './en/schedules';
+import { schedules as schedulesDe } from './de/schedules';
 
 /** The whole catalogs: the first download and the areas' texts. */
-const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn };
-const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe };
+const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
+const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>;
 
@@ -78,6 +80,8 @@ describe('t', () => {
     expect(currentLocale()).toBe('de-DE');
     expect(document.documentElement.lang).toBe('de-DE');
     expect(t('files.itemCount', { count: 3 })).toBe('3 Elemente');
+    // Schedules texts load with their area (CWBA-23 moved them out of the first download).
+    await loadTexts('schedules');
     expect(t('schedules.describe.minutes', { count: 1 })).toBe('Jede Minute');
   });
 

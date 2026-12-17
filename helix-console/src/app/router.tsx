@@ -26,10 +26,10 @@ const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([p
 
 // Home and Files are in the first download; the other areas load the first time they are opened
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
-const SchedulesPage = lazyRouteComponent(() => import('../features/schedules/SchedulesPage'), 'SchedulesPage');
+const SchedulesPage = lazyRouteComponent(() => withTexts(import('../features/schedules/SchedulesPage'), 'schedules'), 'SchedulesPage');
 const DataSourcesPage = lazyRouteComponent(() => import('../features/datasources/DataSourcesPage'), 'DataSourcesPage');
-const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets'), 'DatasetsPage');
-const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets'), 'DatasetEditorPage');
+const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets', 'schedules'), 'DatasetsPage');
+const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
 const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
 const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');

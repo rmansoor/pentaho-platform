@@ -419,7 +419,16 @@ export interface UploadOptions {
    * their owner.
    */
   archiveOwner: boolean;
+  /** The encoding of names and text files in the upload (charSet); the server's default is UTF-8. */
+  charset?: string;
+  /** How much the import log records (logLevel, a log4j level); ERROR by default. */
+  logLevel?: ImportLogLevel;
 }
+
+export const IMPORT_LOG_LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG'] as const;
+export type ImportLogLevel = (typeof IMPORT_LOG_LEVELS)[number];
+/** The encodings the classic import dialog offered. */
+export const IMPORT_CHARSETS = ['UTF-8', 'ISO-8859-1', 'windows-1252', 'US-ASCII', 'UTF-16'] as const;
 
 export interface UploadResult {
   ok: boolean;
@@ -643,7 +652,8 @@ export const httpRepoSource: RepoSource = {
     form.append('importDir', folder);
     for (const file of files) form.append('fileUpload', file, file.name);
     form.append('overwriteFile', String(options.overwrite));
-    form.append('logLevel', 'ERROR');
+    form.append('logLevel', options.logLevel ?? 'ERROR');
+    form.append('charSet', options.charset ?? 'UTF-8');
     form.append('retainOwnership', String(!options.archiveOwner));
     form.append('applyAclPermissions', String(options.archivePermissions));
     form.append('overwriteAclPermissions', String(options.archivePermissions));
