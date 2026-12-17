@@ -169,6 +169,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
         <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('files.empty')}</p>
       ) : (
         <FileTable
+          draggable
           label={t('files.filesIn', { folder: title })}
           columns={FILE_COLUMNS}
           items={items}

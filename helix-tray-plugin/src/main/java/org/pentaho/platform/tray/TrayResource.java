@@ -45,6 +45,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +64,8 @@ import java.util.regex.Pattern;
  * <p>
  * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
  * with the user, worker, run and position, never the text: Tray itself only sees the admin token. Every change to a
- * worker or job is written there too.
+ * worker or job is written there too. A run's details (CWDI-247) are asked for every few seconds, so they get one line
+ * for each user and run, and another after ten minutes.
  * <p>
  * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
  * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
@@ -87,6 +89,11 @@ public class TrayResource {
   private static final Pattern WORKER_ID = Pattern.compile( "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" );
   /** Carte object ids are UUIDs; anything that could change the path is refused. */
   private static final Pattern CARTE_ID = WORKER_ID;
+  /** An entry's copy number and name, and how deep a sub-run can be (CWDI-247). */
+  private static final Pattern PATH_PART = Pattern.compile( "^[0-9]{1,6}:.{1,200}$", Pattern.DOTALL );
+  private static final int MAX_PATH = 20;
+  private static final Pattern LAYOUT_ID = Pattern.compile( "^[A-Za-z0-9_-]{1,64}$" );
+  private static final List<String> DETAILS_PARAMS = List.of( "path", "layoutId" );
   private static final Pattern LINE = Pattern.compile( "^[0-9]{1,10}$" );
   /** Tray job ids are UUIDs (CWDI-187). */
   private static final Pattern JOB_ID =
@@ -97,6 +104,7 @@ public class TrayResource {
   private static final List<String> RUN_FILTERS = List.of( "worker", "status", "kind", "from", "to", "limit", "cursor" );
   private static final List<String> JOB_FILTERS = List.of( "state", "limit" );
 
+  private static final OncePer OPENED = new OncePer( Duration.ofMinutes( 10 ), Clock.systemUTC(), 10_000 );
   private static volatile HttpClient sharedHttp;
   private static volatile CachedConfig cachedConfig;
 
@@ -105,6 +113,7 @@ public class TrayResource {
   private final Supplier<String> userName;
   private final HttpClient http;
   private final Consumer<String> audit;
+  private final OncePer opened;
 
   public TrayResource() {
     this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
@@ -113,16 +122,17 @@ public class TrayResource {
 
   TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
                 HttpClient http ) {
-    this( config, policy, userName, http, LogFactory.getLog( AUDIT )::info );
+    this( config, policy, userName, http, LogFactory.getLog( AUDIT )::info, OPENED );
   }
 
   TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
-                HttpClient http, Consumer<String> audit ) {
+                HttpClient http, Consumer<String> audit, OncePer opened ) {
     this.config = config;
     this.policy = policy;
     this.userName = userName;
     this.http = http;
     this.audit = audit;
+    this.opened = opened;
   }
 
   /** {@code {"enabled": false}}, or the Tray URL and whether the settings are complete. Never the token. */
@@ -202,6 +212,41 @@ public class TrayResource {
     // Refused reads too. The ids and the position are checked above; a user name could hold anything.
     audit.accept( "run log read: user=" + auditUser() + " worker=" + workerId + " run=" + carteId + " fromLine=" + from
       + " -> HTTP " + response.getStatus() );
+    return response;
+  }
+
+  /**
+   * A run's steps or entries with their figures, and its layout (CWDI-247). {@code path} (copy:name, more than once)
+   * opens what an entry of a job ran; with the {@code layoutId} the page has, the layout comes only when it differs.
+   */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/details" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getRunDetails( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                                 @Context UriInfo uriInfo ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    List<String> path = uriInfo.getQueryParameters().getOrDefault( "path", List.of() );
+    if ( path.size() > MAX_PATH || !path.stream().allMatch( p -> PATH_PART.matcher( p ).matches() ) ) {
+      return error( 400, "invalid_request", "path must be an entry's copy number, a colon and its name." );
+    }
+    List<String> layoutId = uriInfo.getQueryParameters().getOrDefault( "layoutId", List.of() );
+    if ( layoutId.size() > 1 || !layoutId.stream().allMatch( l -> LAYOUT_ID.matcher( l ).matches() ) ) {
+      return error( 400, "invalid_request", "Not a valid layout id." );
+    }
+    Response response = forward( "GET", "/runs/" + workerId + "/" + carteId + "/details", uriInfo, DETAILS_PARAMS,
+      MIN_LOG_TIMEOUT_MS );
+    // Who opened the run, as this server saw it: nothing the browser sends has a say. A refusal doesn't hide that the
+    // run was opened later.
+    boolean read = response.getStatus() == 200;
+    if ( opened.isNew( List.of( auditUser(), workerId, carteId, read ) ) ) {
+      audit.accept( "run details read: user=" + auditUser() + " worker=" + workerId + " run=" + carteId + " -> HTTP "
+        + response.getStatus() );
+    }
     return response;
   }
 

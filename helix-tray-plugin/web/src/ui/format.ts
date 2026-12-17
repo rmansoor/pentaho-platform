@@ -18,6 +18,8 @@ export function formatDateTime(date: Date | null): string | undefined {
   return date ? fmt().dateTime.format(date) : undefined;
 }
 
+export const formatCount = (n: number): string => fmt().number.format(n);
+
 export function formatSize(bytes: number | undefined): string {
   if (bytes === undefined || !Number.isFinite(bytes)) return '—';
   if (bytes < 1024) return `${bytes} B`;

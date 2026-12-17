@@ -41,6 +41,8 @@ FIXES = {
          COLUMN_LOOPS),
         ('CWBA-436 crosstab values under their own column', 'org/pentaho/reporting/engine/classic/core/states/crosstab/SortedMergeCrosstabSpecification',
          'Method followRows:'),
+        ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
+         'Method endsInsideWord:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
@@ -51,6 +53,10 @@ FIXES = {
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
          'public int hashCode();'),
+    ],
+    'mondrian': [
+        ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
+         'Method desubstitute:'),
     ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at

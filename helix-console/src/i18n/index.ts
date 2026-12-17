@@ -3,6 +3,7 @@ import { en } from './en';
 import type { admin } from './en/admin';
 import type { datasets } from './en/datasets';
 import type { applyChildren } from './en/apply-children';
+import type { fileDialogs } from './en/file-dialogs';
 
 /*
  * Translations.
@@ -25,7 +26,7 @@ import type { applyChildren } from './en/apply-children';
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 /** The texts in the first download. */
 export type FirstTexts = Shape<typeof en>;
-type English = Omit<typeof en, 'admin'> & { admin: (typeof en)['admin'] & typeof admin; datasets: typeof datasets; applyChildren: typeof applyChildren };
+type English = Omit<typeof en, 'admin'> & { admin: (typeof en)['admin'] & typeof admin; datasets: typeof datasets; applyChildren: typeof applyChildren; fileDialogs: typeof fileDialogs };
 export type Catalog = Shape<English>;
 
 type Paths<T, P extends string = ''> = {
@@ -59,6 +60,10 @@ const AREAS = {
     en: () => import('./en/apply-children').then((m) => m.applyChildren),
     de: () => import('./de/apply-children').then((m) => m.applyChildren),
   } satisfies Record<Language, () => Promise<Shape<typeof applyChildren>>>,
+  fileDialogs: {
+    en: () => import('./en/file-dialogs').then((m) => m.fileDialogs),
+    de: () => import('./de/file-dialogs').then((m) => m.fileDialogs),
+  } satisfies Record<Language, () => Promise<Shape<typeof fileDialogs>>>,
 };
 export type TextArea = keyof typeof AREAS;
 const loaded = new Set<TextArea>();
