@@ -13,6 +13,7 @@ import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
 import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { OwnerField } from './ScheduleOwner';
+import { CloudTargetField, cloudTargetProblem, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
 import { formatDateTime } from '../files/format';
 import { currentLocale, t } from '../../i18n';
 import {
@@ -82,8 +83,18 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const setEmail = <K extends keyof ScheduleEmail>(key: K, value: ScheduleEmail[K]) => setForm((f) => ({ ...f, email: { ...f.email, [key]: value } }));
   // Where the output goes (CWBA-374): a folder the user may write to; the server checks again on save.
   const [picking, setPicking] = useState(false);
-  const outputAccess = useFileAccess(folderItem(form.outputFolder), true);
-  const outputReadOnly = outputAccess.isError || outputAccess.data?.write === false;
+  // or a cloud connection (CWBA-377), checked by the server for the schedule's owner
+  const cloud = isCloudOutput(form.outputFolder);
+  const [repositoryFolder, setRepositoryFolder] = useState(cloud ? home : form.outputFolder);
+  const outputAccess = useFileAccess(folderItem(cloud ? home : form.outputFolder), !cloud);
+  const outputReadOnly = !cloud && (outputAccess.isError || outputAccess.data?.write === false);
+  const cloudOwner = isAdmin && owner !== user ? owner : undefined;
+  const cloudTargets = useCloudTargets(cloudOwner, cloud);
+  const chooseKind = (toCloud: boolean) => {
+    if (toCloud === cloud) return;
+    if (toCloud) setRepositoryFolder(form.outputFolder);
+    set('outputFolder', toCloud ? 'cloud:' : repositoryFolder);
+  };
 
   const hasParameters = useQuery({
     queryKey: ['scheduler', 'has-parameters', file],
@@ -128,7 +139,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     scheduleFormProblem(form) ??
     (hasParameters.data && !parametersComplete ? t('schedules.sheet.fillParameters') : null) ??
     (neverRuns ? t('schedules.blockouts.conflict.blocked') : null) ??
-    (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null);
+    (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null) ??
+    (cloud ? cloudTargetProblem(form.outputFolder, cloudTargets.data) : null);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -189,16 +201,21 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
             </Field>
           )}
         </div>
-        <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
-          {(id) => (
-            <div className="flex gap-2">
-              <input id={id} value={displayFolder(form.outputFolder)} readOnly className={cn(inputClass, 'flex-1')} />
-              <Button size="sm" onClick={() => setPicking(true)}>
-                {t('schedules.sheet.browse')}
-              </Button>
-            </div>
-          )}
-        </Field>
+        <OutputKindChoice cloud={cloud} onChange={chooseKind} />
+        {cloud ? (
+          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} />
+        ) : (
+          <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
+            {(id) => (
+              <div className="flex gap-2">
+                <input id={id} value={displayFolder(form.outputFolder)} readOnly className={cn(inputClass, 'flex-1')} />
+                <Button size="sm" onClick={() => setPicking(true)}>
+                  {t('schedules.sheet.browse')}
+                </Button>
+              </div>
+            )}
+          </Field>
+        )}
         {outputReadOnly && (
           <p role="alert" className="-mt-3 m-0 text-[13px] text-danger-fg">
             {t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) })}

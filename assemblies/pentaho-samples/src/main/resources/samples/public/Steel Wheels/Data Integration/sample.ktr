@@ -29,21 +29,6 @@
     </info>
   <notepads>
     </notepads>
-  <connection>
-    <name>SampleData</name>
-    <server>localhost</server>
-    <type>HYPERSONIC</type>
-    <access>JNDI</access>
-    <database>SampleData</database>
-    <port>9001</port>
-    <username>sa</username>
-    <password>Encrypted </password>
-    <servername></servername>
-    <data_tablespace></data_tablespace>
-    <index_tablespace></index_tablespace>
-    <attributes>
-    </attributes>
-  </connection>
   <order>
   <hop> <from>Java Script Value</from><to>XML Output</to><enabled>Y</enabled> </hop>  <hop> <from>QUADRANT_ACTUALS</from><to>Filter rows</to><enabled>Y</enabled> </hop>  <hop> <from>Filter rows</from><to>Java Script Value</to><enabled>Y</enabled> </hop>  </order>
 

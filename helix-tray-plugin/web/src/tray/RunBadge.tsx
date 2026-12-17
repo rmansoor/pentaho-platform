@@ -13,10 +13,10 @@ const RUN_TONE: Record<RunState, string> = {
   failed: 'bg-danger-bg text-danger-fg',
 };
 
-export function StateBadge({ state, title }: { state: RunState; title?: string }) {
+export function StateBadge({ state, title, label }: { state: RunState; title?: string; label?: string }) {
   return (
     <span className={cn('inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold', RUN_TONE[state])} title={title}>
-      {t(`tray.runs.state.${state}`)}
+      {label ?? t(`tray.runs.state.${state}`)}
     </span>
   );
 }

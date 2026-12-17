@@ -120,7 +120,7 @@ function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
   );
 }
 
-function Entries({ entries, notStarted, active, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; now: number; onOpen: (part: RunPart) => void }) {
+function Entries({ entries, notStarted, active, stopped, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; stopped: boolean; now: number; onOpen: (part: RunPart) => void }) {
   const slowest = slowestOf(entries, active);
   return (
     <table className="w-full border-collapse text-left text-[13px]">
@@ -148,7 +148,7 @@ function Entries({ entries, notStarted, active, now, onOpen }: { entries: RunEnt
               {e === slowest && <Slowest />}
               {e.execution > 1 && <span className="block text-[12px] font-normal text-fg-muted">{t('tray.details.times', { count: e.execution })}</span>}
             </th>
-            <td className="px-2 py-1.5"><StateBadge state={e.state} /></td>
+            <td className="px-2 py-1.5"><StateBadge state={e.state} label={stopped && e.state === 'stopped' ? t('tray.details.endedByStop') : undefined} /></td>
             <td className={cn(numberCell, !!e.errors && 'font-bold text-danger-fg')}>{e.errors === undefined ? '—' : formatCount(e.errors)}</td>
             <td className={numberCell}>{span(e.ms ?? now - Date.parse(e.started))}</td>
           </tr>
@@ -258,7 +258,7 @@ export function RunDetails({ run, now, kept = false }: { run: TrayRun; now: numb
           ) : (
             <div className="overflow-x-auto">
               {job ? (
-                <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} now={now} onOpen={open} />
+                <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} stopped={details.state === 'stopped'} now={now} onOpen={open} />
               ) : (
                 <Steps steps={details.steps ?? []} active={isActiveRun(details)} />
               )}

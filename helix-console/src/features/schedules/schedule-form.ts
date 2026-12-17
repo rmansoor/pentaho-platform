@@ -223,7 +223,13 @@ export function newScheduleForm(file: string, home: string, now = new Date(), ti
 export function scheduleFormProblem(form: ScheduleForm): string | null {
   if (!form.name.trim()) return t('schedules.form.problems.name');
   if (/[\\/\t]/.test(form.name)) return t('schedules.form.problems.nameCharacters');
-  if (!form.outputFolder.startsWith('/')) return t('schedules.form.problems.folder');
+  if (form.outputFolder.startsWith('cloud:')) {
+    // a cloud connection (CWBA-377): one chosen, a folder under its root
+    const rest = form.outputFolder.slice('cloud:'.length);
+    if (!rest || rest.startsWith('/')) return t('schedules.cloud.chooseConnection');
+    const folder = rest.includes('/') ? rest.slice(rest.indexOf('/') + 1) : '';
+    if (/(^|\/)\.\.(\/|$)|\\|%/.test(folder) || folder.startsWith('/')) return t('schedules.cloud.badFolder');
+  } else if (!form.outputFolder.startsWith('/')) return t('schedules.form.problems.folder');
   return recurrenceProblem(form) ?? emailProblem(form.email);
 }
 

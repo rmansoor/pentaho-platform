@@ -2,7 +2,43 @@ import { ApiError } from '../http';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
-import { parsePdiStatus } from '../pdi-status';
+import { parsePdiStatus, type PdiRunDetails, type PdiStep } from '../pdi-status';
+
+const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
+  name, copy: 0, status, read: rows, written: rows, input: 0, output: 0, updated: 0, rejected: 0, errors: 0, seconds, speed: seconds ? String(Math.round(rows / seconds)) : '-', ...more,
+});
+
+/** The sample's runs, opened: their steps, and a log that comes once. */
+function samplePdiRun(id: string, from: number): PdiRunDetails {
+  const run = parsePdiStatus(SAMPLE_PDI_STATUS_XML).runs.find((r) => r.id === id);
+  if (!run) throw new ApiError(404, id, 'No such run.');
+  const at = (run.logDate ?? '').replace(/\.\d+$/, '');
+  const failed = run.state === 'failed';
+  const log = [`${at} - ${run.name} - ${run.kind === 'job' ? 'Start of job execution' : 'Dispatching started for transformation'}`];
+  if (failed) log.push(`${at} - Update dimension.0 - ERROR (version 11.1) : ${run.error}`);
+  if (run.state === 'finished') log.push(`${at} - ${run.name} - Job execution finished`);
+  return {
+    ...run,
+    steps:
+      run.kind === 'job'
+        ? []
+        : [
+            pdiStep('Read customers', 'Finished', 48210, 9.1, { read: 0, input: 48210 }),
+            pdiStep('Sort rows', failed ? 'Finished' : 'Running', 41007, 31.4),
+            pdiStep('Update dimension', failed ? 'Stopped' : 'Running', failed ? 0 : 40960, failed ? 0.2 : 31.2, failed ? { errors: 1 } : { updated: 40960 }),
+          ],
+    entries:
+      run.kind === 'job'
+        ? [
+            { name: 'Start', copy: 0, execution: 1, state: 'finished', started: '2026-11-28T02:00:00Z', ms: 2, result: true, errors: 0 },
+            { name: 'Load orders', copy: 0, execution: 1, state: 'finished', started: '2026-11-28T02:00:00Z', ms: 3400, result: true, errors: 0 },
+            { name: 'Check rows', copy: 0, execution: 3, state: 'finished', started: '2026-11-28T02:00:04Z', ms: 1100, result: false, errors: 0 },
+          ]
+        : undefined,
+    log: from ? '' : `${log.join('\n')}\n`,
+    nextLine: 43,
+  };
+}
 
 /** What GET /kettle/status?xml=Y returns on a server with a few runs (Kettle's own layout). */
 export const SAMPLE_PDI_STATUS_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -228,6 +264,7 @@ export function createFixtureAdminSource(
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    getPdiRun: async (run, from) => samplePdiRun(run.id, from),
     refreshed,
     // A path with "broken" in it fails, like a cache whose plugin errors.
     async refreshCache(path) {
