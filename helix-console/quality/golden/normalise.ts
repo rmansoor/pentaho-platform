@@ -66,7 +66,8 @@ export const plain = (bytes: Buffer, today: Date): Part[] => [{ name: 'content.t
 export const words = (text: string) =>
   text
     .split('\n')
-    .map((line) => line.trim().replace(/ {2,}/g, '  '))
+    // spaces only: trim() would also take the form feeds that mark the Text format's page breaks
+    .map((line) => line.replace(/^ +| +$/g, '').replace(/ {2,}/g, '  '))
     .join('\n');
 export const laidOut = (bytes: Buffer, today: Date): Part[] => [{ name: 'content.txt', text: words(maskToday(bytes.toString('utf8').replace(/\r\n/g, '\n'), today)) }];
 
