@@ -84,7 +84,6 @@ export const REPORTS: GoldenReport[] = [
     id: 'inventory-list',
     path: '/public/Steel Wheels/Reports/Inventory List (report).prpt',
     values: {},
-    knownIssues: [{ issue: 'CWBA-497', note: 'Without Tahoma, the PDF table of contents shows no page number for Index.' }],
     figures: [
       { what: 'on hand, all products (grand total)', db: 'sampledata', sql: "SELECT SUM(QUANTITYINSTOCK) FROM PRODUCTS WHERE PRODUCTLINE IN ('Classic Cars', 'Planes', 'Ships', 'Trains')", read: stockInProductRows },
       { what: 'products', db: 'sampledata', sql: "SELECT COUNT(*) FROM PRODUCTS WHERE PRODUCTLINE IN ('Classic Cars', 'Planes', 'Ships', 'Trains')", read: countOf(/^S\d+_\d+$/) },
@@ -97,7 +96,7 @@ export const REPORTS: GoldenReport[] = [
     values: {},
     knownIssues: [
       { issue: 'CWBA-487', note: 'Price/Unit shows the line total (TOTALPRICE), not the unit price.' },
-      { issue: 'CWBA-497', note: 'Without Tahoma, the "Qty Ordered" header is cut to "Qty.." in the table formats.' },
+      { issue: 'CWBA-497', note: 'Without Tahoma on the server, the table formats cut "Qty Ordered" to "Qty.." and use serif stand-ins.' },
     ],
     figures: [
       {

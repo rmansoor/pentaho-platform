@@ -40,7 +40,7 @@ A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, 
 
 - `invoice`: CWBA-487, Price/Unit shows the line total.
 - `top-customers`: CWBA-488, the charts' axes end below the largest bar.
-- `invoice` and `inventory-list`: CWBA-497. Without Tahoma on the Linux server, text is cut: "Qty..", and no page number for Index.
+- `invoice`: CWBA-497. Without Tahoma on the Linux server, the table formats cut "Qty Ordered" to "Qty.." and use serif stand-ins.
 
 ## Making goldens
 
