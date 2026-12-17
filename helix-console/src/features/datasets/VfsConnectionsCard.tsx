@@ -339,7 +339,7 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
                 </option>
               ))}
             </select>
-            {preset && <span className="text-[12px] text-fg-muted">{t('datasets.vfs.presetHint', { hint: preset.hint ?? '' })}</span>}
+            {preset && <span className="text-[12px] text-fg-muted">{t('datasets.vfs.presetHint', { hint: presetHint(preset.key, preset.hint) })}</span>}
           </label>
         )}
         {type && type.auth.length > 1 && (
@@ -650,5 +650,16 @@ const AUTH_KEYS: Record<string, string> = {
   servicePrincipal: 'datasets.vfs.authMethod.servicePrincipal',
 };
 
+/** What to fill in for the presets the server comes with, in the console's language; another preset shows the server's own hint. */
+const PRESET_HINT_KEYS: Record<string, string> = {
+  minio: 'datasets.vfs.presetHints.minio',
+  wasabi: 'datasets.vfs.presetHints.wasabi',
+  r2: 'datasets.vfs.presetHints.r2',
+  b2: 'datasets.vfs.presetHints.b2',
+  ibm: 'datasets.vfs.presetHints.ibm',
+  oci: 'datasets.vfs.presetHints.oci',
+};
+
+const presetHint = (key: string, fromServer?: string) => (PRESET_HINT_KEYS[key] ? t(PRESET_HINT_KEYS[key] as Parameters<typeof t>[0]) : (fromServer ?? ''));
 const fieldLabel = (name: string) => (FIELD_KEYS[name] ? t(FIELD_KEYS[name] as Parameters<typeof t>[0]) : name);
 const authLabel = (name: string) => (AUTH_KEYS[name] ? t(AUTH_KEYS[name] as Parameters<typeof t>[0]) : name);

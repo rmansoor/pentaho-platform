@@ -138,6 +138,13 @@
     <filter-class>org.pentaho.platform.web.http.filters.ConsolePageFilter</filter-class>
   </filter>
 
+  <!-- [helix] The server's own Carte (/kettle/*) can run any transformation or job: administrators only, and a browser
+       gets only its pages that show something. The second check, after the rules in
+       applicationContext-spring-security.xml. -->
+  <filter>
+    <filter-name>Kettle Access Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.KettleAccessFilter</filter-class>
+  </filter>
   <!-- [helix] A schedule's output folder must be one its owner can write to (CWBA-374): checked before
        the scheduler plugin creates or changes the schedule -->
   <filter>
@@ -206,6 +213,15 @@
     <!-- all of /plugin/*: the filter finds the scheduler's REST by its normalised path, so no spelling of
          the path (";jsessionid", "//", "/job/", case, encoding) gets past it -->
     <url-pattern>/plugin/*</url-pattern>
+  </filter-mapping>
+  <!-- mapped to the servlet, not to an address: no spelling of the address gets past it -->
+  <filter-mapping>
+    <filter-name>Kettle Access Filter</filter-name>
+    <servlet-name>Carte</servlet-name>
+    <dispatcher>REQUEST</dispatcher>
+    <dispatcher>FORWARD</dispatcher>
+    <dispatcher>INCLUDE</dispatcher>
+    <dispatcher>ASYNC</dispatcher>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 

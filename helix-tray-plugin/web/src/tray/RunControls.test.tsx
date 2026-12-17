@@ -8,21 +8,20 @@ import { applyLanguage } from '../i18n';
 import { RunControls } from './RunControls';
 
 const run: TrayRun = { workerId: 'w1', carteId: 'c1', kind: 'trans', name: 'load_dw', state: 'running', status: 'Running' };
-const NOW = Date.parse('2026-12-08T10:05:00Z');
 const controlRun = vi.fn<TraySource['controlRun']>();
 const said = (state: RunControl['state'], applied = true, jobCancelled = false): RunControl => ({ applied, state, jobCancelled });
 
 function show(of: Partial<TrayRun> = {}) {
   const queryClient = new QueryClient();
-  const ui = (r: Partial<TrayRun>, now: number) => (
+  const ui = (r: Partial<TrayRun>, from: { heartbeat?: string; askedAt?: number } = {}) => (
     <QueryClientProvider client={queryClient}>
       <TraySourceProvider source={{ ...httpTraySource, controlRun }}>
-        <RunControls run={{ ...run, ...r }} now={now} />
+        <RunControls run={{ ...run, ...r }} heartbeat="h0" {...from} />
       </TraySourceProvider>
     </QueryClientProvider>
   );
-  const view = render(ui(of, NOW));
-  return { ...view, update: (r: Partial<TrayRun>, now = NOW) => view.rerender(ui(r, now)) };
+  const view = render(ui(of));
+  return { ...view, update: (r: Partial<TrayRun>, from?: { heartbeat?: string; askedAt?: number }) => view.rerender(ui(r, from)) };
 }
 
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
@@ -73,11 +72,18 @@ describe('stop, pause and resume', () => {
     expect(status).toHaveTextContent('The worker is stopping the run.');
     expect(status).toHaveTextContent('Tray’s job is cancelled.');
     expect(status).toHaveFocus();
-    update({}, NOW + 120_000);
+    for (const heartbeat of ['h1', 'h2', 'h3']) update({}, { heartbeat, askedAt: Date.now() + 1000 });
     expect(buttons()).toEqual([]);
     expect(screen.getByRole('status')).toHaveTextContent('is stopping');
-    update({ state: 'stopped' }, NOW + 130_000);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    update({ state: 'stopped' });
+    expect(screen.getByRole('status')).toHaveTextContent('The run has ended. Its state: Stopped. Tray’s job is cancelled.');
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  it('are gone without a word when the run ends and nobody asked for anything', () => {
+    const { update, container } = show();
+    update({ state: 'finished' });
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('say so when the run had just ended by itself', async () => {
@@ -89,15 +95,32 @@ describe('stop, pause and resume', () => {
     expect(buttons()).toEqual([]);
   });
 
-  it('go from pause to resume at once, and follow the list again later', async () => {
+  it('go from pause to resume at once, until a newer heartbeat says otherwise', async () => {
     controlRun.mockResolvedValue(said('paused'));
     const { update } = show();
     await press('Pause');
     await press('Pause the run');
     expect(screen.getByRole('status')).toHaveTextContent('The worker has paused the run.');
     expect(buttons()).toEqual(['Resume', 'Stop']);
-    // Somebody else resumed it meanwhile.
-    update({}, NOW + 31_000);
+    // The first new heartbeat may be from before the pause.
+    update({}, { heartbeat: 'h1' });
+    expect(buttons()).toEqual(['Resume', 'Stop']);
+    // The next isn't: somebody else resumed it meanwhile.
+    update({}, { heartbeat: 'h2' });
+    expect(buttons()).toEqual(['Pause', 'Stop']);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keep the answer while no heartbeat comes or the worker agrees, and drop it when the worker itself says otherwise', async () => {
+    controlRun.mockResolvedValue(said('paused'));
+    const { update } = show();
+    await press('Pause');
+    await press('Pause the run');
+    update({}, { askedAt: 1 }); // read before the answer
+    expect(screen.getByRole('status')).toHaveTextContent('has paused the run');
+    update({ state: 'paused' }, { askedAt: Date.now() + 1000 });
+    expect(screen.getByRole('status')).toHaveTextContent('has paused the run');
+    update({}, { askedAt: Date.now() + 2000 });
     expect(buttons()).toEqual(['Pause', 'Stop']);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });

@@ -16,6 +16,9 @@ Both cover January 2022 to November 2026.
 telehealth, emergency, observation, inpatient, day surgery), 50,000 diagnoses (ICD-10-CM), 38,000 procedures,
 68,000 lab results, 32,000 medication orders, and claim financials on every encounter.
 
+`AGG_LAB_RESULT_MONTH` holds the lab results summed by month and test (1,163 rows). It is for an analysis model that
+shows aggregate tables; the `Healthcare` catalog doesn't use it. Servers get it at their next start, like the other tables.
+
 The data has realistic shapes to find:
 - winter respiratory peaks, and COVID-19 visits falling after 2022
 - telehealth share settling from 16% to 7%

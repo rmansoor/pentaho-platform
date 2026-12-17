@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, cn, Dialog } from '@helix/ui';
 import { useAdminSource } from '../../api/admin';
 import { ApiError } from '../../api/http';
-import type { PdiRun, PdiRunDetails, PdiRunState, PdiStep } from '../../api/pdi-status';
+import type { PdiEntry, PdiRun, PdiRunDetails, PdiRunState, PdiStep } from '../../api/pdi-status';
 import { t } from '../../i18n';
 
 const STATE_TONE: Record<PdiRunState, string> = {
@@ -84,19 +84,25 @@ function useOpenRun(run: PdiRun) {
   return { details, ...log, error, retry: () => setAttempt((n) => n + 1) };
 }
 
-/** The step that took longest, among those that have ended; null for a single one. */
-function slowestOf(steps: PdiStep[]): PdiStep | null {
-  const [first, second] = steps.filter((s) => /^(finished|stopped)/i.test(s.status)).sort((a, b) => b.seconds - a.seconds);
-  return first && second && first.seconds > second.seconds ? first : null;
+/** The row that took longest, given those that have ended; null for a single one. */
+function longest<T>(ended: T[], took: (row: T) => number): T | null {
+  const [first, second] = [...ended].sort((a, b) => took(b) - took(a));
+  return first && second && took(first) > took(second) ? first : null;
 }
+
+function Slowest() {
+  return <span className="ml-2 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[11.5px] font-bold whitespace-nowrap text-warning-fg">{t('admin.pdi.run.slowest')}</span>;
+}
+
+const numbers = () => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
 
 const FIGURES = ['read', 'written', 'input', 'output', 'updated', 'rejected', 'errors'] as const;
 const numberCell = 'px-2 py-2 text-right tabular-nums whitespace-nowrap';
 
 function Steps({ steps, active }: { steps: PdiStep[]; active: boolean }) {
   // While the run is active, what still runs may take longer yet.
-  const slowest = active ? null : slowestOf(steps);
-  const format = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
+  const slowest = active ? null : longest(steps.filter((s) => /^(finished|stopped)/i.test(s.status)), (s) => s.seconds);
+  const format = numbers();
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
@@ -116,9 +122,7 @@ function Steps({ steps, active }: { steps: PdiStep[]; active: boolean }) {
               <th scope="row" className="px-2 py-2 font-semibold break-words">
                 {s.name}
                 {steps.some((o) => o.name === s.name && o.copy !== s.copy) && <span className="ml-1.5 font-normal text-fg-muted">{t('admin.pdi.run.copy', { number: s.copy + 1 })}</span>}
-                {s === slowest && (
-                  <span className="ml-2 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[11.5px] font-bold whitespace-nowrap text-warning-fg">{t('admin.pdi.run.slowest')}</span>
-                )}
+                {s === slowest && <Slowest />}
               </th>
               <td className="px-2 py-2 whitespace-nowrap">{s.status}</td>
               {FIGURES.map((f) => (
@@ -126,6 +130,42 @@ function Steps({ steps, active }: { steps: PdiStep[]; active: boolean }) {
               ))}
               <td className={numberCell}>{format.format(s.seconds)}</td>
               <td className={numberCell}>{s.speed === '-' ? '—' : s.speed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Entries({ entries, active }: { entries: PdiEntry[]; active: boolean }) {
+  const slowest = active ? null : longest(entries.filter((e) => e.ms !== undefined), (e) => e.ms!);
+  const format = numbers();
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[480px] border-collapse text-left text-[13px]">
+        <caption className="sr-only">{t('admin.pdi.run.entries')}</caption>
+        <thead>
+          <tr className="text-[12px] whitespace-nowrap text-fg-muted">
+            <th scope="col" className="px-2 py-2 font-semibold">{t('admin.pdi.run.columns.entry')}</th>
+            <th scope="col" className="px-2 py-2 font-semibold">{t('admin.pdi.run.columns.status')}</th>
+            <th scope="col" className="px-2 py-2 font-semibold">{t('admin.pdi.run.columns.result')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">{t('admin.pdi.run.columns.errors')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">{t('admin.pdi.run.columns.time')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((e) => (
+            <tr key={`${e.copy}:${e.name}`} className={cn('border-t border-divider align-top', e.state === 'failed' && 'bg-danger-bg')}>
+              <th scope="row" className="px-2 py-2 font-semibold break-words">
+                {e.name}
+                {e === slowest && <Slowest />}
+                {e.execution > 1 && <span className="block text-[12px] font-normal text-fg-muted">{t('admin.pdi.run.times', { count: e.execution })}</span>}
+              </th>
+              <td className="px-2 py-1.5"><PdiRunBadge run={{ state: e.state, status: t(`admin.pdi.run.state.${e.state}`) }} /></td>
+              <td className="px-2 py-2">{e.result === undefined ? '—' : t(e.result ? 'admin.pdi.run.yes' : 'admin.pdi.run.no')}</td>
+              <td className={cn(numberCell, !!e.errors && 'font-bold text-danger-fg')}>{e.errors === undefined ? '—' : format.format(e.errors)}</td>
+              <td className={numberCell}>{e.ms === undefined ? '—' : format.format(e.ms / 1000)}</td>
             </tr>
           ))}
         </tbody>
@@ -206,8 +246,12 @@ export function PdiRunSheet({ run, onClose }: { run: PdiRun; onClose: () => void
             <h3 id="pdi-run-steps" className="m-0 text-[14px] font-bold">{t(run.kind === 'job' ? 'admin.pdi.run.entries' : 'admin.pdi.run.steps')}</h3>
             {details.steps.length ? (
               <Steps steps={details.steps} active={canChange(details)} />
+            ) : details.entries?.length ? (
+              <Entries entries={details.entries} active={canChange(details)} />
             ) : (
-              <p className="m-0 max-w-[70ch] text-fg-muted">{t(run.kind === 'job' ? 'admin.pdi.run.noEntries' : 'admin.pdi.run.noSteps')}</p>
+              <p className="m-0 max-w-[70ch] text-fg-muted">
+                {t(run.kind !== 'job' ? 'admin.pdi.run.noSteps' : details.entries ? 'admin.pdi.run.noEntryYet' : 'admin.pdi.run.noEntries')}
+              </p>
             )}
           </section>
         )}

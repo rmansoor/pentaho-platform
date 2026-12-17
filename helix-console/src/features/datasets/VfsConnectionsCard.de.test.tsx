@@ -28,6 +28,9 @@ describe('VFS connections in German (CWBA-392)', () => {
       container: 'sales-data',
       shares: [{ kind: 'role', name: 'Business Analyst', access: ['READ', 'SCHEDULED_OUTPUT'] }],
     });
+    const types = await datasets.vfsConnectionTypes();
+    types.find((x) => x.key === 's3')?.presets?.push({ key: 'ceph', label: 'Ceph', endpoint: 'http://{host}:8080', region: '', pathStyle: true, hint: "The gateway's address" });
+    datasets.vfsConnectionTypes = async () => types;
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
       createFixtureAdminSource(), datasets);
     await user.click(await screen.findByRole('tab', { name: 'Einstellungen' }, { timeout: 5000 }));
@@ -39,5 +42,13 @@ describe('VFS connections in German (CWBA-392)', () => {
     expect(within(dialog).getByRole('checkbox', { name: 'Schreiben für Business Analyst' })).not.toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: 'Geplante Ausgabe für Business Analyst' })).toBeChecked();
     expect(document.body.textContent).not.toContain('Cloud-Verbindung');
+
+    // what a preset needs is said in German too; a preset the console doesn't know shows the server's own hint
+    const store = within(dialog).getByLabelText(/^Speicher/);
+    await user.selectOptions(store, 'minio');
+    expect(dialog).toHaveTextContent('Füllen Sie die Platzhalter des Endpunkts aus: die Adresse des MinIO-Servers.');
+    expect(dialog).not.toHaveTextContent("The MinIO server's address");
+    await user.selectOptions(store, 'ceph');
+    expect(dialog).toHaveTextContent("Füllen Sie die Platzhalter des Endpunkts aus: The gateway's address.");
   });
 });

@@ -10,7 +10,10 @@ import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture
 import { createFixtureAdminSource, SAMPLE_PDI_STATUS_XML } from '../../api/mock/admin-fixture';
 import { httpAdminSource } from '../../api/admin';
 import { ApiError } from '../../api/http';
-import { formatUptime, parsePdiRun, parsePdiStatus, pdiRunPath, stateOf, type PdiRunDetails } from '../../api/pdi-status';
+import { admin as de } from '../../i18n/de/admin';
+import { admin as en } from '../../i18n/en/admin';
+import stoppedJob from '../../../../extensions/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
+import { formatUptime, parsePdiRun, parsePdiStatus, pdiRunPath, stateOf, type PdiEntry, type PdiRunDetails } from '../../api/pdi-status';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -63,12 +66,54 @@ describe('PDI status tab', () => {
     expect(await screen.findByRole('table', { name: 'Steps' })).not.toHaveTextContent('Slowest');
   });
 
-  it('shows a job’s state and log, and says that its entries are missing', async () => {
+  it('shows a job’s entries in order, with the slowest and repeated ones marked', async () => {
     const user = await openPdiTab();
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const table = await screen.findByRole('table', { name: 'Job entries' });
+    expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+      ['Finished', 'True', '0', '0'],
+      ['Finished', 'True', '0', '3.4'],
+      ['Finished', 'False', '0', '1.1'],
+    ]);
+    expect(within(table).getByRole('row', { name: /^Load orders/ })).toHaveTextContent('Slowest');
+    expect(within(table).getByRole('row', { name: /^Check rows/ })).toHaveTextContent('Ran 3 times; this is the latest');
+  });
+
+  // The server's tests and a Tray worker's use the same example (see stopped-job.json).
+  it.each(stoppedJob.cases)('calls the entries of a job what is known about them: $name', async ({ stopped, entries }) => {
+    const fixture = createFixtureAdminSource();
+    const rows = entries.map((line) => /^(?<name>.+) (?<state>\S+) (?<result>\S+)$/.exec(line)!.groups as { name: string; state: PdiEntry['state']; result: string });
+    const admin = {
+      ...fixture,
+      getPdiRun: async (...args: Parameters<typeof fixture.getPdiRun>) => ({
+        ...(await fixture.getPdiRun(...args)),
+        state: stopped ? ('stopped' as const) : ('finished' as const),
+        entries: rows.map((r): PdiEntry => ({ name: r.name, copy: 0, execution: 1, state: r.state, started: '2026-12-17T02:00:00Z', ms: 1000, errors: 0, ...(r.result !== '-' && { result: r.result === 'true' }) })),
+      }),
+    };
+    const user = await openPdiTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const table = await screen.findByRole('table', { name: 'Job entries' });
+    const words = { finished: 'Finished', failed: 'Failed', stopped: stoppedJob.words.en, running: 'Running' };
+    expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').slice(0, 2).map((c) => c.textContent))).toEqual(
+      rows.map((r) => [words[r.state], { true: 'True', false: 'False', '-': '—' }[r.result]]),
+    );
+    if (!stopped) expect(table).not.toHaveTextContent(stoppedJob.words.en);
+  });
+
+  it('has the shared words for such an entry in both languages', () => {
+    expect(en.pdi.run.state.stopped).toBe(stoppedJob.words.en);
+    expect(de.pdi.run.state.stopped).toBe(stoppedJob.words.de);
+  });
+
+  it('shows a job’s state and log when the server can’t tell its entries, and says so', async () => {
+    const fixture = createFixtureAdminSource();
+    const admin = { ...fixture, getPdiRun: async (...args: Parameters<typeof fixture.getPdiRun>) => ({ ...(await fixture.getPdiRun(...args)), entries: undefined }) };
+    const user = await openPdiTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
     const panel = await screen.findByRole('dialog', { name: 'Nightly warehouse' });
     expect(await within(panel).findByRole('log')).toHaveTextContent('Job execution finished');
-    expect(within(panel).getByRole('region', { name: 'Job entries' })).toHaveTextContent('aren’t shown here yet');
+    expect(within(panel).getByRole('region', { name: 'Job entries' })).toHaveTextContent('The server couldn’t tell the job’s entries');
     expect(within(panel).queryByRole('table')).not.toBeInTheDocument();
   });
 
