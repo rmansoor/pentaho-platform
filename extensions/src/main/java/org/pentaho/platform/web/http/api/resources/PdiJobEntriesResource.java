@@ -116,6 +116,9 @@ public class PdiJobEntriesResource {
    * Kettle doesn't say which entry was cut short when somebody stopped the job: its result looks like any other. But before
    * it starts an entry it checks that the job wasn't stopped. So what ended before the last start went through, and what
    * ended after it may have been cut short: that is "stopped", which here means that it ended when the job was stopped.
+   * <p>
+   * A Tray worker's SubRuns (pentaho-kettle, plugins/tray) has the same rule, and stopped-job.json in both tests is the same
+   * example. The words are in the console's and the Tray page's i18n, the contract in Tray's api/openapi.yaml.
    */
   static List<Map<String, Object>> entries( JobTracker tracker, String jobState ) {
     Map<Part, Map<String, Object>> rows = new LinkedHashMap<>();

@@ -145,37 +145,34 @@ public class PdiJobEntriesResourceTest {
     assertEquals( List.of( "Load.0#1 stopped " ), rows( get( 200 ) ) );
   }
 
-  /** Seen on a server: Kettle says "result true, no errors" for a transformation that was cut short. */
+  /**
+   * Seen on a server: Kettle says "result true, no errors" for a transformation that was cut short. The example is shared:
+   * the same file is in pentaho-kettle, plugins/tray, for a Tray worker's answer, and both web apps' tests read it.
+   */
   @Test
-  public void whatEndedAfterTheLastStartMayHaveBeenCutShortByTheStop() throws Exception {
-    when( job.isFinished() ).thenReturn( true );
-    started( "Start", 0, 0 );
-    ended( "Start", 0, 1, true, 0 );
-    started( "Left", 0, 1 );
-    started( "Right", 0, 1 );
-    ended( "Left", 0, 50, true, 0 );
-    started( "After left", 0, 50 );
-    ended( "Right", 0, 90, true, 0 );
-    ended( "After left", 0, 90, true, 0 );
-    assertEquals( List.of( "Start.0#1 finished 1", "Left.0#1 finished 49", "Right.0#1 finished 89",
-      "After left.0#1 finished 40" ), rows( get( 200 ) ) );
-    when( job.isStopped() ).thenReturn( true );
-    JsonNode answer = get( 200 );
-    assertEquals( List.of( "Start.0#1 finished 1", "Left.0#1 finished 49", "Right.0#1 stopped 89",
-      "After left.0#1 stopped 40" ), rows( answer ) );
-    assertTrue( answer.get( "entries" ).get( 1 ).get( "result" ).asBoolean() );
-    assertFalse( "nobody knows that it went through", answer.get( "entries" ).get( 2 ).has( "result" ) );
-  }
-
-  @Test
-  public void aJobThatStoppedItselfSaysWhichEntryFailed() throws Exception {
-    when( job.isFinished() ).thenReturn( true );
-    when( job.isStopped() ).thenReturn( true );
-    started( "Load", 0, 0 );
-    ended( "Load", 0, 5, true, 0 );
-    started( "Abort", 0, 5 );
-    ended( "Abort", 0, 5, false, 1 );
-    assertEquals( List.of( "Load.0#1 finished 5", "Abort.0#1 failed 0" ), rows( get( 200 ) ) );
+  public void theEntriesOfAStoppedJobAreCalledWhatTheSharedExampleSays() throws Exception {
+    JsonNode example = new ObjectMapper().readTree( getClass().getResource( "/PdiJobEntriesResourceTest/stopped-job.json" ) );
+    assertEquals( 4, example.get( "cases" ).size() );
+    for ( JsonNode one : example.get( "cases" ) ) {
+      tracker.clear();
+      when( job.isFinished() ).thenReturn( true );
+      when( job.isStopped() ).thenReturn( one.get( "stopped" ).asBoolean() );
+      long at = 0;
+      for ( JsonNode event : one.get( "events" ) ) {
+        String what = event.get( 1 ).asText();
+        if ( "start".equals( what ) ) {
+          started( event.get( 0 ).asText(), 0, at++ );
+        } else {
+          ended( event.get( 0 ).asText(), 0, at++, "ok".equals( what ), "ok".equals( what ) ? 0 : 1 );
+        }
+      }
+      List<String> expected = new ArrayList<>();
+      one.get( "entries" ).forEach( e -> expected.add( e.asText() ) );
+      List<String> entries = new ArrayList<>();
+      get( 200 ).get( "entries" ).forEach( e -> entries.add( e.get( "name" ).asText() + " " + e.get( "state" ).asText() + " "
+        + ( e.has( "result" ) ? e.get( "result" ).asText() : "-" ) ) );
+      assertEquals( one.get( "name" ).asText(), expected, entries );
+    }
   }
 
   @Test
