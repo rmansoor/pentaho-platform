@@ -38,9 +38,12 @@ export function DetailsPanel({ target, onClose, onOpen, onProperties }: { target
       ) : (
         <div className="flex flex-col gap-1">
           <p className="m-0 font-semibold">{t('files.selected', { count: selected.length })}</p>
-          <p className="m-0 text-[13px] text-fg-muted">
-            {t('fileDialogs.details.totalSize', { size: formatSize(selected.reduce((n, i) => n + (i.size ?? 0), 0)) ?? '0 B' })}
-          </p>
+          {/* Folders have no size here: count the files only, and say nothing when there are none. */}
+          {selected.some((i) => !i.folder) && (
+            <p className="m-0 text-[13px] text-fg-muted">
+              {t('fileDialogs.details.totalSize', { size: formatSize(selected.reduce((n, i) => n + (i.folder ? 0 : (i.size ?? 0)), 0)) ?? '0 B' })}
+            </p>
+          )}
         </div>
       )}
     </aside>

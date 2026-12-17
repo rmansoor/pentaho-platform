@@ -141,12 +141,15 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
       onOpenTrash={onOpenTrash}
       busy={folder.isPending}
       details={
-        <LazyDetailsPanel
-          target={detailsOpen ? { folder: folder.data?.folder ?? null, selected: selectedItems, count: folder.data?.children.length } : null}
-          onClose={toggleDetails}
-          onOpen={open}
-          onProperties={(item) => setProperties({ item, tab: 'general' })}
-        />
+        // Nothing at all while it's closed: an element is always truthy, and the layout would draw an empty card.
+        detailsOpen ? (
+          <LazyDetailsPanel
+            target={{ folder: folder.data?.folder ?? null, selected: selectedItems, count: folder.data?.children.length }}
+            onClose={toggleDetails}
+            onOpen={open}
+            onProperties={(item) => setProperties({ item, tab: 'general' })}
+          />
+        ) : undefined
       }
       toolbar={
         <Toolbar

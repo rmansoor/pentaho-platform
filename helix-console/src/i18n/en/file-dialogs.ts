@@ -15,7 +15,7 @@ export const fileDialogs = {
     title: 'Details',
     close: 'Close the details panel',
     items: 'Items',
-    totalSize: 'Total size {size}',
+    totalSize: 'Total size of the files: {size}',
     open: 'Open',
     properties: 'Properties…',
   },
