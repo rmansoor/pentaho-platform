@@ -98,7 +98,7 @@ describe('PDI status tab', () => {
     const alert = await screen.findByRole('alert', {}, { timeout: 4_000 });
     expect(getPdiRun).toHaveBeenCalledTimes(3);
     getPdiRun.mockRejectedValueOnce(new ApiError(502, 'x', 'Bad gateway')).mockResolvedValue(base);
-    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('log', {}, { timeout: 4_000 })).toHaveTextContent('one');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   }, 15_000);
