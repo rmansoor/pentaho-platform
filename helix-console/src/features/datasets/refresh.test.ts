@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadTexts } from '../../i18n';
+
+// The Schedules texts load with their area (not in the first download).
+beforeAll(() => loadTexts('schedules'));
 import { datasetCron, describeSchedule, newDatasetRecurrence, recurrenceFromSchedule, secondsTaken } from './refresh';
 
 const base = newDatasetRecurrence(new Date(2026, 10, 28, 9, 20));

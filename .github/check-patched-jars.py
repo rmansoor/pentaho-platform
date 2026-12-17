@@ -41,6 +41,8 @@ FIXES = {
          COLUMN_LOOPS),
         ('CWBA-436 crosstab values under their own column', 'org/pentaho/reporting/engine/classic/core/states/crosstab/SortedMergeCrosstabSpecification',
          'Method followRows:'),
+        ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
+         'Method endsInsideWord:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),

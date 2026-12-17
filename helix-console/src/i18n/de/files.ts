@@ -120,6 +120,10 @@ export const files: Catalog['files'] = {
     replace: 'Ersetzen',
     keepBoth: 'Beide behalten',
   },
+  details: {
+    show: 'Detailbereich anzeigen',
+    hide: 'Detailbereich ausblenden',
+  },
   applyChildren: {
     action: 'Auf alle Inhalte anwenden…',
     hint: 'Inhalte mit eigenen Berechtigungen übernehmen wieder die dieses Ordners. Erst nach Bestätigung ändert sich etwas.',
@@ -322,6 +326,10 @@ export const files: Catalog['files'] = {
     noTabs: 'Namen dürfen keine Tabulatoren enthalten',
   },
   upload: {
+    more: 'Weitere Importoptionen',
+    charset: 'Zeichenkodierung',
+    logLevel: 'Importprotokoll',
+    logLevels: { ERROR: 'Nur Fehler', WARN: 'Auch Warnungen', INFO: 'Jede importierte Datei', DEBUG: 'Alles (für den Support)' },
     title: 'Dateien hochladen',
     to: 'Nach {folder}',
     choose: 'Wählen Sie Dateien zum Hochladen',
