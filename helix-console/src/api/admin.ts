@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
-import { parsePdiRun, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath, type PdiRun, type PdiRunDetails, type PdiStatus } from './pdi-status';
+import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath, type PdiRun, type PdiRunDetails, type PdiStatus } from './pdi-status';
 import { EMPTY_PRESET, isEntraMultiTenant, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
 import { t } from '../i18n';
 
@@ -579,7 +579,12 @@ export const httpAdminSource: AdminSource = {
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
   async getPdiRun(run, from, signal) {
     try {
-      return await parsePdiRun(await getText(pdiRunPath(run, from), signal, 'text/xml'), run.kind);
+      const [xml, job] = await Promise.all([
+        getText(pdiRunPath(run, from), signal, 'text/xml'),
+        // The state and log are worth showing without the entries.
+        run.kind === 'job' ? getJson(pdiJobDetailsPath(run.id), pdiJobDetailsSchema, signal).catch(() => undefined) : undefined,
+      ]);
+      return { ...(await parsePdiRun(xml, run.kind)), entries: job?.entries };
     } catch (e) {
       // For a transformation it has dropped, Carte fails with a 500 and an error page. Its list knows better.
       if (!(e instanceof ApiError) || e.status < 500) throw e;
