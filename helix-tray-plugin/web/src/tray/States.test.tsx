@@ -19,6 +19,10 @@ async function page(change: { run?: Partial<TrayRun>; worker?: string; job?: obj
     ...source,
     listRuns: async (q) => runPageSchema.parse({ runs: q.state && q.state !== run.state ? [] : [run, ...(q.state ? [] : [{ ...runs[1]!, name: 'another_run' }])] }),
     listWorkers: async () => workerSchema.array().parse((await source.listWorkers()).map((w) => (w.workerId === run.workerId && change.worker ? { ...w, state: change.worker } : w))),
+    getWorker: async (id) => {
+      const w = await source.getWorker(id);
+      return id === run.workerId && change.worker ? { ...w, state: change.worker } : w;
+    },
     listJobs: async (states) => jobSchema.array().parse((await source.listJobs(states)).map((j, i) => (i === 0 ? { ...j, ...change.job } : j))),
     ...change.over,
   });
