@@ -28,7 +28,7 @@ function samplePdiRun(id: string, from: number): PdiRunDetails {
             pdiStep('Update dimension', failed ? 'Stopped' : 'Running', failed ? 0 : 40960, failed ? 0.2 : 31.2, failed ? { errors: 1 } : { updated: 40960 }),
           ],
     log: from ? '' : `${log.join('\n')}\n`,
-    lastLine: 42,
+    nextLine: 43,
   };
 }
 

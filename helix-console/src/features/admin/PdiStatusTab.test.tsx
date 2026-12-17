@@ -74,11 +74,11 @@ describe('PDI status tab', () => {
 
   it('follows a run until it ends, asking only for the new lines', async () => {
     const admin = createFixtureAdminSource();
-    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Running', state: 'running', steps: [], log: 'one\n', lastLine: 7 };
+    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Running', state: 'running', steps: [], log: 'one\n', nextLine: 7 };
     const getPdiRun = vi
       .fn<typeof admin.getPdiRun>()
       .mockResolvedValueOnce(base)
-      .mockResolvedValue({ ...base, status: 'Finished', state: 'finished', log: 'two\n', lastLine: 9 });
+      .mockResolvedValue({ ...base, status: 'Finished', state: 'finished', log: 'two\n', nextLine: 9 });
     admin.getPdiRun = getPdiRun;
     const user = await openPdiTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
@@ -89,7 +89,7 @@ describe('PDI status tab', () => {
 
   it('tries a failed read twice more by itself before it says so', async () => {
     const admin = createFixtureAdminSource();
-    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Finished', state: 'finished', steps: [], log: 'one\n', lastLine: 7 };
+    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Finished', state: 'finished', steps: [], log: 'one\n', nextLine: 7 };
     const getPdiRun = vi.fn<typeof admin.getPdiRun>().mockRejectedValue(new ApiError(502, 'x', 'Bad gateway'));
     admin.getPdiRun = getPdiRun;
     const user = await openPdiTab(admin);
@@ -134,7 +134,7 @@ describe('PDI status parsing', () => {
 <stepstatuslist><stepstatus><stepname>A &lt;b&gt;</stepname><copy>1</copy><linesRead>5</linesRead><linesWritten>4</linesWritten><linesInput>3</linesInput><linesOutput>2</linesOutput><linesUpdated>1</linesUpdated><linesRejected>6</linesRejected><errors>7</errors><statusDescription>Running</statusDescription><seconds>1.5</seconds><speed> 3</speed><priority>0/1</priority><stopped>N</stopped><paused>N</paused></stepstatus></stepstatuslist>
 <first_log_line_nr>0</first_log_line_nr><last_log_line_nr>88</last_log_line_nr><result/><logging_string>&lt;![CDATA[${packed}]]&gt;</logging_string></transstatus>`;
     expect(await parsePdiRun(xml, 'transformation')).toEqual({
-      kind: 'transformation', name: 'Load', id: 'a1', status: 'Running', state: 'running', paused: false, logDate: '2026/11/28 16:02:11.318', log, lastLine: 88,
+      kind: 'transformation', name: 'Load', id: 'a1', status: 'Running', state: 'running', paused: false, logDate: '2026/11/28 16:02:11.318', log, nextLine: 89,
       steps: [{ name: 'A <b>', copy: 1, status: 'Running', read: 5, written: 4, input: 3, output: 2, updated: 1, rejected: 6, errors: 7, seconds: 1.5, speed: '3' }],
     });
     await expect(parsePdiRun('<webresult><result>ERROR</result><message>no job</message><id/></webresult>', 'job')).rejects.toMatchObject({ status: 404 });
@@ -143,7 +143,7 @@ describe('PDI status parsing', () => {
 
   it('reads what a real server answered for a transformation that failed', async () => {
     const run = await parsePdiRun(real('trans-failed.xml'), 'transformation');
-    expect(run).toMatchObject({ name: 'Fehler & Ende', status: 'Finished (with errors)', state: 'failed', lastLine: 3168 });
+    expect(run).toMatchObject({ name: 'Fehler & Ende', status: 'Finished (with errors)', state: 'failed', nextLine: 3169 });
     expect(run.steps.map((s) => [s.name, s.status, s.read, s.written, s.errors])).toEqual([
       ['gen', 'Stopped', 0, 301, 0],
       ['Rechnen <x>', 'Stopped', 250, 249, 1],
