@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
-import { FIND_LIMIT, offersRunControl, offersRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
+import { FIND_LIMIT, isActiveRun, offersRunControl, offersRunDetails, useRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
 import { formatDateTime } from '../ui/format';
 import { CopyButton } from '../ui/CopyButton';
 import { Figures } from '../ui/Figures';
@@ -65,13 +65,18 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
   /** The log's first error line: the reason, for a failed run whose worker reported none. */
   const [firstError, setFirstError] = useState<string | null>(null);
   const noLogs = noLogsReason(worker);
+  // Tray's list learns of a change with the worker's next heartbeat; the steps below come straight from the worker. The
+  // same query as theirs, so the top can't say something else than they do.
+  const live = useRunDetails(run, [], offersRunDetails(worker));
+  const asked = isActiveRun(run) && live.data && !live.error;
+  const shown: TrayRun = asked ? { ...run, state: live.data.state } : run;
   const reason = run.error || (run.state === 'failed' ? firstError : null);
 
   return (
     <div className="flex min-h-full flex-col gap-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <RunBadge run={run} />
-        <span className="text-[16px] font-bold tabular-nums">{took(run, now)}</span>
+        <RunBadge run={shown} />
+        <span className="text-[16px] font-bold tabular-nums">{took(shown, now)}</span>
         {worker ? (
           <button type="button" onClick={() => goTo({ workerId: run.workerId })} className="text-accent hover:underline">
             {t('tray.run.onWorker', { name: workerName })}
@@ -80,7 +85,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
           <span className="text-fg-soft">{t('tray.run.onWorker', { name: workerName })}</span>
         )}
       </div>
-      {offersRunControl(worker) && <RunControls run={run} now={now} />}
+      {offersRunControl(worker) && <RunControls run={shown} heartbeat={worker?.lastHeartbeatAt} askedAt={asked ? live.dataUpdatedAt : undefined} />}
 
       {reason ? (
         <section aria-labelledby="tray-run-why" className="rounded-control bg-danger-bg px-4 py-3 text-danger-fg">

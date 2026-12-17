@@ -46,16 +46,20 @@ function told({ applied, state, jobCancelled }: RunControl): string {
   return jobCancelled ? `${text} ${t('tray.control.jobCancelled')}` : text;
 }
 
-/** How long the worker's answer counts for more than the list, which learns of it with the worker's next heartbeat. */
-const ANSWER_MS = 30_000;
-
 /**
  * Stop, pause and resume for the open run (CWDI-247). Each asks first. Afterwards this shows what the worker answered,
- * so a run that ended by itself isn't called stopped, and no answer isn't taken for a yes or a no.
+ * so a run that ended by itself isn't called stopped, and no answer isn't taken for a yes or a no. That counts until
+ * something newer from the worker says otherwise.
+ *
+ * @param heartbeat when Tray last heard from the worker, as the list has it
+ * @param askedAt   when `run`'s state was read from the worker itself, if it was
  */
-export function RunControls({ run, now }: { run: TrayRun; now: number }) {
+export function RunControls({ run, heartbeat, askedAt = 0 }: { run: TrayRun; heartbeat?: string | null; askedAt?: number }) {
   const [asking, setAsking] = useState<RunAction | null>(null);
   const [answer, setAnswer] = useState<(RunControl & { at: number }) | null>(null);
+  /** Heartbeats seen since the answer. The first may have been sent before it and only now be in the list. */
+  const [heard, setHeard] = useState({ heartbeat, since: 0 });
+  if (heard.heartbeat !== heartbeat) setHeard({ heartbeat, since: heard.since + 1 });
   const control = useRunControl();
   const box = useRef<HTMLDivElement>(null);
   /** The button to go to once the question is gone, or the question itself. Null: leave the focus alone. */
@@ -67,10 +71,24 @@ export function RunControls({ run, now }: { run: TrayRun; now: number }) {
     focus.current = null;
   });
 
-  if (!isActiveRun(run)) return null;
+  if (!isActiveRun(run)) {
+    // What became of it, where the worker's answer was: whoever is there with the keyboard stays there.
+    return (
+      answer && (
+        <div ref={box} className="flex w-full flex-col gap-2">
+          <p key="result" role="status" tabIndex={-1} data-focus="result" className="m-0 max-w-[70ch] text-[12.5px] text-fg-soft outline-none">
+            {t('tray.control.ended', { state: t(`tray.runs.state.${run.state}`) })}
+            {answer.jobCancelled && ` ${t('tray.control.jobCancelled')}`}
+          </p>
+        </div>
+      )
+    );
+  }
 
-  // A stop can't be taken back; anything else may have changed since.
-  const fresh = answer && (answer.state === 'stopping' || now - answer.at < ANSWER_MS) ? answer : null;
+  // A stop can't be taken back, and the worker calls the run running until it has ended. Anything else may have changed.
+  const outdated = answer && answer.state !== 'stopping' && answer.state !== run.state && (askedAt > answer.at || heard.since > 1);
+  if (outdated) setAnswer(null);
+  const fresh = outdated ? null : answer;
   const state: RunState | 'stopping' = fresh?.state ?? run.state;
   const actions: RunAction[] = state === 'running' ? (run.kind === 'trans' ? ['pause', 'stop'] : ['stop']) : state === 'paused' ? ['resume', 'stop'] : [];
 
@@ -85,7 +103,8 @@ export function RunControls({ run, now }: { run: TrayRun; now: number }) {
       {
         onSuccess: (said) => {
           focus.current = 'result';
-          setAnswer({ ...said, at: now });
+          setAnswer({ ...said, at: Date.now() });
+          setHeard((h) => ({ ...h, since: 0 }));
         },
         onError: () => void (focus.current = action),
         onSettled: () => setAsking(null),
@@ -125,7 +144,7 @@ export function RunControls({ run, now }: { run: TrayRun; now: number }) {
         )
       )}
       {/* Always there, so a screen reader hears the result. */}
-      <p role="status" tabIndex={-1} data-focus="result" className="m-0 max-w-[70ch] text-[12.5px] text-fg-soft outline-none empty:hidden">
+      <p key="result" role="status" tabIndex={-1} data-focus="result" className="m-0 max-w-[70ch] text-[12.5px] text-fg-soft outline-none empty:hidden">
         {fresh && told(fresh)}
       </p>
       {control.isError && !asking && (

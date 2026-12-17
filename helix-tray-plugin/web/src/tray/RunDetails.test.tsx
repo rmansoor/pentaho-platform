@@ -8,7 +8,10 @@ import { createFixtureTraySource } from '../api/mock/tray-fixture';
 import jobJson from '../api/mock/tray/run-details-job.json';
 import transJson from '../api/mock/tray/run-details-trans.json';
 import { applyLanguage } from '../i18n';
+import { de } from '../i18n/de';
+import { en } from '../i18n/en';
 import { renderPage } from '../test/render-page';
+import stoppedJob from '../../../../extensions/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
 import { RunDetails, boxHeight, slowestOf } from './RunDetails';
 
 const JOB: Details = runDetailsSchema.parse(jobJson);
@@ -82,6 +85,37 @@ describe("a run's details", () => {
     expect(row('Job entries', 'stg_orders')).toHaveTextContent('Ran 3 times; this is the latest');
     expect(screen.queryByText('Slowest')).not.toBeInTheDocument();
     expect(row('Job entries', 'Mail on error')).toBeInTheDocument();
+  });
+
+  it("say no more about an entry than is known when its job was stopped", async () => {
+    const entries = [JOB.entries![0]!, { ...JOB.entries![1]!, state: 'stopped' as const, ms: 2000 }];
+    getRunDetails.mockResolvedValue({ ...JOB, state: 'stopped', entries });
+    const { unmount } = show({ ...run, state: 'stopped' });
+    expect(await screen.findByRole('row', { name: /stg_orders.*Ended when the job was stopped/ })).toBeInTheDocument();
+    expect(row('Job entries', JOB.entries![0]!.name)).toHaveTextContent('Finished');
+    unmount();
+    // Somebody stopped only what this entry ran, and the job went on: that is known.
+    getRunDetails.mockResolvedValue({ ...JOB, state: 'finished', entries });
+    show({ ...run, state: 'finished' });
+    expect(await screen.findByRole('row', { name: /stg_orders.*Stopped/ })).toBeInTheDocument();
+  });
+
+  // The worker's tests and the platform's use the same example (see stopped-job.json).
+  it.each(stoppedJob.cases)('call the entries of a job what is known about them: $name', async ({ stopped, entries }) => {
+    const rows = entries.map((line) => /^(?<name>.+) (?<state>\S+) (?<result>\S+)$/.exec(line)!.groups as { name: string; state: 'finished' | 'failed' | 'stopped'; result: string });
+    const of = stopped ? ('stopped' as const) : ('finished' as const);
+    getRunDetails.mockResolvedValue({
+      ...JOB,
+      state: of,
+      layout: undefined,
+      entries: rows.map((r) => ({ ...JOB.entries![0]!, name: r.name, state: r.state, result: r.result === '-' ? undefined : r.result === 'true' })),
+    });
+    show({ ...run, state: of });
+    const table = await screen.findByRole('table', { name: 'Job entries' });
+    const words = { finished: 'Finished', failed: 'Failed', stopped: stoppedJob.words.en };
+    expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual(rows.map((r) => words[r.state]));
+    expect(en.tray.details.endedByStop).toBe(stoppedJob.words.en);
+    expect(de.tray.details.endedByStop).toBe(stoppedJob.words.de);
   });
 
   it('say "Not run" for entries a job that has ended left out', async () => {
