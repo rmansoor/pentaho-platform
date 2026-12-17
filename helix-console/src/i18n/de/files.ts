@@ -120,6 +120,10 @@ export const files: Catalog['files'] = {
     replace: 'Ersetzen',
     keepBoth: 'Beide behalten',
   },
+  details: {
+    show: 'Detailbereich anzeigen',
+    hide: 'Detailbereich ausblenden',
+  },
   applyChildren: {
     action: 'Auf alle Inhalte anwenden…',
     hint: 'Inhalte mit eigenen Berechtigungen übernehmen wieder die dieses Ordners. Erst nach Bestätigung ändert sich etwas.',

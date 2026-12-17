@@ -99,6 +99,10 @@ export const files = {
     replace: 'Replace',
     keepBoth: 'Keep both',
   },
+  details: {
+    show: 'Show the details panel',
+    hide: 'Hide the details panel',
+  },
   applyChildren: {
     action: 'Apply to everything inside…',
     hint: 'Items inside that have their own permissions go back to using this folder’s. Nothing changes until you confirm.',

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Eye, EyeOff, MessageSquareText, PanelLeft, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, Info, MessageSquareText, PanelLeft, SlidersHorizontal } from 'lucide-react';
 import { Button, Card, Menu } from '@helix/ui';
 import { useSetViewSetting, useViewSettings } from '../../api/view-settings';
 import { FolderTree } from './FolderTree';
+import { useDetailsPanel } from './details-panel';
 import { useDragged } from './drag';
 import { useFileActions } from './use-file-actions';
 import { t } from '../../i18n';
@@ -18,10 +19,12 @@ export interface FilesLayoutProps {
   toolbar: ReactNode;
   children: ReactNode;
   busy?: boolean;
+  /** FIL-10: the details panel, beside the table, when it is open. */
+  details?: ReactNode;
 }
 
 /** Shared frame for Files and Trash: header, folder tree card, and the table card. */
-export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTrash, toolbar, children, busy }: FilesLayoutProps) {
+export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTrash, toolbar, children, busy, details }: FilesLayoutProps) {
   const { settings } = useViewSettings();
   // FIL-03: rows dropped on a tree folder move there (Ctrl/Alt: copy), with the paste's clash dialog.
   const actions = useFileActions();
@@ -54,6 +57,7 @@ export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTras
             {children}
           </div>
         </Card>
+        {details && <Card className="max-w-full flex-[1_1_240px] md:max-w-[300px]">{details}</Card>}
       </div>
     </div>
   );
@@ -67,6 +71,7 @@ export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTras
 function ViewMenu() {
   const { settings } = useViewSettings();
   const set = useSetViewSetting();
+  const details = useDetailsPanel();
   return (
     <Menu
       items={[
@@ -84,6 +89,11 @@ function ViewMenu() {
           label: settings.showFolderTree ? t('files.view.hideTree') : t('files.view.showTree'),
           icon: <PanelLeft size={15} aria-hidden="true" />,
           onSelect: () => set.mutate({ name: 'showFolderTree', value: !settings.showFolderTree }),
+        },
+        {
+          label: details.open ? t('files.details.hide') : t('files.details.show'),
+          icon: <Info size={15} aria-hidden="true" />,
+          onSelect: details.toggle,
         },
       ]}
       trigger={(props) => (

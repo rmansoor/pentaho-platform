@@ -10,4 +10,13 @@ export const fileDialogs = {
     uncheckedTitle: 'Wer dies dort sehen kann, ließ sich nicht prüfen',
     unchecked: 'Es ließ sich nicht prüfen, wer diese in {folder} sehen kann: {names}.',
   },
+  details: {
+    label: 'Details',
+    title: 'Details',
+    close: 'Detailbereich schließen',
+    items: 'Elemente',
+    totalSize: 'Gesamtgröße der Dateien: {size}',
+    open: 'Öffnen',
+    properties: 'Eigenschaften…',
+  },
 };
