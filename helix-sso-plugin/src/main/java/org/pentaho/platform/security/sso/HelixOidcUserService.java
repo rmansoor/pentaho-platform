@@ -88,16 +88,17 @@ public class HelixOidcUserService extends OidcUserService {
   private static final Log logger = LogFactory.getLog( HelixOidcUserService.class );
 
   private final SsoSettings settings;
-  private final RoleMapper roleMapper;
   private final FederatedUserStore store;
   private final LocalUsers localUsers;
   private final Consumer<String> evict;
   private final GraphGroups graph;
   private final NamedUserRoles namedRoles;
+  private final TenantRoles tenantRoles;
 
-  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles ) {
+  public HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, NamedUserRoles namedRoles,
+                               TenantRoles tenantRoles ) {
     this( settings, roleMapper, store, HelixOidcUserService::platformUserExists, PlatformUserCache::evict, new GraphGroups(),
-      namedRoles );
+      namedRoles, tenantRoles );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers ) {
@@ -106,16 +107,17 @@ public class HelixOidcUserService extends OidcUserService {
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
                         Consumer<String> evict ) {
-    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ) );
+    this( settings, roleMapper, store, localUsers, evict, new GraphGroups(), new NamedUserRoles( settings ),
+      new TenantRoles( settings, roleMapper ) );
   }
 
   HelixOidcUserService( SsoSettings settings, RoleMapper roleMapper, FederatedUserStore store, LocalUsers localUsers,
-                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles ) {
+                        Consumer<String> evict, GraphGroups graph, NamedUserRoles namedRoles, TenantRoles tenantRoles ) {
+    this.tenantRoles = tenantRoles;
     this.namedRoles = namedRoles;
     this.graph = graph;
     this.evict = evict;
     this.settings = settings;
-    this.roleMapper = roleMapper;
     this.store = store;
     this.localUsers = localUsers;
     for ( String id : settings.linkingAllLocalUsers() ) {
@@ -229,7 +231,7 @@ public class HelixOidcUserService extends OidcUserService {
     if ( groups.isEmpty() && leftOutGroups( user ) ) {
       groups = groupsLeftOut( registration, name, who, accessToken );
     }
-    Set<String> roles = new LinkedHashSet<>( roleMapper.map( registrationId, groups ) );
+    Set<String> roles = new LinkedHashSet<>( tenantRoles.rolesFor( registration, tenantOf( user ), groups, name ) );
     roles.addAll( namedRoles.rolesFor( registration, user, name, store ) );
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {

@@ -31,6 +31,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -60,6 +61,8 @@ public class FederatedUserStore {
   private final Clock clock;
   private final Map<String, FederatedUser> users = new ConcurrentHashMap<>();
   private volatile Instant loadedAt;
+  /** Which of a user's kept roles count now; asked each time, so the settings apply to everyone at once. */
+  private volatile Function<FederatedUser, List<String>> roleFilter = FederatedUser::getRoles;
 
   public FederatedUserStore( FederatedUserPersistence persistence, String legacyFile, boolean enabled ) {
     this( persistence, legacyFile == null ? null : Path.of( legacyFile ), enabled, Clock.systemUTC() );
@@ -161,12 +164,22 @@ public class FederatedUserStore {
 
   public List<String> rolesFor( String user ) {
     FederatedUser u = user == null ? null : current().get( user );
-    return u == null ? List.of() : u.getRoles();
+    return u == null ? List.of() : roleFilter.apply( u );
   }
 
-  /** Every federated user, sorted by name. */
+  public void setRoleFilter( Function<FederatedUser, List<String>> roleFilter ) {
+    this.roleFilter = roleFilter;
+  }
+
+  /** Every federated user, sorted by name, with the roles that count now. */
   public List<FederatedUser> users() {
-    return new ArrayList<>( new TreeMap<>( current() ).values() );
+    List<FederatedUser> out = new ArrayList<>();
+    for ( FederatedUser u : new TreeMap<>( current() ).values() ) {
+      List<String> roles = roleFilter.apply( u );
+      out.add( roles.equals( u.getRoles() ) ? u : new FederatedUser( u.getName(), roles, u.getIdp(), u.getSub(), u.getTid(),
+        u.getOid(), u.getEmail(), u.getLastSignIn() ) );
+    }
+    return out;
   }
 
   public List<String> allUsers() {

@@ -97,7 +97,20 @@ public class CloudSchedules {
     String temp = createTemporary( request, owner, ownerHome );
     String copy;
     try {
-      copy = copy( scheduler.getJob( temp ), owner, null, trigger, connectionId, folder );
+      // the output's options: the request's own; when it says nothing, an edit keeps the schedule's and a
+      // new schedule never overwrites (losing a file is worse than a failed run)
+      Boolean overwrite = overwriteOf( request );
+      String dateFormat = dateFormatOf( request );
+      Object kept = replacing != null && replacing.getJobParams() != null
+        ? replacing.getJobParams().get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) : null;
+      if ( overwrite == null ) {
+        overwrite = kept instanceof RepositoryFileStreamProvider old ? !old.autoCreateUniqueFilename() : Boolean.FALSE;
+      }
+      if ( dateFormat == null ) {
+        dateFormat = kept instanceof RepositoryFileStreamProvider old && old.getAppendDateFormat() != null
+          ? old.getAppendDateFormat() : "";
+      }
+      copy = copy( scheduler.getJob( temp ), owner, null, trigger, connectionId, folder, overwrite, dateFormat );
     } catch ( Refused e ) {
       removeOrLog( temp, "temporary" );
       throw e;
@@ -134,6 +147,16 @@ public class CloudSchedules {
    */
   public String copy( IJob job, String owner, String ownerHome, IJobTrigger trigger, String connectionId, String folder )
     throws Refused, Exception {
+    return copy( job, owner, ownerHome, trigger, connectionId, folder, null, null );
+  }
+
+  /**
+   * As {@link #copy(IJob, String, String, IJobTrigger, String, String)}, with the output's overwrite setting
+   * and timestamp format given (null: the job's own). A new schedule's come from its request: the temporary
+   * job can't carry them (the request API has no setters for them).
+   */
+  public String copy( IJob job, String owner, String ownerHome, IJobTrigger trigger, String connectionId, String folder,
+                      Boolean overwrite, String appendDateFormat ) throws Refused, Exception {
     Map<String, Serializable> params = new HashMap<>();
     if ( job.getJobParams() != null ) {
       job.getJobParams().forEach( ( k, v ) -> {
@@ -156,8 +179,10 @@ public class CloudSchedules {
     if ( ownerHome != null && path != null ) {
       path = ownerHome + path.substring( path.lastIndexOf( '/' ) );
     }
+    boolean unique = overwrite != null ? !overwrite : repo.autoCreateUniqueFilename();
+    String dateFormat = overwrite != null || appendDateFormat != null ? appendDateFormat : repo.getAppendDateFormat();
     CloudOutputStreamProvider cloud = new CloudOutputStreamProvider( repo.getInputFilePath(), path,
-      repo.autoCreateUniqueFilename(), repo.getAppendDateFormat(), connectionId, folder, job.getJobName() );
+      unique, dateFormat == null || dateFormat.isBlank() ? null : dateFormat, connectionId, folder, job.getJobName() );
     Map<String, Object> asObjects = new HashMap<>( params );
     IJob created = scheduler.createJob( job.getJobName(), actionId.toString(), asObjects, trigger, cloud );
     return created.getJobId();
@@ -256,14 +281,45 @@ public class CloudSchedules {
       trigger = scheduler.createComplexTrigger( cron.path( "cronString" ).asText() );
       trigger.setStartTime( start( cron, zone ) );
       trigger.setEndTime( end( cron, zone ) );
+    } else if ( ( simple == null || simple.isNull() ) && ( cron == null || cron.isNull() ) && !request.hasNonNull( "complexJobTrigger" ) ) {
+      // no trigger: Run in background, which the scheduler runs now
+      source = request;
+      trigger = scheduler.createSimpleJobTrigger( new Date(), null, 0, 0 );
+      trigger.setUiPassParam( "RUN_ONCE" );
     } else {
       throw new Refused( 400, "Output to a cloud connection needs a schedule that runs once, repeats, or follows a cron expression." );
     }
-    if ( source.hasNonNull( "uiPassParam" ) ) {
+    if ( source != request && source.hasNonNull( "uiPassParam" ) ) {
       trigger.setUiPassParam( source.path( "uiPassParam" ).asText() );
     }
     trigger.setTimeZone( zone );
     return trigger;
+  }
+
+  /**
+   * Whether the request lets the output replace an object of the same name, read as the scheduler plugin
+   * reads it for the repository: only a job parameter "autoCreateUniqueFilename" of type "boolean" counts
+   * (overwrite is its opposite; top-level request fields are ignored by the plugin, and so here). Null when
+   * the request doesn't say.
+   */
+  static Boolean overwriteOf( JsonNode request ) {
+    String unique = typedParameter( request, "autoCreateUniqueFilename", "boolean" );
+    return unique == null ? null : !Boolean.parseBoolean( unique );
+  }
+
+  /** The request's timestamp format, as the plugin reads it: a "string" job parameter "appendDateFormat"; null when none. */
+  static String dateFormatOf( JsonNode request ) {
+    return typedParameter( request, "appendDateFormat", "string" );
+  }
+
+  private static String typedParameter( JsonNode request, String name, String type ) {
+    for ( JsonNode p : request.path( "jobParameters" ) ) {
+      if ( name.equals( p.path( "name" ).asText() ) && type.equals( p.path( "type" ).asText() ) ) {
+        JsonNode v = p.get( "stringValue" );
+        return v != null && v.isArray() && v.size() > 0 ? v.get( 0 ).asText() : v != null && !v.isNull() ? v.asText() : null;
+      }
+    }
+    return null;
   }
 
   /** startTime (ISO), else startYear (since 1900), startMonth (0-11), startDay, startHour, startMin in the zone; else now. */

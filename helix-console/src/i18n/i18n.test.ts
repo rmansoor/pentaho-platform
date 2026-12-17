@@ -7,10 +7,14 @@ import { datasets as datasetsEn } from './en/datasets';
 import { de as firstDe } from './de';
 import { admin as adminDe } from './de/admin';
 import { datasets as datasetsDe } from './de/datasets';
+import { applyChildren as applyChildrenEn } from './en/apply-children';
+import { applyChildren as applyChildrenDe } from './de/apply-children';
+import { fileDialogs as fileDialogsEn } from './en/file-dialogs';
+import { fileDialogs as fileDialogsDe } from './de/file-dialogs';
 
 /** The whole catalogs: the first download and the areas' texts. */
-const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn };
-const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe };
+const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn };
+const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe };
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>;
 

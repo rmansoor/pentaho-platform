@@ -29,11 +29,20 @@ CHART_SETTING = re.compile(r'String org\.pentaho\.reporting\.engine\.classic\.co
                            r'(?:(?!BSFManager).)*?Log\.error:\(Ljava/lang/Object;\)V\n'
                            r'\s+\d+: aload_1\n\s+\d+: areturn\n', re.DOTALL)
 
+# The check for loops among a crosstab's columns keeps the ones it has visited, and doesn't call itself.
+COLUMN_LOOPS = re.compile(r'void checkLoop\([^\n]*\n(?:(?!\n\n|Method checkLoop).)*?Method java/util/HashSet\.add:', re.DOTALL)
+
 # jar name -> [(fix, class, text or pattern that javap -c -p must print for it)]
 FIXES = {
     'classic-core': [
         ('CWBA-298 JDBC policy', SQL + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.reason:'),
         ('CWBA-297 HTML link filter', HTML + 'WriterService', f'Method {HTML}LinkFilteringXmlWriter."<init>":'),
+        ('CWBA-436 crosstabs with empty cells', 'org/pentaho/reporting/engine/classic/core/states/crosstab/DimensionNode',
+         COLUMN_LOOPS),
+        ('CWBA-436 crosstab values under their own column', 'org/pentaho/reporting/engine/classic/core/states/crosstab/SortedMergeCrosstabSpecification',
+         'Method followRows:'),
+        ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
+         'Method endsInsideWord:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
@@ -44,6 +53,10 @@ FIXES = {
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
          'public int hashCode();'),
+    ],
+    'mondrian': [
+        ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
+         'Method desubstitute:'),
     ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at

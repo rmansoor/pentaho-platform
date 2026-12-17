@@ -9,7 +9,14 @@ import { kindLabel, PERMISSIONS, type AclEntry, type FileAcl, type FileFlags, ty
 import { displayFolder } from './columns';
 import { formatDateTime, formatSize } from './format';
 import { QueryError } from './QueryError';
-import { t } from '../../i18n';
+import { loadTexts, t } from '../../i18n';
+import { applyRefusal } from './apply-refusal';
+import { lazySheet } from '../../shell/lazy-sheet';
+
+/** PRP-05's dialog, downloaded the first time it opens. */
+const LazyApplyToChildren = lazySheet(() =>
+  Promise.all([import('./ApplyToChildrenDialog'), loadTexts('applyChildren')]).then(([m]) => m.ApplyToChildrenDialog),
+);
 
 export type PropertiesTab = 'general' | 'sharing';
 
@@ -178,7 +185,7 @@ function PropertiesBody({
           ) : !draftAcl ? (
             <p className="m-0 text-fg-muted">{t('files.props.loadingPermissions')}</p>
           ) : (
-            <SharingTab item={item} acl={draftAcl} inheritedFrom={acl.data} onChange={setDraftAcl} />
+            <SharingTab item={item} acl={draftAcl} inheritedFrom={acl.data} onChange={setDraftAcl} saved={aclDirty ? null : (acl.data ?? null)} />
           )
         }
       </Tabs>
@@ -324,12 +331,17 @@ function SharingTab({
   acl,
   inheritedFrom,
   onChange,
+  saved,
 }: {
   item: RepoItem;
   acl: FileAcl;
   inheritedFrom?: FileAcl;
   onChange: (acl: FileAcl) => void;
+  /** The folder's saved permissions when there are no unsaved changes; null while there are. */
+  saved: FileAcl | null;
 }) {
+  const [applying, setApplying] = useState(false);
+  const refusal = item.folder ? applyRefusal(item.path) : null;
   const recipients = useRecipients(!acl.inheriting);
   const [adding, setAdding] = useState('');
   const present = new Set(acl.entries.map((e) => `${e.kind}:${e.recipient}`));
@@ -465,6 +477,21 @@ function SharingTab({
             {t('files.props.add')}
           </Button>
         </div>
+      )}
+      {item.folder && (
+        <section className="flex flex-col gap-2 border-t border-divider pt-4">
+          <Button
+            size="sm"
+            className="self-start"
+            aria-disabled={!saved || !!refusal}
+            title={refusal ? t(refusal) : !saved ? t('files.applyChildren.saveFirst') : undefined}
+            onClick={() => saved && !refusal && setApplying(true)}
+          >
+            {t('files.applyChildren.action')}
+          </Button>
+          <p className="m-0 text-[12.5px] text-fg-muted">{refusal ? t(refusal) : t('files.applyChildren.hint')}</p>
+          <LazyApplyToChildren target={applying && saved ? { folder: item, acl: saved } : null} onClose={() => setApplying(false)} />
+        </section>
       )}
     </div>
   );

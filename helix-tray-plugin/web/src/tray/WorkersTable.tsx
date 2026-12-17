@@ -1,11 +1,11 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
 import { Button, Card, cn } from '@helix/ui';
 import { heartbeatAgeSeconds, heartbeatLate, MISSED_BEATS_ALERT, usesSharedLogin, WORKER_STATES, type TrayWorker, type WorkerState } from '../api/tray';
 import { formatSize } from '../ui/format';
+import { openRow } from '../ui/openRow';
 import { t } from '../i18n';
 import { ago, labelPairs, percent, STATE_ORDER, STATE_TONE, stateLabel } from './format';
-import { CarteLink } from './CarteLink';
 import { noJobsReason } from './NoJobs';
 
 type SortKey = 'name' | 'state' | 'heartbeat';
@@ -146,11 +146,14 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                 const late = heartbeatLate(w, now);
                 const noJobs = noJobsReason(w);
                 return (
-                  <tr key={w.workerId} className="border-t border-divider align-middle hover:bg-bg">
+                  <tr key={w.workerId} onClick={openRow(() => onOpen(w))} className="group cursor-pointer border-t border-divider align-middle hover:bg-bg has-[th_button:focus-visible]:bg-bg">
                     <th scope="row" className="whitespace-nowrap px-[18px] py-2.5 font-normal">
-                      <button type="button" onClick={() => onOpen(w)} aria-label={t('tray.open', { name: w.name })} className="text-left">
-                        <span className="block font-semibold text-fg hover:text-accent hover:underline">{w.name}</span>
-                        <span className="block font-mono text-[11.5px] text-fg-muted">{w.workerId}</span>
+                      <button type="button" onClick={() => onOpen(w)} aria-label={t('tray.open', { name: w.name })} className="flex w-full items-center gap-2 text-left">
+                        <span className="flex-1">
+                          <span className="block font-semibold text-fg group-hover:text-accent group-hover:underline">{w.name}</span>
+                          <span className="block font-mono text-[11.5px] text-fg-muted">{w.workerId}</span>
+                        </span>
+                        <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-fg-muted group-hover:text-accent" />
                       </button>
                     </th>
                     <td className="px-3 py-2.5">
@@ -163,8 +166,8 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                         )}
                       </div>
                     </td>
-                    <td className="max-w-[190px] truncate px-3 py-2.5 font-mono text-[12px] text-fg-soft">
-                      <CarteLink worker={w} />
+                    <td title={w.advertisedUrl} className="max-w-[190px] truncate px-3 py-2.5 font-mono text-[12px] text-fg-soft">
+                      {w.advertisedUrl}
                     </td>
                     <td className="px-3 py-2.5">{m ? <Meter value={m.slotsInUse} max={w.slots} text={`${m.slotsInUse} / ${w.slots}`} /> : <span className="text-fg-muted">— / {w.slots}</span>}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[12.5px]">

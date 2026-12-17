@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
 import {
+  isActiveRun,
   environmentSchema,
   jobSchema,
   type TrayJob,
@@ -11,6 +12,7 @@ import {
   type MetricPoint,
   type MetricStep,
   metricSeriesSchema,
+  runDetailsSchema,
   runLogSchema,
   runSchema,
   type TrayRun,
@@ -25,11 +27,13 @@ import jobsJson from './tray/jobs.json';
 import metricsJson from './tray/metrics.json';
 import runsJson from './tray/runs.json';
 import runLogJson from './tray/run-log.json';
+import jobDetailsJson from './tray/run-details-job.json';
+import transDetailsJson from './tray/run-details-trans.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
  * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers and run-log.json: commit f82afed; jobs.json: 362eca5;
- * metrics.json, 24 h of 1-minute points for carte-worker-7f9c, and runs.json, 200 runs: CWDI-169):
+ * run-details-*.json and the workers' capabilities: CWDI-247; metrics.json, 24 h of 1-minute points for carte-worker-7f9c, and runs.json, 200 runs: CWDI-169):
  * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
  * ended). Refresh them from there rather than editing them here.
  */
@@ -139,25 +143,52 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const points = id === metricsJson.workerId ? fold(minutes.filter((p) => Date.parse(p.at) >= from.getTime()), step) : [];
       return { workerId: id, step, points };
     },
-    listRuns: async (filter, cursor) => {
+    listRuns: async (query, cursor) => {
       if (failing) return fail();
       await wait();
       if (mode === 'empty') return { runs: [], nextCursor: null };
-      const matching = runs.filter((r) => (!filter.state || r.state === filter.state) && (!filter.workerId || r.workerId === filter.workerId));
+      const matching = runs.filter((r) => (!query.state || r.state === query.state) && (!query.workerId || r.workerId === query.workerId) && (!query.from || Date.parse(r.startedAt ?? '') >= Date.parse(query.from)));
       const start = cursor ? Number(cursor) : 0;
-      const page = matching.slice(start, start + 50);
-      return { runs: page, nextCursor: start + 50 < matching.length ? String(start + 50) : null };
+      const limit = query.limit ?? 50;
+      return { runs: matching.slice(start, start + limit), nextCursor: start + limit < matching.length ? String(start + limit) : null };
     },
-    // The log's end, then one more line as the run ends.
+    // The contract's log under the run's own name. One still going ends with the second part.
     getRunLog: async (workerId, carteId, fromLine) => {
       if (failing) return fail();
       await wait();
-      if (!runs.some((r) => r.workerId === workerId && r.carteId === carteId)) {
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) {
         throw new ApiError(404, '/tray/runs/log', 'Tray knows no such run on this worker.', 'unknown_run');
       }
-      const first = runLogSchema.parse(runLogJson);
-      if (fromLine === 0) return first;
-      return { ...first, text: '2026/12/08 10:03:55 - load_dw - Job execution finished\n', nextLine: fromLine + 1, running: false };
+      const sample = runLogSchema.parse(runLogJson);
+      const first = { ...sample, text: sample.text.replaceAll('load_dw', run.name) };
+      const end = run.state === 'failed'
+        ? `2026/12/08 10:03:55 - ${run.name} - ERROR (version 10.1.0.2-301, build 10.1.0.2-301) : ${run.error ?? 'Errors detected'}\n`
+        : `2026/12/08 10:03:55 - ${run.name} - Execution finished\n`;
+      if (!isActiveRun(run)) return { ...first, text: first.text + end, nextLine: first.nextLine + 1, running: false };
+      return fromLine === 0 ? first : { ...first, text: end, nextLine: fromLine + 1, running: false };
+    },
+    // The contract's job, and its transformation for every transformation and every entry that opens.
+    getRunDetails: async (workerId, carteId, path, layoutId) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, '/tray/runs/details', 'Tray knows no such run on this worker.', 'unknown_run');
+      const job = run.kind === 'job' && path.length === 0;
+      const sample = runDetailsSchema.parse(rebase(job ? jobDetailsJson : transDetailsJson, shift));
+      const step = path.at(-1)?.name;
+      const ended = !isActiveRun(run) || step === 'stg_orders';
+      const bad = run.state === 'failed' && !step;
+      if (layoutId === sample.layoutId) delete sample.layout;
+      if (path.length === 0) delete sample.execution;
+      if (!ended) return sample;
+      const last = <T extends { state: TrayRun['state'] }>(x: T): T => (x.state === 'running' ? { ...x, state: bad ? 'failed' : 'finished' } : x);
+      return {
+        ...sample,
+        state: bad ? 'failed' : 'finished',
+        steps: sample.steps?.map((s, i) => (i === 1 ? { ...last(s), errors: bad ? 1 : 0 } : { ...s, state: s.state === 'running' ? 'finished' : s.state })),
+        entries: sample.entries?.map((e) => (e.state === 'running' ? { ...last(e), ended: e.started, ms: 79_000, result: !bad, errors: bad ? 1 : 0 } : e)),
+      };
     },
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),

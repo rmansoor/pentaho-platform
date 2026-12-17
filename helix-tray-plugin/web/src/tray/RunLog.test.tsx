@@ -6,7 +6,8 @@ import { ApiError } from '../api/http';
 import { offersRunLog, type RunLogPart, type TrayRun, type TraySource, type TrayWorker } from '../api/tray';
 import { createFixtureTraySource } from '../api/mock/tray-fixture';
 import { applyLanguage } from '../i18n';
-import { RunLogSheet } from './RunLogSheet';
+import { RunSheet } from './RunSheet';
+import { firstErrorOf } from './RunLog';
 import { appendLines, LOG_POLL_MS, MAX_CHARS, MAX_LINES } from './useRunLog';
 
 const run: TrayRun = { workerId: 'w1', workerName: 'worker-01', carteId: 'c1', kind: 'job', name: 'load_dw', state: 'running', status: 'Running' };
@@ -34,11 +35,11 @@ afterEach(async () => {
   await applyLanguage('en');
 });
 
-async function open(strict = false) {
+async function open(strict = false, of: TrayRun = run) {
   const queryClient = createQueryClient();
   const sheet = (
-    <AppProviders queryClient={queryClient} traySource={{ ...createFixtureTraySource(), getRunLog }}>
-      <RunLogSheet run={run} worker={worker} onClose={() => {}} />
+    <AppProviders queryClient={queryClient} traySource={{ ...createFixtureTraySource(), getRunLog, listRuns: async () => ({ runs: [of] }) }}>
+      <RunSheet run={of} from={null} workers={[worker]} now={Date.now()} />
     </AppProviders>
   );
   const view = render(strict ? <StrictMode>{sheet}</StrictMode> : sheet);
@@ -168,12 +169,13 @@ describe('Run log', () => {
     [409, 'run_log_unavailable', /didn't give Tray the log/],
     [409, 'worker_unreachable', /couldn't reach the worker/],
     [409, 'invalid_state', /isn't approved or has deregistered/],
-  ])('explains %i %s, with the Carte link as the way out', async (status, code, text) => {
+  ])('explains %i %s, without sending people to Carte', async (status, code, text) => {
     getRunLog.mockRejectedValueOnce(new ApiError(status, '/x', 'raw message', code));
     await open();
     expect(screen.getByRole('alert')).toHaveTextContent(text);
     expect(screen.queryByText('raw message')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Open the log of load_dw on Carte, in a new tab' })).toHaveAttribute('href', expect.stringContaining('/kettle/jobStatus/'));
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/on Carte/);
     await tick(LOG_POLL_MS * 5);
     expect(getRunLog).toHaveBeenCalledTimes(1);
   });
@@ -199,11 +201,69 @@ describe('Run log', () => {
     expect(logText()).toBe('one');
   });
 
+  it('never shows lines of the run that was open before, however late they arrive', async () => {
+    const other: TrayRun = { ...run, carteId: 'other-run', name: 'other', state: 'failed' };
+    const pending = new Map<string, (p: RunLogPart) => void>();
+    // A source that doesn't stop when it is told to: its answer still comes.
+    getRunLog.mockImplementation((_w, carteId) => new Promise((resolve) => pending.set(carteId, resolve)));
+    const queryClient = createQueryClient();
+    const source: TraySource = { ...createFixtureTraySource(), getRunLog, listRuns: async () => ({ runs: [run, other] }) };
+    const sheet = (of: TrayRun) => (
+      <AppProviders queryClient={queryClient} traySource={source}>
+        <RunSheet run={of} from={null} workers={[worker]} now={Date.now()} />
+      </AppProviders>
+    );
+    const { rerender } = render(sheet(run));
+    await tick(0);
+    rerender(sheet(other));
+    await tick(0);
+    expect([...pending.keys()]).toEqual(['c1', 'other-run']);
+    await act(async () => pending.get('other-run')!(part('mine - ERROR: my own\n', 1, { running: false })));
+    await act(async () => pending.get('c1')!(part('theirs - ERROR: not mine\n', 1, { running: false })));
+    expect(screen.getByRole('log', { name: 'Log text of other' }).textContent).toBe('mine - ERROR: my own');
+    expect(screen.getByRole('region', { name: 'Why it failed' })).toHaveTextContent('my own');
+    expect(document.body).not.toHaveTextContent('not mine');
+  });
+
+  describe('error lines', () => {
+    const failed: TrayRun = { ...run, state: 'failed', status: 'Finished (with errors)' };
+    const text = 'a - Start\n2026/12/08 10:03:40 - Table input.0 - ERROR (version 10.1.0.2-301, build 1) : No such table\nb - ERROR: second\nc - No ERRORS here\n';
+
+    it('are marked, can be jumped to, and give the reason when the worker reported none', async () => {
+      getRunLog.mockResolvedValueOnce(part(text, 10, { running: false }));
+      await open(false, failed);
+      expect(logText()).toBe(text.trimEnd());
+      const marks = [...document.querySelectorAll('mark')].map((m) => m.textContent);
+      expect(marks).toHaveLength(1);
+      expect(marks[0]).toContain('No such table');
+      expect(marks[0]).toContain('second');
+      expect(screen.getByRole('region', { name: 'Why it failed' })).toHaveTextContent('No such table');
+
+      const box = screen.getByRole('log');
+      Object.defineProperty(document.querySelector('mark')!, 'offsetTop', { value: 500 });
+      fireEvent.click(screen.getByRole('button', { name: 'Go to the first error' }));
+      expect(box.scrollTop).toBe(488);
+      expect(box).toHaveFocus();
+    });
+
+    it("don't replace the reason the worker reported", async () => {
+      getRunLog.mockResolvedValueOnce(part(text, 10, { running: false }));
+      await open(false, { ...failed, error: 'Out of memory' });
+      expect(screen.getByRole('region', { name: 'Why it failed' })).toHaveTextContent('Out of memory');
+      expect(screen.getByRole('region', { name: 'Why it failed' })).not.toHaveTextContent('No such table');
+    });
+
+    it('are told from lines that only mention errors', () => {
+      expect(firstErrorOf(['x - Finished processing (I=1, E=0)', 'x - 3 ERRORS'])).toBeNull();
+      expect(firstErrorOf(['x - ERROR: ', 'y'])).toBe('x - ERROR: ');
+    });
+  });
+
   it('is translated into German', async () => {
     await applyLanguage('de');
     getRunLog.mockRejectedValueOnce(new ApiError(404, '/x', 'm', 'run_gone'));
     await open();
-    expect(screen.getByRole('dialog', { name: 'Log von load_dw' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Ausführung von load_dw' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Der Worker hat diese Ausführung nicht mehr.');
   });
 

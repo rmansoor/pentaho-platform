@@ -1,11 +1,9 @@
-import { ExternalLink } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
-import { Button, Dialog } from '@helix/ui';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Button } from '@helix/ui';
 import { ApiError } from '../api/http';
-import type { TrayRun, TrayWorker } from '../api/tray';
+import type { TrayRun } from '../api/tray';
 import { t, type MessageKey } from '../i18n';
 import { QueryError } from '../ui/QueryError';
-import { carteRunUrl } from './format';
 import { MAX_LINES, useRunLog } from './useRunLog';
 
 /** Tray's reasons for not having a log, in the page's words. Any other error shows as it does elsewhere. */
@@ -22,25 +20,40 @@ const REASONS: Record<string, MessageKey> = {
   not_found: 'tray.runLog.errors.oldTray',
 };
 
-/** A run's log, followed while it runs. Mount it per run: closing it drops the text. */
-export function RunLogSheet({ run, worker, onClose }: { run: TrayRun; worker: TrayWorker | undefined; onClose: () => void }) {
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      variant="sheet"
-      title={t('tray.runLog.title', { name: run.name })}
-      description={run.workerName ?? worker?.name ?? run.workerId}
-      actions={<Button onClick={onClose}>{t('tray.sheet.close')}</Button>}
-    >
-      <RunLogView run={run} carteUrl={carteRunUrl(worker?.advertisedUrl, run.kind, run.name, run.carteId)} />
-    </Dialog>
-  );
+/** Where a line Kettle logged as an error says so: "2026/12/08 10:03:40 - Table input.0 - ERROR (version ...) : ...". */
+const ERROR_MARK = / - ERROR\b\s*(?:\([^)]*\))?\s*:?\s*/;
+
+interface Segment {
+  error: boolean;
+  text: string;
 }
 
-function RunLogView({ run, carteUrl }: { run: TrayRun; carteUrl: string | null }) {
+/** The log in as few pieces as possible, so that error lines can be marked without an element per line. */
+function segmentsOf(lines: string[]): Segment[] {
+  const out: Segment[] = [];
+  lines.forEach((line, i) => {
+    const error = ERROR_MARK.test(line);
+    const text = i < lines.length - 1 ? `${line}\n` : line;
+    const last = out.at(-1);
+    if (last && last.error === error) last.text += text;
+    else out.push({ error, text });
+  });
+  return out;
+}
+
+/** What the first error line says, without its time and version; null when there is none. */
+export function firstErrorOf(lines: string[]): string | null {
+  const line = lines.find((l) => ERROR_MARK.test(l));
+  if (line === undefined) return null;
+  const mark = ERROR_MARK.exec(line)!;
+  return line.slice(mark.index + mark[0].length).trim() || line;
+}
+
+/** A run's log, followed while it runs. Mount it per run: unmounting drops the text. */
+export function RunLog({ run, onFirstError }: { run: TrayRun; onFirstError?: (text: string | null) => void }) {
   const log = useRunLog(run.workerId, run.carteId);
   const box = useRef<HTMLPreElement>(null);
+  const firstMark = useRef<HTMLElement>(null);
   /** Stay at the end until the reader scrolls up, and again once they scroll back down. */
   const atEnd = useRef(true);
 
@@ -48,18 +61,30 @@ function RunLogView({ run, carteUrl }: { run: TrayRun; carteUrl: string | null }
     if (box.current && atEnd.current) box.current.scrollTop = box.current.scrollHeight;
   }, [log.lines]);
 
+  const segments = useMemo(() => segmentsOf(log.lines), [log.lines]);
+  const first = segments.findIndex((s) => s.error);
+  const firstError = useMemo(() => firstErrorOf(log.lines), [log.lines]);
+  useEffect(() => onFirstError?.(firstError), [firstError, onFirstError]);
+
+  const showFirstError = () => {
+    if (!box.current || !firstMark.current) return;
+    atEnd.current = false;
+    // The box is the mark's offset parent.
+    box.current.scrollTop = firstMark.current.offsetTop - 12;
+    box.current.focus({ preventScroll: true });
+  };
+
   const reason = log.error instanceof ApiError && log.error.code ? REASONS[log.error.code] : undefined;
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3 text-[12.5px] text-fg-muted">
+    <>
+      <div className="flex min-h-9 flex-wrap items-center gap-3 text-[12.5px] text-fg-muted">
         <span role="status">{log.status === 'error' ? t('tray.runLog.stopped') : t(`tray.runLog.${log.status}`)}</span>
         <div className="flex-1" />
-        {carteUrl && (
-          <a href={carteUrl} target="_blank" rel="noopener noreferrer" aria-label={t('tray.runs.logFor', { name: run.name })} className="inline-flex items-center gap-1 text-accent hover:underline">
-            {t('tray.runs.log')}
-            <ExternalLink aria-hidden="true" className="size-3" />
-          </a>
+        {first >= 0 && (
+          <Button size="sm" onClick={showFirstError}>
+            {t('tray.runLog.firstError')}
+          </Button>
         )}
       </div>
 
@@ -88,13 +113,21 @@ function RunLogView({ run, carteUrl }: { run: TrayRun; carteUrl: string | null }
             const el = e.currentTarget;
             atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
           }}
-          className="m-0 min-h-[200px] flex-1 overflow-auto rounded-control border border-border bg-bg p-3 font-mono text-[11.5px] leading-relaxed break-words whitespace-pre-wrap text-fg"
+          className="relative m-0 min-h-[220px] flex-[1_1_0] overflow-auto rounded-control border border-border bg-bg p-3 font-mono text-[11.5px] leading-relaxed break-words whitespace-pre-wrap text-fg"
         >
-          {log.lines.join('\n')}
+          {segments.map((s, i) =>
+            s.error ? (
+              <mark key={i} ref={i === first ? firstMark : undefined} className="bg-danger-bg font-semibold text-danger-fg">
+                {s.text}
+              </mark>
+            ) : (
+              s.text
+            ),
+          )}
         </pre>
       ) : (
         (log.status === 'following' || log.status === 'ended') && <p className="m-0 py-6 text-center text-fg-muted">{t('tray.runLog.empty')}</p>
       )}
-    </div>
+    </>
   );
 }

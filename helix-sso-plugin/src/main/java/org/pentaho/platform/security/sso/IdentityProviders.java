@@ -211,6 +211,14 @@ public final class IdentityProviders {
     return configuredIssuer.replace( "/" + tenant + "/", "/" + tenantId + "/" );
   }
 
+  /**
+   * The issuer of Entra's v1.0 access tokens for a tenant, which an API gets unless its manifest asks for
+   * version 2; null outside the global cloud, where {@code bearer-issuers} has to name it.
+   */
+  static String entraV1Issuer( String configuredIssuer, String tenantId ) {
+    return configuredIssuer.startsWith( "https://login.microsoftonline.com/" ) ? "https://sts.windows.net/" + tenantId + "/" : null;
+  }
+
   private static String need( String prefix, String name, UnaryOperator<String> get, String what ) {
     String value = get.apply( name );
     if ( value == null ) {

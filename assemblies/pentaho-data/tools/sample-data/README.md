@@ -60,6 +60,31 @@ java -cp "$W/lib/*:/tmp/spec" MetadataBuilder /tmp/spec/healthcare.json ../../..
 java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .../healthcare.xmi jdbc:hsqldb:file:/path/healthcaredb
 ```
 
+## Reports made in the web Report Designer
+
+The seven `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/Reports` were made in the web Report
+Designer, on the metadata domains. `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
+stops when one is missing. To change one, edit it in the designer, download it and replace the file here.
+
+- **Description:** set it under Report properties in the designer. The importer takes a report's title and description
+  from the file, not from the manifest; keep the text in `PRPTS` the same.
+- **Dates:** give a date parameter a default value formula such as `=DATE(2026;10;1)`. A plain default is saved as a
+  moment in the author's time zone, so it can be another day on a server elsewhere.
+
+## Who can read the metadata models
+
+Everyone signed in can read the models of both domains, and administrators can change them
+(`MetadataBuilder.java`). A model without this setting is for administrators only, and reports on it fail for everyone
+else with "Failed to parse query".
+
+## Servers that already exist
+
+Nothing is added to an existing server by itself. An administrator can import `samples.zip` without overwriting: that adds
+what is missing and leaves every file that is there as it is. It also leaves the two metadata domains as they are, and
+in servers set up before CWBA-445 those are for administrators only. To let others run the reports, import
+`healthcare.xmi` and `saas.xmi` again as metadata data sources and replace the old ones (changes made to them are lost),
+or give the roles access in the models.
+
 ## How the seed scripts load
 
 `HsqldbStartupListener` runs `data/hsqldb/<db>.script` on every server start and skips only "already exists" and
@@ -69,6 +94,9 @@ under a second. The standalone `start_hypersonic` scripts keep both databases in
 
 ## Notes
 
+- `SET DATABASE SQL AVG SCALE 4` in both scripts gives averages four decimals. Without it HSQLDB cuts the average of a
+  whole-number column (scores, waits, days) off to a whole number. It runs on every start, so databases that already
+  exist get it too.
 - The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the
   domain is `healthcare.xmi`, like `steel-wheels`), so Studio reports reference `healthcare.xmi` and `saas.xmi`.
 

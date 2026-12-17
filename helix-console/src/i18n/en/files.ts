@@ -100,15 +100,18 @@ export const files = {
     keepBoth: 'Keep both',
   },
   details: {
-    label: 'Details',
-    title: 'Details',
     show: 'Show the details panel',
     hide: 'Hide the details panel',
-    close: 'Close the details panel',
-    items: 'Items',
-    totalSize: 'Total size {size}',
-    open: 'Open',
-    properties: 'Properties…',
+  },
+  applyChildren: {
+    action: 'Apply to everything inside…',
+    hint: 'Items inside that have their own permissions go back to using this folder’s. Nothing changes until you confirm.',
+    saveFirst: 'Save this folder’s permissions first',
+    refused: {
+      root: 'Not for the repository’s top folder: it would change every folder’s permissions.',
+      etc: 'Not for system folders (/etc): the server relies on their own permissions.',
+      home: 'Not for the folder of all home folders: it would remove every user’s own permissions. Use it on one home folder.',
+    },
   },
   props: {
     leaveTitle: 'Discard your changes?',

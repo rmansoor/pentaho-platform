@@ -30,38 +30,11 @@ export const percent = (part: number, whole: number) => (whole > 0 ? Math.min(10
 
 export const labelPairs = (labels: Record<string, string>) => Object.entries(labels).map(([k, v]) => `${k}=${v}`);
 
-/**
- * Carte's own status page for a worker (what is running, what ran, and each run's log), from its advertised URL:
- * `<advertisedUrl>/kettle/status/`. Only http(s) addresses get a link, and any user:password in the address is
- * dropped so it never lands in a link. Null when the address can't be used.
- */
-export function carteStatusUrl(advertisedUrl: string | null | undefined): string | null {
-  let url: URL;
-  try {
-    url = new URL(advertisedUrl ?? '');
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-  url.username = '';
-  url.password = '';
-  url.search = '';
-  url.hash = '';
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/kettle/status/`;
-  return url.toString();
-}
-
-/**
- * Carte's status page for one run, which shows its log: `<advertisedUrl>/kettle/transStatus/?name=..&id=..` (or
- * jobStatus). Same address rules as {@link carteStatusUrl}.
- */
-export function carteRunUrl(advertisedUrl: string | null | undefined, kind: 'job' | 'trans', name: string, carteId: string): string | null {
-  const base = carteStatusUrl(advertisedUrl);
-  if (!base) return null;
-  const url = new URL(base.replace(/\/kettle\/status\/$/, `/kettle/${kind === 'trans' ? 'transStatus' : 'jobStatus'}/`));
-  url.searchParams.set('name', name);
-  url.searchParams.set('id', carteId);
-  return url.toString();
+/** How long a step or entry took, to the second: "< 1 s", "28 s", "2 min 40 s", "3 h 5 min". */
+export function span(ms: number): string {
+  if (ms < 1000) return t('tray.units.underASecond');
+  const s = Math.round(ms / 1000);
+  return s >= 60 && s < 3600 && s % 60 ? t('tray.units.minutesSeconds', { m: Math.floor(s / 60), s: s % 60 }) : duration(s);
 }
 
 /** A length of time, short: "45 s", "12 min", "3 h 5 min", "2 d 4 h". */

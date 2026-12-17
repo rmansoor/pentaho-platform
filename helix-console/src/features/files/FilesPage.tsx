@@ -26,8 +26,10 @@ import { useDetailsPanel } from './details-panel';
 import { lazySheet } from '../../shell/lazy-sheet';
 
 /** FIL-10's panel, downloaded the first time it is shown. */
-const LazyDetailsPanel = lazySheet(() => import('./DetailsPanel').then((m) => m.DetailsPanel));
-import { t } from '../../i18n';
+const LazyDetailsPanel = lazySheet(() =>
+  Promise.all([import('./DetailsPanel'), loadTexts('fileDialogs')]).then(([m]) => m.DetailsPanel),
+);
+import { loadTexts, t } from '../../i18n';
 
 export interface FilesPageProps {
   path: string;
@@ -184,6 +186,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
         <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('files.empty')}</p>
       ) : (
         <FileTable
+          draggable
           label={t('files.filesIn', { folder: title })}
           columns={FILE_COLUMNS}
           items={items}

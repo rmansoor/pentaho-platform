@@ -157,6 +157,74 @@ export const runLogSchema = z.object({
 });
 export type RunLogPart = z.infer<typeof runLogSchema>;
 
+const runPartState = z.enum(RUN_STATES);
+const count = z.number().int().min(0);
+
+/** One step of a transformation, its copies added up (CWDI-247). */
+export const runStepSchema = z.object({
+  name: z.string(),
+  state: runPartState,
+  read: count,
+  written: count,
+  input: count,
+  output: count,
+  updated: count,
+  rejected: count,
+  errors: count,
+  ms: count,
+  rowsPerSecond: count.optional(),
+});
+export type RunStep = z.infer<typeof runStepSchema>;
+
+/** One entry of a job, as its latest execution. `opens`: it ran something that can be looked into. */
+export const runEntrySchema = z.object({
+  name: z.string(),
+  copy: count,
+  execution: count,
+  state: runPartState,
+  started: instant,
+  ended: instant.optional(),
+  ms: count.optional(),
+  result: z.boolean().optional(),
+  errors: count.optional(),
+  opens: z.boolean(),
+});
+export type RunEntry = z.infer<typeof runEntrySchema>;
+
+const place = z.number().int();
+export const runLayoutSchema = z.object({
+  nodes: z.array(
+    z.object({ name: z.string(), copy: count, type: z.string().optional(), category: z.string().optional(), missing: z.boolean(), x: place, y: place, copies: count.optional() }),
+  ),
+  hops: z.array(
+    z.object({ from: z.string(), fromCopy: count, to: z.string(), toCopy: count, kind: z.enum(['normal', 'error', 'success', 'failure', 'unconditional']), enabled: z.boolean() }),
+  ),
+  notes: z.array(z.object({ text: z.string(), x: place, y: place, width: place, height: place })),
+  truncated: z.boolean(),
+});
+export type RunLayout = z.infer<typeof runLayoutSchema>;
+
+/** A run, or a sub-run of a job, as it is now. `layout` is left out when the page has it already. */
+export const runDetailsSchema = z.object({
+  kind: z.enum(['job', 'trans']),
+  state: runPartState,
+  execution: z.object({ number: count, started: instant, ended: instant.optional() }).optional(),
+  layoutId: z.string().optional(),
+  layout: runLayoutSchema.optional(),
+  steps: z.array(runStepSchema).optional(),
+  entries: z.array(runEntrySchema).optional(),
+});
+export type RunDetails = z.infer<typeof runDetailsSchema>;
+
+/** An entry that leads into a job's sub-run. A job can hold two entries of the same name, so the copy counts too. */
+export interface RunPart {
+  name: string;
+  copy: number;
+}
+
+/** Whether this worker's plugin also offers a run's steps or entries, and its layout. */
+export const offersRunDetails = (w: TrayWorker | undefined): boolean => offersRunLog(w) && !!w?.capabilities?.includes('run-details');
+
 /** Whether Tray can fetch logs from this worker: its plugin offers them, and Tray may ask it. */
 export const offersRunLog = (w: TrayWorker | undefined): boolean =>
   !!w?.capabilities?.includes('run-log') && w.state !== 'PENDING' && w.state !== 'DEREGISTERED';
@@ -164,7 +232,21 @@ export const offersRunLog = (w: TrayWorker | undefined): boolean =>
 export interface RunFilter {
   state?: RunState;
   workerId?: string;
+  /** Only runs of the last 24 hours: the same runs that the summary's `runs24h` counts. */
+  last24h?: boolean;
 }
+
+/** What Tray's run list is asked for. `from`: started (or first heard of) at or after this moment. */
+export interface RunQuery {
+  state?: RunState;
+  workerId?: string;
+  from?: string;
+  limit?: number;
+}
+
+/** Runs that can still change. */
+export const ACTIVE_RUN_STATES: readonly RunState[] = ['waiting', 'running', 'paused'];
+export const isActiveRun = (run: Pick<TrayRun, 'state'>) => ACTIVE_RUN_STATES.includes(run.state);
 
 export const METRIC_STEPS = ['1m', '5m', '1h'] as const;
 export type MetricStep = (typeof METRIC_STEPS)[number];
@@ -203,9 +285,10 @@ export interface TraySource {
   listJobs(states: JobState[], signal?: AbortSignal): Promise<TrayJob[]>;
   cancelJob(id: string): Promise<TrayJob>;
   getMetrics(id: string, from: Date, step: MetricStep, signal?: AbortSignal): Promise<MetricSeries>;
-  listRuns(filter: RunFilter, cursor: string | null, signal?: AbortSignal): Promise<RunPage>;
+  listRuns(query: RunQuery, cursor: string | null, signal?: AbortSignal): Promise<RunPage>;
   /** The log from `fromLine` on; 0 starts at its end. Not for React Query: log text must not stay in a cache. */
   getRunLog(workerId: string, carteId: string, fromLine: number, signal?: AbortSignal): Promise<RunLogPart>;
+  getRunDetails(workerId: string, carteId: string, path: RunPart[], layoutId: string | undefined, signal?: AbortSignal): Promise<RunDetails>;
   drainWorker(id: string): Promise<TrayWorker>;
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
@@ -226,15 +309,21 @@ export const httpTraySource: TraySource = {
       metricSeriesSchema,
       signal,
     ),
-  listRuns: (filter, cursor, signal) => {
-    const q = new URLSearchParams({ limit: '50' });
-    if (filter.state) q.set('status', filter.state);
-    if (filter.workerId) q.set('worker', filter.workerId);
+  listRuns: (query, cursor, signal) => {
+    const q = new URLSearchParams({ limit: String(query.limit ?? 50) });
+    if (query.state) q.set('status', query.state);
+    if (query.workerId) q.set('worker', query.workerId);
+    if (query.from) q.set('from', query.from);
     if (cursor) q.set('cursor', cursor);
     return getApiJson(`${TRAY_API}/runs?${q}`, runPageSchema, signal);
   },
   getRunLog: (workerId, carteId, fromLine, signal) =>
     getApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/log?fromLine=${fromLine}`, runLogSchema, signal),
+  getRunDetails: (workerId, carteId, path, layoutId, signal) => {
+    const q = new URLSearchParams(path.map((p) => ['path', `${p.copy}:${p.name}`]));
+    if (layoutId) q.set('layoutId', layoutId);
+    return getApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/details?${q}`, runDetailsSchema, signal);
+  },
   drainWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/drain`, workerSchema),
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
@@ -257,7 +346,9 @@ export const trayKeys = {
   worker: (id: string) => ['tray', 'worker', id] as const,
   queue: ['tray', 'queue'] as const,
   metrics: (id: string, range: MetricRange) => ['tray', 'metrics', id, range] as const,
-  runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? ''] as const,
+  runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? '', filter.last24h ?? false] as const,
+  details: (workerId: string, carteId: string, path: RunPart[]) => ['tray', 'details', workerId, carteId, ...path.flatMap((p) => [p.copy, p.name])] as const,
+  run: (workerId: string, carteId: string) => ['tray', 'run', workerId, carteId] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -297,14 +388,97 @@ export function useTrayMetrics(id: string | null, range: MetricRange, enabled: b
 /** Run history, newest first, 50 at a time; the first page refreshes with the page. */
 export function useTrayRuns(filter: RunFilter, enabled: boolean) {
   const s = useTraySource();
+  const queryClient = useQueryClient();
   return useInfiniteQuery({
     queryKey: trayKeys.runs(filter),
-    queryFn: ({ signal, pageParam }) => s.listRuns(filter, pageParam, signal),
+    queryFn: ({ signal, pageParam }) => {
+      const { last24h, ...query } = filter;
+      if (!last24h) return s.listRuns(query, pageParam, signal);
+      // By Tray's clock, as the summary's count is: this browser's may differ.
+      const at = queryClient.getQueryData<TrayEnvironment>(trayKeys.environment)?.at;
+      const from = new Date((at ? Date.parse(at) : Date.now()) - 86_400_000).toISOString();
+      return s.listRuns({ ...query, from }, pageParam, signal);
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
     refetchInterval: POLL_MS,
   });
+}
+
+const FIND_PAGE = 500;
+/** How many of a worker's newest runs {@link findRun} looks through. */
+export const FIND_LIMIT = 10 * FIND_PAGE;
+
+/**
+ * One run by its ids. Tray's contract has no such call, so this looks through the worker's runs, newest first.
+ * Null when it isn't among the newest FIND_LIMIT. A run last seen in an active state (`known`) is looked for among the
+ * few in that state first, so following one stays cheap.
+ */
+export async function findRun(source: TraySource, workerId: string, carteId: string, known?: TrayRun | null, signal?: AbortSignal): Promise<TrayRun | null> {
+  if (known && isActiveRun(known)) {
+    const same = await source.listRuns({ workerId, state: known.state, limit: FIND_PAGE }, null, signal);
+    const run = same.runs.find((r) => r.carteId === carteId);
+    if (run) return run;
+  }
+  let cursor: string | null = null;
+  for (let seen = 0; seen < FIND_LIMIT; seen += FIND_PAGE) {
+    const page: RunPage = await source.listRuns({ workerId, limit: FIND_PAGE }, cursor, signal);
+    const run = page.runs.find((r) => r.carteId === carteId);
+    if (run) return run;
+    if (!page.nextCursor) return null;
+    cursor = page.nextCursor;
+  }
+  return null;
+}
+
+/**
+ * The open run, refreshed while it can still change. A run opened from a list starts with what the list knew
+ * ({@link useRememberRun}); one opened by its address is looked up. An ended run isn't read again.
+ */
+export function useTrayRun(id: { workerId: string; carteId: string } | null) {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: trayKeys.run(id?.workerId ?? '', id?.carteId ?? ''),
+    queryFn: ({ signal, queryKey }) => findRun(s, id!.workerId, id!.carteId, queryClient.getQueryData<TrayRun | null>(queryKey), signal),
+    enabled: !!id,
+    staleTime: (q) => (q.state.data && !isActiveRun(q.state.data) ? Infinity : 0),
+    refetchInterval: (q) => (q.state.data && isActiveRun(q.state.data) ? POLL_MS : false),
+  });
+}
+
+/** How often the open run's figures are read again while it runs. */
+export const DETAILS_POLL_MS = 5_000;
+
+/**
+ * The steps or entries of the open run, or of a sub-run of it, refreshed while the run can still change and the browser
+ * tab is shown. The layout is sent once; later answers get it from the one before. Forgotten when the panel closes.
+ */
+export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>, path: RunPart[]) {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: trayKeys.details(run.workerId, run.carteId, path),
+    queryFn: async ({ signal, queryKey }) => {
+      const before = queryClient.getQueryData<RunDetails>(queryKey);
+      const now = await s.getRunDetails(run.workerId, run.carteId, path, before?.layoutId, signal);
+      return now.layout || now.layoutId !== before?.layoutId ? now : { ...now, layout: before?.layout };
+    },
+    gcTime: 0,
+    // Asking again doesn't bring back what is gone.
+    retry: false,
+    refetchInterval: (q) => {
+      if (!q.state.data && q.state.error) return false;
+      return isActiveRun(run) || (q.state.data && isActiveRun(q.state.data)) ? DETAILS_POLL_MS : false;
+    },
+  });
+}
+
+/** Keeps what a list knows about a run, so its panel shows it at once. */
+export function useRememberRun() {
+  const queryClient = useQueryClient();
+  return (run: TrayRun) => queryClient.setQueryData(trayKeys.run(run.workerId, run.carteId), run);
 }
 
 export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject';

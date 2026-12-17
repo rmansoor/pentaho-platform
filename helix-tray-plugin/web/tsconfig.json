@@ -37,6 +37,9 @@
       "zustand/*": [
         "./node_modules/zustand/*"
       ],
+      "@xyflow/react": [
+        "./node_modules/@xyflow/react"
+      ],
       "lucide-react": [
         "./node_modules/lucide-react"
       ]

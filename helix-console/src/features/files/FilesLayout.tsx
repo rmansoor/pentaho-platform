@@ -4,6 +4,8 @@ import { Button, Card, Menu } from '@helix/ui';
 import { useSetViewSetting, useViewSettings } from '../../api/view-settings';
 import { FolderTree } from './FolderTree';
 import { useDetailsPanel } from './details-panel';
+import { useDragged } from './drag';
+import { useFileActions } from './use-file-actions';
 import { t } from '../../i18n';
 
 export interface FilesLayoutProps {
@@ -24,6 +26,8 @@ export interface FilesLayoutProps {
 /** Shared frame for Files and Trash: header, folder tree card, and the table card. */
 export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTrash, toolbar, children, busy, details }: FilesLayoutProps) {
   const { settings } = useViewSettings();
+  // FIL-03: rows dropped on a tree folder move there (Ctrl/Alt: copy), with the paste's clash dialog.
+  const actions = useFileActions();
   return (
     <div className="flex flex-col gap-5 pt-1">
       <header className="flex min-w-0 items-end gap-3">
@@ -37,7 +41,13 @@ export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTras
       <div className="flex flex-wrap items-start gap-5">
         {settings.showFolderTree && (
           <Card className="max-w-full flex-[1_1_220px] p-3 md:max-w-[260px]">
-            <FolderTree currentPath={treePath} onSelect={onOpenFolder} onOpenTrash={onOpenTrash} />
+            <FolderTree
+              currentPath={treePath}
+              onSelect={onOpenFolder}
+              onOpenTrash={onOpenTrash}
+              onDropItems={(dest, copy) => void actions.drop(dest, useDragged.getState().items, copy)}
+            />
+            {actions.dialogs}
           </Card>
         )}
 

@@ -17,7 +17,6 @@ export const common: Catalog['common'] = {
   dismiss: 'Schließen',
   skipToContent: 'Zum Inhalt springen',
   database: 'Datenbank',
-  connected: 'Verbunden.',
   favoriteAdded: '„{name}“ zu Favoriten hinzugefügt',
   favoriteRemoved: '„{name}“ aus Favoriten entfernt',
   optional: '{label} (optional)',

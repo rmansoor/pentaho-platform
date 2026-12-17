@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
@@ -152,6 +152,7 @@ describe('Administration: single sign-on users', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'alice' })).toBeInTheDocument();
     expect(screen.getByText('Signs in through keycloak')).toBeInTheDocument();
     expect(screen.getByText('alice@example.test')).toBeInTheDocument();
+    expect(screen.queryByText('Entra tenant ID')).not.toBeInTheDocument();
     const roles = screen.getByRole('region', { name: 'Roles' });
     expect(within(roles).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Business Analyst', 'Authenticated']);
     // read-only: no role checkboxes, no password change
@@ -162,6 +163,17 @@ describe('Administration: single sign-on users', () => {
     await user.click(within(screen.getByRole('list', { name: 'Users' })).getByRole('button', { name: 'suzy' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'suzy' })).toBeInTheDocument();
     expect(await screen.findByRole('checkbox', { name: 'Power User' })).toBeChecked();
+  });
+
+  it('shows the Entra account an SSO user is bound to', async () => {
+    const user = userEvent.setup();
+    const tenantId = '72f988bf-86f1-41af-91ab-2d7cd011db47';
+    const objectId = '11111111-aaaa-4aaa-8aaa-000000000001';
+    await open(createFixtureAdminSource({ sso: [{ ...SAMPLE_SSO_USERS[0]!, name: 'eva', idp: 'entra', tenantId, objectId }] }));
+    await user.click(within(await screen.findByRole('list', { name: 'Single sign-on users' })).getByRole('button', { name: 'eva' }));
+    expect(await screen.findByText('Entra tenant ID')).toBeInTheDocument();
+    expect(screen.getByText(tenantId)).toBeInTheDocument();
+    expect(screen.getByText(objectId)).toBeInTheDocument();
   });
 
   it('removes an SSO user after confirming', async () => {
@@ -204,6 +216,67 @@ describe('Administration: panels from plugins', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Users' }));
     expect(screen.queryByTitle('Tray')).not.toBeInTheDocument();
+  });
+
+  describe('in the address (CWDI-246)', () => {
+    const openAt = (path: string, overlays = [TRAY_ADMIN_OVERLAY]) =>
+      renderApp(
+        path,
+        createFixtureRepoSource(),
+        createFixtureSchedulerSource(),
+        createFixtureDataSourceSource(),
+        createFixtureAdminSource(),
+        createFixtureDatasetSource(),
+        createFixturePluginMenuSource(overlays),
+      );
+    /** Stands in for the plugin's page, which jsdom doesn't load. */
+    const pageIn = (frame: HTMLElement, hash: string) => {
+      const page = Object.assign(new EventTarget(), { location: { hash } });
+      Object.defineProperty(frame, 'contentWindow', { value: page, configurable: true });
+      fireEvent.load(frame);
+      return (next: string) =>
+        act(() => {
+          page.location.hash = next;
+          page.dispatchEvent(new Event('hashchange'));
+        });
+    };
+
+    it('opens the tab and the place inside the plugin panel', async () => {
+      await openAt('/admin?tab=plugin%3Ahelix-tray&at=%2Fworkers%2Fw1%2Fruns%2Fc1');
+      const frame = await screen.findByTitle('Tray');
+      expect(frame).toHaveAttribute('src', '/pentaho/content/helix-tray/resources/web/index.html#/workers/w1/runs/c1');
+      expect(screen.getByRole('tab', { name: 'Tray' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('follows the panel without loading it again, and forgets its place on another tab', async () => {
+      const user = userEvent.setup();
+      const { router } = await openAt('/admin');
+      await user.click(await screen.findByRole('tab', { name: 'Tray' }));
+      await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'plugin:helix-tray' }));
+      const frame = screen.getByTitle('Tray');
+      const steps = router.history.length;
+      const go = pageIn(frame, '');
+      go('#/workers/w1');
+      await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'plugin:helix-tray', at: '/workers/w1' }));
+      go('#/runs/w1/c1');
+      await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'plugin:helix-tray', at: '/runs/w1/c1' }));
+      expect(screen.getByTitle('Tray')).toBe(frame);
+      expect(frame.getAttribute('src')).not.toContain('#');
+      // The page makes the history steps; the console adds none of its own.
+      expect(router.history.length).toBe(steps);
+
+      await user.click(screen.getByRole('tab', { name: 'Users' }));
+      await waitFor(() => expect(router.state.location.search).toEqual({}));
+    });
+
+    it('says so when the panel in the address is not there, and ignores a tab it does not know', async () => {
+      await openAt('/admin?tab=plugin%3Agone', []);
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      cleanup();
+      const { router } = await openAt('/admin?tab=nonsense');
+      expect(await screen.findByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true');
+      await waitFor(() => expect(router.state.location.search).toEqual({}));
+    });
   });
 
   it('has no plugin tabs when no plugin declares one', async () => {
