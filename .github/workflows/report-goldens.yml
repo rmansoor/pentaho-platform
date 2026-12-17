@@ -66,7 +66,8 @@ jobs:
 
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.ref || (inputs.update && github.ref || steps.build.outputs.sha) }}
+          # The nightly run (called from master) tests the commit the server was built from; any other run, its own branch.
+          ref: ${{ github.ref_name == 'master' && steps.build.outputs.sha || github.ref }}
           sparse-checkout: |
             .github
             helix-console
