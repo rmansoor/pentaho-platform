@@ -1,4 +1,4 @@
-import type { DiagramNode, HopKind, RunState } from './types';
+import type { DiagramBadge, DiagramNode, HopKind } from './types';
 
 /** Every text the diagram shows or reads out. The package has no translation library of its own. */
 export interface DiagramLabels {
@@ -6,7 +6,7 @@ export interface DiagramLabels {
   hopDisabled: string;
   pluginMissing: string;
   copies: (n: number) => string;
-  badge: (state: RunState, written: number) => string;
+  badge: (badge: DiagramBadge) => string;
   mark: (type: 'error' | 'warning', text: string) => string;
   open: (node: DiagramNode) => string;
   zoomIn: string;
@@ -23,8 +23,13 @@ export const DIAGRAM_LABELS_EN: DiagramLabels = {
   hopDisabled: 'Disabled',
   pluginMissing: 'Missing plugin',
   copies: (n) => `${n} copies run in parallel`,
-  badge: (state, written) =>
-    `${{ running: 'Running', done: 'Finished', stopped: 'Stopped', error: 'Failed' }[state]}, ${written.toLocaleString('en')} ${written === 1 ? 'row' : 'rows'} written`,
+  badge: ({ state, written, took }) =>
+    [
+      { running: 'Running', paused: 'Paused', done: 'Finished', stopped: 'Stopped', error: 'Failed' }[state],
+      took ?? (written !== undefined && `${written.toLocaleString('en')} ${written === 1 ? 'row' : 'rows'} written`),
+    ]
+      .filter(Boolean)
+      .join(', '),
   mark: (type, text) => `${type === 'error' ? 'Error' : 'Warning'}: ${text}`,
   open: (node) => `Open ${node.name}`,
   zoomIn: 'Zoom in',
@@ -40,8 +45,13 @@ export const DIAGRAM_LABELS_DE: DiagramLabels = {
   hopDisabled: 'Deaktiviert',
   pluginMissing: 'Plugin fehlt',
   copies: (n) => `${n} Kopien laufen parallel`,
-  badge: (state, written) =>
-    `${{ running: 'Läuft', done: 'Beendet', stopped: 'Gestoppt', error: 'Fehlgeschlagen' }[state]}, ${written.toLocaleString('de')} ${written === 1 ? 'Zeile' : 'Zeilen'} geschrieben`,
+  badge: ({ state, written, took }) =>
+    [
+      { running: 'Läuft', paused: 'Pausiert', done: 'Beendet', stopped: 'Gestoppt', error: 'Fehlgeschlagen' }[state],
+      took ?? (written !== undefined && `${written.toLocaleString('de')} ${written === 1 ? 'Zeile' : 'Zeilen'} geschrieben`),
+    ]
+      .filter(Boolean)
+      .join(', '),
   mark: (type, text) => `${type === 'error' ? 'Fehler' : 'Warnung'}: ${text}`,
   open: (node) => `${node.name} öffnen`,
   zoomIn: 'Vergrößern',

@@ -146,6 +146,8 @@ export interface FixtureUpload {
   overwrite: boolean;
   archivePermissions: boolean;
   archiveOwner: boolean;
+  charset?: string;
+  logLevel?: string;
 }
 
 const ADMIN_ENTRY = { recipient: 'Administrator', kind: 'role' as const, modifiable: false, permissions: new Set(['read', 'write', 'delete', 'manage'] as const) };
@@ -364,12 +366,12 @@ export function createFixtureRepoSource(
       await wait();
       settings.set(key, value);
     },
-    async upload(folderPath, files, { overwrite, archivePermissions, archiveOwner, onProgress }) {
+    async upload(folderPath, files, { overwrite, archivePermissions, archiveOwner, charset, logLevel, onProgress }) {
       // Report progress the way the real upload does: part-way, then sent (server still working).
       onProgress?.(0.5);
       await wait();
       onProgress?.(1);
-      uploads.push({ folder: folderPath, names: files.map((f) => f.name), overwrite, archivePermissions, archiveOwner });
+      uploads.push({ folder: folderPath, names: files.map((f) => f.name), overwrite, archivePermissions, archiveOwner, charset, logLevel });
       await wait();
       const folder = find(folderPath);
       if (!folder?.children) return { ok: false, problem: 'No such folder.' };

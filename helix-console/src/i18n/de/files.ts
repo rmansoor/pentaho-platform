@@ -322,6 +322,10 @@ export const files: Catalog['files'] = {
     noTabs: 'Namen dürfen keine Tabulatoren enthalten',
   },
   upload: {
+    more: 'Weitere Importoptionen',
+    charset: 'Zeichenkodierung',
+    logLevel: 'Importprotokoll',
+    logLevels: { ERROR: 'Nur Fehler', WARN: 'Auch Warnungen', INFO: 'Jede importierte Datei', DEBUG: 'Alles (für den Support)' },
     title: 'Dateien hochladen',
     to: 'Nach {folder}',
     choose: 'Wählen Sie Dateien zum Hochladen',

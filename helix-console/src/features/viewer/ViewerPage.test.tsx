@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
@@ -39,6 +39,20 @@ describe('Viewer', () => {
   });
 });
 
+describe('Schedule on the viewer toolbar (CWBA-52)', () => {
+  it('is offered only to someone who may schedule', async () => {
+    const path = '/view?path=/public/Steel Wheels/Data Integration/Load orders.ktr';
+    await renderApp(path);
+    expect(await screen.findByRole('button', { name: 'Schedule' })).toBeInTheDocument();
+    cleanup();
+
+    await renderApp(path, createFixtureRepoSource({ administrator: false, permissions: { canSchedule: false } }));
+    // Run in background has a right of its own, so it shows that the toolbar is complete
+    expect(await screen.findByRole('button', { name: 'Run in background' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Schedule' })).not.toBeInTheDocument();
+  });
+});
+
 describe('parseOpeners', () => {
   it('reads RUN perspectives from the live mantle settings, cleaning stray dots', () => {
     const openers = parseOpeners({
@@ -53,9 +67,10 @@ describe('parseOpeners', () => {
         { name: 'plugin-content-type-1-command-perspective-1', value: 'viewer' },
         { name: 'plugin-content-type-2', value: '.cda' },
         { name: 'plugin-content-type-2-command-0', value: 'EDIT' },
+        { name: 'plugin-content-type-3', value: '.xcdf' }, // CDF declares no commands: the server's default view
       ],
     });
-    expect(openers).toEqual({ xaction: 'generatedContent', prpt: 'viewer' });
+    expect(openers).toEqual({ xaction: 'generatedContent', prpt: 'viewer', xcdf: 'generatedContent' });
     expect(openUrl('/a b/c.prpt', 'viewer')).toBe('/pentaho/api/repos/%3Aa%20b%3Ac.prpt/viewer');
   });
 });

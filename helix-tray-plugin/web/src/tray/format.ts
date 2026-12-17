@@ -30,6 +30,13 @@ export const percent = (part: number, whole: number) => (whole > 0 ? Math.min(10
 
 export const labelPairs = (labels: Record<string, string>) => Object.entries(labels).map(([k, v]) => `${k}=${v}`);
 
+/** How long a step or entry took, to the second: "< 1 s", "28 s", "2 min 40 s", "3 h 5 min". */
+export function span(ms: number): string {
+  if (ms < 1000) return t('tray.units.underASecond');
+  const s = Math.round(ms / 1000);
+  return s >= 60 && s < 3600 && s % 60 ? t('tray.units.minutesSeconds', { m: Math.floor(s / 60), s: s % 60 }) : duration(s);
+}
+
 /** A length of time, short: "45 s", "12 min", "3 h 5 min", "2 d 4 h". */
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
