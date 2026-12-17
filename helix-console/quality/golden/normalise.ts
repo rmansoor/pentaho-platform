@@ -64,7 +64,23 @@ export function html(source: string, today: Date): string {
       if (!names.has(name)) names.set(name, `IMAGE-${names.size + 1}${name.slice(name.lastIndexOf('.'))}`);
       return `getImage?image=${names.get(name)}`;
     })
-    .replace(/;jsessionid=[A-Za-z0-9]+/g, '');
+    .replace(/;jsessionid=[A-Za-z0-9]+/g, '')
+    .replace(/^[ \t]+/gm, '');
+}
+
+/**
+ * Reports repeat a few dozen inline styles tens of thousands of times (53,697 times for 76 styles in Inventory List).
+ * Each distinct style is listed once, numbered in order of first use, and an element names its number: compared just
+ * as exactly, in a file a tenth of the size.
+ */
+export function styleTable(source: string): string {
+  const numbers = new Map<string, number>();
+  const body = source.replace(/ style="([^"]*)"/g, (_, style: string) => {
+    if (!numbers.has(style)) numbers.set(style, numbers.size + 1);
+    return ` style="#${numbers.get(style)}"`;
+  });
+  const table = [...numbers].map(([style, n]) => `#${n} ${style}`).join('\n');
+  return `--- styles\n${table}\n--- html\n${body}`;
 }
 
 /** HTML email (MIME): the headers that are per message go; each part is listed, the HTML part compared as HTML. */
@@ -86,7 +102,7 @@ export function mime(bytes: Buffer, today: Date): Part[] {
     out.push(`--- part ${type}${id ? ` ${cid(id)}` : ''}`);
     if (type === 'text/html') {
       const decoded = /quoted-printable/i.test(head) ? body.replace(/=\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))) : body;
-      out.push(html(Buffer.from(decoded, 'latin1').toString('utf8'), today).replace(/cid:([^"'\s)]+)/g, (_, i: string) => `cid:${cid(i)}`));
+      out.push(styleTable(html(Buffer.from(decoded, 'latin1').toString('utf8'), today)).replace(/cid:([^"'\s)]+)/g, (_, i: string) => `cid:${cid(i)}`));
     } else {
       // pictures: their bytes are compared as a hash; they come from the same renderer as the other formats
       const raw = /base64/i.test(head) ? Buffer.from(body.replace(/\s/g, ''), 'base64') : Buffer.from(body, 'latin1');

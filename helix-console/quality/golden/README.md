@@ -23,7 +23,8 @@ Sample reports are rendered on a real server in every format the server offers. 
   - In PDF pictures the date's words are painted over (their positions come from poppler). In the HTML on screen, the text is replaced in the page.
 - **The server's own address:** drill links carry it (`http://localhost:8080/pentaho/…`), so an origin followed by `/pentaho/` becomes `<SERVER>`. The repository is public: no server addresses or local paths go into a golden.
 - **Names the server makes up per request:** image names (`IMAGE-1.png`…), MIME boundaries and content ids, session ids.
-- **Line endings.**
+- **Line endings, and the indentation at the start of HTML lines.**
+- **Repeated styles are numbered, not dropped.** HTML: each distinct inline style is listed once at the top, and an element names its number. Excel: each distinct cell style is listed once, and a cell names its number. Blank cells with no fill or border are left out. Styles are compared just as exactly, in files a tenth of the size.
 
 ## No report depends on today
 
@@ -39,6 +40,7 @@ A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, 
 
 - `invoice`: CWBA-487, Price/Unit shows the line total.
 - `top-customers`: CWBA-488, the charts' axes end below the largest bar.
+- `invoice` and `inventory-list`: CWBA-497. Without Tahoma on the Linux server, text is cut: "Qty..", and no page number for Index.
 
 ## Making goldens
 

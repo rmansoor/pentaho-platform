@@ -1,6 +1,8 @@
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 import org.apache.poi.ss.usermodel.Cell;
@@ -26,8 +28,10 @@ import org.apache.poi.xssf.usermodel.XSSFFont;
 /**
  * CWBA-51: what a report's Excel export (xls or xlsx) contains, as stable JSON, for the golden files.
  *
- * Per sheet: merged ranges, column widths, and for every non-empty cell its value (raw and as Excel shows it), number
- * format, font (name, size, bold, italic, underline, colour), fill colour and borders. Uses the Apache POI the server
+ * Per sheet: merged ranges, column widths, and for every cell its value (raw and as Excel shows it) and its style. The
+ * styles (number format, font name, size, bold, italic, underline and colour, fill, alignment, borders) are listed once
+ * at the end and numbered; a cell names its style's number. A blank cell with no fill or border is left out: reports
+ * write thousands of them. Uses the Apache POI the server
  * already ships, so nothing is added to the console's dependencies:
  *
  *   java -cp "<server>/tomcat/webapps/pentaho/WEB-INF/lib/*" ExcelDump.java report.xlsx
@@ -42,6 +46,7 @@ public class ExcelDump {
     try ( Workbook wb = WorkbookFactory.create( new File( args[ 0 ] ), null, true ) ) {
       DataFormatter shown = new DataFormatter( Locale.US );
       StringBuilder out = new StringBuilder( "{\"sheets\":[" );
+      Map<String, Integer> styles = new LinkedHashMap<>();
       for ( int s = 0; s < wb.getNumberOfSheets(); s++ ) {
         Sheet sheet = wb.getSheetAt( s );
         if ( s > 0 ) {
@@ -66,32 +71,43 @@ public class ExcelDump {
         boolean first = true;
         for ( Row row : sheet ) {
           for ( Cell cell : row ) {
-            if ( cell.getCellType() == CellType.BLANK && cell.getCellStyle().getIndex() == 0 ) {
+            CellStyle st = cell.getCellStyle();
+            String fill = fillColor( wb, st );
+            String borders = st.getBorderTop() + "/" + st.getBorderRight() + "/" + st.getBorderBottom() + "/"
+              + st.getBorderLeft();
+            if ( cell.getCellType() == CellType.BLANK && ( fill.isEmpty() || fill.equals( "FFFFFFFF" ) )
+              && borders.equals( "NONE/NONE/NONE/NONE" ) ) {
               continue;
             }
+            Font font = wb.getFontAt( st.getFontIndex() );
+            String style = "{\"format\":" + q( st.getDataFormatString() )
+              + ",\"font\":{\"name\":" + q( font.getFontName() )
+              + ",\"size\":" + font.getFontHeightInPoints()
+              + ",\"bold\":" + font.getBold()
+              + ",\"italic\":" + font.getItalic()
+              + ",\"underline\":" + font.getUnderline()
+              + ",\"color\":" + q( fontColor( wb, font ) ) + '}'
+              + ",\"fill\":" + q( fill )
+              + ",\"align\":" + q( st.getAlignment().name() )
+              + ",\"borders\":" + q( borders ) + '}';
+            Integer n = styles.computeIfAbsent( style, k -> styles.size() );
             out.append( first ? "\n" : ",\n" );
             first = false;
-            CellStyle st = cell.getCellStyle();
-            Font font = wb.getFontAt( st.getFontIndex() );
             out.append( "{\"ref\":" ).append( q( new CellReference( cell ).formatAsString() ) )
               .append( ",\"type\":" ).append( q( cell.getCellType().name() ) )
               .append( ",\"value\":" ).append( q( raw( cell ) ) )
               .append( ",\"shown\":" ).append( q( shown.formatCellValue( cell ) ) )
-              .append( ",\"format\":" ).append( q( st.getDataFormatString() ) )
-              .append( ",\"font\":{\"name\":" ).append( q( font.getFontName() ) )
-              .append( ",\"size\":" ).append( font.getFontHeightInPoints() )
-              .append( ",\"bold\":" ).append( font.getBold() )
-              .append( ",\"italic\":" ).append( font.getItalic() )
-              .append( ",\"underline\":" ).append( font.getUnderline() )
-              .append( ",\"color\":" ).append( q( fontColor( wb, font ) ) ).append( '}' )
-              .append( ",\"fill\":" ).append( q( fillColor( wb, st ) ) )
-              .append( ",\"align\":" ).append( q( st.getAlignment().name() ) )
-              .append( ",\"borders\":" ).append( q( st.getBorderTop() + "/" + st.getBorderRight() + "/"
-                + st.getBorderBottom() + "/" + st.getBorderLeft() ) )
+              .append( ",\"style\":" ).append( n )
               .append( '}' );
           }
         }
         out.append( "]}" );
+      }
+      out.append( "],\"styles\":[" );
+      int i = 0;
+      for ( String style : styles.keySet() ) {
+        out.append( i > 0 ? ",\n" : "\n" ).append( style );
+        i++;
       }
       out.append( "]}\n" );
       System.out.print( out );

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FORMATS, REPORTS } from './reports';
-import { excel, html, mime, pdf, plain, rtf, TODAY, todayPattern, type Part } from './normalise';
+import { excel, html, mime, pdf, plain, rtf, TODAY, todayPattern, type Part, styleTable } from './normalise';
 
 /*
  * CWBA-51: each report in each format, compared with its golden (quality/golden/README.md).
@@ -63,7 +63,7 @@ for (const report of REPORTS) {
 
         let parts: Part[];
         if (format.kind === 'text') parts = plain(bytes, today);
-        else if (format.kind === 'html') parts = [{ name: 'content.html', text: html(bytes.toString('utf8'), today) }];
+        else if (format.kind === 'html') parts = [{ name: 'content.html', text: styleTable(html(bytes.toString('utf8'), today)) }];
         else if (format.kind === 'mime') parts = mime(bytes, today);
         else if (format.kind === 'rtf') parts = rtf(bytes, today);
         else if (format.kind === 'pdf') parts = pdf(bytes, today);
