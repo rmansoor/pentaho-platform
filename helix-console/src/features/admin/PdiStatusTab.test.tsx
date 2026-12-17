@@ -86,6 +86,23 @@ describe('PDI status tab', () => {
     expect(getPdiRun.mock.calls.map((c) => c[1])).toEqual([0, 7]);
   }, 12_000);
 
+  it('tries a failed read twice more by itself before it says so', async () => {
+    const admin = createFixtureAdminSource();
+    const base: PdiRunDetails = { kind: 'job', name: 'Nightly warehouse', id: 'x', status: 'Finished', state: 'finished', steps: [], log: 'one\n', lastLine: 7 };
+    const getPdiRun = vi.fn<typeof admin.getPdiRun>().mockRejectedValue(new ApiError(502, 'x', 'Bad gateway'));
+    admin.getPdiRun = getPdiRun;
+    const user = await openPdiTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    await waitFor(() => expect(getPdiRun).toHaveBeenCalledTimes(2), { timeout: 4_000 });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const alert = await screen.findByRole('alert', {}, { timeout: 4_000 });
+    expect(getPdiRun).toHaveBeenCalledTimes(3);
+    getPdiRun.mockRejectedValueOnce(new ApiError(502, 'x', 'Bad gateway')).mockResolvedValue(base);
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('log', {}, { timeout: 4_000 })).toHaveTextContent('one');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  }, 15_000);
+
   it('says so when the server has forgotten the run', async () => {
     const admin = createFixtureAdminSource();
     admin.getPdiRun = async () => {
