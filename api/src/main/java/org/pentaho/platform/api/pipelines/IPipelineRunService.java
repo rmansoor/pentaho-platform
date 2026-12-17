@@ -29,6 +29,10 @@ import java.util.Optional;
  * the pipelines it calls are looked up as that user. These rights are checked again when a worker fetches something
  * for the run, so a right withdrawn meanwhile ends the run.
  *
+ * <h2>Which runs a user can see and control</h2>
+ * The user's own, and administrators all. This holds for every method that takes a run's id. A run that isn't there,
+ * isn't kept any more or belongs to somebody else gives one and the same answer, which doesn't tell which it is.
+ *
  * <h2>What runs</h2>
  * The version that is saved at the moment of {@link #submit}, or the content in the request. Later changes don't reach
  * a run that waits.
@@ -42,15 +46,15 @@ import java.util.Optional;
 public interface IPipelineRunService {
 
   /**
-   * Checks the pipeline and queues its run. Returns as soon as the run is queued.
+   * Checks the pipeline and queues its run. Returns as soon as the run is queued. Whether the request is a repeat or is
+   * to be skipped is decided together with the queueing, so of two such calls at the same moment only one queues a run.
    *
    * @throws PipelineRunRefused when it can't run; nothing was queued then
    */
-  PipelineRun submit( PipelineRunRequest request ) throws PipelineRunRefused;
+  PipelineRunSubmission submit( PipelineRunRequest request ) throws PipelineRunRefused;
 
   /**
-   * The run as it is now. Administrators see every run, others their own. Empty for a run that isn't there, isn't kept
-   * any more, or belongs to somebody else: the answer doesn't tell which.
+   * The run as it is now; empty for a run the user can't see.
    */
   Optional<PipelineRun> get( String runId );
 
@@ -62,8 +66,12 @@ public interface IPipelineRunService {
   Optional<PipelineRun> await( String runId, Duration atMost ) throws InterruptedException;
 
   /**
-   * The current user's runs from this origin that haven't ended, oldest first. A schedule asks this before it starts
-   * again.
+   * The current user's runs from this origin that haven't ended, oldest first. This is for lists. To keep a second run
+   * from starting, use {@link PipelineRunRequest.Builder#skipIfUnfinished}: between this call and a
+   * {@link #submit} another run can start.
+   *
+   * <p>Runs of other users aren't seen. A schedule whose owner changes gets another user and often another id, so runs
+   * it started before the change aren't seen either.
    *
    * @param originId as given in {@link PipelineRunRequest#originId()}
    */
@@ -73,11 +81,11 @@ public interface IPipelineRunService {
    * Asks the worker to stop, pause or resume the run. Returns before that has happened; {@link #get} shows it. Stopping
    * a run that waits takes it out of the queue, and stopping one that stops already changes nothing.
    *
-   * @return false when the run has ended, isn't there or isn't the user's, or can't do this (a job can't be paused)
+   * @return false when the run has ended, the user can't see it, or it can't do this (a job can't be paused)
    */
   boolean control( String runId, PipelineRunControl control );
 
-  /** The last lines of the run's log, at most {@code lastLines}; empty when there are none or {@link #get} is empty. */
+  /** The last lines of the run's log, at most {@code lastLines}; empty when there are none or the user can't see the run. */
   List<String> log( String runId, int lastLines );
 
   /** Whether pipelines can run here now, and if not, why. Cheap enough to ask for each page. */

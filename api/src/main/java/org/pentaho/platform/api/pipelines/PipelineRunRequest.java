@@ -37,6 +37,9 @@ public final class PipelineRunRequest {
   private final List<String> arguments;
   private final String logLevel;
   private final boolean safeMode;
+  private final boolean gatherMetrics;
+  private final String startEntry;
+  private final boolean skipIfUnfinished;
   private final String previewStep;
   private final int previewRows;
   private final Duration waitLimit;
@@ -58,6 +61,9 @@ public final class PipelineRunRequest {
     arguments = List.copyOf( b.arguments );
     logLevel = b.logLevel;
     safeMode = b.safeMode;
+    gatherMetrics = b.gatherMetrics;
+    startEntry = b.startEntry;
+    skipIfUnfinished = b.skipIfUnfinished;
     previewStep = b.previewStep;
     previewRows = b.previewRows;
     waitLimit = b.waitLimit;
@@ -150,6 +156,21 @@ public final class PipelineRunRequest {
     return safeMode;
   }
 
+  /** Whether Kettle gathers its performance metrics during the run. */
+  public boolean gatherMetrics() {
+    return gatherMetrics;
+  }
+
+  /** The name of the entry a job starts at; null for its start entry. */
+  public String startEntry() {
+    return startEntry;
+  }
+
+  /** Whether nothing is to be queued while an earlier run with this origin and {@link #originId()} hasn't ended. */
+  public boolean skipIfUnfinished() {
+    return skipIfUnfinished;
+  }
+
   /** For a preview, the step whose rows are wanted: only this step and those that feed it run. Null for a full run. */
   public String previewStep() {
     return previewStep;
@@ -208,6 +229,9 @@ public final class PipelineRunRequest {
     private List<String> arguments = List.of();
     private String logLevel = "Basic";
     private boolean safeMode;
+    private boolean gatherMetrics;
+    private String startEntry;
+    private boolean skipIfUnfinished;
     private String previewStep;
     private int previewRows;
     private Duration waitLimit;
@@ -258,6 +282,30 @@ public final class PipelineRunRequest {
       return this;
     }
 
+    public Builder gatherMetrics( boolean on ) {
+      this.gatherMetrics = on;
+      return this;
+    }
+
+    /** Starts a job at this entry; null for its start entry. Only for jobs. */
+    public Builder startEntry( String name ) {
+      if ( name != null && kind != PipelineKind.JOB ) {
+        throw new IllegalArgumentException( "only a job can start at an entry" );
+      }
+      this.startEntry = name;
+      return this;
+    }
+
+    /**
+     * Queues nothing while an earlier run of the current user with the same origin and id ({@link #startedBy}) hasn't
+     * ended; {@link IPipelineRunService#submit} then returns that run as
+     * {@link PipelineRunSubmission.Outcome#SKIPPED}. Needs an id.
+     */
+    public Builder skipIfUnfinished() {
+      this.skipIfUnfinished = true;
+      return this;
+    }
+
     /**
      * Makes it a preview.
      *
@@ -305,6 +353,9 @@ public final class PipelineRunRequest {
     }
 
     public PipelineRunRequest build() {
+      if ( skipIfUnfinished && originId == null ) {
+        throw new IllegalArgumentException( "skipIfUnfinished needs the id of what started the run" );
+      }
       return new PipelineRunRequest( this );
     }
 
