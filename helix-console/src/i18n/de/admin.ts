@@ -35,7 +35,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       times: '{count, number}-mal gelaufen; das ist das letzte Mal',
       yes: 'Wahr',
       no: 'Falsch',
-      state: { running: 'Läuft', finished: 'Beendet', failed: 'Fehlgeschlagen', stopped: 'Gestoppt' },
+      state: { running: 'Läuft', finished: 'Beendet', failed: 'Fehlgeschlagen', stopped: 'Beendet, als der Job gestoppt wurde' },
       log: 'Protokoll',
       logOf: 'Protokoll von {name}',
       noLog: 'Es wurde nichts protokolliert, oder der Server hat es verworfen.',

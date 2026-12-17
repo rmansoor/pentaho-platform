@@ -145,6 +145,39 @@ public class PdiJobEntriesResourceTest {
     assertEquals( List.of( "Load.0#1 stopped " ), rows( get( 200 ) ) );
   }
 
+  /** Seen on a server: Kettle says "result true, no errors" for a transformation that was cut short. */
+  @Test
+  public void whatEndedAfterTheLastStartMayHaveBeenCutShortByTheStop() throws Exception {
+    when( job.isFinished() ).thenReturn( true );
+    started( "Start", 0, 0 );
+    ended( "Start", 0, 1, true, 0 );
+    started( "Left", 0, 1 );
+    started( "Right", 0, 1 );
+    ended( "Left", 0, 50, true, 0 );
+    started( "After left", 0, 50 );
+    ended( "Right", 0, 90, true, 0 );
+    ended( "After left", 0, 90, true, 0 );
+    assertEquals( List.of( "Start.0#1 finished 1", "Left.0#1 finished 49", "Right.0#1 finished 89",
+      "After left.0#1 finished 40" ), rows( get( 200 ) ) );
+    when( job.isStopped() ).thenReturn( true );
+    JsonNode answer = get( 200 );
+    assertEquals( List.of( "Start.0#1 finished 1", "Left.0#1 finished 49", "Right.0#1 stopped 89",
+      "After left.0#1 stopped 40" ), rows( answer ) );
+    assertTrue( answer.get( "entries" ).get( 1 ).get( "result" ).asBoolean() );
+    assertFalse( "nobody knows that it went through", answer.get( "entries" ).get( 2 ).has( "result" ) );
+  }
+
+  @Test
+  public void aJobThatStoppedItselfSaysWhichEntryFailed() throws Exception {
+    when( job.isFinished() ).thenReturn( true );
+    when( job.isStopped() ).thenReturn( true );
+    started( "Load", 0, 0 );
+    ended( "Load", 0, 5, true, 0 );
+    started( "Abort", 0, 5 );
+    ended( "Abort", 0, 5, false, 1 );
+    assertEquals( List.of( "Load.0#1 finished 5", "Abort.0#1 failed 0" ), rows( get( 200 ) ) );
+  }
+
   @Test
   public void aJobIsRunningUntilItHasReallyEnded() {
     assertEquals( "waiting", PdiJobEntriesResource.state( job ) );

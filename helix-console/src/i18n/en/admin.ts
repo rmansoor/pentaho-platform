@@ -33,7 +33,7 @@ export const admin = {
       times: 'Ran {count, number} times; this is the latest',
       yes: 'True',
       no: 'False',
-      state: { running: 'Running', finished: 'Finished', failed: 'Failed', stopped: 'Stopped' },
+      state: { running: 'Running', finished: 'Finished', failed: 'Failed', stopped: 'Ended when the job was stopped' },
       log: 'Log',
       logOf: 'Log of {name}',
       noLog: 'Nothing has been logged, or the server has dropped it.',

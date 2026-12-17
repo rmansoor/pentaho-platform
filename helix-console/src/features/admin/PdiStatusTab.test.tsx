@@ -76,6 +76,21 @@ describe('PDI status tab', () => {
     expect(within(table).getByRole('row', { name: /^Check rows/ })).toHaveTextContent('Ran 3 times; this is the latest');
   });
 
+  it('claims no more than is known about the entries that ended when their job was stopped', async () => {
+    const fixture = createFixtureAdminSource();
+    const admin = {
+      ...fixture,
+      getPdiRun: async (...args: Parameters<typeof fixture.getPdiRun>) => {
+        const run = await fixture.getPdiRun(...args);
+        return { ...run, state: 'stopped' as const, entries: run.entries!.map((e, i) => (i === 1 ? { ...e, state: 'stopped' as const, result: undefined } : e)) };
+      },
+    };
+    const user = await openPdiTab({ admin });
+    await user.click(await screen.findByRole('button', { name: 'Nightly warehouse' }));
+    const table = await screen.findByRole('table', { name: 'Job entries' });
+    expect(within(within(table).getByRole('row', { name: /^Load orders/ })).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Ended when the job was stopped', '—', '0', '3.4']);
+  });
+
   it('shows a job’s state and log when the server can’t tell its entries, and says so', async () => {
     const fixture = createFixtureAdminSource();
     const admin = { ...fixture, getPdiRun: async (...args: Parameters<typeof fixture.getPdiRun>) => ({ ...(await fixture.getPdiRun(...args)), entries: undefined }) };

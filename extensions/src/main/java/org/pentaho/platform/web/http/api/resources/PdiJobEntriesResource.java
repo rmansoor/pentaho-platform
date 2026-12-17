@@ -34,9 +34,11 @@ import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurity
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
@@ -110,10 +112,15 @@ public class PdiJobEntriesResource {
   /**
    * The entries in the order they last ran. Kettle notes the start and the end of each execution separately; the end is
    * the one with a result. In a job that has ended, an entry without an end stopped or failed with it.
+   * <p>
+   * Kettle doesn't say which entry was cut short when somebody stopped the job: its result looks like any other. But before
+   * it starts an entry it checks that the job wasn't stopped. So what ended before the last start went through, and what
+   * ended after it may have been cut short: that is "stopped", which here means that it ended when the job was stopped.
    */
   static List<Map<String, Object>> entries( JobTracker tracker, String jobState ) {
     Map<Part, Map<String, Object>> rows = new LinkedHashMap<>();
     List<JobTracker> all = tracker == null ? null : tracker.getJobTrackers();
+    Set<Part> afterLastStart = new HashSet<>();
     for ( JobTracker one : all == null ? List.<JobTracker>of() : new ArrayList<>( all ) ) {
       JobEntryResult note = one.getJobEntryResult();
       if ( note == null || note.getJobEntryName() == null ) {
@@ -122,6 +129,7 @@ public class PdiJobEntriesResource {
       Part part = new Part( note.getJobEntryName(), note.getJobEntryNr() );
       Result result = note.getResult();
       if ( result == null ) {
+        afterLastStart.clear();
         Map<String, Object> before = rows.remove( part );
         if ( rows.size() == MAX_ENTRIES ) {
           rows.remove( rows.keySet().iterator().next() ); // a job that loops over very many: the latest count
@@ -130,6 +138,7 @@ public class PdiJobEntriesResource {
       } else {
         Map<String, Object> row = rows.computeIfAbsent( part, p -> started( p, null, note.getLogDate() ) );
         ended( row, result, note.getLogDate() );
+        afterLastStart.add( part );
       }
     }
     boolean over = !"running".equals( jobState ) && !"waiting".equals( jobState );
@@ -137,6 +146,15 @@ public class PdiJobEntriesResource {
     for ( Map<String, Object> row : out ) {
       if ( over && "running".equals( row.get( "state" ) ) ) {
         row.put( "state", "stopped".equals( jobState ) ? "stopped" : "failed" );
+      }
+    }
+    if ( "stopped".equals( jobState ) ) {
+      for ( Part part : afterLastStart ) {
+        Map<String, Object> row = rows.get( part );
+        if ( row != null && "finished".equals( row.get( "state" ) ) ) {
+          row.put( "state", "stopped" );
+          row.remove( "result" ); // Kettle's "true" would say that it went through
+        }
       }
     }
     return out;
