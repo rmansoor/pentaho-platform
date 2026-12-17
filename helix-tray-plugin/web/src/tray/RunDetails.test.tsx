@@ -9,7 +9,7 @@ import jobJson from '../api/mock/tray/run-details-job.json';
 import transJson from '../api/mock/tray/run-details-trans.json';
 import { applyLanguage } from '../i18n';
 import { renderPage } from '../test/render-page';
-import { RunDetails, slowestOf } from './RunDetails';
+import { RunDetails, boxHeight, slowestOf } from './RunDetails';
 
 const JOB: Details = runDetailsSchema.parse(jobJson);
 const TRANS: Details = runDetailsSchema.parse(transJson);
@@ -40,12 +40,11 @@ afterEach(async () => {
 });
 
 describe("a run's details", () => {
-  it('list every step of a transformation with its figures, and name the slowest that has ended', async () => {
+  it('list every step of a transformation with its figures, and mark none as the slowest while it runs', async () => {
     getRunDetails.mockResolvedValue({
       ...TRANS,
       steps: [
         { ...TRANS.steps![0]!, state: 'finished', ms: 160_000 },
-        // Longer, but still running: it has no final time.
         { ...TRANS.steps![1]!, state: 'running', ms: 900_000 },
         { ...TRANS.steps![2]!, state: 'failed', errors: 3, ms: 5_000 },
         { ...TRANS.steps![3]!, state: 'waiting', ms: 0, rowsPerSecond: undefined },
@@ -56,11 +55,18 @@ describe("a run's details", () => {
     expect(headers.map((h) => h.textContent)).toEqual(['Step', 'State', 'Read', 'Written', 'Input', 'Output', 'Rejected', 'Errors', 'Time', 'Rows/s']);
     const cells = (name: string) => within(row('Steps', name)).getAllByRole('cell').map((c) => c.textContent);
     expect(cells('Read orders')).toEqual(['Finished', '0', '48,210', '48,210', '0', '0', '0', '2 min 40 s', '5,286']);
-    expect(row('Steps', 'Read orders')).toHaveTextContent('Slowest');
-    expect(screen.getAllByText('Slowest')).toHaveLength(1);
+    expect(screen.queryByText('Slowest')).not.toBeInTheDocument();
     expect(cells('Check customer')[5]).toBe('12');
     expect(row('Steps', 'Write fact_sales')).toHaveClass('bg-danger-bg');
     expect(cells('Rejected rows').slice(-2)).toEqual(['—', '—']);
+  });
+
+  it('mark the slowest step once the run has ended', async () => {
+    getRunDetails.mockResolvedValue({ ...TRANS, state: 'finished', steps: TRANS.steps!.map((s, i) => ({ ...s, state: 'finished', ms: i === 1 ? 9000 : 100 })) });
+    show({ ...run, kind: 'trans', state: 'finished' });
+    await screen.findByRole('table', { name: 'Steps' });
+    expect(row('Steps', TRANS.steps![1]!.name)).toHaveTextContent('Slowest');
+    expect(screen.getAllByText('Slowest')).toHaveLength(1);
   });
 
   it('list the entries of a job in order, and those that have not started', async () => {
@@ -74,7 +80,7 @@ describe("a run's details", () => {
       ['Waiting', '—', '—'],
     ]);
     expect(row('Job entries', 'stg_orders')).toHaveTextContent('Ran 3 times; this is the latest');
-    expect(row('Job entries', 'stg_orders')).toHaveTextContent('Slowest');
+    expect(screen.queryByText('Slowest')).not.toBeInTheDocument();
     expect(row('Job entries', 'Mail on error')).toBeInTheDocument();
   });
 
@@ -82,6 +88,8 @@ describe("a run's details", () => {
     getRunDetails.mockResolvedValue({ ...JOB, state: 'finished' });
     show({ ...run, state: 'finished' });
     expect(await screen.findByRole('row', { name: /^Mail on error Not run/ })).toBeInTheDocument();
+    expect(row('Job entries', 'stg_orders')).toHaveTextContent('Slowest');
+    expect(screen.getAllByText('Slowest')).toHaveLength(1);
   });
 
   it('say that figures are still to come while the worker loads what an entry runs', async () => {
@@ -200,20 +208,31 @@ describe("a run's details", () => {
 
   it('are in German too', async () => {
     await applyLanguage('de');
-    getRunDetails.mockResolvedValue(JOB);
-    show();
+    getRunDetails.mockResolvedValue({ ...JOB, state: 'finished' });
+    show({ ...run, state: 'finished' });
     expect(await screen.findByRole('table', { name: 'Job-Einträge' })).toHaveTextContent('Am langsamsten');
     expect(await screen.findByRole('button', { name: /^stg_orders öffnen: stg_orders, General, Beendet, 28 s/ })).toBeInTheDocument();
   });
 });
 
 describe('slowestOf', () => {
-  it('needs two that have ended, and no tie', () => {
+  it('needs a run that has ended, two with a time, and no tie', () => {
     const at = (ms: number | undefined, state: 'finished' | 'running' = 'finished') => ({ ms, state });
-    expect(slowestOf([at(5), at(9, 'running')])).toBeNull();
-    expect(slowestOf([at(5), at(5)])).toBeNull();
+    expect(slowestOf([at(5), at(9), at(20, 'running')], true)).toBeNull();
+    expect(slowestOf([at(5), at(5)], false)).toBeNull();
     const slow = at(9);
-    expect(slowestOf([at(5), slow, at(undefined)])).toBe(slow);
+    expect(slowestOf([at(5), slow, at(undefined)], false)).toBe(slow);
+  });
+});
+
+describe('boxHeight', () => {
+  const layout = (...at: [number, number][]) => ({ ...JOB.layout!, notes: [], nodes: at.map(([x, y]) => ({ ...JOB.layout!.nodes[0]!, x, y })) });
+  it('grows with a tall layout, within limits', () => {
+    expect(boxHeight(layout())).toBe(300);
+    expect(boxHeight(layout([0, 0], [300, 0]))).toBe(300);
+    expect(boxHeight(layout([0, 0], [300, 200]))).toBe(399);
+    expect(boxHeight(layout([0, 0], [300, 2000]))).toBe(420);
+    expect(boxHeight(layout([0, 0], [3000, 400]))).toBe(300);
   });
 });
 

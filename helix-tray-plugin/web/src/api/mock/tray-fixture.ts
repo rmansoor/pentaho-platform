@@ -72,7 +72,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
   );
   const environment: TrayEnvironment = environmentSchema.parse(rebase(environmentJson, shift));
   const minutes = metricSeriesSchema.parse(rebase(metricsJson, shift)).points;
-  const runs: TrayRun[] = runSchema.array().parse(rebase(runsJson.runs, shift));
+  let runs: TrayRun[] = runSchema.array().parse(rebase(runsJson.runs, shift));
   let workerList = workers;
   let jobs: TrayJob[] = jobSchema.array().parse(rebase(jobsJson.jobs, shift));
 
@@ -181,14 +181,30 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const bad = run.state === 'failed' && !step;
       if (layoutId === sample.layoutId) delete sample.layout;
       if (path.length === 0) delete sample.execution;
+      if (!ended && run.state === 'paused') {
+        return { ...sample, state: 'paused', steps: sample.steps?.map((s) => (s.state === 'running' ? { ...s, state: 'paused' } : s)) };
+      }
       if (!ended) return sample;
-      const last = <T extends { state: TrayRun['state'] }>(x: T): T => (x.state === 'running' ? { ...x, state: bad ? 'failed' : 'finished' } : x);
+      const end = run.state === 'stopped' && !step ? 'stopped' : bad ? 'failed' : 'finished';
+      const last = <T extends { state: TrayRun['state'] }>(x: T): T => (x.state === 'running' ? { ...x, state: end } : x);
       return {
         ...sample,
-        state: bad ? 'failed' : 'finished',
+        state: end,
         steps: sample.steps?.map((s, i) => (i === 1 ? { ...last(s), errors: bad ? 1 : 0 } : { ...s, state: s.state === 'running' ? 'finished' : s.state })),
         entries: sample.entries?.map((e) => (e.state === 'running' ? { ...last(e), ended: e.started, ms: 79_000, result: !bad, errors: bad ? 1 : 0 } : e)),
       };
+    },
+    // Says "stopping", as Carte does; the next look at the run shows it stopped.
+    controlRun: async (workerId, carteId, action) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, `/tray/runs/${action}`, 'Tray knows no such run on this worker.', 'unknown_run');
+      const from = { stop: ['running', 'paused'], pause: ['running'], resume: ['paused'] }[action];
+      if (!from.includes(run.state)) return { applied: false, state: run.state, jobCancelled: false };
+      const state = ({ stop: 'stopped', pause: 'paused', resume: 'running' } as const)[action];
+      runs = runs.map((r) => (r === run ? { ...r, state, endedAt: action === 'stop' ? new Date(now).toISOString() : r.endedAt } : r));
+      return { applied: true, state: action === 'stop' ? 'stopping' : state, jobCancelled: action === 'stop' && !!run.trayJobId };
     },
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),

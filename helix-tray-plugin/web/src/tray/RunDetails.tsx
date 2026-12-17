@@ -2,7 +2,7 @@ import { Component, Suspense, lazy, useRef, useState, type ReactNode } from 'rea
 import { ChevronRight } from 'lucide-react';
 import { Button, cn } from '@helix/ui';
 import { ApiError } from '../api/http';
-import { isActiveRun, useRunDetails, type RunEntry, type RunPart, type RunState, type RunStep, type TrayRun } from '../api/tray';
+import { isActiveRun, useRunDetails, type RunDetails as Details, type RunEntry, type RunPart, type RunState, type RunStep, type TrayRun } from '../api/tray';
 import { t, type MessageKey } from '../i18n';
 import { formatCount, formatDateTime } from '../ui/format';
 import { QueryError } from '../ui/QueryError';
@@ -29,12 +29,27 @@ const REASONS: Record<string, MessageKey> = {
 
 const ENDED: readonly RunState[] = ['finished', 'failed', 'stopped'];
 
-/** The one that took longest, among those that have ended: what still runs has no final time. Null for a single one. */
-export function slowestOf<T extends { state: RunState; ms?: number }>(rows: T[]): T | null {
+/**
+ * The one that took longest. Null for a single one, and while the run is active: what still runs or hasn't started may
+ * take longer yet.
+ */
+export function slowestOf<T extends { state: RunState; ms?: number }>(rows: T[], active: boolean): T | null {
+  if (active) return null;
   const ended = rows.filter((r) => ENDED.includes(r.state) && r.ms !== undefined);
   if (ended.length < 2) return null;
   const [first, second] = [...ended].sort((a, b) => b.ms! - a.ms!);
   return first!.ms! > second!.ms! ? first! : null;
+}
+
+/** Tall enough for a layout to be drawn at full size (1.2), up to 420 px. What is wide is drawn smaller, so needs less. */
+export function boxHeight({ nodes, notes }: NonNullable<Details['layout']>): number {
+  const all = [...nodes.map((n) => ({ x: n.x, y: n.y, width: 100, height: 66 })), ...notes];
+  if (!all.length) return 300;
+  const across = (from: 'x' | 'y', size: 'width' | 'height') =>
+    all.reduce((max, a) => Math.max(max, a[from] + a[size]), -Infinity) - all.reduce((min, a) => Math.min(min, a[from]), Infinity);
+  const zoom = Math.min(1.2, 770 / Math.max(across('x', 'width'), 1));
+  // 80: the room the diagram leaves around it.
+  return Math.round(Math.min(420, Math.max(300, across('y', 'height') * zoom + 80)));
 }
 
 /** The table has the same figures, so a diagram that can't be loaded or drawn takes nothing else with it. */
@@ -57,8 +72,8 @@ function Slowest() {
 
 const FIGURES = ['read', 'written', 'input', 'output', 'rejected', 'errors'] as const;
 
-function Steps({ steps }: { steps: RunStep[] }) {
-  const slowest = slowestOf(steps);
+function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
+  const slowest = slowestOf(steps, active);
   const longest = Math.max(...steps.map((s) => s.ms), 1);
   return (
     <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
@@ -103,7 +118,7 @@ function Steps({ steps }: { steps: RunStep[] }) {
 }
 
 function Entries({ entries, notStarted, active, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; now: number; onOpen: (part: RunPart) => void }) {
-  const slowest = slowestOf(entries);
+  const slowest = slowestOf(entries, active);
   return (
     <table className="w-full border-collapse text-left text-[13px]">
       <caption className="sr-only">{t('tray.details.entries')}</caption>
@@ -221,7 +236,7 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
         {query.isPending && <p className="m-0 text-fg-muted">{t('tray.details.loading')}</p>}
         {details?.layout?.truncated && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.details.truncated')}</p>}
         {details?.layout && (
-          <div className="h-[300px] overflow-hidden rounded-control border border-border">
+          <div className="overflow-hidden rounded-control border border-border" style={{ height: boxHeight(details.layout) }}>
             <DiagramBoundary>
               <Suspense fallback={<p className="m-0 p-4 text-fg-muted">{t('tray.details.loadingDiagram')}</p>}>
                 {/* Another file is fitted to the box anew. */}
@@ -242,7 +257,7 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
               {job ? (
                 <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} now={now} onOpen={open} />
               ) : (
-                <Steps steps={details.steps ?? []} />
+                <Steps steps={details.steps ?? []} active={isActiveRun(details)} />
               )}
             </div>
           )}

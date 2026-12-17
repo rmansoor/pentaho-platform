@@ -238,6 +238,26 @@ public class TrayResourceTest {
   }
 
   @Test
+  public void stopsPausesAndResumesARunAndAuditsEveryAttempt() {
+    trayAnswers( 200, "{\"applied\":false,\"state\":\"finished\",\"jobCancelled\":false}" );
+    TrayResource r = auditedResource( "suzy" );
+    Response stopped = r.controlRun( "w1", "b2c1", "stop" );
+    assertEquals( 200, stopped.getStatus() );
+    assertTrue( String.valueOf( stopped.getEntity() ).contains( "\"applied\":false" ) );
+    r.controlRun( "w1", "b2c1", "pause" );
+    trayAnswers( 409, "{\"error\":\"run_control_unknown\"}" );
+    assertEquals( 409, r.controlRun( "w1", "b2c1", "resume" ).getStatus() );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    assertEquals( 403, r.controlRun( "w1", "b2c1", "stop" ).getStatus() );
+    assertEquals( 400, r.controlRun( "../w1", "b2c1", "stop" ).getStatus() );
+    assertEquals( 400, r.controlRun( "w1", "b2c1/../x", "stop" ).getStatus() );
+    assertEquals( List.of( "change: user=suzy POST /runs/w1/b2c1/stop -> HTTP 200",
+      "change: user=suzy POST /runs/w1/b2c1/pause -> HTTP 200",
+      "change: user=suzy POST /runs/w1/b2c1/resume -> HTTP 409",
+      "change: user=suzy POST /runs/w1/b2c1/stop -> HTTP 403" ), audit );
+  }
+
+  @Test
   public void refusedAndFailedChangesAreAuditedButReadsOfListsAreNot() {
     tray.stop( 0 );
     auditedResource( "suzy" ).drain( "w1" );

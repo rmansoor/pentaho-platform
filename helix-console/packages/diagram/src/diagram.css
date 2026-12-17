@@ -196,6 +196,19 @@ button[data-density='compact']:hover .hxd-icon-box,
   font-weight: 700;
   white-space: nowrap;
 }
+/* React Flow gives each node a layer of its own; this one is above them. The mouse goes through to the node. */
+.hxd-badges {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.hxd-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
 .hxd-badge {
   top: -8px;
   right: -8px;

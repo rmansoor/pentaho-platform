@@ -154,6 +154,17 @@ public class TrayResourceRoutingTest extends JerseyTest {
   }
 
   @Test
+  public void routesStopPauseAndResumeOfARunAndNothingElse() {
+    for ( String action : List.of( "stop", "pause", "resume" ) ) {
+      assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/" + action ).request().post( Entity.text( "" ) ).getStatus() );
+    }
+    assertEquals( 404, target( "helix-tray/api/runs/w1/b2c1/kill" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 405, target( "helix-tray/api/runs/w1/b2c1/stop" ).request().get().getStatus() );
+    assertEquals( List.of( "POST /api/v1/runs/w1/b2c1/stop", "POST /api/v1/runs/w1/b2c1/pause",
+      "POST /api/v1/runs/w1/b2c1/resume" ), seen );
+  }
+
+  @Test
   public void aJobIdThatIsntAUuidNeverReachesTray() {
     assertEquals( 400, target( "helix-tray/api/jobs/not-a-job" ).request().get().getStatus() );
     assertEquals( 400, target( "helix-tray/api/jobs/w1/cancel" ).request().post( Entity.text( "" ) ).getStatus() );

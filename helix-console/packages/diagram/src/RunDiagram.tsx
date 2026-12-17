@@ -8,6 +8,7 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
+  ViewportPortal,
   getBezierPath,
   useReactFlow,
   type Edge,
@@ -82,7 +83,7 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
     className: 'hxd-node',
     'data-density': density,
     // The compact look cuts long names.
-    title: node.tooltip ? `${node.name}\n${node.tooltip}` : `${node.name} (${node.type})`,
+    title: [node.tooltip ? `${node.name}\n${node.tooltip}` : `${node.name} (${node.type})`, badge && labels.badge(badge)].filter(Boolean).join('\n'),
     'data-tone': badge?.state === 'error' ? 'error' : mark?.type,
     'data-missing': node.pluginMissing || undefined,
     'data-focus': focused || undefined,
@@ -106,11 +107,6 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
       {mark && (
         <span className="hxd-mark" data-type={mark.type} title={mark.text}>
           {mark.type === 'error' ? '×' : '!'}
-        </span>
-      )}
-      {badge && (
-        <span className="hxd-badge" data-state={badge.state} title={labels.badge(badge)}>
-          {badgeText(badge)}
         </span>
       )}
     </>
@@ -158,6 +154,27 @@ function HopEdge(p: EdgeProps<HopEdgeType>) {
         </EdgeLabelRenderer>
       )}
     </>
+  );
+}
+
+/** Above all nodes, so that a step close by covers none. Each node's own label says the same. */
+function Badges({ nodes, density }: { nodes: DiagramNode[]; density: Density }) {
+  const { width, left } = SIZE[density];
+  return (
+    <ViewportPortal>
+      <div className="hxd-badges" aria-hidden="true">
+        {nodes.map(
+          ({ key, x, y, badge }) =>
+            badge && (
+              <div key={key} className="hxd-corner" data-density={density} style={{ transform: `translate(${x - left + width}px, ${y}px)` }}>
+                <span className="hxd-badge" data-state={badge.state}>
+                  {badgeText(badge)}
+                </span>
+              </div>
+            ),
+        )}
+      </div>
+    </ViewportPortal>
   );
 }
 
@@ -297,6 +314,7 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
                 {density === 'card' ? <Square aria-hidden="true" style={{ fill: 'none' }} /> : <RectangleHorizontal aria-hidden="true" style={{ fill: 'none' }} />}
               </ControlButton>
             </Controls>
+            <Badges nodes={nodes} density={density} />
             <Focus target={target && { x: target.x + size.width / 2 - size.left, y: target.y + size.height / 2, at: focus!.at }} />
           </ReactFlow>
         </ReactFlowProvider>
