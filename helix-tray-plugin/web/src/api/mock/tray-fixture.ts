@@ -178,6 +178,8 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
       const nothing = { shortened: false, truncated: false, details: false, retentionDays: 14 };
       if (keptLogs === 'off') return { ...nothing, state: 'off', reason: 'no_key' };
       if (isActiveRun(run) || !run.endedAt) return { ...nothing, state: 'none' };
+      const worker = workers.find((w) => w.workerId === workerId);
+      if (!worker?.capabilities?.includes('run-log')) return { ...nothing, state: 'unavailable', reason: 'run_log_unsupported' };
       return { ...nothing, state: 'kept', details: true, keptAt: run.endedAt, expiresAt: new Date(Date.parse(run.endedAt) + 14 * 86_400_000).toISOString() };
     },
     getKeptLogText: (workerId, carteId, _from, signal) => source.getRunLog(workerId, carteId, 0, signal),
