@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { KeptNote } from './Kept';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
-import { RunBadge, took } from './RunBadge';
+import { RunBadge, runUnreachable, took, UnreachableNote } from './RunBadge';
 import { RunControls } from './RunControls';
 import { RunDetails } from './RunDetails';
 import { RunLog } from './RunLog';
@@ -66,6 +66,8 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
   /** The log's first error line: the reason, for a failed run whose worker reported none. */
   const [firstError, setFirstError] = useState<string | null>(null);
   const noLogs = noLogsReason(worker);
+  /** Tray gave it up (CWDI-340): the worker has nothing of it any more, so it isn't asked. */
+  const lost = run.state === 'lost';
   // Tray's list learns of a change with the worker's next heartbeat; the steps below come straight from the worker. The
   // same query as theirs, so the top can't say something else than they do.
   const live = useRunDetails(run, [], offersRunDetails(worker) && isActiveRun(run));
@@ -87,6 +89,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
     <div className="flex min-h-full flex-col gap-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <RunBadge run={shown} />
+        {runUnreachable(shown, worker) && <UnreachableNote />}
         <span className="text-[16px] font-bold tabular-nums">{took(shown, now)}</span>
         {worker ? (
           <button type="button" onClick={() => goTo({ workerId: run.workerId })} className="text-accent hover:underline">
@@ -101,7 +104,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
       {reason ? (
         <section aria-labelledby="tray-run-why" className="rounded-control bg-danger-bg px-4 py-3 text-danger-fg">
           <div className="flex items-center gap-2">
-            <h3 id="tray-run-why" className="m-0 flex-1 text-[14px] font-bold">{t(run.state === 'failed' ? 'tray.run.why' : 'tray.run.error')}</h3>
+            <h3 id="tray-run-why" className="m-0 flex-1 text-[14px] font-bold">{t(run.state === 'failed' ? 'tray.run.why' : lost ? 'tray.run.lost' : 'tray.run.error')}</h3>
             <CopyButton text={reason} label={t('tray.run.copyError')} />
           </div>
           <p className="m-0 mt-1 break-words whitespace-pre-wrap">{reason}</p>
@@ -122,7 +125,7 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
 
       {deciding ? null : isKept && kept.data?.details ? (
         <RunDetails key="kept" run={run} now={now} kept />
-      ) : offersRunDetails(worker) ? (
+      ) : lost ? null : offersRunDetails(worker) ? (
         <RunDetails run={run} now={now} />
       ) : (
         !noLogs && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.run.noDetails')}</p>
@@ -135,6 +138,8 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
           <p className="m-0 text-fg-muted">{t('tray.runLog.loading')}</p>
         ) : isKept ? (
           <RunLog key="kept" run={run} kept onFirstError={setFirstError} />
+        ) : lost ? (
+          !kept.data && <p className="m-0 text-fg-muted">{t('tray.runLog.errors.gone')}</p>
         ) : noLogs ? (
           <NoLogsNotice reason={noLogs} />
         ) : (

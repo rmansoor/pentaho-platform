@@ -1,8 +1,8 @@
 import { currentLocale, t } from '../i18n';
-import type { WorkerState } from '../api/tray';
+import { JOB_STATES, RUN_STATES, WORKER_STATES, type JobState, type RunState, type WorkerState } from '../api/tray';
 
 /** Badge colours per state, in the same tone family as the PDI status tab. */
-export const STATE_TONE: Record<WorkerState, string> = {
+export const STATE_TONE: Record<string, string | undefined> = {
   ONLINE: 'bg-success-bg text-success-fg',
   DRAINING: 'bg-accent-soft text-accent',
   PENDING: 'bg-warning-bg text-warning-fg',
@@ -12,9 +12,23 @@ export const STATE_TONE: Record<WorkerState, string> = {
 };
 
 /** Sort order for the state column: what needs attention first. */
-export const STATE_ORDER: Record<WorkerState, number> = { STALE: 0, OFFLINE: 1, PENDING: 2, DRAINING: 3, ONLINE: 4, DEREGISTERED: 5 };
+export const STATE_ORDER: Record<string, number | undefined> = { STALE: 0, OFFLINE: 1, PENDING: 2, DRAINING: 3, ONLINE: 4, DEREGISTERED: 5 };
 
-export const stateLabel = (state: WorkerState) => t(`tray.state.${state}`);
+const known = <T extends string>(states: readonly T[], state: string): T | undefined => states.find((s) => s === state);
+
+/** A state in the page's language, or as Tray says it when this page doesn't know it. */
+export function stateLabel(state: WorkerState): string {
+  const s = known(WORKER_STATES, state);
+  return s ? t(`tray.state.${s}`) : state;
+}
+export function runStateLabel(state: RunState): string {
+  const s = known(RUN_STATES, state);
+  return s ? t(`tray.runs.state.${s}`) : state;
+}
+export function jobStateLabel(state: JobState): string {
+  const s = known(JOB_STATES, state);
+  return s ? t(`tray.queue.state.${s}`) : state;
+}
 
 /** "12 seconds ago", "3 minutes ago", in the console's language. */
 export function ago(seconds: number): string {

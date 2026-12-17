@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Button, Card, cn } from '@helix/ui';
-import { useCancelJob, type JobState, type TrayJob, type TrayWorker } from '../api/tray';
+import { useCancelJob, type TrayJob, type TrayWorker } from '../api/tray';
 import { t } from '../i18n';
-import { ago, duration } from './format';
+import { ago, duration, jobStateLabel } from './format';
 
 /** Badge colours per job state, in the workers' tone family. */
-const JOB_TONE: Partial<Record<JobState, string>> = {
+const JOB_TONE: Record<string, string | undefined> = {
   QUEUED: 'bg-divider text-fg-soft',
   DISPATCHED: 'bg-accent-soft text-accent',
   RUNNING: 'bg-success-bg text-success-fg',
@@ -124,8 +124,8 @@ export function QueueTable({ jobs, workers, now }: { jobs: TrayJob[]; workers: T
                       </span>
                     </th>
                     <td className="px-3 py-2.5">
-                      <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', JOB_TONE[j.state])}>
-                        {t(`tray.queue.state.${j.state}`)}
+                      <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', JOB_TONE[j.state] ?? 'bg-divider text-fg-soft')}>
+                        {jobStateLabel(j.state)}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 tabular-nums">{j.priority}</td>
@@ -135,7 +135,10 @@ export function QueueTable({ jobs, workers, now }: { jobs: TrayJob[]; workers: T
                     <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-fg-soft" title={j.submittedAt}>
                       {timing(j, now)}
                     </td>
-                    <td className={cn('max-w-[340px] px-3 py-2.5 text-[12.5px]', r.waiting ? 'text-warning-fg' : 'text-fg-soft')}>{r.text}</td>
+                    <td className={cn('max-w-[340px] px-3 py-2.5 text-[12.5px]', r.waiting ? 'text-warning-fg' : 'text-fg-soft')}>
+                      {r.text}
+                      {j.error && <span className="mt-1 block break-words text-danger-fg">{t('tray.queue.before', { error: j.error })}</span>}
+                    </td>
                     <td className="px-3 py-2.5 tabular-nums text-[12.5px]">{t('tray.queue.attemptsOf', { done: j.attempts, max: j.maxAttempts })}</td>
                     <td className="px-[18px] py-2.5">
                       <CancelCell job={j} onError={setError} />
