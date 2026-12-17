@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
+import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { toPathId } from './repo';
 import { currentLocale, t, type MessageKey } from '../i18n';
 
@@ -280,6 +280,17 @@ async function postJob(path: string, request: object): Promise<string> {
 export type OwnerChangeResult = { jobId: string; ok: true; newJobId: string } | { jobId: string; ok: false; problem: string };
 
 const OWNER_PATH = '/helix/schedules/owner';
+/** GET from data-access's cloud-output API; an error carries the server's own explanation (`{ code, message }`). */
+async function getCloudJson<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+  const response = await getResponse(path, signal);
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const message = typeof body === 'object' && body && typeof (body as { message?: unknown }).message === 'string' ? (body as { message: string }).message : '';
+    throw new ApiError(response.status, response.url, message || `${response.status} ${response.statusText}`.trim());
+  }
+  return schema.parse(body);
+}
+
 const CLOUD_OUTPUT = `${PLUGIN_ROOT}/data-access/api/v2/cloud-output/targets`;
 
 /** A cloud connection a schedule may save its output to (data-access, CWBA-377). */
@@ -316,11 +327,11 @@ export const httpSchedulerSource: SchedulerSource = {
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
   async cloudOutputTargets(owner, signal) {
     const query = ownerQuery(owner);
-    return getJson(query ? `${CLOUD_OUTPUT}?${query}` : CLOUD_OUTPUT, cloudTargetsSchema, signal);
+    return getCloudJson(query ? `${CLOUD_OUTPUT}?${query}` : CLOUD_OUTPUT, cloudTargetsSchema, signal);
   },
   async cloudOutputFolders(connectionId, folder, owner, signal) {
     const query = [`folder=${encodeURIComponent(folder)}`, ownerQuery(owner)].filter(Boolean).join('&');
-    return getJson(`${CLOUD_OUTPUT}/${encodeURIComponent(connectionId)}/folders?${query}`, z.array(z.string()), signal);
+    return getCloudJson(`${CLOUD_OUTPUT}/${encodeURIComponent(connectionId)}/folders?${query}`, z.array(z.string()), signal);
   },
   async changeOwner(jobIds, owner) {
     const response = await send('POST', OWNER_PATH, { body: JSON.stringify({ jobIds, owner }), contentType: 'application/json', accept: 'application/json' });

@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
-import { applyLanguage } from '../../i18n';
+import { applyLanguage, loadTexts } from '../../i18n';
 import { cloudFolderProblem, cloudOutput, describeCloudOutput, parseCloudOutput } from './CloudOutput';
 
 vi.mock('../../i18n/server', () => ({ saveServerLocale: async () => {}, fetchServerLocale: async () => null }));
@@ -32,6 +32,9 @@ async function openSchedule(scheduler = withCloud()) {
 }
 
 const jobParameters = (request: Record<string, unknown>) => request.jobParameters as Array<{ name: string; type: string; stringValue: string[] }>;
+
+// the helpers below read schedules.* texts directly (they're loaded on demand since #177)
+beforeAll(() => loadTexts('schedules'));
 
 describe('Scheduled output to a cloud connection (CWBA-377)', () => {
   afterEach(async () => {
@@ -76,7 +79,7 @@ describe('Scheduled output to a cloud connection (CWBA-377)', () => {
   it('says so when no connection is open for scheduled output', async () => {
     const { user, sheet } = await openSchedule(createFixtureSchedulerSource({ jobs: [], cloudTargets: [] }));
     await user.click(within(sheet).getByRole('radio', { name: 'VFS connection' }));
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No VFS connection is open for scheduled output');
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('No VFS connection is open to you for scheduled output');
   });
 
   it('going back to the repository keeps the folder that was chosen there', async () => {

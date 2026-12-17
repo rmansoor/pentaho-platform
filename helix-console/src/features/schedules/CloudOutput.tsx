@@ -137,7 +137,7 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
   if (targets.isSuccess && targets.data.length === 0 && !parsed.connectionId) {
     return (
       <p role="alert" className="m-0 text-[13px] text-fg-muted">
-        {t('schedules.cloud.noConnections')}
+        {owner ? t('schedules.cloud.noConnectionsFor', { owner }) : t('schedules.cloud.noConnections')}
       </p>
     );
   }
