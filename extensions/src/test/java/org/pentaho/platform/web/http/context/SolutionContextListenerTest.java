@@ -203,7 +203,7 @@ public class SolutionContextListenerTest {
     }
   }
 
-  private static final String LISTENER_LOGGER = SolutionContextListener.class.getName();
+  private static final String LISTENER_LOGGER = SolutionContextListener.STARTUP_LOGGER_NAME;
   private Level savedLevel;
 
   private TestAppender attachAppender() {

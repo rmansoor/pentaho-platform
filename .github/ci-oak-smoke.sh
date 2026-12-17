@@ -7,7 +7,7 @@
 #   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugin zips> <work folder> [plugin id ...]
 #
 # Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
-# account). Once both "Server startup in" (Tomcat) and "The system has finished initializing" (Pentaho) are logged,
+# account). Once both "Server startup in" (Tomcat) and "Helix BI Platform started in" (Pentaho) are logged,
 # one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
 # With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
 # Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
@@ -80,7 +80,7 @@ for (( i = 0; i < TIMEOUT; i += 5 )); do
     fail "SLF4J chose a provider other than log4j2 (above), so the server does not log to pentaho.log: a second SLF4J binding is in WEB-INF/lib or a plugin's lib"
   fi
   if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
-    && grep -q 'The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
+    && grep -q 'Helix BI Platform started in' "$LOGS/pentaho.log" 2>/dev/null; then
     ready=yes
     break
   fi
@@ -111,7 +111,7 @@ if [ -n "$sev" ]; then
   echo "== SEVERE in catalina.out"; echo "$sev"; errors=1
 fi
 if [ -f "$LOGS/pentaho.log" ]; then
-  end=$(grep -n 'The system has finished initializing' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
+  end=$(grep -n 'Helix BI Platform started in' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
   err=$(head -n "${end:-999999}" "$LOGS/pentaho.log" | grep -nE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' | head -40)
   if [ -n "$err" ]; then
     echo "== ERROR/FATAL in pentaho.log while starting"; echo "$err"; errors=1

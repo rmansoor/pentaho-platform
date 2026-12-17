@@ -139,7 +139,8 @@
         <Logger name="org.pentaho.platform.web.http.context" level="WARN"/>
         <Logger name="org.pentaho.di.osgi" level="ERROR"/>
         <Logger name="org.pentaho.di.monitor" level="ERROR"/>
-        <Logger name="org.pentaho.platform.engine.core.system.status" level="INFO"/>
+        <!-- the two server start-up lines (begin + result with elapsed time); the rest of the package stays at WARN above -->
+        <Logger name="org.pentaho.platform.web.http.context.SolutionContextListener.startup" level="INFO"/>
         <Logger name="org.pentaho.reporting.engine.classic.core.modules.output.fast.validator.ReportStructureValidator" level="INFO"/>
         <Logger name="org.pentaho.platform.engine.security.authorization" level="ERROR"/>
 

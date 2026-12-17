@@ -52,6 +52,11 @@ public class SolutionContextListener implements ServletContextListener {
 
   Logger logger = LoggerFactory.getLogger( getClass() );
 
+  // The two start-up lines (begin + result) go to their own logger so they can be turned on at INFO without enabling
+  // the rest of this package, which ships at WARN. The shipped level is set in assemblies/pentaho-war .../log4j2.xml.
+  static final String STARTUP_LOGGER_NAME = SolutionContextListener.class.getName() + ".startup";
+  private static final Logger startupLogger = LoggerFactory.getLogger( STARTUP_LOGGER_NAME );
+
   public void contextInitialized( final ServletContextEvent event ) {
 
     context = event.getServletContext();
@@ -150,7 +155,7 @@ public class SolutionContextListener implements ServletContextListener {
     serverStatusProvider.setStatus( IServerStatusProvider.ServerStatus.STARTING );
     serverStatusProvider.setStatusMessages( new String[] { "Caution, the system is initializing. Do not shut down or restart the system at this time." } );
     final long startupStartTime = System.currentTimeMillis();
-    logger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTING" ) ); //$NON-NLS-1$
+    startupLogger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTING" ) ); //$NON-NLS-1$
 
     boolean initOk = false;
     try {
@@ -181,11 +186,11 @@ public class SolutionContextListener implements ServletContextListener {
   void logStartupResult( boolean initOk, long elapsedMs, Throwable error ) {
     String elapsed = String.valueOf( elapsedMs );
     if ( initOk ) {
-      logger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTED", elapsed ) ); //$NON-NLS-1$
+      startupLogger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTED", elapsed ) ); //$NON-NLS-1$
     } else if ( error != null ) {
-      logger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ), error ); //$NON-NLS-1$
+      startupLogger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ), error ); //$NON-NLS-1$
     } else {
-      logger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ) ); //$NON-NLS-1$
+      startupLogger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ) ); //$NON-NLS-1$
     }
   }
 
