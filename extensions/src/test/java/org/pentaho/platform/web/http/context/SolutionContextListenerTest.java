@@ -14,6 +14,15 @@
 
 package org.pentaho.platform.web.http.context;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.config.Property;
+import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -168,5 +177,75 @@ public class SolutionContextListenerTest {
   public void testContextDestroyed() throws Exception {
     solutionContextListener.contextDestroyed( contextEvent );
     assertEquals( PentahoSystem.SYSTEM_NOT_INITIALIZED, PentahoSystem.getInitializedStatus() );
+  }
+
+  @Test
+  public void testLogStartupResult_success() {
+    TestAppender appender = attachAppender();
+    try {
+      solutionContextListener.logStartupResult( true, 1234L, null );
+      assertTrue( "expected one success end line with the elapsed time, got: " + appender.getLog(),
+        appender.getLog().stream().anyMatch( m -> m.equals( "Helix BI Platform started in 1234 ms." ) ) );
+    } finally {
+      detachAppender( appender );
+    }
+  }
+
+  @Test
+  public void testLogStartupResult_failureWithException() {
+    TestAppender appender = attachAppender();
+    try {
+      solutionContextListener.logStartupResult( false, 5678L, new RuntimeException( "boom" ) );
+      assertTrue( "expected one failure end line with the elapsed time, got: " + appender.getLog(),
+        appender.getLog().stream().anyMatch( m -> m.equals( "Helix BI Platform failed to start after 5678 ms." ) ) );
+    } finally {
+      detachAppender( appender );
+    }
+  }
+
+  private static final String LISTENER_LOGGER = SolutionContextListener.class.getName();
+  private Level savedLevel;
+
+  private TestAppender attachAppender() {
+    TestAppender appender = new TestAppender();
+    appender.start();
+    LoggerContext ctx = (LoggerContext) LogManager.getContext( false );
+    Configuration config = ctx.getConfiguration();
+    config.addAppender( appender );
+    // attach to the config that actually governs the listener logger (may be an ancestor such as org.pentaho.platform),
+    // and lower its level so the INFO success line is generated even when the test log config filters INFO.
+    LoggerConfig lc = config.getLoggerConfig( LISTENER_LOGGER );
+    savedLevel = lc.getLevel();
+    lc.addAppender( appender, Level.DEBUG, null );
+    lc.setLevel( Level.DEBUG );
+    ctx.updateLoggers();
+    return appender;
+  }
+
+  private void detachAppender( TestAppender appender ) {
+    LoggerContext ctx = (LoggerContext) LogManager.getContext( false );
+    Configuration config = ctx.getConfiguration();
+    LoggerConfig lc = config.getLoggerConfig( LISTENER_LOGGER );
+    lc.removeAppender( appender.getName() );
+    lc.setLevel( savedLevel );
+    ctx.updateLoggers();
+    appender.stop();
+  }
+
+  static class TestAppender extends AbstractAppender {
+    private final List<String> log = Collections.synchronizedList( new ArrayList<>() );
+
+    TestAppender() {
+      super( "CwbA447TestAppender", null, PatternLayout.createDefaultLayout(), true, Property.EMPTY_ARRAY );
+    }
+
+    @Override
+    public void append( LogEvent event ) {
+      log.add( event.getMessage().getFormattedMessage() );
+    }
+
+    List<String> getLog() {
+      return log;
+    }
   }
 }
