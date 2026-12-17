@@ -45,15 +45,15 @@ jobs:
           fi
 
       # The full build with its Maven repository needs more disk than the runner has free.
-      - name: Check that the samples define no connections
-        run: python3 .github/check-samples.py
-
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
       - uses: actions/checkout@v5
+
+      - name: Check that the samples define no connections
+        run: python3 .github/check-samples.py
 
       # Everything except Maven Central goes to the GitHub Packages registry (.github/ci-maven-settings.sh), including
       # the vendor repositories still declared in Pentaho's parent POMs (they don't answer). The registry serves any of
