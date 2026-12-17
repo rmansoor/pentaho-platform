@@ -324,7 +324,7 @@ export const en = {
       expired: 'Tray has deleted this log: logs are kept for {days} days.',
       dropped: 'Tray deleted this log early, because kept logs took more space than tray.runs.logs.total-size allows.',
       unavailable: 'Tray couldn’t get this log to keep it. {why}',
-      locked: 'Tray keeps this log but can’t read it, because key {key} isn’t set any more. Add that key to tray.runs.logs.old-keys and restart Tray.',
+      locked: 'Tray keeps this log but can’t read it, because key {key} isn’t set any more. Add that key to tray.runs.logs.old-keys, or as another line in the key file, and restart Tray.',
       errors: {
         auditOff: 'The audit log is turned off, and kept logs are only shown when each reading is recorded. Turn it on again in Tray or on this server.',
         locked: 'The kept log can’t be decrypted with the keys Tray has.',

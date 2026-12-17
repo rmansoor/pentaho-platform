@@ -326,7 +326,7 @@ export const de: Catalog = {
       expired: 'Tray hat dieses Log gelöscht: Logs werden {days} Tage aufbewahrt.',
       dropped: 'Tray hat dieses Log vorzeitig gelöscht, weil die aufbewahrten Logs mehr Platz brauchten, als tray.runs.logs.total-size erlaubt.',
       unavailable: 'Tray konnte dieses Log nicht holen, um es aufzubewahren. {why}',
-      locked: 'Tray bewahrt dieses Log auf, kann es aber nicht lesen, weil der Schlüssel {key} nicht mehr gesetzt ist. Tragen Sie ihn in tray.runs.logs.old-keys ein, und starten Sie Tray neu.',
+      locked: 'Tray bewahrt dieses Log auf, kann es aber nicht lesen, weil der Schlüssel {key} nicht mehr gesetzt ist. Tragen Sie ihn in tray.runs.logs.old-keys oder als weitere Zeile in der Schlüsseldatei ein, und starten Sie Tray neu.',
       errors: {
         auditOff: 'Das Audit-Log ist ausgeschaltet, und aufbewahrte Logs werden nur gezeigt, wenn jedes Lesen festgehalten wird. Schalten Sie es in Tray oder auf diesem Server wieder ein.',
         locked: 'Das aufbewahrte Log lässt sich mit den Schlüsseln, die Tray hat, nicht entschlüsseln.',
