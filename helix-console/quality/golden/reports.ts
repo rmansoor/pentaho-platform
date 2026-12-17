@@ -163,7 +163,7 @@ export const FORMATS = [
   { id: 'xlsx', target: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;page-mode=flow', kind: 'excel' },
   { id: 'csv', target: 'table/csv;page-mode=stream', kind: 'text' },
   { id: 'rtf', target: 'table/rtf;page-mode=flow', kind: 'rtf' },
-  { id: 'text', target: 'pageable/text', kind: 'text' },
+  { id: 'text', target: 'pageable/text', kind: 'page' },
 ] as const;
 
 export type GoldenFormat = (typeof FORMATS)[number];

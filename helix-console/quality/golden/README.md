@@ -6,11 +6,12 @@ Sample reports are rendered on a real server in every format the server offers. 
 
 | Format | Golden | Compared |
 |---|---|---|
-| CSV, Text | `content.txt` | exactly |
+| CSV | `content.txt` | exactly |
+| Text | `content.txt` | its words exactly, with runs of spaces collapsed (see below) |
 | HTML (paginated, single page) | `content.html` | exactly, after the normalising below |
 | HTML (paginated) on screen | `screen.png` | as a picture, with a tolerance (on the workflow's image only) |
 | HTML email | `content.txt` | the HTML part as HTML; other parts by type and size |
-| PDF | `content.txt` and `page-1.png`… | the page count and every page's text exactly; the first 3 pages as pictures, with a tolerance (on the workflow's image only) |
+| PDF | `content.txt` and `page-1.png`… | the page count and every page's words exactly (runs of spaces collapsed); the first 3 pages as pictures, with a tolerance (on the workflow's image only) |
 | Excel (xlsx) | `content.json` | per sheet: merged ranges, column widths, and for every cell its value, number format, font, fill, alignment and borders (`ExcelDump.java`, with the server's Apache POI) |
 | RTF | `content.txt` | its text, with pictures as their size |
 
@@ -23,6 +24,7 @@ Sample reports are rendered on a real server in every format the server offers. 
   - In PDF pictures the date's words are painted over (their positions come from poppler). In the HTML on screen, the text is replaced in the page.
 - **The server's own address:** drill links carry it (`http://localhost:8080/pentaho/…`), so an origin followed by `/pentaho/` becomes `<SERVER>`. The repository is public: no server addresses or local paths go into a golden.
 - **Names the server makes up per request:** image names (`IMAGE-1.png`…), MIME boundaries and content ids, session ids.
+- **Spacing in text laid out on a page** (the Text format, and the PDF's text): leading spaces are dropped and runs of spaces become two. Right-aligned and centred text moves when today's date is wider or narrower, which the month-ahead check showed. The PDF pictures still compare the layout.
 - **Line endings, and the indentation at the start of HTML lines.**
 - **Repeated styles are numbered, not dropped.** HTML: each distinct inline style is listed once at the top, and an element names its number. Excel: each distinct cell style is listed once, and a cell names its number. Blank cells with no fill or border are left out. Styles are compared just as exactly, in files a tenth of the size.
 

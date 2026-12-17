@@ -28,6 +28,8 @@ export function todayPattern(today: Date): RegExp {
     `${DAYS[today.getUTCDay()]} ${month.slice(0, 3)} ${pad(d)} \\d\\d:\\d\\d:\\d\\d [A-Z]{2,5} ${y}`,
     `${escape(month)} ${d}, ${y}`,
     `${escape(month.slice(0, 3))} ${d}, ${y}`,
+    // a field too narrow for the year (Buyer Report in the Text format): "December 17," and no year after it
+    `${escape(month)} ${d},(?! *\\d)`,
     `${d} ${escape(month)} ${y}`,
     `${pad(m + 1)}/${pad(d)}/${y}`,
     `${m + 1}/${d}/${y}`,
@@ -55,6 +57,18 @@ export interface Box {
 }
 
 export const plain = (bytes: Buffer, today: Date): Part[] => [{ name: 'content.txt', text: maskToday(bytes.toString('utf8').replace(/\r\n/g, '\n'), today) }];
+
+/**
+ * Text laid out on a page (the Text format, and the PDF's text): words and their order are compared, not how many
+ * spaces sit between them. Right-aligned and centred text moves when today's date is wider or narrower (December 17
+ * against January 16), and the PDF pictures already compare the layout.
+ */
+export const words = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.trim().replace(/ {2,}/g, '  '))
+    .join('\n');
+export const laidOut = (bytes: Buffer, today: Date): Part[] => [{ name: 'content.txt', text: words(maskToday(bytes.toString('utf8').replace(/\r\n/g, '\n'), today)) }];
 
 /** HTML: the made-up image names become IMAGE-1, IMAGE-2… in order of appearance; the rest is compared as is. */
 export function html(source: string, today: Date): string {
@@ -147,7 +161,7 @@ export function pdf(bytes: Buffer, today: Date, pictures = 3): Part[] {
     const parts: Part[] = [];
     const texts: string[] = [`pages: ${pages}`];
     for (let p = 1; p <= pages; p++) {
-      texts.push(`--- page ${p}`, maskToday(run('pdftotext', ['-layout', '-enc', 'UTF-8', '-f', `${p}`, '-l', `${p}`, file, '-']).toString('utf8'), today).trimEnd());
+      texts.push(`--- page ${p}`, words(maskToday(run('pdftotext', ['-layout', '-enc', 'UTF-8', '-f', `${p}`, '-l', `${p}`, file, '-']).toString('utf8'), today)).trimEnd());
     }
     parts.push({ name: 'content.txt', text: texts.join('\n') });
     const dpi = 100;
