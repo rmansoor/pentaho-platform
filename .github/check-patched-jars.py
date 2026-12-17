@@ -58,9 +58,19 @@ FIXES = {
         ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
          'Method desubstitute:'),
     ],
+    # The Kettle PUR plugin, from rmansoor/pentaho-kettle. SharedObjectGuard is new with the fix, so a stock jar lacks
+    # the class and javap fails for it.
+    'pdi-pur-plugin-core': [
+        ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
+         'applyInboundSharedObjects'),
+    ],
 }
-# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at
-REQUIRED = [f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar' for name in FIXES]
+# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
+# webapp's WEB-INF/lib; the PUR plugin's jar ships in its plugin folder, which its class loader prefers.
+PLUGIN_JAR = {
+    'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
+}
+REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
 
 
 def library(path):
