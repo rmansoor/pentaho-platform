@@ -472,11 +472,12 @@ export const DETAILS_POLL_MS = 5_000;
  * The steps or entries of the open run, or of a sub-run of it, refreshed while the run can still change and the browser
  * tab is shown. The layout is sent once; later answers get it from the one before. Forgotten when the panel closes.
  */
-export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>, path: RunPart[]) {
+export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>, path: RunPart[], enabled = true) {
   const s = useTraySource();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: trayKeys.details(run.workerId, run.carteId, path),
+    enabled,
     queryFn: async ({ signal, queryKey }) => {
       const before = queryClient.getQueryData<RunDetails>(queryKey);
       const now = await s.getRunDetails(run.workerId, run.carteId, path, before?.layoutId, signal);
