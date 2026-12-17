@@ -225,6 +225,20 @@ export interface RunPart {
 /** Whether this worker's plugin also offers a run's steps or entries, and its layout. */
 export const offersRunDetails = (w: TrayWorker | undefined): boolean => offersRunLog(w) && !!w?.capabilities?.includes('run-details');
 
+/** Whether this worker's plugin lets Tray stop, pause and resume a run. Unlike its log, that needs no https. */
+export const offersRunControl = (w: TrayWorker | undefined): boolean =>
+  !!w?.capabilities?.includes('run-control') && w.state !== 'PENDING' && w.state !== 'DEREGISTERED';
+
+export type RunAction = 'stop' | 'pause' | 'resume';
+
+/** What the worker answered: whether it did anything, and how the run is right after. `stopping` until it has ended. */
+export const runControlSchema = z.object({
+  applied: z.boolean(),
+  state: z.enum(['waiting', 'running', 'paused', 'stopping', 'finished', 'failed', 'stopped']),
+  jobCancelled: z.boolean(),
+});
+export type RunControl = z.infer<typeof runControlSchema>;
+
 /** Whether Tray can fetch logs from this worker: its plugin offers them, and Tray may ask it. */
 export const offersRunLog = (w: TrayWorker | undefined): boolean =>
   !!w?.capabilities?.includes('run-log') && w.state !== 'PENDING' && w.state !== 'DEREGISTERED';
@@ -246,7 +260,7 @@ export interface RunQuery {
 
 /** Runs that can still change. */
 export const ACTIVE_RUN_STATES: readonly RunState[] = ['waiting', 'running', 'paused'];
-export const isActiveRun = (run: Pick<TrayRun, 'state'>) => ACTIVE_RUN_STATES.includes(run.state);
+export const isActiveRun = (run: { state: string }) => (ACTIVE_RUN_STATES as readonly string[]).includes(run.state);
 
 export const METRIC_STEPS = ['1m', '5m', '1h'] as const;
 export type MetricStep = (typeof METRIC_STEPS)[number];
@@ -289,6 +303,7 @@ export interface TraySource {
   /** The log from `fromLine` on; 0 starts at its end. Not for React Query: log text must not stay in a cache. */
   getRunLog(workerId: string, carteId: string, fromLine: number, signal?: AbortSignal): Promise<RunLogPart>;
   getRunDetails(workerId: string, carteId: string, path: RunPart[], layoutId: string | undefined, signal?: AbortSignal): Promise<RunDetails>;
+  controlRun(workerId: string, carteId: string, action: RunAction): Promise<RunControl>;
   drainWorker(id: string): Promise<TrayWorker>;
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
@@ -324,6 +339,8 @@ export const httpTraySource: TraySource = {
     if (layoutId) q.set('layoutId', layoutId);
     return getApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/details?${q}`, runDetailsSchema, signal);
   },
+  controlRun: (workerId, carteId, action) =>
+    postApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/${action}`, runControlSchema),
   drainWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/drain`, workerSchema),
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
@@ -471,6 +488,22 @@ export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state
     refetchInterval: (q) => {
       if (!q.state.data && q.state.error) return false;
       return isActiveRun(run) || (q.state.data && isActiveRun(q.state.data)) ? DETAILS_POLL_MS : false;
+    },
+  });
+}
+
+/** Stops, pauses or resumes a run, then refreshes everything that shows it. */
+export function useRunControl() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ run, action }: { run: Pick<TrayRun, 'workerId' | 'carteId'>; action: RunAction }) => s.controlRun(run.workerId, run.carteId, action),
+    onSettled: (_data, _error, { run }) => {
+      void queryClient.invalidateQueries({ queryKey: trayKeys.run(run.workerId, run.carteId) });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.details(run.workerId, run.carteId, []) });
+      void queryClient.invalidateQueries({ queryKey: ['tray', 'runs'] });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.queue });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
     },
   });
 }
