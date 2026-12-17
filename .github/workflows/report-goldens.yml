@@ -96,6 +96,10 @@ jobs:
       - name: Install the tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
+      # Playwright's own Chromium, whose version the lockfile pins (not the runner's Chrome, which changes with the image)
+      - name: Install Chromium
+        working-directory: helix-console
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Start the server (UTC, en-US; clock moved if asked)
         env:

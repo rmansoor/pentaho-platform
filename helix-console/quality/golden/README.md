@@ -43,7 +43,7 @@ A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, 
 ## Making goldens
 
 Only on the workflow's pinned image: pictures and page breaks depend on fonts and the system.
-- **The image:** ubuntu-24.04, poppler-utils, fonts-dejavu-core, fonts-liberation2, Java 21.0.9 and Node 26.7.0. The installed versions are in `IMAGE.txt`; a run on a different image fails instead of comparing.
+- **The image:** ubuntu-24.04, poppler-utils, fonts-dejavu-core, fonts-liberation2, Java 21.0.9, Node 26.7.0, and Playwright's own Chromium (its version is pinned by the lockfile). The installed versions are in `IMAGE.txt`; a run on a different image fails instead of comparing.
 - **To make new goldens:** run the workflow with `update`, review the `report-goldens` artifact, and commit it.
 - **The first goldens:** a pull request without `expected/` makes them the same way, and fails until they are committed.
 - **Locally**, a run compares but never writes, not even a missing golden:
