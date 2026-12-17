@@ -158,6 +158,9 @@ function Log({ name, lines }: { name: string; lines: string[] }) {
 export function PdiRunSheet({ run, onClose }: { run: PdiRun; onClose: () => void }) {
   const { details, lines, shortened, error, retry } = useOpenRun(run);
   const now = details ?? run;
+  // An open dialog that is taken away doesn't give the focus back, as a closed one does.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(() => () => void setTimeout(() => opener instanceof HTMLElement && opener.focus()), [opener]);
 
   return (
     <Dialog open onClose={onClose} variant="sheet" wide title={run.name} actions={<Button onClick={onClose}>{t('admin.pdi.run.close')}</Button>}>

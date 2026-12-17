@@ -53,7 +53,7 @@ describe('PDI status tab', () => {
     expect(opened).not.toHaveBeenCalled();
     await user.click(within(panel).getAllByRole('button', { name: 'Close' }).at(-1)!);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Customer dimension' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Customer dimension' })).toHaveFocus());
   });
 
   it('marks no step as the slowest while the run is active', async () => {
