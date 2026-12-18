@@ -310,6 +310,28 @@ export const en = {
         oldTray: 'This Tray is too old to show steps. Update Tray.',
       },
     },
+    kept: {
+      title: 'Kept logs',
+      until: 'Kept by Tray until {time}.',
+      shortened: 'It was too long to keep whole: its start and its end are here, and the text says where a part is left out.',
+      wanted: 'Tray is getting this log to keep it.',
+      again: 'Tray couldn’t get this log to keep it yet, and tries again for up to 24 hours. {why}',
+      noKey: 'Logs aren’t kept: no key is set',
+      noKeyHint:
+        'When the worker drops this run, its log is gone. To keep logs for {days} days, give Tray an encryption key: 32 random bytes in Base64, as tray.runs.logs.key or in a file named by tray.runs.logs.key-file. Then restart Tray. Back the key up: without it nobody can read the kept logs.',
+      badKey: 'Logs aren’t kept: the key can’t be used',
+      badKeyHint: 'Tray’s own log says what is wrong with tray.runs.logs.key or tray.runs.logs.key-file. It must be 32 random bytes in Base64. Then restart Tray.',
+      none: 'Tray doesn’t keep this log: the run ended before logs were kept.',
+      expired: 'Tray has deleted this log: logs are kept for {days} days.',
+      dropped: 'Tray deleted this log early, because kept logs took more space than tray.runs.logs.total-size allows.',
+      unavailable: 'Tray couldn’t get this log to keep it. {why}',
+      locked: 'Tray keeps this log but can’t read it, because key {key} isn’t set any more. Add that key to tray.runs.logs.old-keys, or as another line in the key file, and restart Tray.',
+      errors: {
+        auditOff: 'The audit log is turned off, and kept logs are only shown when each reading is recorded. Turn it on again in Tray or on this server.',
+        locked: 'The kept log can’t be decrypted with the keys Tray has.',
+        notKept: 'Tray doesn’t keep this any more.',
+      },
+    },
     runLog: {
       firstError: 'Go to the first error',
       label: 'Log text of {name}',

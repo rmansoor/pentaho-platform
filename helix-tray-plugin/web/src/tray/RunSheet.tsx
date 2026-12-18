@@ -1,12 +1,13 @@
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
-import { FIND_LIMIT, isActiveRun, offersRunControl, offersRunDetails, useRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
+import { FIND_LIMIT, isActiveRun, offersRunControl, offersRunDetails, useKeptLog, useRunDetails, useTrayRun, type TrayRun, type TrayWorker } from '../api/tray';
 import { formatDateTime } from '../ui/format';
 import { CopyButton } from '../ui/CopyButton';
 import { Figures } from '../ui/Figures';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
+import { KeptNote } from './Kept';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
 import { RunBadge, took } from './RunBadge';
@@ -67,7 +68,17 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
   const noLogs = noLogsReason(worker);
   // Tray's list learns of a change with the worker's next heartbeat; the steps below come straight from the worker. The
   // same query as theirs, so the top can't say something else than they do.
-  const live = useRunDetails(run, [], offersRunDetails(worker));
+  const live = useRunDetails(run, [], offersRunDetails(worker) && isActiveRun(run));
+
+  // What Tray keeps is shown from the start. Whoever is reading the worker's log already isn't moved to the kept one,
+  // unless the worker fails.
+  const kept = useKeptLog(run);
+  const [reading, setReading] = useState(isActiveRun(run));
+  const [workerFailed, setWorkerFailed] = useState(false);
+  const failed = useCallback(() => setWorkerFailed(true), []);
+  if (!reading && kept.data && kept.data.state !== 'kept' && !noLogs) setReading(true);
+  const deciding = !isActiveRun(run) && !reading && kept.isPending;
+  const isKept = !isActiveRun(run) && kept.data?.state === 'kept' && (!reading || workerFailed);
   const asked = isActiveRun(run) && live.data && !live.error;
   const shown: TrayRun = asked ? { ...run, state: live.data.state } : run;
   const reason = run.error || (run.state === 'failed' ? firstError : null);
@@ -109,7 +120,9 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
         ]}
       />
 
-      {offersRunDetails(worker) ? (
+      {deciding ? null : isKept && kept.data?.details ? (
+        <RunDetails key="kept" run={run} now={now} kept />
+      ) : offersRunDetails(worker) ? (
         <RunDetails run={run} now={now} />
       ) : (
         !noLogs && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.run.noDetails')}</p>
@@ -117,7 +130,16 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
 
       <section aria-labelledby="tray-run-log" className="flex min-h-[320px] flex-1 flex-col gap-2">
         <h3 id="tray-run-log" className="m-0 text-[14px] font-bold">{t('tray.run.log')}</h3>
-        {noLogs ? <NoLogsNotice reason={noLogs} /> : <RunLog run={run} onFirstError={setFirstError} />}
+        {kept.data && !isActiveRun(run) && <KeptNote kept={kept.data} />}
+        {deciding ? (
+          <p className="m-0 text-fg-muted">{t('tray.runLog.loading')}</p>
+        ) : isKept ? (
+          <RunLog key="kept" run={run} kept onFirstError={setFirstError} />
+        ) : noLogs ? (
+          <NoLogsNotice reason={noLogs} />
+        ) : (
+          <RunLog run={run} onFirstError={setFirstError} onFailed={failed} />
+        )}
       </section>
     </div>
   );

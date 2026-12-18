@@ -23,6 +23,9 @@ const REASONS: Record<string, MessageKey> = {
   run_details_unavailable: 'tray.details.errors.unavailable',
   worker_unreachable: 'tray.details.errors.unreachable',
   invalid_state: 'tray.details.errors.state',
+  audit_off: 'tray.kept.errors.auditOff',
+  kept_log_locked: 'tray.kept.errors.locked',
+  not_kept: 'tray.kept.errors.notKept',
   // A Tray from before CWDI-247 has no such endpoint.
   not_found: 'tray.details.errors.oldTray',
 };
@@ -169,10 +172,10 @@ const sameAs = (a: RunPart) => (b: RunPart) => a.name === b.name && a.copy === b
  * What a run is doing inside (CWDI-247): its diagram, and a row for each step or entry. In a job, a transformation or
  * job it ran opens in the same place, with the way back above it. That isn't in the address: names are people's own text.
  */
-export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
+export function RunDetails({ run, now, kept = false }: { run: TrayRun; now: number; kept?: boolean }) {
   const [path, setPath] = useState<RunPart[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
-  const query = useRunDetails(run, path);
+  const query = useRunDetails(run, path, true, kept);
   const details = query.data;
 
   const go = (to: RunPart[]) => {

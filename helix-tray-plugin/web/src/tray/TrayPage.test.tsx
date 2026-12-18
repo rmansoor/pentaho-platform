@@ -357,7 +357,7 @@ describe('Tray page', () => {
       expect(within(sheet).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
       await user.click(within(await within(sheet).findByRole('list', { name: 'Recent runs' })).getAllByRole('button')[0]!);
       const run = await screen.findByRole('dialog', { name: /^Run of / });
-      expect(within(run).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
+      expect(await within(run).findByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
       expect(within(run).queryByRole('log')).toBeNull();
     });
   });

@@ -312,6 +312,28 @@ export const de: Catalog = {
         oldTray: 'Dieses Tray ist zu alt, um Schritte anzuzeigen. Aktualisieren Sie Tray.',
       },
     },
+    kept: {
+      title: 'Aufbewahrte Logs',
+      until: 'Tray bewahrt es bis {time} auf.',
+      shortened: 'Es war zu lang, um es ganz aufzubewahren: Hier stehen Anfang und Ende, und im Text steht, wo ein Teil fehlt.',
+      wanted: 'Tray holt dieses Log, um es aufzubewahren.',
+      again: 'Tray konnte dieses Log noch nicht holen, um es aufzubewahren, und versucht es bis zu 24 Stunden lang weiter. {why}',
+      noKey: 'Logs werden nicht aufbewahrt: Es ist kein Schlüssel gesetzt',
+      noKeyHint:
+        'Wenn der Worker diese Ausführung verwirft, ist ihr Log weg. Um Logs {days} Tage aufzubewahren, geben Sie Tray einen Schlüssel: 32 zufällige Bytes in Base64, als tray.runs.logs.key oder in einer Datei, die tray.runs.logs.key-file nennt. Starten Sie Tray dann neu. Sichern Sie den Schlüssel: Ohne ihn kann niemand die aufbewahrten Logs lesen.',
+      badKey: 'Logs werden nicht aufbewahrt: Der Schlüssel ist nicht brauchbar',
+      badKeyHint: 'In Trays eigenem Log steht, was an tray.runs.logs.key oder tray.runs.logs.key-file falsch ist. Nötig sind 32 zufällige Bytes in Base64. Starten Sie Tray dann neu.',
+      none: 'Tray bewahrt dieses Log nicht auf: Die Ausführung endete, bevor Logs aufbewahrt wurden.',
+      expired: 'Tray hat dieses Log gelöscht: Logs werden {days} Tage aufbewahrt.',
+      dropped: 'Tray hat dieses Log vorzeitig gelöscht, weil die aufbewahrten Logs mehr Platz brauchten, als tray.runs.logs.total-size erlaubt.',
+      unavailable: 'Tray konnte dieses Log nicht holen, um es aufzubewahren. {why}',
+      locked: 'Tray bewahrt dieses Log auf, kann es aber nicht lesen, weil der Schlüssel {key} nicht mehr gesetzt ist. Tragen Sie ihn in tray.runs.logs.old-keys oder als weitere Zeile in der Schlüsseldatei ein, und starten Sie Tray neu.',
+      errors: {
+        auditOff: 'Das Audit-Log ist ausgeschaltet, und aufbewahrte Logs werden nur gezeigt, wenn jedes Lesen festgehalten wird. Schalten Sie es in Tray oder auf diesem Server wieder ein.',
+        locked: 'Das aufbewahrte Log lässt sich mit den Schlüsseln, die Tray hat, nicht entschlüsseln.',
+        notKept: 'Tray bewahrt das nicht mehr auf.',
+      },
+    },
     runLog: {
       firstError: 'Zum ersten Fehler',
       label: 'Logtext von {name}',

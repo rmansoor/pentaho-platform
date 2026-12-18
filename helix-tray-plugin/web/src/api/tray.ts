@@ -216,6 +216,20 @@ export const runDetailsSchema = z.object({
 });
 export type RunDetails = z.infer<typeof runDetailsSchema>;
 
+/** Whether Tray keeps the log of an ended run (CWDI-250), until when, and if not, why. */
+export const keptLogSchema = z.object({
+  state: z.enum(['off', 'none', 'wanted', 'kept', 'locked', 'unavailable', 'expired', 'dropped']),
+  /** For `off` no_key or bad_key, for `locked` the key's id, otherwise the code of the last error. */
+  reason: z.string().optional(),
+  keptAt: instant.optional(),
+  expiresAt: instant.optional(),
+  shortened: z.boolean(),
+  truncated: z.boolean(),
+  details: z.boolean(),
+  retentionDays: z.number().int(),
+});
+export type KeptLog = z.infer<typeof keptLogSchema>;
+
 /** An entry that leads into a job's sub-run. A job can hold two entries of the same name, so the copy counts too. */
 export interface RunPart {
   name: string;
@@ -304,11 +318,17 @@ export interface TraySource {
   getRunLog(workerId: string, carteId: string, fromLine: number, signal?: AbortSignal): Promise<RunLogPart>;
   getRunDetails(workerId: string, carteId: string, path: RunPart[], layoutId: string | undefined, signal?: AbortSignal): Promise<RunDetails>;
   controlRun(workerId: string, carteId: string, action: RunAction): Promise<RunControl>;
+  getKeptLog(workerId: string, carteId: string, signal?: AbortSignal): Promise<KeptLog>;
+  /** The kept log from its start; `from` is the last answer's `nextLine`. Like {@link getRunLog}, not for React Query. */
+  getKeptLogText(workerId: string, carteId: string, from: number, signal?: AbortSignal): Promise<RunLogPart>;
+  getKeptDetails(workerId: string, carteId: string, path: RunPart[], signal?: AbortSignal): Promise<RunDetails>;
   drainWorker(id: string): Promise<TrayWorker>;
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
   approveWorker(id: string): Promise<TrayWorker>;
 }
+
+const keptPath = (workerId: string, carteId: string) => `${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/kept`;
 
 export const httpTraySource: TraySource = {
   getConfig: (signal) => getApiJson(`${TRAY_API}/config`, trayConfigSchema, signal),
@@ -332,6 +352,10 @@ export const httpTraySource: TraySource = {
     if (cursor) q.set('cursor', cursor);
     return getApiJson(`${TRAY_API}/runs?${q}`, runPageSchema, signal);
   },
+  getKeptLog: (workerId, carteId, signal) => getApiJson(`${keptPath(workerId, carteId)}`, keptLogSchema, signal),
+  getKeptLogText: (workerId, carteId, from, signal) => getApiJson(`${keptPath(workerId, carteId)}/log?from=${from}`, runLogSchema, signal),
+  getKeptDetails: (workerId, carteId, path, signal) =>
+    getApiJson(`${keptPath(workerId, carteId)}/details?${path.map((p) => `path=${encodeURIComponent(`${p.copy}:${p.name}`)}`).join('&')}`, runDetailsSchema, signal),
   getRunLog: (workerId, carteId, fromLine, signal) =>
     getApiJson(`${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/log?fromLine=${fromLine}`, runLogSchema, signal),
   getRunDetails: (workerId, carteId, path, layoutId, signal) => {
@@ -472,13 +496,14 @@ export const DETAILS_POLL_MS = 5_000;
  * The steps or entries of the open run, or of a sub-run of it, refreshed while the run can still change and the browser
  * tab is shown. The layout is sent once; later answers get it from the one before. Forgotten when the panel closes.
  */
-export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>, path: RunPart[], enabled = true) {
+export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>, path: RunPart[], enabled = true, kept = false) {
   const s = useTraySource();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: trayKeys.details(run.workerId, run.carteId, path),
+    queryKey: [...trayKeys.details(run.workerId, run.carteId, path), kept],
     enabled,
     queryFn: async ({ signal, queryKey }) => {
+      if (kept) return s.getKeptDetails(run.workerId, run.carteId, path, signal);
       const before = queryClient.getQueryData<RunDetails>(queryKey);
       const now = await s.getRunDetails(run.workerId, run.carteId, path, before?.layoutId, signal);
       return now.layout || now.layoutId !== before?.layoutId ? now : { ...now, layout: before?.layout };
@@ -487,9 +512,23 @@ export function useRunDetails(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state
     // Asking again doesn't bring back what is gone.
     retry: false,
     refetchInterval: (q) => {
-      if (!q.state.data && q.state.error) return false;
+      if (kept || (!q.state.data && q.state.error)) return false;
       return isActiveRun(run) || (q.state.data && isActiveRun(q.state.data)) ? DETAILS_POLL_MS : false;
     },
+  });
+}
+
+/** Whether Tray keeps an ended run's log. Asked again while Tray is still getting it. */
+export function useKeptLog(run: Pick<TrayRun, 'workerId' | 'carteId' | 'state'>) {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: ['tray', 'kept', run.workerId, run.carteId],
+    queryFn: ({ signal }) => s.getKeptLog(run.workerId, run.carteId, signal),
+    enabled: !isActiveRun(run),
+    gcTime: 0,
+    // An older Tray has no such endpoint; the worker is asked then, as before.
+    retry: false,
+    refetchInterval: (q) => (q.state.data?.state === 'wanted' ? DETAILS_POLL_MS : false),
   });
 }
 
