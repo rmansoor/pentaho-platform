@@ -1,5 +1,6 @@
-# Starts the Helix console's end-to-end tests every night (CWBA-418). GitHub fires schedules only from the default
-# branch, so this file is on master; everything else is in console-e2e.yml on helix-rebrand, which it calls.
+# Starts the Helix console's end-to-end tests (CWBA-418) and the report export goldens (CWBA-51) every night. GitHub
+# fires schedules only from the default branch, so this file is on master; everything else is in console-e2e.yml and
+# report-goldens.yml on helix-rebrand, which it calls.
 name: console-e2e-nightly
 
 on:
@@ -13,3 +14,5 @@ permissions:
 jobs:
   nightly:
     uses: rmansoor/pentaho-platform/.github/workflows/console-e2e.yml@helix-rebrand
+  report-goldens:
+    uses: rmansoor/pentaho-platform/.github/workflows/report-goldens.yml@helix-rebrand
