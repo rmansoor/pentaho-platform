@@ -66,6 +66,8 @@ jobs:
           sparse-checkout: |
             .github
             helix-console
+            # PdiStatusTab.test.tsx imports a fixture from the backend tests; the build (tsc) needs it on disk.
+            extensions/src/test/resources/PdiJobEntriesResourceTest
 
       - name: Download the plugins
         run: |
