@@ -24,7 +24,6 @@ import org.pentaho.platform.api.util.IVersionHelper;
 import org.pentaho.platform.engine.core.system.PathBasedSystemSettings;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.PentahoSystemPublisher;
-import org.pentaho.platform.engine.core.system.status.PeriodicStatusLogger;
 import org.pentaho.platform.util.messages.LocaleHelper;
 import org.pentaho.platform.web.http.PentahoHttpSessionHelper;
 import org.pentaho.platform.web.http.messages.Messages;
@@ -52,6 +51,11 @@ public class SolutionContextListener implements ServletContextListener {
   private static final IServerStatusProvider serverStatusProvider = IServerStatusProvider.LOCATOR.getProvider();
 
   Logger logger = LoggerFactory.getLogger( getClass() );
+
+  // The two start-up lines (begin + result) go to their own logger so they can be turned on at INFO without enabling
+  // the rest of this package, which ships at WARN. The shipped level is set in assemblies/pentaho-war .../log4j2.xml.
+  static final String STARTUP_LOGGER_NAME = SolutionContextListener.class.getName() + ".startup";
+  private static final Logger startupLogger = LoggerFactory.getLogger( STARTUP_LOGGER_NAME );
 
   public void contextInitialized( final ServletContextEvent event ) {
 
@@ -150,20 +154,44 @@ public class SolutionContextListener implements ServletContextListener {
 
     serverStatusProvider.setStatus( IServerStatusProvider.ServerStatus.STARTING );
     serverStatusProvider.setStatusMessages( new String[] { "Caution, the system is initializing. Do not shut down or restart the system at this time." } );
-    PeriodicStatusLogger.start();
+    final long startupStartTime = System.currentTimeMillis();
+    startupLogger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTING" ) ); //$NON-NLS-1$
 
     boolean initOk = false;
     try {
       initOk = PentahoSystem.init( applicationContext );
-    } finally {
-      updateStatusMessages( initOk );
-      PeriodicStatusLogger.stop();
+    } catch ( RuntimeException | Error e ) {
+      updateStatusMessages( false );
+      logStartupResult( false, System.currentTimeMillis() - startupStartTime, e );
+      throw e;
     }
+    updateStatusMessages( initOk );
+    logStartupResult( initOk, System.currentTimeMillis() - startupStartTime, null );
+
     // This line signals to the scheduler that the system has initialized and that the scheduler can
     // start processing jobs
     PentahoSystemPublisher.getInstance().publish( PentahoSystemPublisher.START_UP_TOPIC, true );
 
     this.showInitializationMessage( initOk, fullyQualifiedServerUrl );
+  }
+
+  /**
+   * Logs a single line reporting the outcome of start-up and how long it took. Called exactly once per start-up,
+   * including when {@link PentahoSystem#init} fails with an exception.
+   *
+   * @param initOk    whether the system initialized successfully
+   * @param elapsedMs how long start-up took, in milliseconds
+   * @param error     the exception that aborted start-up, or {@code null} if start-up completed without throwing
+   */
+  void logStartupResult( boolean initOk, long elapsedMs, Throwable error ) {
+    String elapsed = String.valueOf( elapsedMs );
+    if ( initOk ) {
+      startupLogger.info( Messages.getInstance().getString( "SolutionContextListener.INFO_SERVER_STARTED", elapsed ) ); //$NON-NLS-1$
+    } else if ( error != null ) {
+      startupLogger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ), error ); //$NON-NLS-1$
+    } else {
+      startupLogger.error( Messages.getInstance().getString( "SolutionContextListener.ERROR_SERVER_START_FAILED", elapsed ) ); //$NON-NLS-1$
+    }
   }
 
   private void updateStatusMessages( boolean initOk ) {
