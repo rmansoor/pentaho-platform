@@ -63,6 +63,14 @@ jobs:
           java-version: '17'
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
 
+      # CWBA-502: the zip bundles the data-access plugin. Its CI publishes no Maven package (the registry's copy is from
+      # 28 November), so take the newest green build of rmansoor/data-access master, as the smoke job does.
+      - name: Use the newest data-access build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: .github/ci-data-access-plugin.sh install
+
       # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
       # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
       # -U: the cached Maven repository can hold an older snapshot of a library we patch (CWBA-400).
@@ -83,6 +91,9 @@ jobs:
           echo "path=$zip" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
+
+      - name: Check that the zip has that data-access build
+        run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
       # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
       - name: Check that the zip has our library fixes
