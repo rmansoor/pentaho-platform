@@ -179,7 +179,7 @@ public class TrayResource {
     String user = userName.get();
     SCANS.put( user, "running" );
     audit.accept( "user=" + user + " action=pipeline-readers-scan" );
-    Thread.ofVirtual().name( "pipeline-readers-scan" ).start( () -> {
+    Thread scan = new Thread( () -> {
       try {
         org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo =
           PentahoSystem.get( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
@@ -191,7 +191,9 @@ public class TrayResource {
       } finally {
         SCANNING.set( false );
       }
-    } );
+    }, "pipeline-readers-scan" );
+    scan.setDaemon( true );
+    scan.start();
     return json( 202, Map.of( "state", "running" ) );
   }
 
