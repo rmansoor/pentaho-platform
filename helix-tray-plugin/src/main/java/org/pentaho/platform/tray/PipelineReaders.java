@@ -62,6 +62,16 @@ public final class PipelineReaders {
   }
 
   static final int MAX_PART = 2 * 1024 * 1024;
+  /** A report bundle with more entries, or more bytes unpacked, isn't checked. */
+  static final int MAX_ENTRIES = 2_000;
+  static final long MAX_UNPACKED = 50L * 1024 * 1024;
+
+  /** A file too large to check: too big, too many entries, or too much once unpacked. */
+  public static final class TooLarge extends RuntimeException {
+    TooLarge( String why ) {
+      super( why );
+    }
+  }
   private static final Pattern KETTLE_DS = Pattern.compile( "(^|.*/)datasources/kettle-ds\\d*\\.xml" );
   private static final Pattern CDA_DS = Pattern.compile( "(^|.*/)datasources/cda-ds\\d*\\.xml" );
 
@@ -87,6 +97,8 @@ public final class PipelineReaders {
       if ( p.endsWith( ".xaction" ) ) {
         return action( path, xml( content ) );
       }
+    } catch ( TooLarge e ) {
+      throw e;
     } catch ( Exception e ) {
       // A file that can't be read reads nothing we can tell; the scan lists it as unreadable.
       throw new IllegalArgumentException( "can't read " + path, e );
@@ -99,10 +111,27 @@ public final class PipelineReaders {
   /** A report bundle: its Kettle data sources, and the CDA files its CDA data sources name (with {@code via}). */
   static List<Use> report( String path, byte[] zip ) throws Exception {
     List<Use> out = new ArrayList<>();
+    int entries = 0;
+    long unpacked = 0;
     try ( ZipInputStream in = new ZipInputStream( new ByteArrayInputStream( zip ) ) ) {
       for ( ZipEntry e = in.getNextEntry(); e != null; e = in.getNextEntry() ) {
-        if ( KETTLE_DS.matcher( e.getName() ).matches() ) {
-          Document d = xml( part( in ) );
+        if ( ++entries > MAX_ENTRIES ) {
+          throw new TooLarge( "more than " + MAX_ENTRIES + " entries" );
+        }
+        boolean kettle = KETTLE_DS.matcher( e.getName() ).matches();
+        boolean cda = CDA_DS.matcher( e.getName() ).matches();
+        if ( !kettle && !cda ) {
+          // Skipping unpacks it all the same: count it.
+          unpacked += skip( in, MAX_UNPACKED - unpacked );
+          continue;
+        }
+        byte[] bytes = part( in );
+        unpacked += bytes.length;
+        if ( unpacked > MAX_UNPACKED ) {
+          throw new TooLarge( "more than " + MAX_UNPACKED + " bytes unpacked" );
+        }
+        if ( kettle ) {
+          Document d = xml( bytes );
           for ( Element q : elements( d, "query-file" ) ) {
             out.add( new Use( q.getAttribute( "filename" ), stateOf( resolve( path, q.getAttribute( "filename" ) ) ), true, false, null ) );
           }
@@ -113,8 +142,8 @@ public final class PipelineReaders {
           for ( Element q : elements( d, "query-embedded" ) ) {
             out.add( new Use( q.getAttribute( "name" ), State.INSIDE, true, false, null ) );
           }
-        } else if ( CDA_DS.matcher( e.getName() ).matches() ) {
-          for ( Element c : elements( xml( part( in ) ), "config" ) ) {
+        } else {
+          for ( Element c : elements( xml( bytes ), "config" ) ) {
             String file = c.getAttribute( "file" ).isEmpty() ? c.getAttribute( "path" ) : c.getAttribute( "file" );
             if ( !file.isEmpty() ) {
               out.add( new Use( resolveTarget( path, file ), State.PATH, true, false, "cda" ) );
@@ -237,10 +266,23 @@ public final class PipelineReaders {
 
   // ---------------------------------------------------------------- XML
 
+  /** Reads and drops an entry; throws when it goes past {@code left} bytes. */
+  private static long skip( InputStream in, long left ) throws IOException {
+    byte[] buf = new byte[ 64 * 1024 ];
+    long n = 0;
+    for ( int r; ( r = in.read( buf ) ) > 0; ) {
+      n += r;
+      if ( n > left ) {
+        throw new TooLarge( "more than " + MAX_UNPACKED + " bytes unpacked" );
+      }
+    }
+    return n;
+  }
+
   private static byte[] part( InputStream in ) throws IOException {
     byte[] b = in.readNBytes( MAX_PART + 1 );
     if ( b.length > MAX_PART ) {
-      throw new IOException( "a part of the report is larger than " + MAX_PART + " bytes" );
+      throw new TooLarge( "a part of the report is larger than " + MAX_PART + " bytes" );
     }
     return b;
   }

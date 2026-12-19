@@ -76,6 +76,16 @@ export function PipelineReaders() {
               </tbody>
             </table>
           )}
+          {r.tooLarge.length > 0 && (
+            <details className="mt-3">
+              <summary className="cursor-pointer">{t('tray.readers.tooLarge', { count: r.tooLarge.length })}</summary>
+              <ul className="mb-0 mt-1 break-all">
+                {r.tooLarge.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </details>
+          )}
           {r.unreadable.length > 0 && (
             <details className="mt-3">
               <summary className="cursor-pointer">{t('tray.readers.unreadable', { count: r.unreadable.length })}</summary>

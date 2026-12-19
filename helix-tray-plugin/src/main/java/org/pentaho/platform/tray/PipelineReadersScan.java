@@ -46,10 +46,11 @@ public final class PipelineReadersScan {
 
   /**
    * @param looked     files of these kinds the person may read
-   * @param unreadable files that couldn't be read (damaged or too large), by path
+   * @param unreadable files that couldn't be read (damaged), by path
+   * @param tooLarge   files too large to check: over the size, entry or unpacked limits, by path
    * @param notYours   files of these kinds the person may not read: a count, nothing more
    */
-  public record Result( String finished, int looked, List<Entry> entries, List<String> unreadable, int notYours, boolean cut ) {
+  public record Result( String finished, int looked, List<Entry> entries, List<String> unreadable, List<String> tooLarge, int notYours, boolean cut ) {
   }
 
   private PipelineReadersScan() {
@@ -68,10 +69,11 @@ public final class PipelineReadersScan {
     }
     Map<String, Entry> byPath = new LinkedHashMap<>();
     List<String> unreadable = new ArrayList<>();
+    List<String> tooLarge = new ArrayList<>();
     for ( RepositoryFile f : files ) {
       try {
         if ( f.getFileSize() > MAX_FILE ) {
-          throw new IllegalArgumentException( "too large" );
+          throw new PipelineReaders.TooLarge( "larger than " + MAX_FILE + " bytes" );
         }
         byte[] content;
         try ( InputStream in = repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) {
@@ -81,6 +83,8 @@ public final class PipelineReadersScan {
         if ( !uses.isEmpty() ) {
           byPath.put( f.getPath(), new Entry( kind( f.getPath() ), f.getPath(), owner( repo, f ), found( repo, uses ) ) );
         }
+      } catch ( PipelineReaders.TooLarge e ) {
+        tooLarge.add( f.getPath() );
       } catch ( Exception | LinkageError e ) {
         unreadable.add( f.getPath() );
       }
@@ -106,7 +110,7 @@ public final class PipelineReadersScan {
       }
     }
     int mine = files.size();
-    return new Result( Instant.now().toString(), mine, List.copyOf( out ), List.copyOf( unreadable ), allFiles < 0 ? -1 : Math.max( 0, allFiles - mine ), cut );
+    return new Result( Instant.now().toString(), mine, List.copyOf( out ), List.copyOf( unreadable ), List.copyOf( tooLarge ), allFiles < 0 ? -1 : Math.max( 0, allFiles - mine ), cut );
   }
 
   /** How many files of these kinds a repository holds; for the count of those the person may not read. */

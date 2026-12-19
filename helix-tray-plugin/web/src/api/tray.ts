@@ -337,6 +337,7 @@ export const pipelineReadersSchema = z.object({
       looked: z.number(),
       entries: z.array(readerEntry),
       unreadable: z.array(z.string()),
+      tooLarge: z.array(z.string()).default([]),
       notYours: z.number(),
       cut: z.boolean(),
     })

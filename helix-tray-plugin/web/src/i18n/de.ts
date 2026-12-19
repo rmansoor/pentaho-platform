@@ -128,6 +128,7 @@ export const de: Catalog = {
       notYours: '{count, plural, one {# weitere Datei dieser Arten, die Sie nicht lesen dürfen, wurde nicht durchsucht.} other {# weitere Dateien dieser Arten, die Sie nicht lesen dürfen, wurden nicht durchsucht.}}',
       cut: 'Das Repository enthält mehr Dateien, als ein Scan durchsucht; die Liste ist unvollständig.',
       unreadable: '{count, plural, one {# Datei konnte nicht gelesen werden} other {# Dateien konnten nicht gelesen werden}}',
+      tooLarge: '{count, plural, one {# Datei ist zu groß zum Prüfen; bitte selbst ansehen} other {# Dateien sind zu groß zum Prüfen; bitte selbst ansehen}}',
       inside: 'in der Datei enthalten',
       computed: 'Name wird bei der Ausführung gesetzt',
       outside: 'außerhalb des Repositorys',
