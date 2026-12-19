@@ -118,7 +118,35 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
     return changed;
   };
 
+  let readers: import('../tray').PipelineReaders = { state: 'none' };
   const source: TraySource = {
+    getPipelineReaders: async () => (await wait(), readers),
+    scanPipelineReaders: async () => {
+      await wait();
+      readers = {
+        state: 'done',
+        result: {
+          finished: new Date(now).toISOString(),
+          looked: 85,
+          notYours: 3,
+          cut: false,
+          unreadable: ['/public/old/broken.prpt'],
+          entries: [
+            {
+              kind: 'report',
+              path: '/public/Sales/Orders by region.prpt',
+              owner: 'admin',
+              uses: [
+                { target: '/public/etl/orders.ktr', state: 'PATH', rows: true, job: false, via: null, exists: true },
+                { target: '${dir}/customers.ktr', state: 'COMPUTED', rows: true, job: false, via: null, exists: null },
+              ],
+            },
+            { kind: 'cda', path: '/public/dash/sales.cda', owner: 'suzy', uses: [{ target: '/public/etl/gone.ktr', state: 'PATH', rows: true, job: false, via: null, exists: false }] },
+            { kind: 'dashboard', path: '/public/dash/sales.wcdf', owner: 'suzy', uses: [{ target: '/public/dash/sales.cda', state: 'PATH', rows: true, job: false, via: 'cda', exists: true }] },
+          ],
+        },
+      };
+    },
     getConfig: async () => {
       await wait();
       return config;

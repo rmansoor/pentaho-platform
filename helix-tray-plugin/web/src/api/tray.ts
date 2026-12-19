@@ -319,6 +319,33 @@ export const METRIC_RANGES = {
 } as const satisfies Record<string, { ms: number; step: MetricStep }>;
 export type MetricRange = keyof typeof METRIC_RANGES;
 
+/** What reads rows from a transformation (CWDI-331): reports, CDA files, dashboards, action sequences. */
+const readerUse = z.object({
+  target: z.string(),
+  state: z.enum(['PATH', 'INSIDE', 'COMPUTED', 'OUTSIDE']),
+  rows: z.boolean(),
+  job: z.boolean(),
+  via: z.string().nullable(),
+  exists: z.boolean().nullable(),
+});
+const readerEntry = z.object({ kind: z.enum(['report', 'cda', 'dashboard', 'action']), path: z.string(), owner: z.string().nullable(), uses: z.array(readerUse) });
+export const pipelineReadersSchema = z.object({
+  state: z.enum(['none', 'busy', 'running', 'done', 'failed']),
+  result: z
+    .object({
+      finished: z.string(),
+      looked: z.number(),
+      entries: z.array(readerEntry),
+      unreadable: z.array(z.string()),
+      notYours: z.number(),
+      cut: z.boolean(),
+    })
+    .optional(),
+});
+export type PipelineReaders = z.infer<typeof pipelineReadersSchema>;
+export type ReaderEntry = z.infer<typeof readerEntry>;
+const scanStarted = z.object({ state: z.literal('running') });
+
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
@@ -340,6 +367,8 @@ export interface TraySource {
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
   approveWorker(id: string): Promise<TrayWorker>;
+  getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
+  scanPipelineReaders(): Promise<void>;
 }
 
 const keptPath = (workerId: string, carteId: string) => `${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/kept`;
@@ -383,6 +412,8 @@ export const httpTraySource: TraySource = {
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
   approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
+  getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
+  scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -404,6 +435,7 @@ export const trayKeys = {
   runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? '', filter.last24h ?? false] as const,
   details: (workerId: string, carteId: string, path: RunPart[]) => ['tray', 'details', workerId, carteId, ...path.flatMap((p) => [p.copy, p.name])] as const,
   run: (workerId: string, carteId: string) => ['tray', 'run', workerId, carteId] as const,
+  readers: ['tray', 'pipeline-readers'] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -606,6 +638,22 @@ export function useCancelJob() {
       void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
     },
   });
+}
+
+/** The last scan; asked again every 2 s while one runs. Works without Tray: it reads this server's repository. */
+export function usePipelineReaders() {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: trayKeys.readers,
+    queryFn: ({ signal }) => s.getPipelineReaders(signal),
+    refetchInterval: (q) => (q.state.data?.state === 'running' || q.state.data?.state === 'busy' ? 2000 : false),
+  });
+}
+
+export function useScanPipelineReaders() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: () => s.scanPipelineReaders(), onSettled: () => void queryClient.invalidateQueries({ queryKey: trayKeys.readers }) });
 }
 
 /** The proxy's error code for a failed Tray call, or undefined. */
