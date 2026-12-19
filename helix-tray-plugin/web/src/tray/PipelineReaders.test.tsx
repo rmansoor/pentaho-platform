@@ -14,6 +14,7 @@ describe('Before you switch', () => {
     expect(screen.getByText(/not found/)).toBeTruthy();
     expect(screen.getByText(/through this CDA file/)).toBeTruthy();
     expect(screen.getByText('1 file couldn’t be read')).toBeTruthy();
+    expect(screen.getByText('1 file is too large to check; look at it yourself')).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy());
   });
 });

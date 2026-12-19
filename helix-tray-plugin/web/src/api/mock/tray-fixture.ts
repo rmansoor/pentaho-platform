@@ -131,6 +131,7 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
           notYours: 3,
           cut: false,
           unreadable: ['/public/old/broken.prpt'],
+          tooLarge: ['/public/old/huge.prpt'],
           entries: [
             {
               kind: 'report',

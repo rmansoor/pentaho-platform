@@ -88,5 +88,6 @@ public class PipelineReadersScanTest {
   public void aDamagedFileIsNamedAsUnreadable() {
     PipelineReadersScan.Result r = PipelineReadersScan.scan( repo( "/public/broken.cda", "<CDADescriptor>" ), 1 );
     assertEquals( List.of( "/public/broken.cda" ), r.unreadable() );
+    assertEquals( List.of(), r.tooLarge() );
   }
 }

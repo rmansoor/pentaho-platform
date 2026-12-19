@@ -109,4 +109,36 @@ public class PipelineReadersTest {
     byte[] evil = "<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><CDADescriptor>&e;</CDADescriptor>".getBytes();
     assertThrows( IllegalArgumentException.class, () -> PipelineReaders.uses( "/x.cda", evil ) );
   }
+
+  static byte[] zipOf( int entries, int bytesEach ) throws Exception {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try ( ZipOutputStream z = new ZipOutputStream( out ) ) {
+      byte[] zeros = new byte[ bytesEach ];
+      for ( int i = 0; i < entries; i++ ) {
+        z.putNextEntry( new ZipEntry( "part" + i ) );
+        z.write( zeros );
+      }
+    }
+    return out.toByteArray();
+  }
+
+  @Test
+  public void tooManyEntriesIsTooLargeToCheck() throws Exception {
+    byte[] zip = zipOf( PipelineReaders.MAX_ENTRIES + 1, 1 );
+    assertThrows( PipelineReaders.TooLarge.class, () -> PipelineReaders.uses( "/r.prpt", zip ) );
+  }
+
+  @Test
+  public void tooMuchUnpackedIsTooLargeToCheck() throws Exception {
+    // About 60 MB unpacked from well under 1 MB packed.
+    byte[] zip = zipOf( 30, 2 * 1024 * 1024 );
+    assertTrue( zip.length < 1024 * 1024 );
+    assertThrows( PipelineReaders.TooLarge.class, () -> PipelineReaders.uses( "/r.prpt", zip ) );
+  }
+
+  @Test
+  public void aPartOverItsLimitIsTooLargeToCheck() throws Exception {
+    byte[] prpt = report( Map.of( "datasources/kettle-ds.xml", "<x>" + "a".repeat( PipelineReaders.MAX_PART ) + "</x>" ) );
+    assertThrows( PipelineReaders.TooLarge.class, () -> PipelineReaders.uses( "/r.prpt", prpt ) );
+  }
 }

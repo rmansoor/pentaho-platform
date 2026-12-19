@@ -126,6 +126,7 @@ export const en = {
       notYours: '{count, plural, one {# more file of these kinds you may not read wasn’t looked at.} other {# more files of these kinds you may not read weren’t looked at.}}',
       cut: 'The repository holds more files than one scan looks at; the list is incomplete.',
       unreadable: '{count, plural, one {# file couldn’t be read} other {# files couldn’t be read}}',
+      tooLarge: '{count, plural, one {# file is too large to check; look at it yourself} other {# files are too large to check; look at them yourself}}',
       inside: 'kept inside the file',
       computed: 'name set while it runs',
       outside: 'outside the repository',
