@@ -179,13 +179,49 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.zip-name }}
-      - name: Replace the helix-rebrand-latest pre-release
+      # Swap the asset in place rather than deleting and recreating the release. The old zip stays downloadable until
+      # the new one has fully uploaded, so a failed or partial upload leaves the previous build in place. The tag and
+      # the pre-release are kept (no new version): only the attached zip changes.
+      - name: Publish the zip to the helix-rebrand-latest pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           ZIP: ${{ needs.build.outputs.zip-name }}
         run: |
-          gh release delete helix-rebrand-latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create helix-rebrand-latest "$ZIP" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Pentaho Server CE, helix-rebrand (latest)" \
-            --notes "Built by the pentaho-server-ce workflow from $GITHUB_SHA ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Replaced on every push to helix-rebrand."
+          REL=helix-rebrand-latest
+          notes="Built by the pentaho-server-ce workflow from $GITHUB_SHA ($GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID). Replaced on every push to helix-rebrand."
+          # 1. Make sure the pre-release exists. The first time, stage it as a draft with no asset, then publish it
+          #    empty; on later runs leave it alone (deleting it is what used to drop the download mid-publish).
+          if ! gh release view "$REL" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$REL" --repo "$REPO" --target "$GITHUB_SHA" --prerelease --draft \
+              --title "Pentaho Server CE, helix-rebrand (latest)" --notes "$notes"
+            gh release edit "$REL" --repo "$REPO" --draft=false
+          fi
+          # 2. Upload the new build under a temporary name. If this fails, the live asset ($ZIP) is untouched, so the
+          #    previous build stays downloadable. --clobber only replaces a leftover temp asset from a failed run.
+          tmp="_uploading-$ZIP"
+          cp "$ZIP" "$tmp"
+          gh release upload "$REL" "$tmp" --repo "$REPO" --clobber
+          # 3. Swap: delete the old canonical asset (if any), then rename the freshly uploaded one to the canonical name.
+          old=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$ZIP\") | .id")
+          [ -z "$old" ] || gh api --method DELETE "repos/$REPO/releases/assets/$old"
+          new=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$tmp\") | .id")
+          gh api --method PATCH "repos/$REPO/releases/assets/$new" -f name="$ZIP" >/dev/null
+          # 3b. Delete any other server-ce zip left over (step 3 only removed the asset named exactly $ZIP, so a build
+          #     whose zip name changed - e.g. a version bump - would leave the previous version's zip behind), and any
+          #     stray temp asset from a failed run. Consumers that glob pentaho-server-ce-*.zip (console-e2e,
+          #     report-goldens, ci-oak-smoke) must then find exactly one zip - this build.
+          gh api "repos/$REPO/releases/tags/$REL" --jq '.assets[] | "\(.name)\t\(.id)"' \
+          | while IFS=$'\t' read -r name id; do
+              [ "$name" = "$ZIP" ] && continue
+              case "$name" in
+                pentaho-server-ce-*.zip|_uploading-*) gh api --method DELETE "repos/$REPO/releases/assets/$id" ;;
+              esac
+            done
+          # 4. Point the pre-release at this commit and refresh the notes. This sets the release's targetCommitish;
+          #    consumers that need the commit this build came from must read targetCommitish, NEVER the tag: the tag
+          #    helix-rebrand-latest already exists, so it stays on the commit it was first created at and never moves.
+          #    Note a narrow race: between the upload above and this edit, a consumer can fetch the new zip while
+          #    targetCommitish still names the previous commit; report-goldens' sha-before/after-download check cannot
+          #    detect that. It is rare, and narrower than the old delete-and-recreate flow, so it is left as is.
+          gh release edit "$REL" --repo "$REPO" --target "$GITHUB_SHA" --prerelease --notes "$notes"
