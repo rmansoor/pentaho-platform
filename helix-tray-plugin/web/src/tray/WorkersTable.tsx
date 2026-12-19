@@ -47,7 +47,7 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
     return rows.sort((a, b) => {
       const c =
         sort.key === 'state'
-          ? STATE_ORDER[a.state] - STATE_ORDER[b.state]
+          ? (STATE_ORDER[a.state] ?? 2) - (STATE_ORDER[b.state] ?? 2)
           : sort.key === 'heartbeat'
             ? beat(a) - beat(b)
             : 0;

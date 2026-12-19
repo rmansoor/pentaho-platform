@@ -12,10 +12,17 @@ import { ApiError, deleteApi, getApiJson, postApiJson, TRAY_API } from './http';
  * tray_auth_failed (502, Tray refused the server's admin token).
  */
 
-export const WORKER_STATES = ['PENDING', 'ONLINE', 'DRAINING', 'STALE', 'OFFLINE', 'DEREGISTERED'] as const;
-export type WorkerState = (typeof WORKER_STATES)[number];
+/**
+ * A state as Tray names it. A newer Tray can have one this page doesn't know: that shows as text, and must never make a
+ * whole list unreadable.
+ */
+type OpenState<Known extends string> = Known | (string & {});
+const openState = <Known extends string>() => z.string() as unknown as z.ZodType<OpenState<Known>, string>;
 
-const workerState = z.enum(WORKER_STATES);
+export const WORKER_STATES = ['PENDING', 'ONLINE', 'DRAINING', 'STALE', 'OFFLINE', 'DEREGISTERED'] as const;
+export type WorkerState = OpenState<(typeof WORKER_STATES)[number]>;
+
+const workerState = openState<WorkerState>();
 const instant = z.string();
 
 export const trayConfigSchema = z.object({
@@ -94,13 +101,13 @@ const workerList = z.object({ workers: z.array(workerSchema) });
 
 /* Jobs (CWDI-187..191): Tray's queue. Values of parameters and variables never leave Tray, only their names. */
 export const JOB_STATES = ['QUEUED', 'DISPATCHED', 'RUNNING', 'FINISHED', 'FAILED', 'CANCELLED', 'LOST'] as const;
-export type JobState = (typeof JOB_STATES)[number];
+export type JobState = OpenState<(typeof JOB_STATES)[number]>;
 /** Jobs that haven't ended: the queue view shows these. */
 export const ACTIVE_JOB_STATES: JobState[] = ['QUEUED', 'DISPATCHED', 'RUNNING'];
 
 export const jobSchema = z.object({
   jobId: z.string(),
-  state: z.enum(JOB_STATES),
+  state: openState<JobState>(),
   kind: z.enum(['trans', 'job']),
   name: z.string(),
   source: z.object({ type: z.string(), path: z.string() }).passthrough(),
@@ -120,13 +127,15 @@ export const jobSchema = z.object({
   endedAt: instant.nullable(),
   placement: z.string().nullable(),
   error: z.string().nullable(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
 });
 export type TrayJob = z.infer<typeof jobSchema>;
 
 const jobList = z.object({ jobs: z.array(jobSchema) });
 
-export const RUN_STATES = ['waiting', 'running', 'paused', 'stopped', 'finished', 'failed'] as const;
-export type RunState = (typeof RUN_STATES)[number];
+export const RUN_STATES = ['waiting', 'running', 'paused', 'stopped', 'finished', 'failed', 'lost'] as const;
+export type RunState = OpenState<(typeof RUN_STATES)[number]>;
 
 /** A transformation or job a worker reported running (CWDI-175), as Tray keeps it. */
 export const runSchema = z.object({
@@ -136,9 +145,11 @@ export const runSchema = z.object({
   trayJobId: z.string().nullable().optional(),
   kind: z.enum(['job', 'trans']),
   name: z.string(),
-  state: z.enum(RUN_STATES),
+  state: openState<RunState>(),
   status: z.string(),
   error: z.string().nullable().optional(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
   startedAt: instant.nullable().optional(),
   endedAt: instant.nullable().optional(),
   durationMs: z.number().nullable().optional(),
@@ -157,7 +168,7 @@ export const runLogSchema = z.object({
 });
 export type RunLogPart = z.infer<typeof runLogSchema>;
 
-const runPartState = z.enum(RUN_STATES);
+const runPartState = openState<RunState>();
 const count = z.number().int().min(0);
 
 /** One step of a transformation, its copies added up (CWDI-247). */
@@ -248,7 +259,7 @@ export type RunAction = 'stop' | 'pause' | 'resume';
 /** What the worker answered: whether it did anything, and how the run is right after. `stopping` until it has ended. */
 export const runControlSchema = z.object({
   applied: z.boolean(),
-  state: z.enum(['waiting', 'running', 'paused', 'stopping', 'finished', 'failed', 'stopped']),
+  state: openState<RunState | 'stopping'>(),
   jobCancelled: z.boolean(),
 });
 export type RunControl = z.infer<typeof runControlSchema>;
@@ -274,6 +285,9 @@ export interface RunQuery {
 
 /** Runs that can still change. */
 export const ACTIVE_RUN_STATES: readonly RunState[] = ['waiting', 'running', 'paused'];
+/** Tray hears nothing from this worker, so what its runs are doing now isn't known (CWDI-340). */
+export const isUnreachable = (w: TrayWorker | undefined): boolean => w?.state === 'OFFLINE' || w?.state === 'DEREGISTERED';
+
 export const isActiveRun = (run: { state: string }) => (ACTIVE_RUN_STATES as readonly string[]).includes(run.state);
 
 export const METRIC_STEPS = ['1m', '5m', '1h'] as const;

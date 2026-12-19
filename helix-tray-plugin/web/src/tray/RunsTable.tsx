@@ -6,7 +6,8 @@ import { formatDateTime } from '../ui/format';
 import { openRow } from '../ui/openRow';
 import { QueryError } from '../ui/QueryError';
 import { t } from '../i18n';
-import { RunBadge, took } from './RunBadge';
+import { errorText } from './format';
+import { RunBadge, runUnreachable, took, UnreachableNote } from './RunBadge';
 
 const selectClass = 'h-9 rounded-control border border-border bg-surface px-2.5 text-[13px] text-fg';
 
@@ -110,7 +111,8 @@ export function RunsTable({ workers, now, filter, onFilter, onOpen, headingRef }
                       </th>
                       <td className="px-3 py-2.5">
                         <RunBadge run={r} />
-                        {r.error && <span className="mt-1 line-clamp-2 max-w-[320px] text-[12px] break-words text-danger-fg">{r.error}</span>}
+                        {runUnreachable(r, worker) && <span className="mt-1 block"><UnreachableNote /></span>}
+                        {errorText(r) && <span className="mt-1 line-clamp-2 max-w-[320px] text-[12px] break-words text-danger-fg">{errorText(r)}</span>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px]">{r.workerName ?? worker?.name ?? <span className="font-mono">{r.workerId}</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-fg-soft">{r.startedAt ? formatDateTime(new Date(r.startedAt)) : '—'}</td>
