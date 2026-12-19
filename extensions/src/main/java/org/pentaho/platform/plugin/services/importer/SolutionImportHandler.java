@@ -101,6 +101,8 @@ public class SolutionImportHandler implements IPlatformImportHandler {
   protected static class ImportState {
     /** whether the import was partially successful. */
     protected boolean partialImport;
+    /** CWBA-514: names of files skipped because no import converter is registered for their extension. */
+    protected List<String> skippedFiles = new ArrayList<>();
     protected Map<String, RepositoryFileImportBundle.Builder> cachedImports = new HashMap<>();
     protected boolean overwriteFile;
     protected List<IRepositoryFileBundle> files = new ArrayList<>();
@@ -195,7 +197,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       runImportHelpers( getImportCtx( importState ) );
     }
     if ( importState.partialImport ) {
-      throw new PlatformImportException( "Some files have invalid mime types",
+      throw new PlatformImportException(
+        Messages.getInstance().getString( "SolutionImportHandler.ERROR_PARTIAL_IMPORT_UNREGISTERED_MIME",
+          String.join( ", ", importState.skippedFiles ) ),
         PlatformImportException.PUBLISH_PARTIAL_UPLOAD );
     }
   }
@@ -895,7 +899,8 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     return path;
   }
 
-  private boolean processZip( InputStream inputStream, ImportState importState ) {
+  @VisibleForTesting
+  boolean processZip( InputStream inputStream, ImportState importState ) {
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_REPOSITORY_OBJECT" ) );
     }
@@ -910,6 +915,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         boolean isDir = entry.isDirectory();
         if ( !isDir ) {
           if ( !solutionHelper.isInApprovedExtensionList( entryName ) ) {
+            getLogger().warn( Messages.getInstance().getString(
+                "SolutionImportHandler.WARN_SKIPPED_UNREGISTERED_MIME", decodedEntryName ) );
+            importState.skippedFiles.add( decodedEntryName );
             zipInputStream.closeEntry();
             entry = zipInputStream.getNextEntry();
             importState.partialImport = true;
