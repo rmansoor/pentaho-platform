@@ -56,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 
 
@@ -349,6 +350,17 @@ public class MondrianCatalogRepositoryHelper {
     }
   }
 
+  private static final String REMOVED = "removed-";
+
+  /** A new name for the folder of a catalog that is being removed: no list of catalogs shows it. */
+  public static String nameWhileRemoved() {
+    return REMOVED + UUID.randomUUID();
+  }
+
+  public static boolean isBeingRemoved( String folderName ) {
+    return folderName.matches( REMOVED + "\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}" );
+  }
+
   /**
    * Provides a list of the catalog names hosted locally on this server.
    */
@@ -360,7 +372,9 @@ public class MondrianCatalogRepositoryHelper {
 
     if ( serversFolder != null ) {
       for ( RepositoryFile repoFile : repository.getChildren( serversFolder.getId() ) ) {
-        names.add( repoFile.getName() );
+        if ( !isBeingRemoved( repoFile.getName() ) ) {
+          names.add( repoFile.getName() );
+        }
       }
     }
     return names;
