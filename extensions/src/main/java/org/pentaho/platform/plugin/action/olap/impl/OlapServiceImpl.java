@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.plugin.action.olap.impl;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Collections2;
 import mondrian.olap.MondrianServer;
@@ -37,7 +38,9 @@ import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.IConnectionUserRoleMapper;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.PentahoAccessControlException;
+import org.pentaho.platform.api.repository2.unified.IAclNodeHelper;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
+import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -52,6 +55,7 @@ import org.pentaho.platform.plugin.services.importexport.legacy.MondrianCatalogR
 import org.pentaho.platform.plugin.services.importexport.legacy.MondrianCatalogRepositoryHelper.HostedCatalogInfo;
 import org.pentaho.platform.plugin.services.importexport.legacy.MondrianCatalogRepositoryHelper.Olap4jServerInfo;
 import org.pentaho.platform.repository.solution.filebased.MondrianVfs;
+import org.pentaho.platform.repository2.unified.jcr.JcrAclNodeHelper;
 import org.pentaho.platform.util.messages.LocaleHelper;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
@@ -101,12 +105,13 @@ public class OlapServiceImpl implements IOlapService {
   private static final Log LOG = getLogger();
 
   /*
-   * Do not access these two fields directly. They need to be accessed through
-   * getRepository and getHelper because we can't init them before spring is
+   * Do not access these three fields directly. They need to be accessed through
+   * getRepository, getHelper and getAclHelper because we can't init them before spring is
    * done initializing the sub modules.
    */
   private IUnifiedRepository repository;
   private MondrianCatalogRepositoryHelper helper;
+  private IAclNodeHelper aclHelper;
 
   private MondrianServer server;
   private final List<IOlapConnectionFilter> filters;
@@ -175,6 +180,18 @@ public class OlapServiceImpl implements IOlapService {
           getRepository() );
     }
     return helper;
+  }
+
+  synchronized IAclNodeHelper getAclHelper() {
+    if ( aclHelper == null ) {
+      aclHelper = new JcrAclNodeHelper( getRepository() );
+    }
+    return aclHelper;
+  }
+
+  @VisibleForTesting
+  synchronized void setAclHelper( IAclNodeHelper aclHelper ) {
+    this.aclHelper = aclHelper;
   }
 
   public synchronized void setHelper( MondrianCatalogRepositoryHelper helper ) {
@@ -397,7 +414,7 @@ public class OlapServiceImpl implements IOlapService {
       LOG.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION", name ), //$NON-NLS-1$
         IOlapServiceException.Reason.ACCESS_DENIED );
     }
 
@@ -405,7 +422,7 @@ public class OlapServiceImpl implements IOlapService {
     if ( getCatalogNames( session ).contains( name ) && !overwrite ) {
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0004_ALREADY_EXISTS" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0004_ALREADY_EXISTS", name ), //$NON-NLS-1$
         IOlapServiceException.Reason.ALREADY_EXISTS );
     }
 
@@ -418,11 +435,58 @@ public class OlapServiceImpl implements IOlapService {
     }
   }
 
+  /**
+   * Whether a session may do something with a catalog. Both the permissions of the catalog's folder and those set for
+   * the data source have to allow it.
+   *
+   * @param perms   READ to list and to open the catalog, WRITE to replace it, DELETE to delete it
+   * @param session the user's session, or null when the server itself asks
+   * @return false also when the permissions can't be read
+   */
   protected boolean hasAccess(
     final String catalogName,
     final EnumSet<RepositoryFilePermission> perms,
     IPentahoSession session ) {
-    return getHelper().hasAccess( catalogName, perms, session );
+
+    if ( session == null ) {
+      // No session is equivalent to root access.
+      return true;
+    }
+
+    try {
+      return getHelper().hasAccess( catalogName, perms, session )
+        && hasDataSourceAccess( catalogName, perms, session );
+    } catch ( Exception e ) {
+      LOG.warn( "No access to catalog " + catalogName + ", because its permissions can't be read: " + e );
+      LOG.debug( "Error checking access to catalog " + catalogName, e );
+      return false;
+    }
+  }
+
+  /**
+   * Asks for the permissions set for the data source, the same ones {@link
+   * org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogHelper} asks for.
+   */
+  private boolean hasDataSourceAccess( String catalogName, EnumSet<RepositoryFilePermission> perms,
+                                       IPentahoSession session ) throws Exception {
+
+    // Looked up as the system: a catalog the user can't see isn't a new one
+    final Callable<RepositoryFile> lookup = () -> getHelper().getMondrianCatalogFile( catalogName );
+    final RepositoryFile catalog =
+      isSecurityEnabled() ? SecurityHelper.getInstance().runAsSystem( lookup ) : lookup.call();
+
+    if ( catalog == null ) {
+      // A new catalog, or a remote one. Those have no permissions other than the folder's.
+      return true;
+    }
+
+    final IPentahoSession origSession = PentahoSessionHolder.getSession();
+    PentahoSessionHolder.setSession( session );
+    try {
+      return getAclHelper().canAccess( catalog, perms );
+    } finally {
+      PentahoSessionHolder.setSession( origSession );
+    }
   }
 
   public void addOlap4jCatalog(
@@ -440,7 +504,7 @@ public class OlapServiceImpl implements IOlapService {
       LOG.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION", name ), //$NON-NLS-1$
         IOlapServiceException.Reason.ACCESS_DENIED );
     }
 
@@ -448,7 +512,7 @@ public class OlapServiceImpl implements IOlapService {
     if ( getCatalogNames( session ).contains( name ) && !overwrite ) {
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0004_ALREADY_EXISTS" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0004_ALREADY_EXISTS", name ), //$NON-NLS-1$
         IOlapServiceException.Reason.ALREADY_EXISTS );
     }
     getHelper().addOlap4jServer( name, className, URL, user, password, props );
@@ -461,7 +525,7 @@ public class OlapServiceImpl implements IOlapService {
       LOG.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION", name ), //$NON-NLS-1$
         IOlapServiceException.Reason.ACCESS_DENIED );
     }
 
@@ -660,12 +724,13 @@ public class OlapServiceImpl implements IOlapService {
       LOG.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
-          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION" ), //$NON-NLS-1$
+          "OlapServiceImpl.ERROR_0003_INSUFFICIENT_PERMISSION", catalogName ), //$NON-NLS-1$
         IOlapServiceException.Reason.ACCESS_DENIED );
     }
 
-    // Check its existence.
-    if ( !getCatalogNames( session ).contains( catalogName ) ) {
+    // Check its existence. The access check above is enough for this catalog: no need to check the others as well.
+    final boolean remote = getHelper().getOlap4jServers().contains( catalogName );
+    if ( !remote && !getHelper().getHostedCatalogs().contains( catalogName ) ) {
       throw new IOlapServiceException(
         Messages.getInstance().getErrorString(
           "MondrianCatalogHelper.ERROR_0015_CATALOG_NOT_FOUND",
@@ -673,7 +738,7 @@ public class OlapServiceImpl implements IOlapService {
     }
 
     // Check if it is a remote server
-    if ( getHelper().getOlap4jServers().contains( catalogName ) ) {
+    if ( remote ) {
       return makeOlap4jConnection( catalogName );
     }
 

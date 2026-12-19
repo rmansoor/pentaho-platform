@@ -558,14 +558,12 @@ public class MondrianCatalogRepositoryHelper {
     // If the connection doesn't exist yet and we're trying to create it,
     // we need to check the parent folder instead.
     final String path;
-    if ( !getHostedCatalogs().contains( catalogName )
-      && !getOlap4jServers().contains( catalogName )
-      && perms.contains( RepositoryFilePermission.WRITE ) ) {
-      path = isHosted( catalogName )
-        ? ETC_MONDRIAN_JCR_FOLDER
-        : ETC_OLAP_SERVERS_JCR_FOLDER;
+    if ( isHosted( catalogName ) ) {
+      path = makeHostedPath( catalogName );
+    } else if ( perms.contains( RepositoryFilePermission.WRITE ) && !getOlap4jServers().contains( catalogName ) ) {
+      path = ETC_OLAP_SERVERS_JCR_FOLDER;
     } else {
-      path = makePath( catalogName );
+      path = makeGenericPath( catalogName );
     }
 
     final IPentahoSession origSession = PentahoSessionHolder.getSession();
@@ -615,15 +613,8 @@ public class MondrianCatalogRepositoryHelper {
   }
 
   private boolean isHosted( String name ) {
-    return getHostedCatalogs().contains( name );
-  }
-
-  private String makePath( String catalogName ) {
-    if ( isHosted( catalogName ) ) {
-      return makeHostedPath( catalogName );
-    } else {
-      return makeGenericPath( catalogName );
-    }
+    // asked for every catalog of a list: don't read the whole folder each time
+    return getMondrianCatalogFile( name ) != null;
   }
 
   public final class Olap4jServerInfo {
