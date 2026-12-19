@@ -207,5 +207,21 @@ jobs:
           [ -z "$old" ] || gh api --method DELETE "repos/$REPO/releases/assets/$old"
           new=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$tmp\") | .id")
           gh api --method PATCH "repos/$REPO/releases/assets/$new" -f name="$ZIP" >/dev/null
-          # 4. Point the pre-release at this commit and refresh the notes.
+          # 3b. Delete any other server-ce zip left over (step 3 only removed the asset named exactly $ZIP, so a build
+          #     whose zip name changed - e.g. a version bump - would leave the previous version's zip behind), and any
+          #     stray temp asset from a failed run. Consumers that glob pentaho-server-ce-*.zip (console-e2e,
+          #     report-goldens, ci-oak-smoke) must then find exactly one zip - this build.
+          gh api "repos/$REPO/releases/tags/$REL" --jq '.assets[] | "\(.name)\t\(.id)"' \
+          | while IFS=$'\t' read -r name id; do
+              [ "$name" = "$ZIP" ] && continue
+              case "$name" in
+                pentaho-server-ce-*.zip|_uploading-*) gh api --method DELETE "repos/$REPO/releases/assets/$id" ;;
+              esac
+            done
+          # 4. Point the pre-release at this commit and refresh the notes. This sets the release's targetCommitish;
+          #    consumers that need the commit this build came from must read targetCommitish, NEVER the tag: the tag
+          #    helix-rebrand-latest already exists, so it stays on the commit it was first created at and never moves.
+          #    Note a narrow race: between the upload above and this edit, a consumer can fetch the new zip while
+          #    targetCommitish still names the previous commit; report-goldens' sha-before/after-download check cannot
+          #    detect that. It is rare, and narrower than the old delete-and-recreate flow, so it is left as is.
           gh release edit "$REL" --repo "$REPO" --target "$GITHUB_SHA" --prerelease --notes "$notes"
