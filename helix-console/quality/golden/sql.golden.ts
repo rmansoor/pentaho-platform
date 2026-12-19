@@ -48,6 +48,7 @@ function sql(db: string, query: string): number {
 }
 
 for (const report of REPORTS) {
+  if (report.noFigures) continue;
   test(`${report.id} figures match the sample data`, async ({ request }) => {
     const q = new URLSearchParams();
     for (const [name, list] of Object.entries(report.values)) for (const v of list) q.append(name, v);

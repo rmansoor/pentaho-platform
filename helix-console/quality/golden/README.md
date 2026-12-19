@@ -34,7 +34,7 @@ Reports are rendered with fixed parameter values (`reports.ts`), never with a de
 
 ## Figures checked against SQL
 
-`sql.golden.ts` reads two or three figures per report from its CSV export, always including a grand total, and compares them with a query on the sample data (`SqlValue.java`, with the server's HSQLDB driver). The goldens freeze what a report shows; this makes sure a wrong total never becomes the reference.
+`sql.golden.ts` reads two or three figures per report from its CSV export, always including a grand total, and compares them with a query on the sample data (`SqlValue.java`, with the server's HSQLDB driver). The goldens freeze what a report shows; this makes sure a wrong total never becomes the reference. A report of charts only (Chart Gallery) has no figures in its CSV; `noFigures` in `reports.ts` says so, and its pictures and HTML compare the charts.
 
 ## Known bugs kept in the goldens
 

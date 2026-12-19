@@ -21,6 +21,8 @@ export interface GoldenReport {
    * Two or three per report, always including a grand total. `read` takes them from the report's CSV export.
    */
   figures: Figure[];
+  /** Why a report has no figures to check (a report of charts only: its CSV holds no numbers). */
+  noFigures?: string;
 }
 
 /** Where a figure is in the CSV, as rows of their non-empty cells. */
@@ -37,12 +39,27 @@ export interface Figure {
 /** "$ 7,290.36", "6,450  units", "-$11,108", "16.28 %" → the number. */
 export const num = (cell: string) => Number(cell.replace(/[^0-9.-]/g, ''));
 /** The `n`th non-empty cell after the first row cell equal to `label`. */
-export const after = (label: string, n = 1): Reader => (rows) => {
+export const after = (label: string | RegExp, n = 1): Reader => (rows) => {
   for (const row of rows) {
-    const i = row.indexOf(label);
+    const i = typeof label === 'string' ? row.indexOf(label) : row.findIndex((c) => label.test(c));
     if (i >= 0 && row[i + n] !== undefined) return num(row[i + n]!);
   }
   throw new Error(`No "${label}" with ${n} cells after it in the CSV`);
+};
+/** The number in the first cell that matches `re` (its first group), e.g. "26 tickets" in a subtitle. */
+export const match = (re: RegExp): Reader => (rows) => {
+  for (const c of rows.flat()) {
+    const m = re.exec(c);
+    if (m) return num(m[1]!);
+  }
+  throw new Error(`No cell matches ${re} in the CSV`);
+};
+/** The `n`th cell of the first row matching `re` after the row whose first cell starts with `heading`. */
+export const under = (heading: string, re: RegExp, n: number): Reader => (rows) => {
+  const start = rows.findIndex((r) => r[0]!.startsWith(heading));
+  const row = rows.slice(start + 1).find((r) => r.some((c) => re.test(c)));
+  if (start < 0 || !row?.[n]) throw new Error(`No ${re} under "${heading}" in the CSV`);
+  return num(row[n]!);
 };
 /** The sum of the cells that match `re` (its first group is the number). */
 export const sumOf = (re: RegExp): Reader => (rows) => rows.flat().reduce((t, c) => {
@@ -54,6 +71,10 @@ export const stockInProductRows: Reader = (rows) =>
   rows.filter((r) => r.some((c) => /^S\d+_\d+$/.test(c))).reduce((t, r) => t + num(r.find((c) => /^[\d,]+\s+units$/.test(c)) ?? '0'), 0);
 /** How many different cells match `re`. */
 export const countOf = (re: RegExp): Reader => (rows) => new Set(rows.flat().filter((c) => re.test(c))).size;
+
+const LAB =
+  "FROM LAB_RESULT R JOIN LAB_TEST T ON T.LAB_TEST_ID = R.LAB_TEST_ID JOIN DIM_DATE D ON D.DATE_KEY = R.RESULT_DATE_KEY WHERE T.LAB_CATEGORY = 'Chemistry' AND T.LAB_TEST_NAME IN ('Glucose, fasting', 'Hemoglobin A1c', 'Lactate', 'Vitamin D, 25-hydroxy') AND R.ABNORMAL_FLAG IN ('Critical', 'High', 'Low') AND D.FULL_DATE BETWEEN DATE '2026-10-01' AND DATE '2026-10-31'";
+const PATIENT = "FROM ENCOUNTER E JOIN PATIENT P ON P.PATIENT_ID = E.PATIENT_ID WHERE P.MRN = 'MRN10079154'";
 
 export const REPORTS: GoldenReport[] = [
   {
@@ -147,6 +168,84 @@ export const REPORTS: GoldenReport[] = [
       { what: 'net new MRR, year to date (grand total)', db: 'saas', sql: 'SELECT SUM(R.NET_NEW_MRR) FROM MRR_MONTHLY R JOIN DIM_MONTH M ON R.MONTH_KEY = M.MONTH_KEY WHERE M.YEAR_ID = 2026', read: (rows) => num(rows[rows.findIndex((r) => r.includes('Highest MRR')) + 1]![1]!), within: 0.5 },
       { what: 'MRR in 2026-01', db: 'saas', sql: "SELECT SUM(R.MRR) FROM MRR_MONTHLY R JOIN DIM_MONTH M ON R.MONTH_KEY = M.MONTH_KEY WHERE M.YEAR_MONTH = '2026-01'", read: after('2026-01'), within: 0.5 },
       { what: 'highest MRR', db: 'saas', sql: 'SELECT MAX(T) FROM (SELECT SUM(R.MRR) T FROM MRR_MONTHLY R JOIN DIM_MONTH M ON R.MONTH_KEY = M.MONTH_KEY WHERE M.YEAR_ID = 2026 GROUP BY M.YEAR_MONTH)', read: (rows) => num(rows[rows.findIndex((r) => r.includes('Highest MRR')) + 1]![0]!), within: 0.5 },
+    ],
+  },
+  {
+    id: 'income-statement',
+    path: '/public/Steel Wheels/Reports/Income Statement (report).prpt',
+    values: {},
+    figures: [
+      { what: 'net income (grand total)', db: 'sampledata', sql: 'SELECT SUM("Amount") FROM TRIAL_BALANCE', read: after('Net Income') },
+      { what: 'total revenue', db: 'sampledata', sql: "SELECT SUM(\"Amount\") FROM TRIAL_BALANCE WHERE \"Category\" = 'Revenue'", read: after('Total Revenue') },
+    ],
+  },
+  {
+    id: 'chart-gallery',
+    path: '/public/Flowboard SaaS/Reports/Chart Gallery.prpt',
+    values: {},
+    figures: [],
+    noFigures: 'Charts only: its CSV holds the title and nothing else. The pictures and the HTML compare the charts.',
+  },
+  {
+    id: 'customer-health',
+    path: '/public/Flowboard SaaS/Reports/Customer Health.prpt',
+    values: { Segment: ['Enterprise'] },
+    figures: [
+      {
+        what: 'customers (grand total)',
+        db: 'saas',
+        sql: "SELECT COUNT(*) FROM (SELECT A.ACCOUNT_ID FROM ACCOUNT A JOIN NPS_RESPONSE N ON N.ACCOUNT_ID = A.ACCOUNT_ID WHERE A.SEGMENT = 'Enterprise' AND A.STATUS = 'Active' GROUP BY A.ACCOUNT_ID HAVING SUM(N.RESPONSE_COUNT) >= 5)",
+        read: match(/(\d+) active customers/),
+      },
+      { what: 'Zenith Design answers', db: 'saas', sql: "SELECT SUM(N.RESPONSE_COUNT) FROM ACCOUNT A JOIN NPS_RESPONSE N ON N.ACCOUNT_ID = A.ACCOUNT_ID WHERE A.ACCOUNT_NAME = 'Zenith Design'", read: after('Zenith Design', 3) },
+      { what: 'Zenith Design score', db: 'saas', sql: "SELECT AVG(CAST(N.SCORE AS DOUBLE)) FROM ACCOUNT A JOIN NPS_RESPONSE N ON N.ACCOUNT_ID = A.ACCOUNT_ID WHERE A.ACCOUNT_NAME = 'Zenith Design'", read: after('Zenith Design', 4), within: 0.05 },
+    ],
+  },
+  {
+    id: 'support-tickets',
+    path: '/public/Flowboard SaaS/Reports/Support Tickets.prpt',
+    values: { Account: ['Juniper Cloud BV'] },
+    figures: [
+      { what: 'tickets (grand total)', db: 'saas', sql: "SELECT COUNT(*) FROM SUPPORT_TICKET T JOIN ACCOUNT A ON A.ACCOUNT_ID = T.ACCOUNT_ID WHERE A.ACCOUNT_NAME = 'Juniper Cloud BV'", read: match(/(\d+) tickets/) },
+      { what: 'within the service level', db: 'saas', sql: "SELECT SUM(T.SLA_MET) FROM SUPPORT_TICKET T JOIN ACCOUNT A ON A.ACCOUNT_ID = T.ACCOUNT_ID WHERE A.ACCOUNT_NAME = 'Juniper Cloud BV'", read: match(/(\d+) within the service level/) },
+      { what: 'ticket 15900 solved in (h)', db: 'saas', sql: 'SELECT RESOLUTION_HOURS FROM SUPPORT_TICKET WHERE TICKET_ID = 15900', read: after('15900', 5), within: 0.05 },
+    ],
+  },
+  {
+    id: 'encounter-summary',
+    path: '/public/Meridian Health/Reports/Encounter Summary.prpt',
+    values: { Year: ['2025'] },
+    figures: [
+      { what: 'encounters, all regions (grand total)', db: 'healthcare', sql: 'SELECT COUNT(*) FROM ENCOUNTER E JOIN DIM_DATE D ON D.DATE_KEY = E.ADMIT_DATE_KEY WHERE D.YEAR_ID = 2025', read: after('All regions') },
+      { what: 'total charges, all regions', db: 'healthcare', sql: 'SELECT SUM(E.TOTAL_CHARGES) FROM ENCOUNTER E JOIN DIM_DATE D ON D.DATE_KEY = E.ADMIT_DATE_KEY WHERE D.YEAR_ID = 2025', read: after('All regions', 4), within: 0.5 },
+      { what: 'payer paid, all regions', db: 'healthcare', sql: 'SELECT SUM(E.PAID_AMOUNT) FROM ENCOUNTER E JOIN DIM_DATE D ON D.DATE_KEY = E.ADMIT_DATE_KEY WHERE D.YEAR_ID = 2025', read: after('All regions', 5), within: 0.5 },
+    ],
+  },
+  {
+    id: 'lab-results',
+    path: '/public/Meridian Health/Reports/Lab Results Review.prpt',
+    values: {
+      Category: ['Chemistry'],
+      Test: ['Glucose, fasting', 'Hemoglobin A1c', 'Lactate', 'Vitamin D, 25-hydroxy'],
+      Flag: ['Critical', 'High', 'Low'],
+      DateFrom: ['2026-10-01T00:00:00.000+0000'],
+      DateTo: ['2026-10-31T00:00:00.000+0000'],
+    },
+    figures: [
+      { what: 'results, all tests (grand total)', db: 'healthcare', sql: `SELECT COUNT(*) ${LAB}`, read: sumOf(/^(\d+) results/) },
+      { what: 'Vitamin D results', db: 'healthcare', sql: `SELECT COUNT(*) ${LAB} AND T.LAB_TEST_NAME = 'Vitamin D, 25-hydroxy'`, read: under('Vitamin D, 25-hydroxy', /^\d+ results/, 0) },
+      { what: 'Vitamin D average result', db: 'healthcare', sql: `SELECT AVG(R.RESULT_VALUE) ${LAB} AND T.LAB_TEST_NAME = 'Vitamin D, 25-hydroxy'`, read: under('Vitamin D, 25-hydroxy', /^\d+ results/, 1), within: 0.005 },
+    ],
+  },
+  {
+    id: 'patient-sheet',
+    path: '/public/Meridian Health/Reports/Patient Sheet.prpt',
+    // AsOf defaults to TODAY(): fixed, so the age it prints stays the same
+    values: { MRN: ['MRN10079154'], AsOf: ['2026-12-01T00:00:00.000+0000'], Copies: ['1'] },
+    figures: [
+      { what: 'charges, all visits (grand total)', db: 'healthcare', sql: `SELECT SUM(E.TOTAL_CHARGES) ${PATIENT}`, read: after(/^\d+ visits$/), within: 0.5 },
+      { what: 'payer paid, all visits', db: 'healthcare', sql: `SELECT SUM(E.PAID_AMOUNT) ${PATIENT}`, read: after(/^\d+ visits$/, 2), within: 0.5 },
+      { what: 'visits', db: 'healthcare', sql: `SELECT COUNT(*) ${PATIENT}`, read: match(/^(\d+) visits$/) },
     ],
   },
 ];
