@@ -44,6 +44,13 @@ case "${1:-}" in
     jar_sum "$zip" "$JAR_IN_ZIP" > "$STATE/jar.sha256"
     echo "$REPO@$branch run $id ($sha)" > "$STATE/source"
     echo "data-access-plugin $version: $(cat "$STATE/source")" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    # the newest green build isn't always master's head: newer builds may have failed (even only at their upload)
+    head=$(gh api "repos/$REPO/commits/$branch" --jq .sha)
+    if [ "$head" != "$sha" ]; then
+      note="The zip gets data-access ${sha:0:10}, the newest green build; $REPO@$branch is at ${head:0:10}, whose build failed or hasn't finished"
+      echo "::warning title=Older data-access build::$note"
+      echo "**Warning:** $note." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    fi
     ;;
   check)
     server=${2:?usage: $0 check <server zip>}
