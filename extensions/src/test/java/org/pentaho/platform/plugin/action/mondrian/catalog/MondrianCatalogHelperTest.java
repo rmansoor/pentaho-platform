@@ -74,6 +74,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -419,6 +420,47 @@ public class MondrianCatalogHelperTest {
       assertEquals( String.format( "mondrian:/%s", schemaName ), cat.getDefinition() );
       assertEquals( dataSourceInfo, cat.getDataSourceInfo() );
       assertEquals( 2, cat.getSchema().getCubes().size() );
+    }
+  }
+
+  // A catalog's permission list stays as it is unless a new one comes with the catalog
+  @Test
+  public void testAddCatalogKeepsPermissionsWithoutNewOnes() throws Exception {
+    addKnownCatalog( null );
+    verify( mch, never() ).setAclFor( any(), any() );
+
+    RepositoryFileAcl acl = mock( RepositoryFileAcl.class );
+    addKnownCatalog( acl );
+    verify( mch, times( 1 ) ).setAclFor( "dummySchemaName", acl );
+  }
+
+  // Somebody who can't see a catalog doesn't replace it
+  @Test
+  public void testAddCatalogRefusesOneTheUserCannotSee() throws Exception {
+    var name = "dummySchemaName";
+    try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+      setupCacheManager( pentahoSystem, new ArrayList<>() );
+      doReturn( mock( RepositoryFile.class ) ).when( mcrh ).getMondrianCatalogFile( name );
+      doReturn( false ).when( mch ).hasAccess( any(), any() );
+      var catalog = new MondrianCatalog( name, null, "dummy", new MondrianSchema( name, new ArrayList<>() ) );
+      MondrianCatalogServiceException e = assertThrows( MondrianCatalogServiceException.class,
+        () -> mch.addCatalog( new ByteArrayInputStream( new byte[ 0 ] ), catalog, true, null, null ) );
+      assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+      verify( mcrh, never() ).addHostedCatalog( any(), any(), any() );
+    }
+  }
+
+  private void addKnownCatalog( RepositoryFileAcl acl ) throws Exception {
+    var schemaName = "dummySchemaName";
+    var schemaXML = String.format( "<schema name=\"%s\"><cube name=\"cube1\"/></schema>", schemaName );
+    try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+      setupRepository( schemaName, "dummyDataSourceInfo" );
+      setupCacheManager( pentahoSystem, new ArrayList<>() );
+      setupMondrianCatalogHelperMock( schemaName, schemaXML );
+      doReturn( mock( RepositoryFile.class ) ).when( mcrh ).getMondrianCatalogFile( schemaName );
+      mch.addCatalog( new ByteArrayInputStream( schemaXML.getBytes( StandardCharsets.UTF_8 ) ),
+        new MondrianCatalog( schemaName, null, "dummy", new MondrianSchema( schemaName, new ArrayList<>() ) ),
+        true, acl, null );
     }
   }
 
