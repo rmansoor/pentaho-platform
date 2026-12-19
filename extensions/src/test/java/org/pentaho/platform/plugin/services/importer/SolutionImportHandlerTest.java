@@ -99,6 +99,31 @@ public class SolutionImportHandlerTest {
   }
 
   @Test
+  public void testProcessZip_namesFilesSkippedForUnregisteredMimeType() throws Exception {
+    // mockMimeResolver resolves every name to null, so each entry is treated as having no registered
+    // import converter and is skipped - the behaviour that produced the bare "invalid mime types" log (CWBA-514).
+    String skipped = "Steel Wheels/Report Snippets/Product Line Sales.prpti";
+    byte[] zipBytes = zipWithSingleEntry( skipped, "report-bytes" );
+
+    var importState = new SolutionImportHandler.ImportState();
+    importHandler.processZip( new java.io.ByteArrayInputStream( zipBytes ), importState );
+
+    Assert.assertTrue( "a skipped file must mark the import partial", importState.partialImport );
+    Assert.assertEquals( java.util.Collections.singletonList( skipped ), importState.skippedFiles );
+    verify( logger ).warn( ArgumentMatchers.contains( skipped ) );
+  }
+
+  private static byte[] zipWithSingleEntry( String entryName, String content ) throws java.io.IOException {
+    var bos = new java.io.ByteArrayOutputStream();
+    try ( var zos = new java.util.zip.ZipOutputStream( bos ) ) {
+      zos.putNextEntry( new java.util.zip.ZipEntry( entryName ) );
+      zos.write( content.getBytes( java.nio.charset.StandardCharsets.UTF_8 ) );
+      zos.closeEntry();
+    }
+    return bos.toByteArray();
+  }
+
+  @Test
   public void testImportUsers_oneUserManyRoles() {
     List<UserExport> users = new ArrayList<>();
     UserExport user = new UserExport();
