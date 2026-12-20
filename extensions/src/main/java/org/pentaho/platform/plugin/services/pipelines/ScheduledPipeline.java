@@ -12,8 +12,10 @@
 
 package org.pentaho.platform.plugin.services.pipelines;
 
+import org.apache.commons.io.FilenameUtils;
 import org.pentaho.platform.api.pipelines.PipelineRunOrigin;
 import org.pentaho.platform.api.pipelines.PipelineRunRequest;
+import org.pentaho.platform.api.scheduler2.IBackgroundExecutionStreamProvider;
 import org.pentaho.platform.api.scheduler2.IScheduler;
 
 import java.util.Date;
@@ -39,20 +41,23 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     "expandingRemoteJob", "repositoryName", "monitorStep", "injectorStep", "injectorRows", "inputStream", "logger" );
   /**
    * What the scheduler and the platform put among a schedule's parameters. They aren't the author's, so a pipeline on a
-   * worker doesn't get them. The PDI plugin's action does make variables of them; what a pipeline could have used that way
-   * is named in CWDI-326. A variable or parameter the file itself declares is always handed over, whatever its name.
+   * worker doesn't get them, though the PDI plugin's action makes variables of them. Three it gets on purpose, because
+   * pipelines use them: {@code jobName}, {@code scheduledFireTime} and {@link #OUTPUT_FOLDER}. A variable or parameter
+   * the file itself declares is always handed over, whatever its name.
    */
   static final Set<String> NOT_THE_AUTHORS = Set.of(
     // the schedule and its owner
-    "jobName", "lineage-id", "scheduledFireTime", "startTime", "timezone", "timeZone", "uiPassParam", "previousTriggerNow",
+    "lineage-id", "startTime", "timezone", "timeZone", "uiPassParam", "previousTriggerNow",
     "QuartzScheduler-LastExecutionTime", "TIME_ZONE_PARAM", "DURATION_PARAM", "user_locale",
     // the output
-    "appendDateFormat", "autoCreateUniqueFilename", "jcrOutputPath", "useJcr", "outputStream",
+    "appendDateFormat", "autoCreateUniqueFilename", "useJcr", "outputStream",
     // the mail
     "_SCH_EMAIL_TO", "_SCH_EMAIL_CC", "_SCH_EMAIL_BCC", "_SCH_EMAIL_SUBJECT", "_SCH_EMAIL_MESSAGE", "_SCH_EMAIL_ATTACHMENT_NAME",
     // the invocation
     "actionClass", "actionId", "actionParams", "actionUser", "streamProvider", "inputFile", "outputFilePattern", "restart",
     "::session", "workItemUid", "workItemName" );
+  /** The schedule's output folder, a path in the repository. */
+  static final String OUTPUT_FOLDER = "jcrOutputPath";
   /** The scheduler's own name space. */
   private static final String INTERNAL = "ActionAdapterQuartzJob-";
 
@@ -124,7 +129,9 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
 
   /**
    * As the action does: the schedule's variables, then every other parameter of its author as a variable too. An empty
-   * value doesn't replace a variable the schedule sets.
+   * value doesn't replace a variable the schedule sets. The scheduler has put its time into the parameters in place of an
+   * author's {@code scheduledFireTime}, but leaves an author's {@code jobName} and output folder alone. A parameter the
+   * file declares goes to {@link PipelineRunRequest#parameters()}, and Kettle prefers it to a variable of that name.
    */
   private Map<String, String> variables() {
     Map<String, String> variables = new HashMap<>( texts( params.get( "variables" ) ) );
@@ -138,6 +145,13 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
         variables.put( name, text );
       }
     } );
+    if ( !params.containsKey( OUTPUT_FOLDER )
+      && params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) instanceof IBackgroundExecutionStreamProvider output ) {
+      String folder = FilenameUtils.getFullPathNoEndSeparator( output.getOutputPath() );
+      if ( folder != null && !folder.isEmpty() ) {
+        variables.put( OUTPUT_FOLDER, folder );
+      }
+    }
     return variables;
   }
 

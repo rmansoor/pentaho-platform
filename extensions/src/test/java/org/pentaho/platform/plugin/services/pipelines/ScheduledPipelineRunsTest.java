@@ -28,6 +28,7 @@ import org.pentaho.platform.api.pipelines.PipelineRunRefused;
 import org.pentaho.platform.api.pipelines.PipelineRunRequest;
 import org.pentaho.platform.api.pipelines.PipelineRunState;
 import org.pentaho.platform.api.pipelines.PipelineRunSubmission;
+import org.pentaho.platform.api.scheduler2.IBackgroundExecutionStreamProvider;
 import org.pentaho.platform.api.scheduler2.IJob;
 import org.pentaho.platform.api.scheduler2.IJobFilter;
 import org.pentaho.platform.api.scheduler2.IScheduler;
@@ -580,6 +581,22 @@ public class ScheduledPipelineRunsTest {
   }
 
   @Test
+  public void switchingFailureEmailsOffDeletesWhatWasKept() throws Exception {
+    fireWithRecipients();
+    assertTrue( java.nio.file.Files.exists( kept ) );
+    mail = false;
+    listener.start(); // the setting is read again when the server starts
+    assertFalse( java.nio.file.Files.exists( kept ) );
+
+    mail = true;
+    overlapping = true;
+    fireWithRecipients();
+    mail = false;
+    fireWithRecipients(); // or at the next run, when the settings were refreshed without a restart
+    assertFalse( java.nio.file.Files.exists( kept ) );
+  }
+
+  @Test
   public void entriesAreDeletedAfterThirtyDays() throws Exception {
     java.nio.file.Files.createDirectories( kept.getParent() );
     java.nio.file.Files.writeString( kept, "{\"old\":{\"at\":\"" + Instant.now().minus( ScheduledRunRecipients.KEPT ).minusSeconds( 60 )
@@ -612,9 +629,31 @@ public class ScheduledPipelineRunsTest {
     }
     params.put( "REGION", "EMEA" );
     params.put( "parameters", Map.of( "YEAR", "2026" ) );
-    params.put( "variables", Map.of( "DIR", "/data", "jobName", "declared by the file" ) );
+    params.put( "variables", Map.of( "DIR", "/data", "startTime", "declared by the file" ) );
+    params.put( "scheduledFireTime", Date.from( FIRED ) );
+    params.put( "jobName", "Nightly load" );
     PipelineRunRequest r = ScheduledPipeline.of( params ).request( false, null );
     assertEquals( Map.of( "YEAR", "2026" ), r.parameters() );
-    assertEquals( Map.of( "REGION", "EMEA", "DIR", "/data", "jobName", "declared by the file" ), r.variables() );
+    assertEquals( Map.of( "REGION", "EMEA", "DIR", "/data", "startTime", "declared by the file",
+      // offered on purpose
+      "jobName", "Nightly load", "scheduledFireTime", Date.from( FIRED ).toString() ), r.variables() );
+  }
+
+  @Test
+  public void theDueTimeTheNameAndTheOutputFolderAreOfferedAsBefore() {
+    IBackgroundExecutionStreamProvider output = mock( IBackgroundExecutionStreamProvider.class );
+    when( output.getOutputPath() ).thenReturn( "/home/suzy/My output/Load.*" );
+    Map<String, Object> params = schedule();
+    params.put( "ActionAdapterQuartzJob-StreamProvider", output );
+    Map<String, String> variables = ScheduledPipeline.of( params ).request( false, null ).variables();
+    assertEquals( Map.of( "jobName", "Nightly load", "scheduledFireTime", Date.from( FIRED ).toString(), "jcrOutputPath", "/home/suzy/My output" ), variables );
+    assertFalse( "the text names its time zone", variables.get( "scheduledFireTime" ).matches( ".*\\d{2}:\\d{2}:\\d{2} \\d{4}" ) );
+
+    // an author's folder stays, also an empty one, as ActionRunner.addJcrParams does it
+    params.put( "jcrOutputPath", "/public/own" );
+    assertEquals( "/public/own", ScheduledPipeline.of( params ).request( false, null ).variables().get( "jcrOutputPath" ) );
+    // a file's own parameter is handed over as a parameter, which Kettle prefers
+    params.put( "parameters", Map.of( "scheduledFireTime", "2026-01-01" ) );
+    assertEquals( "2026-01-01", ScheduledPipeline.of( params ).request( false, null ).parameters().get( "scheduledFireTime" ) );
   }
 }

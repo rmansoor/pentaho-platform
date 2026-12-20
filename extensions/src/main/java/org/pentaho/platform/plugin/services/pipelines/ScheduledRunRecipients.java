@@ -40,8 +40,8 @@ import java.util.function.Supplier;
  * gone by then. Addresses are personal data, so they stay in a file of this server that only its account can read. The run
  * itself carries a reference, never an address, and none is logged.
  *
- * <p>Only kept while the server sends failure emails. Deleted when the end is recorded, and after {@link #KEPT} at the
- * latest. Nothing here can fail a run: without an entry only the administrators get the email. Another server of a
+ * <p>Only kept while the server sends failure emails: once that is switched off, all are deleted, at the next run or
+ * start-up. Otherwise deleted when the end is recorded, and after {@link #KEPT} at the latest. Nothing here can fail a run: without an entry only the administrators get the email. Another server of a
  * cluster has no entry either.
  */
 class ScheduledRunRecipients {
@@ -83,6 +83,7 @@ class ScheduledRunRecipients {
   String keep( Map<String, ?> params ) {
     Map<String, Object> recipients = of( params );
     if ( recipients.isEmpty() || !mailIsOn.getAsBoolean() ) {
+      deleteOld();
       return null;
     }
     String reference = UUID.randomUUID().toString();
@@ -132,7 +133,7 @@ class ScheduledRunRecipients {
     }
   }
 
-  /** At start-up, so that nothing outlives its time on a server without new runs. */
+  /** Those past their time, or all when no failure emails are sent any more. Also at start-up, for a server without new runs. */
   void deleteOld() {
     if ( Files.exists( path() ) ) {
       change( all -> { } );
@@ -160,6 +161,9 @@ class ScheduledRunRecipients {
       try {
         ObjectNode all = read();
         change.accept( all );
+        if ( !mailIsOn.getAsBoolean() ) {
+          all.removeAll();
+        }
         Instant oldest = Instant.now().minus( KEPT );
         all.properties().removeIf( e -> !isAfter( e.getValue().path( "at" ).asText(), oldest ) );
         Path target = path();
