@@ -130,8 +130,8 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     "MondrianCatalogHelper.ERROR_0001_INVALID_DATASOURCE_CONFIG";
   private static final String ERROR_MESSAGE_FAILED_TO_PARSE_DATASOURCE_CONFIG =
     "MondrianCatalogHelper.ERROR_0002_FAILED_TO_PARSE_DATASOURCE_CONFIG";
-  private static final String ERROR_MESSAGE_INSUFFICIENT_PERMISSIONS =
-    "MondrianCatalogHelper.ERROR_0003_INSUFFICIENT_PERMISSION";
+  private static final String ERROR_MESSAGE_REPLACE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0020_REPLACE_NOT_ALLOWED";
+  private static final String ERROR_MESSAGE_DELETE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0021_DELETE_NOT_ALLOWED";
   private static final String ERROR_MESSAGE_ALREADY_EXISTS = "MondrianCatalogHelper.ERROR_0004_ALREADY_EXISTS";
   private static final String ERROR_MESSAGE_RESOURCE_NOT_AVAILABLE =
     "MondrianCatalogHelper.ERROR_0005_RESOURCE_NOT_AVAILABLE";
@@ -746,10 +746,12 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     }
 
     MondrianCatalogRepositoryHelper helper = getMondrianCatalogRepositoryHelper();
+    // replacing a catalog takes its earlier schema away: that needs the right to delete it too
     if ( helper.getMondrianCatalogFile( catalog.getName() ) != null
-      && !hasAccess( catalog, RepositoryFilePermission.WRITE ) ) {
-      throw new MondrianCatalogServiceException( Messages.getInstance().getErrorString(
-        ERROR_MESSAGE_INSUFFICIENT_PERMISSIONS ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+      && !( hasAccess( catalog, RepositoryFilePermission.WRITE )
+      && hasAccess( catalog, RepositoryFilePermission.DELETE ) ) ) {
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_REPLACE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
     }
 
     // Save the schema definition to the repository
@@ -1264,8 +1266,8 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
       if ( MondrianCatalogHelper.logger.isDebugEnabled() ) {
         MondrianCatalogHelper.logger.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       }
-      throw new MondrianCatalogServiceException( Messages.getInstance().getErrorString(
-        ERROR_MESSAGE_INSUFFICIENT_PERMISSIONS ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_DELETE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
     }
     flushCacheForCatalog( catalog.getName(), pentahoSession );
 

@@ -321,6 +321,10 @@ public class RepositoryImportResource {
         } catch ( PlatformImportException ex ) {
           if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_PARTIAL_UPLOAD ) {
             return Response.ok( "INVALID_MIME_TYPE_PARTIAL", MediaType.TEXT_HTML ).build();
+          } else if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
+            // refused for lack of permission: the message says which one is missing
+            return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE )
+              .entity( ex.getMessage() ).build();
           } else {
             throw ex;
           }
