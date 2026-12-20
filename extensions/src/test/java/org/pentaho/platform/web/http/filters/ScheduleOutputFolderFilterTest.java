@@ -17,7 +17,13 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -304,5 +310,37 @@ public class ScheduleOutputFolderFilterTest {
     assertNull( chain.getRequest() );
     assertEquals( 403, res.getStatus() );
     assertEquals( "tiffany isn't allowed to create content, so the schedule couldn't save its output.", res.getContentAsString() );
+  }
+
+  // CWBA-479: a past start moves to its next due time before the plugin sees it
+
+  private static final String HOURLY_FROM_14_NEW_YORK = "{\"jobName\":\"Sales\",\"outputFile\":\"/home/suzy\","
+    + "\"timeZone\":\"America/New_York\",\"simpleJobTrigger\":{\"uiPassParam\":\"HOURS\",\"repeatInterval\":3600,"
+    + "\"repeatCount\":-1,\"startHour\":14,\"startMin\":0,\"startYear\":126,\"startMonth\":11,\"startDay\":17}}";
+
+  @Test
+  public void aPastStartReachesThePluginAsItsNextDueTime() throws Exception {
+    filter.clock = Clock.fixed( Instant.parse( "2026-12-17T19:10:00Z" ), ZoneOffset.UTC ); // 14:10 New York
+    for ( String uri : List.of( "/pentaho/plugin/scheduler-plugin/api/scheduler/job",
+      "/pentaho/plugin/scheduler-plugin/api/scheduler/job/update" ) ) {
+      MockFilterChain chain = new MockFilterChain();
+      filter.doFilter( at( uri, "application/json", HOURLY_FROM_14_NEW_YORK ), new MockHttpServletResponse(), chain );
+      assertNotNull( uri, chain.getRequest() );
+      String body = passedBody( chain );
+      JsonNode trigger = new ObjectMapper().readTree( body ).get( "simpleJobTrigger" );
+      assertEquals( uri, -1, trigger.get( "startHour" ).asInt() );
+      assertEquals( uri, Instant.parse( "2026-12-17T20:00:00Z" ), ScheduleStartTimes.instantOf( trigger.get( "startTime" ) ) );
+      int length = body.getBytes( StandardCharsets.UTF_8 ).length;
+      assertEquals( uri, length, chain.getRequest().getContentLength() );
+      assertEquals( uri, String.valueOf( length ), ( (jakarta.servlet.http.HttpServletRequest) chain.getRequest() ).getHeader( "Content-Length" ) );
+    }
+  }
+
+  @Test
+  public void aStartInTheFutureReachesThePluginByteForByte() throws Exception {
+    filter.clock = Clock.fixed( Instant.parse( "2026-12-17T18:00:00Z" ), ZoneOffset.UTC ); // 13:00 New York
+    MockFilterChain chain = new MockFilterChain();
+    filter.doFilter( post( HOURLY_FROM_14_NEW_YORK ), new MockHttpServletResponse(), chain );
+    assertEquals( HOURLY_FROM_14_NEW_YORK, passedBody( chain ) );
   }
 }
