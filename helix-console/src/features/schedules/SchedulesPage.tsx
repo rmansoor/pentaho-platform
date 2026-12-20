@@ -13,7 +13,7 @@ import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { ScheduleSheet } from './ScheduleSheet';
 import { BlockoutsCard } from './BlockoutsCard';
-import { useScheduleNotes } from './schedule-notes';
+import { describeNote, useScheduleNotes } from './schedule-notes';
 import { t } from '../../i18n';
 
 const stateLabel = (state: JobState) => t(`schedules.state.${state}`);
@@ -291,7 +291,7 @@ export function SchedulesPage() {
                           {noteOn(job) && (
                             <span className="mt-1 flex max-w-[420px] items-start gap-1.5 rounded-control bg-warning-bg px-2 py-1 text-[12.5px] text-warning-fg">
                               <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-                              {t(`schedules.note.${noteOn(job)!}`)}
+                              {describeNote(noteOn(job)!)}
                             </span>
                           )}
                         </span>
