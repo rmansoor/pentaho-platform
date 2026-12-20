@@ -14,6 +14,7 @@ package org.pentaho.platform.web.http.filters;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.FilterConfig;
@@ -42,7 +43,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -173,6 +178,8 @@ public class ScheduleOutputFolderFilter implements Filter {
   }
 
   private final Platform platform;
+  /** Now, for moving a past start (CWBA-479); a fixed clock in tests. */
+  Clock clock = Clock.systemDefaultZone();
 
   public ScheduleOutputFolderFilter() {
     this( new PentahoPlatform() );
@@ -266,6 +273,17 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
       return;
     }
+    // CWBA-479: a simple schedule whose start lies in the past starts at its next due time, never with a burst
+    String path = schedulePath( req );
+    if ( ( path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job" ) || path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job/update" ) )
+      && root instanceof ObjectNode object ) {
+      ScheduleStartTimes.Moved moved = ScheduleStartTimes.moveForward( object, clock.instant(), ZoneId.systemDefault() );
+      if ( moved != null ) {
+        logger.info( "Schedule \"" + clean( root.path( "jobName" ).asText( "" ) ) + "\": its start " + moved.from()
+          + " was in the past; it starts at " + moved.to() + " (" + moved.zone() + ")" );
+        replay = new BodyReplay( req, JSON.writeValueAsBytes( root ) );
+      }
+    }
     // CWBA-377: a cloud connection as the output; the plugin can't take it as it is (see CloudSchedules)
     String[] cloud = org.pentaho.platform.web.http.api.resources.CloudOutputStreamProvider.parseTarget(
       root.path( "outputFile" ).isTextual() ? root.path( "outputFile" ).asText() : null );
@@ -307,9 +325,7 @@ public class ScheduleOutputFolderFilter implements Filter {
    */
   private void saveCloud( HttpServletRequest req, HttpServletResponse res, JsonNode root, String me, String runAs,
                           String[] cloud ) throws IOException {
-    String context = req.getContextPath() == null ? "" : req.getContextPath();
-    String uri = req.getRequestURI() == null ? "" : req.getRequestURI();
-    String path = normalise( uri.startsWith( context ) ? uri.substring( context.length() ) : uri );
+    String path = schedulePath( req );
     String scope = SCOPE.toLowerCase( Locale.ROOT );
     boolean create = path.equals( scope + "/job" );
     boolean update = path.equals( scope + "/job/update" );
@@ -603,6 +619,13 @@ public class ScheduleOutputFolderFilter implements Filter {
     // nothing to release
   }
 
+  /** The request's path in the webapp, normalised as {@link #normalise} does, in lower case. */
+  private static String schedulePath( HttpServletRequest req ) {
+    String context = req.getContextPath() == null ? "" : req.getContextPath();
+    String uri = req.getRequestURI() == null ? "" : req.getRequestURI();
+    return normalise( uri.startsWith( context ) ? uri.substring( context.length() ) : uri );
+  }
+
   /** The request with the body this filter read, for the plugin to read again. */
   static final class BodyReplay extends HttpServletRequestWrapper {
     private final byte[] body;
@@ -674,6 +697,23 @@ public class ScheduleOutputFolderFilter implements Filter {
     @Override
     public long getContentLengthLong() {
       return body.length;
+    }
+
+    // the body may have been rewritten (CWBA-479): its length header must match it
+    @Override
+    public String getHeader( String name ) {
+      return "content-length".equalsIgnoreCase( name ) ? String.valueOf( body.length ) : super.getHeader( name );
+    }
+
+    @Override
+    public Enumeration<String> getHeaders( String name ) {
+      return "content-length".equalsIgnoreCase( name )
+        ? Collections.enumeration( List.of( String.valueOf( body.length ) ) ) : super.getHeaders( name );
+    }
+
+    @Override
+    public int getIntHeader( String name ) {
+      return "content-length".equalsIgnoreCase( name ) ? body.length : super.getIntHeader( name );
     }
   }
 }
