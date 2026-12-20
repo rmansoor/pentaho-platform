@@ -39,7 +39,6 @@ import org.pentaho.platform.plugin.kettle.PdiAction;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -218,7 +217,6 @@ public class ScheduledPipelineRunsTest {
     params.put( "transformation", "Load" );
     params.put( "jobName", "Nightly load" );
     params.put( "lineage-id", "L1" );
-    params.put( "scheduledFireTime", Date.from( FIRED ) );
     params.put( "ActionAdapterQuartzJob-ActionUser", "suzy" );
     params.put( "ActionAdapterQuartzJob-StreamProvider", "the provider" );
     return params;
@@ -281,7 +279,6 @@ public class ScheduledPipelineRunsTest {
     assertEquals( PipelineRunOrigin.SCHEDULE, r.origin() );
     assertEquals( "L1", r.originId() );
     assertEquals( "Nightly load", r.originName() );
-    assertEquals( "L1 2026-12-20T11:00:00Z", r.requestId() );
     assertTrue( r.skipIfUnfinished() );
     assertEquals( ScheduledRunEndListener.ID, r.endListener() );
     assertTrue( "nothing is recorded before the run ends", audit.isEmpty() && setting.isEmpty() );
@@ -630,30 +627,40 @@ public class ScheduledPipelineRunsTest {
     params.put( "REGION", "EMEA" );
     params.put( "parameters", Map.of( "YEAR", "2026" ) );
     params.put( "variables", Map.of( "DIR", "/data", "startTime", "declared by the file" ) );
-    params.put( "scheduledFireTime", Date.from( FIRED ) );
-    params.put( "jobName", "Nightly load" );
+    // names the platform doesn't set on a schedule: these are the author's own
+    params.put( "inputFile", "/in/a.csv" );
+    params.put( "timezone", "UTC" );
+    params.put( "scheduledFireTime", "author time" );
     PipelineRunRequest r = ScheduledPipeline.of( params ).request( false, null );
     assertEquals( Map.of( "YEAR", "2026" ), r.parameters() );
     assertEquals( Map.of( "REGION", "EMEA", "DIR", "/data", "startTime", "declared by the file",
-      // offered on purpose
-      "jobName", "Nightly load", "scheduledFireTime", Date.from( FIRED ).toString() ), r.variables() );
+      "inputFile", "/in/a.csv", "timezone", "UTC", "scheduledFireTime", "author time", "jobName", "Nightly load" ), r.variables() );
   }
 
+  /** As measured on a server on 2026-12-20, with the same four files. */
   @Test
-  public void theDueTimeTheNameAndTheOutputFolderAreOfferedAsBefore() {
+  public void theNameAndTheOutputFolderArriveAsTheyDoInTheServer() {
     IBackgroundExecutionStreamProvider output = mock( IBackgroundExecutionStreamProvider.class );
     when( output.getOutputPath() ).thenReturn( "/home/suzy/My output/Load.*" );
+    // a file that asks for them in a script: the scheduler stored nothing for them
     Map<String, Object> params = schedule();
     params.put( "ActionAdapterQuartzJob-StreamProvider", output );
-    Map<String, String> variables = ScheduledPipeline.of( params ).request( false, null ).variables();
-    assertEquals( Map.of( "jobName", "Nightly load", "scheduledFireTime", Date.from( FIRED ).toString(), "jcrOutputPath", "/home/suzy/My output" ), variables );
-    assertFalse( "the text names its time zone", variables.get( "scheduledFireTime" ).matches( ".*\\d{2}:\\d{2}:\\d{2} \\d{4}" ) );
+    assertEquals( Map.of( "jobName", "Nightly load", "jcrOutputPath", "/home/suzy/My output" ), ScheduledPipeline.of( params ).request( false, null ).variables() );
 
-    // an author's folder stays, also an empty one, as ActionRunner.addJcrParams does it
-    params.put( "jcrOutputPath", "/public/own" );
-    assertEquals( "/public/own", ScheduledPipeline.of( params ).request( false, null ).variables().get( "jcrOutputPath" ) );
-    // a file's own parameter is handed over as a parameter, which Kettle prefers
-    params.put( "parameters", Map.of( "scheduledFireTime", "2026-01-01" ) );
-    assertEquals( "2026-01-01", ScheduledPipeline.of( params ).request( false, null ).parameters().get( "scheduledFireTime" ) );
+    // a file that uses them: the scheduler stored empty values, in both places
+    for ( String name : List.of( "jobName", "jcrOutputPath", "scheduledFireTime", "REGION" ) ) {
+      params.put( name, "" );
+    }
+    params.put( "variables", new HashMap<>( Map.of( "jobName", "", "jcrOutputPath", "", "scheduledFireTime", "", "REGION", "" ) ) );
+    ScheduledPipeline pipeline = ScheduledPipeline.of( params );
+    assertEquals( Map.of( "jobName", "", "jcrOutputPath", "", "scheduledFireTime", "", "REGION", "" ), pipeline.request( false, null ).variables() );
+    assertEquals( "the log and the note need a name", "Load.ktr", pipeline.schedule() );
+
+    // the author sets them
+    for ( String name : List.of( "jobName", "jcrOutputPath", "scheduledFireTime", "REGION" ) ) {
+      params.put( name, "author's" );
+    }
+    assertEquals( Map.of( "jobName", "author's", "jcrOutputPath", "author's", "scheduledFireTime", "author's", "REGION", "author's" ),
+      ScheduledPipeline.of( params ).request( false, null ).variables() );
   }
 }

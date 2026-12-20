@@ -24,20 +24,14 @@ Gibt es keinen Dienst für Worker, schlägt der Lauf des Zeitplans fehl und nenn
 - **Der nächste Termin kommt, während ein Lauf noch nicht beendet ist:** Dieser Lauf wird übersprungen, und der Zeitplan geht weiter. Der Besitzer sieht einen Hinweis. Mit `overlapping-schedule-runs` auf `true` startet er trotzdem.
 - **Ein Lauf, der zu lange auf einen Worker gewartet hat,** ist beendet. Der nächste Termin läuft wieder.
 
-## Variablen, die ein Zeitplan anbietet
+## Parameter und Variablen
 
-Eine Transformation oder ein Job bekommt die Parameter und Variablen aus dem Zeitplan und diese drei:
+Eine Transformation oder ein Job bekommt die Parameter und Variablen, die im Zeitplan gesetzt sind, wie im Server auch.
 
-| Variable | Inhalt |
-|---|---|
-| `scheduledFireTime` | Wann der Lauf fällig war, auch wenn er später begann. Ein Text wie `Sun Dec 20 06:00:00 EST 2026` in der Zeitzone des **Servers**, die der Text nennt |
-| `jobName` | Der Name des Zeitplans |
-| `jcrOutputPath` | Der Ausgabeordner des Zeitplans, falls er einen hat. Das ist ein Ordner im **Pentaho-Repository**, nicht auf der Festplatte des Workers |
-
-- **Ein Worker kann in einer anderen Zeitzone stehen.** Um aus `scheduledFireTime` einen Tag zu bestimmen, lesen Sie den Text mit seiner Zeitzone (Format `EEE MMM dd HH:mm:ss zzz yyyy`, Sprache Englisch), nicht nur das Datum.
-- **Deklariert die Datei einen Parameter mit einem dieser Namen,** gilt der Parameter der Datei.
-- **Setzt der Zeitplan einen Wert mit einem dieser Namen,** ersetzt er `jobName` und `jcrOutputPath`, aber nicht `scheduledFireTime`.
-- **Auf Workern nicht angeboten:** andere Werte der Zeitplanung, die eine Transformation im Server lesen konnte, etwa `startTime` und `timezone`. Braucht eine Datei sie, setzen Sie sie als Parameter des Zeitplans.
+- **Eine Variable, die die Datei verwendet und der Zeitplan nicht setzt, ist leer.** Das gilt auch für Namen wie `jobName` und `scheduledFireTime`: Der Zeitplan füllt sie nicht.
+- **Braucht eine Datei ihren Tag, Namen oder Ordner,** setzen Sie sie als Parameter des Zeitplans, oder lassen Sie die Datei den Tag selbst bestimmen. Ein Worker kann in einer anderen Zeitzone stehen als der Server. Legen Sie die Zeitzone in der Datei fest, wenn es auf den Tag ankommt.
+- **In einem Skript** liefern `getVariable("jobName")` und `getVariable("jcrOutputPath")` den Namen des Zeitplans und seinen Ausgabeordner, wenn die Datei sie nicht auch als `${...}` verwendet. Der Ordner liegt im **Pentaho-Repository**, nicht auf der Festplatte des Workers.
+- **Auf Workern nicht mehr vorhanden:** Werte, die die Zeitplanung für sich selbst hinzufügt, etwa `startTime` (wann der Zeitplan gespeichert wurde) und die Adressen für die E-Mail des Zeitplans.
 
 ## E-Mails bei Fehlern
 

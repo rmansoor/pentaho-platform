@@ -40,22 +40,19 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     "arguments", "logLevel", "clearLog", "runSafeMode", "gatheringMetrics", "startCopyName", "runClustered",
     "expandingRemoteJob", "repositoryName", "monitorStep", "injectorStep", "injectorRows", "inputStream", "logger" );
   /**
-   * What the scheduler and the platform put among a schedule's parameters. They aren't the author's, so a pipeline on a
-   * worker doesn't get them, though the PDI plugin's action makes variables of them. Three it gets on purpose, because
-   * pipelines use them: {@code jobName}, {@code scheduledFireTime} and {@link #OUTPUT_FOLDER}. A variable or parameter
-   * the file itself declares is always handed over, whatever its name.
+   * What the scheduler and the platform put among a schedule's parameters (read from stored schedules of scheduler plugin
+   * 11.1). They aren't the author's, so a pipeline on a worker doesn't get them. Only names they really set belong here:
+   * any other name is a variable of the author. One the file declares is always handed over, whatever its name.
    */
   static final Set<String> NOT_THE_AUTHORS = Set.of(
     // the schedule and its owner
-    "lineage-id", "startTime", "timezone", "timeZone", "uiPassParam", "previousTriggerNow",
-    "QuartzScheduler-LastExecutionTime", "TIME_ZONE_PARAM", "DURATION_PARAM", "user_locale",
+    "lineage-id", "startTime", "uiPassParam", "previousTriggerNow", "QuartzScheduler-LastExecutionTime", "user_locale",
     // the output
     "appendDateFormat", "autoCreateUniqueFilename", "useJcr", "outputStream",
     // the mail
     "_SCH_EMAIL_TO", "_SCH_EMAIL_CC", "_SCH_EMAIL_BCC", "_SCH_EMAIL_SUBJECT", "_SCH_EMAIL_MESSAGE", "_SCH_EMAIL_ATTACHMENT_NAME",
-    // the invocation
-    "actionClass", "actionId", "actionParams", "actionUser", "streamProvider", "inputFile", "outputFilePattern", "restart",
-    "::session", "workItemUid", "workItemName" );
+    // taken out by the scheduler's own invoker, too
+    "actionClass", "actionId", "actionUser", "streamProvider" );
   /** The schedule's output folder, a path in the repository. */
   static final String OUTPUT_FOLDER = "jcrOutputPath";
   /** The scheduler's own name space. */
@@ -83,11 +80,6 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     return path != null && path.contains( ":/" );
   }
 
-  /** When the schedule fired; null when the scheduler didn't say. */
-  String firedAt() {
-    return params.get( "scheduledFireTime" ) instanceof Date fired ? fired.toInstant().toString() : null;
-  }
-
   /** @param recipients the reference of {@link ScheduledRunRecipients#keep}, or null */
   PipelineRunRequest request( boolean overlapping, String recipients ) {
     PipelineRunRequest.Builder request = PipelineRunRequest.ofFile( path, PipelineRunOrigin.SCHEDULE )
@@ -102,14 +94,8 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     if ( path.endsWith( ".kjb" ) ) {
       request.startEntry( text( params.get( "startCopyName" ) ) );
     }
-    if ( lineage != null ) {
-      if ( firedAt() != null ) {
-        // the scheduler repeats a fire it was interrupted in: that gives the same run again, not a second one
-        request.requestId( lineage + " " + firedAt() );
-      }
-      if ( !overlapping ) {
-        request.skipIfUnfinished();
-      }
+    if ( lineage != null && !overlapping ) {
+      request.skipIfUnfinished();
     }
     return request.build();
   }
@@ -129,9 +115,11 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
 
   /**
    * As the action does: the schedule's variables, then every other parameter of its author as a variable too. An empty
-   * value doesn't replace a variable the schedule sets. The scheduler has put its time into the parameters in place of an
-   * author's {@code scheduledFireTime}, but leaves an author's {@code jobName} and output folder alone. A parameter the
-   * file declares goes to {@link PipelineRunRequest#parameters()}, and Kettle prefers it to a variable of that name.
+   * value doesn't replace a variable the schedule sets.
+   *
+   * <p>When a schedule is saved, the scheduler plugin stores an empty value for each variable the file uses and the
+   * author didn't set, and that empty value stays. So <code>${jobName}</code> in a file is empty unless the author sets it,
+   * here as in the server; only a script that asks for jobName or jcrOutputPath by name gets the schedule's.
    */
   private Map<String, String> variables() {
     Map<String, String> variables = new HashMap<>( texts( params.get( "variables" ) ) );

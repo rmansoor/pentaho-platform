@@ -24,20 +24,14 @@ Without a worker service, a schedule's run then fails and says so. It never runs
 - **The next due time comes while a run hasn't ended:** that run is skipped, and the schedule goes on. The owner sees a note. Set `overlapping-schedule-runs` to `true` to start it anyway.
 - **A run that waited too long for a worker** has ended. The next due time runs again.
 
-## Variables a schedule offers
+## Parameters and variables
 
-A transformation or job gets the parameters and variables set in its schedule, and these three:
+A transformation or job gets the parameters and variables that the schedule's author set, as it does in the server.
 
-| Variable | What it holds |
-|---|---|
-| `scheduledFireTime` | When the run was due, also if it started later. Text such as `Sun Dec 20 06:00:00 EST 2026`, in the **server's** time zone, which the text names |
-| `jobName` | The schedule's name |
-| `jcrOutputPath` | The schedule's output folder, if it has one. It's a folder in the **Pentaho repository**, not on the worker's disk |
-
-- **A worker can be in another time zone.** To pick a day from `scheduledFireTime`, read the text with its time zone (format `EEE MMM dd HH:mm:ss zzz yyyy`, language English), not only its date.
-- **If the file declares a parameter with one of these names,** the file's parameter is used.
-- **If the schedule sets a value with one of these names,** it replaces `jobName` and `jcrOutputPath`, but not `scheduledFireTime`.
-- **Not offered on workers:** other values of the scheduler that a transformation could read when it ran in the server, such as `startTime` and `timezone`. Set them as parameters of the schedule if a file needs them.
+- **A variable that the file uses but the schedule doesn't set is empty.** That includes names such as `jobName` and `scheduledFireTime`: the schedule doesn't fill them in.
+- **To give a file its day, name or folder,** set them as parameters of the schedule, or let the file work out the day itself. A worker can be in another time zone than the server, so set the time zone in the file when the day matters.
+- **In a script,** `getVariable("jobName")` and `getVariable("jcrOutputPath")` return the schedule's name and its output folder, if the file doesn't also use them as `${...}`. The folder is in the **Pentaho repository**, not on the worker's disk.
+- **No longer there on workers:** values the scheduler adds for itself, such as `startTime` (when the schedule was saved) and the addresses of the schedule's email.
 
 ## Failure emails
 
