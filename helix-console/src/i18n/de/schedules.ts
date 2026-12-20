@@ -270,6 +270,7 @@ export const schedules: Catalog['schedules'] = {
     repository: 'Repository',
     cloud: 'VFS-Verbindung',
     connection: 'VFS-Verbindung',
+    connections: 'VFS-Verbindungen',
     chooseConnection: 'VFS-Verbindung auswählen',
     noConnections: 'Für Sie ist keine VFS-Verbindung für geplante Ausgaben freigegeben. Ein Administrator kann eine erlauben.',
     noConnectionsFor: 'Für {owner} ist keine VFS-Verbindung für geplante Ausgaben freigegeben. Ein Administrator kann eine erlauben.',

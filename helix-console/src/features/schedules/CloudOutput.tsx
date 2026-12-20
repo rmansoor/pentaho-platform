@@ -5,6 +5,7 @@ import { Button, cn } from '@helix/ui';
 import { useSchedulerSource } from '../../api/scheduler-context';
 import type { CloudOutputTarget } from '../../api/scheduler';
 import { ApiError } from '../../api/http';
+import { TreeItem, type TreeState } from '../files/FolderTree';
 import { Field, inputClass } from './RecurrenceFields';
 import { t } from '../../i18n';
 
@@ -44,6 +45,21 @@ export function describeCloudOutput(output: string, targets: CloudOutputTarget[]
   const name = targets?.find((c) => c.id === parsed.connectionId)?.name ?? t('schedules.cloud.connection');
   return parsed.folder ? `${name} / ${parsed.folder.split('/').join(' / ')}` : name;
 }
+
+/** The subfolders of a folder of a connection, as its schedule's owner sees them. */
+function useCloudFolders(connectionId: string, folder: string, owner: string | undefined, enabled: boolean) {
+  const scheduler = useSchedulerSource();
+  return useQuery({
+    queryKey: ['scheduler', 'cloud-folders', connectionId, folder, owner ?? ''],
+    queryFn: ({ signal }) => scheduler.cloudOutputFolders(connectionId, folder, owner, signal),
+    enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+/** A folder that isn't there yet, which the first run creates; a missing bucket is another answer. */
+const isNotYet = (e: unknown) => e instanceof ApiError && e.status === 404;
 
 /** The connections open to `owner` for output; asked for only when `enabled` (a VFS connection is chosen). */
 export function useCloudTargets(owner: string | undefined, enabled = true) {
@@ -102,23 +118,26 @@ export function OutputKindChoice({ cloud, onChange }: { cloud: boolean; onChange
  * A cloud connection open to `owner` for scheduled output, and a folder under its root: typed, or chosen
  * from its subfolders.
  */
-export function CloudTargetField({ value, onChange, owner }: { value: string; onChange: (output: string) => void; owner?: string }) {
-  const scheduler = useSchedulerSource();
+export function CloudTargetField({
+  value,
+  onChange,
+  owner,
+  onBrowse,
+}: {
+  value: string;
+  onChange: (output: string) => void;
+  owner?: string;
+  /** Opens the folder browser at the folder (CWBA-519). */
+  onBrowse?: () => void;
+}) {
   const targets = useCloudTargets(owner);
   const parsed = parseCloudOutput(value) ?? { connectionId: '', folder: '' };
   const folderProblem = cloudFolderProblem(parsed.folder);
   const known = targets.data?.some((c) => c.id === parsed.connectionId) ?? false;
   // the storage is asked once typing has paused, not for every half-typed name
   const settledFolder = useSettled(trimSlashes(parsed.folder), 500);
-  const folders = useQuery({
-    queryKey: ['scheduler', 'cloud-folders', parsed.connectionId, settledFolder, owner ?? ''],
-    queryFn: ({ signal }) => scheduler.cloudOutputFolders(parsed.connectionId, settledFolder, owner, signal),
-    enabled: !!parsed.connectionId && known && !cloudFolderProblem(settledFolder),
-    staleTime: 30_000,
-    retry: false,
-  });
-  // a folder that isn't there yet: the first run creates it
-  const notYet = folders.error instanceof ApiError && folders.error.status === 404;
+  const folders = useCloudFolders(parsed.connectionId, settledFolder, owner, !!parsed.connectionId && known && !cloudFolderProblem(settledFolder));
+  const notYet = isNotYet(folders.error);
 
   const set = (patch: Partial<typeof parsed>) => {
     const next = { ...parsed, ...patch };
@@ -169,14 +188,21 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
         <>
           <Field label={t('schedules.cloud.folder')} hint={folderProblem ? undefined : t('schedules.cloud.folderHint')}>
             {(id) => (
-              <input
-                id={id}
-                value={parsed.folder}
-                onChange={(e) => set({ folder: e.target.value })}
-                placeholder={t('schedules.cloud.root')}
-                className={cn(inputClass, 'font-mono')}
-                spellCheck={false}
-              />
+              <div className="flex gap-2">
+                <input
+                  id={id}
+                  value={parsed.folder}
+                  onChange={(e) => set({ folder: e.target.value })}
+                  placeholder={t('schedules.cloud.root')}
+                  className={cn(inputClass, 'flex-1 font-mono')}
+                  spellCheck={false}
+                />
+                {onBrowse && (
+                  <Button size="sm" onClick={onBrowse}>
+                    {t('schedules.sheet.browse')}
+                  </Button>
+                )}
+              </div>
             )}
           </Field>
           {folderProblem ? (
@@ -223,5 +249,60 @@ export function CloudTargetField({ value, onChange, owner }: { value: string; on
       )}
       <p className="m-0 text-[12.5px] text-fg-muted">{t('schedules.cloud.note')}</p>
     </div>
+  );
+}
+
+/**
+ * The VFS connections open to `owner` for scheduled output, in the folder browser next to the repository
+ * (CWBA-519): each connection is its root and can be chosen, its folders load when it is opened. Without one
+ * there is nothing: no word of connections that aren't shared.
+ */
+export function CloudFolders({ tree, owner }: { tree: TreeState; owner?: string }) {
+  const targets = useCloudTargets(owner);
+  // a server without VFS connections has no such address
+  const failed = targets.isError && !isNotYet(targets.error);
+  if (!failed && !targets.data?.length) return null;
+  return (
+    <TreeItem
+      tree={tree}
+      path={CLOUD_PREFIX}
+      label={t('schedules.cloud.connections')}
+      level={1}
+      group
+      message={failed && <span className="text-danger-fg">{t('schedules.cloud.targetsFailed', { message: (targets.error as Error).message })}</span>}
+    >
+      {(targets.data ?? []).map((c) => (
+        <CloudFolder key={c.id} tree={tree} connectionId={c.id} folder="" label={c.name} level={2} owner={owner} />
+      ))}
+    </TreeItem>
+  );
+}
+
+function CloudFolder(props: { tree: TreeState; connectionId: string; folder: string; label: string; level: number; owner?: string }) {
+  const { tree, connectionId, folder, label, level, owner } = props;
+  const path = cloudOutput(connectionId, folder);
+  const folders = useCloudFolders(connectionId, folder, owner, tree.expanded.has(path));
+  const parent = !folder ? CLOUD_PREFIX : cloudOutput(connectionId, folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '');
+  return (
+    <TreeItem
+      tree={tree}
+      path={path}
+      label={label}
+      level={level}
+      parent={parent}
+      isLeaf={folders.data?.length === 0}
+      isPending={folders.isPending}
+      message={
+        isNotYet(folders.error) ? (
+          <span className="text-fg-muted">{t('schedules.cloud.newFolder')}</span>
+        ) : (
+          folders.isError && <span className="text-danger-fg">{t('schedules.cloud.foldersFailed', { message: folders.error.message })}</span>
+        )
+      }
+    >
+      {(folders.data ?? []).map((sub) => (
+        <CloudFolder key={sub} {...props} folder={folder ? `${folder}/${sub}` : sub} label={sub} level={level + 1} />
+      ))}
+    </TreeItem>
   );
 }

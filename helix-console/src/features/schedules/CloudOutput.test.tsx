@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
+import { ApiError } from '../../api/http';
 import { applyLanguage, loadTexts } from '../../i18n';
 import { cloudFolderProblem, cloudOutput, describeCloudOutput, parseCloudOutput } from './CloudOutput';
 
@@ -198,6 +199,118 @@ describe('VFS connection targets, as they change (CWBA-377 review)', () => {
     expect(scheduler.cloudCalls.filter((c) => c.startsWith('folders')).length - before).toBe(1);
     expect(within(sheet).queryByRole('alert')).not.toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'false');
+  });
+});
+
+describe('VFS connections in the output folder browser (CWBA-519)', () => {
+  afterEach(async () => {
+    await applyLanguage('en');
+  });
+
+  const browse = async (user: ReturnType<typeof userEvent.setup>, sheet: HTMLElement) => {
+    await user.click(within(sheet).getByRole('button', { name: 'Browse…' }));
+    return screen.findByRole('dialog', { name: 'Choose where to save the output' });
+  };
+  const item = (picker: HTMLElement, path: string) => picker.querySelector<HTMLElement>(`[data-path="${path}"]`)!;
+  const label = (picker: HTMLElement, name: string) => within(within(picker).getByRole('tree')).getByText(name);
+  const open = async (user: ReturnType<typeof userEvent.setup>, picker: HTMLElement, path: string) => {
+    await waitFor(() => expect(item(picker, path)).toBeInTheDocument());
+    item(picker, path).focus();
+    await user.keyboard('{ArrowRight}');
+  };
+
+  it('shows the connections shared with the owner next to the repository; a folder chosen there sets connection and folder', async () => {
+    const { user, sheet, scheduler } = await openSchedule();
+    const picker = await browse(user, sheet);
+    await open(user, picker, 'cloud:');
+    expect(label(picker, 'Reports bucket')).toBeInTheDocument();
+    expect(picker).not.toHaveTextContent('Finance share');
+    // folders are asked for only when their connection is opened
+    expect(scheduler.cloudCalls).toEqual(['targets']);
+    await open(user, picker, 'cloud:c1');
+    await waitFor(() => expect(item(picker, 'cloud:c1/daily')).toBeInTheDocument());
+    expect(scheduler.cloudCalls).toEqual(['targets', 'folders c1 ']);
+    await open(user, picker, 'cloud:c1/daily');
+    await waitFor(() => expect(item(picker, 'cloud:c1/daily/europe')).toBeInTheDocument());
+    await user.click(label(picker, 'europe'));
+    expect(picker).toHaveTextContent('Reports bucket / daily / europe');
+    await user.click(within(picker).getByRole('button', { name: 'Choose' }));
+
+    expect(within(sheet).getByRole('radio', { name: 'VFS connection' })).toBeChecked();
+    await waitFor(() => expect(within(sheet).getByLabelText('VFS connection', { selector: 'select' })).toHaveValue('c1'));
+    expect(within(sheet).getByLabelText('Folder')).toHaveValue('daily/europe');
+    // with the name, timestamp and overwrite options (CWBA-374)
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Append a timestamp to the name' }));
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Overwrite files with the same name' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
+    await screen.findByText(/Scheduled "Load orders"/);
+    const request = scheduler.requests.at(-1)!;
+    expect(request.outputFile).toBe('cloud:c1/daily/europe');
+    expect(jobParameters(request)).toContainEqual({ name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['false'] });
+    expect(jobParameters(request).some((p) => p.name === 'appendDateFormat')).toBe(true);
+  });
+
+  it("the connection's root can be chosen; the heading can't", async () => {
+    const { user, sheet, scheduler } = await openSchedule();
+    const picker = await browse(user, sheet);
+    await waitFor(() => expect(item(picker, 'cloud:')).toBeInTheDocument());
+    await user.click(label(picker, 'VFS connections'));
+    expect(item(picker, 'cloud:')).not.toHaveAttribute('aria-selected');
+    await user.click(label(picker, 'Reports bucket'));
+    expect(item(picker, 'cloud:c1')).toHaveAttribute('aria-selected', 'true');
+    await user.click(within(picker).getByRole('button', { name: 'Choose' }));
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'false'));
+    await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
+    await waitFor(() => expect(scheduler.requests.at(-1)?.outputFile).toBe('cloud:c1'));
+  });
+
+  it.each([
+    ['nothing is shared with the owner', { cloudTargets: [TARGETS[1]!] }],
+    ['the server has no VFS connections', { cloudTargetsFail: true }],
+  ])('shows only the repository when %s', async (_, options) => {
+    const { user, sheet, scheduler } = await openSchedule(createFixtureSchedulerSource({ jobs: [], ...options }));
+    const picker = await browse(user, sheet);
+    await waitFor(() => expect(scheduler.cloudCalls).toContain('targets'));
+    await waitFor(() => expect(within(picker).getByRole('button', { name: 'Choose' })).toHaveAttribute('aria-disabled', 'false'));
+    expect(item(picker, 'cloud:')).toBeNull();
+    expect(picker).not.toHaveTextContent('Finance share');
+  });
+
+  it("says why a connection's folders can't be listed", async () => {
+    const scheduler = withCloud();
+    scheduler.cloudOutputFolders = async () => {
+      throw new ApiError(422, '/cloud-output/folders', "The folder couldn't be read: there is no bucket reports");
+    };
+    const { user, sheet } = await openSchedule(scheduler);
+    const picker = await browse(user, sheet);
+    await open(user, picker, 'cloud:');
+    await open(user, picker, 'cloud:c1');
+    expect(await within(picker).findByText(/Couldn't list the folders: .*there is no bucket reports/)).toBeInTheDocument();
+  });
+
+  it('opens at the folder of the schedule being edited, and a repository folder can be chosen instead', async () => {
+    const scheduler = withCloud();
+    await scheduler.createJob({
+      jobName: 'Orders nightly',
+      inputFile: `${DI}/Load orders.ktr`,
+      outputFile: 'cloud:c1/daily/europe',
+      simpleJobTrigger: { uiPassParam: 'DAILY', repeatInterval: 86400, repeatCount: -1, startHour: 6, startMin: 0, startYear: 126, startMonth: 11, startDay: 1 },
+      jobParameters: [],
+    });
+    const user = userEvent.setup();
+    await renderApp('/schedules', createFixtureRepoSource(), scheduler);
+    await user.click(await screen.findByRole('button', { name: 'Edit Orders nightly' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Orders nightly"' });
+    await within(sheet).findByLabelText('Folder');
+    const picker = await browse(user, sheet);
+    await waitFor(() => expect(item(picker, 'cloud:c1/daily/europe')).toHaveAttribute('aria-selected', 'true'));
+    expect(within(picker).getByLabelText('Go to folder')).toHaveValue('');
+    await user.click(label(picker, 'Public'));
+    await waitFor(() => expect(within(picker).getByRole('button', { name: 'Choose' })).toHaveAttribute('aria-disabled', 'false'));
+    await user.click(within(picker).getByRole('button', { name: 'Choose' }));
+    expect(within(sheet).getByRole('radio', { name: 'Repository' })).toBeChecked();
+    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(scheduler.requests.at(-1)!.outputFile).toBe('/public'));
   });
 });
 
