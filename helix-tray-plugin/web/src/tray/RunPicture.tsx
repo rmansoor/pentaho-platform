@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { DIAGRAM_LABELS_DE, DIAGRAM_LABELS_EN, RunDiagram, type DiagramBadge, type DiagramNode } from '@helix/diagram';
 import '@helix/diagram/diagram.css';
-import type { RunDetails, RunPart, RunState } from '../api/tray';
+import type { RunDetails, RunPart } from '../api/tray';
 import { currentLanguage, t } from '../i18n';
 import { span } from './format';
 
 const keyOf = (p: RunPart) => `${p.copy}:${p.name}`;
 /** What hasn't started has no badge. */
-const BADGE: Record<RunState, DiagramBadge['state'] | null> = { waiting: null, running: 'running', paused: 'paused', finished: 'done', failed: 'error', stopped: 'stopped' };
+const BADGE: Record<string, DiagramBadge['state'] | null | undefined> = { waiting: null, running: 'running', paused: 'paused', finished: 'done', failed: 'error', stopped: 'stopped' };
 
 interface RunPictureProps {
   name: string;

@@ -140,6 +140,63 @@ public class TrayResource {
     this.opened = opened;
   }
 
+  // ---------------------------------------------------------------- what reads rows from a transformation (CWDI-331)
+
+  /** The last scan of the person asking, while the server runs: {"state": "none" | "running" | "done", "result": …}. */
+  private static final java.util.Map<String, Object> SCANS = new java.util.concurrent.ConcurrentHashMap<>();
+  private static final java.util.concurrent.atomic.AtomicBoolean SCANNING = new java.util.concurrent.atomic.AtomicBoolean();
+
+  @GET
+  @Path( "/pipeline-readers" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getPipelineReaders() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    Object last = SCANS.get( userName.get() );
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "state", last == null ? ( SCANNING.get() ? "busy" : "none" ) : last instanceof String s ? s : "done" );
+    if ( last instanceof PipelineReadersScan.Result r ) {
+      out.put( "result", r );
+    }
+    return json( 200, out );
+  }
+
+  /**
+   * Starts a scan as the person asking; one at a time on the server. 202 when it started, 409 while another runs. Reads
+   * files, changes nothing.
+   */
+  @POST
+  @Path( "/pipeline-readers/scan" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response scanPipelineReaders() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    if ( !SCANNING.compareAndSet( false, true ) ) {
+      return json( 409, Map.of( "error", "scan_running" ) );
+    }
+    String user = userName.get();
+    SCANS.put( user, "running" );
+    audit.accept( "user=" + user + " action=pipeline-readers-scan" );
+    Thread scan = new Thread( () -> {
+      try {
+        org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo =
+          PentahoSystem.get( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
+        int all = org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsSystem( () -> PipelineReadersScan.count( repo ) );
+        SCANS.put( user, org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsUser( user, () -> PipelineReadersScan.scan( repo, all ) ) );
+      } catch ( Exception | LinkageError e ) {
+        logger.error( "The scan for reports that read from transformations failed", e );
+        SCANS.put( user, "failed" );
+      } finally {
+        SCANNING.set( false );
+      }
+    }, "pipeline-readers-scan" );
+    scan.setDaemon( true );
+    scan.start();
+    return json( 202, Map.of( "state", "running" ) );
+  }
+
   /** {@code {"enabled": false}}, or the Tray URL and whether the settings are complete. Never the token. */
   @GET
   @Path( "/config" )

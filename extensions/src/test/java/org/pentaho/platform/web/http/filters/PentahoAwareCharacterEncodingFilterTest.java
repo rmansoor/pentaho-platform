@@ -29,6 +29,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
@@ -104,5 +106,28 @@ public class PentahoAwareCharacterEncodingFilterTest {
     filter.doFilter((ServletRequest) request, (ServletResponse) new MockHttpServletResponse(), (FilterChain) new MockFilterChain());
 
     assertEquals( PentahoAwareCharacterEncodingFilter.DEFAULT_CHAR_ENCODING, request.getCharacterEncoding() );
+  }
+
+  @Test
+  public void aWorkersAddressGetsTheEncodingWithoutASession() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-pipelines/api/v1/worker/runs/8f6d2c1e-5b7a-4e3d-9c2f-1a0b3c4d5e6f/claim" );
+    req.setServletPath( "/plugin" );
+    req.setPathInfo( "/studio-pipelines/api/v1/worker/runs/8f6d2c1e-5b7a-4e3d-9c2f-1a0b3c4d5e6f/claim" );
+    ( (MockServletContext) req.getServletContext() ).addInitParameter( PentahoAwareCharacterEncodingFilter.INIT_PARAM_ENCODING, NEW_ENCODING );
+    req.setCharacterEncoding( null );
+    filter.init( filterConfig );
+    filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+    assertEquals( NEW_ENCODING, req.getCharacterEncoding() );
+    assertNull( req.getSession( false ) );
+  }
+
+  @Test
+  public void anyOtherAddressStillGetsItsSession() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-pipelines/api/v1/runs" );
+    req.setServletPath( "/plugin" );
+    req.setPathInfo( "/studio-pipelines/api/v1/runs" );
+    filter.init( filterConfig );
+    filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+    assertNotNull( req.getSession( false ) );
   }
 }

@@ -4,6 +4,7 @@ import { Button } from '@helix/ui';
 import { ApiError } from '../api/http';
 import { isActiveRun, useRunControl, type RunAction, type RunControl, type RunState, type TrayRun } from '../api/tray';
 import { t, type MessageKey } from '../i18n';
+import { runStateLabel } from './format';
 
 const ACTIONS = {
   stop: { icon: Square, label: 'tray.control.stop', ask: 'tray.control.stopAsk', go: 'tray.control.stopDo' },
@@ -39,10 +40,10 @@ function told({ applied, state, jobCancelled }: RunControl): string {
     state === 'stopping'
       ? t('tray.control.stopping')
       : !isActiveRun({ state })
-        ? t('tray.control.ended', { state: t(`tray.runs.state.${state}`) })
+        ? t('tray.control.ended', { state: runStateLabel(state) })
         : applied && state !== 'waiting'
           ? t(state === 'paused' ? 'tray.control.paused' : 'tray.control.running')
-          : t('tray.control.nothing', { state: t(`tray.runs.state.${state}`) });
+          : t('tray.control.nothing', { state: runStateLabel(state) });
   return jobCancelled ? `${text} ${t('tray.control.jobCancelled')}` : text;
 }
 
@@ -77,7 +78,7 @@ export function RunControls({ run, heartbeat, askedAt = 0 }: { run: TrayRun; hea
       answer && (
         <div ref={box} className="flex w-full flex-col gap-2">
           <p key="result" role="status" tabIndex={-1} data-focus="result" className="m-0 max-w-[70ch] text-[12.5px] text-fg-soft outline-none">
-            {t('tray.control.ended', { state: t(`tray.runs.state.${run.state}`) })}
+            {t('tray.control.ended', { state: runStateLabel(run.state) })}
             {answer.jobCancelled && ` ${t('tray.control.jobCancelled')}`}
           </p>
         </div>

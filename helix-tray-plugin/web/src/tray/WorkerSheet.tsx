@@ -55,7 +55,7 @@ export function WorkerSheet({ workerId, worker, now, onClose }: { workerId: stri
           {/* The state already tells a pending or deregistered worker's story; the others need an update. */}
           {noLogs && noLogs !== 'tray.noLogs.pending' && noLogs !== 'tray.noLogs.deregistered' && <NoLogsNotice reason={noLogs} />}
 
-          <WorkerRuns workerId={w.workerId} now={now} />
+          <WorkerRuns worker={w} now={now} />
 
           <section aria-labelledby="tray-sheet-identity">
             <h3 id="tray-sheet-identity" className="m-0 mb-3 text-[14px] font-bold">{t('tray.sheet.identity')}</h3>
