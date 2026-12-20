@@ -12,6 +12,7 @@ import { WorkerSheet } from './WorkerSheet';
 import { ago } from './format';
 import { goTo, usePlace } from './place';
 import { t } from '../i18n';
+import { PipelineReaders } from './PipelineReaders';
 
 const PROPERTIES_SNIPPET = `tray.enabled=true
 tray.url=https://tray.internal:8443
@@ -102,6 +103,15 @@ function Summary({ env, onRefresh, fetching, onFailedRuns }: { env: TrayEnvironm
 
 /** The Tray page: the Carte workers registered with Tray, through this plugin's proxy. The Helix Console shows it as Administration > Tray. */
 export function TrayPage() {
+  return (
+    <div className="flex flex-col gap-4">
+      <TrayStatus />
+      <PipelineReaders />
+    </div>
+  );
+}
+
+function TrayStatus() {
   const config = useTrayConfig();
   const usable = config.data?.enabled === true && config.data.usable !== false;
   const environment = useTrayEnvironment(usable);

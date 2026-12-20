@@ -12,10 +12,17 @@ import { ApiError, deleteApi, getApiJson, postApiJson, TRAY_API } from './http';
  * tray_auth_failed (502, Tray refused the server's admin token).
  */
 
-export const WORKER_STATES = ['PENDING', 'ONLINE', 'DRAINING', 'STALE', 'OFFLINE', 'DEREGISTERED'] as const;
-export type WorkerState = (typeof WORKER_STATES)[number];
+/**
+ * A state as Tray names it. A newer Tray can have one this page doesn't know: that shows as text, and must never make a
+ * whole list unreadable.
+ */
+type OpenState<Known extends string> = Known | (string & {});
+const openState = <Known extends string>() => z.string() as unknown as z.ZodType<OpenState<Known>, string>;
 
-const workerState = z.enum(WORKER_STATES);
+export const WORKER_STATES = ['PENDING', 'ONLINE', 'DRAINING', 'STALE', 'OFFLINE', 'DEREGISTERED'] as const;
+export type WorkerState = OpenState<(typeof WORKER_STATES)[number]>;
+
+const workerState = openState<WorkerState>();
 const instant = z.string();
 
 export const trayConfigSchema = z.object({
@@ -94,13 +101,13 @@ const workerList = z.object({ workers: z.array(workerSchema) });
 
 /* Jobs (CWDI-187..191): Tray's queue. Values of parameters and variables never leave Tray, only their names. */
 export const JOB_STATES = ['QUEUED', 'DISPATCHED', 'RUNNING', 'FINISHED', 'FAILED', 'CANCELLED', 'LOST'] as const;
-export type JobState = (typeof JOB_STATES)[number];
+export type JobState = OpenState<(typeof JOB_STATES)[number]>;
 /** Jobs that haven't ended: the queue view shows these. */
 export const ACTIVE_JOB_STATES: JobState[] = ['QUEUED', 'DISPATCHED', 'RUNNING'];
 
 export const jobSchema = z.object({
   jobId: z.string(),
-  state: z.enum(JOB_STATES),
+  state: openState<JobState>(),
   kind: z.enum(['trans', 'job']),
   name: z.string(),
   source: z.object({ type: z.string(), path: z.string() }).passthrough(),
@@ -120,13 +127,15 @@ export const jobSchema = z.object({
   endedAt: instant.nullable(),
   placement: z.string().nullable(),
   error: z.string().nullable(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
 });
 export type TrayJob = z.infer<typeof jobSchema>;
 
 const jobList = z.object({ jobs: z.array(jobSchema) });
 
-export const RUN_STATES = ['waiting', 'running', 'paused', 'stopped', 'finished', 'failed'] as const;
-export type RunState = (typeof RUN_STATES)[number];
+export const RUN_STATES = ['waiting', 'running', 'paused', 'stopped', 'finished', 'failed', 'lost'] as const;
+export type RunState = OpenState<(typeof RUN_STATES)[number]>;
 
 /** A transformation or job a worker reported running (CWDI-175), as Tray keeps it. */
 export const runSchema = z.object({
@@ -136,9 +145,11 @@ export const runSchema = z.object({
   trayJobId: z.string().nullable().optional(),
   kind: z.enum(['job', 'trans']),
   name: z.string(),
-  state: z.enum(RUN_STATES),
+  state: openState<RunState>(),
   status: z.string(),
   error: z.string().nullable().optional(),
+  /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
+  errorCode: z.string().nullish(),
   startedAt: instant.nullable().optional(),
   endedAt: instant.nullable().optional(),
   durationMs: z.number().nullable().optional(),
@@ -157,7 +168,7 @@ export const runLogSchema = z.object({
 });
 export type RunLogPart = z.infer<typeof runLogSchema>;
 
-const runPartState = z.enum(RUN_STATES);
+const runPartState = openState<RunState>();
 const count = z.number().int().min(0);
 
 /** One step of a transformation, its copies added up (CWDI-247). */
@@ -248,7 +259,7 @@ export type RunAction = 'stop' | 'pause' | 'resume';
 /** What the worker answered: whether it did anything, and how the run is right after. `stopping` until it has ended. */
 export const runControlSchema = z.object({
   applied: z.boolean(),
-  state: z.enum(['waiting', 'running', 'paused', 'stopping', 'finished', 'failed', 'stopped']),
+  state: openState<RunState | 'stopping'>(),
   jobCancelled: z.boolean(),
 });
 export type RunControl = z.infer<typeof runControlSchema>;
@@ -274,6 +285,9 @@ export interface RunQuery {
 
 /** Runs that can still change. */
 export const ACTIVE_RUN_STATES: readonly RunState[] = ['waiting', 'running', 'paused'];
+/** Tray hears nothing from this worker, so what its runs are doing now isn't known (CWDI-340). */
+export const isUnreachable = (w: TrayWorker | undefined): boolean => w?.state === 'OFFLINE' || w?.state === 'DEREGISTERED';
+
 export const isActiveRun = (run: { state: string }) => (ACTIVE_RUN_STATES as readonly string[]).includes(run.state);
 
 export const METRIC_STEPS = ['1m', '5m', '1h'] as const;
@@ -305,6 +319,34 @@ export const METRIC_RANGES = {
 } as const satisfies Record<string, { ms: number; step: MetricStep }>;
 export type MetricRange = keyof typeof METRIC_RANGES;
 
+/** What reads rows from a transformation (CWDI-331): reports, CDA files, dashboards, action sequences. */
+const readerUse = z.object({
+  target: z.string(),
+  state: z.enum(['PATH', 'INSIDE', 'COMPUTED', 'OUTSIDE']),
+  rows: z.boolean(),
+  job: z.boolean(),
+  via: z.string().nullable(),
+  exists: z.boolean().nullable(),
+});
+const readerEntry = z.object({ kind: z.enum(['report', 'cda', 'dashboard', 'action']), path: z.string(), owner: z.string().nullable(), uses: z.array(readerUse) });
+export const pipelineReadersSchema = z.object({
+  state: z.enum(['none', 'busy', 'running', 'done', 'failed']),
+  result: z
+    .object({
+      finished: z.string(),
+      looked: z.number(),
+      entries: z.array(readerEntry),
+      unreadable: z.array(z.string()),
+      tooLarge: z.array(z.string()).default([]),
+      notYours: z.number(),
+      cut: z.boolean(),
+    })
+    .optional(),
+});
+export type PipelineReaders = z.infer<typeof pipelineReadersSchema>;
+export type ReaderEntry = z.infer<typeof readerEntry>;
+const scanStarted = z.object({ state: z.literal('running') });
+
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
@@ -326,6 +368,8 @@ export interface TraySource {
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
   approveWorker(id: string): Promise<TrayWorker>;
+  getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
+  scanPipelineReaders(): Promise<void>;
 }
 
 const keptPath = (workerId: string, carteId: string) => `${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/kept`;
@@ -369,6 +413,8 @@ export const httpTraySource: TraySource = {
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
   approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
+  getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
+  scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -390,6 +436,7 @@ export const trayKeys = {
   runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? '', filter.last24h ?? false] as const,
   details: (workerId: string, carteId: string, path: RunPart[]) => ['tray', 'details', workerId, carteId, ...path.flatMap((p) => [p.copy, p.name])] as const,
   run: (workerId: string, carteId: string) => ['tray', 'run', workerId, carteId] as const,
+  readers: ['tray', 'pipeline-readers'] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -592,6 +639,22 @@ export function useCancelJob() {
       void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
     },
   });
+}
+
+/** The last scan; asked again every 2 s while one runs. Works without Tray: it reads this server's repository. */
+export function usePipelineReaders() {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: trayKeys.readers,
+    queryFn: ({ signal }) => s.getPipelineReaders(signal),
+    refetchInterval: (q) => (q.state.data?.state === 'running' || q.state.data?.state === 'busy' ? 2000 : false),
+  });
+}
+
+export function useScanPipelineReaders() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: () => s.scanPipelineReaders(), onSettled: () => void queryClient.invalidateQueries({ queryKey: trayKeys.readers }) });
 }
 
 /** The proxy's error code for a failed Tray call, or undefined. */
