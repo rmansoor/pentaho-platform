@@ -280,7 +280,7 @@ public class ScheduleOutputFolderFilter implements Filter {
       ScheduleStartTimes.Moved moved = ScheduleStartTimes.moveForward( object, clock.instant(), ZoneId.systemDefault() );
       if ( moved != null ) {
         logger.info( "Schedule \"" + clean( root.path( "jobName" ).asText( "" ) ) + "\": its start " + moved.from()
-          + " was in the past; it starts at " + moved.to() + " (" + moved.zone() + "), its next due time" );
+          + " was in the past; it starts at " + moved.to() + " (" + moved.zone() + ")" );
         replay = new BodyReplay( req, JSON.writeValueAsBytes( root ) );
       }
     }
