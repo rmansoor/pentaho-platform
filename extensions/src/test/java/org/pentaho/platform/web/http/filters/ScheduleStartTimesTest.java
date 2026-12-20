@@ -150,6 +150,18 @@ public class ScheduleStartTimesTest {
   }
 
   @Test
+  public void aRepeatCountChangesNothingBecauseThePluginDoesntReadIt() {
+    // REST callers can send one; scheduler plugin 11.1 repeats such a schedule without limit, so no runs are added
+    for ( int count : new int[] { 0, 1, 5 } ) {
+      ObjectNode root = request( "HOURS", 3600, LocalDateTime.parse( "2026-12-17T14:00" ), NEW_YORK );
+      ( (ObjectNode) root.get( "simpleJobTrigger" ) ).put( "repeatCount", count );
+      ScheduleStartTimes.moveForward( root, at( "2026-12-17T14:10:00", NEW_YORK ), NEW_YORK );
+      assertEquals( "repeatCount " + count, at( "2026-12-17T15:00:00", NEW_YORK ), startSent( root ) );
+      assertEquals( count, root.path( "simpleJobTrigger" ).path( "repeatCount" ).asInt() );
+    }
+  }
+
+  @Test
   public void anEndBeforeTheMovedStartLeavesTheRequestAsItIs() {
     ObjectNode root = request( "HOURS", 3600, LocalDateTime.parse( "2026-12-17T14:00" ), NEW_YORK );
     ( (ObjectNode) root.get( "simpleJobTrigger" ) ).put( "endTime", "2026-12-17T19:30:00.000Z" ); // 14:30 New York
@@ -167,6 +179,8 @@ public class ScheduleStartTimesTest {
         + "\"startHour\":1,\"startMin\":0,\"startYear\":120,\"startMonth\":0,\"startDay\":1}}", // unknown zone
       "{\"simpleJobTrigger\":{\"uiPassParam\":\"WEEKLY\",\"repeatInterval\":604800,"
         + "\"startHour\":1,\"startMin\":0,\"startYear\":120,\"startMonth\":0,\"startDay\":1}}", // a unit it doesn't know
+      "{\"simpleJobTrigger\":{\"uiPassParam\":\"HOURS\",\"repeatInterval\":0,"
+        + "\"startHour\":1,\"startMin\":0,\"startYear\":120,\"startMonth\":0,\"startDay\":1}}", // no interval: the plugin refuses it
       "{\"simpleJobTrigger\":{\"uiPassParam\":\"HOURS\",\"repeatInterval\":3600,\"startTime\":\"not a date\"}}" } ) {
       try {
         ObjectNode root = (ObjectNode) JSON.readTree( json );
