@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ApiError, CONTEXT_ROOT } from './http';
 
 /*
@@ -127,9 +128,28 @@ export interface PdiStep {
   speed: string;
 }
 
-/** One run with its steps (none for a job: Carte doesn't tell) and the log since the line asked for. */
+/** What an entry of a job did when it last ran. The same form as the entries of a Tray worker's run. */
+export const pdiEntrySchema = z.object({
+  name: z.string(),
+  copy: z.number(),
+  execution: z.number(),
+  state: z.enum(['running', 'finished', 'failed', 'stopped']),
+  started: z.string(),
+  ms: z.number().optional(),
+  result: z.boolean().optional(),
+  errors: z.number().optional(),
+});
+export type PdiEntry = z.infer<typeof pdiEntrySchema>;
+export const pdiJobDetailsSchema = z.object({ entries: z.array(pdiEntrySchema) });
+
+/** Carte's XML has no entries, so the platform has a call of its own for them. */
+export const pdiJobDetailsPath = (id: string) => `${CONTEXT_ROOT}/api/helix/pdi/jobs/${encodeURIComponent(id)}/details`;
+
+/** One run with its steps or entries, and the log since the line asked for. */
 export interface PdiRunDetails extends PdiRun {
   steps: PdiStep[];
+  /** A job's, in the order they ran. Left out when the server can't tell. */
+  entries?: PdiEntry[];
   log: string;
   /** Ask from here next time, for the lines after these. */
   nextLine: number;

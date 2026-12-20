@@ -1,0 +1,290 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 583pt
+#2 width: 7pt
+#3 width: 288pt
+#4 width: 63pt
+#5 width: 9pt
+#6 width: 84pt
+#7 width: 29pt
+#8 width: 1pt
+#9 width: 83pt
+#10 width: 12pt
+#11 width: 5pt
+#12 width: 2pt
+#13 height: 5pt
+#14 font-size: 1pt
+#15 font-size: 1pt; border-top: 1pt solid #0045a1; border-left: 1pt solid #0045a1; border-bottom: 1pt solid #0045a1; background-color: #0045a1
+#16 font-size: 1pt; border-top: 1pt solid #0045a1; border-bottom: 1pt solid #0045a1; background-color: #0045a1
+#17 height: 6pt
+#18 height: 4pt
+#19 color: #505052; font-size: 26pt; font-family: &quot;Tahoma&quot;; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#20 height: 16pt
+#21 color: #505052; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#22 height: 15pt
+#23 color: #0045a1; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#24 height: 10pt
+#25 font-size: 1pt; background-color: white
+#26 height: 22pt
+#27 height: 20pt
+#28 color: black; font-size: 10pt; font-family: &quot;Arial&quot;; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#29 width: 477px; height: 417px
+#30 color: black; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#31 color: black; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#32 color: black; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#33 color: black; font-size: 10pt; font-family: &quot;Tahoma&quot;; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#34 height: 1pt
+#35 font-size: 1pt; border-top: 1pt solid black
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#7" />
+<col style="#8" />
+<col style="#9" />
+<col style="#10" />
+<col style="#11" />
+<col style="#12" />
+<tr style="#13">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#16">&nbsp;</td>
+<td style="#16">&nbsp;</td>
+<td style="#16">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#18">
+<td style="#14">&nbsp;</td>
+<td rowspan="3" valign="top" style="#19">STEELWHEELS</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#14">&nbsp;</td>
+<td colspan="9" valign="top" style="#21">Sales Report</td>
+</tr>
+<tr style="#20">
+<td style="#14">&nbsp;</td>
+<td colspan="9" valign="top" style="#21">Breakdown for 1952 Alpine Renault 1300</td>
+</tr>
+<tr style="#22">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td rowspan="2" colspan="9" valign="top" style="#23">June 30, 2005</td>
+</tr>
+<tr style="#24">
+<td style="#25">&nbsp;</td>
+<td style="#25">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td rowspan="18" colspan="3" valign="top" style="#28"><img border="0" style="#29" /></td>
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#30">LASTNAME</td>
+<td style="#14">&nbsp;</td>
+<td valign="top" style="#31">SALES ($)</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Bondur</td>
+<td colspan="2" valign="top" style="#33">$ 7,290.36</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Castillo</td>
+<td colspan="2" valign="top" style="#33">$ 8,014.82</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Firrelli</td>
+<td colspan="2" valign="top" style="#33">$ 16,350.72</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Fixter</td>
+<td colspan="2" valign="top" style="#33">$ 19,281.47</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Gerard</td>
+<td colspan="2" valign="top" style="#33">$ 7,329.06</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Hernandez</td>
+<td colspan="2" valign="top" style="#33">$ 22,173.70</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Jennings</td>
+<td colspan="2" valign="top" style="#33">$ 35,947.44</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Jones</td>
+<td colspan="2" valign="top" style="#33">$ 19,749.92</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Nishi</td>
+<td colspan="2" valign="top" style="#33">$ 18,674.14</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Patterson</td>
+<td colspan="2" valign="top" style="#33">$ 6,000.40</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Thompson</td>
+<td colspan="2" valign="top" style="#33">$ 6,075.30</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Tseng</td>
+<td colspan="2" valign="top" style="#33">$ 15,120.81</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#32">Vanauf</td>
+<td colspan="2" valign="top" style="#33">$ 9,064.89</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#34">
+<td style="#14">&nbsp;</td>
+<td style="#35">&nbsp;</td>
+<td style="#35">&nbsp;</td>
+<td style="#35">&nbsp;</td>
+<td style="#35">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#14">&nbsp;</td>
+<td colspan="2" valign="top" style="#30">Total</td>
+<td style="#14">&nbsp;</td>
+<td valign="top" style="#31">$ 191,073.03</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+<td style="#14">&nbsp;</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+31502 bytes

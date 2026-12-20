@@ -23,6 +23,9 @@ const REASONS: Record<string, MessageKey> = {
   run_details_unavailable: 'tray.details.errors.unavailable',
   worker_unreachable: 'tray.details.errors.unreachable',
   invalid_state: 'tray.details.errors.state',
+  audit_off: 'tray.kept.errors.auditOff',
+  kept_log_locked: 'tray.kept.errors.locked',
+  not_kept: 'tray.kept.errors.notKept',
   // A Tray from before CWDI-247 has no such endpoint.
   not_found: 'tray.details.errors.oldTray',
 };
@@ -117,7 +120,7 @@ function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
   );
 }
 
-function Entries({ entries, notStarted, active, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; now: number; onOpen: (part: RunPart) => void }) {
+function Entries({ entries, notStarted, active, stopped, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; stopped: boolean; now: number; onOpen: (part: RunPart) => void }) {
   const slowest = slowestOf(entries, active);
   return (
     <table className="w-full border-collapse text-left text-[13px]">
@@ -145,7 +148,7 @@ function Entries({ entries, notStarted, active, now, onOpen }: { entries: RunEnt
               {e === slowest && <Slowest />}
               {e.execution > 1 && <span className="block text-[12px] font-normal text-fg-muted">{t('tray.details.times', { count: e.execution })}</span>}
             </th>
-            <td className="px-2 py-1.5"><StateBadge state={e.state} /></td>
+            <td className="px-2 py-1.5"><StateBadge state={e.state} label={stopped && e.state === 'stopped' ? t('tray.details.endedByStop') : undefined} /></td>
             <td className={cn(numberCell, !!e.errors && 'font-bold text-danger-fg')}>{e.errors === undefined ? '—' : formatCount(e.errors)}</td>
             <td className={numberCell}>{span(e.ms ?? now - Date.parse(e.started))}</td>
           </tr>
@@ -169,10 +172,10 @@ const sameAs = (a: RunPart) => (b: RunPart) => a.name === b.name && a.copy === b
  * What a run is doing inside (CWDI-247): its diagram, and a row for each step or entry. In a job, a transformation or
  * job it ran opens in the same place, with the way back above it. That isn't in the address: names are people's own text.
  */
-export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
+export function RunDetails({ run, now, kept = false }: { run: TrayRun; now: number; kept?: boolean }) {
   const [path, setPath] = useState<RunPart[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
-  const query = useRunDetails(run, path);
+  const query = useRunDetails(run, path, true, kept);
   const details = query.data;
 
   const go = (to: RunPart[]) => {
@@ -255,7 +258,7 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
           ) : (
             <div className="overflow-x-auto">
               {job ? (
-                <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} now={now} onOpen={open} />
+                <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} stopped={details.state === 'stopped'} now={now} onOpen={open} />
               ) : (
                 <Steps steps={details.steps ?? []} active={isActiveRun(details)} />
               )}

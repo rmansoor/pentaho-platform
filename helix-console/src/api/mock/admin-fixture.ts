@@ -27,6 +27,14 @@ function samplePdiRun(id: string, from: number): PdiRunDetails {
             pdiStep('Sort rows', failed ? 'Finished' : 'Running', 41007, 31.4),
             pdiStep('Update dimension', failed ? 'Stopped' : 'Running', failed ? 0 : 40960, failed ? 0.2 : 31.2, failed ? { errors: 1 } : { updated: 40960 }),
           ],
+    entries:
+      run.kind === 'job'
+        ? [
+            { name: 'Start', copy: 0, execution: 1, state: 'finished', started: '2026-11-28T02:00:00Z', ms: 2, result: true, errors: 0 },
+            { name: 'Load orders', copy: 0, execution: 1, state: 'finished', started: '2026-11-28T02:00:00Z', ms: 3400, result: true, errors: 0 },
+            { name: 'Check rows', copy: 0, execution: 3, state: 'finished', started: '2026-11-28T02:00:04Z', ms: 1100, result: false, errors: 0 },
+          ]
+        : undefined,
     log: from ? '' : `${log.join('\n')}\n`,
     nextLine: 43,
   };

@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { DIAGRAM_LABELS_DE, DIAGRAM_LABELS_EN, RunDiagram, type DiagramBadge, type DiagramNode } from '@helix/diagram';
 import '@helix/diagram/diagram.css';
-import type { RunDetails, RunPart, RunState } from '../api/tray';
+import type { RunDetails, RunPart } from '../api/tray';
 import { currentLanguage, t } from '../i18n';
 import { span } from './format';
 
 const keyOf = (p: RunPart) => `${p.copy}:${p.name}`;
 /** What hasn't started has no badge. */
-const BADGE: Record<RunState, DiagramBadge['state'] | null> = { waiting: null, running: 'running', paused: 'paused', finished: 'done', failed: 'error', stopped: 'stopped' };
+const BADGE: Record<string, DiagramBadge['state'] | null | undefined> = { waiting: null, running: 'running', paused: 'paused', finished: 'done', failed: 'error', stopped: 'stopped' };
 
 interface RunPictureProps {
   name: string;
@@ -45,13 +45,19 @@ export default function RunPicture({ name, details, now, onOpen }: RunPicturePro
   );
   const notes = useMemo(() => (layout?.notes ?? []).map((n, i) => ({ key: String(i), ...n, width: Math.max(n.width, 40), height: Math.max(n.height, 24) })), [layout]);
 
+  const own = currentLanguage() === 'de' ? DIAGRAM_LABELS_DE : DIAGRAM_LABELS_EN;
+  // Kettle doesn't say whether an entry went through or was cut short when its job was stopped.
+  const labels = details.kind === 'job' && details.state === 'stopped'
+    ? { ...own, badge: (b: DiagramBadge) => (b.state === 'stopped' ? [t('tray.details.endedByStop'), b.took].filter(Boolean).join(', ') : own.badge(b)) }
+    : own;
+
   return (
     <RunDiagram
       nodes={nodes}
       hops={hops}
       notes={notes}
       label={t('tray.details.diagramOf', { name })}
-      labels={currentLanguage() === 'de' ? DIAGRAM_LABELS_DE : DIAGRAM_LABELS_EN}
+      labels={labels}
       onOpen={(node) => {
         const at = node.key.indexOf(':');
         onOpen({ copy: Number(node.key.slice(0, at)), name: node.key.slice(at + 1) });

@@ -8,7 +8,8 @@ Spec shape:
    models: [{id, name, description, tables: [...], joins: [[from, fromCol, to, toCol, type]],
              categories: [{name, columns: [[table, column, label, aggregation, mask]]}]}]}
 type: STRING | NUMERIC | DATE | BOOLEAN. aggregation: NONE | SUM | AVERAGE | COUNT | COUNT_DISTINCT | MINIMUM | MAXIMUM.
-join type: N:1 (inner) or N:0 (outer: keeps rows with no match on the right).
+join type: N:1 (inner: only rows with a match) or 0:N (left outer: every row of the first table, with or without a
+match in the second; Pentaho Metadata's _0_N, CWBA-510).
 """
 
 import json
@@ -178,7 +179,7 @@ def healthcare_spec():
          "tables": ["PATIENT", "FACILITY", "PAYER", "PROVIDER"],
          "joins": [["PATIENT", "HOME_FACILITY_ID", "FACILITY", "FACILITY_ID", "N:1"],
                    ["PATIENT", "PRIMARY_PAYER_ID", "PAYER", "PAYER_ID", "N:1"],
-                   ["PATIENT", "PCP_PROVIDER_ID", "PROVIDER", "PROVIDER_ID", "N:0"]],
+                   ["PATIENT", "PCP_PROVIDER_ID", "PROVIDER", "PROVIDER_ID", "0:N"]],
          "categories": [
              cat("Patient", "PATIENT", ("PATIENT_ID", "Patient ID"), *patient, "BIRTH_DATE", "POSTAL_CODE",
                  "FIRST_VISIT_DATE", "DECEASED_DATE"),
@@ -243,8 +244,8 @@ def saas_spec():
          "description": "One row per customer account: firmographics, acquisition, current plan and status, "
                         "health score, owner and lifetime revenue.",
          "tables": ["ACCOUNT", "PLAN", "SALES_REP"],
-         "joins": [["ACCOUNT", "CURRENT_PLAN_ID", "PLAN", "PLAN_ID", "N:0"],
-                   ["ACCOUNT", "SALES_REP_ID", "SALES_REP", "REP_ID", "N:0"]],
+         "joins": [["ACCOUNT", "CURRENT_PLAN_ID", "PLAN", "PLAN_ID", "0:N"],
+                   ["ACCOUNT", "SALES_REP_ID", "SALES_REP", "REP_ID", "0:N"]],
          "categories": [
              cat("Account", "ACCOUNT", ("ACCOUNT_ID", "Account ID"), *account, "SIGNUP_DATE", "CONVERSION_DATE",
                  "CHURN_DATE", "HEALTH_SCORE"),
@@ -310,7 +311,7 @@ def saas_spec():
          "description": "One row per free trial: channel, geography, company size, activation and conversion.",
          "tables": ["TRIAL", "DIM_DATE", "ACCOUNT"],
          "joins": [["TRIAL", "SIGNUP_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
-                   ["TRIAL", "ACCOUNT_ID", "ACCOUNT", "ACCOUNT_ID", "N:0"]],
+                   ["TRIAL", "ACCOUNT_ID", "ACCOUNT", "ACCOUNT_ID", "0:N"]],
          "categories": [
              cat("Trial", "TRIAL", ("TRIAL_ID", "Trial ID"), "SIGNUP_DATE", "CHANNEL", "REGION", "COUNTRY",
                  "COMPANY_SIZE", "INVITED_USERS", "ACTIVATED", "CONVERTED", "DAYS_TO_CONVERT"),
@@ -351,6 +352,8 @@ if __name__ == "__main__":
     import sys
     out = sys.argv[1]
     for spec in (healthcare_spec(), saas_spec()):
+        # the generator's Mondrian aggregate tables (AGG_*, CWBA-462) stay out of the metadata domains
+        spec["tables"] = {t: c for t, c in spec["tables"].items() if not t.startswith("AGG_")}
         with open("%s/%s.json" % (out, spec["domainId"]), "w") as f:
             json.dump(spec, f, indent=1)
         print("wrote", spec["domainId"])
