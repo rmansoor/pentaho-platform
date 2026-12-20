@@ -410,7 +410,6 @@ export const datasets: Catalog['datasets'] = {
       jsonPathHint: 'Wo die Zeilen im JSON stehen, z. B. data.items[*], oder orders[*].lines[*] für eine Zeile pro Position. Leer: das ganze Dokument.',
       problems: {
         connection: 'Wählen Sie die Speicherverbindung',
-        folder: 'Geben Sie den Ordner ein',
         apiConnection: 'Wählen Sie die API-Verbindung',
         ktrPath: 'Geben Sie den Repository-Pfad einer Transformation ein, z. B. /public/etl/orders.ktr',
         ktrStep: 'Wählen Sie den Schritt',
