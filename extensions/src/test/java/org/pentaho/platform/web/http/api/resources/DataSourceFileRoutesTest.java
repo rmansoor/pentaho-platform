@@ -25,10 +25,13 @@ import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
+import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileDto;
+import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileTreeDto;
 import org.pentaho.platform.core.mimetype.MimeType;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -58,6 +61,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -315,5 +319,38 @@ public class DataSourceFileRoutesTest {
     annotations.call();
     user( Set.of(), RepositoryFilePermission.READ );
     assertThrows( PlatformImportException.class, annotations::call );
+  }
+
+  @Test
+  public void aClosedModelIsNotListed() {
+    file( "/etc/mondrian/Open", true );
+    RepositoryFile models = repository.getFile( "/etc/mondrian" );
+    RepositoryFile closed = repository.getFile( MODEL );
+    RepositoryFile open = repository.getFile( "/etc/mondrian/Open" );
+    when( repository.getChildren( any( RepositoryRequest.class ) ) ).thenReturn( List.of( closed, open ) );
+    when( repository.getTree( any( RepositoryRequest.class ) ) ).thenAnswer( call -> new RepositoryFileTree( repository.getFile( "/etc" ), List.of(
+      new RepositoryFileTree( models, List.of( new RepositoryFileTree( closed, List.of() ), new RepositoryFileTree( open, List.of() ) ) ) ) ) );
+    DefaultUnifiedRepositoryJaxwsWebService service = new DefaultUnifiedRepositoryJaxwsWebService( repository );
+
+    user( Set.of() );
+    assertEquals( List.of( "Open" ), names( service.getChildren( "/etc/mondrian" ) ) );
+    assertEquals( List.of( "Open" ), modelsIn( service.getTree( "/etc", -1, null, true ) ) );
+    assertNull( service.getFileById( MODEL ) );
+    assertNull( service.getFileById( MODEL + "/schema.xml" ) );
+    assertThrows( DataSourceFileRefusedException.class, () -> service.getAcl( MODEL ) );
+    assertThrows( DataSourceFileRefusedException.class, () -> service.getVersionSummaries( MODEL ) );
+
+    user( Set.of(), RepositoryFilePermission.READ );
+    assertEquals( List.of( "Ref", "Open" ), names( service.getChildren( "/etc/mondrian" ) ) );
+    assertEquals( List.of( "Ref", "Open" ), modelsIn( service.getTree( "/etc", -1, null, true ) ) );
+    assertEquals( MODEL, service.getFileById( MODEL ).getPath() );
+  }
+
+  private static List<String> names( List<RepositoryFileDto> files ) {
+    return files.stream().map( RepositoryFileDto::getName ).toList();
+  }
+
+  private static List<String> modelsIn( RepositoryFileTreeDto etc ) {
+    return etc.getChildren().get( 0 ).getChildren().stream().map( model -> model.getFile().getName() ).toList();
   }
 }

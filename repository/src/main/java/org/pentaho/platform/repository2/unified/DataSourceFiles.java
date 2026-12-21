@@ -30,9 +30,11 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.function.Predicate;
 
 /**
  * The files of analysis models and metadata domains, which are kept in folders of the repository. A data source has
@@ -155,6 +157,43 @@ public class DataSourceFiles {
     if ( isInside( path ) && !hasPermission( path, needed ) ) {
       throw refused( needed.equals( READ ) ? "DataSourceFiles.ERROR_0002_READ" : "DataSourceFiles.ERROR_0003_CHANGE", path );
     }
+  }
+
+  // ~ What a user finds out about them, by the data source's permissions ===============================================
+
+  /**
+   * The paths, out of these, that the user may know of. Files elsewhere don't cost anything, and a domain's texts are
+   * only asked for once.
+   */
+  public Predicate<String> listed() {
+    Map<Serializable, Boolean> domains = new HashMap<>();
+    return path -> {
+      if ( !isInside( path ) ) {
+        return true;
+      }
+      Serializable domain = isIn( DOMAINS, path ) ? domainOfText( path ) : null;
+      if ( domain == null ) {
+        return hasPermission( path, READ );
+      }
+      return domains.computeIfAbsent( domain, id -> hasPermission( path, READ ) );
+    };
+  }
+
+  /** The domain that a file is a text of, or null. */
+  private Serializable domainOfText( String path ) {
+    RepositoryFile file = repository.getFile( path );
+    Map<String, Serializable> about = file == null ? Map.of() : about( file );
+    return TYPE_DOMAIN.equals( about.get( FILE_TYPE ) ) ? null : about.get( DOMAIN_ID );
+  }
+
+  /** Before something about a file, other than its content, is handed out by its id. */
+  public void checkListed( Serializable fileId ) {
+    checkRead( fileId );
+  }
+
+  /** Whether a folder has data sources in it, at any depth. */
+  public static boolean holdsDataSources( String path ) {
+    return isFolderOfDataSources( path ) || isAbove( path );
   }
 
   // ~ Working with them as files =====================================================================================
