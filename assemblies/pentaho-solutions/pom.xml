@@ -601,7 +601,10 @@
           <!-- The PUR plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock pdi-pur-plugin-core,
                without the shared-object import/export rule. Overwrite it with the server's patched jar (CWBA-400),
                under the same name, so there stays exactly one. Runs at generate-resources, after unpack-plugins
-               (process-sources). .github/check-patched-jars.py checks the result. -->
+               (process-sources). .github/check-patched-jars.py checks the result.
+               The patched jar is published under org.pentaho.helix.patched (its upstream coordinates
+               org.pentaho.di.plugins:pdi-pur-plugin-core name a package bound to another repo; see
+               patched-libraries.yml); same artifactId/version/jar, so destFileName is unchanged. -->
           <execution>
             <id>patched-pur-plugin</id>
             <phase>generate-resources</phase>
@@ -614,7 +617,7 @@
               <useBaseVersion>true</useBaseVersion>
               <artifactItems>
                 <artifactItem>
-                  <groupId>org.pentaho.di.plugins</groupId>
+                  <groupId>org.pentaho.helix.patched</groupId>
                   <artifactId>pdi-pur-plugin-core</artifactId>
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.plugins.directory}/pdi-pur-plugin</outputDirectory>
