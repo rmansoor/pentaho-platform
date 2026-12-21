@@ -169,6 +169,8 @@
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
         <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
+        <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
+        <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
         <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
