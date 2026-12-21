@@ -75,8 +75,8 @@ final class ScheduleStartTimes {
     }
     String unit = trigger.path( "uiPassParam" ).asText( "" ).trim().toUpperCase( Locale.ROOT );
     long interval = trigger.path( "repeatInterval" ).asLong( 0 );
-    boolean once = "RUN_ONCE".equals( unit ) || interval <= 0 || trigger.path( "repeatCount" ).asLong( -1 ) == 0;
-    Instant moved = once ? now : nextStart( start, now, unit.isEmpty() ? "SECONDS" : unit, interval, zone );
+    // only RUN_ONCE runs once: the plugin doesn't read repeatCount, so any other unit repeats without limit
+    Instant moved = "RUN_ONCE".equals( unit ) ? now : nextStart( start, now, unit.isEmpty() ? "SECONDS" : unit, interval, zone );
     if ( moved == null ) {
       return null;
     }
