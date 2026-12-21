@@ -238,6 +238,12 @@ public class DataSourcePermissionsTest {
     refused( () -> repository.copyFile( lineage, "/home/someone", null ) );
     refused( () -> repository.updateFile( file( lineage ), null, null ) );
     repository.getDataForRead( dataset, SIMPLE ); // with permissions that let others in
+    String empty = "/etc/datasets/d1/runs.json";
+    when( stored.getFile( empty ) ).thenReturn( file( empty ) );
+    when( stored.getFileById( empty ) ).thenReturn( file( empty ) );
+    when( stored.getAcl( empty ) ).thenReturn( new RepositoryFileAcl.Builder( empty, "suzy", RepositoryFileSid.Type.USER )
+      .entriesInheriting( false ).build() );
+    repository.getDataForRead( empty, SIMPLE ); // no entries at all: not one kept for administrators
     IAuthorizationPolicy administrator = mock( IAuthorizationPolicy.class );
     when( administrator.isAllowed( any() ) ).thenReturn( true );
     PentahoSystem.clearObjectFactory();

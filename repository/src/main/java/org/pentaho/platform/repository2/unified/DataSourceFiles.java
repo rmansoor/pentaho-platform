@@ -164,7 +164,7 @@ public class DataSourceFiles {
     }
   }
 
-  // ~ What a user finds out about them, by the data source's permissions ========================================  }
+  // ~ What a user finds out about them, by the data source's permissions ===============================================
 
 
   /**
@@ -200,7 +200,8 @@ public class DataSourceFiles {
   /** Whether a folder has data sources in it, at any depth. */
   public static boolean holdsDataSources( String path ) {
     return isFolderOfDataSources( path ) || isAbove( path );
-=======
+  }
+
   /**
    * Under {@link #DATASETS}, a file whose own permissions let only the administrator role in is kept for
    * administrators, and the system: the repository's rule for {@code /etc} would otherwise let everybody with the
@@ -219,16 +220,25 @@ public class DataSourceFiles {
     } catch ( Exception e ) {
       throw refused( "DataSourceFiles.ERROR_0006_ADMINISTRATORS", path ); // can't tell: closed
     }
-    if ( acl != null && !acl.isEntriesInheriting() && acl.getAces().stream().allMatch(
+    // with no entries at all, a file is not taken for one kept for administrators
+    if ( acl != null && !acl.isEntriesInheriting() && !acl.getAces().isEmpty() && acl.getAces().stream().allMatch(
       ace -> ace.getSid().getType() == RepositoryFileSid.Type.ROLE && ace.getSid().getName().equals( adminRole() ) ) ) {
       throw refused( "DataSourceFiles.ERROR_0006_ADMINISTRATORS", path );
     }
   }
 
+  /** The administrator role, looked up once. */
   private static String adminRole() {
-    String role = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
-    return role == null || role.isBlank() ? "Administrator" : role;
+    String role = adminRole;
+    if ( role == null ) {
+      role = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
+      role = role == null || role.isBlank() ? "Administrator" : role;
+      adminRole = role;
+    }
+    return role;
   }
+
+  private static volatile String adminRole;
 
   // ~ Working with them as files =====================================================================================
 
