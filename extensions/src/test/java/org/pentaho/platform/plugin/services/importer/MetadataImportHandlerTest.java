@@ -22,7 +22,10 @@ import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.core.mimetype.MimeType;
+import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
+import org.pentaho.platform.plugin.services.metadata.IAclAwarePentahoMetadataDomainRepositoryImporter;
 import org.pentaho.platform.plugin.services.metadata.IPentahoMetadataDomainRepositoryImporter;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.test.platform.utils.TestResourceLocation;
 
 import java.io.File;
@@ -83,4 +86,19 @@ public class MetadataImportHandlerTest {
     Assert.assertFalse( xmi.contains( "WIZARD_GENERATED_SCHEMA" ) );
   }
 
+
+  @Test
+  public void aDomainTheUserMayNotChangeIsRefused() throws Exception {
+    IAclAwarePentahoMetadataDomainRepositoryImporter domains = mock( IAclAwarePentahoMetadataDomainRepositoryImporter.class );
+    org.mockito.Mockito.doThrow( new DataSourceFileRefusedException( "no write permission" ) ).when( domains )
+      .storeDomain( org.mockito.ArgumentMatchers.any( InputStream.class ), org.mockito.ArgumentMatchers.eq( "d.xmi" ),
+        org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any() );
+    IPlatformImportBundle bundle = new RepositoryFileImportBundle.Builder().name( "d.xmi" ).path( "/etc/metadata" )
+      .input( new FileInputStream( new File( TestResourceLocation.TEST_RESOURCES + "/ImportTest/13711.xmi" ) ) )
+      .withParam( "domain-id", "d.xmi" ).overwriteFile( true ).preserveDsw( true ).build();
+    PlatformImportException e = Assert.assertThrows( PlatformImportException.class,
+      () -> new MetadataImportHandler( new ArrayList<>(), domains ).importFile( bundle ) );
+    Assert.assertEquals( PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, e.getErrorStatus() );
+    Assert.assertEquals( "no write permission", e.getMessage() );
+  }
 }

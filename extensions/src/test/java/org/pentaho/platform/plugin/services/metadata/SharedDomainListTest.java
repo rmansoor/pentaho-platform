@@ -18,6 +18,7 @@ import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 import org.pentaho.metadata.model.Domain;
 import org.pentaho.metadata.model.LogicalModel;
 import org.pentaho.metadata.repository.DomainAlreadyExistsException;
@@ -36,6 +37,7 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
 import org.pentaho.platform.engine.security.SecurityHelper;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.test.platform.repository2.unified.MockUnifiedRepository;
 
 import java.io.ByteArrayInputStream;
@@ -59,6 +61,7 @@ import java.util.concurrent.Future;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -93,7 +96,8 @@ public class SharedDomainListTest {
         return false;
       }
       RepositoryFileAcl acl = byFile.get( file.getId() );
-      return acl == null || SYSTEM.equals( user() ) || acl.getAces().stream().anyMatch( a -> a.getSid().getName().equals( user() ) );
+      return acl == null || SYSTEM.equals( user() ) || acl.getAces().stream().anyMatch(
+        a -> a.getSid().getName().equals( user() ) && a.getPermissions().containsAll( permissions ) );
     }
 
     @Override public RepositoryFileAcl getAclFor( RepositoryFile file ) {
@@ -121,7 +125,17 @@ public class SharedDomainListTest {
     PentahoSessionHolder.setSession( new StandaloneSession( name, name ) );
   }
 
+  /** Those named may read and change the domain. */
   private static RepositoryFileAcl list( String... names ) {
+    RepositoryFileAcl.Builder b = new RepositoryFileAcl.Builder( SYSTEM );
+    for ( String n : names ) {
+      b.ace( n, RepositoryFileSid.Type.USER, READ, WRITE );
+    }
+    return b.build();
+  }
+
+  /** Those named may only read the domain. */
+  private static RepositoryFileAcl readers( String... names ) {
     RepositoryFileAcl.Builder b = new RepositoryFileAcl.Builder( SYSTEM );
     for ( String n : names ) {
       b.ace( n, RepositoryFileSid.Type.USER, READ );
@@ -441,5 +455,52 @@ public class SharedDomainListTest {
     as( "ann" );
     newRepository().removeDomain( "kept" );
     assertEquals( OPEN, newRepository().getDomainIds() );
+  }
+
+  /** Replacing, changing or removing a domain takes write permission on it; reading doesn't. */
+  @Test
+  public void readingIsNotChanging() throws Exception {
+    lists.setAclFor( repo.getMetadataRepositoryFile( "kept" ), readers( "ann" ) );
+    String before = stored( "kept" );
+    as( "ann" );
+    List<ThrowingRunnable> changes = Arrays.asList(
+      () -> repo.storeDomain( text( "kept 2" ), "kept", true ),
+      () -> cached.storeDomain( text( "kept 2" ), "kept", true, null ),
+      () -> cached.storeDomain( repo.getDomain( "kept" ), true ),
+      () -> repo.addLocalizationFile( "kept", "fr", text( "a=c" ), true ),
+      () -> repo.storeAnnotationsXml( "kept", "<annotations/>" ),
+      () -> cached.removeModel( "kept", "m" ),
+      () -> cached.removeDomain( "kept" ),
+      () -> repo.checkMayChange( "kept" ) );
+    for ( ThrowingRunnable change : changes ) {
+      DataSourceFileRefusedException e = assertThrows( DataSourceFileRefusedException.class, change );
+      assertTrue( e.getMessage(), e.getMessage().contains( "kept" ) && e.getMessage().contains( "write permission" ) );
+    }
+    assertEquals( before, stored( "kept" ) );
+    annSeesBoth();
+    as( "bob" ); // can't read it: nothing changes, and it stays hidden as before
+    assertThrows( DomainAlreadyExistsException.class, () -> repo.storeDomain( text( "kept 2" ), "kept", true ) );
+    cached.removeDomain( "kept" );
+    assertEquals( before, stored( "kept" ) );
+    annSeesBoth(); // from the lists kept for the sessions
+    as( "bob" );
+    repo.checkMayChange( "open" ); // without permissions of its own
+    repo.checkMayChange( "new" );
+    repo.storeDomain( text( "open 2" ), "open", true );
+    lists.setAclFor( repo.getMetadataRepositoryFile( "kept" ), list( "ann" ) );
+    as( "ann" );
+    repo.addLocalizationFile( "kept", "fr", text( "a=c" ), true );
+    repo.storeDomain( text( "kept 2" ), "kept", true );
+    cached.removeDomain( "kept" );
+    assertEquals( OPEN, cached.getDomainIds() );
+  }
+
+  @Test
+  public void theSystemChangesADomainThatOthersMayOnlyRead() throws Exception {
+    lists.setAclFor( repo.getMetadataRepositoryFile( "kept" ), readers( "ann" ) );
+    as( SYSTEM );
+    repo.storeDomain( text( "kept 2" ), "kept", true );
+    repo.removeDomain( "kept" );
+    assertEquals( OPEN, repo.getDomainIds() );
   }
 }

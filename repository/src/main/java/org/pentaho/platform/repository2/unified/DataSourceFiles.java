@@ -149,8 +149,8 @@ public class DataSourceFiles {
   }
 
   private void checkStored( String path, RepositoryFilePermission permission ) {
-    // whoever may read a metadata domain may store it again, see PentahoMetadataDomainRepository
-    checkPermission( path, isIn( DOMAINS, path ) ? READ : EnumSet.of( permission ) );
+    // removing a metadata domain takes the permission that changing it does, see PentahoMetadataDomainRepository
+    checkPermission( path, EnumSet.of( isIn( DOMAINS, path ) ? RepositoryFilePermission.WRITE : permission ) );
   }
 
   private void checkPermission( String path, EnumSet<RepositoryFilePermission> needed ) {

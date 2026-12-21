@@ -207,6 +207,12 @@ public class DataSourcePermissionsTest {
     refused( () -> repository.deleteFile( "/etc/metadata/domain", true, null ) );
     granted = Set.of( RepositoryFilePermission.READ );
     repository.getDataForRead( "/etc/metadata/texts", SIMPLE );
+    refused( () -> repository.updateFile( file( "/etc/metadata/domain" ), null, null ) );
+    refused( () -> repository.updateFile( file( "/etc/metadata/texts" ), null, null ) );
+    refused( () -> repository.deleteFile( "/etc/metadata/domain", true, null ) );
+    granted = Set.of( RepositoryFilePermission.READ, RepositoryFilePermission.WRITE );
+    repository.updateFile( file( "/etc/metadata/domain" ), null, null );
+    repository.deleteFile( "/etc/metadata/domain", true, null );
   }
 
   @Test

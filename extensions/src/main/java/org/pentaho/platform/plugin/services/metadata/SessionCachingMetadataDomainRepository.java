@@ -443,6 +443,10 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
 
   @Override
   public void removeDomain( final String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter
+      && !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) ) {
+      return; // there is no such domain for this user; everybody else keeps it in their lists
+    }
     delegate.removeDomain( domainId );
     purgeDomain( domainId );
     removeDomainFromIDCache( domainId );
@@ -591,6 +595,13 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   public void setAclFor( String domainId, RepositoryFileAcl acl ) {
     if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
       ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).setAclFor( domainId, acl );
+    }
+  }
+
+  @Override
+  public void checkMayChange( String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
+      ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).checkMayChange( domainId );
     }
   }
 

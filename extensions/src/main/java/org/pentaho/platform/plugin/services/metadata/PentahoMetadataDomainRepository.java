@@ -39,6 +39,7 @@ import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepository
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.services.messages.Messages;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.platform.repository2.unified.RepositoryUtils;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 import org.pentaho.platform.repository2.unified.jcr.JcrAclNodeHelper;
@@ -217,7 +218,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       storeDomain( inputStream, domain.getId(), overwrite );
     } catch ( DomainStorageException dse ) {
       throw dse;
-    } catch ( DomainAlreadyExistsException dae ) {
+    } catch ( DomainAlreadyExistsException | DataSourceFileRefusedException dae ) {
       throw dae;
     } catch ( Exception e ) {
       final String errorMessage =
@@ -363,7 +364,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       xmiParser.parseXmi( inputStream2 );
       // xmi is valid. Create a new inputstream for the actual import action.
       inputStream2.reset();
-    } catch ( DomainAlreadyExistsException ex ) {
+    } catch ( DomainAlreadyExistsException | DataSourceFileRefusedException ex ) {
       throw ex;
     } catch ( Exception ex ) {
       logger.error( ex.getMessage() );
@@ -399,6 +400,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
    * @return the file, or null when the domain is new
    * @throws DomainAlreadyExistsException if the domain exists and may not be replaced: without {@code overwrite}, or
    *                                      when the current user can't read it
+   * @throws DataSourceFileRefusedException if the current user can read the domain, but not change it
    */
   private RepositoryFile findFileToReplace( final String domainId, final boolean overwrite )
     throws DomainAlreadyExistsException {
@@ -412,6 +414,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       logger.error( errorString );
       throw new DomainAlreadyExistsException( errorString );
     }
+    checkMayChange( domainId, domainFile );
     return domainFile;
   }
 
@@ -438,6 +441,18 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       logger.debug( "Checking access for: " + domainId );
     }
     return getAclHelper().canAccess( getMetadataRepositoryFile( domainId ), READ );
+  }
+
+  @Override
+  public void checkMayChange( String domainId ) {
+    checkMayChange( domainId, getMetadataRepositoryFile( domainId ) );
+  }
+
+  private void checkMayChange( String domainId, RepositoryFile domainFile ) {
+    if ( domainFile != null && !getAclHelper().canAccess( domainFile, EnumSet.of( RepositoryFilePermission.WRITE ) ) ) {
+      throw new DataSourceFileRefusedException(
+        messages.getString( "PentahoMetadataDomainRepository.ERROR_0011_CHANGE_REFUSED", domainId ) );
+    }
   }
 
   /**
@@ -704,6 +719,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       if ( domainFile != null && !hasAccessFor( domainFile ) ) {
         return; // for this user there is no such domain
       }
+      checkMayChange( domainId, domainFile );
       metadataMapping.deleteDomain( domainId );
       dataSourceTypeMapping.deleteDomainId( domainId );
 
@@ -997,6 +1013,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
           throw new DomainStorageException( messages.getErrorString(
             ERROR_0005_ERROR_RETRIEVING_DOMAIN, domainId, "access denied" ), null );
         }
+        checkMayChange( domainId, domainFile );
         // Check for duplicates
         final RepositoryFile localeFile = metadataMapping.getLocaleFile( domainId, locale );
         if ( !overwrite && localeFile != null ) {
@@ -1305,6 +1322,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     if ( domainFile != null && !hasAccessFor( domainFile ) ) {
       return;
     }
+    checkMayChange( domainId, domainFile );
     RepositoryFile annotationsFile = getAnnotationsXmlFile( domainFile );
     createOrUpdateAnnotationsXml( domainFile, annotationsFile, annotationsXml );
   }
