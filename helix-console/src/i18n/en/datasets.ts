@@ -407,7 +407,6 @@ export const datasets = {
       jsonPathHint: 'Where the rows are in the JSON, such as data.items[*], or orders[*].lines[*] for a row per line. The whole document when empty.',
       problems: {
         connection: 'Choose the storage connection',
-        folder: 'Enter the folder to look in',
         apiConnection: 'Choose the API connection',
         ktrPath: 'Enter a transformation’s repository path, such as /public/etl/orders.ktr',
         ktrStep: 'Choose the step',
