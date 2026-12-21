@@ -155,6 +155,13 @@ public class PentahoPlatformImporter implements IPlatformImporter {
         );
       }
     } catch ( Exception e ) {
+      if ( isRefused( e ) ) {
+        // one line that says what was refused and why; the caller must not take the file for an imported one
+        if ( repositoryImportLogger.hasLogger() ) {
+          repositoryImportLogger.error( e.getMessage() );
+        }
+        throw (PlatformImportException) e;
+      }
       e.printStackTrace();
       // If we are doing a logged import then we do not want to fail on a single file
       // so log the error and keep going.
@@ -247,5 +254,11 @@ public class PentahoPlatformImporter implements IPlatformImporter {
 
   public Map<String, IPlatformImportHandler> getHandlers() {
     return importHandlers;
+  }
+
+  /** Whether the user lacks a permission for what the file would change, such as an analysis model. */
+  static boolean isRefused( Exception e ) {
+    return e instanceof PlatformImportException
+      && ( (PlatformImportException) e ).getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL;
   }
 }

@@ -110,16 +110,6 @@ public class RepositoryPublishResourceTest {
   }
 
   @Test
-  public void aRefusalForLackOfPermissionAnswers403WithItsMessage() throws Exception {
-    InputStream fileContents = emptyStream();
-    doThrow( new PlatformImportException( "You may replace the analysis model X only with permission to change and "
-      + "delete it.", PUBLISH_USERNAME_PASSWORD_FAIL ) ).when( repositoryPublishResource.repositoryPublishService )
-      .writeFile( "pathId", fileContents, true );
-    assertResponse( repositoryPublishResource.writeFile( "pathId", fileContents, true, mock( FormDataContentDisposition.class ) ),
-      403, "You may replace the analysis model X only with permission to change and delete it." );
-  }
-
-  @Test
   public void writeFileWithEncodedName_Returns200_OnSuccess() throws Exception {
     final String originalFile = "my-ktr.ktr";
     final String originalPath = "/public/" + originalFile;

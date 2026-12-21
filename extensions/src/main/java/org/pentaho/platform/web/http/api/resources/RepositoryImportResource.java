@@ -282,6 +282,10 @@ public class RepositoryImportResource {
       }
 
       Level level = Level.toLevel( logLevel );
+      if ( level.isMoreSpecificThan( Level.ERROR ) ) {
+        // the answer is 200 also when some of the files weren't imported, so the log always names those
+        level = Level.ERROR;
+      }
       ImportSession.getSession().setAclProperties( applyAclSettingsFlag, retainOwnershipFlag, overwriteAclSettingsFlag );
 
       IPlatformMimeResolver mimeResolver = PentahoSystem.get( IPlatformMimeResolver.class );
@@ -321,10 +325,6 @@ public class RepositoryImportResource {
         } catch ( PlatformImportException ex ) {
           if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_PARTIAL_UPLOAD ) {
             return Response.ok( "INVALID_MIME_TYPE_PARTIAL", MediaType.TEXT_HTML ).build();
-          } else if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
-            // refused for lack of permission: the message says which one is missing
-            return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE )
-              .entity( ex.getMessage() ).build();
           } else {
             throw ex;
           }

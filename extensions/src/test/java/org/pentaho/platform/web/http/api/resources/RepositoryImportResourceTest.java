@@ -23,7 +23,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -217,19 +216,5 @@ public class RepositoryImportResourceTest {
     when( policy.isAllowed( nullable( String.class ) ) ).thenAnswer( (Answer<Boolean>) invocation -> true );
     importResource.doPostImport( IMPORT_DIR, mockInputStream, "true", "true", "true", "true", "UTF-8", "WARN", formDataContentDisposition, "" );
     verify( importResource ).clearBowlCache();
-  }
-
-  @Test
-  public void aRefusalForLackOfPermissionAnswers403WithItsMessage() throws Exception {
-    RepositoryImportResource importResource = spy( new RepositoryImportResource() );
-    doNothing().when( importResource ).clearBowlCache();
-    when( policy.isAllowed( nullable( String.class ) ) ).thenReturn( true );
-    String message = "You may replace the analysis model X only with permission to change and delete it.";
-    doThrow( new PlatformImportException( message, PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) )
-      .when( importer ).importFile( any( IPlatformImportBundle.class ) );
-    jakarta.ws.rs.core.Response response = importResource.doPostImport( IMPORT_DIR, mock( InputStream.class ), "true",
-      "true", "true", "true", "UTF-8", "WARN", mock( FormDataContentDisposition.class ), "" );
-    Assert.assertEquals( 403, response.getStatus() );
-    Assert.assertEquals( message, response.getEntity() );
   }
 }
