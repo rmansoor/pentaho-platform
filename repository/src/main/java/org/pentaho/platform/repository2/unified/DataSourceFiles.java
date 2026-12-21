@@ -12,6 +12,8 @@
 
 package org.pentaho.platform.repository2.unified;
 
+import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
@@ -52,6 +54,8 @@ public class DataSourceFiles {
 
   private static final String MODELS = "/etc/mondrian";
   private static final String DOMAINS = "/etc/metadata";
+  /** Files of datasets; some of them, such as the lineage index, are for administrators only. */
+  private static final String DATASETS = "/etc/datasets";
   /** The property of a domain's files that says which domain they belong to. */
   private static final String DOMAIN_ID = "domain-id";
   /** The property, and its value, of the one file of a domain that holds its permissions; the others are its texts. */
@@ -154,12 +158,14 @@ public class DataSourceFiles {
   }
 
   private void checkPermission( String path, EnumSet<RepositoryFilePermission> needed ) {
+    checkKeptForAdministrators( path );
     if ( isInside( path ) && !hasPermission( path, needed ) ) {
       throw refused( needed.equals( READ ) ? "DataSourceFiles.ERROR_0002_READ" : "DataSourceFiles.ERROR_0003_CHANGE", path );
     }
   }
 
-  // ~ What a user finds out about them, by the data source's permissions ===============================================
+  // ~ What a user finds out about them, by the data source's permissions ========================================  }
+
 
   /**
    * The paths, out of these, that the user may know of. Files elsewhere don't cost anything, and a domain's texts are
@@ -194,6 +200,34 @@ public class DataSourceFiles {
   /** Whether a folder has data sources in it, at any depth. */
   public static boolean holdsDataSources( String path ) {
     return isFolderOfDataSources( path ) || isAbove( path );
+=======
+  /**
+   * Under {@link #DATASETS}, a file whose own permissions let only the administrator role in is kept for
+   * administrators, and the system: the repository's rule for {@code /etc} would otherwise let everybody with the
+   * right to read content read it, and those with the right to create content change it.
+   */
+  private void checkKeptForAdministrators( String path ) {
+    if ( path == null || !isIn( DATASETS, path ) || isAllowed( AdministerSecurityAction.NAME ) ) {
+      return;
+    }
+    RepositoryFileAcl acl;
+    try {
+      acl = SecurityHelper.getInstance().runAsSystem( (Callable<RepositoryFileAcl>) () -> {
+        RepositoryFile file = repository.getFile( path );
+        return file == null ? null : repository.getAcl( file.getId() );
+      } );
+    } catch ( Exception e ) {
+      throw refused( "DataSourceFiles.ERROR_0006_ADMINISTRATORS", path ); // can't tell: closed
+    }
+    if ( acl != null && !acl.isEntriesInheriting() && acl.getAces().stream().allMatch(
+      ace -> ace.getSid().getType() == RepositoryFileSid.Type.ROLE && ace.getSid().getName().equals( adminRole() ) ) ) {
+      throw refused( "DataSourceFiles.ERROR_0006_ADMINISTRATORS", path );
+    }
+  }
+
+  private static String adminRole() {
+    String role = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
+    return role == null || role.isBlank() ? "Administrator" : role;
   }
 
   // ~ Working with them as files =====================================================================================

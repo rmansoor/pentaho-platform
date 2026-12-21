@@ -222,4 +222,27 @@ public class DataSourcePermissionsTest {
     repository.getDataForRead( "/public/schema.xml", SIMPLE );
     repository.createFile( "/etc/mondrian", file( "/New" ), null, null );
   }
+
+  @Test
+  public void aDatasetFileForAdministratorsIsKeptForThem() {
+    String lineage = "/etc/datasets/lineage.json";
+    String dataset = "/etc/datasets/d1/dataset.json";
+    for ( String path : List.of( lineage, dataset ) ) {
+      when( stored.getFile( path ) ).thenReturn( file( path ) );
+      when( stored.getFileById( path ) ).thenReturn( file( path ) );
+    }
+    when( stored.getAcl( lineage ) ).thenReturn( new RepositoryFileAcl.Builder( lineage, "admin", RepositoryFileSid.Type.USER )
+      .entriesInheriting( false ).ace( "Administrator", RepositoryFileSid.Type.ROLE, RepositoryFilePermission.ALL ).build() );
+    when( stored.getAcl( dataset ) ).thenReturn( new RepositoryFileAcl.Builder( dataset, "suzy", RepositoryFileSid.Type.USER ).build() );
+    refused( () -> repository.getDataForRead( lineage, SIMPLE ) );
+    refused( () -> repository.copyFile( lineage, "/home/someone", null ) );
+    refused( () -> repository.updateFile( file( lineage ), null, null ) );
+    repository.getDataForRead( dataset, SIMPLE ); // with permissions that let others in
+    IAuthorizationPolicy administrator = mock( IAuthorizationPolicy.class );
+    when( administrator.isAllowed( any() ) ).thenReturn( true );
+    PentahoSystem.clearObjectFactory();
+    PentahoSystem.registerObject( administrator );
+    repository.getDataForRead( lineage, SIMPLE );
+    verify( stored ).getDataForRead( lineage, SIMPLE );
+  }
 }
