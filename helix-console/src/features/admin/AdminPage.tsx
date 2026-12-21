@@ -26,6 +26,7 @@ import { LeaveMailDialog, MailTab, useMailDirty } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
+import { SampleUsersDialog } from './SampleUsersDialog';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { SettingsTab } from './SettingsTab';
 import { SsoTab } from './SsoTab';
@@ -379,7 +380,7 @@ function UsersTab() {
   const [selected, setSelected] = useState<string | null>(null);
   // An SSO user (Helix SSO plugin) shown instead of the selected local user.
   const [ssoSelected, setSsoSelected] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | 'password' | null>(null);
+  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | 'password' | 'samples' | null>(null);
   const [checked, check, clearChecked] = useChecked(users.data);
   const userRoles = useRolesOf(ssoSelected ? null : selected);
   const ssoUser = sso.data?.find((u) => u.name === ssoSelected) ?? null;
@@ -426,6 +427,9 @@ function UsersTab() {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
                 {t('admin.users.new')}
+              </Button>
+              <Button size="sm" onClick={() => setDialog('samples')}>
+                {t('admin.samples.open')}
               </Button>
               {checked.size > 0 && (
                 <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('bulk')}>
@@ -516,6 +520,7 @@ function UsersTab() {
         )}
       </div>
 
+      <SampleUsersDialog open={dialog === 'samples'} onClose={() => setDialog(null)} />
       <NewNameDialog
         open={dialog === 'new'}
         title={t('admin.users.new')}
