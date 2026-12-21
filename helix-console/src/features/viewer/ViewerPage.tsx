@@ -19,6 +19,8 @@ import { ContentFrame } from './ContentFrame';
 import { ContentActions } from './ContentActions';
 import type { SaveAsTarget } from './SaveAsDialog';
 import { ReportViewer } from './ReportViewer';
+import { RunPanel } from './RunPanel';
+import { pipelineRuns } from '../../api/pipeline-runs';
 import { t } from '../../i18n';
 
 export interface ViewerPageProps {
@@ -31,6 +33,9 @@ export interface ViewerPageProps {
   linkValues?: Record<string, string[]>;
   /** The values now on screen, to keep in the address. */
   onLinkValues?: (values: Record<string, string[]>) => void;
+  /** The run of a transformation or job that this page shows (CWDI-326), kept in the address. */
+  runId?: string;
+  onRun?: (id: string) => void;
   /** After a rename or move: the file at its new path. */
   onOpenFile?: (path: string, title: string) => void;
   onOpenFolder: (path: string) => void;
@@ -71,7 +76,7 @@ const titleOf = (path: string) => {
  * Opens a repository file with the plugin that renders it, in one frame inside the shell (the
  * plan's "one frame deep"). The URL is the one the GWT console uses: /api/repos/{id}/{perspective}.
  */
-export function ViewerPage({ path, title: givenTitle, startEditing = false, linkValues, onLinkValues, onOpenFolder, onOpenFile }: ViewerPageProps) {
+export function ViewerPage({ path, title: givenTitle, startEditing = false, linkValues, onLinkValues, runId, onRun, onOpenFolder, onOpenFile }: ViewerPageProps) {
   const openers = useOpeners();
   const source = useRepoSource();
   const queryClient = useQueryClient();
@@ -117,6 +122,11 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   // Pentaho reports get the console's own viewer; everything else the plugin's page.
   const isReport = ext === 'prpt' && !!url;
   const builtIn = isReport && !classic;
+  // Transformations and jobs: where they run on workers, the console's own panel. The plugin's page runs the file by being
+  // opened, so it isn't shown before the server has said that files run in the server here.
+  const isPipeline = (ext === 'ktr' || ext === 'kjb') && !!perspective && !inEditor;
+  const runs = useQuery({ queryKey: ['pipeline-runs', 'status'], queryFn: ({ signal }) => pipelineRuns.status(signal), enabled: isPipeline, staleTime: 0 });
+  const runPanel = isPipeline && (runs.data?.enabled === true || !!runId);
 
   // More actions (CWBA-370): the file's actions that have no button here, as in the file browser.
   // Move, Duplicate and Send to trash need the repository's id: the item itself, loaded.
@@ -199,7 +209,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
             <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title}</h1>
           )}
         </div>
-        {url && (
+        {url && !runPanel && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
             <ContentActions
               frameHost={frameHost}
@@ -274,7 +284,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
       </header>
 
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
-        {openers.isPending ? (
+        {openers.isPending || (isPipeline && runs.isPending) ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
           <ReportViewer
@@ -288,6 +298,15 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
               if (JSON.stringify(values) !== JSON.stringify(linkValues ?? {})) onLinkValues?.(values);
             }}
           />
+        ) : isPipeline && runs.isError ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <p role="alert" className="m-0 font-bold">
+              {t('runs.statusFailed')}
+            </p>
+            <Button onClick={() => void runs.refetch()}>{t('runs.tryAgain')}</Button>
+          </div>
+        ) : runPanel ? (
+          <RunPanel key={runId} path={path} status={runs.data!} values={linkValues} runId={runId} onRun={(id) => onRun?.(id)} />
         ) : url ? (
           <ContentFrame
             key={`${url}#${reloads}`}

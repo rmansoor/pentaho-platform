@@ -32,7 +32,7 @@ const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/data
 const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
 const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
-const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');
+const ViewerPage = lazyRouteComponent(() => withTexts(import('../features/viewer/ViewerPage'), 'runs'), 'ViewerPage');
 
 /** `values` from the address: parameter name -> its values (strings); anything else is ignored. */
 export function reportValuesFrom(raw: unknown): Record<string, string[]> | undefined {
@@ -182,16 +182,18 @@ const adminRoute = createRoute({
 const viewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/view',
-  validateSearch: (search: Record<string, unknown>): { path: string; title?: string; edit?: boolean; values?: Record<string, string[]> } => ({
+  validateSearch: (search: Record<string, unknown>): { path: string; title?: string; edit?: boolean; values?: Record<string, string[]>; run?: string } => ({
     path: typeof search.path === 'string' ? normalizePath(search.path) : '/',
     ...(typeof search.title === 'string' && search.title ? { title: search.title } : {}),
     // Files' Edit (CWBA-24): open in the type's editor.
     ...(search.edit === true || search.edit === 'true' ? { edit: true } : {}),
     // A report's parameter values (RPT-11): a link reproduces the report as it was shown.
     ...(reportValuesFrom(search.values) ? { values: reportValuesFrom(search.values) } : {}),
+    // The run of a transformation or job shown on the page (CWDI-326); an id of digits only arrives as a number.
+    ...((typeof search.run === 'string' && search.run) || typeof search.run === 'number' ? { run: String(search.run) } : {}),
   }),
   component: function ViewRoute() {
-    const { path, title, edit, values } = viewRoute.useSearch();
+    const { path, title, edit, values, run } = viewRoute.useSearch();
     const navigate = viewRoute.useNavigate();
     // Reload on the document's tab mounts the page again.
     const reloads = useTabsStore((s) => s.reloads[tabId({ kind: 'view', path })] ?? 0);
@@ -205,6 +207,8 @@ const viewRoute = createRoute({
         onLinkValues={(next: Record<string, string[]>) =>
           void navigate({ search: (s: Record<string, unknown>) => ({ ...s, values: Object.keys(next).length ? next : undefined }), replace: true } as never)
         }
+        runId={run}
+        onRun={(id: string) => void navigate({ search: (s: Record<string, unknown>) => ({ ...s, run: id }), replace: true } as never)}
         onOpenFolder={(folder) => void navigate({ to: '/files', search: { path: folder } })}
         onOpenFile={(file, nextTitle) => void navigate({ to: '/view', search: { path: file, title: nextTitle } })}
       />

@@ -9,14 +9,16 @@ import { admin as adminDe } from './de/admin';
 import { datasets as datasetsDe } from './de/datasets';
 import { applyChildren as applyChildrenEn } from './en/apply-children';
 import { applyChildren as applyChildrenDe } from './de/apply-children';
+import { runs as runsEn } from './en/runs';
+import { runs as runsDe } from './de/runs';
 import { fileDialogs as fileDialogsEn } from './en/file-dialogs';
 import { fileDialogs as fileDialogsDe } from './de/file-dialogs';
 import { schedules as schedulesEn } from './en/schedules';
 import { schedules as schedulesDe } from './de/schedules';
 
 /** The whole catalogs: the first download and the areas' texts. */
-const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
-const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
+const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, runs: runsEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
+const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, runs: runsDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>;
 
