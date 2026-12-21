@@ -78,14 +78,18 @@ public interface IPipelineRunService {
   List<PipelineRun> unfinished( PipelineRunOrigin origin, String originId );
 
   /**
-   * Asks the worker to stop, pause or resume the run. Returns before that has happened; {@link #get} shows it. Stopping
+   * Asks the worker to stop, pause or resume the run. The person who started it can also do so after losing the right
+   * to run pipelines. Returns before that has happened; {@link #get} shows it. Stopping
    * a run that waits takes it out of the queue, and stopping one that stops already changes nothing.
    *
    * @return false when the run has ended, the user can't see it, or it can't do this (a job can't be paused)
    */
   boolean control( String runId, PipelineRunControl control );
 
-  /** The last lines of the run's log, at most {@code lastLines}; empty when there are none or the user can't see the run. */
+  /**
+   * The last lines of the run's log, at most {@code lastLines}; empty when there are none or the user can't see the run.
+   * Before showing them to a person, ask {@link IPipelineRunLogAccess#openLog}: this method doesn't audit.
+   */
   List<String> log( String runId, int lastLines );
 
   /** Whether pipelines can run here now, and if not, why. Cheap enough to ask for each page. */
