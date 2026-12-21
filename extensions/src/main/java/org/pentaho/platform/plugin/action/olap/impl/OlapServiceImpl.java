@@ -324,6 +324,24 @@ public class OlapServiceImpl implements IOlapService {
   }
 
   /**
+   * Opens a catalog to read what is in it for the shared cache, without any Mondrian role. The cache is built once, by
+   * the server itself, for everybody; opening the catalog with the roles of whoever builds it would leave out a catalog
+   * that has none of their roles (CWBA-544). Who may use a catalog is decided when it is listed and opened.
+   */
+  OlapConnection openForCache( String catalogName ) throws IOlapServiceException {
+    if ( getHelper().getOlap4jServers().contains( catalogName ) ) {
+      return makeOlap4jConnection( catalogName );
+    }
+    final Properties properties = new Properties();
+    properties.put( RolapConnectionProperties.Locale.name(), getLocale().toString() );
+    try {
+      return getServer().getConnection( DATASOURCE_NAME, catalogName, null, properties );
+    } catch ( Exception e ) {
+      throw new IOlapServiceException( e );
+    }
+  }
+
+  /**
    * Adds a catalog and its children to the cache.
    * Do not use directly. This must be called with a write lock
    * on the cache.
@@ -339,8 +357,7 @@ public class OlapServiceImpl implements IOlapService {
 
     try {
 
-      connection =
-        getConnection( catalogName, session );
+      connection = openForCache( catalogName );
 
       for ( org.olap4j.metadata.Schema schema4j : connection.getOlapSchemas() ) {
 
@@ -794,7 +811,7 @@ public class OlapServiceImpl implements IOlapService {
     }
   }
 
-  private synchronized MondrianServer getServer() {
+  synchronized MondrianServer getServer() {
     if ( server == null ) {
       server =
         MondrianServerRegistry.INSTANCE.createWithRepository(
