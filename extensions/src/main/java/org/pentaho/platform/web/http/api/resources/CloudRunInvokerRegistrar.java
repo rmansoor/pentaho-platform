@@ -17,18 +17,29 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.action.IActionInvoker;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
+import org.pentaho.platform.api.pipelines.IPipelineRunEndListener;
 import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.api.scheduler2.IScheduler;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
+import org.pentaho.platform.plugin.services.pipelines.PipelineActionInvoker;
+import org.pentaho.platform.plugin.services.pipelines.ScheduledRunEndListener;
 
 import java.util.HashMap;
 
 /**
- * Registers {@link CloudRunActionInvoker} at start-up (CWBA-377), after the plugins, and only when both
- * the scheduler plugin's own invoker could be loaded and a cloud output provider exists. Otherwise it
- * registers nothing, so scheduled runs work exactly as before, and cloud targets answer that cloud
- * output isn't available (a cloud run that isn't watched writes nothing). It never stops the start-up.
+ * Registers the platform's action invoker for scheduled runs at start-up, after the plugins. There is one, in front of
+ * the scheduler plugin's own:
+ * <ol>
+ *   <li>{@link PipelineActionInvoker} hands transformations and jobs to the pipeline run service (CWDI-326), while that
+ *   is switched on;</li>
+ *   <li>{@link CloudRunActionInvoker} watches output to cloud connections (CWBA-377), when a cloud output provider
+ *   exists;</li>
+ *   <li>the plugin's invoker runs everything else.</li>
+ * </ol>
+ * Without the plugin's invoker it registers nothing, so scheduled runs work exactly as before, and cloud targets answer
+ * that cloud output isn't available (a cloud run that isn't watched writes nothing). It never stops the start-up. The
+ * name is from CWBA-377 and stays, because the systemListeners.xml of installed servers holds it.
  */
 public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
   private static final Log logger = LogFactory.getLog( CloudRunInvokerRegistrar.class );
@@ -38,14 +49,18 @@ public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
 
   @Override
   public boolean startup( IPentahoSession session ) {
+    // always: runs queued before a restart may end now, whatever the settings are today
+    ScheduledRunEndListener ends = new ScheduledRunEndListener();
+    register( IPipelineRunEndListener.class, ends );
     try {
+      ends.start();
       IScheduler scheduler = PentahoSystem.get( IScheduler.class, "IScheduler2", null );
       if ( scheduler != null ) {
         new CloudSchedules( scheduler ).removeLeftovers();
       }
       install( scheduler, PentahoSystem.get( ICloudOutputTarget.class ) );
     } catch ( Throwable t ) {
-      logger.warn( "Scheduled output to cloud connections is off: " + t.getMessage() );
+      logger.warn( "Scheduled output to cloud connections and scheduled runs of pipelines on workers are off: " + t.getMessage() );
     }
     return true;
   }
@@ -58,49 +73,45 @@ public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
   static boolean install( IScheduler scheduler, ICloudOutputTarget target ) {
     java.util.List<IActionInvoker> others = PentahoSystem.getAll( IActionInvoker.class );
     if ( others != null && !others.isEmpty() ) {
-      logger.warn( "Scheduled output to cloud connections is off: another action invoker is registered ("
-        + others.get( 0 ).getClass().getName() + ")" );
+      logger.warn( "Scheduled output to cloud connections and scheduled runs of pipelines on workers are off: another action invoker"
+        + " is registered (" + others.get( 0 ).getClass().getName() + ")" );
       return false;
     }
-    CloudRunActionInvoker invoker = create( scheduler, target );
+    IActionInvoker invoker = create( scheduler, target );
     if ( invoker == null ) {
       return false;
     }
-    register( invoker );
-    logger.info( "Scheduled output to cloud connections is on: failed uploads fail their runs" );
+    register( IActionInvoker.class, invoker );
+    logger.info( target == null ? "Scheduled output to cloud connections is off: no cloud output provider"
+      : "Scheduled output to cloud connections is on: failed uploads fail their runs" );
     return true;
   }
 
   /**
-   * Publishes it as an IActionInvoker, by name: a reference typed IActionInvoker published "as its
-   * interfaces" would be published as the interfaces of IActionInvoker, which are none.
+   * Publishes it as that type, by name: a reference published "as its interfaces" would be published as the interfaces
+   * of the type, which are none.
    */
-  static void register( CloudRunActionInvoker invoker ) {
-    PentahoSystem.registerReference( new SingletonPentahoObjectReference<>( IActionInvoker.class, invoker,
-      new HashMap<>(), PRIORITY ), IActionInvoker.class );
+  static <T> void register( Class<T> type, T object ) {
+    PentahoSystem.registerReference( new SingletonPentahoObjectReference<>( type, object, new HashMap<>(), PRIORITY ), type );
   }
 
-  /** The invoker to register, or null (with the reason logged) when it mustn't be. */
-  static CloudRunActionInvoker create( IScheduler scheduler, ICloudOutputTarget target ) {
-    if ( target == null ) {
-      logger.info( "Scheduled output to cloud connections is off: no cloud output provider" );
-      return null;
-    }
+  /** The invoker to register, or null (with the reason logged) when the scheduler's own can't be wrapped. */
+  static IActionInvoker create( IScheduler scheduler, ICloudOutputTarget target ) {
+    String off = "Scheduled output to cloud connections and scheduled runs of pipelines on workers are off: ";
     if ( scheduler == null ) {
-      logger.info( "Scheduled output to cloud connections is off: no scheduler" );
+      logger.info( off + "no scheduler" );
       return null;
     }
     try {
       Class<?> type = Class.forName( DELEGATE, true, scheduler.getClass().getClassLoader() );
       Object delegate = type.getDeclaredConstructor().newInstance();
       if ( !( delegate instanceof IActionInvoker invoker ) ) {
-        logger.warn( "Scheduled output to cloud connections is off: " + DELEGATE + " isn't an action invoker" );
+        logger.warn( off + DELEGATE + " isn't an action invoker" );
         return null;
       }
-      return new CloudRunActionInvoker( invoker );
+      return new PipelineActionInvoker( target == null ? invoker : new CloudRunActionInvoker( invoker ) );
     } catch ( Throwable t ) {
-      logger.warn( "Scheduled output to cloud connections is off: the scheduler's invoker couldn't be loaded ("
-        + t.getMessage() + ")" );
+      logger.warn( off + "the scheduler's invoker couldn't be loaded (" + t.getMessage() + ")" );
       return null;
     }
   }
