@@ -33,6 +33,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.api.repository2.unified.VersionSummary;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileDto;
 import org.pentaho.platform.api.repository2.unified.webservices.NodeRepositoryFileDataDto;
@@ -127,11 +128,13 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public NodeRepositoryFileDataDto getDataAsNodeForRead( final String fileId ) {
+    dataSourceFiles().checkTreeReadById( fileId );
     NodeRepositoryFileData fileData = repo.getDataForRead( fileId, NodeRepositoryFileData.class );
     return fileData != null ? nodeRepositoryFileDataAdapter.marshal( fileData ) : null;
   }
 
   public List<NodeRepositoryFileDataDto> getDataAsNodeForReadInBatch( final List<RepositoryFileDto> files ) {
+    files.forEach( file -> dataSourceFiles().checkTreeReadById( file.getId() ) );
     List<NodeRepositoryFileDataDto> data = new ArrayList<NodeRepositoryFileDataDto>( files.size() );
     for ( RepositoryFileDto f : files ) {
       if ( f.getVersionId() == null ) {
@@ -220,6 +223,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public RepositoryFileDto createFolder( String parentFolderId, RepositoryFileDto file, String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     RepositoryFile newFile =
         repo.createFolder( parentFolderId, repositoryFileAdapter.unmarshal( file ), versionMessage );
     return newFile != null ? repositoryFileAdapter.marshal( newFile ) : null;
@@ -227,6 +231,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public RepositoryFileDto createFolderWithAcl( String parentFolderId, RepositoryFileDto file,
                                                RepositoryFileAclDto acl, String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     RepositoryFile newFile =
         repo.createFolder( parentFolderId, repositoryFileAdapter.unmarshal( file ), repositoryFileAclAdapter
             .unmarshal( acl ), versionMessage );
@@ -234,14 +239,17 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public void deleteFile( String fileId, String versionMessage ) {
+    dataSourceFiles().checkTreeChangeById( fileId );
     repo.deleteFile( fileId, versionMessage );
   }
 
   public void deleteFileAtVersion( String fileId, String versionId ) {
+    dataSourceFiles().checkTreeChangeById( fileId );
     repo.deleteFileAtVersion( fileId, versionId );
   }
 
   public void deleteFileWithPermanentFlag( String fileId, boolean permanent, String versionMessage ) {
+    dataSourceFiles().checkTreeChangeById( fileId );
     repo.deleteFile( fileId, permanent, versionMessage );
   }
 
@@ -258,10 +266,13 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public void lockFile( String fileId, String message ) {
+    dataSourceFiles().checkFileChangeById( fileId );
     repo.lockFile( fileId, message );
   }
 
   public void moveFile( String fileId, String destAbsPath, String versionMessage ) {
+    dataSourceFiles().checkTreeChangeById( fileId );
+    dataSourceFiles().checkDestination( fileId, destAbsPath );
     // Validate MIME only for files (not folders) being moved, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -270,6 +281,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public void copyFile( String fileId, String destAbsPath, String versionMessage ) {
+    dataSourceFiles().checkTreeReadById( fileId );
+    dataSourceFiles().checkDestination( fileId, destAbsPath );
     // Validate MIME only for files (not folders) being copied, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -278,6 +291,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public void undeleteFile( String fileId, String versionMessage ) {
+    dataSourceFiles().checkUndelete( fileId );
     repo.undeleteFile( fileId, versionMessage );
   }
 
@@ -287,6 +301,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public RepositoryFileDto createFile( String parentFolderId, RepositoryFileDto file, NodeRepositoryFileDataDto data,
       String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     validateEtcWriteAccess( parentFolderId );
     if ( !file.isFolder() && !isEtcChildFolderId( parentFolderId ) ) {
       validateMimeTypeForWriteOperation( file.getName() );
@@ -297,6 +312,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public RepositoryFileDto createFileWithAcl( String parentFolderId, RepositoryFileDto file,
       NodeRepositoryFileDataDto data, RepositoryFileAclDto acl, String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     validateEtcWriteAccess( parentFolderId );
     if ( !file.isFolder() && !isEtcChildFolderId( parentFolderId ) ) {
       validateMimeTypeForWriteOperation( file.getName() );
@@ -306,6 +322,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public RepositoryFileDto updateFile( RepositoryFileDto file, NodeRepositoryFileDataDto data, String versionMessage ) {
+    dataSourceFiles().checkFileChangeById( file.getId() );
     return repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
         nodeRepositoryFileDataAdapter.unmarshal( data ), versionMessage ) );
   }
@@ -323,6 +340,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public NodeRepositoryFileDataDto getDataAsNodeForReadAtVersion( String fileId, String versionId ) {
+    dataSourceFiles().checkTreeReadById( fileId );
     return nodeRepositoryFileDataAdapter.marshal( repo.getDataAtVersionForRead( fileId, versionId,
         NodeRepositoryFileData.class ) );
   }
@@ -340,10 +358,12 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public void restoreFileAtVersion( String fileId, String versionId, String versionMessage ) {
+    dataSourceFiles().checkFileChangeById( fileId );
     repo.restoreFileAtVersion( fileId, versionId, versionMessage );
   }
 
   public RepositoryFileAclDto updateAcl( RepositoryFileAclDto acl ) {
+    dataSourceFiles().checkTreeChangeById( acl.getId() );
     return repositoryFileAclAdapter.marshal( repo.updateAcl( repositoryFileAclAdapter.unmarshal( acl ) ) );
   }
 
@@ -386,6 +406,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   @Override
   public void setFileMetadata( final String fileId, final List<StringKeyStringValueDto> fileMetadataMap ) {
+    dataSourceFiles().checkFileChangeById( fileId );
     Map<String, Serializable> metadataMap = new HashMap<String, Serializable>( fileMetadataMap.size() );
     for ( final StringKeyStringValueDto dto : fileMetadataMap ) {
       metadataMap.put( dto.getKey(), dto.getValue() );
@@ -406,6 +427,17 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   @Override
   public List<Character> getReservedChars() {
     return repo.getReservedChars();
+  }
+
+  protected DataSourceFiles dataSourceFiles() {
+    return new DataSourceFiles( repo );
+  }
+
+  protected void checkNewFile( String parentFolderId, RepositoryFileDto file ) {
+    RepositoryFile parent = repo.getFileById( parentFolderId );
+    if ( parent != null ) {
+      dataSourceFiles().checkFileChange( parent.getPath() + RepositoryFile.SEPARATOR + file.getName() );
+    }
   }
 
   protected void validateEtcWriteAccess( String parentFolderId ) {
@@ -482,16 +514,19 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   @Override
   public void setLocalePropertiesForFileByFileId( String fileId, String locale, Properties properties ) {
+    dataSourceFiles().checkFileChangeById( fileId );
     repo.setLocalePropertiesForFileById( fileId, locale, properties );
   }
 
   @Override
   public void deleteLocalePropertiesForFile( String fileId, String locale ) {
+    dataSourceFiles().checkFileChangeById( fileId );
     repo.deleteLocalePropertiesForFile( repo.getFileById( fileId ), locale );
   }
 
   @Override
   public RepositoryFileDto updateFolder( RepositoryFileDto folder, String versionMessage ) {
+    dataSourceFiles().checkFileChangeById( folder.getId() );
     // TODO Auto-generated method stub
     return repositoryFileAdapter
         .marshal( repo.updateFolder( repositoryFileAdapter.unmarshal( folder ), versionMessage ) );

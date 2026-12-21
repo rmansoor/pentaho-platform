@@ -63,6 +63,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
@@ -1047,8 +1048,10 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
   protected Properties loadProperties( final RepositoryFile bundle ) {
     try {
       Properties properties = null;
-      final SimpleRepositoryFileData bundleData =
-        repository.getDataForRead( bundle.getId(), SimpleRepositoryFileData.class );
+      // whoever loads a domain's texts has checked the access to the domain
+      final AtomicReference<SimpleRepositoryFileData> read = new AtomicReference<>();
+      asSystem( () -> read.set( repository.getDataForRead( bundle.getId(), SimpleRepositoryFileData.class ) ) );
+      final SimpleRepositoryFileData bundleData = read.get();
       if ( bundleData != null ) {
         properties = new Properties();
         properties.load( bundleData.getStream() );

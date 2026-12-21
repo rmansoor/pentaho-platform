@@ -37,6 +37,7 @@ import org.pentaho.platform.plugin.action.olap.IOlapServiceException;
 import org.pentaho.platform.plugin.services.importexport.RepositoryFileBundle;
 import org.pentaho.platform.plugin.services.importexport.StreamConverter;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 
 import java.io.ByteArrayInputStream;
@@ -397,6 +398,19 @@ public class MondrianCatalogRepositoryHelper {
     }
   }
 
+  /** As the system: the list of catalogs is made once, for every user. Whoever hands one out checks its permissions. */
+  private NodeRepositoryFileData readCatalogInfo( RepositoryFile source ) {
+    final Callable<NodeRepositoryFileData> callable =
+      () -> repository.getDataForRead( source.getId(), NodeRepositoryFileData.class );
+    try {
+      return isSecured ? SecurityHelper.getInstance().runAsSystem( callable ) : callable.call();
+    } catch ( RuntimeException e ) {
+      throw e;
+    } catch ( Exception e ) {
+      throw new RepositoryException( e );
+    }
+  }
+
   /*
    * Creates "/etc/mondrian/<catalog>"
    */
@@ -440,6 +454,7 @@ public class MondrianCatalogRepositoryHelper {
       logger.warn( "Catalog " + catalogName + " not found" );
       throw new RepositoryException( "Catalog " + catalogName + " not found" );
     }
+    new DataSourceFiles( repository ).checkReadByPath( catalogFolder.getPath() + RepositoryFile.SEPARATOR + SCHEMA_FILE );
 
     for ( RepositoryFile repoFile : repository.getChildren( catalogFolder.getId() ) ) {
       RepositoryFileInputStream is;
@@ -684,10 +699,7 @@ public class MondrianCatalogRepositoryHelper {
       String name,
       RepositoryFile source ) {
       String dataSourceInfo;
-      final NodeRepositoryFileData data =
-        repository.getDataForRead(
-          source.getId(),
-          NodeRepositoryFileData.class );
+      final NodeRepositoryFileData data = readCatalogInfo( source );
       this.name = name;
 
       var dataNode = data.getNode();

@@ -32,12 +32,15 @@ import org.pentaho.platform.api.repository2.unified.ConverterException;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IRepositoryContentConverterHandler;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger;
 import org.pentaho.platform.plugin.services.messages.Messages;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 
 /**
  * Default implementation of IPlatformImporter. This class serves to route import requests to the appropriate
@@ -117,6 +120,7 @@ public class PentahoPlatformImporter implements IPlatformImporter {
       }
       try {
         logImportFile( file );
+        checkDataSourceFile( file, handler );
         handler.importFile( file );
       } catch ( DomainIdNullException e1 ) {
         throw new PlatformImportException( messages
@@ -185,6 +189,25 @@ public class PentahoPlatformImporter implements IPlatformImporter {
         // needs to be propagated even if it was logged.
         throw e;
       }
+    }
+  }
+
+  /** The handlers of models and domains check permissions themselves; anything else is stored under its path. */
+  private void checkDataSourceFile( IPlatformImportBundle file, IPlatformImportHandler handler )
+    throws PlatformImportException {
+    if ( handler instanceof MondrianImportHandler || handler instanceof MetadataImportHandler ) {
+      return;
+    }
+    DataSourceFiles files = new DataSourceFiles( PentahoSystem.get( IUnifiedRepository.class ) );
+    String path = file.getPath() + RepositoryFile.SEPARATOR + file.getName();
+    try {
+      if ( file.getProperty( MondrianImportHandler.DOMAIN_ID ) != null ) {
+        files.checkFileOfDataSource( path ); // the annotations that come with a model
+      } else {
+        files.checkFileChange( path );
+      }
+    } catch ( DataSourceFileRefusedException e ) {
+      throw new PlatformImportException( e.getMessage(), PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, e );
     }
   }
 

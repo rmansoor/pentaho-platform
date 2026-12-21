@@ -18,6 +18,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.Converter;
@@ -32,6 +33,7 @@ import org.pentaho.platform.core.mimetype.MimeType;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.services.importer.IPlatformImporter;
 import org.pentaho.platform.plugin.services.importer.IPlatformImportHandler;
 import org.pentaho.platform.plugin.services.importer.MondrianImportHandler;
@@ -49,6 +51,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -81,6 +84,9 @@ public class RefusedModelImportTest {
   public void setUp() throws Exception {
     PentahoSystem.clearObjectFactory();
     PentahoSessionHolder.setSession( new StandaloneSession( "someone" ) );
+    ISecurityHelper security = mock( ISecurityHelper.class );
+    when( security.runAsSystem( any() ) ).thenAnswer( call -> ( (Callable<?>) call.getArgument( 0 ) ).call() );
+    SecurityHelper.setMockInstance( security );
     IUnifiedRepository files = mock( IUnifiedRepository.class );
     when( files.getReservedChars() ).thenReturn( List.of( '/', '\\' ) );
     PentahoSystem.registerObject( files );
@@ -161,6 +167,7 @@ public class RefusedModelImportTest {
 
   @After
   public void tearDown() {
+    SecurityHelper.setMockInstance( null );
     ImportSession.iPlatformImporter = null;
     ImportSession.clearSession();
     PentahoSessionHolder.removeSession();

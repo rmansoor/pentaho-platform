@@ -24,6 +24,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.util.web.MimeHelper;
 
 import java.io.ByteArrayInputStream;
@@ -156,6 +157,7 @@ public class RepositoryFileOutputStream extends ByteArrayOutputStream implements
       return;
     }
     super.flush();
+    new DataSourceFiles( repository ).checkFileChange( path );
 
     byte[] data = toByteArray();
 

@@ -292,6 +292,7 @@ public class RepositoryImportResource {
       IPlatformImporter importer = PentahoSystem.get( IPlatformImporter.class );
       importLogger = importer.getRepositoryImportLogger();
       importLogger.startJob( importLoggerStream, importDir, level );
+      logJobStarted = true; // from here on it has to end, or the thread's next import writes to this one's log
 
       List<String> fileNameOverrides = Arrays.asList( fileNameOverride.split( "," ) );
 
@@ -325,6 +326,10 @@ public class RepositoryImportResource {
         } catch ( PlatformImportException ex ) {
           if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_PARTIAL_UPLOAD ) {
             return Response.ok( "INVALID_MIME_TYPE_PARTIAL", MediaType.TEXT_HTML ).build();
+          } else if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
+            // a single file that the user may not import there; a zip goes on without it, and names it in its log
+            return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE )
+              .entity( ex.getMessage() ).build();
           } else {
             throw ex;
           }
@@ -335,7 +340,6 @@ public class RepositoryImportResource {
       IMondrianCatalogService mondrianCatalogService = PentahoSystem.get( IMondrianCatalogService.class, "IMondrianCatalogService",
           PentahoSessionHolder.getSession() );
       mondrianCatalogService.reInit( PentahoSessionHolder.getSession() );
-      logJobStarted = true;
     } catch ( Exception e ) {
       return Response.serverError().entity( e.toString() ).build();
     } finally {
