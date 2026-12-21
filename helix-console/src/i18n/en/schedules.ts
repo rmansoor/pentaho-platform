@@ -286,6 +286,7 @@ export const schedules = {
     repository: 'Repository',
     cloud: 'VFS connection',
     connection: 'VFS connection',
+    connections: 'VFS connections',
     chooseConnection: 'Choose a VFS connection',
     noConnections: 'No VFS connection is open to you for scheduled output. An administrator can allow one.',
     noConnectionsFor: 'No VFS connection is open to {owner} for scheduled output. An administrator can allow one.',
