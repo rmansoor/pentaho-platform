@@ -1,4 +1,3 @@
-import type { z } from 'zod';
 import { t } from '../i18n';
 import { recoverSession, setRecoveryContextRoot } from './session-recovery';
 import { reportReachable, reportUnreachable } from './server-status';
@@ -110,7 +109,12 @@ setRecoveryContextRoot(CONTEXT_ROOT);
 const resolve = (path: string) =>
   path.startsWith(PLUGIN_ROOT) || path.startsWith(`${API_ROOT}/`) || path.startsWith(`${CONTEXT_ROOT}/`) ? path : `${API_ROOT}${path}`;
 
-export async function getJson<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+/** A zod schema, classic or mini (CWBA-597: the first download uses zod/mini). */
+export interface Schema<T> {
+  parse(data: unknown): T;
+}
+
+export async function getJson<T>(path: string, schema: Schema<T>, signal?: AbortSignal): Promise<T> {
   const url = resolve(path);
   const response = await doFetch(url, { method: 'GET', headers: { Accept: 'application/json' }, signal });
   if (!response.ok) {

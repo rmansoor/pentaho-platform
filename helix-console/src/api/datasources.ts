@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode, createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { CONTEXT_ROOT, getJson, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 
@@ -29,19 +29,16 @@ export interface DataSource {
 }
 
 const itemsSchema = z.object({
-  Item: z
-    .union([z.string(), z.array(z.string())])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  Item: z.pipe(z.nullish(z.union([z.string(), z.array(z.string())])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 const connectionSchema = z.object({
   name: z.string(),
-  accessType: z.string().nullish(),
-  hostname: z.string().nullish(),
-  databasePort: z.union([z.string(), z.number()]).nullish(),
-  databaseName: z.string().nullish(),
-  databaseType: z.object({ name: z.string().nullish(), shortName: z.string().nullish() }).nullish(),
+  accessType: z.nullish(z.string()),
+  hostname: z.nullish(z.string()),
+  databasePort: z.nullish(z.union([z.string(), z.number()])),
+  databaseName: z.nullish(z.string()),
+  databaseType: z.nullish(z.object({ name: z.nullish(z.string()), shortName: z.nullish(z.string()) })),
 });
 
 /** "Hypersonic · localhost:9001/SampleData (JNDI)". Exported for tests. */
@@ -162,9 +159,9 @@ export const metadataDesignerUrl = (domainId: string): string =>
 // Studio Models' lists; canSave is there with ?access=true (a Studio Models without it gives none: then each model
 // counts as editable, and Studio Models still checks on save)
 const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
-  z.object({ [key]: z.array(z.object({ [id]: z.string(), canSave: z.boolean().optional() }).passthrough()) });
+  z.object({ [key]: z.array(z.looseObject({ [id]: z.string(), canSave: z.optional(z.boolean()) })) });
 
-const testAnswerSchema = z.object({ connected: z.boolean().optional(), reason: z.string().optional(), path: z.string().optional() });
+const testAnswerSchema = z.object({ connected: z.optional(z.boolean()), reason: z.optional(z.string()), path: z.optional(z.string()) });
 
 /** What a connection test's answer means (CWBA-438). The server sends a reason, never the database's own text. */
 export function describeTest(
@@ -231,9 +228,7 @@ export const httpDataSourceSource: DataSourceSource = {
   },
   async databaseTypes(signal) {
     const schema = z.object({
-      dbTypes: z
-        .union([z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())])
-        .transform((v) => (Array.isArray(v) ? v : [v])),
+      dbTypes: z.pipe(z.union([z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())]), z.transform((v) => (Array.isArray(v) ? v : [v]))),
     });
     const { dbTypes } = await getJson(`${PLUGIN_ROOT}/data-access/api/dialect/getDatabaseTypes`, schema, signal);
     return dbTypes
