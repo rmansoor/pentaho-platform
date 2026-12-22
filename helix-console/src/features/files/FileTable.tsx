@@ -43,7 +43,7 @@ export interface FileTableProps {
 }
 
 /** From this many rows on, only the rows in view (and a few around them) are drawn. */
-export const WINDOW_FROM = 1e9;
+export const WINDOW_FROM = 300;
 /** Rows drawn above and below the ones in view, so a fast scroll doesn't show blank space first. */
 const OVERSCAN = 12;
 /** The window moves when fewer spare rows than this are left above or below the rows in view. */
