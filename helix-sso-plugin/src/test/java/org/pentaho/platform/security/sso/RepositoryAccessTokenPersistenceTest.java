@@ -14,13 +14,20 @@ package org.pentaho.platform.security.sso;
 import org.junit.Test;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.mockito.ArgumentCaptor;
+import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,7 +44,24 @@ public class RepositoryAccessTokenPersistenceTest {
       public <T> T run( Callable<T> work ) throws Exception {
         return work.call();
       }
-    } );
+    }, RecordSealTest.SEAL );
+
+  private static DataNode sealed( AccessToken token ) {
+    return RecordSealTest.SEAL.seal( RepositoryAccessTokenPersistence.toNode( token ) );
+  }
+
+  /** Token files in the folder, each with the record it holds. */
+  private void stored( DataNode... records ) {
+    RepositoryFile folder = new RepositoryFile.Builder( "tokens-id", "tokens" ).folder( true ).build();
+    when( repo.getFile( "/etc/helix-sso/tokens" ) ).thenReturn( folder );
+    List<RepositoryFile> files = new java.util.ArrayList<>();
+    for ( int i = 0; i < records.length; i++ ) {
+      RepositoryFile file = new RepositoryFile.Builder( "file-" + i, "token-" + i ).hidden( true ).build();
+      files.add( file );
+      when( repo.getDataForRead( "file-" + i, NodeRepositoryFileData.class ) ).thenReturn( new NodeRepositoryFileData( records[ i ] ) );
+    }
+    when( repo.getChildren( "tokens-id", "*", Boolean.TRUE ) ).thenReturn( files );
+  }
 
   @Test
   public void nodeRoundTrip() {
@@ -46,13 +70,51 @@ public class RepositoryAccessTokenPersistenceTest {
 
   @Test
   public void loadsHiddenTokenFiles() throws Exception {
-    RepositoryFile folder = new RepositoryFile.Builder( "tokens-id", "tokens" ).folder( true ).build();
-    RepositoryFile file = new RepositoryFile.Builder( "file-id", "token-abc123" ).hidden( true ).build();
-    when( repo.getFile( "/etc/helix-sso/tokens" ) ).thenReturn( folder );
-    when( repo.getChildren( "tokens-id", "*", Boolean.TRUE ) ).thenReturn( List.of( file ) );
-    when( repo.getDataForRead( "file-id", NodeRepositoryFileData.class ) )
-      .thenReturn( new NodeRepositoryFileData( RepositoryAccessTokenPersistence.toNode( TOKEN ) ) );
+    stored( sealed( TOKEN ) );
     assertEquals( List.of( TOKEN ), persistence.loadAll() );
+  }
+
+  @Test
+  public void aTokenFilePlantedByAnotherUserIsRefused() throws Exception {
+    AccessToken planted = new AccessToken( "zz1", "admin", "x", "00ff", null, Instant.parse( "2027-03-07T12:00:00Z" ), null );
+    stored( RepositoryAccessTokenPersistence.toNode( planted ), sealed( TOKEN ) );
+    assertEquals( List.of( TOKEN ), persistence.loadAll() );
+    assertEquals( Set.of( "file-0" ), persistence.refused() );
+  }
+
+  @Test
+  public void aTokenFileChangedByAnotherUserIsRefused() throws Exception {
+    DataNode rewritten = sealed( TOKEN );
+    rewritten.setProperty( "user", "admin" );
+    stored( rewritten );
+    assertEquals( List.of(), persistence.loadAll() );
+    assertEquals( List.of(), persistence.loadAll() ); // and said once only
+    assertEquals( Set.of( "file-0" ), persistence.refused() );
+  }
+
+  @Test
+  public void aTokenWithoutAnExpiryIsRefusedEvenIfSealed() throws Exception {
+    AccessToken forever = new AccessToken( "zz2", "alice", "x", "00ff", Instant.parse( "2026-12-07T12:00:00Z" ), null, null );
+    stored( sealed( forever ) );
+    assertEquals( List.of(), persistence.loadAll() );
+  }
+
+  @Test
+  public void aLocalUsersTokenWithoutABindingIsKeptWhenSealedWithAnExpiry() throws Exception {
+    AccessToken local = new AccessToken( "loc1", "pat", "Spoon", "00ff", Instant.parse( "2026-12-07T12:00:00Z" ),
+      Instant.parse( "2027-03-07T12:00:00Z" ), null, null );
+    stored( sealed( local ) );
+    assertEquals( List.of( local ), persistence.loadAll() );
+  }
+
+  @Test
+  public void savedTokensAreSealed() throws Exception {
+    RepositoryFile folder = new RepositoryFile.Builder( "tokens-id", "tokens" ).folder( true ).build();
+    when( repo.getFile( "/etc/helix-sso/tokens" ) ).thenReturn( folder );
+    persistence.save( TOKEN );
+    ArgumentCaptor<NodeRepositoryFileData> data = ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+    verify( repo ).createFile( eq( "tokens-id" ), any( RepositoryFile.class ), data.capture(), isNull() );
+    assertTrue( RecordSealTest.SEAL.holds( data.getValue().getNode() ) );
   }
 
   @Test

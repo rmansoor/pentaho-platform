@@ -46,7 +46,37 @@ public class RepositoryFederatedUserPersistenceTest {
         ranAsSystem[ 0 ] = true;
         return work.call();
       }
-    } );
+    }, RecordSealTest.SEAL );
+
+  private static org.pentaho.platform.api.repository2.unified.data.node.DataNode sealed( FederatedUser user ) {
+    return RecordSealTest.SEAL.seal( RepositoryFederatedUserPersistence.toNode( user ) );
+  }
+
+  private void stored( org.pentaho.platform.api.repository2.unified.data.node.DataNode... records ) {
+    when( repo.getFile( "/etc/helix-sso/users" ) ).thenReturn( folder( "users", "users-id" ) );
+    List<RepositoryFile> files = new java.util.ArrayList<>();
+    for ( int i = 0; i < records.length; i++ ) {
+      files.add( new RepositoryFile.Builder( "file-" + i, "user-" + i ).hidden( true ).build() );
+      when( repo.getDataForRead( "file-" + i, NodeRepositoryFileData.class ) ).thenReturn( new NodeRepositoryFileData( records[ i ] ) );
+    }
+    when( repo.getChildren( "users-id", "*", Boolean.TRUE ) ).thenReturn( files );
+  }
+
+  @Test
+  public void aUserFilePlantedByAnotherUserIsRefused() throws Exception {
+    FederatedUser planted = new FederatedUser( "mallory", List.of( "Administrator" ), "kc", "sub-m", null, null );
+    stored( RepositoryFederatedUserPersistence.toNode( planted ), sealed( ALICE ) );
+    assertEquals( List.of( ALICE ), persistence.loadAll() );
+    assertEquals( java.util.Set.of( "file-0" ), persistence.refused() );
+  }
+
+  @Test
+  public void aUserFileChangedByAnotherUserIsRefused() throws Exception {
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode rewritten = sealed( ALICE );
+    rewritten.setProperty( "roles", "Administrator" );
+    stored( rewritten );
+    assertEquals( List.of(), persistence.loadAll() );
+  }
 
   private static RepositoryFile folder( String name, String id ) {
     return new RepositoryFile.Builder( id, name ).folder( true ).build();
@@ -83,6 +113,7 @@ public class RepositoryFederatedUserPersistenceTest {
     assertTrue( created.getValue().isHidden() );
     assertEquals( RepositoryFederatedUserPersistence.fileName( ALICE.getName() ), created.getValue().getName() );
     assertEquals( ALICE, RepositoryFederatedUserPersistence.fromNode( data.getValue().getNode() ) );
+    assertTrue( RecordSealTest.SEAL.holds( data.getValue().getNode() ) );
     assertTrue( ranAsSystem[ 0 ] );
   }
 
@@ -103,7 +134,7 @@ public class RepositoryFederatedUserPersistenceTest {
     // hidden files are only listed when asked for (the plain getChildren skips them)
     when( repo.getChildren( "users-id", "*", Boolean.TRUE ) ).thenReturn( List.of( file, folder( "stray", "stray-id" ) ) );
     when( repo.getDataForRead( "file-id", NodeRepositoryFileData.class ) )
-      .thenReturn( new NodeRepositoryFileData( RepositoryFederatedUserPersistence.toNode( ALICE ) ) );
+      .thenReturn( new NodeRepositoryFileData( sealed( ALICE ) ) );
     assertEquals( List.of( ALICE ), persistence.loadAll() );
     verify( repo, never() ).getChildren( any( java.io.Serializable.class ) );
   }

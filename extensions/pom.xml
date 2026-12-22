@@ -11,6 +11,7 @@
   <artifactId>pentaho-platform-extensions</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <properties>
+    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
     <mockrunner-jdbc.version>1.0.5</mockrunner-jdbc.version>
     <org.apache.derby.version>10.15.2.0</org.apache.derby.version>
     <asm-attrs.version>2.2.3</asm-attrs.version>
@@ -2541,6 +2542,19 @@
       <artifactId>pentaho-vfs</artifactId>
       <version>${pentaho-vfs.version}</version>
       <scope>test</scope>
+    </dependency>
+    <!-- the Plugin Manager's package format, checks and signatures (CWBA-535), from rmansoor/helix-plugin-core;
+         its Jackson is left out so the server's own is used -->
+    <dependency>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
