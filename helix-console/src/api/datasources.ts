@@ -4,6 +4,7 @@ import { z } from 'zod/mini';
 import { getJson, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 import { modelPage, useConsoleExtensions, type ModelEditorDeclaration } from './plugin-extensions';
+import { httpConnectorConnections, type ConnectorConnectionsApi } from './connector-connections';
 
 /*
  * Data sources from the data-access plugin (/pentaho/plugin/data-access/api/datasource):
@@ -88,6 +89,8 @@ export interface Connector {
   name: string;
   description: string | null;
   category: string;
+  /** jdbc: its connections are database connections; native: they are connector connections (CWBA-717). */
+  kind: 'jdbc' | 'native';
   /** The database type of its connections (CONNECTOR_<ID>); null for connectors that aren't JDBC. */
   type: string | null;
   /** Where its icon is, below the API root; null when it has none. */
@@ -170,6 +173,8 @@ export interface DataSourceSource {
   saveConnection(name: string, body: string): Promise<void>;
   /** The connector plugins installed on the server (CWBA-622); none when the server has no connector list. */
   connectors?(signal?: AbortSignal): Promise<Connector[]>;
+  /** Native connector connections (CWBA-717); none on a server without them. */
+  connectorConnections?: ConnectorConnectionsApi;
   /**
    * Whether the model editor an installed plugin declares (Studio Models, CWBA-309, CWBA-590) lets this user design
    * models. False when it can't say, so the console shows no designer actions.
@@ -239,6 +244,7 @@ export function describeTest(
 }
 
 export const httpDataSourceSource: DataSourceSource = {
+  connectorConnections: httpConnectorConnections,
   async list(signal) {
     const names = async (kind: DataSourceKind) => (await getJson(`${BASE}/${PATHS[kind]}`, itemsSchema, signal)).Item;
     // data-access lists connections only to those who may manage data sources, and refuses others with an error:
@@ -321,6 +327,7 @@ export const httpDataSourceSource: DataSourceSource = {
           name: z.string(),
           description: nullable(z.string()),
           category: z.string(),
+          kind: or(z.enum(['jdbc', 'native']), 'jdbc'),
           type: nullable(z.string()),
           icon: nullable(z.string()),
           properties: z.array(property),
