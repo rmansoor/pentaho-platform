@@ -79,6 +79,11 @@ export const shell: Catalog['shell'] = {
     done: 'Listo',
     limit: 'Tiene {max} tokens, el máximo permitido. Revoque uno para crear otro.',
     enterName: 'Asigne un nombre al token, por ejemplo la herramienta y el equipo para los que es',
+    scope: 'Se puede usar para',
+    scopeAll: 'Todo lo que usted puede hacer',
+    scopeRunNow: 'Ejecutar programaciones desde otro programador',
+    scopeRunNowHint: 'El token solo puede ejecutar sus programaciones ahora y listarlas, para una herramienta como Airflow o cron.',
+    runNowOnly: 'Solo ejecuta programaciones',
     errors: {
       limit: 'Ya tiene el número máximo de tokens de acceso permitido. Revoque uno primero.',
       signInAgain: 'Inicie sesión con su contraseña o con inicio de sesión único para crear tokens de acceso.',

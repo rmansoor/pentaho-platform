@@ -9,7 +9,8 @@ None needs a server, and none retries.
 | Accessibility | axe finds a WCAG 2.0–2.2 A or AA violation that isn't in `axe-baseline.json` | `npm run gate:axe` |
 | Scrolling | a 10,000-item folder draws 150 rows or more, or none of three scrolls keeps frames within 25 ms at the 95th percentile and 50 ms at most | `npm run gate:scroll` |
 | Visual snapshots | a screen in `screens.ts` doesn't match its picture in `snapshots/`, light or dark | CI only (`visual` job) |
-| Only shrinks | a pull request adds to the baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
+| Hard-coded UI strings | console TSX has English text, a string child or a read attribute (`title`, `aria-label`, `placeholder`, …) that isn't in `ui-strings-baseline.json`; the baseline's hits are warnings | `npm run lint:strings` |
+| Only shrinks | a pull request adds to a baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
 | Route coverage (unit test) | a route in `src/app/router.tsx` has no entry in `screens.ts` | `npm test` |
 
 ## Budgets
@@ -91,3 +92,15 @@ git diff --stat quality/snapshots                                # only the scre
 The artifact also has `visual-diff/`, with the expected, actual and difference picture of each failure.
 Commit the new pictures with the change, so the reviewer sees both. If two branches changed the same
 screen, merge the base branch and take the pictures from the next run; don't pick one side.
+
+## Hard-coded UI strings
+
+`ui-strings.mjs` (CWBA-8) reads every `.tsx` under `src/` except tests, sample data (`api/mock`), the catalogs
+(`i18n`) and the development-only component catalogue (`dev`). It flags JSX text with words in it, string
+literals as JSX children, and string literals in the attributes people read or hear. Words that are the same
+in every language (Helix, SQL, CSV, …) don't count.
+
+The 27 hits that were there when the check came in are in `ui-strings-baseline.json`, by file and text, so
+moving code around them changes nothing. CI prints them as warnings and fails on any other. Most are example
+values in placeholders (`smtp.example.com`), which can stay. When you move a text into a catalog, run
+`node quality/ui-strings.mjs --update` so the baseline shrinks; `only-shrinks.mjs` stops it from growing.

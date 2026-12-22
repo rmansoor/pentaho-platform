@@ -337,13 +337,13 @@ export function createFixtureAdminSource(
     listMyTokens: async () =>
       tokenOwner == null
         ? null
-        : { defaultDays: 90, maxDays: 365, maxPerUser: 3, tokens: tokens.filter((x) => x.user === tokenOwner).map(({ user: _u, ...x }) => ({ ...x })) },
-    async createToken(name, days) {
+        : { defaultDays: 90, maxDays: 365, maxPerUser: 3, scopes: ['scheduler:run-now'], tokens: tokens.filter((x) => x.user === tokenOwner).map(({ user: _u, ...x }) => ({ ...x })) },
+    async createToken(name, days, scopes) {
       if (tokenOwner == null) throw new ApiError(404, 'tokens', 'No tokens');
       if (tokens.filter((x) => x.user === tokenOwner).length >= 3) throw new ApiError(409, 'tokens', 'You already have 3 access tokens. Revoke one before making another.');
       const id = `t${++tokenSeq}`;
       const created = new Date('2026-12-08T10:00:00Z');
-      const token: AccessTokenInfo = { id, name, created: created.toISOString(), expires: new Date(created.getTime() + days * 864e5).toISOString(), lastUsed: null, user: tokenOwner };
+      const token: AccessTokenInfo = { id, name, created: created.toISOString(), expires: new Date(created.getTime() + days * 864e5).toISOString(), lastUsed: null, ...(scopes?.length ? { scopes } : {}), user: tokenOwner };
       tokens.push(token);
       const secret = `hlx_fixture${id}`;
       tokenValues.set(id, secret);

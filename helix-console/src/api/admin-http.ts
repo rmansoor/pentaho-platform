@@ -114,6 +114,7 @@ const tokenRow = z.object({
   created: z.string().nullish(),
   expires: z.string().nullish(),
   lastUsed: z.string().nullish(),
+  scopes: z.array(z.string()).nullish(),
   user: z.string().optional(),
 });
 const toToken = (r: z.infer<typeof tokenRow>): AccessTokenInfo => ({
@@ -122,6 +123,7 @@ const toToken = (r: z.infer<typeof tokenRow>): AccessTokenInfo => ({
   created: r.created ?? null,
   expires: r.expires ?? null,
   lastUsed: r.lastUsed ?? null,
+  ...(r.scopes?.length ? { scopes: r.scopes } : {}),
   ...(r.user ? { user: r.user } : {}),
 });
 
@@ -286,17 +288,20 @@ export const httpAdminSource: AdminSource = {
     try {
       const body = await getJson(
         TOKENS,
-        z.object({ defaultDays: z.number(), maxDays: z.number(), maxPerUser: z.number(), tokens: z.array(tokenRow) }),
+        z.object({ defaultDays: z.number(), maxDays: z.number(), maxPerUser: z.number(), scopes: z.array(z.string()).nullish(), tokens: z.array(tokenRow) }),
         signal,
       );
-      return { defaultDays: body.defaultDays, maxDays: body.maxDays, maxPerUser: body.maxPerUser, tokens: body.tokens.map(toToken) };
+      return { defaultDays: body.defaultDays, maxDays: body.maxDays, maxPerUser: body.maxPerUser, scopes: body.scopes ?? [], tokens: body.tokens.map(toToken) };
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
   },
-  async createToken(name, days) {
-    const response = await send('POST', TOKENS, { body: JSON.stringify({ name, days }), contentType: 'application/json' });
+  async createToken(name, days, scopes) {
+    const response = await send('POST', TOKENS, {
+      body: JSON.stringify(scopes?.length ? { name, days, scopes } : { name, days }),
+      contentType: 'application/json',
+    });
     // The server's error page replaces error bodies, so the status says what went wrong.
     if (!response.ok) {
       const message =

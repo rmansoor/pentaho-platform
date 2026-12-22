@@ -27,7 +27,8 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 /**
- * Placed after every sign-in filter: a sign-in with a scope (a Plugin Manager token, CWBA-565) may only use its own API.
+ * Placed after every sign-in filter: a sign-in with a scope (a Plugin Manager token, CWBA-565, or an access token made
+ * for an external scheduler, CWBA-614) may only make the calls of its scope.
  * Anywhere else, however it got there (the same request or a session cookie from an earlier one), the security context
  * is cleared, the HTTP session ended and the request answered 403.
  */
@@ -41,11 +42,11 @@ public class ScopedSignInFilter extends OncePerRequestFilter {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     String scope = ScopedSignIn.scopeOf( authentication );
     String path = pathOf( request );
-    if ( scope == null || ScopedSignIn.allows( scope, path ) ) {
+    if ( scope == null || ScopedSignIn.allows( scope, request.getMethod(), path ) ) {
       chain.doFilter( request, response );
       return;
     }
-    logger.warn( "Refused " + authentication.getName() + " (signed in for " + scope + " only) on " + path );
+    logger.warn( "Refused " + authentication.getName() + " (signed in for " + scope + " only) on " + request.getMethod() + " " + path );
     SecurityContextHolder.clearContext();
     HttpSession session = request.getSession( false );
     if ( session != null ) {

@@ -79,6 +79,11 @@ export const shell: Catalog['shell'] = {
     done: '完成',
     limit: '您已有 {max} 个令牌，已达上限。请撤销一个后再创建。',
     enterName: '请为令牌命名，例如它所用于的工具和计算机',
+    scope: '可用于',
+    scopeAll: '您可执行的所有操作',
+    scopeRunNow: '从其他调度程序运行计划',
+    scopeRunNowHint: '此令牌只能立即运行并列出您的计划，适用于 Airflow 或 cron 等工具。',
+    runNowOnly: '仅运行计划',
     errors: {
       limit: '您的访问令牌数量已达上限。请先撤销一个。',
       signInAgain: '请使用密码或单点登录进行登录后再创建访问令牌。',

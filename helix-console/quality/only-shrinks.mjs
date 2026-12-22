@@ -1,7 +1,7 @@
 /*
  * What the gates let through can only shrink (CWBA-11). Fails when, compared with the base commit,
- * quality/axe-baseline.json has a new entry or allows more elements, or quality/budgets.json allows
- * more initial JavaScript.
+ * quality/axe-baseline.json has a new entry or allows more elements, quality/ui-strings-baseline.json
+ * allows a hard-coded string more often, or quality/budgets.json allows more initial JavaScript.
  *
  *   node quality/only-shrinks.mjs <base commit>
  */
@@ -37,8 +37,20 @@ if (budgetBefore && budget > budgetBefore.initialJsGzipKB) {
   problems.push(`initial JavaScript: ${budget} KB allowed, ${budgetBefore.initialJsGzipKB} KB before`);
 }
 
+// The hard-coded UI strings allowed (CWBA-8): no file may allow a text more often than before.
+const stringsBefore = before('ui-strings-baseline.json');
+const strings = now('ui-strings-baseline.json').strings;
+if (stringsBefore) {
+  for (const [file, texts] of Object.entries(strings)) {
+    for (const [text, n] of Object.entries(texts)) {
+      const was = stringsBefore.strings[file]?.[text] ?? 0;
+      if (n > was) problems.push(`hard-coded UI string in ${file}: ${JSON.stringify(text)} allowed ${n} time(s), ${was} before`);
+    }
+  }
+}
+
 if (problems.length) {
-  console.error(`The accessibility baseline and the JavaScript budget can only shrink:\n  ${problems.join('\n  ')}`);
+  console.error(`The baselines and the JavaScript budget can only shrink:\n  ${problems.join('\n  ')}`);
   process.exitCode = 1;
 } else {
   console.log(`Nothing added${knownBefore ? '' : ' (the base commit has no baseline yet)'}: ${known.length} known accessibility entries, ${budget} KB of initial JavaScript allowed.`);
