@@ -13,7 +13,8 @@ import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
 import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { OwnerField } from './ScheduleOwner';
-import { CloudFolders, CloudTargetField, cloudTargetProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
+import { CloudFolders, CloudTargetField, cloudTargetProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, useCloudTargets, type OutputKind } from './CloudOutput';
+import { canWriteRows, ConnectorTargetField, connectorTargetProblem, isConnectorOutput, parseConnectorOutput, useCanReplace, useWritableConnections } from './ConnectorOutput';
 import { formatDateTime } from '../files/format';
 import { currentLocale, t } from '../../i18n';
 import {
@@ -85,15 +86,21 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const [picking, setPicking] = useState(false);
   // or a cloud connection (CWBA-377), checked by the server for the schedule's owner
   const cloud = isCloudOutput(form.outputFolder);
-  const [repositoryFolder, setRepositoryFolder] = useState(cloud ? home : form.outputFolder);
-  const outputAccess = useFileAccess(folderItem(cloud ? home : form.outputFolder), !cloud);
-  const outputReadOnly = !cloud && (outputAccess.isError || outputAccess.data?.write === false);
+  // or, for a report, a connector table its rows are written to (CWBA-729)
+  const connector = isConnectorOutput(form.outputFolder);
+  const kind: OutputKind = cloud ? 'cloud' : connector ? 'connector' : 'repository';
+  const repository = kind === 'repository';
+  const [repositoryFolder, setRepositoryFolder] = useState(repository ? form.outputFolder : home);
+  const outputAccess = useFileAccess(folderItem(repository ? form.outputFolder : home), repository);
+  const outputReadOnly = repository && (outputAccess.isError || outputAccess.data?.write === false);
   const cloudOwner = isAdmin && owner !== user ? owner : undefined;
   const cloudTargets = useCloudTargets(cloudOwner, cloud || picking);
-  const chooseKind = (toCloud: boolean) => {
-    if (toCloud === cloud) return;
-    if (toCloud) setRepositoryFolder(form.outputFolder);
-    set('outputFolder', toCloud ? 'cloud:' : repositoryFolder);
+  const writable = useWritableConnections(connector);
+  const canReplace = useCanReplace(parseConnectorOutput(form.outputFolder)?.connection ?? '', writable.data);
+  const chooseKind = (next: OutputKind) => {
+    if (next === kind) return;
+    if (repository) setRepositoryFolder(form.outputFolder);
+    set('outputFolder', next === 'cloud' ? 'cloud:' : next === 'connector' ? 'connector:' : repositoryFolder);
   };
 
   const hasParameters = useQuery({
@@ -140,7 +147,8 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     (hasParameters.data && !parametersComplete ? t('schedules.sheet.fillParameters') : null) ??
     (neverRuns ? t('schedules.blockouts.conflict.blocked') : null) ??
     (outputReadOnly ? t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) }) : null) ??
-    (cloud ? cloudTargetProblem(form.outputFolder, cloudTargets.data) : null);
+    (cloud ? cloudTargetProblem(form.outputFolder, cloudTargets.data) : null) ??
+    (connector ? connectorTargetProblem(form.outputFolder, writable.data, canReplace) : null);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -181,6 +189,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
         <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')}>
           {(id) => <Input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} className="w-full" />}
         </Field>
+        {!connector && (
         <div className="flex flex-col gap-2">
           <Checkbox
             checked={form.dateFormat !== ''}
@@ -201,9 +210,12 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
             </Field>
           )}
         </div>
-        <OutputKindChoice cloud={cloud} onChange={chooseKind} />
+        )}
+        <OutputKindChoice kind={kind} onChange={chooseKind} connector={connector || canWriteRows(file)} />
         {cloud ? (
           <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} onBrowse={() => setPicking(true)} />
+        ) : connector ? (
+          <ConnectorTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} otherOwner={cloudOwner} />
         ) : (
           <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
             {(id) => (
@@ -221,10 +233,12 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
             {t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) })}
           </p>
         )}
+        {!connector && (
         <div className="flex flex-col gap-1">
           <Checkbox checked={form.overwrite} onChange={(on) => set('overwrite', on)} label={t('schedules.sheet.overwrite')} />
           <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('schedules.sheet.overwriteHint')}</p>
         </div>
+        )}
 
         {isAdmin && <OwnerField value={owner} onChange={setOwner} />}
 
@@ -251,6 +265,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           </section>
         )}
 
+        {!connector && (
         <section aria-label={t('schedules.sheet.email')} className="flex flex-col gap-4 border-t border-divider pt-5">
           <Switch
             checked={form.email.enabled}
@@ -296,6 +311,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
             </>
           )}
         </section>
+        )}
 
         <div role="status" className="flex items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
           <CalendarClock size={18} className="shrink-0 text-accent" aria-hidden="true" />
