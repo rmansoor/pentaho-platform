@@ -14,9 +14,14 @@ const names = () =>
     .slice(1)
     .map((r) => within(within(r).getAllByRole('gridcell')[0]!).getByTitle(/./).textContent);
 
-async function chooseView(user: ReturnType<typeof userEvent.setup>, item: string) {
+// The View menu's settings are checkbox items (CWBA-170); choosing one keeps the menu open, Escape closes it.
+async function chooseView(user: ReturnType<typeof userEvent.setup>, item: string, checked: boolean) {
   await user.click(screen.getByRole('button', { name: 'View' }));
-  await user.click(screen.getByRole('menuitem', { name: item }));
+  const box = screen.getByRole('menuitemcheckbox', { name: item });
+  expect(box).toHaveAttribute('aria-checked', String(!checked));
+  await user.click(box);
+  await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: item })).toHaveAttribute('aria-checked', String(checked)));
+  await user.keyboard('{Escape}');
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -29,13 +34,13 @@ describe('View settings', () => {
     await screen.findByRole('grid', { name: 'Files in Reports' });
     expect(names()).not.toContain('Region lookup');
 
-    await chooseView(user, 'Show hidden files');
+    await chooseView(user, 'Hidden files', true);
     await waitFor(() => expect(names()).toContain('Region lookup'));
     const row = within(grid()).getByTitle('Region lookup').closest('[role="row"]') as HTMLElement;
     expect(within(row).getByText('Hidden')).toBeInTheDocument();
     await waitFor(async () => expect(await source.getUserSetting('MANTLE_SHOW_HIDDEN_FILES')).toBe('true'));
 
-    await chooseView(user, 'Hide hidden files');
+    await chooseView(user, 'Hidden files', false);
     await waitFor(() => expect(names()).not.toContain('Region lookup'));
     expect(await source.getUserSetting('MANTLE_SHOW_HIDDEN_FILES')).toBe('false');
   });
@@ -58,7 +63,7 @@ describe('View settings', () => {
     await screen.findByRole('grid', { name: 'Files in Reports' });
     expect(within(grid()).getByText('Buyer Report')).toHaveAttribute('title', 'Buyer Report');
 
-    await chooseView(user, 'Show descriptions as tooltips');
+    await chooseView(user, 'Descriptions as tooltips', true);
     await waitFor(() => expect(within(grid()).getByText('Buyer Report')).toHaveAttribute('title', 'Orders by buyer and quarter'));
     // Items without a description keep their title.
     expect(within(grid()).getByText('Income Statement')).toHaveAttribute('title', 'Income Statement');
@@ -71,11 +76,11 @@ describe('View settings', () => {
     await screen.findByRole('grid', { name: 'Files in Reports' });
     expect(screen.getByRole('tree')).toBeInTheDocument();
 
-    await chooseView(user, 'Hide the folder tree');
+    await chooseView(user, 'Folder tree', false);
     await waitFor(() => expect(screen.queryByRole('tree')).not.toBeInTheDocument());
     expect(await source.getUserSetting('MANTLE_SHOW_NAVIGATOR')).toBe('false');
 
-    await chooseView(user, 'Show the folder tree');
+    await chooseView(user, 'Folder tree', true);
     expect(await screen.findByRole('tree')).toBeInTheDocument();
   });
 
@@ -88,10 +93,12 @@ describe('View settings', () => {
     await renderApp(REPORTS, source);
     await screen.findByRole('grid', { name: 'Files in Reports' });
 
-    await chooseView(user, 'Hide the folder tree');
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Folder tree' }));
+    await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.getByRole('tree')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'View' }));
-    expect(screen.getByRole('menuitem', { name: 'Hide the folder tree' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: 'Folder tree' })).toHaveAttribute('aria-checked', 'true'));
   });
 
   it('asks the server for hidden items only when they are shown', async () => {

@@ -12,6 +12,7 @@ import {
   type PluginStatus,
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
+import { ScriptTokens } from './ScriptTokens';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -164,6 +165,7 @@ export function PluginsTab() {
           </div>
         )}
       </Card>
+      <ScriptTokens errorText={errorText} />
       <Suspense fallback={null}>
         {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
       </Suspense>

@@ -108,6 +108,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
     },
+    tokens: {
+      title: 'Token für Skripte',
+      intro: 'Skripte und die Befehlszeile helix-plugins melden sich mit einem Skriptkonto und einem Token an. Ein Token gilt nur für den Plugin-Manager: Es kann sich nirgends sonst anmelden, keine Token erstellen und keine Anmeldung eines lokalen Administrators prüfen.',
+      account: 'Skriptkonto',
+      namePlaceholder: 'Nächtliche Bereitstellung',
+      badAccount: 'Das Skriptkonto hat 2 bis 40 Zeichen: Kleinbuchstaben, Ziffern und -, beginnend mit einem Buchstaben',
+      enterName: 'Geben Sie dem Token einen Namen, etwa das Skript, für das es ist',
+      newHint: 'Sie sehen es nicht wieder. Bewahren Sie es in einer Datei auf, die nur Sie lesen können, und verwenden Sie es mit --account {account} und --token-file.',
+      none: 'Keine Token für Skripte.',
+      row: '{account} · {name}',
+      revoked: '{name} von {account} widerrufen',
+    },
   },
   pdi: {
     loading: 'PDI-Status wird geladen…',

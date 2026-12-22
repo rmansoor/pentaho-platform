@@ -106,6 +106,18 @@ export const admin = {
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
     },
+    tokens: {
+      title: 'Tokens for scripts',
+      intro: "Scripts and the helix-plugins command line sign in with a script account and a token. A token works on the Plugin Manager only: it can't sign in anywhere else, make tokens or check a local administrator sign-in.",
+      account: 'Script account',
+      namePlaceholder: 'Nightly deploy',
+      badAccount: 'The script account is 2 to 40 characters: lower-case letters, digits and -, starting with a letter',
+      enterName: 'Give the token a name, such as the script it is for',
+      newHint: "You won't see it again. Keep it in a file only you can read, and use it with --account {account} and --token-file.",
+      none: 'No tokens for scripts.',
+      row: '{account} · {name}',
+      revoked: 'Revoked {name} of {account}',
+    },
   },
   pdi: {
     loading: 'Loading PDI status…',

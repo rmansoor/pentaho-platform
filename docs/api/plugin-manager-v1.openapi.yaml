@@ -149,6 +149,43 @@ paths:
         "200": { description: "{id, name, version, action (install|upgrade), from, sha256, signedBy, requires[], data[], signIn, warnings[]}" }
         "403": { description: Not allowed to manage plugins }
         "422": { description: Refused, as install would be, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /tokens:
+    get:
+      summary: Tokens for scripts, newest first; never the secret (CWBA-565)
+      description: >-
+        Scripts (the helix-plugins command line in online mode) sign in with Basic, <account>:hpm_..., on this API only;
+        anywhere else such a sign-in is refused. They can do what Manage Plugins allows here, except make or revoke
+        tokens and run the sign-in check. Audit lines name them script:<account>. Like every POST, PUT and DELETE on
+        this API, a script's writes need a CSRF token: GET /api/csrf/token?url=<the write's URL> answers it in the
+        X-CSRF-TOKEN header, bound to the session cookie it sets; send both with the write.
+      responses:
+        "200": { description: "{tokens: [{id, account, name, created, expires, lastUsed}]}" }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+    post:
+      summary: Make a token for a script account; the secret is in this answer only (CWBA-565)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, name, validDays]
+              properties:
+                account: { type: string, pattern: "^[a-z][a-z0-9-]{1,39}$" }
+                name: { type: string, maxLength: 80 }
+                validDays: { type: integer, minimum: 1, maximum: 366 }
+      responses:
+        "200": { description: "{id, account, name, created, expires, lastUsed, secret}" }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+        "422": { description: "TOKEN: a bad account, name or validDays", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /tokens/{id}:
+    delete:
+      summary: Revoke a token at once (CWBA-565)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Revoked }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+        "404": { description: No such token }
 components:
   schemas:
     Installed:

@@ -22,10 +22,20 @@ export interface Command {
   /** Extra words the palette matches. */
   keywords?: string;
   run: () => void;
+  /**
+   * For an on/off setting: whether it is on, and its name ("Folder tree"). Menus show it as a checkbox item with that
+   * name; the palette keeps `label`, which says what choosing it does.
+   */
+  toggle?: { checked: boolean; name: string };
 }
 
-/** A command as a menu item (menus draw 15 px icons). */
-export const toMenuItem = (c: Command): MenuItem => ({ label: c.label, icon: createElement(c.Icon, { size: 15, 'aria-hidden': true }), onSelect: c.run });
+/** A command as a menu item (menus draw 15 px icons); an on/off setting becomes a checkbox item (CWBA-170). */
+export const toMenuItem = (c: Command): MenuItem => ({
+  label: c.toggle?.name ?? c.label,
+  icon: createElement(c.Icon, { size: 15, 'aria-hidden': true }),
+  onSelect: c.run,
+  ...(c.toggle && { type: 'checkbox' as const, checked: c.toggle.checked }),
+});
 
 /** View: the per-user choices the GWT console kept under View, saved on the server. Each label says what it does. */
 export function useViewCommands(): Command[] {
@@ -36,12 +46,14 @@ export function useViewCommands(): Command[] {
       id: 'view:hidden',
       label: settings.showHiddenFiles ? t('files.view.hideHidden') : t('files.view.showHidden'),
       Icon: settings.showHiddenFiles ? EyeOff : Eye,
+      toggle: { checked: settings.showHiddenFiles, name: t('files.view.hiddenFiles') },
       run: () => set.mutate({ name: 'showHiddenFiles', value: !settings.showHiddenFiles }),
     },
     {
       id: 'view:tooltips',
       label: settings.descriptionsForTooltips ? t('files.view.titleTooltips') : t('files.view.descriptionTooltips'),
       Icon: MessageSquareText,
+      toggle: { checked: settings.descriptionsForTooltips, name: t('files.view.descriptionsAsTooltips') },
       run: () => set.mutate({ name: 'descriptionsForTooltips', value: !settings.descriptionsForTooltips }),
     },
     {
@@ -49,6 +61,7 @@ export function useViewCommands(): Command[] {
       label: settings.showFolderTree ? t('files.view.hideTree') : t('files.view.showTree'),
       Icon: PanelLeft,
       keywords: 'folders',
+      toggle: { checked: settings.showFolderTree, name: t('files.view.folderTree') },
       run: () => set.mutate({ name: 'showFolderTree', value: !settings.showFolderTree }),
     },
   ];
