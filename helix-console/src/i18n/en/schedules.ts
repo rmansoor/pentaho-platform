@@ -303,7 +303,7 @@ export const schedules = {
     noSubfolders: 'No folders here',
     foldersFailed: "Couldn't list the folders: {message}",
     badFolder: 'A folder can’t start with / or contain .. , \\ or %',
-    note: 'Saved as PDF, Excel or CSV (not HTML). Output saved to a VFS connection isn’t attached to emails.',
+    note: 'Saved as PDF, Excel, CSV, or for a report also as HTML: one page with its pictures in it. Links in the report back to the server don’t work from the connection. Output saved to a VFS connection isn’t attached to emails.',
   },
   // CWBA-608: due times no server ran, with the scheduler cluster
   history: {
