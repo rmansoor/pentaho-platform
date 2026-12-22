@@ -51,6 +51,10 @@ FIXES = {
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
     ],
+    'classic-extensions-xpath': [
+        ('CWBA-738 XPath parsing', 'org/pentaho/reporting/engine/classic/extensions/datasources/xpath/XPathTableModel',
+         'javax.xml.parsers.DocumentBuilder builder(org.pentaho.reporting.libraries.base.config.Configuration)'),
+    ],
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
     ],
