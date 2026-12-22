@@ -208,7 +208,8 @@ export const httpAdminSource: AdminSource = {
   pluginActions: httpPluginActions,
   async controlPdiRun(run, action) {
     const path = pdiRunActionPath(run, action);
-    const response = await send('POST', path, { accept: 'application/json' });
+    // the server refuses a change without it: a page on another site can't send it without asking the server first
+    const response = await send('POST', path, { accept: 'application/json', headers: { 'X-Requested-With': 'helix-console' } });
     if (response.ok) return;
     const body = (await response.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
     const message = typeof body.message === 'string' ? body.message : `${response.status} ${response.statusText}`.trim();

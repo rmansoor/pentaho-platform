@@ -15,6 +15,7 @@ package org.pentaho.platform.web.http.api.resources;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -71,6 +72,12 @@ public class PdiJobEntriesResource {
   /** INFO turns the audit lines on, as for Tray's. */
   static final String AUDIT = "org.pentaho.platform.helix.pdi.audit";
   private static final ObjectMapper JSON = new ObjectMapper();
+  /**
+   * The console sends this header with every change. A page on another site can't add it to a request without the
+   * browser asking this server first (a CORS preflight), so a forged form or link can't change a run.
+   */
+  static final String REQUESTED_WITH = "X-Requested-With";
+  static final String CONSOLE = "helix-console";
   private static final Pattern CARTE_ID = Pattern.compile( "[A-Za-z0-9-]{1,128}" );
 
   /** This server's runs, as Carte keeps them. */
@@ -146,13 +153,19 @@ public class PdiJobEntriesResource {
    * @param kind trans or job
    * @param id the run's Carte object id, from the server's PDI status
    * @param action stop, pause, resume or remove
+   * @param requestedWith must be {@value #CONSOLE}, else 403
    */
   @POST
   @Path( "/runs/{kind: trans|job}/{id}/{action: stop|pause|resume|remove}" )
   @Produces( MediaType.APPLICATION_JSON )
   @Facet( name = "Unsupported" )
   public Response control( @PathParam( "kind" ) String kind, @PathParam( "id" ) String id,
-                           @PathParam( "action" ) String action ) throws JsonProcessingException {
+                           @PathParam( "action" ) String action,
+                           @HeaderParam( REQUESTED_WITH ) String requestedWith ) throws JsonProcessingException {
+    if ( !CONSOLE.equals( requestedWith ) ) {
+      return answer( 403, Map.of( "error", "forbidden", "message", "Send the header " + REQUESTED_WITH + ": " + CONSOLE
+        + " with this request." ) );
+    }
     if ( !administrator.getAsBoolean() ) {
       audit.accept( "PDI run " + action + " refused: user=" + user.get() + " kind=" + kind + " run=" + safe( id ) );
       return answer( 403, Map.of( "error", "forbidden", "message", "Only administrators can change runs." ) );

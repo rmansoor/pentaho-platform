@@ -69,7 +69,7 @@ public class PdiRunControlTest {
   }
 
   private JsonNode call( int status, String kind, String id, String action ) throws Exception {
-    Response r = resource( true ).control( kind, id, action );
+    Response r = resource( true ).control( kind, id, action, "helix-console" );
     assertEquals( status, r.getStatus() );
     return new ObjectMapper().readTree( (String) r.getEntity() );
   }
@@ -99,7 +99,7 @@ public class PdiRunControlTest {
   @Test
   public void nonAdministratorsGet403AndNothingIsLookedUp() throws Exception {
     PdiJobEntriesResource.Runs none = mock( PdiJobEntriesResource.Runs.class );
-    Response r = new PdiJobEntriesResource( () -> false, none, () -> "suzy", audit::add ).control( "trans", "t1", "stop" );
+    Response r = new PdiJobEntriesResource( () -> false, none, () -> "suzy", audit::add ).control( "trans", "t1", "stop", "helix-console" );
     assertEquals( 403, r.getStatus() );
     verifyNoInteractions( none );
     assertTrue( audit.get( 0 ).startsWith( "PDI run stop refused: user=suzy" ) );
@@ -155,8 +155,19 @@ public class PdiRunControlTest {
   }
 
   @Test
+  public void withoutTheConsoleHeaderNothingChanges() throws Exception {
+    running();
+    for ( String header : new String[] { null, "", "XMLHttpRequest", "helix-console-x" } ) {
+      Response r = resource( true ).control( "trans", "t1", "stop", header );
+      assertEquals( 403, r.getStatus() );
+    }
+    verify( trans, never() ).stopAll();
+    assertTrue( audit.isEmpty() );
+  }
+
+  @Test
   public void theControlIsPostOnly() throws Exception {
-    Method m = PdiJobEntriesResource.class.getMethod( "control", String.class, String.class, String.class );
+    Method m = PdiJobEntriesResource.class.getMethod( "control", String.class, String.class, String.class, String.class );
     assertNotNull( m.getAnnotation( POST.class ) );
     assertNull( m.getAnnotation( GET.class ) );
     assertEquals( "/runs/{kind: trans|job}/{id}/{action: stop|pause|resume|remove}", m.getAnnotation( Path.class ).value() );
