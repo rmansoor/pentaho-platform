@@ -115,6 +115,29 @@ paths:
         "200": { description: Staged; applies at the next start }
         "403": { description: Not allowed to manage plugins }
         "422": { description: "Refused: not installed, needed by another plugin, another change waits, or removeData without the id", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /sign-in-check:
+    post:
+      summary: Show that a local administrator signs in without SSO (CWBA-562)
+      description: >-
+        Plugins that take part in signing in (manifest "safety": ["sign-in"], e.g. helix-sso) are turned off, removed,
+        upgraded or rolled back only with a ticket from this check, sent as the X-Helix-Sign-In-Check header. Only the
+        platform's own user store is asked (never SSO access tokens), and the account must hold Administer Security.
+        A ticket is for one change, by the user who ran the check, within ten minutes. Without one those changes answer
+        422 with reason SIGN_IN_SAFETY.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user, password]
+              properties:
+                user: { type: string }
+                password: { type: string, format: password }
+      responses:
+        "200": { description: "{ticket, expiresInSeconds}" }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: "SIGN_IN_CHECK: that account could not sign in without SSO as an administrator", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+        "429": { description: Five failed checks in fifteen minutes; try later }
 components:
   schemas:
     Installed:

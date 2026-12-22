@@ -37,6 +37,12 @@ public class PluginManagerV1ResourceTest {
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
 
+  @org.junit.Before
+  @org.junit.After
+  public void freshStart() {
+    org.pentaho.platform.plugin.services.pluginmgr.manager.SignInSafetyTestAccess.reset();
+  }
+
   PluginManagerV1Resource uploader( java.nio.file.Path system ) {
     return new PluginManagerV1Resource() {
       @Override
@@ -132,7 +138,7 @@ public class PluginManagerV1ResourceTest {
     Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
     PluginManagerFolders f = new PluginManagerFolders( system );
     PluginManagerV1Resource r = uploader( system );
-    assertEquals( 422, r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sale\"}" ).getStatus() );
+    assertEquals( "CONFIRM", reason( r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sale\"}" ) ) );
     assertFalse( Files.exists( f.action( "sales" ) ) );
     Response ok = r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sales\"}" );
     assertEquals( 200, ok.getStatus() );
@@ -171,6 +177,97 @@ public class PluginManagerV1ResourceTest {
   public void thePermissionIsManagePlugins() throws Exception {
     assertEquals( "org.pentaho.helix.plugins.manage",
       org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction.NAME );
+  }
+
+  /** A resource whose local administrator check accepts admin/right, and that sends {@code ticket[0]}. */
+  PluginManagerV1Resource guarded( java.nio.file.Path system, String[] ticket ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+
+      @Override
+      protected String signInTicket() {
+        return ticket[ 0 ];
+      }
+
+      @Override
+      protected LocalAdministratorCheck localAdministratorCheck() {
+        return new LocalAdministratorCheck() {
+          @Override
+          public boolean passes( String user, String password ) {
+            return "admin".equals( user ) && "right".equals( password );
+          }
+        };
+      }
+    };
+  }
+
+  static String reason( Response r ) throws Exception {
+    return new ObjectMapper().readTree( (String) r.getEntity() ).get( "refusals" ).get( 0 ).get( "reason" ).asText();
+  }
+
+  @Test
+  public void helixSsoIsRemovedOrTurnedOffOnlyAfterALocalAdministratorCheck() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system9" ).toPath();
+    Files.createDirectories( system.resolve( "helix-sso" ) );
+    Files.writeString( system.resolve( "helix-sso/plugin.xml" ), "<plugin name=\"helix-sso\"/>" );
+    String[] ticket = { null };
+    PluginManagerV1Resource r = guarded( system, ticket );
+
+    Response no = r.remove( "helix-sso", null );
+    assertEquals( 422, no.getStatus() );
+    assertEquals( "SIGN_IN_SAFETY", reason( no ) );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.disable( "helix-sso" ) ) );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.rollback( "helix-sso" ) ) );
+    assertFalse( Files.exists( new PluginManagerFolders( system ).action( "helix-sso" ) ) );
+
+    Response wrong = r.signInCheck( "{\"user\":\"admin\",\"password\":\"wrong\"}" );
+    assertEquals( "SIGN_IN_CHECK", reason( wrong ) );
+    assertFalse( ( (String) wrong.getEntity() ).contains( "wrong\"" ) );
+
+    Response ok = r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" );
+    assertEquals( 200, ok.getStatus() );
+    ticket[ 0 ] = new ObjectMapper().readTree( (String) ok.getEntity() ).get( "ticket" ).asText();
+    assertEquals( 200, r.disable( "helix-sso" ).getStatus() );
+    // one use: turning it on again needs no check, turning it off again does
+    assertEquals( 200, r.enable( "helix-sso" ).getStatus() );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.disable( "helix-sso" ) ) );
+
+    ok = r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" );
+    ticket[ 0 ] = new ObjectMapper().readTree( (String) ok.getEntity() ).get( "ticket" ).asText();
+    assertEquals( 200, r.remove( "helix-sso", null ).getStatus() );
+  }
+
+  @Test
+  public void otherPluginsNeedNoCheck() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system10" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    PluginManagerV1Resource r = guarded( system, new String[] { null } );
+    assertEquals( 200, r.disable( "sales" ).getStatus() );
+    assertEquals( 200, r.remove( "sales", null ).getStatus() );
+  }
+
+  @Test
+  public void fiveWrongChecksStopTheCheck() throws Exception {
+    PluginManagerV1Resource r = guarded( tmp.newFolder( "system11" ).toPath(), new String[] { null } );
+    for ( int i = 0; i < 5; i++ ) {
+      assertEquals( 422, r.signInCheck( "{\"user\":\"admin\",\"password\":\"x\"}" ).getStatus() );
+    }
+    assertEquals( 429, r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" ).getStatus() );
+    assertEquals( 403, resource( false, null ).signInCheck( "{}" ).getStatus() );
   }
 
   @Test

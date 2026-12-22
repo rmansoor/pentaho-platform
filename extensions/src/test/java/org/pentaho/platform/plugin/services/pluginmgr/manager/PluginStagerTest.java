@@ -227,6 +227,24 @@ public class PluginStagerTest {
   }
 
   @Test
+  public void aPackageNeedingANewerClassicCoreIsRefusedNamingTheLibraryAndVersions() throws Exception {
+    Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
+      + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[{\"name\":\"classic-core\","
+      + "\"version\":\"11.1.0.0\",\"path\":\"webapps/pentaho/WEB-INF/lib/classic-core-11.1.0.0.jar\","
+      + "\"sha256\":\"" + "a".repeat( 64 ) + "\"}]}" );
+    TestHpk p = TestHpk.server( "reports", "1.0.0" ).text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":"
+      + "\"reports\",\"name\":\"Reports\",\"version\":\"1.0.0\",\"vendor\":\"Test\",\"kind\":\"server\","
+      + "\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\",\"libraries\":[{\"name\":\"classic-core\","
+      + "\"version\":\">=11.2.0.0\"}]}}" ).signedBy( key );
+    PackageRefusedException e = assertThrows( PackageRefusedException.class,
+      () -> stager( false ).stage( p.write( uploads ), p.fileName(), PluginStager.Action.INSTALL, "admin", "upload" ) );
+    assertEquals( Reason.LIBRARY, e.refusals().get( 0 ).reason() );
+    String m = e.refusals().get( 0 ).message();
+    assertTrue( m, m.contains( "classic-core" ) && m.contains( "11.2.0.0" ) && m.contains( "11.1.0.0" ) );
+    assertFalse( Files.exists( folders.action( "reports" ) ) );
+  }
+
+  @Test
   public void aPdiOnlyPackageIsNotForTheServer() throws Exception {
     TestHpk p = TestHpk.of( "steps", "1.0.0", "pdi" ).text( "pdi/steps.jar", "jar" ).signedBy( key );
     assertEquals( Reason.BAD_MANIFEST, refusal( p, PluginStager.Action.INSTALL, false ) );
