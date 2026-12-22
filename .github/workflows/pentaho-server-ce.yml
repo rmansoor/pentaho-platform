@@ -92,6 +92,10 @@ jobs:
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
 
+      # CWDI-339: the CDF, CDE and CDA samples come from other builds; the zip must not bring a connection with them
+      - name: Check that the zip's samples define no connections
+        run: python3 .github/check-samples.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-661: the Jackrabbit 2 -> Oak migration tool is its own download, not part of the server zip
       - name: Find the migration tool zip
         id: tool
