@@ -203,6 +203,24 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/Home") || fail "GET /pentaho/Home failed"
   [[ "$home" == "302 "*"/pentaho/console/home" ]] || fail "/pentaho/Home should redirect to /pentaho/console/home, got: $home"
   console="; Helix console loads at /pentaho/console/ ($script)"
+
+  # CWBA-725: frame-ancestors 'self' and X-Frame-Options SAMEORIGIN on every response: the login page (anonymous) and
+  # a console page; a page with its own frame policy (the Studio Dashboards view) sends only that one.
+  frame_headers() { curl -sS -o /dev/null -D - "$@" | tr -d '\r' | grep -iE '^(content-security-policy|x-frame-options):' | sort; }
+  want=$'Content-Security-Policy: frame-ancestors \'self\'\nX-Frame-Options: SAMEORIGIN'
+  got=$(frame_headers "$BASE/Login")
+  [ "$got" = "$want" ] || fail "the login page's frame headers are wrong: ${got:-none}"
+  got=$(frame_headers -u admin:password "$BASE/console/home")
+  [ "$got" = "$want" ] || fail "the console's frame headers are wrong: ${got:-none}"
+  if [[ " ${EXPECTED[*]} " == *" studio-dashboards "* ]]; then
+    curl -sS --fail -u admin:password -X PUT -H 'Content-Type: application/octet-stream' \
+      --data-binary '{"version":1,"kind":"dashboard","title":"Frame check","widgets":[],"parameters":[]}' \
+      "$BASE/api/repo/files/:public:smoke-frame-check.xboard" >/dev/null || fail "couldn't save the frame-check dashboard"
+    got=$(frame_headers -u admin:password "$BASE/api/repos/:public:smoke-frame-check.xboard/xboard.view")
+    [ "$(grep -ci '^content-security-policy:.*frame-ancestors' <<< "$got")" = 1 ] && ! grep -qi '^x-frame-options' <<< "$got" \
+      || fail "the dashboard view should send only its own frame policy, got: ${got:-none}"
+  fi
+  console="$console; frame headers checked"
 fi
 
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
