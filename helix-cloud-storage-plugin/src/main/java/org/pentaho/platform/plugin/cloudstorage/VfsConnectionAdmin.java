@@ -844,7 +844,8 @@ public class VfsConnectionAdmin {
           problems.stream().map( p -> new ApiException.Problem( "settings", scrub.scrub( p ) ) ).collect( Collectors.toList() ), null );
       }
     } catch ( VfsConnectionException e ) {
-      throw invalid( "secrets", "can't be read with this server's key; enter them again" );
+      throw invalid( "secrets", VfsConnectionServiceImpl.keyLocked( e ) ? "can't be read: " + VfsConnectionServiceImpl.KEY_LOCKED
+        : "can't be read with this server's key; enter them again" );
     } catch ( VfsException.InvalidPath e ) {
       throw invalid( "prefix", e.getMessage() );
     }

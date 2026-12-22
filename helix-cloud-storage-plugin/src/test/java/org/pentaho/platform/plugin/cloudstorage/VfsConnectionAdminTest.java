@@ -153,6 +153,34 @@ public class VfsConnectionAdminTest {
     assertEquals( "not-the-secret-123", memory.lastSecrets.get( "secretKey" ) );
   }
 
+  /** data-access's marker for a locked key (two different keys), by name as the plugin sees it. */
+  static final class SecretKeyLocked extends IllegalStateException {
+    SecretKeyLocked() {
+      super( "locked" );
+    }
+  }
+
+  /** CWBA-573: with a locked key the client is told an administrator must resolve the server's key, not to enter secrets again. */
+  @Test
+  public void aLockedKeyIsAnAdministratorsMatterNotAReasonToEnterSecretsAgain() {
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Sales bucket" ) );
+    VfsConnectionServiceImpl.SecretOpener locked = ( record, field ) -> {
+      throw new IllegalStateException( "The server has two different keys for stored secrets", new SecretKeyLocked() );
+    };
+    VfsConnectionServiceImpl lockedService = new VfsConnectionServiceImpl( store, locked, u -> roles.getOrDefault( u, List.of() ),
+      "Administrator", type -> "mem".equals( type ) ? Optional.of( memory ) : Optional.empty(), audit::add );
+    VfsConnectionAdmin lockedAdmin = new VfsConnectionAdmin( platform( () -> true ), store, secrets::seal, lockedService,
+      () -> List.of( memory ), audit::add );
+    VfsConnectionAdmin.Request edit = new VfsConnectionAdmin.Request();
+    edit.settings = Map.of( "region", "us-east-2" );
+    ApiException e = refused( () -> lockedAdmin.update( v.id, edit ) );
+    assertTrue( e.getMessage(), e.getMessage().contains( "an administrator must resolve the server's secret key" ) );
+    assertFalse( e.getMessage(), e.getMessage().contains( "enter them again" ) );
+    String tested = lockedAdmin.test( v.id, null );
+    assertTrue( tested, tested.contains( VfsConnectionServiceImpl.KEY_LOCKED ) );
+    assertFalse( tested, tested.contains( "Administration" ) );
+  }
+
   private static ApiException refused( Runnable r ) {
     try {
       r.run();

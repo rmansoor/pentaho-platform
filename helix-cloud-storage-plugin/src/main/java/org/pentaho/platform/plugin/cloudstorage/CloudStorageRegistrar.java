@@ -123,10 +123,24 @@ public class CloudStorageRegistrar {
       }
       LOG.info( "Cloud storage is on: PentahoSystem hands the VFS connections service to other plugins; providers: "
         + found.stream().map( VfsProvider::type ).sorted().collect( Collectors.joining( ", " ) )
-        + ( handle.get().isPresent() ? "" : ". No settings file is granted (data-access is missing or too old), so "
+        + ( granted() ? "" : ". No settings file is granted (data-access is missing or too old), so "
         + "there are no connections" ) );
     } catch ( RuntimeException | LinkageError e ) {
       LOG.error( "Cloud storage couldn't start its VFS connections service", e );
+    }
+  }
+
+  /**
+   * Whether data-access grants this plugin its settings file. Asked only for the start-up line: the service is already
+   * published, and a handle that can't be had now (a data-access that reads the file when it hands it out, while the
+   * repository doesn't let the system in yet) is asked for again at each use.
+   */
+  private boolean granted() {
+    try {
+      return handle.get().isPresent();
+    } catch ( RuntimeException | LinkageError e ) {
+      LOG.debug( "The settings file can't be had yet (the server is starting); it is asked for again at its first use", e );
+      return true;
     }
   }
 
@@ -169,8 +183,16 @@ public class CloudStorageRegistrar {
 
   /** Encrypts a secret through the handle, bound to the connection and field. */
   private String seal( String connectionId, String field, String plain ) {
-    return handle.get().orElseThrow( () -> new ApiException( ApiException.Code.CONFLICT, "Cloud storage has no settings "
-      + "file: data-access isn't installed, or is older than the release that grants it" ) ).seal( connectionId, field, plain );
+    ISecureSettings h = handle.get().orElseThrow( () -> new ApiException( ApiException.Code.CONFLICT, "Cloud storage has no settings "
+      + "file: data-access isn't installed, or is older than the release that grants it" ) );
+    try {
+      return h.seal( connectionId, field, plain );
+    } catch ( RuntimeException e ) {
+      if ( VfsConnectionServiceImpl.keyLocked( e ) ) {
+        throw new ApiException( ApiException.Code.CONFLICT, "The secrets can't be saved: " + VfsConnectionServiceImpl.KEY_LOCKED );
+      }
+      throw e;
+    }
   }
 
   /** What the server answers for the administrators' side. */
