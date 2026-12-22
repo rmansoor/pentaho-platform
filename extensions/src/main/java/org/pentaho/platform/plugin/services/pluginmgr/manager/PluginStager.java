@@ -105,17 +105,7 @@ public class PluginStager {
         SignatureVerifier.Verified verified = SignatureVerifier.verify( pkg, trusted, allowUnsigned );
         Manifest m = pkg.manifest();
         String id = m.id();
-        String who = m.name() + " " + m.version();
-        if ( !pkg.hasPart( PluginPackage.SERVER ) ) {
-          throw refused( Reason.BAD_MANIFEST, who + " has nothing for a Helix server (no server/ part); it is for PDI" );
-        }
-        checkAction( m, action, who );
-        List<String> warnings = new ArrayList<>();
-        Resolver.Result result = Resolver.check( m, target( id, warnings ) );
-        if ( !result.ok() ) {
-          throw new PackageRefusedException( result.refusals() );
-        }
-        warnings.addAll( result.warnings() );
+        List<String> warnings = check( pkg, action );
 
         // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558)
         Stager.Staged done = new Stager( Layout.server( folders.system() ), clock )
@@ -124,6 +114,58 @@ public class PluginStager {
         String signedBy = done.signedBy();
         return new Staged( id, m.name(), m.version().toString(), action, pkg.sha256(), signedBy, List.copyOf( warnings ) );
       }
+    }
+  }
+
+  /** The checks of {@link #stage} after the signature: the server part, the action, the requirements. */
+  private List<String> check( PluginPackage pkg, Action action ) throws PackageRefusedException, IOException {
+    Manifest m = pkg.manifest();
+    String who = m.name() + " " + m.version();
+    if ( !pkg.hasPart( PluginPackage.SERVER ) ) {
+      throw refused( Reason.BAD_MANIFEST, who + " has nothing for a Helix server (no server/ part); it is for PDI" );
+    }
+    checkAction( m, action, who );
+    List<String> warnings = new ArrayList<>();
+    Resolver.Result result = Resolver.check( m, target( m.id(), warnings ) );
+    if ( !result.ok() ) {
+      throw new PackageRefusedException( result.refusals() );
+    }
+    warnings.addAll( result.warnings() );
+    return warnings;
+  }
+
+  /** What staging a package would do, without staging it (CWBA-563). */
+  public record Preview( String id, String name, String version, Action action, String from, String sha256,
+                         String signedBy, List<String> requires, List<String> data, boolean signIn,
+                         List<String> warnings ) {
+  }
+
+  /**
+   * Runs every check {@link #stage} runs and says what would change: install or upgrade (by whether the plugin is
+   * there), from which version to which, and what the package requires. Writes nothing.
+   */
+  public Preview preview( Path file, String fileName ) throws PackageRefusedException, IOException {
+    try ( PluginPackage pkg = PluginPackage.open( file, fileName, limits ) ) {
+      SignatureVerifier.Verified verified = SignatureVerifier.verify( pkg, trusted, allowUnsigned );
+      Manifest m = pkg.manifest();
+      String id = m.id();
+      Action action = Files.isDirectory( folders.system().resolve( id ) ) ? Action.UPGRADE : Action.INSTALL;
+      List<String> warnings = check( pkg, action );
+      Manifest.Requires r = m.requires();
+      List<String> requires = new ArrayList<>();
+      if ( r.helix() != null ) {
+        requires.add( "Helix " + r.helix() );
+      }
+      if ( r.java() != null ) {
+        requires.add( "Java " + r.java() );
+      }
+      r.libraries().forEach( l -> requires.add( l.name() + " " + l.version() ) );
+      r.plugins().forEach( x -> requires.add( x.id() + ( x.version() == null ? "" : " " + x.version() ) ) );
+      return new Preview( id, m.name(), m.version().toString(), action,
+        action == Action.UPGRADE ? installedVersion( id ).map( Object::toString ).orElse( null ) : null,
+        pkg.sha256(), verified.keyId().orElse( null ), List.copyOf( requires ),
+        m.data().stream().map( d -> d.root() + ":" + d.path() ).toList(), SignInSafety.appliesTo( m ),
+        List.copyOf( warnings ) );
     }
   }
 

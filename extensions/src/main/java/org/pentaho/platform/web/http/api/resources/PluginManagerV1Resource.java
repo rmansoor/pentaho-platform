@@ -100,10 +100,72 @@ public class PluginManagerV1Resource {
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "restartNeeded", inventory.restartNeeded() );
       body.put( "plugins", plugins );
+      body.put( "pending", inventory.pendingChanges() );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the installed plugins can't be listed", e );
       return Response.serverError().build();
+    }
+  }
+
+  /**
+   * Checks an uploaded .hpk the way install and upgrade do and says what would change (CWBA-563): install or upgrade,
+   * from and to which version, what it requires, its data folders, and whether the sign-in rule applies. Stages
+   * nothing; refusals answer 422 as for install.
+   */
+  @POST
+  @Path( "/check" )
+  @Consumes( MediaType.MULTIPART_FORM_DATA )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response check( @FormDataParam( "file" ) InputStream file,
+                         @FormDataParam( "file" ) FormDataContentDisposition info ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String fileName = info == null ? null : java.nio.file.Path.of( String.valueOf( info.getFileName() ) )
+      .getFileName().toString();
+    if ( file == null || fileName == null || fileName.isBlank() ) {
+      return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
+    }
+    PluginManagerFolders folders = folders();
+    java.nio.file.Path upload = null;
+    try {
+      Files.createDirectories( folders.uploads() );
+      upload = folders.uploads().resolve( UUID.randomUUID() + ".hpk" );
+      if ( !receive( file, upload, Limits.DEFAULT.packageBytes() ) ) {
+        return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
+          fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
+      }
+      PluginManagerConfig config = PluginManagerConfig.load( folders );
+      PluginStager.Preview p = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+        Clock.systemUTC() ).preview( upload, fileName );
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "id", p.id() );
+      body.put( "name", p.name() );
+      body.put( "version", p.version() );
+      body.put( "action", p.action().json() );
+      body.put( "from", p.from() );
+      body.put( "sha256", p.sha256() );
+      body.put( "signedBy", p.signedBy() );
+      body.put( "requires", p.requires() );
+      body.put( "data", p.data() );
+      body.put( "signIn", p.signIn() || SignInSafety.appliesTo( folders.system(), p.id() ) );
+      body.put( "warnings", p.warnings() );
+      return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
+    } catch ( PackageRefusedException e ) {
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: {} could not be checked", fileName, e );
+      return Response.serverError().build();
+    } finally {
+      if ( upload != null ) {
+        try {
+          Files.deleteIfExists( upload );
+        } catch ( IOException e ) {
+          log.warn( "Plugin Manager: {} could not be deleted: {}", upload, e.getMessage() );
+        }
+      }
     }
   }
 

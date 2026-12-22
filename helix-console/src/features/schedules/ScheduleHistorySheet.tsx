@@ -6,6 +6,9 @@ import { formatDateTime } from '../files/format';
 import { historyRows, KIND_KEY } from './schedule-events';
 import { t } from '../../i18n';
 
+/** What a RAN event's detail says (CWBA-606); any other value isn't shown. */
+const RAN_STATUS = ['RUNNING', 'DONE', 'FAILED'] as const;
+
 /** CWBA-608: a schedule's due times in the last 30 days that no server ran (skipped, missed) or ran again elsewhere. */
 export function ScheduleHistorySheet({ target, onClose }: { target: ScheduledJob | null; onClose: () => void }) {
   return (
@@ -42,12 +45,16 @@ function HistoryBody({ job }: { job: ScheduledJob }) {
             {row.count > 1
               ? t('schedules.history.missedSpan', { count: row.count, from: formatDateTime(row.from ?? row.at) ?? '', to: formatDateTime(row.at) ?? '' })
               : t(`schedules.history.kind.${KIND_KEY[row.kind]}`)}
+            {row.kind === 'RAN' && RAN_STATUS.includes(row.detail as (typeof RAN_STATUS)[number]) && (
+              <span className="font-normal"> · {t(`schedules.history.ranStatus.${row.detail as (typeof RAN_STATUS)[number]}`)}</span>
+            )}
           </div>
           <div className="text-[12.5px] text-fg-muted">
             {row.count === 1 && t('schedules.history.due', { when: formatDateTime(row.at) ?? '' })}
             {row.server && <span className="ml-2">{t('schedules.history.onServer', { server: row.server })}</span>}
           </div>
-          {row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
+          {row.kind === 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{t('schedules.history.cutOffOn', { server: row.detail })}</div>}
+          {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
         </li>
       ))}
     </ol>
