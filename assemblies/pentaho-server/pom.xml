@@ -31,7 +31,7 @@
          Helix product version (the platform keeps Pentaho's 11.1 numbering); helix.patched.libraries are the libraries
          we patch (.github/check-patched-jars.py checks their fixes, and that this list names all of them). -->
     <helix.version>1.0.0-SNAPSHOT</helix.version>
-    <helix.patched.libraries>classic-core,classic-extensions-olap4j,classic-extensions-xpath,classic-extensions-kettle,legacy-charts,libdocbundle,pentaho-metadata,mondrian,kettle-engine,pentaho-scheduler-core,pdi-pur-plugin-core</helix.patched.libraries>
+    <helix.patched.libraries>classic-core,classic-extensions-olap4j,classic-extensions-xpath,classic-extensions-kettle,legacy-charts,libdocbundle,pentaho-metadata,mondrian,kettle-engine,pentaho-scheduler-core,pdi-pur-plugin-core,oak-shaded-guava</helix.patched.libraries>
     <!-- the Plugin Manager's command line (CWBA-564), from rmansoor/helix-plugin-core: keep with extensions/pom.xml -->
     <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
     <helix.provides.directory>${project.build.directory}/provides</helix.provides.directory>
