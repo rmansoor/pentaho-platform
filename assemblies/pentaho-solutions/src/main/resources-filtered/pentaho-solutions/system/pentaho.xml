@@ -238,6 +238,21 @@
   <scheduler.failure.email.enabled>false</scheduler.failure.email.enabled>
 
   <!--
+    How many Studio analyses, reports and dashboards one person can have running in the background at once
+    (schedules and "Run in background"), so one person's slow runs can't hold every scheduler thread.
+    Classic reports, transformations and jobs are not counted. Administrators are counted like everyone else.
+
+    The count is PER SERVER: when several servers share one schedule store, each server counts only the runs
+    it is running itself.
+
+    A run over the limit doesn't wait on a scheduler thread. It is scheduled again as a one-time run 30 seconds
+    later (then 1, 2, 4, at most 5 minutes), and the Schedules page shows it as waiting.
+
+    Default when missing or not a positive whole number: 2
+  -->
+  <scheduler.per-person-background-runs>2</scheduler.per-person-background-runs>
+
+  <!--
     Where the transformations and jobs of schedules run.
 
     use-run-service

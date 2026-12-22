@@ -339,6 +339,11 @@ export const schedules = {
     other: 'Not run',
     when: '{label}, {when}',
   },
+  waiting: {
+    mark: '{count, plural, one {Waiting: {owner} already has # run going} other {Waiting: {owner} already has # runs going}}',
+    markOwn: '{count, plural, one {Waiting: you already have # run going} other {Waiting: you already have # runs going}}',
+    hint: '{count, plural, one {Each person can have one analysis, report or dashboard running in the background at a time on a server.} other {Each person can have # analyses, reports or dashboards running in the background at once on a server.}} This run starts after one of them finishes.',
+  },
   lastFailure: {
     mark: 'Last run failed, {when}',
     noReason: 'No reason was given in plain words. An administrator can look in the server log at {when}.',

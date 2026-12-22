@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, X } from 'lucide-react';
+import { CircleAlert, Hourglass, X } from 'lucide-react';
 import { Card, IconButton, toast } from '@helix/ui';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import type { FailedOnce, ScheduledJob } from '../../api/scheduler';
@@ -87,5 +87,25 @@ export function FailedOnceCard() {
         </ul>
       </section>
     </Card>
+  );
+}
+
+/** The key on a run put back because its owner already had their limit of background runs going (CWBA-482). */
+export const WAITING_PARAM = 'helix.waitingForSlot';
+
+/** CWBA-482: under "Next run", that this run waits for one of its owner's other background runs to finish. */
+export function WaitingMark({ job }: { job: ScheduledJob }) {
+  const session = useSession().data;
+  const count = Number(job.params[WAITING_PARAM]);
+  if (!Number.isInteger(count) || count < 1 || job.state === 'complete') return null;
+  const own = session?.userName === job.owner;
+  return (
+    <span
+      className="mt-1 flex max-w-[320px] items-center gap-1.5 whitespace-normal text-[12.5px] text-fg-soft"
+      title={t('schedules.waiting.hint', { count })}
+    >
+      <Hourglass size={13} aria-hidden="true" className="shrink-0" />
+      {own ? t('schedules.waiting.markOwn', { count }) : t('schedules.waiting.mark', { count, owner: job.owner })}
+    </span>
   );
 }

@@ -341,6 +341,11 @@ export const schedules: Catalog['schedules'] = {
     other: 'Nicht ausgeführt',
     when: '{label}, {when}',
   },
+  waiting: {
+    mark: '{count, plural, one {Wartet: {owner} hat bereits # laufende Ausführung} other {Wartet: {owner} hat bereits # laufende Ausführungen}}',
+    markOwn: '{count, plural, one {Wartet: Sie haben bereits # laufende Ausführung} other {Wartet: Sie haben bereits # laufende Ausführungen}}',
+    hint: '{count, plural, one {Jede Person kann auf einem Server eine Analyse, einen Bericht oder ein Dashboard gleichzeitig im Hintergrund ausführen.} other {Jede Person kann auf einem Server # Analysen, Berichte oder Dashboards gleichzeitig im Hintergrund ausführen.}} Diese Ausführung startet, sobald eine davon fertig ist.',
+  },
   lastFailure: {
     mark: 'Letzter Lauf fehlgeschlagen, {when}',
     noReason: 'Es wurde kein verständlicher Grund angegeben. Ein Administrator kann im Serverprotokoll bei {when} nachsehen.',
