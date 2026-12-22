@@ -59,22 +59,31 @@ describe('VFS connections (CWBA-367, CWBA-392)', () => {
     });
     await user.click(within(card).getByRole('button', { name: 'Edit Sales bucket' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
-    const read = within(dialog).getByRole('checkbox', { name: 'Read for Business Analyst' });
+    const read = within(dialog).getByRole('checkbox', { name: 'Read for Role Business Analyst' });
     expect(read).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'Write for Business Analyst' })).not.toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Business Analyst' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Write for Role Business Analyst' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Role Business Analyst' })).not.toBeChecked();
     // the only permission can't be unchecked: a share that grants nothing isn't saved
     await user.click(read);
     expect(read).toBeChecked();
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Business Analyst' }));
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Write for Business Analyst' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Scheduled output for Role Business Analyst' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Write for Role Business Analyst' }));
     await user.click(read);
     expect(read).not.toBeChecked();
     // a user added in the same dialog starts with read only
     await user.type(within(dialog).getByLabelText('Shared with users'), 'user7');
     await user.click(await within(dialog).findByRole('option', { name: 'user7' }));
-    expect(within(dialog).getByRole('checkbox', { name: 'Read for user7' })).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'Write for user7' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Read for User user7' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Write for User user7' })).not.toBeChecked();
+    // CWBA-753: one row per share, its three permissions in the columns under their headers.
+    const table = within(dialog).getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Role or user', 'Read', 'Write', 'Scheduled output']);
+    for (const who of ['Role Business Analyst', 'User user7']) {
+      const row = within(table).getByRole('row', { name: new RegExp(who.split(' ').pop()!) });
+      expect(within(row).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual(
+        ['Read', 'Write', 'Scheduled output'].map((a) => `${a} for ${who}`),
+      );
+    }
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(datasets.calls).toContain('vfs update cc-1'));
     expect(datasets.vfs[0]!.shares).toEqual([

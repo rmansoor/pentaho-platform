@@ -716,6 +716,7 @@ export const datasets: Catalog['datasets'] = {
     sharesHint: '读取：列出和读取文件。写入：创建、替换和删除文件。计划输出：接收计划报表的输出。各项相互独立。',
     access: { READ: '读取', WRITE: '写入', SCHEDULED_OUTPUT: '计划输出' },
     accessFor: '{name} 的{access}权限',
+    shareName: '角色或用户',
     kindRole: '角色',
     kindUser: '用户',
     secretSaved: '已保存；输入新值即可替换',
