@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.RepositoryAccessTokenPersistence;
 import org.junit.Test;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -24,6 +26,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,7 +41,7 @@ public class RepositoryAccessTokenPersistenceTest {
     Instant.parse( "2027-03-07T12:00:00Z" ), null, "keycloak|sub-1" );
 
   private final IUnifiedRepository repo = mock( IUnifiedRepository.class );
-  private final RepositoryAccessTokenPersistence persistence = new RepositoryAccessTokenPersistence( () -> repo,
+  private final RepositoryAccessTokenPersistence persistence = new RepositoryAccessTokenPersistence( "/etc/helix-sso/tokens", () -> repo,
     new RepositoryFederatedUserPersistence.SystemRunner() {
       @Override
       public <T> T run( Callable<T> work ) throws Exception {
@@ -66,6 +69,17 @@ public class RepositoryAccessTokenPersistenceTest {
   @Test
   public void nodeRoundTrip() {
     assertEquals( TOKEN, RepositoryAccessTokenPersistence.fromNode( RepositoryAccessTokenPersistence.toNode( TOKEN ) ) );
+  }
+
+  @Test
+  public void scopesRoundTripAndAnUnscopedRecordHasNone() {
+    AccessToken scoped = new AccessToken( "s1", "alice", "Airflow", "00aa", Instant.parse( "2026-12-01T00:00:00Z" ),
+      Instant.parse( "2027-03-07T12:00:00Z" ), null, null, List.of( "scheduler:run-now" ) );
+    assertEquals( scoped, RepositoryAccessTokenPersistence.fromNode( RepositoryAccessTokenPersistence.toNode( scoped ) ) );
+    assertEquals( List.of( "scheduler:run-now" ),
+      RepositoryAccessTokenPersistence.fromNode( RepositoryAccessTokenPersistence.toNode( scoped ) ).getScopes() );
+    assertNull( RepositoryAccessTokenPersistence.toNode( TOKEN ).getProperty( "scopes" ) );
+    assertEquals( List.of(), RepositoryAccessTokenPersistence.fromNode( RepositoryAccessTokenPersistence.toNode( TOKEN ) ).getScopes() );
   }
 
   @Test

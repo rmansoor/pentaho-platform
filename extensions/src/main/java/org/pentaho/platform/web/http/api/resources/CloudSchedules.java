@@ -59,6 +59,14 @@ public class CloudSchedules {
   static final String ACTION_ID = "ActionAdapterQuartzJob-ActionId";
   /** Marks the plugin's temporary job, so one left by a server that stopped mid-save can be removed. */
   static final String TEMPORARY = "helix-cloud-temporary";
+  /**
+   * When the temporary job was made (milliseconds since 1970). Servers that share one schedule store remove only
+   * leftovers older than {@link #LEFTOVER_AGE}, so a server starting up doesn't remove the temporary job of a save
+   * another server is making right now (CWBA-605).
+   */
+  static final String TEMPORARY_SINCE = "helix-cloud-temporary-since";
+  /** A temporary job lives for the seconds a save takes; one this old was left by a server that stopped. */
+  static final java.time.Duration LEFTOVER_AGE = java.time.Duration.ofHours( 1 );
   /** The temporary job's start: it must never fire. */
   static final Date NEVER = Date.from( ZonedDateTime.of( 2999, 1, 1, 0, 0, 0, 0, ZoneId.of( "UTC" ) ).toInstant() );
 
@@ -175,6 +183,7 @@ public class CloudSchedules {
     }
     params.put( ACTION_USER, owner );
     params.remove( TEMPORARY );
+    params.remove( TEMPORARY_SINCE );
     String path = repo.getOutputFilePath();
     if ( ownerHome != null && path != null ) {
       path = ownerHome + path.substring( path.lastIndexOf( '/' ) );
@@ -217,6 +226,8 @@ public class CloudSchedules {
     }
     params.add( ScheduleOwnerResource.param( scheduler, ACTION_USER, "string", List.of( owner ) ) );
     params.add( ScheduleOwnerResource.param( scheduler, TEMPORARY, "string", List.of( "true" ) ) );
+    params.add( ScheduleOwnerResource.param( scheduler, TEMPORARY_SINCE, "string",
+      List.of( String.valueOf( System.currentTimeMillis() ) ) ) );
     temp.setJobParameters( params );
     if ( request.path( "pdiParameters" ).isObject() ) {
       Map<String, String> pdi = new HashMap<>();
@@ -353,13 +364,19 @@ public class CloudSchedules {
 
   /**
    * Removes temporary jobs a server left when it stopped between making one and removing it (they never
-   * fire, but would show in the schedule list); says how many.
+   * fire, but would show in the schedule list); says how many. Only those older than {@link #LEFTOVER_AGE}: with
+   * several servers on one schedule store, a younger one belongs to a save in progress on another server.
    */
   public int removeLeftovers() {
+    return removeLeftovers( System.currentTimeMillis() );
+  }
+
+  int removeLeftovers( long now ) {
     int removed = 0;
     try {
       List<IJob> left = scheduler.getJobs( job -> job.getJobParams() != null
-        && "true".equals( String.valueOf( job.getJobParams().get( TEMPORARY ) ) ) );
+        && "true".equals( String.valueOf( job.getJobParams().get( TEMPORARY ) ) )
+        && isLeftover( job.getJobParams().get( TEMPORARY_SINCE ), now ) );
       for ( IJob job : left == null ? List.<IJob>of() : left ) {
         try {
           scheduler.removeJob( job.getJobId() );
@@ -373,6 +390,19 @@ public class CloudSchedules {
       logger.warn( "Couldn't look for leftover temporary jobs: " + e.getMessage() );
     }
     return removed;
+  }
+
+  /** No time (made before CWBA-605) or an unreadable one counts as left over, as all temporary jobs did before. */
+  static boolean isLeftover( Object since, long now ) {
+    if ( since == null ) {
+      return true;
+    }
+    String text = String.valueOf( since instanceof List<?> list && list.size() == 1 ? list.get( 0 ) : since ).trim();
+    try {
+      return now - Long.parseLong( text ) >= LEFTOVER_AGE.toMillis();
+    } catch ( NumberFormatException e ) {
+      return true;
+    }
   }
 
   private void removeOrLog( String jobId, String what ) {

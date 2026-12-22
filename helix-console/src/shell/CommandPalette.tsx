@@ -1,18 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Palette, Rows3, BookOpen, Clock, Eye, EyeOff, FilePlus2, Info, Keyboard, Languages, MessageSquareText, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { Palette, Rows3, Clock, FilePlus2, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useSession } from '../api/repo-context';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
-import { usePluginAreas, usePluginCommands, usePluginNewItems } from '../api/plugin-menu';
+import { usePluginAreas, usePluginCommands } from '../api/plugin-menu';
 import { useLoadedOverlays } from '../compat/plugin-state';
-import { useSetViewSetting, useViewSettings } from '../api/view-settings';
-import { documentationLink } from './AboutDialog';
+import { pick, useHelpCommands, useViewCommands, type Command as RegistryCommand } from './commands';
+import { useNewActions, useNewTarget } from './new-actions';
 import { useSetAppearance } from './appearance';
-import { currentLanguage, LANGUAGES, t } from '../i18n';
+import { t } from '../i18n';
 
 interface Command {
   id: string;
@@ -31,9 +31,6 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
-  const { settings: view } = useViewSettings();
-  const setView = useSetViewSetting();
-  const setShellDialog = useLayoutStore((s) => s.setShellDialog);
   const setAppearance = useSetAppearance();
   const session = useSession();
   // Administrators can clear the server's caches from here too (CWBA-362).
@@ -41,7 +38,9 @@ export function CommandPalette() {
   const loadedOverlays = useLoadedOverlays((s) => s.loaded);
   const pluginCommands = usePluginCommands(loadedOverlays, open).data ?? [];
   // What plugins add to the New menu (a plugin can't add New commands of its own: newmenu is the New menu's)
-  const newItems = usePluginNewItems().data ?? [];
+  const newItems = useNewActions(useNewTarget()).filter((a) => a.plugin);
+  const viewRegistry = useViewCommands();
+  const helpRegistry = useHelpCommands();
   const cacheRefresh = useCacheRefresh(open && session.data?.isAdministrator === true);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -50,15 +49,24 @@ export function CommandPalette() {
   const listId = useId();
 
   useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setActive(0);
+  }, [open]);
+
+  // As in @helix/ui's Dialog (CWBA-398): never left modal while hidden or unmounted, since a modal
+  // <dialog> makes the rest of the page inert.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setQuery('');
-      setActive(0);
+    if (!dialog || !open) return;
+    if (!dialog.open) {
       dialog.showModal();
       // The input mounts before the dialog opens, so autoFocus alone can miss; focus it now.
       inputRef.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
+    }
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   const commands = useMemo<Command[]>(() => {
@@ -89,33 +97,10 @@ export function CommandPalette() {
       icon: <Clock size={16} aria-hidden="true" />,
       run: openPick(f),
     }));
-    // The classic View menu (shell.palette.view): each says what choosing it does, as the Files View menu does.
-    const viewCommands: Command[] = [
-      {
-        id: 'view:hidden',
-        label: view.showHiddenFiles ? t('files.view.hideHidden') : t('files.view.showHidden'),
-        group: t('shell.palette.view'),
-        icon: view.showHiddenFiles ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />,
-        run: () => setView.mutate({ name: 'showHiddenFiles', value: !view.showHiddenFiles }),
-      },
-      {
-        id: 'view:tooltips',
-        label: view.descriptionsForTooltips ? t('files.view.titleTooltips') : t('files.view.descriptionTooltips'),
-        group: t('shell.palette.view'),
-        icon: <MessageSquareText size={16} aria-hidden="true" />,
-        run: () => setView.mutate({ name: 'descriptionsForTooltips', value: !view.descriptionsForTooltips }),
-      },
-      {
-        id: 'view:tree',
-        label: view.showFolderTree ? t('files.view.hideTree') : t('files.view.showTree'),
-        group: t('shell.palette.view'),
-        keywords: 'folders',
-        icon: <PanelLeft size={16} aria-hidden="true" />,
-        run: () => setView.mutate({ name: 'showFolderTree', value: !view.showFolderTree }),
-      },
-    ];
-    // The classic Help menu, and the language from the account menu.
-    const docs = documentationLink(session.data?.documentationUrl);
+    // The classic View menu and Help menu, and the language: the same commands as the Files View menu and the account
+    // menu (shell/commands.tsx).
+    const asCommand = (group: string) => (c: RegistryCommand): Command => ({ id: c.id, label: c.label, group, keywords: c.keywords, icon: <c.Icon size={16} aria-hidden="true" />, run: c.run });
+    const viewCommands = viewRegistry.map(asCommand(t('shell.palette.view')));
     const appearance: Command[] = [
       ...(['system', 'light', 'dark'] as const).map((theme) => ({
         id: `theme:${theme}`,
@@ -134,21 +119,7 @@ export function CommandPalette() {
         run: () => setAppearance.mutate({ density }),
       })),
     ];
-    const help: Command[] = [
-      { id: 'help:shortcuts', label: t('shell.shortcuts.title'), group: t('shell.palette.help'), keywords: 'keys keyboard', icon: <Keyboard size={16} aria-hidden="true" />, run: () => setShellDialog('shortcuts') },
-      ...(docs
-        ? [{ id: 'help:docs', label: t('shell.account.documentation'), group: t('shell.palette.help'), keywords: 'help manual', icon: <BookOpen size={16} aria-hidden="true" />, run: () => void window.open(docs, '_blank', 'noopener') }]
-        : []),
-      { id: 'help:about', label: t('shell.account.about'), group: t('shell.palette.help'), keywords: 'version', icon: <Info size={16} aria-hidden="true" />, run: () => setShellDialog('about') },
-      {
-        id: 'help:language',
-        label: `${t('shell.account.language')}: ${LANGUAGES.find((l) => l.code === currentLanguage())?.name ?? ''}`,
-        group: t('shell.palette.help'),
-        keywords: 'locale language english deutsch',
-        icon: <Languages size={16} aria-hidden="true" />,
-        run: () => setShellDialog('language'),
-      },
-    ];
+    const help = pick(helpRegistry, ['help:shortcuts', 'help:docs', 'help:about', 'help:language']).map(asCommand(t('shell.palette.help')));
     const refresh = cacheRefresh.caches.map((c) => ({
       id: `refresh:${c.id}`,
       label: t('shell.palette.refresh', { name: c.label }),
@@ -175,12 +146,12 @@ export function CommandPalette() {
     }));
     // The New menu's plugin entries, the same overlay data (e.g. Studio Pipelines' "Pipeline"): "New Pipeline".
     const fromNewMenu = newItems.map((item) => ({
-      id: `new:${item.url}`,
+      id: `new:${item.id.replace(/^plugin:/, '')}`,
       label: t('shell.palette.new', { name: item.label }),
       group: t('shell.palette.newGroup'),
       keywords: 'create add',
       icon: <FilePlus2 size={16} aria-hidden="true" />,
-      run: go('/content', { url: item.url, title: item.label }),
+      run: item.run,
     }));
     return [
       ...recent,
@@ -201,7 +172,7 @@ export function CommandPalette() {
           ]
         : []),
     ];
-  }, [favorites.data, recents.data, view, setView, setShellDialog, session.data, navigate, toggleRail, setAppearance, cacheRefresh, pluginAreas, pluginCommands, newItems]);
+  }, [favorites.data, recents.data, viewRegistry, helpRegistry, session.data, navigate, toggleRail, setAppearance, cacheRefresh, pluginAreas, pluginCommands, newItems]);
 
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

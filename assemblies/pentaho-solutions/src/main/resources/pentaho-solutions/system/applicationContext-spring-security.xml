@@ -17,6 +17,7 @@
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:util="http://www.springframework.org/schema/util"
+       xmlns:p="http://www.springframework.org/schema/p"
        xmlns:sec="http://www.springframework.org/schema/security"
        xmlns:pen="http://www.pentaho.com/schema/pentaho-system"
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
@@ -63,6 +64,7 @@
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -78,6 +80,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -94,6 +97,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -109,6 +113,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -133,6 +138,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -151,6 +157,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -183,11 +190,22 @@
     <constructor-arg ref="reservedUserNames" />
   </bean>
 
+  <!-- [helix] CWBA-565: scripts sign in to the Plugin Manager's API with a Plugin Manager token (hpm_...). The provider,
+       before the user store, signs them in for that API only; the filter, after every sign-in filter, refuses such a
+       sign-in anywhere else. -->
+  <bean id="pluginManagerTokenAuthenticationProvider"
+        class="org.pentaho.platform.web.http.security.PluginManagerTokenAuthenticationProvider">
+    <constructor-arg ref="singleTenantAuthenticatedAuthorityName" />
+  </bean>
+  <bean id="scopedSignInFilter" class="org.pentaho.platform.web.http.security.ScopedSignInFilter" />
+
   <bean id="authenticationManager" class="org.springframework.security.authentication.ProviderManager">
     <constructor-arg>
       <util:list>
         <!-- [helix] CWBA-183: first, so no directory signs in the reserved repository admin name -->
         <ref bean="reservedUserNameAuthenticationProvider" />
+        <!-- [helix] CWBA-565: Plugin Manager tokens, before the user store -->
+        <ref bean="pluginManagerTokenAuthenticationProvider" />
         <pen:bean class="org.springframework.security.authentication.AuthenticationProvider"/>
         <!-- [helix] the "authentication provider" slot: providers a plugin publishes with
              helix.auth-provider=true, e.g. SSO access tokens -->
@@ -489,7 +507,13 @@
     <property name="defaultEntryPoint" ref="basicProcessingFilterEntryPoint" />
   </bean>
 
-  <bean id="httpRequestAccessDecisionManager" class="org.springframework.security.access.vote.AffirmativeBased">
+  <!-- Who may reach an address (CWBA-719): the checks are asked in this order and the first that grants allows; a rule
+       that one refuses and none grants, or that nobody has a say on, is refused. This was an AffirmativeBased access
+       decision manager (allowIfAllAbstainDecisions=false) with these voters, in this order:
+         1. roleVoter (PentahoSubstringRoleVoter)
+         2. authorizationPolicyVoter (AuthorizationPolicyVoter)
+       Keep that order: the role check has a say on every attribute, the permission check only on VOTE_AUTHZ_POLICY_*. -->
+  <bean id="httpRequestAccessDecisionManager" class="org.pentaho.platform.engine.security.authorization.AnyCheckGrants">
     <constructor-arg>
       <util:list>
         <ref bean="roleVoter" />
@@ -497,8 +521,11 @@
         <ref bean="authorizationPolicyVoter" />
       </util:list>
     </constructor-arg>
-    <property name="allowIfAllAbstainDecisions" value="false" />
   </bean>
+
+  <!-- One address rule (CWBA-719): pattern (a regular expression, case-insensitive, over the servlet path, path info and
+       query) or matcher (a request matcher bean); method (optional, with a pattern); access (comma-separated). -->
+  <bean id="accessRule" class="org.pentaho.platform.web.http.security.RequestAccessRule" abstract="true" />
 
   <bean id="kettleRequestMatcher" class="org.springframework.security.web.util.matcher.RegexRequestMatcher">
     <constructor-arg value="\A/kettle.*\Z" />
@@ -542,128 +569,140 @@
 
   <bean id="requireJsConfigRequestMatcher" class="org.pentaho.platform.web.servlet.matchers.RequireJsConfigRequestMatcher" />
 
-  <bean id="filterInvocationInterceptor" class="org.springframework.security.web.access.intercept.FilterSecurityInterceptor">
-    <property name="authenticationManager" ref="authenticationManager" />
-    <property name="accessDecisionManager" ref="httpRequestAccessDecisionManager" />
+  <!-- CWBA-719: was a FilterSecurityInterceptor with a filter-security-metadata-source (ciRegex, no expressions). The first
+       rule that takes a request decides; a request no rule takes passes. -->
+  <bean id="filterInvocationInterceptor" class="org.springframework.security.web.access.intercept.AuthorizationFilter">
 
     <!-- allow anyone to see the wsdl of various services -->
     <!--
         Note - the "Nobody" below is saying that resource URLs with those
         patterns not be available through a web call.
     -->
-    <property name="securityMetadataSource">
-      <!-- http://stackoverflow.com/questions/30099851/spring-security-samples-preauth-xml-example-fails-to-run#answer-30105317 -->
-      <sec:filter-security-metadata-source request-matcher="ciRegex" use-expressions="false">
-        <!-- [helix] The server's own Carte can run any transformation or job. Keep these rules first: the first match
-             decides. Everything under /kettle needs Administer Security, also what plugins add there. -->
-        <sec:intercept-url request-matcher-ref="kettleSignedOutRequestMatcher" access="Authenticated" />
-        <sec:intercept-url request-matcher-ref="kettleChangeFromBrowserRequestMatcher" access="Nobody" />
-        <sec:intercept-url request-matcher-ref="kettleRequestMatcher" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
-             or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
-        <sec:intercept-url method="POST" access="Anonymous,Authenticated"
-          pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" />
-        <sec:intercept-url pattern="\A/content/common-ui/resources/web/(.+/)*.+\.js.*\Z" access="Anonymous,Authenticated" />
-        <!-- This Require JS config is not served from the /content or /api/repos content generators,
-             and is thus not handled by requireJsConfigRequestMatcher and needs to be so explicitly -->
-        <sec:intercept-url pattern="\A/js/require-js-cfg.js(\?.*)?\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url request-matcher-ref="requireJsConfigRequestMatcher" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/content/data-access/resources/gwt/.*css\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webcontext.js.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/content/common-ui/resources/web/cache/cache-service.js.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/cacheexpirationservice.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/js/theme.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/content/common-ui/resources/themes/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/content/common-ui/resources/web/dojo/djconfig.js.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/content/pentaho-mobile/resources/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/docs/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/mantlelogin/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/mantle/mantleloginservice/*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/mantle/.*\Z" access="Authenticated" />
-        <sec:intercept-url pattern="\A/welcome/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/public/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/login.*\Z" access="Anonymous,Authenticated" />
-        <!-- [helix] where an SSO plugin starts a sign-in (/login/oauth2/** is covered above) -->
-        <sec:intercept-url pattern="\A/oauth2/.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/ping/alive.gif.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/j_spring_security_check.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/getimage.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/getresource.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/admin.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/versioncontrol.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/propertieseditor.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/propertiespanel.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/subscriptionadmin.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/resetrepository.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/viewaction.*solution.admin.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/scheduleradmin.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/publish.*\Z" access="Admin" />
-        <sec:intercept-url pattern="\A/logout.*\Z" access="Anonymous" />
-        <sec:intercept-url pattern="\A/solutionrepositoryservice.*component=delete.*solution=system.*\Z" access="Nobody" />
-        <sec:intercept-url pattern="\A/solutionrepositoryservice.*solution=system.*component=delete.*\Z" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*pentaho.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*applicationcontext.*.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*pentahoobjects.spring.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*pentahosystemconfig.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*adminplugins.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*plugin.properties.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*sessionstartupactions.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*systemlisteners.xml.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*hibernate.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*birt/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*dialects/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*google/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*jasperreports/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*kettle/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*logs/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*mondrian/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*quartz/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*simple-jndi/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*smtp-email/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*ui/.*" access="Nobody" />
-        <sec:intercept-url pattern=".*system.*\.\./.*" access="Nobody" />
-        <sec:intercept-url pattern="\A/plugin/reporting/api/jobs/.*\Z" access="Anonymous,Authenticated" method="OPTIONS" />
-        <sec:intercept-url pattern="\A/plugin/reporting/api/jobs/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
-        <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="OPTIONS" />
-        <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
-        <sec:intercept-url pattern="\A/.*\Z" access="Authenticated" />
-      </sec:filter-security-metadata-source>
-    </property>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.web.http.security.RequestAccessManager">
+        <constructor-arg ref="httpRequestAccessDecisionManager" />
+        <constructor-arg ref="authenticationManager" />
+        <constructor-arg>
+          <util:list>
+            <!-- [helix] The server's own Carte can run any transformation or job. Keep these rules first: the first match
+                 decides. Everything under /kettle needs Administer Security, also what plugins add there. -->
+            <bean parent="accessRule" p:matcher-ref="kettleSignedOutRequestMatcher" p:access="Authenticated" />
+            <bean parent="accessRule" p:matcher-ref="kettleChangeFromBrowserRequestMatcher" p:access="Nobody" />
+            <bean parent="accessRule" p:matcher-ref="kettleRequestMatcher" p:access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
+                 or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+            <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/(.+/)*.+\.js.*\Z" p:access="Anonymous,Authenticated" />
+            <!-- This Require JS config is not served from the /content or /api/repos content generators,
+                 and is thus not handled by requireJsConfigRequestMatcher and needs to be so explicitly -->
+            <bean parent="accessRule" p:pattern="\A/js/require-js-cfg.js(\?.*)?\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:matcher-ref="requireJsConfigRequestMatcher" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/data-access/resources/gwt/.*css\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webcontext.js.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/cache/cache-service.js.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/cacheexpirationservice.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/js/theme.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/themes/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/dojo/djconfig.js.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/content/pentaho-mobile/resources/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/docs/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/mantlelogin/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/mantle/mantleloginservice/*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/mantle/.*\Z" p:access="Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/welcome/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/public/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/login.*\Z" p:access="Anonymous,Authenticated" />
+            <!-- [helix] where an SSO plugin starts a sign-in (/login/oauth2/** is covered above) -->
+            <bean parent="accessRule" p:pattern="\A/oauth2/.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/ping/alive.gif.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/j_spring_security_check.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/getimage.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/getresource.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/admin.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/versioncontrol.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/propertieseditor.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/propertiespanel.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/subscriptionadmin.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/resetrepository.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/viewaction.*solution.admin.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/scheduleradmin.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/publish.*\Z" p:access="Admin" />
+            <bean parent="accessRule" p:pattern="\A/logout.*\Z" p:access="Anonymous" />
+            <bean parent="accessRule" p:pattern="\A/solutionrepositoryservice.*component=delete.*solution=system.*\Z" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern="\A/solutionrepositoryservice.*solution=system.*component=delete.*\Z" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*pentaho.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*applicationcontext.*.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*pentahoobjects.spring.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*pentahosystemconfig.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*adminplugins.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*plugin.properties.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*sessionstartupactions.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*systemlisteners.xml.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*hibernate.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*birt/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*dialects/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*google/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*jasperreports/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*kettle/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*logs/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*mondrian/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*quartz/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*simple-jndi/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*smtp-email/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*ui/.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern=".*system.*\.\./.*" p:access="Nobody" />
+            <bean parent="accessRule" p:pattern="\A/plugin/reporting/api/jobs/.*\Z" p:method="OPTIONS" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/plugin/reporting/api/jobs/.*\Z" p:method="HEAD" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/repos/.*\Z" p:method="OPTIONS" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/repos/.*\Z" p:method="HEAD" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/.*\Z" p:access="Authenticated" />
+          </util:list>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
+    <!-- as before: decided once per request -->
+    <property name="observeOncePerRequest" value="true" />
   </bean>
 
 
-  <bean id="filterInvocationInterceptorForWS" class="org.springframework.security.web.access.intercept.FilterSecurityInterceptor">
-    <property name="authenticationManager" ref="authenticationManager" />
-    <property name="accessDecisionManager" ref="httpRequestAccessDecisionManager" />
+  <!-- CWBA-719: was a FilterSecurityInterceptor with a filter-security-metadata-source (ciRegex, no expressions). The first
+       rule that takes a request decides; a request no rule takes passes. -->
+  <bean id="filterInvocationInterceptorForWS" class="org.springframework.security.web.access.intercept.AuthorizationFilter">
 
     <!-- allow anyone to see the wsdl of various services -->
-    <property name="securityMetadataSource">
-      <!-- http://stackoverflow.com/questions/30099851/spring-security-samples-preauth-xml-example-fails-to-run#answer-30105317 -->
-      <sec:filter-security-metadata-source request-matcher="ciRegex" use-expressions="false">
-        <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
-             or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
-        <sec:intercept-url method="POST" access="Anonymous,Authenticated"
-          pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" />
-        <sec:intercept-url pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/userroleservice\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/authorizationpolicy\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/rolebindingdao\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/plugins/scheduler-plugin/scheduler\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/repositorysync\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/datasourcemgmtservice\?wsdl.*\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/webservices/.*\Z" access="Authenticated" />
-        <sec:intercept-url pattern="\A/plugin/reporting/api/jobs/.*\Z" access="Anonymous,Authenticated" method="OPTIONS" />
-        <sec:intercept-url pattern="\A/plugin/reporting/api/jobs/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
-        <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="OPTIONS" />
-        <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
-        <sec:intercept-url request-matcher-ref="requireJsConfigRequestMatcher" access="Anonymous,Authenticated" />
-        <!-- [helix] the sign-in screens ask which sign-in methods exist before anyone is signed in -->
-        <sec:intercept-url pattern="\A/api/auth/methods(\?.*)?\Z" access="Anonymous,Authenticated" />
-        <sec:intercept-url pattern="\A/api/.*\Z" access="Authenticated" />
-        <sec:intercept-url pattern="\A/plugin/.*\Z" access="Authenticated" />
-      </sec:filter-security-metadata-source>
-    </property>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.web.http.security.RequestAccessManager">
+        <constructor-arg ref="httpRequestAccessDecisionManager" />
+        <constructor-arg ref="authenticationManager" />
+        <constructor-arg>
+          <util:list>
+            <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
+                 or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+            <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/userroleservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/authorizationpolicy\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/rolebindingdao\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/plugins/scheduler-plugin/scheduler\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/repositorysync\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/datasourcemgmtservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/webservices/.*\Z" p:access="Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/plugin/reporting/api/jobs/.*\Z" p:method="OPTIONS" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/plugin/reporting/api/jobs/.*\Z" p:method="HEAD" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/repos/.*\Z" p:method="OPTIONS" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/repos/.*\Z" p:method="HEAD" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:matcher-ref="requireJsConfigRequestMatcher" p:access="Anonymous,Authenticated" />
+            <!-- [helix] the sign-in screens ask which sign-in methods exist before anyone is signed in -->
+            <bean parent="accessRule" p:pattern="\A/api/auth/methods(\?.*)?\Z" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/.*\Z" p:access="Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/plugin/.*\Z" p:access="Authenticated" />
+          </util:list>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
+    <!-- as before: decided once per request -->
+    <property name="observeOncePerRequest" value="true" />
   </bean>
 
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Owner: the finance team. Ask them before you change a price. -->
+<Schema name="Flowboard Plans" metamodelVersion="3.6">
+  <Cube name="Plans" team="finance">
+    <Table name="PLAN" schema="PUBLIC"/>
+    <!-- One row per plan. -->
+    <Dimension name="Plan">
+      <Hierarchy hasAll="true">
+        <Level name="Plan" column="PLAN_NAME" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Price per Seat" column="PRICE_PER_SEAT_2025" aggregator="sum" formatString="$#,##0"/>
+  </Cube>
+</Schema>

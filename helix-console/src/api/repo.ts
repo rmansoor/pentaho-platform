@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
 import { ApiError, getJson, getText, send, sendOk } from './http';
 import { t } from '../i18n';
@@ -13,48 +13,39 @@ import { t } from '../i18n';
  * below absorb all three.
  */
 
-const boolish = z
-  .union([z.boolean(), z.string()])
-  .optional()
-  .transform((v) => v === true || v === 'true');
+const boolish = z.pipe(z.optional(z.union([z.boolean(), z.string()])), z.transform((v) => v === true || v === 'true'));
 
-const numberish = z
-  .union([z.number(), z.string()])
-  .optional()
-  .transform((v) => (v === undefined || v === '' ? undefined : Number(v)));
+const numberish = z.pipe(z.optional(z.union([z.number(), z.string()])), z.transform((v) => (v === undefined || v === '' ? undefined : Number(v))));
 
-const dateish = z
-  .union([z.number(), z.string()])
-  .optional()
-  .transform((v) => {
+const dateish = z.pipe(
+  z.optional(z.union([z.number(), z.string()])),
+  z.transform((v) => {
     if (v === undefined || v === '') return null;
     const ms = typeof v === 'number' ? v : /^\d+$/.test(v) ? Number(v) : Date.parse(v);
     return Number.isFinite(ms) ? new Date(ms) : null;
-  });
+  }),
+);
 
 const fileDtoSchema = z.object({
-  id: z.string().nullish(),
+  id: z.nullish(z.string()),
   name: z.string(),
   path: z.string(),
-  title: z.string().nullish(),
-  description: z.string().nullish(),
+  title: z.nullish(z.string()),
+  description: z.nullish(z.string()),
   folder: boolish,
   hidden: boolish,
   fileSize: numberish,
   createdDate: dateish,
   lastModifiedDate: dateish,
-  owner: z.string().nullish(),
-  creatorId: z.string().nullish(),
+  owner: z.nullish(z.string()),
+  creatorId: z.nullish(z.string()),
   deletedDate: dateish,
-  originalParentFolderPath: z.string().nullish(),
+  originalParentFolderPath: z.nullish(z.string()),
 });
 
 /** GET /repo/files/deleted: {repositoryFileDto: null | dto | dto[]}. */
 const deletedWrapperSchema = z.object({
-  repositoryFileDto: z
-    .union([fileDtoSchema, z.array(fileDtoSchema)])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  repositoryFileDto: z.pipe(z.nullish(z.union([fileDtoSchema, z.array(fileDtoSchema)])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 interface TreeDtoInput {
@@ -66,13 +57,10 @@ interface TreeDto {
   children: TreeDto[];
 }
 
-const treeDtoSchema: z.ZodType<TreeDto, TreeDtoInput> = z.lazy(() =>
+const treeDtoSchema: z.ZodMiniType<TreeDto, TreeDtoInput> = z.lazy(() =>
   z.object({
     file: fileDtoSchema,
-    children: z
-      .union([treeDtoSchema, z.array(treeDtoSchema)])
-      .optional()
-      .transform((c) => (c === undefined ? [] : Array.isArray(c) ? c : [c])),
+    children: z.pipe(z.optional(z.union([treeDtoSchema, z.array(treeDtoSchema)])), z.transform((c) => (c === undefined ? [] : Array.isArray(c) ? c : [c]))),
   }),
 );
 
@@ -226,22 +214,16 @@ export interface FileAcl {
   entries: AclEntry[];
 }
 
-const stringList = z
-  .union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))])
-  .nullish()
-  .transform((v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String)));
+const stringList = z.pipe(z.nullish(z.union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))])), z.transform((v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String))));
 
 const aclDtoSchema = z.object({
-  owner: z.string().nullish(),
+  owner: z.nullish(z.string()),
   ownerType: numberish,
   entriesInheriting: boolish,
-  aces: z
-    .union([
+  aces: z.pipe(z.nullish(z.union([
       z.object({ recipient: z.string(), recipientType: numberish, modifiable: boolish, permissions: stringList }),
       z.array(z.object({ recipient: z.string(), recipientType: numberish, modifiable: boolish, permissions: stringList })),
-    ])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+    ])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 /** Parses GET /repo/files/{id}/acl. Exported for tests. */
@@ -289,10 +271,7 @@ export interface FileFlags {
 }
 
 const metadataSchema = z.object({
-  stringKeyStringValueDto: z
-    .union([z.object({ key: z.string(), value: z.string().nullish() }), z.array(z.object({ key: z.string(), value: z.string().nullish() }))])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  stringKeyStringValueDto: z.pipe(z.nullish(z.union([z.object({ key: z.string(), value: z.nullish(z.string()) }), z.array(z.object({ key: z.string(), value: z.nullish(z.string()) }))])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 export function parseMetadataResponse(json: unknown): FileFlags {
@@ -327,8 +306,7 @@ export interface FileAccess {
 
 /** {"setting":[{"name":"1","value":"true"}]}: one entry per permission asked for (an object when only one). */
 export function parseAccessMap(json: unknown): FileAccess {
-  const body = z
-    .object({ setting: z.union([z.array(z.object({ name: z.string(), value: z.string() })), z.object({ name: z.string(), value: z.string() })]).nullish() })
+  const body = z.object({ setting: z.nullish(z.union([z.array(z.object({ name: z.string(), value: z.string() })), z.object({ name: z.string(), value: z.string() })])) })
     .parse(json);
   const list = body.setting == null ? [] : Array.isArray(body.setting) ? body.setting : [body.setting];
   const has = (ordinal: string) => list.some((e) => e.name === ordinal && e.value === 'true');
@@ -490,10 +468,7 @@ export const RESERVED_NAME_CHARACTERS = ['/', '\\', '\t'];
 export type Openers = Record<string, string>;
 
 const mantleSettingsSchema = z.object({
-  setting: z
-    .union([z.object({ name: z.string(), value: z.string().nullish() }), z.array(z.object({ name: z.string(), value: z.string().nullish() }))])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  setting: z.pipe(z.nullish(z.union([z.object({ name: z.string(), value: z.nullish(z.string()) }), z.array(z.object({ name: z.string(), value: z.nullish(z.string()) }))])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 /**
@@ -649,10 +624,7 @@ export const httpRepoSource: RepoSource = {
   },
   async getSchedulableExtensions(signal) {
     const schema = z.object({
-      executableFileTypeDto: z
-        .union([z.object({ extension: z.string(), canSchedule: boolish }), z.array(z.object({ extension: z.string(), canSchedule: boolish }))])
-        .nullish()
-        .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+      executableFileTypeDto: z.pipe(z.nullish(z.union([z.object({ extension: z.string(), canSchedule: boolish }), z.array(z.object({ extension: z.string(), canSchedule: boolish }))])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
     });
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];

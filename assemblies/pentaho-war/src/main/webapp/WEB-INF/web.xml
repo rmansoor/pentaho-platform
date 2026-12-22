@@ -66,6 +66,13 @@
 
   <!-- insert additional context-params -->
 
+  <!-- [helix] CWBA-725: frame-ancestors 'self' (and X-Frame-Options SAMEORIGIN) on every response, unless a page sends
+       its own frame-ancestors policy (the Studio Dashboards view does, for its listed embed hosts). -->
+  <filter>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.FrameAncestorsFilter</filter-class>
+  </filter>
+
   <filter> <!-- This must be the first filter listed in the web.xml -->
     <filter-name>Set Character Encoding Filter</filter-name>
     <filter-class>org.pentaho.platform.web.http.filters.PentahoAwareCharacterEncodingFilter</filter-class>
@@ -155,6 +162,11 @@
   <!-- insert additional filters -->
 
   <filter-mapping>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <filter-mapping>
     <filter-name>Pentaho Path Decoding Filter</filter-name>
     <url-pattern>/*</url-pattern>
   </filter-mapping>
@@ -230,6 +242,12 @@
        Must stay the first listener. -->
   <listener>
     <listener-class>org.pentaho.platform.web.http.context.PluginApplyListener</listener-class>
+  </listener>
+
+  <!-- [helix] Connector plugins: loads each installed connector in its own class loader, after staged plugin changes
+       and before Spring, so the repository knows the connection types they add (CWBA-619) -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.ConnectorRegistryListener</listener-class>
   </listener>
 
   <!-- sets System properties used by the Spring context -->

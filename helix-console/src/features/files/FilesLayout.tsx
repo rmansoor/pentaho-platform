@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Eye, EyeOff, Info, MessageSquareText, PanelLeft, SlidersHorizontal } from 'lucide-react';
+import { Info, SlidersHorizontal } from 'lucide-react';
 import { Button, Card, Menu } from '@helix/ui';
-import { useSetViewSetting, useViewSettings } from '../../api/view-settings';
+import { useViewSettings } from '../../api/view-settings';
+import { toMenuItem, useViewCommands } from '../../shell/commands';
 import { FolderTree } from './FolderTree';
 import { useDetailsPanel } from './details-panel';
 import { useDragged } from './drag';
@@ -69,32 +70,13 @@ export function FilesLayout({ eyebrow, title, treePath, onOpenFolder, onOpenTras
  * Each label says what choosing it does.
  */
 function ViewMenu() {
-  const { settings } = useViewSettings();
-  const set = useSetViewSetting();
+  const view = useViewCommands();
   const details = useDetailsPanel();
   return (
     <Menu
       items={[
-        {
-          label: settings.showHiddenFiles ? t('files.view.hideHidden') : t('files.view.showHidden'),
-          icon: settings.showHiddenFiles ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />,
-          onSelect: () => set.mutate({ name: 'showHiddenFiles', value: !settings.showHiddenFiles }),
-        },
-        {
-          label: settings.descriptionsForTooltips ? t('files.view.titleTooltips') : t('files.view.descriptionTooltips'),
-          icon: <MessageSquareText size={15} aria-hidden="true" />,
-          onSelect: () => set.mutate({ name: 'descriptionsForTooltips', value: !settings.descriptionsForTooltips }),
-        },
-        {
-          label: settings.showFolderTree ? t('files.view.hideTree') : t('files.view.showTree'),
-          icon: <PanelLeft size={15} aria-hidden="true" />,
-          onSelect: () => set.mutate({ name: 'showFolderTree', value: !settings.showFolderTree }),
-        },
-        {
-          label: details.open ? t('files.details.hide') : t('files.details.show'),
-          icon: <Info size={15} aria-hidden="true" />,
-          onSelect: details.toggle,
-        },
+        ...view.map(toMenuItem),
+        { label: t('files.details.panel'), type: 'checkbox', checked: details.open, icon: <Info size={15} aria-hidden="true" />, onSelect: details.toggle },
       ]}
       trigger={(props) => (
         <Button size="sm" icon={<SlidersHorizontal size={15} aria-hidden="true" />} {...props}>

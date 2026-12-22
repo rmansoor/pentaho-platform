@@ -10,6 +10,7 @@ import {
   ReactFlowProvider,
   ViewportPortal,
   getBezierPath,
+  useOptionsStore,
   useReactFlow,
   type Edge,
   type EdgeProps,
@@ -45,11 +46,12 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
 interface Shared {
   labels: DiagramLabels;
   onOpen?: (node: DiagramNode) => void;
+  onSelect?: (node: DiagramNode) => void;
   arrows: string;
 }
 const SharedContext = createContext<Shared>({ labels: DIAGRAM_LABELS_EN, arrows: '' });
 
-type StepNodeType = Node<{ node: DiagramNode; focused: boolean; density: Density }, 'step'>;
+type StepNodeType = Node<{ node: DiagramNode; focused: boolean; selected: boolean; density: Density }, 'step'>;
 type NoteNodeType = Node<{ text: string }, 'note'>;
 type HopEdgeType = Edge<{ kind: HopKind; enabled: boolean }, 'hop'>;
 
@@ -71,8 +73,8 @@ function StepIcon({ node }: { node: DiagramNode }) {
   return <Icon className="hxd-icon" aria-hidden="true" />;
 }
 
-const StepNode = memo(function StepNode({ data: { node, focused, density } }: NodeProps<StepNodeType>) {
-  const { labels, onOpen } = useContext(SharedContext);
+const StepNode = memo(function StepNode({ data: { node, focused, selected, density } }: NodeProps<StepNodeType>) {
+  const { labels, onOpen, onSelect } = useContext(SharedContext);
   const { badge, mark, copies = 1 } = node;
   const category = node.pluginMissing ? labels.pluginMissing : node.category;
   // One sentence for a screen reader, instead of "!" and "12k" read on their own.
@@ -86,7 +88,7 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
     title: [node.tooltip ? `${node.name}\n${node.tooltip}` : `${node.name} (${node.type})`, badge && labels.badge(badge)].filter(Boolean).join('\n'),
     'data-tone': badge?.state === 'error' ? 'error' : mark?.type,
     'data-missing': node.pluginMissing || undefined,
-    'data-focus': focused || undefined,
+    'data-focus': focused || selected || undefined,
   };
   const inside = (
     <>
@@ -116,6 +118,10 @@ const StepNode = memo(function StepNode({ data: { node, focused, density } }: No
       <Handle type="target" position={Position.Left} isConnectable={false} style={density === 'compact' ? { top: ICON / 2, left: 32 } : undefined} />
       {onOpen && node.opens !== false ? (
         <button type="button" {...look} aria-label={`${labels.open(node)}: ${spoken}`} onClick={() => onOpen(node)}>
+          {inside}
+        </button>
+      ) : onSelect ? (
+        <button type="button" {...look} aria-label={`${labels.select(node)}: ${spoken}`} aria-pressed={selected} onClick={() => onSelect(node)}>
           {inside}
         </button>
       ) : (
@@ -199,11 +205,15 @@ function Arrows({ id }: { id: string }) {
 /** Brings the middle of one step into view; a new `at` repeats the request. */
 function Focus({ target }: { target?: { x: number; y: number; at: number } }) {
   const flow = useReactFlow();
+  // React Flow fits the picture once its steps are measured; a request from before then waits, or the fitting undoes it.
+  const fitted = useOptionsStore((s) => !s.fitViewQueued);
   useEffect(() => {
-    if (target) void flow.setCenter(target.x, target.y, { zoom: Math.max(flow.getZoom(), 1) });
+    if (!target || !fitted) return;
+    const later = requestAnimationFrame(() => void flow.setCenter(target.x, target.y, { zoom: Math.max(flow.getZoom(), 1) }));
+    return () => cancelAnimationFrame(later);
     // Only a new request moves the picture, not each new set of figures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.x, target?.y, target?.at]);
+  }, [target?.x, target?.y, target?.at, fitted]);
   return null;
 }
 
@@ -218,6 +228,10 @@ export interface RunDiagramProps {
   focus?: { key: string; at: number };
   /** Makes each node a button, except those with `opens: false`. */
   onOpen?: (node: DiagramNode) => void;
+  /** Outlines one node without moving the picture, e.g. the one chosen in a table beside it. */
+  selected?: string;
+  /** Makes the nodes that don't open buttons that choose them (pressed while `selected`). */
+  onSelect?: (node: DiagramNode) => void;
 }
 
 /**
@@ -225,7 +239,7 @@ export interface RunDiagramProps {
  * It fills its parent, which needs a height. React Flow is large: load this with `lazy()`, never in a first download.
  * Give it a new `key` for another file, so the picture is fitted again.
  */
-export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LABELS_EN, focus, onOpen }: RunDiagramProps) {
+export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LABELS_EN, focus, onOpen, selected, onSelect }: RunDiagramProps) {
   const arrows = `hxd${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   // Cards, or compact where the file's layout is too tight for them: decided once, when there is something to draw, so
   // nothing changes size as figures arrive. The button overrides it.
@@ -234,7 +248,7 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
   const [chosen, setChosen] = useState<Density | null>(null);
   const density = chosen ?? fits ?? 'card';
   const size = SIZE[density];
-  const shared = useMemo(() => ({ labels, onOpen, arrows }), [labels, onOpen, arrows]);
+  const shared = useMemo(() => ({ labels, onOpen, onSelect, arrows }), [labels, onOpen, onSelect, arrows]);
   const flowNodes = useMemo<(StepNodeType | NoteNodeType)[]>(
     () => [
       ...notes.map((n): NoteNodeType => ({
@@ -259,10 +273,10 @@ export function RunDiagram({ nodes, hops, notes = [], label, labels = DIAGRAM_LA
           { type: 'target', position: Position.Left, x: size.left, y: (density === 'card' ? size.height : ICON) / 2, width: 1, height: 1 },
           { type: 'source', position: Position.Right, x: size.width - size.left, y: (density === 'card' ? size.height : ICON) / 2, width: 1, height: 1 },
         ],
-        data: { node, density, focused: focus?.key === node.key },
+        data: { node, density, focused: focus?.key === node.key, selected: selected === node.key },
       })),
     ],
-    [nodes, notes, focus?.key, density, size],
+    [nodes, notes, focus?.key, selected, density, size],
   );
   const edges = useMemo<HopEdgeType[]>(() => {
     const known = new Set(nodes.map((n) => n.key));

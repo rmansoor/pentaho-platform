@@ -21,6 +21,8 @@ import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.TestHpk;
+import org.pentaho.platform.plugin.services.connectors.Connectors;
 
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
@@ -36,6 +38,12 @@ public class PluginManagerV1ResourceTest {
 
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
+
+  @org.junit.Before
+  @org.junit.After
+  public void freshStart() {
+    org.pentaho.platform.plugin.services.pluginmgr.manager.SignInSafetyTestAccess.reset();
+  }
 
   PluginManagerV1Resource uploader( java.nio.file.Path system ) {
     return new PluginManagerV1Resource() {
@@ -126,6 +134,266 @@ public class PluginManagerV1ResourceTest {
   }
 
   @Test
+  public void removeKeepsDataUnlessConfirmedWithTheId() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system7" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    PluginManagerV1Resource r = uploader( system );
+    assertEquals( "CONFIRM", reason( r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sale\"}" ) ) );
+    assertFalse( Files.exists( f.action( "sales" ) ) );
+    Response ok = r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sales\"}" );
+    assertEquals( 200, ok.getStatus() );
+    JsonNode a = new ObjectMapper().readTree( f.action( "sales" ).toFile() );
+    assertEquals( "remove", a.get( "action" ).asText() );
+    assertTrue( a.get( "removeData" ).asBoolean() );
+    assertEquals( 204, r.cancel( "sales" ).getStatus() );
+    assertEquals( 200, r.remove( "sales", "" ).getStatus() );
+    assertFalse( new ObjectMapper().readTree( f.action( "sales" ).toFile() ).get( "removeData" ).asBoolean() );
+    assertTrue( Files.exists( system.resolve( "sales/plugin.xml" ) ) ); // nothing moves before the restart
+  }
+
+  PluginManagerV1Resource withConnections( java.nio.file.Path system, List<String[]> saved, boolean[] asked ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+
+      @Override
+      protected List<org.pentaho.database.model.IDatabaseConnection> connections() {
+        // the caller can't read connections whose names start with "secret"
+        return allConnections().stream().filter( c -> !c.getName().startsWith( "secret" ) ).toList();
+      }
+
+      @Override
+      protected List<org.pentaho.database.model.IDatabaseConnection> allConnections() {
+        asked[ 0 ] = true;
+        List<org.pentaho.database.model.IDatabaseConnection> out = new java.util.ArrayList<>();
+        for ( String[] c : saved ) {
+          org.pentaho.database.model.DatabaseConnection d = new org.pentaho.database.model.DatabaseConnection();
+          d.setName( c[ 0 ] );
+          d.setDatabaseType( new org.pentaho.database.model.DatabaseType( c[ 1 ], c[ 1 ], List.of(), -1, null ) );
+          out.add( d );
+        }
+        return out;
+      }
+    };
+  }
+
+  static void connectorPlugin( java.nio.file.Path system, String plugin, String connector ) throws Exception {
+    java.nio.file.Path c = Files.createDirectories( system.resolve( plugin + "/connectors/" + connector ) );
+    Files.writeString( system.resolve( plugin + "/plugin.xml" ), "<plugin name=\"" + plugin + "\"/>" );
+    Files.writeString( c.resolve( "connector.json" ), "{\"descriptorVersion\":1,\"id\":\"" + connector + "\"}" );
+  }
+
+  /** CWBA-632: a plugin whose connectors connections use isn't removed; the answer names them. */
+  @Test
+  public void aConnectorPluginInUseIsNotRemoved() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba632" ).toPath();
+    connectorPlugin( system, "connector-acme", "acme-db" );
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "Sales", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "hr", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "Other", "POSTGRESQL" } );
+    for ( int i = 0; i < 25; i++ ) {
+      saved.add( new String[] { "bulk" + ( 100 + i ), "CONNECTOR_ACME_DB" } );
+    }
+    boolean[] asked = { false };
+    PluginManagerV1Resource r = withConnections( system, saved, asked );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+
+    Response no = r.remove( "connector-acme", null );
+    assertEquals( 409, no.getStatus() );
+    assertEquals( "IN_USE", reason( no ) );
+    JsonNode body = new ObjectMapper().readTree( (String) no.getEntity() );
+    String message = body.get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "27 connections: bulk100, bulk101" ) );
+    assertTrue( message, message.contains( " and 7 more" ) );
+    assertTrue( message, message.contains( "turn the plugin off instead" ) );
+    assertFalse( message, message.contains( "Other" ) );
+    assertEquals( 27, body.get( "connections" ).size() );
+    assertFalse( "nothing staged", Files.exists( f.action( "connector-acme" ) ) );
+    // removing never touches the connections: the resource only lists them
+    assertEquals( 28, saved.size() );
+
+    // once no connection uses it, it is removed as before
+    saved.removeIf( c -> c[ 1 ].startsWith( "CONNECTOR_" ) );
+    assertEquals( 200, r.remove( "connector-acme", null ).getStatus() );
+    assertTrue( Files.exists( f.action( "connector-acme" ) ) );
+  }
+
+  /** CWBA-704: connections the caller can't read still count, but aren't named. */
+  @Test
+  public void connectionsTheCallerCantReadCountButArentNamed() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba704" ).toPath();
+    connectorPlugin( system, "connector-acme", "acme-db" );
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "secret-payroll", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "secret-hr", "CONNECTOR_ACME_DB" } );
+    boolean[] asked = { false };
+    PluginManagerV1Resource r = withConnections( system, saved, asked );
+
+    Response onlyHidden = r.remove( "connector-acme", null );
+    assertEquals( 409, onlyHidden.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) onlyHidden.getEntity() );
+    String message = body.get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "used by 2 connections: 2 connections you can't see." ) );
+    assertFalse( message, message.contains( "secret" ) );
+    assertEquals( 0, body.get( "connections" ).size() );
+    assertEquals( 2, body.get( "hiddenConnections" ).asInt() );
+
+    saved.add( new String[] { "Sales", "CONNECTOR_ACME_DB" } );
+    message = new ObjectMapper().readTree( (String) r.remove( "connector-acme", null ).getEntity() )
+      .get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "used by 3 connections: Sales and 2 connections you can't see." ) );
+    assertFalse( Files.exists( new PluginManagerFolders( system ).action( "connector-acme" ) ) );
+  }
+
+  @Test
+  public void aPluginWithoutConnectorsIsRemovedWithoutListingConnections() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba632b" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    boolean[] asked = { false };
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "x", "CONNECTOR_SALES" } );
+    assertEquals( 200, withConnections( system, saved, asked ).remove( "sales", null ).getStatus() );
+    assertFalse( asked[ 0 ] );
+  }
+
+  @Test
+  public void removeOrToggleOfWhatIsNotInstalledIs404Or422() throws Exception {
+    PluginManagerV1Resource r = uploader( tmp.newFolder( "system8" ).toPath() );
+    assertEquals( 422, r.remove( "nothing", null ).getStatus() );
+    assertEquals( 404, r.disable( "nothing" ).getStatus() );
+    assertEquals( 404, r.enable( "../x" ).getStatus() );
+    assertEquals( 403, resource( false, null ).disable( "sales" ).getStatus() );
+    assertEquals( 403, resource( false, null ).remove( "sales", null ).getStatus() );
+  }
+
+  @Test
+  public void everyChangingEndpointNeedsManagePlugins() {
+    PluginManagerV1Resource r = resource( false, null );
+    for ( Response res : List.of( r.installed(),
+      r.check( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.signInCheck( "{}" ),
+      r.install( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.upgrade( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.rollback( "sales" ), r.cancel( "sales" ), r.disable( "sales" ), r.enable( "sales" ),
+      r.remove( "sales", null ) ) ) {
+      assertEquals( 403, res.getStatus() );
+    }
+  }
+
+  @Test
+  public void thePermissionIsManagePlugins() throws Exception {
+    assertEquals( "org.pentaho.helix.plugins.manage",
+      org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction.NAME );
+  }
+
+  /** A resource whose local administrator check accepts admin/right, and that sends {@code ticket[0]}. */
+  PluginManagerV1Resource guarded( java.nio.file.Path system, String[] ticket ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+
+      @Override
+      protected String signInTicket() {
+        return ticket[ 0 ];
+      }
+
+      @Override
+      protected LocalAdministratorCheck localAdministratorCheck() {
+        return new LocalAdministratorCheck() {
+          @Override
+          public boolean passes( String user, String password ) {
+            return "admin".equals( user ) && "right".equals( password );
+          }
+        };
+      }
+    };
+  }
+
+  static String reason( Response r ) throws Exception {
+    return new ObjectMapper().readTree( (String) r.getEntity() ).get( "refusals" ).get( 0 ).get( "reason" ).asText();
+  }
+
+  @Test
+  public void helixSsoIsRemovedOrTurnedOffOnlyAfterALocalAdministratorCheck() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system9" ).toPath();
+    Files.createDirectories( system.resolve( "helix-sso" ) );
+    Files.writeString( system.resolve( "helix-sso/plugin.xml" ), "<plugin name=\"helix-sso\"/>" );
+    String[] ticket = { null };
+    PluginManagerV1Resource r = guarded( system, ticket );
+
+    Response no = r.remove( "helix-sso", null );
+    assertEquals( 422, no.getStatus() );
+    assertEquals( "SIGN_IN_SAFETY", reason( no ) );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.disable( "helix-sso" ) ) );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.rollback( "helix-sso" ) ) );
+    assertFalse( Files.exists( new PluginManagerFolders( system ).action( "helix-sso" ) ) );
+
+    Response wrong = r.signInCheck( "{\"user\":\"admin\",\"password\":\"wrong\"}" );
+    assertEquals( "SIGN_IN_CHECK", reason( wrong ) );
+    assertFalse( ( (String) wrong.getEntity() ).contains( "wrong\"" ) );
+
+    Response ok = r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" );
+    assertEquals( 200, ok.getStatus() );
+    ticket[ 0 ] = new ObjectMapper().readTree( (String) ok.getEntity() ).get( "ticket" ).asText();
+    assertEquals( 200, r.disable( "helix-sso" ).getStatus() );
+    // one use: turning it on again needs no check, turning it off again does
+    assertEquals( 200, r.enable( "helix-sso" ).getStatus() );
+    assertEquals( "SIGN_IN_SAFETY", reason( r.disable( "helix-sso" ) ) );
+
+    ok = r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" );
+    ticket[ 0 ] = new ObjectMapper().readTree( (String) ok.getEntity() ).get( "ticket" ).asText();
+    assertEquals( 200, r.remove( "helix-sso", null ).getStatus() );
+  }
+
+  @Test
+  public void otherPluginsNeedNoCheck() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system10" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    PluginManagerV1Resource r = guarded( system, new String[] { null } );
+    assertEquals( 200, r.disable( "sales" ).getStatus() );
+    assertEquals( 200, r.remove( "sales", null ).getStatus() );
+  }
+
+  @Test
+  public void fiveWrongChecksStopTheCheck() throws Exception {
+    PluginManagerV1Resource r = guarded( tmp.newFolder( "system11" ).toPath(), new String[] { null } );
+    for ( int i = 0; i < 5; i++ ) {
+      assertEquals( 422, r.signInCheck( "{\"user\":\"admin\",\"password\":\"x\"}" ).getStatus() );
+    }
+    assertEquals( 429, r.signInCheck( "{\"user\":\"admin\",\"password\":\"right\"}" ).getStatus() );
+    assertEquals( 403, resource( false, null ).signInCheck( "{}" ).getStatus() );
+  }
+
+  @Test
   public void receiveStopsAtTheLimit() throws Exception {
     java.nio.file.Path to = tmp.newFile().toPath();
     assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );
@@ -174,6 +442,110 @@ public class PluginManagerV1ResourceTest {
     assertEquals( "/plugin-manager/v1", PluginManagerV1Resource.class.getAnnotation( Path.class ).value() );
     for ( String m : List.of( "getOverlays", "getPluginPerpectives", "getPluginIds", "getPluginSetting", "getPluginSettings" ) ) {
       assertTrue( m, java.util.Arrays.stream( PluginManagerResource.class.getMethods() ).anyMatch( x -> x.getName().equals( m ) ) );
+    }
+  }
+
+  // ---- CWBA-633: a connector added at once passes exactly the checks of a staged install ----
+
+  PluginManagerV1Resource asCaller( java.nio.file.Path system, boolean mayManagePlugins ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return mayManagePlugins;
+      }
+
+      @Override
+      protected String user() {
+        return "someone";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+    };
+  }
+
+  java.nio.file.Path liveSystem( String name, java.security.KeyPair trusted ) throws Exception {
+    java.nio.file.Path system = tmp.newFolder( name ).toPath();
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.root() );
+    Files.writeString( f.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
+      + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
+    Files.writeString( f.trustedKeys(), TestHpk.trustedKeysJson( "test-key", trusted ) );
+    // allow-unsigned is off: no plugin-manager.properties
+    Connectors.start( system );
+    return system;
+  }
+
+  TestHpk h2Connector( String id, String connectorId ) throws Exception {
+    byte[] h2 = Files.readAllBytes( java.nio.file.Paths.get( org.h2.Driver.class.getProtectionDomain().getCodeSource()
+      .getLocation().toURI() ) );
+    return TestHpk.connector( id, "1.0.0", connectorId, h2 );
+  }
+
+  Response install( PluginManagerV1Resource r, TestHpk p ) throws Exception {
+    java.nio.file.Path file = p.write( tmp.newFolder().toPath() );
+    try ( var in = Files.newInputStream( file ) ) {
+      return r.install( in, file( p.fileName() ) );
+    }
+  }
+
+  void nothingApplied( java.nio.file.Path system, String id, String connectorId ) {
+    assertFalse( "not put in place", Files.exists( system.resolve( id ) ) );
+    assertFalse( "not staged", Files.exists( new PluginManagerFolders( system ).action( id ) ) );
+    assertTrue( "not loaded", Connectors.registry().orElseThrow().connector( connectorId ).isEmpty() );
+  }
+
+  @Test
+  public void anUnsignedConnectorPluginNeverAppliesAtOnce() throws Exception {
+    try {
+      java.nio.file.Path system = liveSystem( "live-unsigned", TestHpk.newKey() );
+      Response r = install( asCaller( system, true ), h2Connector( "connector-unsigned", "h2unsigned" ) );
+      assertEquals( 422, r.getStatus() );
+      assertTrue( (String) r.getEntity(), ( (String) r.getEntity() ).contains( "UNSIGNED" ) );
+      nothingApplied( system, "connector-unsigned", "h2unsigned" );
+
+      // signed by a key that isn't trusted: refused the same way
+      Response other = install( asCaller( system, true ), h2Connector( "connector-other", "h2other" )
+        .signedBy( TestHpk.newKey() ) );
+      assertEquals( 422, other.getStatus() );
+      nothingApplied( system, "connector-other", "h2other" );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  @Test
+  public void anInstallWithoutManagePluginsNeverAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-denied", key );
+      Response r = install( asCaller( system, false ), h2Connector( "connector-denied", "h2denied" ).signedBy( key ) );
+      assertEquals( 403, r.getStatus() );
+      nothingApplied( system, "connector-denied", "h2denied" );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  @Test
+  public void aSignedConnectorPluginFromAnAdministratorAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-ok", key );
+      Response r = install( asCaller( system, true ), h2Connector( "connector-ok", "h2ok" ).signedBy( key ) );
+      assertEquals( (String) r.getEntity(), 200, r.getStatus() );
+      JsonNode body = new ObjectMapper().readTree( (String) r.getEntity() );
+      assertEquals( "test-key", body.get( "signedBy" ).asText() );
+      assertTrue( body.get( "appliedNow" ).asBoolean() );
+      assertFalse( body.get( "restartNeeded" ).asBoolean() );
+      assertTrue( Connectors.registry().orElseThrow().connector( "h2ok" ).isPresent() );
+      // the install was recorded like any staged one: staged by the caller, then applied
+      String state = Files.readString( new PluginManagerFolders( system ).state() );
+      assertTrue( state, state.contains( "stage-install" ) && state.contains( "someone" ) );
+    } finally {
+      Connectors.stop();
     }
   }
 }

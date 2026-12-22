@@ -35,7 +35,11 @@ export interface DatasetForm {
   /** JSON: where the rows are, such as data.items[*] ('' for the whole document). */
   jsonPath: string;
   /** Where a FILE dataset's file comes from (CWBA-77): uploaded, cloud storage through a VFS connection, or a REST API. */
-  origin: 'UPLOAD' | 'CLOUD' | 'API' | 'KTR';
+  origin: 'UPLOAD' | 'CLOUD' | 'API' | 'KTR' | 'CONNECTOR';
+  /** CONNECTOR (CWBA-627): a connector connection shared with you for Read, and the table each load reads. */
+  nativeConnection: string;
+  nativeNamespace: string[];
+  nativeTableName: string;
   /** KTR (CWBA-78): the transformation's repository path, the step whose rows the dataset reads, and parameter values. */
   ktrPath: string;
   ktrStep: string;
@@ -110,6 +114,9 @@ export const emptyForm = (): DatasetForm => ({
   startRow: 1,
   jsonPath: '',
   origin: 'UPLOAD',
+  nativeConnection: '',
+  nativeNamespace: [],
+  nativeTableName: '',
   ktrPath: '',
   ktrStep: '',
   ktrParameters: {},
@@ -143,7 +150,10 @@ export function formFrom(d: Definition): DatasetForm {
     sheet: s?.file?.sheet ?? '',
     startRow: s?.file?.startRow ?? 1,
     jsonPath: s?.file?.jsonPath ?? '',
-    origin: s?.file?.remote?.transformation ? 'KTR' : s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    origin: s?.file?.remote?.nativeConnection ? 'CONNECTOR' : s?.file?.remote?.transformation ? 'KTR' : s?.file?.remote?.apiConnection ? 'API' : s?.file?.remote?.connection ? 'CLOUD' : 'UPLOAD',
+    nativeConnection: s?.file?.remote?.nativeConnection ?? '',
+    nativeNamespace: [...(s?.file?.remote?.nativeTable?.namespace ?? [])],
+    nativeTableName: s?.file?.remote?.nativeTable?.name ?? '',
     ktrPath: s?.file?.remote?.transformation ?? '',
     ktrStep: s?.file?.remote?.step ?? '',
     ktrParameters: { ...(s?.file?.remote?.parameters ?? {}) },
@@ -164,7 +174,7 @@ export const tableList = (tables: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep' | 'ktrConnection', MessageKey>>;
+export type FormProblems = Partial<Record<'name' | 'file' | 'connection' | 'sql' | 'tables' | 'remoteConnection' | 'remoteFolder' | 'apiConnection' | 'apiPath' | 'ktrPath' | 'ktrStep' | 'ktrConnection' | 'nativeConnection' | 'nativeTable', MessageKey>>;
 
 /** A transformation queried live through a data service (CWBA-197): nothing is fetched or loaded. */
 export const isLive = (form: DatasetForm) => form.sourceType === 'FILE' && form.origin === 'KTR' && form.ktrMode === 'LIVE';
@@ -178,6 +188,9 @@ export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
       if (!/^\/.+\.ktr$/i.test(form.ktrPath.trim())) p.ktrPath = 'datasets.editor.remote.problems.ktrPath';
       if (!form.ktrStep) p.ktrStep = 'datasets.editor.remote.problems.ktrStep';
       if (form.ktrMode === 'LIVE' && !form.ktrConnection) p.ktrConnection = 'datasets.editor.remote.problems.ktrConnection';
+    } else if (form.origin === 'CONNECTOR') {
+      if (!form.nativeConnection) p.nativeConnection = 'datasets.editor.connector.problems.connection';
+      else if (!form.nativeTableName) p.nativeTable = 'datasets.editor.connector.problems.table';
     } else if (form.origin === 'CLOUD') {
       // An empty folder is the connection's root (CWBA-515).
       if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
@@ -218,6 +231,14 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
                 ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
               },
             }
+          : form.origin === 'CONNECTOR'
+            ? {
+                remote: {
+                  nativeConnection: form.nativeConnection,
+                  nativeTable: { ...(form.nativeNamespace.length ? { namespace: form.nativeNamespace } : {}), name: form.nativeTableName },
+                  ...(old?.file?.remote?.lastFile ? { lastFile: old.file.remote.lastFile } : {}),
+                },
+              }
           : form.origin === 'KTR'
             ? {
                 remote: {

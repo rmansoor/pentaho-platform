@@ -19,9 +19,15 @@ import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
+import java.io.File;
 import java.io.FilterOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.security.SecureRandom;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * A scheduled or background run's output written to a cloud connection (CWBA-377) instead of the
@@ -34,6 +40,10 @@ import java.io.OutputStream;
  * fallback, leaves it as it is. Nothing is written there: {@link #getOutputStream()} writes to the cloud
  * only, and fails the run rather than falling back. Its string form names the real target
  * ({@code outputFile = cloud:<id>/<folder>/<name>.*}), which is what the console reads back.</p>
+ *
+ * <p>HTML (CWBA-541): only for a {@code .prpt} report, as one page with its pictures in it
+ * ({@link #prepareHtmlPage}, {@link HtmlPagePictures}). The page is kept in a temporary file during the run and
+ * uploaded once after a successful run; its pictures and the file are deleted whatever the outcome.</p>
  */
 public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   private static final long serialVersionUID = 3772210531911004377L;
@@ -52,6 +62,20 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   private transient volatile boolean finished;
   private transient volatile String failure;
   private transient volatile Upload upload;
+  // CWBA-541: this run's HTML page, when it is one
+  private transient volatile String pageToken;
+  private transient volatile long runStarted;
+  private transient volatile File page;
+
+  /** The report engine's parameters for an HTML page with its pictures in it (CWBA-541). */
+  static final String USE_JCR = "useJcr";
+  static final String OUTPUT_TARGET = "output-target";
+  static final String CONTENT_HANDLER_PATTERN = "content-handler-pattern";
+  static final String HTML_STREAM = "table/html;page-mode=stream";
+  /** System setting: the largest HTML page with its pictures, in MB. */
+  static final String MAX_HTML_MB = "scheduler.cloud-html-max-mb";
+  static final long DEFAULT_MAX_HTML_MB = 50;
+  private static final SecureRandom RANDOM = new SecureRandom();
 
   /** {@link CloudRunActionInvoker}, before the run: only a run it watches may write. */
   void beginRun() {
@@ -60,6 +84,57 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
     finished = false;
     failure = null;
     upload = null;
+    pageToken = null;
+    page = null;
+    runStarted = System.currentTimeMillis();
+  }
+
+  /**
+   * CWBA-541: for a {@code .prpt} report asked for as HTML, has the engine write one long page whose pictures go to
+   * the server's temporary folder, linked with a token that is random for this run, so they can be put into the page
+   * afterwards. Anything else is left as it is (and HTML from anything else is refused when the output is opened).
+   */
+  void prepareHtmlPage( Map<String, Object> params ) {
+    Object target = params.get( OUTPUT_TARGET );
+    String input = getInputFilePath();
+    if ( target == null || !String.valueOf( target ).toLowerCase( Locale.ROOT ).contains( "html" )
+      || input == null || !input.toLowerCase( Locale.ROOT ).endsWith( ".prpt" ) ) {
+      return;
+    }
+    byte[] random = new byte[ 16 ];
+    RANDOM.nextBytes( random );
+    StringBuilder token = new StringBuilder();
+    for ( byte b : random ) {
+      token.append( String.format( "%02x", b ) );
+    }
+    pageToken = token.toString();
+    params.put( USE_JCR, Boolean.FALSE );
+    params.put( OUTPUT_TARGET, HTML_STREAM );
+    params.put( CONTENT_HANDLER_PATTERN, HtmlPagePictures.pattern( pageToken ) );
+  }
+
+  /** The server's temporary folder, where the report engine writes an HTML page's pictures. */
+  static File pictureFolder() {
+    org.pentaho.platform.api.engine.IApplicationContext ctx = PentahoSystem.getApplicationContext();
+    return ctx == null ? null : new File( ctx.getFileOutputPath( "system/tmp/" ) );
+  }
+
+  static long maxHtmlBytes() {
+    long mb = DEFAULT_MAX_HTML_MB;
+    try {
+      String v = PentahoSystem.getSystemSetting( MAX_HTML_MB, null );
+      if ( v != null && Long.parseLong( v.trim() ) > 0 ) {
+        mb = Long.parseLong( v.trim() );
+      }
+    } catch ( RuntimeException e ) {
+      // the default
+    }
+    return mb * 1024 * 1024;
+  }
+
+  private HtmlPagePictures pictures() {
+    File folder = pictureFolder();
+    return pageToken == null || folder == null ? null : new HtmlPagePictures( pageToken, folder, runStarted, maxHtmlBytes() );
   }
 
   /**
@@ -91,6 +166,32 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
     } finally {
       if ( upload != null ) {
         upload.abandonIfOpen();
+      }
+      cleanUpPage();
+    }
+  }
+
+  /** CWBA-541: deletes the HTML page's temporary file and this run's pictures, whatever the outcome. */
+  private void cleanUpPage() {
+    File f = page;
+    page = null;
+    if ( f == null ) {
+      return;
+    }
+    try {
+      HtmlPagePictures pictures = pictures();
+      if ( pictures != null && f.isFile() && f.length() <= maxHtmlBytes() ) {
+        for ( File picture : pictures.picturesOf( Files.readAllBytes( f.toPath() ) ) ) {
+          Files.deleteIfExists( picture.toPath() );
+        }
+      }
+    } catch ( IOException | RuntimeException e ) {
+      logger.warn( "Schedule \"" + scheduleName + "\": couldn't delete the pictures of its HTML page: " + e.getMessage() );
+    } finally {
+      try {
+        Files.deleteIfExists( f.toPath() );
+      } catch ( IOException e ) {
+        logger.warn( "Schedule \"" + scheduleName + "\": couldn't delete " + f + ": " + e.getMessage() );
       }
     }
   }
@@ -170,19 +271,27 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
       if ( policy != null && !policy.isAllowed( CREATE_CONTENT ) ) {
         throw new IOException( user + " isn't allowed to create content, so nothing was saved to " + where + "." );
       }
-      // an HTML report also writes its images, to the repository: not for a cloud run
+      // HTML writes its pictures apart: only a report's page, with its pictures put in afterwards (CWBA-541)
       String mime = getStreamingAction() != null ? getStreamingAction().getMimeType( null ) : null;
-      if ( mime != null && mime.toLowerCase().contains( "html" ) ) {
-        throw new IOException( "HTML output can't be saved to " + where + ": choose PDF, Excel or CSV for this report." );
+      boolean html = mime != null && mime.toLowerCase( Locale.ROOT ).contains( "html" );
+      if ( html && ( pageToken == null || pictureFolder() == null ) ) {
+        throw new IOException( "HTML output can be saved to " + where + " only for a report (.prpt): choose PDF, Excel or CSV for this file." );
       }
       ICloudOutputTarget.Check check = target.check( connectionId, folder, user );
       if ( check != ICloudOutputTarget.Check.OK ) {
         throw new IOException( problem( check, user, where ) );
       }
       String key = ( folder.isEmpty() ? "" : folder + "/" ) + objectName();
+      if ( html ) {
+        // nothing goes to the connection until the run has ended well: the page waits in a file of its own
+        page = Files.createTempFile( "helix-cloud-page-", ".html" ).toFile();
+        opened = true;
+        upload = new Upload( Files.newOutputStream( page.toPath() ), key, where, true );
+        return upload;
+      }
       OutputStream out = target.open( connectionId, key, user, scheduleName, !autoCreateUniqueFilename() );
       opened = true;
-      upload = new Upload( out, key, where );
+      upload = new Upload( out, key, where, false );
       return upload;
     } catch ( IOException | RuntimeException e ) {
       failure = e.getMessage();
@@ -220,12 +329,15 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   private final class Upload extends FilterOutputStream {
     private final String key;
     private final String where;
+    /** CWBA-541: out is the page's temporary file; the pictures are put in and it is uploaded at commit. */
+    private final boolean htmlPage;
     private boolean done;
 
-    Upload( OutputStream out, String key, String where ) {
+    Upload( OutputStream out, String key, String where, boolean htmlPage ) {
       super( out );
       this.key = key;
       this.where = where;
+      this.htmlPage = htmlPage;
     }
 
     @Override
@@ -258,6 +370,10 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
     /** After a successful run: upload it (the target's stream uploads on close). */
     void commit() {
       done = true;
+      if ( htmlPage ) {
+        commitPage();
+        return;
+      }
       try {
         out.close();
       } catch ( IOException | RuntimeException e ) {
@@ -270,14 +386,68 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
      * Drops an output that wasn't committed: the target's stream is aborted if it can be (its public
      * abort() method), so nothing is uploaded; one that can't be is left unclosed, never uploaded.
      */
+    /** The page's temporary file, with this run's pictures put in, uploaded as the run's user. */
+    private void commitPage() {
+      try {
+        out.close();
+        File f = page;
+        long max = maxHtmlBytes();
+        if ( f == null || f.length() > max ) {
+          throw new IOException( "The HTML page would be larger than the limit of " + ( max / ( 1024 * 1024 ) )
+            + " MB, so nothing was saved. Choose PDF, or show fewer rows or pictures." );
+        }
+        byte[] html;
+        try ( InputStream in = Files.newInputStream( f.toPath() ) ) {
+          html = in.readAllBytes();
+        }
+        byte[] whole = pictures().embed( html );
+        String user = PentahoSessionHolder.getSession() != null ? PentahoSessionHolder.getSession().getName() : null;
+        ICloudOutputTarget target = PentahoSystem.get( ICloudOutputTarget.class );
+        if ( target == null ) {
+          throw new IOException( "Cloud output isn't available on this server, so nothing was saved." );
+        }
+        // the owner's access is checked again for the upload, as for any output
+        ICloudOutputTarget.Check check = target.check( connectionId, folder, user );
+        if ( check != ICloudOutputTarget.Check.OK ) {
+          throw new IOException( problem( check, user, where ) );
+        }
+        OutputStream cloud = target.open( connectionId, key, user, scheduleName, !autoCreateUniqueFilename() );
+        try {
+          cloud.write( whole );
+        } catch ( IOException | RuntimeException e ) {
+          // a page written halfway is never uploaded
+          abort( cloud );
+          throw e;
+        }
+        cloud.close();
+      } catch ( IOException | RuntimeException e ) {
+        failure = "couldn't save " + key + " to " + where + ": " + e.getMessage();
+        logger.error( "Schedule \"" + scheduleName + "\" couldn't save " + key + " to " + where + ": " + e.getMessage() );
+      }
+    }
+
     void abandonIfOpen() {
       if ( done ) {
         return;
       }
       done = true;
+      if ( htmlPage ) {
+        // only a local file: closed here and deleted with the pictures
+        try {
+          out.close();
+        } catch ( IOException e ) {
+          // deleted anyway
+        }
+        return;
+      }
+      abort( out );
+    }
+
+    /** Aborts a target's stream if it can be (its public abort() method), so nothing is uploaded. */
+    private void abort( OutputStream stream ) {
       try {
-        java.lang.reflect.Method abort = out.getClass().getMethod( "abort" );
-        abort.invoke( out );
+        java.lang.reflect.Method abort = stream.getClass().getMethod( "abort" );
+        abort.invoke( stream );
       } catch ( NoSuchMethodException e ) {
         logger.warn( "Schedule \"" + scheduleName + "\": the output for " + where
           + " wasn't saved; its temporary copy is left until the server stops (the target can't abort it)" );

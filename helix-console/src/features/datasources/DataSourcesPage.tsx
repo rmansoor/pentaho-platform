@@ -6,7 +6,6 @@ import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import {
   dataSourceLabel,
   dataSourceKeys,
-  modelDesignerUrl,
   modelEditUrl,
   useDataSources,
   useEditableModels,
@@ -17,7 +16,9 @@ import {
 } from '../../api/datasources';
 import { QueryError } from '../files/QueryError';
 import { ConnectionSheet, type ConnectionTarget } from './ConnectionSheet';
+import { ConnectorConnectionsCard } from './ConnectorConnectionsCard';
 import { t } from '../../i18n';
+import { entryState } from '../../api/plugin-extensions';
 
 const ICON: Record<DataSourceKind, LucideIcon> = { jdbc: Cable, analysis: Boxes, metadata: FileCode2, dsw: Database };
 const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
@@ -25,10 +26,11 @@ const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
 /** Data sources: database connections, analysis schemas and metadata models, with export, edit (in Studio Models) and delete. */
 export function DataSourcesPage() {
   const sources = useDataSources();
-  // The analysis model designer (Studio Models, CWBA-314), when it is installed and the user may design models.
-  const designer = useModelDesigner().data === true;
+  // The model editor an installed plugin declares (Studio Models, CWBA-314, CWBA-590), when the user may design models.
+  const editor = useModelDesigner().data ?? undefined;
+  const designer = !!editor && entryState(editor.plugin) === 'open';
   // Which of them this user may change there (CWBA-360): Edit shows only on those.
-  const editable = useEditableModels(designer).data;
+  const editable = useEditableModels(designer ? editor : undefined).data;
   const api = useDataSourceSource();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
@@ -67,7 +69,7 @@ export function DataSourcesPage() {
           // a console tab, so the rail and Home stay (CWBA-387)
           <Link
             to="/content"
-            search={{ url: modelDesignerUrl(), title: t('datasources.modelsTab') }}
+            search={{ url: editor!.home, title: t('datasources.modelsTab') }}
             title={t('datasources.newModelHint')}
             className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
           >
@@ -152,7 +154,7 @@ export function DataSourcesPage() {
                     </a>
                   )}
                   {(() => {
-                    const href = modelEditUrl(source, editable);
+                    const href = modelEditUrl(source, editable, designer ? editor : undefined);
                     return (
                       href && (
                         <Link
@@ -188,6 +190,8 @@ export function DataSourcesPage() {
           </ul>
         )}
       </Card>
+
+      <ConnectorConnectionsCard />
 
       <ConnectionSheet target={editing} onClose={() => setEditing(null)} />
       <Dialog

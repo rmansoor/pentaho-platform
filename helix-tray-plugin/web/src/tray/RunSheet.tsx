@@ -13,7 +13,7 @@ import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { goTo, type Place } from './place';
 import { RunBadge, runUnreachable, took, UnreachableNote } from './RunBadge';
 import { RunControls } from './RunControls';
-import { RunDetails } from './RunDetails';
+import { RunDetails, type ChosenPart } from './RunDetails';
 import { RunLog } from './RunLog';
 
 type RunId = NonNullable<Place['run']>;
@@ -66,6 +66,8 @@ const when = (iso?: string | null) => (iso ? formatDateTime(new Date(iso)) : und
 function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayWorker | undefined; workerName: string; now: number }) {
   /** The log's first error line: the reason, for a failed run whose worker reported none. */
   const [firstError, setFirstError] = useState<string | null>(null);
+  /** Chosen in the run's diagram or table: the log shows its lines (CWDI-249). */
+  const [part, setPart] = useState<ChosenPart | null>(null);
   const noLogs = noLogsReason(worker);
   /** Tray gave it up (CWDI-340): the worker has nothing of it any more, so it isn't asked. */
   const lost = run.state === 'lost';
@@ -125,9 +127,9 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
       />
 
       {deciding ? null : isKept && kept.data?.details ? (
-        <RunDetails key="kept" run={run} now={now} kept />
+        <RunDetails key="kept" run={run} now={now} kept onChoose={setPart} />
       ) : lost ? null : offersRunDetails(worker) ? (
-        <RunDetails run={run} now={now} />
+        <RunDetails run={run} now={now} onChoose={setPart} />
       ) : (
         !noLogs && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.run.noDetails')}</p>
       )}
@@ -138,13 +140,13 @@ function RunView({ run, worker, workerName, now }: { run: TrayRun; worker: TrayW
         {deciding ? (
           <p className="m-0 text-fg-muted">{t('tray.runLog.loading')}</p>
         ) : isKept ? (
-          <RunLog key="kept" run={run} kept onFirstError={setFirstError} />
+          <RunLog key="kept" run={run} kept part={part} onFirstError={setFirstError} />
         ) : lost ? (
           !kept.data && <p className="m-0 text-fg-muted">{t('tray.runLog.errors.gone')}</p>
         ) : noLogs ? (
           <NoLogsNotice reason={noLogs} />
         ) : (
-          <RunLog run={run} onFirstError={setFirstError} onFailed={failed} />
+          <RunLog run={run} part={part} onFirstError={setFirstError} onFailed={failed} />
         )}
       </section>
     </div>

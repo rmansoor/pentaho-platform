@@ -5,11 +5,15 @@ import { usePdiStatus } from '../../api/admin';
 import { formatUptime, type PdiRun } from '../../api/pdi-status';
 import { formatSize } from '../files/format';
 import { QueryError } from '../files/QueryError';
+import { PdiRunActions } from './PdiRunActions';
 import { PdiRunBadge, PdiRunSheet, shortDate } from './PdiRunSheet';
 import { t } from '../../i18n';
 
-/** Administration > PDI status: what the server's Carte servlet is running, and the JVM's figures. */
-export function PdiStatusTab() {
+/**
+ * Administration > PDI status: what the server's Carte servlet is running, and the JVM's figures. Runs on this server
+ * can be stopped, paused, resumed and removed (CWBA-169); runs on Tray workers are on the Tray page, `onOpenTray`.
+ */
+export function PdiStatusTab({ onOpenTray }: { onOpenTray?: () => void } = {}) {
   const status = usePdiStatus();
   const [open, setOpen] = useState<PdiRun | null>(null);
 
@@ -51,6 +55,14 @@ export function PdiStatusTab() {
         </dl>
       </Card>
 
+      {onOpenTray && (
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-[13.5px] text-fg-muted">
+          {t('admin.pdi.trayHint')}
+          <button type="button" onClick={onOpenTray} className="font-semibold text-accent hover:underline">
+            {t('admin.pdi.openTray')}
+          </button>
+        </p>
+      )}
       <Card className="overflow-hidden">
         {s.runs.length === 0 ? (
           <div className="px-[18px] py-10 text-center">
@@ -59,7 +71,7 @@ export function PdiStatusTab() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left">
+            <table className="w-full min-w-[960px] border-collapse text-left">
               <caption className="sr-only">{t('admin.pdi.runs')}</caption>
               <thead>
                 <tr className="text-[12.5px] font-semibold text-fg-muted">
@@ -67,7 +79,8 @@ export function PdiStatusTab() {
                   <th scope="col" className="px-3 py-2.5 font-semibold">{t('admin.pdi.columns.type')}</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">{t('admin.pdi.columns.status')}</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">{t('admin.pdi.columns.logged')}</th>
-                  <th scope="col" className="px-[18px] py-2.5 font-semibold">{t('admin.pdi.columns.error')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">{t('admin.pdi.columns.error')}</th>
+                  <th scope="col" className="px-[18px] py-2.5 text-right font-semibold">{t('admin.pdi.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,8 +101,11 @@ export function PdiStatusTab() {
                       <PdiRunBadge run={run} />
                     </td>
                     <td className="px-3 py-2.5 font-mono text-[12.5px] tabular-nums text-fg-soft">{shortDate(run.logDate)}</td>
-                    <td className="max-w-[320px] truncate px-[18px] py-2.5 text-danger-fg" title={run.error}>
+                    <td className="max-w-[320px] truncate px-3 py-2.5 text-danger-fg" title={run.error}>
                       {run.error ?? ''}
+                    </td>
+                    <td className="px-[18px] py-1.5">
+                      <PdiRunActions run={run} />
                     </td>
                   </tr>
                 ))}

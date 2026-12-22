@@ -41,6 +41,7 @@ class SystemFolders {
   /** Read and written only as the system: */
   static final List<String> FOLDERS = List.of(
     "/etc/helix-sso", // single sign-on's users and access tokens
+    "/etc/plugin-manager", // the Plugin Manager's tokens for scripts (CWBA-565)
     "/etc/datasets", // Datasets: definitions (one folder per dataset), run logs, versions, refreshes, lineage, settings and secrets
     "/etc/studio-dashboards", // Studio Dashboards: copies of its settings kept there before
     "/etc/studio-reporting/sources.json", // Studio Reporting: the copy of its data source list kept there before

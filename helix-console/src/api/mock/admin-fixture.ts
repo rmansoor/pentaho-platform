@@ -2,8 +2,9 @@ import { ApiError } from '../http';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
-import { parsePdiStatus, type PdiRunDetails, type PdiStep } from '../pdi-status';
-import type { InstalledPlugins } from '../plugin-manager';
+import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
+import type { InstalledPlugins, PluginActions } from '../plugin-manager';
+import { createFixturePluginActions } from './plugin-fixture';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
   name, copy: 0, status, read: rows, written: rows, input: 0, output: 0, updated: 0, rejected: 0, errors: 0, seconds, speed: seconds ? String(Math.round(rows / seconds)) : '-', ...more,
@@ -163,14 +164,19 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
       id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
       builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk',
       sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
+      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true,
     },
+    { id: 'helix-sso', name: 'Helix SSO', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', signIn: true, canRollBack: true },
   ],
+  pending: [{ id: 'studio-pipelines', action: 'install', version: '0.3.0', stagedBy: 'admin', stagedAt: '2026-12-22T09:00:00Z' }],
 };
 
 export function createFixtureAdminSource(
   options: { plugins?: InstalledPlugins; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
+  /** Plugin Manager calls, in order. */
+  pluginActions: PluginActions & { calls: string[] };
   savedMail: () => MailConfig;
   tokenValues: Map<string, string>;
   /** Secrets the fixture has stored, by provider id: the server's file, which the screen never reads. */
@@ -179,6 +185,8 @@ export function createFixtureAdminSource(
   refreshed: string[];
 } {
   const refreshed: string[] = [];
+  // CWBA-169: runs stopped, paused, resumed (a changed part) or removed (null)
+  const pdiChanged = new Map<string, Partial<PdiRun> | null>();
   let ssoSettings = options.ssoSettings == null ? null : structuredClone(options.ssoSettings);
   let ssoVersion = 1;
   const ssoSecrets = new Map<string, string>();
@@ -190,6 +198,8 @@ export function createFixtureAdminSource(
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
   const passwords = new Map<string, string>([['admin', 'password']]);
+  const pluginState = { current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS) };
+  const pluginActions = createFixturePluginActions(pluginState, passwords);
   const PERMS = [
     ['org.pentaho.repository.read', 'Read Content'],
     ['org.pentaho.repository.create', 'Create Content'],
@@ -286,8 +296,37 @@ export function createFixtureAdminSource(
         : config.smtpHost === 'smtp.example.com'
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
-    getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
-    getInstalledPlugins: async () => structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
+    async getPdiStatus() {
+      const status = parsePdiStatus(SAMPLE_PDI_STATUS_XML);
+      status.runs = status.runs.flatMap((r) => {
+        const changed = pdiChanged.get(r.id);
+        return changed === null ? [] : [{ ...r, ...changed }];
+      });
+      return status;
+    },
+    // CWBA-169: the server's rules
+    async controlPdiRun(run, action) {
+      const path = pdiRunActionPath(run, action);
+      const now = (await this.getPdiStatus()).runs.find((r) => r.id === run.id);
+      if (!now) throw new PdiRunRefused(404, path, 'run_gone', 'This server has no such run any more.');
+      const ended = pdiRunEnded(now);
+      if (action === 'remove') {
+        if (!ended) throw new PdiRunRefused(409, path, 'run_active', 'The run hasn’t ended yet. Stop it first.');
+        pdiChanged.set(run.id, null);
+      } else if (ended) {
+        throw new PdiRunRefused(409, path, 'run_ended', 'The run has already ended.');
+      } else if (action === 'stop') {
+        pdiChanged.set(run.id, { status: 'Stopped', state: 'stopped', paused: false });
+      } else if (action === 'pause') {
+        if (now.paused) throw new PdiRunRefused(409, path, 'already_paused', 'The run is already paused.');
+        pdiChanged.set(run.id, { status: 'Paused', paused: true });
+      } else {
+        if (!now.paused) throw new PdiRunRefused(409, path, 'not_paused', 'The run isn’t paused.');
+        pdiChanged.set(run.id, { status: 'Running', paused: false });
+      }
+    },
+    getInstalledPlugins: async () => structuredClone(pluginState.current),
+    pluginActions,
     getPdiRun: async (run, from) => samplePdiRun(run.id, from),
     refreshed,
     // A path with "broken" in it fails, like a cache whose plugin errors.
@@ -298,13 +337,13 @@ export function createFixtureAdminSource(
     listMyTokens: async () =>
       tokenOwner == null
         ? null
-        : { defaultDays: 90, maxDays: 365, maxPerUser: 3, tokens: tokens.filter((x) => x.user === tokenOwner).map(({ user: _u, ...x }) => ({ ...x })) },
-    async createToken(name, days) {
+        : { defaultDays: 90, maxDays: 365, maxPerUser: 3, scopes: ['scheduler:run-now'], tokens: tokens.filter((x) => x.user === tokenOwner).map(({ user: _u, ...x }) => ({ ...x })) },
+    async createToken(name, days, scopes) {
       if (tokenOwner == null) throw new ApiError(404, 'tokens', 'No tokens');
       if (tokens.filter((x) => x.user === tokenOwner).length >= 3) throw new ApiError(409, 'tokens', 'You already have 3 access tokens. Revoke one before making another.');
       const id = `t${++tokenSeq}`;
       const created = new Date('2026-12-08T10:00:00Z');
-      const token: AccessTokenInfo = { id, name, created: created.toISOString(), expires: new Date(created.getTime() + days * 864e5).toISOString(), lastUsed: null, user: tokenOwner };
+      const token: AccessTokenInfo = { id, name, created: created.toISOString(), expires: new Date(created.getTime() + days * 864e5).toISOString(), lastUsed: null, ...(scopes?.length ? { scopes } : {}), user: tokenOwner };
       tokens.push(token);
       const secret = `hlx_fixture${id}`;
       tokenValues.set(id, secret);

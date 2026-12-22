@@ -37,12 +37,17 @@ import java.util.function.Supplier;
 
 /**
  * Who a schedule emails when its pipeline run fails (CWDI-326), kept until the run ends: a schedule that runs once is
- * gone by then. Addresses are personal data, so they stay in a file of this server that only its account can read. The run
- * itself carries a reference, never an address, and none is logged.
+ * gone by then. The run itself carries a reference, never an address, and none is logged.
+ *
+ * <p>Kept in the repository, so that any server of a cluster can send the email of a run another server started
+ * (CWBA-607): one hidden file per reference in {@link RepositoryShelf#FOLDER}, read and written as the system and
+ * sealed with the key in {@code system/pipelines/record.key}. Servers sharing a repository need the same key file; a
+ * record without a seal that holds is ignored. A server that still has the file of earlier versions
+ * ({@code system/pipelines/failure-email-recipients.json}) moves its entries into the repository at start-up.
  *
  * <p>Only kept while the server sends failure emails: once that is switched off, all are deleted, at the next run or
- * start-up. Otherwise deleted when the end is recorded, and after {@link #KEPT} at the latest. Nothing here can fail a run: without an entry only the administrators get the email. Another server of a
- * cluster has no entry either.
+ * start-up. Otherwise deleted when the end is recorded, and after {@link #KEPT} at the latest. Nothing here can fail a
+ * run: without an entry only the administrators get the email.
  */
 class ScheduledRunRecipients {
   private static final Log logger = LogFactory.getLog( ScheduledRunRecipients.class );
@@ -51,18 +56,39 @@ class ScheduledRunRecipients {
   static final List<String> KEYS = List.of( "_SCH_EMAIL_TO", "_SCH_EMAIL_CC", "_SCH_EMAIL_BCC" );
   private static final Object LOCK = new Object();
 
-  private final Supplier<Path> file;
+  /** Where the entries are kept: all of them, by reference. */
+  interface Shelf {
+    /** All entries; empty when there are none. */
+    ObjectNode read() throws Exception;
+
+    /** Stores {@code after}; {@code before} is what {@link #read} gave, so only the changes need writing. */
+    void write( ObjectNode before, ObjectNode after ) throws Exception;
+  }
+
+  /** The file of earlier versions, which only this server could read. */
+  static final String LEGACY_FILE = "system/pipelines/failure-email-recipients.json";
+
+  private final Shelf shelf;
+  /** The file of earlier versions, moved to the shelf at start-up; null for none. */
+  private final Shelf legacy;
   private final BooleanSupplier mailIsOn;
   private final Supplier<IScheduler> scheduler;
 
   ScheduledRunRecipients() {
-    this( () -> Path.of( PentahoSystem.getApplicationContext().getSolutionPath( "system/pipelines/failure-email-recipients.json" ) ),
+    this( new RepositoryShelf(),
+      new FileShelf( () -> Path.of( PentahoSystem.getApplicationContext().getSolutionPath( LEGACY_FILE ) ) ),
       () -> Boolean.parseBoolean( PentahoSystem.getSystemSetting( "scheduler.failure.email.enabled", "false" ) ),
       () -> PentahoSystem.get( IScheduler.class, "IScheduler2", null ) );
   }
 
+  /** In one file of this server. */
   ScheduledRunRecipients( Supplier<Path> file, BooleanSupplier mailIsOn, Supplier<IScheduler> scheduler ) {
-    this.file = file;
+    this( new FileShelf( file ), null, mailIsOn, scheduler );
+  }
+
+  ScheduledRunRecipients( Shelf shelf, Shelf legacy, BooleanSupplier mailIsOn, Supplier<IScheduler> scheduler ) {
+    this.shelf = shelf;
+    this.legacy = legacy;
     this.mailIsOn = mailIsOn;
     this.scheduler = scheduler;
   }
@@ -133,57 +159,107 @@ class ScheduledRunRecipients {
     }
   }
 
-  /** Those past their time, or all when no failure emails are sent any more. Also at start-up, for a server without new runs. */
+  /**
+   * Those past their time, or all when no failure emails are sent any more. Also at start-up, for a server without new
+   * runs; then the entries of the file of earlier versions are moved to the shelf first.
+   */
   void deleteOld() {
-    if ( Files.exists( path() ) ) {
-      change( all -> { } );
-    }
+    moveLegacy();
+    change( all -> { } );
   }
 
-  private Path path() {
-    return file.get();
+  private void moveLegacy() {
+    if ( legacy == null ) {
+      return;
+    }
+    synchronized ( LOCK ) {
+      try {
+        ObjectNode old = legacy.read();
+        if ( old.isEmpty() ) {
+          return;
+        }
+        ObjectNode before = shelf.read();
+        ObjectNode after = before.deepCopy();
+        old.properties().forEach( e -> after.set( e.getKey(), e.getValue() ) );
+        shelf.write( before, after );
+        legacy.write( old, JSON.createObjectNode() );
+        logger.info( "Moved " + old.size() + " kept recipient list(s) of failure emails into the repository" );
+      } catch ( Exception | LinkageError e ) {
+        logger.warn( "Couldn't move the kept recipients of failure emails into the repository; trying again at the next start ("
+          + e.getClass().getName() + ")" );
+      }
+    }
   }
 
   private ObjectNode read() {
     try {
-      if ( Files.exists( path() ) && JSON.readTree( Files.readString( path() ) ) instanceof ObjectNode all ) {
-        return all;
-      }
-    } catch ( IOException | RuntimeException e ) {
-      // not the message: a JSON error quotes the text, which holds addresses
-      logger.warn( "The kept recipients of failure emails can't be read; starting again (" + e.getClass().getName() + ")" );
+      return shelf.read();
+    } catch ( Exception | LinkageError e ) {
+      // not the message: it may quote the text, which holds addresses
+      logger.warn( "The kept recipients of failure emails can't be read (" + e.getClass().getName() + ")" );
+      return JSON.createObjectNode();
     }
-    return JSON.createObjectNode();
   }
 
   private boolean change( java.util.function.Consumer<ObjectNode> change ) {
     synchronized ( LOCK ) {
       try {
-        ObjectNode all = read();
+        ObjectNode before = shelf.read();
+        ObjectNode all = before.deepCopy();
         change.accept( all );
         if ( !mailIsOn.getAsBoolean() ) {
           all.removeAll();
         }
         Instant oldest = Instant.now().minus( KEPT );
         all.properties().removeIf( e -> !isAfter( e.getValue().path( "at" ).asText(), oldest ) );
-        Path target = path();
-        if ( all.isEmpty() ) {
-          Files.deleteIfExists( target );
-          return true;
+        if ( !all.equals( before ) ) {
+          shelf.write( before, all );
         }
-        Files.createDirectories( target.getParent() );
-        Path written = target.resolveSibling( target.getFileName() + ".new" );
-        Files.deleteIfExists( written );
-        if ( target.getFileSystem().supportedFileAttributeViews().contains( "posix" ) ) {
-          Files.createFile( written, PosixFilePermissions.asFileAttribute( PosixFilePermissions.fromString( "rw-------" ) ) );
-        }
-        Files.writeString( written, all.toString() );
-        Files.move( written, target, StandardCopyOption.REPLACE_EXISTING );
         return true;
-      } catch ( IOException | RuntimeException e ) {
+      } catch ( Exception | LinkageError e ) {
         logger.warn( "Couldn't keep the recipients of a failure email, so only the administrators will get it (" + e.getClass().getName() + ")" );
         return false;
       }
+    }
+  }
+
+  /** All in one JSON file of this server, readable by its account only. */
+  static final class FileShelf implements Shelf {
+    private final Supplier<Path> file;
+
+    FileShelf( Supplier<Path> file ) {
+      this.file = file;
+    }
+
+    @Override
+    public ObjectNode read() {
+      Path path = file.get();
+      try {
+        if ( Files.exists( path ) && JSON.readTree( Files.readString( path ) ) instanceof ObjectNode all ) {
+          return all;
+        }
+      } catch ( IOException | RuntimeException e ) {
+        // not the message: a JSON error quotes the text, which holds addresses
+        logger.warn( "The kept recipients of failure emails can't be read; starting again (" + e.getClass().getName() + ")" );
+      }
+      return JSON.createObjectNode();
+    }
+
+    @Override
+    public void write( ObjectNode before, ObjectNode all ) throws IOException {
+      Path target = file.get();
+      if ( all.isEmpty() ) {
+        Files.deleteIfExists( target );
+        return;
+      }
+      Files.createDirectories( target.getParent() );
+      Path written = target.resolveSibling( target.getFileName() + ".new" );
+      Files.deleteIfExists( written );
+      if ( target.getFileSystem().supportedFileAttributeViews().contains( "posix" ) ) {
+        Files.createFile( written, PosixFilePermissions.asFileAttribute( PosixFilePermissions.fromString( "rw-------" ) ) );
+      }
+      Files.writeString( written, all.toString() );
+      Files.move( written, target, StandardCopyOption.REPLACE_EXISTING );
     }
   }
 

@@ -20,7 +20,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal.Reason;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 
 import java.nio.file.Files;
@@ -70,7 +69,7 @@ public class PluginStagerTest {
   }
 
   PluginStager stager( boolean allowUnsigned ) {
-    return new PluginStager( folders, trusted, allowUnsigned, Limits.DEFAULT, CLOCK );
+    return new PluginStager( folders, trusted, allowUnsigned, CLOCK );
   }
 
   PluginStager.Staged stage( TestHpk p, PluginStager.Action action ) throws Exception {
@@ -227,8 +226,51 @@ public class PluginStagerTest {
   }
 
   @Test
-  public void aPdiOnlyPackageIsNotForTheServer() throws Exception {
-    TestHpk p = TestHpk.of( "steps", "1.0.0", "pdi" ).text( "pdi/steps.jar", "jar" ).signedBy( key );
+  public void aPackageNeedingANewerClassicCoreIsRefusedNamingTheLibraryAndVersions() throws Exception {
+    Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
+      + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[{\"name\":\"classic-core\","
+      + "\"version\":\"11.1.0.0\",\"path\":\"webapps/pentaho/WEB-INF/lib/classic-core-11.1.0.0.jar\","
+      + "\"sha256\":\"" + "a".repeat( 64 ) + "\"}]}" );
+    TestHpk p = TestHpk.server( "reports", "1.0.0" ).text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":"
+      + "\"reports\",\"name\":\"Reports\",\"version\":\"1.0.0\",\"vendor\":\"Test\",\"kind\":\"server\","
+      + "\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\",\"libraries\":[{\"name\":\"classic-core\","
+      + "\"version\":\">=11.2.0.0\"}]}}" ).signedBy( key );
+    PackageRefusedException e = assertThrows( PackageRefusedException.class,
+      () -> stager( false ).stage( p.write( uploads ), p.fileName(), PluginStager.Action.INSTALL, "admin", "upload" ) );
+    assertEquals( Reason.LIBRARY, e.refusals().get( 0 ).reason() );
+    String m = e.refusals().get( 0 ).message();
+    assertTrue( m, m.contains( "classic-core" ) && m.contains( "11.2.0.0" ) && m.contains( "11.1.0.0" ) );
+    assertFalse( Files.exists( folders.action( "reports" ) ) );
+  }
+
+  @Test
+  public void aPreviewSaysWhatWouldChangeAndStagesNothing() throws Exception {
+    TestHpk first = TestHpk.server( "sales", "1.0.0" ).signedBy( key );
+    PluginStager.Preview p = stager( false ).preview( first.write( uploads ), first.fileName() );
+    assertEquals( PluginStager.Action.INSTALL, p.action() );
+    assertEquals( null, p.from() );
+    assertEquals( "1.0.0", p.version() );
+    assertEquals( "test-key", p.signedBy() );
+    assertEquals( List.of( "Helix >=1.0.0 <2.0.0" ), p.requires() );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+
+    stage( first, PluginStager.Action.INSTALL );
+    PluginStartup.apply( folders.system(), java.time.Clock.systemUTC() );
+    TestHpk next = TestHpk.server( "sales", "1.2.0" ).signedBy( key );
+    p = stager( false ).preview( next.write( uploads ), next.fileName() );
+    assertEquals( PluginStager.Action.UPGRADE, p.action() );
+    assertEquals( "1.0.0", p.from() );
+    assertEquals( "1.2.0", p.version() );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+
+    TestHpk older = TestHpk.server( "sales", "0.9.0" ).signedBy( key );
+    assertThrows( PackageRefusedException.class, () -> stager( false ).preview( older.write( uploads ), older.fileName() ) );
+  }
+
+  @Test
+  public void aLibraryHasNothingToInstall() throws Exception {
+    // a pdi-only package is installed into the server's Kettle plugins (CWBA-589, PluginPartsTest)
+    TestHpk p = TestHpk.of( "common", "1.0.0", "library" ).signedBy( key );
     assertEquals( Reason.BAD_MANIFEST, refusal( p, PluginStager.Action.INSTALL, false ) );
   }
 

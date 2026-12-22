@@ -22,6 +22,7 @@ class InMemoryPersistence implements FederatedUserPersistence {
   final Map<String, FederatedUser> saved = new LinkedHashMap<>();
   boolean down;
   int loads;
+  int lookups;
 
   @Override
   public List<FederatedUser> loadAll() {
@@ -30,6 +31,15 @@ class InMemoryPersistence implements FederatedUserPersistence {
       throw new IllegalStateException( "repository not ready" );
     }
     return new ArrayList<>( saved.values() );
+  }
+
+  @Override
+  public FederatedUser load( String name ) {
+    lookups++;
+    if ( down ) {
+      throw new IllegalStateException( "repository not ready" );
+    }
+    return saved.get( name );
   }
 
   @Override

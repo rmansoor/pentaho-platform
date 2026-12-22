@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export interface DialogProps {
@@ -29,11 +29,17 @@ export function Dialog({ open, onClose, title, description, children, actions, d
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  // A modal <dialog> makes everything else on the page inert, so it must never stay open where it
+  // can't be seen (CWBA-398). When something above it suspends, React hides it with display: none
+  // and runs this cleanup; it opens again when it is shown. The cleanup also runs on unmount and
+  // before `open` changes.
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (!dialog || !open) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   return (

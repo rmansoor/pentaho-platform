@@ -31,7 +31,9 @@
          Helix product version (the platform keeps Pentaho's 11.1 numbering); helix.patched.libraries are the libraries
          we patch (.github/check-patched-jars.py checks their fixes, and that this list names all of them). -->
     <helix.version>1.0.0-SNAPSHOT</helix.version>
-    <helix.patched.libraries>classic-core,classic-extensions-olap4j,legacy-charts,libdocbundle,pentaho-metadata,mondrian,kettle-engine,pentaho-scheduler-core,pdi-pur-plugin-core,classic-core-platform-plugin</helix.patched.libraries>
+    <helix.patched.libraries>classic-core,classic-extensions-olap4j,classic-extensions-xpath,legacy-charts,libdocbundle,pentaho-metadata,mondrian,kettle-engine,pentaho-scheduler-core,pdi-pur-plugin-core,classic-core-platform-plugin</helix.patched.libraries>
+    <!-- the Plugin Manager's command line (CWBA-564), from rmansoor/helix-plugin-core: keep with extensions/pom.xml -->
+    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
     <helix.provides.directory>${project.build.directory}/provides</helix.provides.directory>
   </properties>
   <dependencies>
@@ -64,11 +66,18 @@
       <artifactId>pentaho-tomcat-logs</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <!-- the Jackrabbit 2 -> Oak migration tool, in migrate-repository/lib (CWBA-282) -->
+    <!-- the Plugin Manager's command line in plugin-manager/lib, run by helix-plugins.sh (CWBA-564) -->
     <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-platform-repository-oak-migration</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugins-cli</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <classifier>all</classifier>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>commons-logging</groupId>

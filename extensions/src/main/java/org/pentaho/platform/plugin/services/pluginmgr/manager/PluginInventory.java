@@ -28,7 +28,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,15 +43,19 @@ import java.util.stream.Stream;
  * What is installed in a server's system folder, for the Plugin Manager API v1 (CWBA-555). Read-only: it changes
  * nothing. A plugin is a folder in system/ with a plugin.xml. Plugins the Plugin Manager installed have their manifest
  * in .plugin-manager/installed/&lt;id&gt;/ and their history in .plugin-manager/state.json; every other plugin is
- * listed as built-in.
+ * listed as built-in. A plugin with only a pdi/ part, which the manager put in the server's Kettle plugins folder
+ * (CWBA-589), is listed too, from that folder's own .plugin-manager.
  */
 public class PluginInventory {
 
   private static final Logger log = LoggerFactory.getLogger( PluginInventory.class );
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern VERSION = Pattern.compile( "^[0-9A-Za-z.+-]{1,64}$" );
-  /** Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider). */
-  private static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete" );
+  /**
+   * Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider); the connectors skip it too
+   * (CWBA-632).
+   */
+  public static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
 
   private final PluginManagerFolders folders;
   private final Supplier<? extends Collection<String>> registered;
@@ -67,9 +73,16 @@ public class PluginInventory {
     this.loadMessages = loadMessages;
   }
 
+  /** The result of the last start's plugins.yaml (CWBA-566), when there is one. */
+  public java.util.Optional<Map<String, Object>> wanted() {
+    return WantedStartup.lastReport( folders.system() );
+  }
+
   /** Every plugin, sorted by id. */
   public List<InstalledPlugin> list() throws IOException {
     Set<String> running = Set.copyOf( registered.get() );
+    // connector plugins installed while the server runs: their connectors are in use, the platform loads them at start
+    Set<String> addedLive = org.pentaho.platform.plugin.services.connectors.Connectors.addedLive();
     List<String> messages = loadMessages.get();
     Map<String, JsonNode> state = state();
     Map<String, InstalledPlugin> out = new TreeMap<>();
@@ -80,16 +93,17 @@ public class PluginInventory {
           continue;
         }
         String[] idAndTitle = pluginXml( dir );
-        String id = idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : folder;
+        // the id the platform loads it under: name, else title (SystemPathXmlPluginProvider), else the folder (CWBA-687)
+        String id = idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : idAndTitle[ 1 ] != null ? idAndTitle[ 1 ] : folder;
         Manifest manifest = manifest( folder );
         JsonNode s = state.get( folder );
         InstalledPlugin.Status status;
         String reason = null;
-        if ( pending( folder ) ) {
+        if ( pending( folder ) || PluginToggles.changedSinceStart( folder ) ) {
           status = InstalledPlugin.Status.RESTART_NEEDED;
         } else if ( SKIP_MARKERS.stream().anyMatch( m -> Files.exists( dir.resolve( m ) ) ) ) {
           status = InstalledPlugin.Status.DISABLED;
-        } else if ( running.contains( id ) ) {
+        } else if ( running.contains( id ) || addedLive.contains( folder ) ) {
           status = InstalledPlugin.Status.RUNNING;
         } else {
           status = InstalledPlugin.Status.FAILED;
@@ -102,19 +116,39 @@ public class PluginInventory {
           manifest != null ? manifest.kind().json() : null,
           manifest != null ? manifest.license() : null,
           manifest == null, status, reason,
-          text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ) ) );
+          text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ),
+          data( manifest ), SignInSafety.appliesTo( folders.system(), folder ),
+          PluginParts.hasPrevious( folders.system(), folder ) ) );
       }
     }
-    // plugins staged for their first install: nothing in system/ yet
-    if ( Files.isDirectory( folders.pending() ) ) {
-      try ( Stream<Path> staged = Files.list( folders.pending() ) ) {
+    // plugins with only a pdi/ part, in the server's Kettle plugins (CWBA-589): Kettle loads them when it starts
+    org.pentaho.helix.plugins.stage.Layout pdi = PluginParts.pdi( folders.system() );
+    Map<String, JsonNode> pdiState = state( pdi.state() );
+    for ( Manifest m : new org.pentaho.helix.plugins.stage.Stager( pdi, java.time.Clock.systemUTC() ).installed() ) {
+      String id = m.id();
+      if ( out.containsKey( id ) || !Files.exists( pdi.live( pdi.folderName( m ) ) ) ) {
+        continue;
+      }
+      JsonNode s = pdiState.get( id );
+      out.put( id, new InstalledPlugin( id, m.name(), m.version().toString(), m.vendor(), m.kind().json(), m.license(),
+        false, PluginParts.waiting( folders.system(), id ) ? InstalledPlugin.Status.RESTART_NEEDED
+          : InstalledPlugin.Status.RUNNING, null, text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ),
+        text( s, "installedBy" ), data( m ), false, PluginParts.hasPrevious( folders.system(), id ) ) );
+    }
+    // plugins staged for their first install: nothing in system/ (or the Kettle plugins) yet
+    for ( org.pentaho.helix.plugins.stage.Layout place : PluginParts.layouts( folders.system() ) ) {
+      if ( !Files.isDirectory( place.pending() ) ) {
+        continue;
+      }
+      try ( Stream<Path> staged = Files.list( place.pending() ) ) {
         for ( Path p : (Iterable<Path>) staged.sorted()::iterator ) {
           String id = p.getFileName().toString().replaceFirst( "\\.json$", "" );
           if ( !id.startsWith( "." ) && !out.containsKey( id ) ) {
-            Manifest m = stagedManifest( id );
+            Manifest m = stagedManifest( place.action( id ) );
             out.put( id, new InstalledPlugin( id, m != null ? m.name() : id, m != null ? m.version().toString() : null,
               m != null ? m.vendor() : null, m != null ? m.kind().json() : null, m != null ? m.license() : null,
-              m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null ) );
+              m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null, data( m ),
+              m != null && SignInSafety.appliesTo( m ), false ) );
           }
         }
       }
@@ -122,18 +156,51 @@ public class PluginInventory {
     return List.copyOf( out.values() );
   }
 
+  private static List<String> data( Manifest m ) {
+    return m == null ? List.of() : m.data().stream().map( d -> d.root() + ":" + d.path() ).toList();
+  }
+
+  /** The changes waiting for the next start: staged ones, then plugins turned off or on since this start. */
+  public List<Map<String, String>> pendingChanges() throws IOException {
+    List<Map<String, String>> out = new ArrayList<>();
+    for ( org.pentaho.helix.plugins.stage.Stager.Change c
+      : PluginParts.pending( folders.system(), java.time.Clock.systemUTC() ) ) {
+      Map<String, String> m = new LinkedHashMap<>();
+      m.put( "id", c.id() );
+      m.put( "action", c.action() == null ? null : c.action().json() );
+      m.put( "version", c.version() );
+      m.put( "stagedBy", c.stagedBy() );
+      m.put( "stagedAt", c.stagedAt() );
+      out.add( m );
+    }
+    for ( String id : PluginToggles.changedSinceStart() ) {
+      Map<String, String> m = new LinkedHashMap<>();
+      m.put( "id", id );
+      m.put( "action", Files.exists( folders.system().resolve( id ).resolve( PluginToggles.MARKER ) ) ? "disable" : "enable" );
+      out.add( m );
+    }
+    return out;
+  }
+
   /** True when a change waits for the next start. */
   public boolean restartNeeded() throws IOException {
-    if ( !Files.isDirectory( folders.pending() ) ) {
-      return false;
+    if ( PluginToggles.anyChangedSinceStart() ) {
+      return true;
     }
-    try ( Stream<Path> s = Files.list( folders.pending() ) ) {
-      return s.anyMatch( p -> !p.getFileName().toString().startsWith( "." ) );
+    for ( org.pentaho.helix.plugins.stage.Layout place : PluginParts.layouts( folders.system() ) ) {
+      if ( Files.isDirectory( place.pending() ) ) {
+        try ( Stream<Path> s = Files.list( place.pending() ) ) {
+          if ( s.anyMatch( p -> !p.getFileName().toString().startsWith( "." ) ) ) {
+            return true;
+          }
+        }
+      }
     }
+    return false;
   }
 
   private boolean pending( String id ) {
-    return Files.exists( folders.pending().resolve( id ) ) || Files.exists( folders.pending().resolve( id + ".json" ) );
+    return PluginParts.waiting( folders.system(), id );
   }
 
   private Manifest manifest( String id ) {
@@ -149,9 +216,8 @@ public class PluginInventory {
     }
   }
 
-  /** The manifest saved with a staged plugin (CWBA-557), if it can be read. */
-  private Manifest stagedManifest( String id ) {
-    Path file = folders.action( id );
+  /** The manifest saved with a staged plugin (CWBA-557), from its pending/&lt;id&gt;.json, if it can be read. */
+  private static Manifest stagedManifest( Path file ) {
     if ( !Files.isRegularFile( file ) ) {
       return null;
     }
@@ -163,8 +229,11 @@ public class PluginInventory {
   }
 
   private Map<String, JsonNode> state() {
+    return state( folders.state() );
+  }
+
+  private static Map<String, JsonNode> state( Path file ) {
     Map<String, JsonNode> map = new TreeMap<>();
-    Path file = folders.state();
     if ( Files.isRegularFile( file ) ) {
       try {
         JsonNode plugins = JSON.readTree( file.toFile() ).path( "plugins" );

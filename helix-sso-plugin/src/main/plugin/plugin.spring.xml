@@ -175,9 +175,12 @@
   </bean>
 
   <!-- Personal access tokens for desktop and command-line tools, kept (as hashes) under /etc/helix-sso/tokens. -->
-  <bean id="accessTokenStore" class="org.pentaho.platform.security.sso.AccessTokenStore">
+  <bean id="accessTokenStore" class="org.pentaho.platform.security.tokens.AccessTokenStore">
     <constructor-arg>
-      <bean class="org.pentaho.platform.security.sso.RepositoryAccessTokenPersistence"/>
+      <bean class="org.pentaho.platform.security.tokens.RepositoryAccessTokenPersistence">
+        <constructor-arg value="/etc/helix-sso/tokens"/>
+        <constructor-arg value="system/helix-sso"/>
+      </bean>
     </constructor-arg>
   </bean>
 

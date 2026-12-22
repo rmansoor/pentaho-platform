@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Flowboard Billing">
+  <Annotations>
+    <Annotation name="studio-models.source">metadata:flowboard-billing-and-support.xmi/MODEL_1</Annotation>
+  </Annotations>
+  <Cube name="Flowboard Billing and Support">
+    <Table name="INVOICE" schema="PUBLIC"/>
+    <Dimension name="Accounts" foreignKey="ACCOUNT_ID">
+      <Hierarchy hasAll="true" primaryKey="ACCOUNT_ID">
+        <Table name="ACCOUNT" schema="PUBLIC"/>
+        <Level name="Segment" column="SEGMENT" uniqueMembers="true"/>
+        <Level name="Account" column="ACCOUNT_NAME"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Plans" foreignKey="PLAN_ID">
+      <Hierarchy hasAll="true" primaryKey="PLAN_ID">
+        <Table name="PLAN" schema="PUBLIC"/>
+        <Level name="Plan" column="PLAN_NAME" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Invoice Number">
+      <Hierarchy hasAll="true">
+        <Level name="Invoice Number" column="INVOICE_NUMBER" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Invoice Status">
+      <Hierarchy hasAll="true">
+        <Level name="Invoice Status" column="STATUS" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Payment Method">
+      <Hierarchy hasAll="true">
+        <Level name="Payment Method" column="PAYMENT_METHOD" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Days to Pay" column="DAYS_TO_PAY" aggregator="avg" formatString="0.0"/>
+    <Measure name="Discount" column="DISCOUNT" aggregator="sum" formatString="$#,##0.00"/>
+    <Measure name="Subtotal" column="SUBTOTAL" aggregator="sum" formatString="$#,##0.00"/>
+    <Measure name="Tax" column="TAX" aggregator="sum" formatString="$#,##0.00"/>
+    <Measure name="Total" column="TOTAL" aggregator="sum" formatString="$#,##0.00"/>
+  </Cube>
+</Schema>

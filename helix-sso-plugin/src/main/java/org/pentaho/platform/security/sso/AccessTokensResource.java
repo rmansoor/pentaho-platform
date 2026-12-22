@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.Consumes;
@@ -28,6 +30,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.ScopedSignIn;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,8 +50,10 @@ import java.util.function.Supplier;
  * Personal access tokens: {@code /plugin/helix-sso/api/tokens}.
  * <ul>
  *   <li>{@code GET tokens}: the signed-in user's tokens, and the limits for new ones.</li>
- *   <li>{@code POST tokens} {@code {"name","days"}}: makes one; the answer carries the token, the only
- *   time it is shown. Refused when the request itself was signed in with a token.</li>
+ *   <li>{@code POST tokens} {@code {"name","days","scopes"}}: makes one; the answer carries the token, the only
+ *   time it is shown. Refused when the request itself was signed in with a token. {@code scopes} is optional: without
+ *   it the token may do whatever its user may; with {@code ["scheduler:run-now"]} it may only run schedules now and
+ *   list the user's own schedules (CWBA-614).</li>
  *   <li>{@code DELETE tokens/{id}}: revokes one of your own tokens (administrators: anyone's).</li>
  *   <li>{@code GET tokens/all[?user=]}: every token, administrators only.</li>
  * </ul>
@@ -59,6 +64,9 @@ public class AccessTokensResource {
 
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Log logger = LogFactory.getLog( AccessTokensResource.class );
+
+  /** The scopes a person may give a token, in the order the console offers them. */
+  static final List<String> SCOPES = List.of( ScopedSignIn.SCHEDULER_RUN_NOW );
 
   private final AccessTokenStore tokens;
   private final SsoSettings settings;
@@ -100,6 +108,7 @@ public class AccessTokensResource {
     body.put( "defaultDays", settings.tokenDefaultDays() );
     body.put( "maxDays", settings.tokenMaxDays() );
     body.put( "maxPerUser", settings.tokenMaxPerUser() );
+    body.put( "scopes", SCOPES );
     body.put( "tokens", rows( tokens.tokensOf( user ), false ) );
     return json( Response.ok(), body );
   }
@@ -143,6 +152,21 @@ public class AccessTokensResource {
     if ( name.isEmpty() || name.length() > 64 ) {
       return problem( Response.Status.BAD_REQUEST, "Give the token a name of 1 to 64 characters." );
     }
+    List<String> scopes = new ArrayList<>();
+    JsonNode asked = in == null ? null : in.get( "scopes" );
+    if ( asked != null && !asked.isNull() ) {
+      if ( !asked.isArray() ) {
+        return problem( Response.Status.BAD_REQUEST, "Send scopes as a list, for example [\"" + ScopedSignIn.SCHEDULER_RUN_NOW + "\"]." );
+      }
+      for ( JsonNode scope : asked ) {
+        if ( !scope.isTextual() || !SCOPES.contains( scope.asText() ) ) {
+          return problem( Response.Status.BAD_REQUEST, "A token's scope can be: " + String.join( ", ", SCOPES ) + "." );
+        }
+        if ( !scopes.contains( scope.asText() ) ) {
+          scopes.add( scope.asText() );
+        }
+      }
+    }
     if ( days < 1 || days > settings.tokenMaxDays() ) {
       return problem( Response.Status.BAD_REQUEST, "A token can last 1 to " + settings.tokenMaxDays() + " days." );
     }
@@ -150,7 +174,8 @@ public class AccessTokensResource {
       return problem( Response.Status.CONFLICT, "You already have " + settings.tokenMaxPerUser()
         + " access tokens. Revoke one first." );
     }
-    AccessTokenStore.Created created = tokens.create( user, name, Duration.ofDays( days ), bindingOf( users, user ) );
+    AccessTokenStore.Created created = tokens.create( user, name, Duration.ofDays( days ), bindingOf( users, user ),
+      scopes );
     Map<String, Object> body = row( created.token, false );
     body.put( "token", created.secret );
     return json( Response.status( Response.Status.CREATED ), body );
@@ -214,6 +239,7 @@ public class AccessTokensResource {
     row.put( "created", t.getCreated() == null ? null : t.getCreated().toString() );
     row.put( "expires", t.getExpires() == null ? null : t.getExpires().toString() );
     row.put( "lastUsed", t.getLastUsed() == null ? null : t.getLastUsed().toString() );
+    row.put( "scopes", t.getScopes() );
     return row;
   }
 

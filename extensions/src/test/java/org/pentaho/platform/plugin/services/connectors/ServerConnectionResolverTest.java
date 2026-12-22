@@ -1,0 +1,159 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.plugin.services.connectors;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.Properties;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.database.model.DatabaseAccessType;
+import org.pentaho.database.model.DatabaseConnection;
+import org.pentaho.database.service.DatabaseDialectService;
+import org.pentaho.database.util.DatabaseTypeHelper;
+import org.pentaho.helix.connector.spi.ConnectorException;
+import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.ConnectorHost;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
+import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
+
+/**
+ * CWBA-624b: the server hands Kettle its connectors and resolves a saved connection by name for the session's user, the
+ * way its own pools open it.
+ */
+public class ServerConnectionResolverTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  private DatabaseDialectService dialects;
+  private IPentahoSession session;
+  private IDatasourceMgmtService saved;
+  private ServerConnectionResolver resolver;
+
+  @Before
+  public void setUp() throws Exception {
+    Path system = tmp.newFolder( "system" ).toPath();
+    Path folder = Files.createDirectories( system.resolve( "connector-h2/connectors/h2" ) );
+    Files.writeString( folder.resolve( "connector.json" ), """
+      {"descriptorVersion":1,"id":"h2","name":"H2 (test connector)","category":"database","kind":"jdbc",
+       "jdbc":{"driverClass":"org.h2.Driver","urlTemplate":"jdbc:h2:mem:{database}","urlPrefixes":["jdbc:h2:mem:"],
+               "validationQuery":"SELECT 1"},
+       "properties":[{"name":"database","label":"Database","type":"string","required":true},
+                     {"name":"user","label":"User","type":"string"},
+                     {"name":"password","label":"Password","type":"string","secret":true}],
+       "capabilities":["read","write","test"]}
+      """ );
+    Path h2 = Paths.get( org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    Files.createDirectories( folder.resolve( "lib" ) );
+    Files.copy( h2, folder.resolve( "lib/h2.jar" ) );
+    assertNotNull( Connectors.start( system ) );
+    dialects = new DatabaseDialectService( true );
+    session = mock( IPentahoSession.class );
+    when( session.getName() ).thenReturn( "ann" );
+    saved = mock( IDatasourceMgmtService.class );
+    resolver = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> dialects );
+  }
+
+  @After
+  public void tearDown() {
+    Connectors.stop();
+  }
+
+  private DatabaseConnection connection( String name, String type, String database ) {
+    DatabaseConnection c = new DatabaseConnection();
+    c.setId( name );
+    c.setName( name );
+    c.setAccessType( DatabaseAccessType.NATIVE );
+    c.setDatabaseType( new DatabaseTypeHelper( dialects.getDatabaseTypes() ).getDatabaseTypeByShortName( type ) );
+    c.setDatabaseName( database );
+    c.setUsername( "sa" );
+    c.setPassword( "" );
+    return c;
+  }
+
+  @Test
+  public void theServerHandsKettleItsConnectorsAndResolverUntilItStops() {
+    assertSame( Connectors.registry().orElseThrow(), ConnectorHost.registry().orElseThrow() );
+    assertTrue( ConnectorHost.resolver().orElseThrow() instanceof ServerConnectionResolver );
+    Connectors.stop();
+    assertTrue( ConnectorHost.registry().isEmpty() );
+    assertTrue( ConnectorHost.resolver().isEmpty() );
+  }
+
+  @Test
+  public void aSavedConnectionResolvesAsThePoolsOpenIt() throws Exception {
+    when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
+    ConnectionResolver.Resolved r = resolver.resolve( "h2", "warehouse" ).orElseThrow();
+    assertTrue( r.url(), r.url().startsWith( "jdbc:h2:mem:wh" ) );
+    assertEquals( "sa", r.properties().get( "user" ) );
+    assertFalse( "values are never printed", r.toString().contains( "wh" ) );
+    Properties p = new Properties();
+    p.putAll( r.properties() );
+    try ( Connection con = Connectors.registry().orElseThrow().connector( "h2" ).orElseThrow().connect( r.url(), p );
+          Statement s = con.createStatement(); ResultSet rs = s.executeQuery( "SELECT 42" ) ) {
+      assertTrue( rs.next() );
+      assertEquals( 42, rs.getInt( 1 ) );
+    }
+  }
+
+  @Test
+  public void nothingResolvesWithoutASessionOrAConnectionOfThatConnector() throws Exception {
+    when( saved.getDatasourceByName( "other" ) ).thenReturn( connection( "other", "H2", "x" ) );
+    when( saved.getDatasourceByName( "hidden" ) ).thenThrow( new DatasourceMgmtServiceException( "no access" ) );
+    assertTrue( resolver.resolve( "h2", "missing" ).isEmpty() );
+    assertTrue( "another type", resolver.resolve( "h2", "other" ).isEmpty() );
+    assertTrue( "not readable by the user", resolver.resolve( "h2", "hidden" ).isEmpty() );
+    assertTrue( resolver.resolve( "h2", " " ).isEmpty() );
+    assertTrue( new ServerConnectionResolver( () -> null, () -> "system-admin", s -> saved, s -> dialects ).resolve( "h2", "x" ).isEmpty() );
+  }
+
+  @Test
+  public void aConnectionWhoseConnectorIsGoneSaysSo() throws Exception {
+    when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
+    ServerConnectionResolver noDialect = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> null );
+    ConnectorException e = assertThrows( ConnectorException.class, () -> noDialect.resolve( "h2", "warehouse" ) );
+    assertEquals( "its connector h2 isn't loaded on the server", e.getMessage() );
+  }
+
+  @Test
+  public void aSystemSessionIsRefusedNeverResolvedWithTheSystemsRights() throws Exception {
+    when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
+    IPentahoSession system = mock( IPentahoSession.class );
+    when( system.getName() ).thenReturn( "system-admin" );
+    ServerConnectionResolver asSystem = new ServerConnectionResolver( () -> system, () -> "system-admin", s -> saved,
+      s -> dialects );
+    ConnectorException e = assertThrows( ConnectorException.class, () -> asSystem.resolve( "h2", "warehouse" ) );
+    assertEquals( ConnectorException.Reason.AUTH, e.reason() );
+    // the owner's session resolves
+    assertTrue( resolver.resolve( "h2", "warehouse" ).isPresent() );
+  }
+}

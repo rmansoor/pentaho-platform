@@ -81,7 +81,23 @@ public class CsrfGateFilterTest {
   @Test
   public void protectedPostWithoutTokenIsForbidden() throws Exception {
     MockHttpServletRequest req = request( "POST", "/api/repo/files/import" );
-    assertEquals( 403, run( req ).getStatus() );
+    MockHttpServletResponse res = run( req );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "the console retries only this filter's 403 (CWBA-396)", "true", res.getHeader( CsrfGateFilter.REJECTED_HEADER ) );
+  }
+
+  @Test
+  public void aRequestThatPassesCarriesNoRejectedMark() throws Exception {
+    MockHttpServletRequest req = request( "POST", "/api/not-protected" );
+    assertEquals( null, run( req ).getHeader( CsrfGateFilter.REJECTED_HEADER ) );
+  }
+
+  @Test
+  public void aHandlerSetLaterStillMarksTheRefusal() throws Exception {
+    filter.setAccessDeniedHandler( ( rq, rs, e ) -> rs.sendError( 403 ) );
+    MockHttpServletResponse res = run( request( "POST", "/api/repo/files/import" ) );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "true", res.getHeader( CsrfGateFilter.REJECTED_HEADER ) );
   }
 
   @Test
@@ -106,7 +122,9 @@ public class CsrfGateFilterTest {
     MockHttpServletRequest req = request( "POST", "/api/repo/files/import" );
     req.setSession( tokenReq.getSession() );
     req.addHeader( "X-CSRF-TOKEN", "not-the-token" );
-    assertEquals( 403, run( req ).getStatus() );
+    MockHttpServletResponse res = run( req );
+    assertEquals( 403, res.getStatus() );
+    assertEquals( "true", res.getHeader( CsrfGateFilter.REJECTED_HEADER ) );
   }
 
   @Test

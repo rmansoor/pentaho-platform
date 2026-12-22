@@ -6,8 +6,9 @@
   `pentaho-solutions/system/jackrabbit/oak` (`backend=oak`, `oak.store=segment` in `repository.spring.properties`).
   For an external database, set `oak.store=document` and point `jdbc/jackrabbit` at it.
 - **Jackrabbit 2 is still supported** with `backend=jackrabbit2`, for servers not migrated yet and for going back.
-- **The server zip includes the migration tool**: `migrate-repository.sh` / `.bat` in the server folder moves a
-  Jackrabbit 2 repository into Oak with the server stopped, and verifies the copy.
+- **The migration tool**: `migrate-repository.sh` / `.bat` moves a Jackrabbit 2 repository into Oak with the server
+  stopped, and verifies the copy. Since CWBA-661 it is a separate download, `helix-repository-migration-<version>.zip`,
+  unzipped into the server folder (see below).
 
 ## Upgrading
 
@@ -67,6 +68,18 @@ This follows the release above, in which Oak became the default and Jackrabbit 2
   (`org.apache.jackrabbit.core.*`) has to stop doing so; the JCR API and `org.apache.jackrabbit.api` are still there.
 - **Before upgrading** a server that is still on Jackrabbit 2, migrate it on the previous release first, or run the
   migration tool from this release with the server stopped.
+
+## The migration tool is a separate download (CWBA-661)
+
+- **The server zip no longer contains the Jackrabbit 2 → Oak migration tool.** It is its own download,
+  `helix-repository-migration-<version>.zip`, next to the server zip. Only servers upgraded from a release that ran on
+  Jackrabbit 2 need it: unzip it into the server folder, then run `./migrate-repository.sh` as before
+  (admin guide, "Upgrading a server that holds Jackrabbit 2 content").
+- **Why:** the tool used Apache's `oak-upgrade` jar, which carries old copies of Netty, Tika, Guava, Jackson, logback,
+  nimbus-jose-jwt, reactor-netty and the Azure SDK; security scanners flagged twelve known vulnerabilities in it
+  (CWBA-661 and linked). The download ships only Oak's upgrade classes (`pentaho-platform-repository-oak-upgrade`) and
+  runs on the server's own libraries, so none of those copies ship anywhere.
+- **Logging** of the tool is now `migrate-repository/log4j2.xml` (it was `logback.xml`).
 
 ## Repository sessions are closed when they leave the cache (CWBA-369)
 

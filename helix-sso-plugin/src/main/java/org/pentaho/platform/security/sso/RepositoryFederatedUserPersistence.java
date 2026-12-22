@@ -11,6 +11,7 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.RecordSeal;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.ISecurityHelper;
@@ -47,6 +48,10 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
 
   static final String ETC = "/etc";
   static final String ROOT = ETC + "/helix-sso";
+  /** Where helix-sso keeps the key that seals its records (system/helix-sso/record.key). */
+  public static final String SYSTEM_FOLDER = "system/helix-sso";
+  /** helix-sso's access tokens. */
+  public static final String TOKENS = ROOT + "/tokens";
   static final String USERS = ROOT + "/users";
 
   static final String NODE = "federated-user";
@@ -59,9 +64,8 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   static final String EMAIL = "email";
   static final String LAST_SIGN_IN = "last-sign-in";
 
-  /** Runs repository work as the system user. */
-  public interface SystemRunner {
-    <T> T run( Callable<T> work ) throws Exception;
+  /** Runs repository work as the system user (the core interface, kept here under its old name). */
+  public interface SystemRunner extends org.pentaho.platform.security.tokens.SystemRunner {
   }
 
   private final Supplier<IUnifiedRepository> repository;
@@ -77,7 +81,7 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
         ISecurityHelper helper = SecurityHelper.getInstance();
         return helper.runAsSystem( work );
       }
-    }, RecordSeal.forPlatform() );
+    }, RecordSeal.forPlatform( SYSTEM_FOLDER ) );
   }
 
   RepositoryFederatedUserPersistence( Supplier<IUnifiedRepository> repository, SystemRunner system, RecordSeal seal ) {
@@ -110,9 +114,24 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     } );
   }
 
+  /** Reads only this user's file: its name comes from the user's name. */
+  @Override
+  public FederatedUser load( String name ) throws Exception {
+    return system.run( () -> {
+      IUnifiedRepository repo = repo();
+      RepositoryFile file = repo.getFile( USERS + RepositoryFile.SEPARATOR + fileName( name ) );
+      if ( file == null || file.isFolder() ) {
+        return null;
+      }
+      NodeRepositoryFileData data = repo.getDataForRead( file.getId(), NodeRepositoryFileData.class );
+      FederatedUser user = data == null ? null : accepted( file, data.getNode() );
+      return user != null && name.equals( user.getName() ) ? user : null;
+    } );
+  }
+
   /**
-   * The record in a file, if this server sealed it: the repository's permissions don't keep others from writing
-   * here, so a file is taken only with a seal that holds. Anything else is refused and logged once.
+   * The record in a file, used only when it carries this server's seal ({@link RecordSeal}). Anything else is
+   * refused and logged once.
    */
   private FederatedUser accepted( RepositoryFile file, DataNode node ) {
     if ( !seal.holds( node ) ) {

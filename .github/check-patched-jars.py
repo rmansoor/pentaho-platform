@@ -51,6 +51,10 @@ FIXES = {
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
     ],
+    'classic-extensions-xpath': [
+        ('CWBA-738 XPath parsing', 'org/pentaho/reporting/engine/classic/extensions/datasources/xpath/XPathTableModel',
+         'javax.xml.parsers.DocumentBuilder builder(org.pentaho.reporting.libraries.base.config.Configuration)'),
+    ],
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
     ],
@@ -82,6 +86,12 @@ FIXES = {
         ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
          'private java.util.Date getLastRun(org.quartz.JobDetail);'),
     ],
+    # The Kettle PUR plugin, from rmansoor/pentaho-kettle. SharedObjectGuard is new with the fix, so a stock jar lacks
+    # the class and javap fails for it.
+    'pdi-pur-plugin-core': [
+        ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
+         'applyInboundSharedObjects'),
+    ],
     # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
     'classic-core-platform-plugin': [
         ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
@@ -92,8 +102,44 @@ FIXES = {
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
 PLUGIN_JAR = {
     'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
+    'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
 }
 REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
+
+# CWBA-689: Kettle plugin zips the server takes as built by rmansoor/pentaho-kettle, with its Guava. Each must carry
+# the same Guava as the webapp; a stock zip from the registry carries an older one.
+GUAVA = re.compile(r'guava-(\d[^/]*)\.jar$')
+WEBAPP_GUAVA = '*/tomcat/webapps/pentaho/WEB-INF/lib/guava-[0-9]*.jar'
+PLUGIN_ZIP_GUAVA = ['*/pdi-core-plugins/lib/guava-[0-9]*.jar']
+
+
+def names(root):
+    """Every file path in the server zip or folder."""
+    if os.path.isdir(root):
+        root = os.path.abspath(root)
+        for folder, _, files in os.walk(root):
+            for f in files:
+                yield os.path.relpath(os.path.join(folder, f), os.path.dirname(root))
+    else:
+        with zipfile.ZipFile(root) as z:
+            yield from z.namelist()
+
+
+def guava_problems(root):
+    """The plugin zips whose Guava isn't the webapp's."""
+    paths = ['/' + p for p in names(root) if GUAVA.search(p)]
+    webapp = {GUAVA.search(p).group(1) for p in paths if fnmatch.fnmatch(p, WEBAPP_GUAVA)}
+    if len(webapp) != 1:
+        return [f'expected one Guava in WEB-INF/lib, found {sorted(webapp) or "none"}']
+    want, problems = webapp.pop(), []
+    for pattern in PLUGIN_ZIP_GUAVA:
+        found = [p for p in paths if fnmatch.fnmatch(p, pattern)]
+        for p in found:
+            print('ok' if GUAVA.search(p).group(1) == want else 'OLD GUAVA', p[1:], sep='\t')
+        if not found:
+            problems.append(f'no jar matches {pattern}')
+        problems += [f'{p[1:]} is not Guava {want}' for p in found if GUAVA.search(p).group(1) != want]
+    return problems
 
 
 def library(path):
@@ -140,6 +186,7 @@ def main():
     for pattern in REQUIRED:
         if not any(fnmatch.fnmatch('/' + path, pattern) for path in found):
             problems.append(f'no jar matches {pattern}')
+    problems += guava_problems(sys.argv[1])
     for p in problems:
         print(f'::error title=Patched jar missing::{p}')
     if problems:

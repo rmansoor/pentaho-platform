@@ -51,7 +51,7 @@ describe('Upload', () => {
     fireEvent.drop(grid, { dataTransfer: { files: [file], types: ['Files'] } });
 
     const dialog = await screen.findByRole('dialog', { name: 'Upload files' });
-    expect(within(dialog).getByText('Dropped.prpt')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Dropped.prpt')).toBeInTheDocument();
   });
 });
 

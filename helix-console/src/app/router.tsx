@@ -26,7 +26,8 @@ const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([p
 // Home and Files are in the first download; the other areas load the first time they are opened
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
 const SchedulesPage = lazyRouteComponent(() => withTexts(import('../features/schedules/SchedulesPage'), 'schedules'), 'SchedulesPage');
-const DataSourcesPage = lazyRouteComponent(() => import('../features/datasources/DataSourcesPage'), 'DataSourcesPage');
+// Its connector connections (CWBA-717) use the datasets' texts.
+const DataSourcesPage = lazyRouteComponent(() => withTexts(import('../features/datasources/DataSourcesPage'), 'datasets'), 'DataSourcesPage');
 const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets', 'schedules'), 'DatasetsPage');
 const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
@@ -245,6 +246,22 @@ const indexHtmlRoute = createRoute({
   },
 });
 
+/**
+ * Development only (CWBA-419): the @helix/ui catalogue. import.meta.env.DEV is false in a build, so neither the route
+ * nor the page is in the production bundle.
+ */
+export const DEV_ONLY_PATHS = ['/dev/catalogue'];
+const devRoutes = () =>
+  import.meta.env.DEV
+    ? [
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: DEV_ONLY_PATHS[0]!,
+          component: lazyRouteComponent(() => import('../dev/Catalogue'), 'Catalogue'),
+        }),
+      ]
+    : [];
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   indexHtmlRoute,
@@ -260,6 +277,7 @@ const routeTree = rootRoute.addChildren([
   viewRoute,
   contentRoute,
   pluginAreaRoute,
+  ...devRoutes(),
 ]);
 
 /** The console is served from /pentaho/console/ (vite `base`). */
