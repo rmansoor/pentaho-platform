@@ -137,7 +137,7 @@ const refusalSchema = z.object({ reason: z.string(), message: z.string() });
 const refusedSchema = z.object({ refusals: z.array(refusalSchema) });
 
 
-/** The server said no (422), with its reasons. */
+/** The server said no (422, or 409 when in use), with its reasons. */
 export class PluginRefusedError extends Error {
   constructor(readonly refusals: PluginRefusal[]) {
     super(refusals.map((r) => r.message).join(' '));
@@ -154,6 +154,11 @@ async function ok(response: Response, path: string): Promise<Response> {
   if (response.status === 422) {
     const body = refusedSchema.safeParse(await response.json().catch(() => null));
     throw new PluginRefusedError(body.success ? body.data.refusals : [{ reason: 'REFUSED', message: `422 ${response.statusText}`.trim() }]);
+  }
+  if (response.status === 409) {
+    // in use (CWBA-632: a connector plugin whose connectors saved connections use); other conflicts stay ApiErrors
+    const body = refusedSchema.safeParse(await response.clone().json().catch(() => null));
+    if (body.success) throw new PluginRefusedError(body.data.refusals);
   }
   if (!response.ok) throw new ApiError(response.status, response.url || path, `${response.status} ${response.statusText}`.trim());
   return response;
