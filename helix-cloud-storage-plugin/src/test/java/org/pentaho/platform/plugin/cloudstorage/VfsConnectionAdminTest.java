@@ -126,6 +126,33 @@ public class VfsConnectionAdminTest {
     return r;
   }
 
+  /**
+   * On the server the handle opens only what is saved in the plugin's file, by connection id and field. A new
+   * connection, or a test of new secrets, must still be checked with the secrets as sent.
+   */
+  @Test
+  public void secretsAreCheckedAsSentWhenTheOpenerReadsOnlyWhatIsSaved() {
+    VfsConnectionServiceImpl.SecretOpener fromTheFile = ( record, field ) -> store.get().stream()
+      .filter( saved -> saved.getId().equals( record.getId() ) ).findFirst()
+      .map( saved -> secrets.open( saved, field ) ).orElse( "" );
+    VfsConnectionServiceImpl handleService = new VfsConnectionServiceImpl( store, fromTheFile, u -> roles.getOrDefault( u, List.of() ),
+      "Administrator", type -> "mem".equals( type ) ? Optional.of( memory ) : Optional.empty(), audit::add );
+    VfsConnectionAdmin handleAdmin = new VfsConnectionAdmin( platform( () -> true ), store, secrets::seal, handleService,
+      () -> List.of( memory ), audit::add );
+
+    assertNull( handleAdmin.test( null, request( "Sales bucket" ) ) );
+    VfsConnectionAdmin.AdminView v = handleAdmin.create( request( "Sales bucket" ) );
+    assertEquals( Map.of( "secretKey", true ), v.secrets );
+    assertNull( handleAdmin.test( v.id, null ) );
+    assertEquals( MemoryProvider.GOOD_SECRET, memory.lastSecrets.get( "secretKey" ) );
+
+    // a test of another secret uses that one, not the saved one
+    VfsConnectionAdmin.Request wrong = new VfsConnectionAdmin.Request();
+    wrong.secrets = Map.of( "secretKey", "not-the-secret-123" );
+    assertNotNull( handleAdmin.test( v.id, wrong ) );
+    assertEquals( "not-the-secret-123", memory.lastSecrets.get( "secretKey" ) );
+  }
+
   private static ApiException refused( Runnable r ) {
     try {
       r.run();

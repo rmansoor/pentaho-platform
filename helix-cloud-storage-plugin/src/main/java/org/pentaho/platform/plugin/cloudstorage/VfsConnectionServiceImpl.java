@@ -395,13 +395,21 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
    * it would sign in with this server's identity at an endpoint that isn't the vendor's ({@link VfsAddress}).
    */
   Opened open( VfsConnectionRecord record ) throws VfsConnectionException, VfsException.InvalidPath {
+    return open( record, Map.of() );
+  }
+
+  /**
+   * As {@link #open(VfsConnectionRecord)}, for a connection that may not be saved yet: {@code sent} maps the secrets
+   * sealed for this request to what was sent, because the handle opens only what is stored in the plugin's file.
+   */
+  Opened open( VfsConnectionRecord record, Map<String, String> sent ) throws VfsConnectionException, VfsException.InvalidPath {
     Optional<VfsProvider> found = providers.apply( record.getType() );
     String identityProblem = found.map( p -> VfsAddress.serverIdentityProblem( p, record.getSettings() ) ).orElse( null );
     if ( identityProblem != null ) {
       throw new VfsConnectionException( Kind.UNSUPPORTED, "The VFS connection \"" + record.getName() + "\" can't be used: its endpoint "
         + identityProblem + " (Administration › VFS connections)" );
     }
-    Map<String, String> clear = unsealAll( record );
+    Map<String, String> clear = unsealAll( record, sent );
     Opened opened = new Opened( record, Scrubber.of( clear ) );
     VfsProvider provider = found.orElseThrow( () -> new VfsConnectionException( Kind.UNSUPPORTED,
       "This server has no storage provider for connections of type \"" + clean( record.getType() ) + "\"" ) );
@@ -417,8 +425,18 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
 
   /** Every secret of the record, decrypted. Never logged, returned or kept. */
   Map<String, String> unsealAll( VfsConnectionRecord record ) throws VfsConnectionException {
+    return unsealAll( record, Map.of() );
+  }
+
+  /** Every secret of the record, decrypted; one sealed for this request (a key of {@code sent}) is taken as sent. */
+  Map<String, String> unsealAll( VfsConnectionRecord record, Map<String, String> sent ) throws VfsConnectionException {
     Map<String, String> clear = new LinkedHashMap<>();
     for ( Map.Entry<String, String> e : record.getSecrets().entrySet() ) {
+      String plain = e.getValue() == null ? null : sent.get( e.getValue() );
+      if ( plain != null ) {
+        clear.put( e.getKey(), plain );
+        continue;
+      }
       try {
         clear.put( e.getKey(), secrets.open( record, e.getKey() ) );
       } catch ( IllegalStateException u ) {

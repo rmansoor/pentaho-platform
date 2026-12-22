@@ -31,6 +31,7 @@ import org.pentaho.platform.plugin.cloudstorage.ApiException.Code;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -582,16 +583,17 @@ public class VfsConnectionAdmin {
     if ( c.getId() == null ) {
       c.setId( "test-" + UUID.randomUUID() );
     }
+    Map<String, String> sent = new HashMap<>();
     if ( r != null ) {
       List<VfsConnectionRecord> others = new ArrayList<>( all );
       others.removeIf( x -> x.getId().equals( id ) );
-      apply( c, r, others );
+      apply( c, r, others, sent );
     }
     String result;
     VfsConnectionServiceImpl.Opened opened = null;
     Scrubber scrubber = Scrubber.NONE;
     try {
-      opened = service.open( c );
+      opened = service.open( c, sent );
       scrubber = opened.scrubber;
       opened.client.probe();
       result = null;
@@ -677,6 +679,11 @@ public class VfsConnectionAdmin {
 
   /** Copies a request onto a connection, checking it; secrets are encrypted here, kept when left out. */
   void apply( VfsConnectionRecord c, Request r, List<VfsConnectionRecord> all ) {
+    apply( c, r, all, new HashMap<>() );
+  }
+
+  /** As above; {@code sent} gets each secret sealed here, mapped to what was sent (kept in memory for this request only). */
+  void apply( VfsConnectionRecord c, Request r, List<VfsConnectionRecord> all, Map<String, String> sent ) {
     if ( r == null ) {
       throw new ApiException( Code.INVALID_REQUEST, "Send the connection as JSON" );
     }
@@ -774,7 +781,9 @@ public class VfsConnectionAdmin {
           if ( e.getValue().length() > 65536 ) {
             throw invalid( t, "secrets." + f.name(), "is too long" );
           }
-          stored.put( f.name(), secrets.seal( c.getId(), f.name(), e.getValue() ) );
+          String sealed = secrets.seal( c.getId(), f.name(), e.getValue() );
+          sent.put( sealed, e.getValue() );
+          stored.put( f.name(), sealed );
         }
       }
     }
@@ -822,7 +831,7 @@ public class VfsConnectionAdmin {
     candidate.setContainer( container );
     candidate.setPrefix( prefix );
     try {
-      Map<String, String> clear = service.unsealAll( candidate );
+      Map<String, String> clear = service.unsealAll( candidate, sent );
       List<String> problems = t.problems( VfsConnectionServiceImpl.toVfs( candidate ), clear );
       if ( !problems.isEmpty() ) {
         Scrubber scrub = Scrubber.of( clear );
