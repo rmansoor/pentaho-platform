@@ -89,7 +89,7 @@ public class PluginStagerTest {
     Files.writeString( dir.resolve( "plugin.xml" ), "<plugin name=\"" + id + "\"/>" );
     Files.createDirectories( folders.manifest( id ).getParent() );
     Files.writeString( folders.manifest( id ), "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"" + id
-      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\"}" );
+      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\"}}" );
   }
 
   void assertNothingStaged() throws Exception {
@@ -130,10 +130,10 @@ public class PluginStagerTest {
 
   @Test
   public void historyIsOnlyAppendedTo() throws Exception {
-    stage( TestHpk.server( "a", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
-    stage( TestHpk.server( "b", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    stage( TestHpk.server( "alpha", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    stage( TestHpk.server( "bravo", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
     JsonNode history = JSON.readTree( folders.state().toFile() ).get( "history" );
-    assertEquals( List.of( "a", "b" ), List.of( history.get( 0 ).get( "id" ).asText(), history.get( 1 ).get( "id" ).asText() ) );
+    assertEquals( List.of( "alpha", "bravo" ), List.of( history.get( 0 ).get( "id" ).asText(), history.get( 1 ).get( "id" ).asText() ) );
   }
 
   @Test
@@ -193,7 +193,7 @@ public class PluginStagerTest {
     // the kept previous version comes back only through roll back (CWBA-559), never through upgrade
     Files.createDirectories( folders.previous() );
     Files.writeString( folders.previousManifest( "sales" ), "{\"manifestVersion\":1,\"id\":\"sales\",\"name\":\"sales\","
-      + "\"version\":\"1.1.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\"}" );
+      + "\"version\":\"1.1.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\"}}" );
     assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
     assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
     assertNothingStaged();
@@ -213,10 +213,17 @@ public class PluginStagerTest {
   }
 
   @Test
-  public void withoutProvidesJsonItWarns() throws Exception {
+  public void withoutProvidesJsonNothingIsStaged() throws Exception {
     Files.delete( folders.provides() );
-    PluginStager.Staged s = stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
-    assertTrue( s.warnings().get( 0 ).contains( "provides.json" ) );
+    assertEquals( Reason.HELIX_VERSION, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
+  }
+
+  @Test
+  public void anUnreadableInstalledManifestBlocksAnUpgrade() throws Exception {
+    installed( "sales", "1.2.0" );
+    Files.writeString( folders.manifest( "sales" ), "{broken" );
+    assertEquals( Reason.BAD_MANIFEST, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
   }
 
   @Test

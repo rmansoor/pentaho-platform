@@ -172,6 +172,11 @@ public class PluginStager {
       throw refused( Reason.MISSING_PLUGIN, id + " is not installed; install it instead" );
     }
     if ( action == Action.UPGRADE ) {
+      if ( Files.exists( folders.manifest( id ) ) && manifestVersion( folders.manifest( id ) ).isEmpty() ) {
+        // without the installed version there is no telling an upgrade from a downgrade: refuse
+        throw refused( Reason.BAD_MANIFEST, "the installed manifest of " + id + " can't be read, so " + who
+          + " can't be compared with it" );
+      }
       Optional<Version> current = installedVersion( id );
       if ( current.isPresent() ) {
         int c = m.version().compareTo( current.get() );
@@ -188,7 +193,7 @@ public class PluginStager {
   }
 
   /** The server to check against: its provides.json, and the other plugins the manager installed. */
-  private Resolver.Target target( String id, List<String> warnings ) throws IOException {
+  private Resolver.Target target( String id, List<String> warnings ) throws IOException, PackageRefusedException {
     List<Manifest> others = new ArrayList<>();
     Path installed = folders.root().resolve( "installed" );
     if ( Files.isDirectory( installed ) ) {
@@ -201,8 +206,9 @@ public class PluginStager {
       }
     }
     if ( !Files.isRegularFile( folders.provides() ) ) {
-      warnings.add( "This server has no provides.json, so the Helix version and server libraries were not checked." );
-      return new Resolver.Target( null, null, Runtime.version().feature(), List.of(), List.copyOf( others ) );
+      // a server built before the Plugin Manager (CWBA-554): nothing to check the plugin against
+      throw refused( Reason.HELIX_VERSION, "This server has no " + PluginManagerFolders.ROOT
+        + "/provides.json, so it can't tell whether " + id + " fits it. Plugins need a server built with the Plugin Manager." );
     }
     return Resolver.Target.server( ServerFacts.read( folders.system() ), List.copyOf( others ) );
   }
