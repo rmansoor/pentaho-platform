@@ -17,6 +17,8 @@ import org.pentaho.helix.plugins.stage.Applier;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.PluginLock;
 import org.pentaho.helix.plugins.stage.StateFile;
+import org.pentaho.helix.plugins.stage.Stager;
+import org.pentaho.helix.plugins.PackageRefusedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +42,9 @@ import java.util.Map;
 public final class PluginStartup {
 
   private static final Logger log = LoggerFactory.getLogger( PluginStartup.class );
+
+  /** Who a roll back the manager stages by itself is recorded as. */
+  public static final String AUTO_ROLLBACK_USER = "plugin-manager (auto-rollback)";
 
   private static volatile List<Applier.Result> appliedThisStart = List.of();
 
@@ -105,6 +110,17 @@ public final class PluginStartup {
         new StateFile( Layout.server( system ).state() ).append( event );
       } catch ( IOException e ) {
         log.warn( "Plugin Manager: the failed start of {} could not be recorded: {}", r.id(), e.getMessage() );
+      }
+      if ( r.action() == Action.UPGRADE
+        && PluginManagerConfig.load( new PluginManagerFolders( system ) ).autoRollback() ) {
+        try {
+          new Stager( Layout.server( system ), clock ).stageRollback( r.id(), AUTO_ROLLBACK_USER );
+          PluginAudit.line( "stage-rollback", r.id(), r.version(), "by itself: the upgrade did not load (auto-rollback)" );
+          log.error( "Plugin Manager: {} goes back to its previous version at the next start (auto-rollback=true)",
+            r.id() );
+        } catch ( IOException | PackageRefusedException e ) {
+          log.error( "Plugin Manager: {} could not be rolled back by itself: {}", r.id(), e.getMessage() );
+        }
       }
     }
     appliedThisStart = List.of();

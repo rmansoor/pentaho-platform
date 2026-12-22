@@ -23,7 +23,10 @@ import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.helix.plugins.stage.Layout;
+import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
@@ -34,6 +37,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -161,6 +166,66 @@ public class PluginManagerV1Resource {
           log.warn( "Plugin Manager: {} could not be deleted: {}", upload, e.getMessage() );
         }
       }
+    }
+  }
+
+  /** Plugin ids, as in helix-plugin.json; anything else in the address is refused before it touches a path. */
+  private static final java.util.regex.Pattern PLUGIN_ID = java.util.regex.Pattern.compile( "^[a-z][a-z0-9-]{1,63}$" );
+
+  /**
+   * Stages putting the kept previous version of a plugin back at the next start (CWBA-559). Works after a failed
+   * upgrade and after a working one; the version put back keeps its own settings.
+   */
+  @POST
+  @Path( "/plugins/{id}/rollback" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response rollback( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
+        .stageRollback( id, user() );
+      PluginAudit.line( "stage-rollback", id, staged.version(), "by " + user() );
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "id", id );
+      body.put( "version", staged.version() );
+      body.put( "action", "rollback" );
+      body.put( "restartNeeded", true );
+      return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
+    } catch ( PackageRefusedException e ) {
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the roll back of {} could not be staged", id, e );
+      return Response.serverError().build();
+    }
+  }
+
+  /** Cancels the change waiting for the next start (install, upgrade, roll back or remove). 404 when none waits. */
+  @DELETE
+  @Path( "/pending/{id}" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response cancel( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      if ( !new Stager( Layout.server( folders().system() ), Clock.systemUTC() ).cancel( id, user() ) ) {
+        return Response.status( Response.Status.NOT_FOUND ).build();
+      }
+      PluginAudit.line( "cancel", id, null, "by " + user() );
+      return Response.noContent().build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the waiting change of {} could not be cancelled", id, e );
+      return Response.serverError().build();
     }
   }
 
