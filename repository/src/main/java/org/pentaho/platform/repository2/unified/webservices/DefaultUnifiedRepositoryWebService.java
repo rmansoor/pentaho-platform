@@ -74,6 +74,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   protected RepositoryFileTreeAdapter repositoryFileTreeAdapter;
 
+  private SharedConnectionPasswords sharedConnectionPasswords;
+
   // ~ Constructors
   // ====================================================================================================
 
@@ -128,18 +130,26 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public NodeRepositoryFileDataDto getDataAsNodeForRead( final String fileId ) {
     NodeRepositoryFileData fileData = repo.getDataForRead( fileId, NodeRepositoryFileData.class );
-    return fileData != null ? nodeRepositoryFileDataAdapter.marshal( fileData ) : null;
+    return fileData != null ? passwords().out( fileId, nodeRepositoryFileDataAdapter.marshal( fileData ) ) : null;
+  }
+
+  /** The passwords of shared connections, as they go out and come back (the repository may be set in tests). */
+  private SharedConnectionPasswords passwords() {
+    if ( sharedConnectionPasswords == null ) {
+      sharedConnectionPasswords = new SharedConnectionPasswords( repo );
+    }
+    return sharedConnectionPasswords;
   }
 
   public List<NodeRepositoryFileDataDto> getDataAsNodeForReadInBatch( final List<RepositoryFileDto> files ) {
     List<NodeRepositoryFileDataDto> data = new ArrayList<NodeRepositoryFileDataDto>( files.size() );
     for ( RepositoryFileDto f : files ) {
       if ( f.getVersionId() == null ) {
-        data.add( nodeRepositoryFileDataAdapter
-            .marshal( repo.getDataForRead( f.getId(), NodeRepositoryFileData.class ) ) );
+        data.add( passwords().out( f.getId(), nodeRepositoryFileDataAdapter
+            .marshal( repo.getDataForRead( f.getId(), NodeRepositoryFileData.class ) ) ) );
       } else {
-        data.add( nodeRepositoryFileDataAdapter.marshal( repo.getDataAtVersionForRead( f.getId(), f.getVersionId(),
-            NodeRepositoryFileData.class ) ) );
+        data.add( passwords().out( f.getId(), nodeRepositoryFileDataAdapter.marshal(
+            repo.getDataAtVersionForRead( f.getId(), f.getVersionId(), NodeRepositoryFileData.class ) ) ) );
       }
     }
     return data;
@@ -306,8 +316,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public RepositoryFileDto updateFile( RepositoryFileDto file, NodeRepositoryFileDataDto data, String versionMessage ) {
+    NodeRepositoryFileDataDto kept = file == null ? data : passwords().in( file.getId(), data );
     return repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
-        nodeRepositoryFileDataAdapter.unmarshal( data ), versionMessage ) );
+        nodeRepositoryFileDataAdapter.unmarshal( kept ), versionMessage ) );
   }
 
   public boolean canUnlockFile( String fileId ) {
@@ -323,8 +334,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   public NodeRepositoryFileDataDto getDataAsNodeForReadAtVersion( String fileId, String versionId ) {
-    return nodeRepositoryFileDataAdapter.marshal( repo.getDataAtVersionForRead( fileId, versionId,
-        NodeRepositoryFileData.class ) );
+    return passwords().out( fileId, nodeRepositoryFileDataAdapter.marshal( repo.getDataAtVersionForRead( fileId,
+        versionId, NodeRepositoryFileData.class ) ) );
   }
 
   public List<RepositoryFileAclAceDto> getEffectiveAces( String fileId ) {
