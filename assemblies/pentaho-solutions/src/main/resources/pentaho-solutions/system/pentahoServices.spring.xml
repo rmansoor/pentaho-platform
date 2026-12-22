@@ -176,6 +176,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.RepositoryImportResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerResource" scope="request"/>
+  <!-- Plugin Manager API v1 (CWBA-555) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerV1Resource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemUsersResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRolesResource" scope="request"/>

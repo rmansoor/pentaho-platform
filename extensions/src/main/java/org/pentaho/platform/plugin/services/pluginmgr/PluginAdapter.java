@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.plugin.services.pluginmgr;
 
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.api.engine.IPentahoPublisher;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
@@ -35,6 +36,8 @@ public class PluginAdapter implements IPentahoSystemListener, IPentahoPublisher 
       return false;
     }
     pluginManager.reload();
+    // kept for the Plugin Manager API, which says why a plugin failed (CWBA-555)
+    PluginLoadReport.record( PluginMessageLogger.getAll() );
     return true;
   }
 
@@ -67,6 +70,7 @@ public class PluginAdapter implements IPentahoSystemListener, IPentahoPublisher 
         return Messages.getInstance().getString( "PluginAdapter.ERROR_0001_PLUGIN_MANAGER_NOT_CONFIGURED" ); //$NON-NLS-1$
       }
       pluginManager.reload( session );
+      PluginLoadReport.record( PluginMessageLogger.getAll() );
       String rtn = PluginMessageLogger.getAll().toString();
       return rtn;
     } finally {

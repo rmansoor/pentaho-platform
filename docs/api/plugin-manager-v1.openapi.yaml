@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Helix Plugin Manager API
+  version: "1"
+  description: >-
+    The Plugin Manager's API (epic CWBA-535). Served under /pentaho/api/plugin-manager/v1. The older
+    /pentaho/api/plugin-manager endpoints (overlays, perspectives, ids, settings) are separate and unchanged.
+    Only administrators may call it until the "Manage plugins" permission exists (CWBA-561).
+servers:
+  - url: /pentaho/api/plugin-manager/v1
+paths:
+  /installed:
+    get:
+      summary: List installed plugins (CWBA-555)
+      description: >-
+        Every plugin in pentaho-solutions/system: built-in ones (no Plugin Manager manifest) and those the Plugin
+        Manager installed, with version, status and, for the latter, where they came from and the package checksum.
+      responses:
+        "200":
+          description: The plugins, sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installed"
+        "401":
+          description: Not signed in
+        "403":
+          description: Not allowed to manage plugins
+components:
+  schemas:
+    Installed:
+      type: object
+      required: [restartNeeded, plugins]
+      properties:
+        restartNeeded:
+          type: boolean
+          description: A change waits for the next start of the server
+        plugins:
+          type: array
+          items:
+            $ref: "#/components/schemas/Plugin"
+    Plugin:
+      type: object
+      required: [id, name, builtIn, status]
+      properties:
+        id: { type: string, description: "Plugin id; also its folder in system/" }
+        name: { type: string }
+        version: { type: string, nullable: true, description: "Manifest version, else the folder's version.xml" }
+        vendor: { type: string, nullable: true }
+        kind: { type: string, nullable: true, enum: [server, pdi, both, library] }
+        license: { type: string, nullable: true, description: "License id, or none" }
+        builtIn: { type: boolean, description: "No Plugin Manager manifest: shipped with the server or copied in" }
+        status: { type: string, enum: [running, failed, disabled, restart-needed] }
+        reason: { type: string, nullable: true, description: "Why it failed, from the last plugin load" }
+        source: { type: string, nullable: true, description: "Where the Plugin Manager installed it from" }
+        sha256: { type: string, nullable: true, description: "The installed package's SHA-256" }
+        installedAt: { type: string, format: date-time, nullable: true }
+        installedBy: { type: string, nullable: true }
