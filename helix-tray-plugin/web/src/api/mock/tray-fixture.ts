@@ -254,6 +254,16 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),
     resumeWorker: async (id) => setState(id, 'ONLINE', ['ONLINE', 'DRAINING', 'STALE']),
+    clearWorkerRest: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
+      const changed = { ...w, resting: undefined };
+      workerList = workerList.map((x) => (x.workerId === id ? changed : x));
+      if (details[id]) details[id] = { ...details[id]!, resting: undefined };
+      return changed;
+    },
     removeWorker: async (id) => {
       if (failing) return fail();
       await wait();

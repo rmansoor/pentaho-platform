@@ -1,6 +1,6 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { CONTEXT_ROOT, getJson, getText } from './http';
 import { currentLocale } from '../i18n';
 
@@ -64,12 +64,10 @@ export interface PluginMenuSource {
 }
 
 const overlaysSchema = z.object({
-  overlay: z
-    .union([
-      z.array(z.looseObject({ id: z.string(), source: z.string().nullish(), resourceBundleUri: z.string().nullish(), priority: z.number().nullish() })),
-      z.looseObject({ id: z.string(), source: z.string().nullish(), resourceBundleUri: z.string().nullish(), priority: z.number().nullish() }),
-    ])
-    .nullish(),
+  overlay: z.nullish(z.union([
+      z.array(z.looseObject({ id: z.string(), source: z.nullish(z.string()), resourceBundleUri: z.nullish(z.string()), priority: z.nullish(z.number()) })),
+      z.looseObject({ id: z.string(), source: z.nullish(z.string()), resourceBundleUri: z.nullish(z.string()), priority: z.nullish(z.number()) }),
+    ])),
 });
 
 export const httpPluginMenuSource: PluginMenuSource = {

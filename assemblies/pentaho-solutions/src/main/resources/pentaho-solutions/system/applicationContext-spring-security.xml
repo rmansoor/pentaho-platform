@@ -63,6 +63,7 @@
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -78,6 +79,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -94,6 +96,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -109,6 +112,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -133,6 +137,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -151,6 +156,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -183,11 +189,22 @@
     <constructor-arg ref="reservedUserNames" />
   </bean>
 
+  <!-- [helix] CWBA-565: scripts sign in to the Plugin Manager's API with a Plugin Manager token (hpm_...). The provider,
+       before the user store, signs them in for that API only; the filter, after every sign-in filter, refuses such a
+       sign-in anywhere else. -->
+  <bean id="pluginManagerTokenAuthenticationProvider"
+        class="org.pentaho.platform.web.http.security.PluginManagerTokenAuthenticationProvider">
+    <constructor-arg ref="singleTenantAuthenticatedAuthorityName" />
+  </bean>
+  <bean id="scopedSignInFilter" class="org.pentaho.platform.web.http.security.ScopedSignInFilter" />
+
   <bean id="authenticationManager" class="org.springframework.security.authentication.ProviderManager">
     <constructor-arg>
       <util:list>
         <!-- [helix] CWBA-183: first, so no directory signs in the reserved repository admin name -->
         <ref bean="reservedUserNameAuthenticationProvider" />
+        <!-- [helix] CWBA-565: Plugin Manager tokens, before the user store -->
+        <ref bean="pluginManagerTokenAuthenticationProvider" />
         <pen:bean class="org.springframework.security.authentication.AuthenticationProvider"/>
         <!-- [helix] the "authentication provider" slot: providers a plugin publishes with
              helix.auth-provider=true, e.g. SSO access tokens -->

@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode, createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { CONTEXT_ROOT, getJson, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 
@@ -29,19 +29,16 @@ export interface DataSource {
 }
 
 const itemsSchema = z.object({
-  Item: z
-    .union([z.string(), z.array(z.string())])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  Item: z.pipe(z.nullish(z.union([z.string(), z.array(z.string())])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 const connectionSchema = z.object({
   name: z.string(),
-  accessType: z.string().nullish(),
-  hostname: z.string().nullish(),
-  databasePort: z.union([z.string(), z.number()]).nullish(),
-  databaseName: z.string().nullish(),
-  databaseType: z.object({ name: z.string().nullish(), shortName: z.string().nullish() }).nullish(),
+  accessType: z.nullish(z.string()),
+  hostname: z.nullish(z.string()),
+  databasePort: z.nullish(z.union([z.string(), z.number()])),
+  databaseName: z.nullish(z.string()),
+  databaseType: z.nullish(z.object({ name: z.nullish(z.string()), shortName: z.nullish(z.string()) })),
 });
 
 /** "Hypersonic · localhost:9001/SampleData (JNDI)". Exported for tests. */
@@ -69,6 +66,41 @@ export interface DatabaseType {
   defaultPort?: number;
 }
 
+/** A setting of a connector plugin's connection form (CWBA-622), from its descriptor. */
+export interface ConnectorProperty {
+  name: string;
+  label: string;
+  type: 'string' | 'int' | 'bool' | 'enum' | 'file' | 'text';
+  required: boolean;
+  /** Stored encrypted and never sent back: the field shows only whether one is saved. */
+  secret: boolean;
+  default: string | number | boolean | null;
+  values: string[] | null;
+  group: 'basic' | 'auth' | 'advanced';
+  showWhen: { property: string; equals: unknown[] } | null;
+  help: string | null;
+}
+
+/** A connector plugin installed on the server (CWBA-622). */
+export interface Connector {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string;
+  /** The database type of its connections (CONNECTOR_<ID>); null for connectors that aren't JDBC. */
+  type: string | null;
+  /** Where its icon is, below the API root; null when it has none. */
+  icon: string | null;
+  properties: ConnectorProperty[];
+  capabilities: string[];
+}
+
+/** Connector connections' types start with this. */
+export const CONNECTOR_TYPE_PREFIX = 'CONNECTOR_';
+
+/** Settings that are fields of every connection rather than attributes, by the connector's name for them. */
+export const CONNECTOR_FIELDS = { host: 'host', port: 'port', database: 'database', user: 'username', password: 'password' } as const;
+
 /** A JDBC connection as edited in the console. `raw` keeps every server field we don't edit. */
 export interface ConnectionForm {
   name: string;
@@ -81,16 +113,21 @@ export interface ConnectionForm {
   username: string;
   /** Blank keeps the saved password when editing. */
   password: string;
+  /** A connector connection's other settings (its attributes); a secret left blank keeps the saved one. */
+  settings?: Record<string, string>;
   raw: Record<string, unknown>;
 }
 
 export function connectionBody(form: ConnectionForm, types: DatabaseType[]): string {
   const type = types.find((t) => t.shortName === form.typeShortName);
+  const connector = form.typeShortName.startsWith(CONNECTOR_TYPE_PREFIX);
+  const rawAttributes = (form.raw.attributes as Record<string, string> | undefined) ?? {};
   return JSON.stringify({
     attributes: {},
     extraOptions: {},
     connectionPoolingProperties: {},
     ...form.raw,
+    ...(connector ? { attributes: { ...rawAttributes, ...(form.settings ?? {}) } } : {}),
     name: form.name.trim(),
     databaseType: { ...((form.raw.databaseType as object) ?? {}), name: type?.name ?? form.typeShortName, shortName: form.typeShortName },
     accessType: form.access,
@@ -113,6 +150,11 @@ export function connectionFormFrom(raw: Record<string, unknown>): ConnectionForm
     database: String(raw.databaseName ?? ''),
     username: String(raw.username ?? ''),
     password: '',
+    settings: Object.fromEntries(
+      Object.entries((raw.attributes ?? {}) as Record<string, unknown>)
+        .filter(([, v]) => v != null)
+        .map(([k, v]) => [k, String(v)]),
+    ),
     raw,
   };
 }
@@ -125,6 +167,8 @@ export interface DataSourceSource {
   /** Tries the connection on the server without saving it; never throws for a failed connection. `message` is for people. */
   testConnection(body: string): Promise<{ ok: boolean; message: string }>;
   saveConnection(name: string, body: string): Promise<void>;
+  /** The connector plugins installed on the server (CWBA-622); none when the server has no connector list. */
+  connectors?(signal?: AbortSignal): Promise<Connector[]>;
   /**
    * Whether the Studio Models plugin (the analysis model designer, CWBA-309) is installed and lets this user design
    * models. False when the plugin isn't there, so the console shows no designer actions.
@@ -162,9 +206,9 @@ export const metadataDesignerUrl = (domainId: string): string =>
 // Studio Models' lists; canSave is there with ?access=true (a Studio Models without it gives none: then each model
 // counts as editable, and Studio Models still checks on save)
 const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
-  z.object({ [key]: z.array(z.object({ [id]: z.string(), canSave: z.boolean().optional() }).passthrough()) });
+  z.object({ [key]: z.array(z.looseObject({ [id]: z.string(), canSave: z.optional(z.boolean()) })) });
 
-const testAnswerSchema = z.object({ connected: z.boolean().optional(), reason: z.string().optional(), path: z.string().optional() });
+const testAnswerSchema = z.object({ connected: z.optional(z.boolean()), reason: z.optional(z.string()), path: z.optional(z.string()) });
 
 /** What a connection test's answer means (CWBA-438). The server sends a reason, never the database's own text. */
 export function describeTest(
@@ -231,9 +275,7 @@ export const httpDataSourceSource: DataSourceSource = {
   },
   async databaseTypes(signal) {
     const schema = z.object({
-      dbTypes: z
-        .union([z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())])
-        .transform((v) => (Array.isArray(v) ? v : [v])),
+      dbTypes: z.pipe(z.union([z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())]), z.transform((v) => (Array.isArray(v) ? v : [v]))),
     });
     const { dbTypes } = await getJson(`${PLUGIN_ROOT}/data-access/api/dialect/getDatabaseTypes`, schema, signal);
     return dbTypes
@@ -252,6 +294,45 @@ export const httpDataSourceSource: DataSourceSource = {
     const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/connections/test`, { body, contentType: 'application/json', accept: 'application/json' });
     const answer = testAnswerSchema.safeParse(await response.json().catch(() => null));
     return describeTest(JSON.parse(body) as Record<string, unknown>, response.status, answer.success ? answer.data : {});
+  },
+  async connectors(signal) {
+    // Lenient: a field the console doesn't know as given falls back rather than failing the whole list.
+    const or = <T,>(schema: z.ZodMiniType<T>, fallback: T) => z.catch(schema, fallback);
+    const nullable = <T,>(schema: z.ZodMiniType<T>) =>
+      or(
+        z.pipe(
+          z.nullable(z.optional(schema)),
+          z.transform((v) => v ?? null),
+        ),
+        null,
+      ) as z.ZodMiniType<T | null>;
+    const property = z.object({
+      name: z.string(),
+      label: z.string(),
+      type: or(z.enum(['string', 'int', 'bool', 'enum', 'file', 'text']), 'string'),
+      required: or(z.boolean(), false),
+      secret: or(z.boolean(), false),
+      default: nullable(z.union([z.string(), z.number(), z.boolean()])),
+      values: nullable(z.array(z.string())),
+      group: or(z.enum(['basic', 'auth', 'advanced']), 'basic'),
+      showWhen: nullable(z.object({ property: z.string(), equals: z.array(z.unknown()) })),
+      help: nullable(z.string()),
+    });
+    const schema = z.object({
+      connectors: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          description: nullable(z.string()),
+          category: z.string(),
+          type: nullable(z.string()),
+          icon: nullable(z.string()),
+          properties: z.array(property),
+          capabilities: or(z.array(z.string()), []),
+        }),
+      ),
+    });
+    return (await getJson('/connectors/v1/installed', schema, signal)).connectors;
   },
   async saveConnection(name, body) {
     const response = await send('PUT', `${BASE}/jdbc/connection/${enc(name)}`, { body, contentType: 'application/json' });

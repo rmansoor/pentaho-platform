@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -74,6 +75,11 @@ public final class PluginToggles {
 
   public static boolean changedSinceStart( String id ) {
     return CHANGED_SINCE_START.contains( id );
+  }
+
+  /** The plugins turned off or on since this start, sorted. */
+  public static List<String> changedSinceStart() {
+    return CHANGED_SINCE_START.stream().sorted().toList();
   }
 
   public static boolean anyChangedSinceStart() {

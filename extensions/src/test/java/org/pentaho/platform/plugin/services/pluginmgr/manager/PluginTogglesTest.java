@@ -91,6 +91,15 @@ public class PluginTogglesTest {
   }
 
   @Test
+  public void waitingTogglesAreListedAsPendingChanges() throws Exception {
+    PluginToggles.set( system, "sales", false, "admin", CLOCK );
+    List<java.util.Map<String, String>> pending = new PluginInventory( system, List::of, List::of ).pendingChanges();
+    assertEquals( 1, pending.size() );
+    assertEquals( "sales", pending.get( 0 ).get( "id" ) );
+    assertEquals( "disable", pending.get( 0 ).get( "action" ) );
+  }
+
+  @Test
   public void onlyInstalledPlugins() {
     assertThrows( NoSuchFileException.class, () -> PluginToggles.set( system, "nothing", false, "admin", CLOCK ) );
   }

@@ -27,6 +27,19 @@ If your change goes over the budget, load the new code with the area that needs 
 `router.tsx` for a page, `lazySheet` (`src/shell/lazy-sheet.tsx`) for a sheet or dialog. Many new texts for
 one area can load with it too (`AREAS` in `src/i18n/index.ts`). The budget can only go down.
 
+Three things keep the first download small (CWBA-597). Keep them that way:
+
+- **zod/mini in the first download.** The API modules the first screen needs (`http`, `bootstrap`, `repo`,
+  `scheduler`, `datasources`, `plugin-menu`, `pick-lists`, `reporting`) import `zod/mini`, whose functions
+  (`z.nullish(z.string())`, `z.pipe(schema, z.transform(fn))`) leave out what they don't use. One
+  `import { z } from 'zod'` in a module the first screen loads brings back all of zod, about 10 KB gzip.
+  Modules that load on demand can use either.
+- **HTTP sources load with their first call.** `httpDatasetSource` and `httpAdminSource` forward each call to
+  `datasets-http.ts` and `admin-http.ts`, which load on first use. Their schemas and requests belong in those
+  files, not in `datasets.ts` or `admin.ts`.
+- **Messages are parsed at build time** (`precompile-messages.ts`), so the build has no ICU parser. A message
+  that isn't valid ICU fails the build.
+
 ## Accessibility
 
 `axe.gate.ts` opens each screen in `screens.ts`, light and dark, on a build that uses the sample data in

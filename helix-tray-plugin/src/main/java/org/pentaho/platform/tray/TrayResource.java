@@ -60,7 +60,8 @@ import java.util.regex.Pattern;
  * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
  * <p>
  * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
- * approve, removing an offline worker and cancelling a job (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
+ * approve, ending a worker's rest after failed runs (CWDI-335), removing an offline worker and cancelling a job
+ * (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
  * <p>
  * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
@@ -456,6 +457,14 @@ public class TrayResource {
   @Produces( MediaType.APPLICATION_JSON )
   public Response approve( @PathParam( "id" ) String id ) {
     return validId( id ) ? change( "POST", "/workers/" + id + "/approve" ) : badId();
+  }
+
+  /** Ends a worker's rest after failed runs (CWDI-335), so Tray sends it jobs again now. */
+  @POST
+  @Path( "/workers/{id}/clear-rest" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response clearRest( @PathParam( "id" ) String id ) {
+    return validId( id ) ? change( "POST", "/workers/" + id + "/clear-rest" ) : badId();
   }
 
   /** Removes an offline or deregistered worker from Tray (Tray refuses any other state with 409). */

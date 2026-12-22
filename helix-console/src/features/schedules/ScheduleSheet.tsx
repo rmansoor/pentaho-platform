@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
-import { Button, Checkbox, cn, Dialog, Switch, toast } from '@helix/ui';
+import { Button, Checkbox, Dialog, Input, Select, Switch, cn, toast } from '@helix/ui';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
-import { Field, inputClass, RecurrenceFields } from './RecurrenceFields';
+import { Field, RecurrenceFields } from './RecurrenceFields';
 import { useSession } from '../../api/repo-context';
 import { schedulerKeys, useBlockouts, useSchedulerSource } from '../../api/scheduler-context';
 import { conflictsFor, describeConflict, fireTimes, specFromRecurrence, toBlockout } from './blockouts';
@@ -179,7 +179,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     <div className="flex h-full flex-col">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
         <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')}>
-          {(id) => <input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} className={inputClass} />}
+          {(id) => <Input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} className="w-full" />}
         </Field>
         <div className="flex flex-col gap-2">
           <Checkbox
@@ -190,13 +190,13 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           {form.dateFormat !== '' && (
             <Field label={t('schedules.sheet.timestampFormat')}>
               {(id) => (
-                <select id={id} value={form.dateFormat} onChange={(e) => set('dateFormat', e.target.value)} className={inputClass}>
+                <Select id={id} value={form.dateFormat} onChange={(e) => set('dateFormat', e.target.value)} size="md" className="w-full">
                   {DATE_FORMATS.map((f) => (
                     <option key={f} value={f}>
                       {f}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           )}
@@ -208,7 +208,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
             {(id) => (
               <div className="flex gap-2">
-                <input id={id} value={displayFolder(form.outputFolder)} readOnly className={cn(inputClass, 'flex-1')} />
+                <Input id={id} value={displayFolder(form.outputFolder)} readOnly className="w-full flex-1" />
                 <Button size="sm" onClick={() => setPicking(true)}>
                   {t('schedules.sheet.browse')}
                 </Button>
@@ -266,18 +266,18 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
           {form.email.enabled && (
             <>
               <Field label={t('schedules.sheet.to')} hint={t('schedules.sheet.toHint')}>
-                {(id) => <input id={id} type="text" inputMode="email" value={form.email.to} onChange={(e) => setEmail('to', e.target.value)} className={inputClass} />}
+                {(id) => <Input id={id} type="text" inputMode="email" value={form.email.to} onChange={(e) => setEmail('to', e.target.value)} className="w-full" />}
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('schedules.sheet.cc')}>
-                  {(id) => <input id={id} type="text" inputMode="email" value={form.email.cc} onChange={(e) => setEmail('cc', e.target.value)} className={inputClass} />}
+                  {(id) => <Input id={id} type="text" inputMode="email" value={form.email.cc} onChange={(e) => setEmail('cc', e.target.value)} className="w-full" />}
                 </Field>
                 <Field label={t('schedules.sheet.bcc')}>
-                  {(id) => <input id={id} type="text" inputMode="email" value={form.email.bcc} onChange={(e) => setEmail('bcc', e.target.value)} className={inputClass} />}
+                  {(id) => <Input id={id} type="text" inputMode="email" value={form.email.bcc} onChange={(e) => setEmail('bcc', e.target.value)} className="w-full" />}
                 </Field>
               </div>
               <Field label={t('schedules.sheet.subject')}>
-                {(id) => <input id={id} value={form.email.subject} onChange={(e) => setEmail('subject', e.target.value)} className={inputClass} />}
+                {(id) => <Input id={id} value={form.email.subject} onChange={(e) => setEmail('subject', e.target.value)} className="w-full" />}
               </Field>
               <Field label={t('schedules.sheet.message')}>
                 {(id) => (
@@ -291,7 +291,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
                 )}
               </Field>
               <Field label={t('schedules.sheet.attachment')}>
-                {(id) => <input id={id} value={form.email.attachmentName} onChange={(e) => setEmail('attachmentName', e.target.value)} className={inputClass} />}
+                {(id) => <Input id={id} value={form.email.attachmentName} onChange={(e) => setEmail('attachmentName', e.target.value)} className="w-full" />}
               </Field>
             </>
           )}

@@ -45,6 +45,8 @@ public final class PluginStartup {
 
   /** Who a roll back the manager stages by itself is recorded as. */
   public static final String AUTO_ROLLBACK_USER = "plugin-manager (auto-rollback)";
+  /** Who start-up changes are recorded as in the audit log (the change itself names who staged it). */
+  private static final String START_UP = "plugin-manager (start-up)";
 
   private static volatile List<Applier.Result> appliedThisStart = List.of();
 
@@ -55,6 +57,8 @@ public final class PluginStartup {
   public static List<Applier.Result> apply( Path system, Clock clock ) {
     Layout layout = Layout.server( system );
     appliedThisStart = List.of();
+    // plugins.yaml first (CWBA-566), so what it stages applies in this start; it never throws
+    WantedStartup.stage( system, clock, System.getenv() );
     if ( !Files.isDirectory( layout.root() ) ) {
       // the Plugin Manager was never used on this server: nothing is read or written
       return List.of();
@@ -67,9 +71,9 @@ public final class PluginStartup {
       List<Applier.Result> results = applier.applyAll();
       for ( Applier.Result r : results ) {
         if ( r.outcome() == Applier.Outcome.APPLIED ) {
-          PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), "applied at start-up" );
+          PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), START_UP, "applied at start-up" );
         } else {
-          PluginAudit.line( "apply-failed", r.id(), r.version(), r.message() );
+          PluginAudit.line( "apply-failed", r.id(), r.version(), START_UP, r.message() );
           log.error( "Plugin Manager: {} {} {} could not be applied, the server starts without it: {}",
             r.action().json(), r.id(), r.version(), r.message() );
         }
@@ -99,7 +103,7 @@ public final class PluginStartup {
       failed.add( r.id() );
       log.error( "Plugin Manager: {} {} was put in place at this start but did not load; see the plugin messages above."
         + " Roll it back to its previous version if it has one.", r.id(), r.version() );
-      PluginAudit.line( "health-failed", r.id(), r.version(), "did not load after " + r.action().json() );
+      PluginAudit.line( "health-failed", r.id(), r.version(), START_UP, "did not load after " + r.action().json() );
       Map<String, String> event = new LinkedHashMap<>();
       event.put( "at", Instant.now( clock ).toString() );
       event.put( "action", "health-failed" );
@@ -115,7 +119,7 @@ public final class PluginStartup {
         && PluginManagerConfig.load( new PluginManagerFolders( system ) ).autoRollback() ) {
         try {
           new Stager( Layout.server( system ), clock ).stageRollback( r.id(), AUTO_ROLLBACK_USER );
-          PluginAudit.line( "stage-rollback", r.id(), r.version(), "by itself: the upgrade did not load (auto-rollback)" );
+          PluginAudit.line( "stage-rollback", r.id(), r.version(), AUTO_ROLLBACK_USER, "the upgrade did not load" );
           log.error( "Plugin Manager: {} goes back to its previous version at the next start (auto-rollback=true)",
             r.id() );
         } catch ( IOException | PackageRefusedException e ) {

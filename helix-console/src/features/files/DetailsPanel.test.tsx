@@ -16,7 +16,8 @@ async function openPanel() {
   await renderApp(REPORTS);
   const grid = await screen.findByRole('grid', { name: 'Files in Reports' });
   await user.click(screen.getByRole('button', { name: 'View' }));
-  await user.click(screen.getByRole('menuitem', { name: 'Show the details panel' }));
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Details panel' }));
+  await user.keyboard('{Escape}');
   const panel = await screen.findByRole('complementary', { name: 'Details' });
   return { user, grid, panel };
 }
@@ -70,7 +71,8 @@ describe('Files: details panel (CWBA-23, FIL-10)', () => {
     await renderApp('/files?path=/public/Steel Wheels');
     const grid = await screen.findByRole('grid', { name: 'Files in Steel Wheels' });
     await user.click(screen.getByRole('button', { name: 'View' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Show the details panel' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Details panel' }));
+    await user.keyboard('{Escape}');
     const panel = await screen.findByRole('complementary', { name: 'Details' });
     await user.click(within(grid).getByText('Reports').closest('[role="row"]')!);
     await user.keyboard('{Control>}');

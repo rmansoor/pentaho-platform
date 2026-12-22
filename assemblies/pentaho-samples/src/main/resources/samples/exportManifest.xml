@@ -5576,10 +5576,109 @@
         </parameters>
     </ExportManifestMondrian>
 
+    <!-- Studio Models examples (CWBA-469): docs/examples/guide.md in pentaho-studio-models -->
+    <ExportManifestMondrian file="Flowboard Subscriptions.mondrian.xml">
+        <catalogName>Flowboard Subscriptions</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Customer 360.mondrian.xml">
+        <catalogName>Flowboard Customer 360</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Billing.mondrian.xml">
+        <catalogName>Flowboard Billing</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Trials.mondrian.xml">
+        <catalogName>Flowboard Trials</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Plans.mondrian.xml">
+        <catalogName>Flowboard Plans</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Care Quality.mondrian.xml">
+        <catalogName>Meridian Care Quality</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Regions.mondrian.xml">
+        <catalogName>Meridian Regions</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Lab Volumes.mondrian.xml">
+        <catalogName>Meridian Lab Volumes</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
     <ExportManifestMetadata domainId="steel-wheels" file="metadata.xmi"/>
     <ExportManifestMetadata domainId="healthcare" file="healthcare.xmi"/>
     <ExportManifestMetadata domainId="saas" file="saas.xmi"/>
     <ExportManifestMetadata domainId="retail" file="retail.xmi"/>
+    <ExportManifestMetadata domainId="Meridian Clinical" file="Meridian Clinical.xmi"/>
+    <ExportManifestMetadata domainId="Meridian Secure" file="Meridian Secure.xmi"/>
 
     <ExportManifestDatasource>
         <name>SampleData</name>

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { ApiError, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 

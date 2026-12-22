@@ -6,7 +6,7 @@ import { useSession } from '../../api/repo-context';
 import { t } from '../../i18n';
 import {
   MIN_PASSWORD_LENGTH,
-  SAMPLE_ROLE,
+  SAMPLE_ROLES,
   SAMPLE_USERS,
   createSampleUsers,
   passwordProblem,
@@ -193,7 +193,7 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
         open={open && removing}
         onClose={() => setRemoving(false)}
         title={t('admin.samples.removeTitle')}
-        description={t('admin.samples.removeDescription', { names: present.map((u) => u.name).join(', '), role: SAMPLE_ROLE })}
+        description={t('admin.samples.removeDescription', { names: present.map((u) => u.name).join(', '), role: SAMPLE_ROLES.join(', ') })}
         actions={
           <>
             <Button size="sm" onClick={() => setRemoving(false)}>

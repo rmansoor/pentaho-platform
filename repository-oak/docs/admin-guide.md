@@ -35,7 +35,21 @@ To move it:
 1. Stop the server.
 2. Back up `pentaho-solutions/system/jackrabbit` and the Jackrabbit 2 database (on the bundled server:
    `tomcat/bin/data/hsqldb`).
-3. In the server folder, check, then migrate:
+3. Get the migration tool. It is **not in the server zip**: it is its own download,
+   `helix-repository-migration-<version>.zip`, published next to the server zip (the `helix-rebrand-latest`
+   pre-release for development builds; the release page for releases). Take the one with the server's version, and
+   unzip it into the server folder (the one with `start-pentaho.sh`):
+
+   ```
+   cd /path/to/pentaho-server
+   unzip /path/to/helix-repository-migration-<version>.zip
+   ```
+
+   It adds `migrate-repository.sh`, `migrate-repository.bat` and `migrate-repository/` (with its README); nothing of
+   the server is replaced. Servers that never ran Jackrabbit 2 do not need it. (Since CWBA-661: Apache's
+   `oak-upgrade` jar, which the tool used, carries old copies of many libraries; the download ships only Oak's
+   upgrade classes and runs on the server's own libraries.)
+4. In the server folder, check, then migrate:
 
    ```
    ./migrate-repository.sh --check      # pre-flight only, nothing written
@@ -46,7 +60,9 @@ To move it:
    (`jackrabbit/repository.xml`, `jdbc/jackrabbit`), the target (`oak.store`), and the passwords (from `context.xml`,
    or it asks; never on the command line). It refuses to run while the server is up. It ends with a verification of
    every node, user and version, and prints the settings to use.
-4. Set `backend=oak` and the `oak.store` it printed, and start the server.
+5. Set `backend=oak` and the `oak.store` it printed, and start the server.
+6. Once the rollback window is over, the tool can be removed: `migrate-repository.sh`, `migrate-repository.bat` and
+   `migrate-repository/`.
 
 Details and options: `repository-oak-migration/README.md`.
 
