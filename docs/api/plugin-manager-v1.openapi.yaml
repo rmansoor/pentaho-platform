@@ -58,6 +58,25 @@ paths:
         "200": { description: Staged, content: { application/json: { schema: { $ref: "#/components/schemas/Staged" } } } }
         "403": { description: Not allowed to manage plugins }
         "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /plugins/{id}/rollback:
+    post:
+      summary: Put the kept previous version back at the next start (CWBA-559)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: Staged; applies at the next start }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not a plugin id }
+        "422": { description: "Refused: no kept previous version, or another change waits", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /pending/{id}:
+    delete:
+      summary: Cancel the change waiting for the next start (CWBA-559)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Cancelled }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: No change waits for this plugin }
 components:
   schemas:
     Installed:

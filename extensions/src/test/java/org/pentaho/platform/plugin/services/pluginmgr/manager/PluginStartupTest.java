@@ -112,6 +112,50 @@ public class PluginStartupTest {
   }
 
   @Test
+  public void rollBackAfterAWorkingUpgradePutsThePreviousVersionBack() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    stage( "sales", "1.1.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    new org.pentaho.helix.plugins.stage.Stager( org.pentaho.helix.plugins.stage.Layout.server( system ), CLOCK )
+      .stageRollback( "sales", "admin" );
+    assertEquals( InstalledPlugin.Status.RESTART_NEEDED,
+      new PluginInventory( system, () -> List.of( "sales" ), List::of ).list().get( 0 ).status() );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( "jar bytes 1.0.0", Files.readString( system.resolve( "sales/lib/sales.jar" ) ) );
+    assertEquals( "1.0.0", new PluginInventory( system, () -> List.of( "sales" ), List::of ).list().get( 0 ).version() );
+  }
+
+  @Test
+  public void aFailedUpgradeRollsBackByItselfOnlyWhenSetUp() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    stage( "sales", "1.1.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    PluginStartup.checkHealth( system, List.of(), CLOCK );
+    assertFalse( "off by default", Files.exists( folders.action( "sales" ) ) );
+
+    Files.writeString( folders.settings(), "auto-rollback=true\n" );
+    stage( "sales", "1.2.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    PluginStartup.checkHealth( system, List.of(), CLOCK );
+    JsonNode a = new ObjectMapper().readTree( folders.action( "sales" ).toFile() );
+    assertEquals( "rollback", a.get( "action" ).asText() );
+    assertEquals( PluginStartup.AUTO_ROLLBACK_USER, a.get( "stagedBy" ).asText() );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( "jar bytes 1.1.0", Files.readString( system.resolve( "sales/lib/sales.jar" ) ) );
+  }
+
+  @Test
+  public void aFailedInstallIsNotRolledBack() throws Exception {
+    Files.writeString( folders.settings(), "auto-rollback=true\n" );
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( List.of( "sales" ), PluginStartup.checkHealth( system, List.of(), CLOCK ) );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+  }
+
+  @Test
   public void withoutAPluginManagerFolderNothingIsReadOrWritten() throws Exception {
     Path bare = tmp.newFolder( "bare-system" ).toPath();
     Path cda = Files.createDirectories( bare.resolve( "cda" ) );

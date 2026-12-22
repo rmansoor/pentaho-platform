@@ -87,6 +87,45 @@ public class PluginManagerV1ResourceTest {
   }
 
   @Test
+  public void rollbackAndCancelRefuseIdsThatArentPluginIds() throws Exception {
+    PluginManagerV1Resource r = uploader( tmp.newFolder( "system4" ).toPath() );
+    assertEquals( 404, r.rollback( "../etc" ).getStatus() );
+    assertEquals( 404, r.rollback( "A" ).getStatus() );
+    assertEquals( 404, r.cancel( "x/y" ).getStatus() );
+  }
+
+  @Test
+  public void rollbackWithoutAKeptVersionIsRefusedAndCancelWithoutAChangeIs404() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system5" ).toPath();
+    Files.createDirectories( system.resolve( ".plugin-manager" ) );
+    PluginManagerV1Resource r = uploader( system );
+    Response rb = r.rollback( "sales" );
+    assertEquals( 422, rb.getStatus() );
+    assertTrue( ( (String) rb.getEntity() ).contains( "MISSING_PLUGIN" ) );
+    assertEquals( 404, r.cancel( "sales" ).getStatus() );
+  }
+
+  @Test
+  public void aStagedRollbackCanBeCancelled() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system6" ).toPath();
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.previous().resolve( "sales" ) );
+    Files.createDirectories( system.resolve( "sales" ) );
+    PluginManagerV1Resource r = uploader( system );
+    assertEquals( 200, r.rollback( "sales" ).getStatus() );
+    assertTrue( Files.exists( f.action( "sales" ) ) );
+    assertEquals( 422, r.rollback( "sales" ).getStatus() ); // one change at a time
+    assertEquals( 204, r.cancel( "sales" ).getStatus() );
+    assertFalse( Files.exists( f.action( "sales" ) ) );
+  }
+
+  @Test
+  public void onlyAdministratorsMayRollBackOrCancel() {
+    assertEquals( 403, resource( false, null ).rollback( "sales" ).getStatus() );
+    assertEquals( 403, resource( false, null ).cancel( "sales" ).getStatus() );
+  }
+
+  @Test
   public void receiveStopsAtTheLimit() throws Exception {
     java.nio.file.Path to = tmp.newFile().toPath();
     assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );
