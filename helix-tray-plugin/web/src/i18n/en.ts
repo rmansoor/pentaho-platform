@@ -148,9 +148,16 @@ export const en = {
       runningFor: 'Running {time}',
       nextPass: 'Placed on the next dispatch pass',
       expected: {
-        time: 'Usually {typical}, at most {most}',
+        time: 'Usually {typical}, usually at most {most}',
         usage: 'Estimate: {memory} memory, {cpu} processor time',
         basis: 'From the last {runs} finished runs of this pipeline',
+      },
+      wait: {
+        now: 'Probably starts on the next free slot',
+        range: 'Probably starts in {min} to {max}',
+        about: 'Probably starts in about {time}',
+        atLeast: 'Probably starts in at least {min}',
+        basis: 'An estimate from the last runs of each pipeline ahead of it. It changes as other work arrives.',
       },
       attemptsOf: '{done} of {max}',
       before: 'Before: {error}',
