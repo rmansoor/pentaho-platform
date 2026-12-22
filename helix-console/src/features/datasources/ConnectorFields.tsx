@@ -1,8 +1,8 @@
 import { useEffect, useId, type ReactNode } from 'react';
-import { cn } from '@helix/ui';
+import { cn, Switch } from '@helix/ui';
 import { API_ROOT } from '../../api/http';
-import { CONNECTOR_FIELDS, type ConnectionForm, type Connector, type ConnectorProperty } from '../../api/datasources';
-import { settingValue, shown, type FieldKey } from './connectors';
+import { CONNECTOR_FIELDS, USABLE_BY_WORKERS, type ConnectionForm, type Connector, type ConnectorProperty } from '../../api/datasources';
+import { settingValue, shown, usableByWorkers, type FieldKey } from './connectors';
 import { t, type MessageKey } from '../../i18n';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
@@ -33,6 +33,11 @@ export default function ConnectorFields({
         settings[p.name] = String(p.default);
         changed = true;
       }
+    }
+    // CWBA-624d: usable by workers unless an administrator turns it off
+    if (settings[USABLE_BY_WORKERS] == null || settings[USABLE_BY_WORKERS] === '') {
+      settings[USABLE_BY_WORKERS] = 'Y';
+      changed = true;
     }
     if (changed) onChange({ ...form, settings });
     // only when the connector changes
@@ -70,6 +75,12 @@ export default function ConnectorFields({
           {group('auth').map(field)}
         </fieldset>
       )}
+      <Switch
+        label={t('datasources.connector.usableByWorkers')}
+        description={t('datasources.connector.usableByWorkersHelp')}
+        checked={usableByWorkers(form)}
+        onChange={(on) => onChange({ ...form, settings: { ...(form.settings ?? {}), [USABLE_BY_WORKERS]: on ? 'Y' : 'N' } })}
+      />
       {advanced.length > 0 && (
         <details className="flex flex-col gap-4">
           <summary className="cursor-pointer text-[13px] font-semibold text-fg-soft">{t('datasources.connector.advanced')}</summary>

@@ -46,9 +46,13 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
 
   // ~ Constructors ==========================================================
 
-  /** A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. */
+  /**
+   * A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. And the run
+   * grant addresses (CWBA-624d): a worker proves itself with its run's grant and signature.
+   */
   static final java.util.regex.Pattern SESSIONLESS = java.util.regex.Pattern.compile(
-    "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)" );
+    "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)"
+      + "|/api/grants/v1/(bind|renew|connections/resolve)" );
 
   public PentahoAwareCharacterEncodingFilter() {
     super();

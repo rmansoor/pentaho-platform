@@ -64,6 +64,15 @@
   <bean id="filterChainProxy" class="org.springframework.security.web.FilterChainProxy">
     <constructor-arg>
       <util:list>
+        <!-- [helix] CWBA-624d: a worker calls these with its run's grant, signed with the run's key; no sign-in and no
+             session, so this chain has no session filters. What they may reach is decided by filterInvocationInterceptorForWS. -->
+        <sec:filter-chain pattern="/api/grants/v1/**"
+                          filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
+                                   anonymousProcessingFilter,
+                                   exceptionTranslationFilter,
+                                   filterInvocationInterceptorForWS" />
+
         <sec:filter-chain pattern="/api/csrf/token"
                           filters="webSecurityExtensionFilter,
                                    csrfProtectionFilter" />
@@ -611,6 +620,9 @@
             <bean parent="accessRule" p:matcher-ref="kettleRequestMatcher" p:access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
             <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
                  or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+            <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
+                 are the proof; each client address is limited, and every refusal of a grant looks the same. -->
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/(.+/)*.+\.js.*\Z" p:access="Anonymous,Authenticated" />
             <!-- This Require JS config is not served from the /content or /api/repos content generators,
@@ -698,6 +710,9 @@
           <util:list>
             <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
                  or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+            <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
+                 are the proof; each client address is limited, and every refusal of a grant looks the same. -->
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
