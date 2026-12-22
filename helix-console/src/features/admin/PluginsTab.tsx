@@ -12,6 +12,7 @@ import {
   type PluginStatus,
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
+import { ScriptTokens } from './ScriptTokens';
 import { t } from '../../i18n';
 
 const STATUS_TONE: Record<PluginStatus, string> = {
@@ -161,6 +162,7 @@ export function PluginsTab() {
           </div>
         )}
       </Card>
+      <ScriptTokens errorText={errorText} />
       {preview && (
         <PreviewDialog
           preview={preview.preview}

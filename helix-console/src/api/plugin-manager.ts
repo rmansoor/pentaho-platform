@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, send } from './http';
+import { ApiError, getJson, send } from './http';
 
 /** The Plugin Manager API, version 1 (CWBA-535). Needs the Manage Plugins permission (CWBA-561). */
 const PLUGIN_MANAGER_ROOT = '/plugin-manager/v1';
@@ -80,7 +80,27 @@ export interface PluginActions {
   remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
   /** Shows that a local administrator signs in without SSO; answers a one-use ticket. */
   signInCheck(user: string, password: string): Promise<string>;
+  /** Tokens for scripts (CWBA-565), newest first; never their secrets. */
+  listTokens(): Promise<ScriptToken[]>;
+  /** Makes a token for a script account; the secret is in this answer only. */
+  createToken(account: string, name: string, days: number): Promise<{ token: ScriptToken; secret: string }>;
+  revokeToken(id: string): Promise<void>;
 }
+
+/** A token a script signs in with, as `<account>:<token>`, on the Plugin Manager's API only (CWBA-565). */
+export interface ScriptToken {
+  id: string;
+  account: string;
+  name: string;
+  created: string | null;
+  expires: string | null;
+  lastUsed: string | null;
+}
+
+/** A script account's name, as the server accepts it. */
+export const SCRIPT_ACCOUNT = /^[a-z][a-z0-9-]{1,39}$/;
+/** The longest a token may be valid, in days. */
+export const SCRIPT_TOKEN_MAX_DAYS = 366;
 
 const pluginPreviewSchema = z.object({
   id: z.string(),
@@ -94,6 +114,23 @@ const pluginPreviewSchema = z.object({
   data: z.array(z.string()),
   signIn: z.boolean(),
   warnings: z.array(z.string()),
+});
+
+const scriptTokenSchema = z.object({
+  id: z.string(),
+  account: z.string(),
+  name: z.string().nullish(),
+  created: z.string().nullish(),
+  expires: z.string().nullish(),
+  lastUsed: z.string().nullish(),
+});
+const toScriptToken = (r: z.infer<typeof scriptTokenSchema>): ScriptToken => ({
+  id: r.id,
+  account: r.account,
+  name: r.name ?? '',
+  created: r.created ?? null,
+  expires: r.expires ?? null,
+  lastUsed: r.lastUsed ?? null,
 });
 
 const refusalSchema = z.object({ reason: z.string(), message: z.string() });
@@ -166,5 +203,20 @@ export const httpPluginActions: PluginActions = {
       path,
     );
     return z.object({ ticket: z.string() }).parse(await response.json()).ticket;
+  },
+  async listTokens() {
+    const list = await getJson(`${PLUGIN_MANAGER_ROOT}/tokens`, z.object({ tokens: z.array(scriptTokenSchema) }));
+    return list.tokens.map(toScriptToken);
+  },
+  async createToken(account, name, validDays) {
+    const path = `${PLUGIN_MANAGER_ROOT}/tokens`;
+    const body = JSON.stringify({ account, name, validDays });
+    const response = await ok(await send('POST', path, { body, contentType: 'application/json', accept: 'application/json' }), path);
+    const r = scriptTokenSchema.extend({ secret: z.string() }).parse(await response.json());
+    return { token: toScriptToken(r), secret: r.secret };
+  },
+  async revokeToken(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/tokens/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
   },
 };
