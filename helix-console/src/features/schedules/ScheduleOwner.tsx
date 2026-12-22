@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button, Dialog, toast } from '@helix/ui';
+import { Button, Dialog, Select, toast } from '@helix/ui';
 import { useSsoUsers, useUsers } from '../../api/admin';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import type { ScheduledJob } from '../../api/scheduler';
-import { Field, inputClass } from './RecurrenceFields';
+import { Field } from './RecurrenceFields';
 import { t } from '../../i18n';
 
 /**
@@ -25,13 +25,13 @@ export function OwnerField({ value, onChange }: { value: string; onChange: (owne
   return (
     <Field label={t('schedules.ownership.label')} hint={t('schedules.ownership.hint')}>
       {(id) => (
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} size="md" className="w-full">
           {candidates.map((u) => (
             <option key={u} value={u}>
               {u}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </Field>
   );
@@ -98,13 +98,13 @@ function Body({ jobs, onClose }: { jobs: ScheduledJob[]; onClose: () => void }) 
       >
         <Field label={t('schedules.ownership.newOwner')} hint={t('schedules.ownership.newOwnerHint')}>
           {(id) => (
-            <select id={id} value={owner} onChange={(e) => setOwner(e.target.value)} className={inputClass}>
+            <Select id={id} value={owner} onChange={(e) => setOwner(e.target.value)} size="md" className="w-full">
               {candidates.map((u) => (
                 <option key={u} value={u}>
                   {u}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </form>

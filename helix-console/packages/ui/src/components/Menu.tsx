@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '../lib/cn';
 
 export interface MenuItem {
@@ -11,7 +12,16 @@ export interface MenuItem {
   tone?: 'default' | 'danger';
   /** Draws a divider above the item, starting a group. */
   separatorBefore?: boolean;
+  /**
+   * A choice rather than an action: 'checkbox' turns something on or off, 'radio' picks one of the neighbouring radio
+   * items. Give `checked`; the label names the thing ("Folder tree"), not the action. Choosing one keeps the menu open.
+   */
+  type?: 'checkbox' | 'radio';
+  checked?: boolean;
 }
+
+const ITEM_ROLES = { checkbox: 'menuitemcheckbox', radio: 'menuitemradio' } as const;
+const FOCUSABLE = ['menuitem', 'menuitemcheckbox', 'menuitemradio'].map((r) => `[role="${r}"]:not([aria-disabled="true"])`).join(',');
 
 export interface MenuProps {
   /** Renders the trigger; spread the props onto a button. */
@@ -29,7 +39,10 @@ export interface MenuProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-/** Menu button (WAI-ARIA menu pattern): arrows move, Enter selects, Escape closes and returns focus. */
+/**
+ * Menu button (WAI-ARIA menu pattern): arrows move, Enter selects, Escape closes and returns focus. Checkbox and radio
+ * items say whether they are checked, and Enter or Space changes them without closing the menu.
+ */
 export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps) {
   const [open, setOpen] = useState(false);
   const onOpenChangeRef = useRef(onOpenChange);
@@ -64,7 +77,7 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
   }, [open]);
 
   function menuItems(): HTMLElement[] {
-    return Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? []);
+    return Array.from(menuRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
   }
 
   function onMenuKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -74,7 +87,10 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
     else if (e.key === 'ArrowUp') list[(index - 1 + list.length) % list.length]?.focus();
     else if (e.key === 'Home') list[0]?.focus();
     else if (e.key === 'End') list.at(-1)?.focus();
-    else if (e.key === 'Escape' || e.key === 'Tab') {
+    else if (e.key === ' ' && (document.activeElement as HTMLElement | null)?.getAttribute('role') !== 'menuitem') {
+      // Space changes a check item (a button would also click on Space, but only on key up, after the page scrolled)
+      (document.activeElement as HTMLElement).click();
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
       close(e.key === 'Escape');
       if (e.key === 'Tab') return;
     } else return;
@@ -119,14 +135,16 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
             {item.separatorBefore && i > 0 && <div role="separator" className="mx-1 my-1.5 h-px bg-divider" />}
             <button
               type="button"
-              role="menuitem"
+              role={item.type ? ITEM_ROLES[item.type] : 'menuitem'}
+              aria-checked={item.type ? Boolean(item.checked) : undefined}
               tabIndex={-1}
               aria-disabled={item.disabled || undefined}
               // the full label, when it is cut short; why, when it can't be used
               title={item.disabled ? (item.reason ?? item.label) : item.label}
               onClick={() => {
                 if (item.disabled) return;
-                close();
+                // a choice keeps the menu open, so several can be changed and each change is seen
+                if (!item.type) close();
                 item.onSelect();
               }}
               className={cn(
@@ -139,6 +157,10 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
             >
               {item.icon}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.type && (
+                // the tick is drawn; the state itself is aria-checked
+                <Check size={15} aria-hidden="true" className={cn('ml-2 text-accent', !item.checked && 'invisible')} />
+              )}
             </button>
             </Fragment>
           ))}

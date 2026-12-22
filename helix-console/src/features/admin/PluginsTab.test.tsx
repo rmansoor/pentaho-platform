@@ -186,6 +186,20 @@ describe('Plugins tab', () => {
     expect(admin.pluginActions.calls).toEqual(['rollback studio-reporting']);
   });
 
+  it('shows connectors waiting for a driver the customer supplies (CWBA-623)', async () => {
+    const admin = createFixtureAdminSource();
+    admin.connectorDrivers = {
+      list: async () => [
+        { id: 'vendor', name: 'Vendor DB', status: 'waiting', files: ['vendordb-*.jar'], found: [], missing: ['vendordb-*.jar'], restartToLoad: false },
+      ],
+      upload: async () => ({ accepted: true }),
+      remove: async () => undefined,
+    };
+    await openPluginsTab(admin);
+    const section = await screen.findByRole('region', { name: 'Connector drivers' });
+    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Waiting for its driver');
+  });
+
   it('tells a user who may not see plugins so', async () => {
     const admin = createFixtureAdminSource();
     admin.getInstalledPlugins = async () => {

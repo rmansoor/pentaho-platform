@@ -58,12 +58,37 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(items[2]).toHaveTextContent('Paused by admin');
   });
 
+  it('shows runs from the run journal: ran, run again after an interruption, interrupted (CWBA-606)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [
+        { at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED' },
+        { at: at('2026-11-25T08:00:00Z'), kind: 'RECOVERED', server: 'node-b', detail: 'node-a' },
+        { at: at('2026-11-25T07:00:00Z'), kind: 'INTERRUPTED', server: 'node-c', detail: null },
+        { at: at('2026-11-25T06:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'SOMETHING' },
+      ],
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Ran · Failed');
+    expect(items[0]).toHaveTextContent('Server: node-a');
+    expect(items[1]).toHaveTextContent('Interrupted, then run again on another server');
+    expect(items[1]).toHaveTextContent('Server: node-b');
+    expect(items[1]).toHaveTextContent('Cut off on node-a');
+    expect(items[2]).toHaveTextContent('Interrupted: its server stopped, and it wasn’t run again');
+    expect(items[2]).toHaveTextContent('Server: node-c');
+    expect(items[3]).toHaveTextContent(/^Ran(?! ·)/);
+    expect(items[3]).not.toHaveTextContent('SOMETHING');
+  });
+
   it('says when nothing was skipped', async () => {
     const user = userEvent.setup();
     await open(createFixtureSchedulerSource({ jobEvents: {} }));
     await screen.findByRole('table', { name: 'Schedules' });
     await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
-    expect(await screen.findByText('Nothing was skipped or missed in the last 30 days.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing was recorded for this schedule in the last 30 days.')).toBeInTheDocument();
   });
 
   it('says the server keeps no history without the cluster API (404)', async () => {
@@ -93,6 +118,7 @@ describe('cluster event parsing (CWBA-608)', () => {
   it('reads events; unknown kinds stay visible as "other"', () => {
     const events = parseJobEvents({ events: [{ at: 1, kind: 'SOMETHING_NEW', server: null, detail: null }, { at: 2, kind: 'MISSED' }] });
     expect(events.map((e) => e.kind)).toEqual(['OTHER', 'MISSED']);
+    expect(parseJobEvents({ events: [{ at: 3, kind: 'INTERRUPTED', server: 'a', detail: null }] })[0]!.kind).toBe('INTERRUPTED');
     expect(events[1]!.server).toBeNull();
     expect(parseJobEvents({ events: null })).toEqual([]);
   });
