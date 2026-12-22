@@ -15,6 +15,7 @@ package org.pentaho.platform.web.http.api.resources;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -102,7 +103,7 @@ public class RunGrantsResourceTest {
       new GrantScope.Entry( GrantScope.Kind.JDBC, "sales", GrantScope.Access.READ ),
       new GrantScope.Entry( GrantScope.Kind.JDBC, "vault", GrantScope.Access.READ ),
       new GrantScope.Entry( GrantScope.Kind.JDBC, "broken", GrantScope.Access.WRITE ) ), List.of() );
-    return grants.mint( "run-1", "suzy", scope );
+    return grants.mint( "run-1", "suzy", RunGrants.Family.CONNECTORS, scope );
   }
 
   private HttpServletRequest request( String path, byte[] body, String grant, String grantId, KeyPair signer ) throws Exception {
@@ -255,5 +256,33 @@ public class RunGrantsResourceTest {
     assertTrue( grant.startsWith( "hg1." ) );
     assertFalse( RunGrantsTestAccess.dump( grants ).contains( grant.substring( 4 ) ) );
     assertFalse( Base64.getUrlDecoder().decode( grant.substring( 4 ) ).length < 32 );
+  }
+
+  @Test
+  public void eachFamilyHasItsOwnGrantCoveringOnlyItsKinds() throws Exception {
+    GrantScope scope = GrantScope.of( List.of( new GrantScope.Entry( GrantScope.Kind.JDBC, "sales", GrantScope.Access.READ ),
+      new GrantScope.Entry( GrantScope.Kind.VFS, "lake", GrantScope.Access.READ ) ), List.of() );
+    assertTrue( RunGrants.Family.CONNECTORS.usedBy( scope ) );
+    assertTrue( RunGrants.Family.VFS.usedBy( scope ) );
+    assertFalse( RunGrants.Family.VFS.usedBy( GrantScope.of( List.of( new GrantScope.Entry( GrantScope.Kind.JDBC, "sales",
+      GrantScope.Access.READ ) ), List.of() ) ) );
+    assertEquals( "HELIX_RUN_GRANT_VFS", RunGrants.Family.VFS.variable() );
+    String connectors = grants.mint( "run-2", "suzy", RunGrants.Family.CONNECTORS, scope );
+    String vfs = grants.mint( "run-2", "suzy", RunGrants.Family.VFS, scope );
+    assertNotEquals( connectors, vfs );
+    // each binds once, with its own key, as the two plugins do
+    String cid = bind( connectors );
+    java.security.KeyPair connectorsKey = key;
+    key = KeyPairGenerator.getInstance( "Ed25519" ).generateKeyPair();
+    String vid = bind( vfs );
+    // the VFS grant doesn't cover a JDBC connection
+    assertEquals( "NOT_COVERED", JSON.readTree( (String) resolve( vid, "sales" ).getEntity() ).get( "code" ).asText() );
+    key = connectorsKey;
+    assertEquals( 200, resolve( cid, "sales" ).getStatus() );
+    // the run's end revokes both
+    grants.revoke( "run-2" );
+    assertEquals( 401, resolve( cid, "sales" ).getStatus() );
+    key = KeyPairGenerator.getInstance( "Ed25519" ).generateKeyPair();
+    assertEquals( 401, resolve( vid, "sales" ).getStatus() );
   }
 }

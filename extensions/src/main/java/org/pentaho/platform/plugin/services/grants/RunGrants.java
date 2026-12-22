@@ -58,6 +58,8 @@ public final class RunGrants {
   public static final String AUDIT = "org.pentaho.helix.audit.grants";
   /** The run variables a submitter sets for the worker. */
   public static final String VAR_GRANT = "HELIX_RUN_GRANT";
+  /** The run's VFS grant (vfsc://), a grant of its own: each bundle binds its own grant once. */
+  public static final String VAR_GRANT_VFS = "HELIX_RUN_GRANT_VFS";
   public static final String VAR_RUN = "HELIX_RUN_ID";
   public static final String VAR_SERVER = "HELIX_SERVER_URL";
   static final Duration BIND_WITHIN = Duration.ofMinutes( 10 );
@@ -101,10 +103,50 @@ public final class RunGrants {
     return lifetime;
   }
 
+  /**
+   * Which kinds of connection a grant is for. A run gets one grant per family its pipelines use: the connector plugin
+   * and the VFS plugin each bind their own grant, and each grant covers only its own kinds (least privilege).
+   */
+  public enum Family {
+    /** JDBC and native connector connections: {@link #VAR_GRANT}. */
+    CONNECTORS( VAR_GRANT, java.util.Set.of( GrantScope.Kind.JDBC, GrantScope.Kind.NATIVE ) ),
+    /** VFS connections (vfsc://): {@link #VAR_GRANT_VFS}. */
+    VFS( VAR_GRANT_VFS, java.util.Set.of( GrantScope.Kind.VFS ) );
+
+    private final String variable;
+    private final java.util.Set<GrantScope.Kind> kinds;
+
+    Family( String variable, java.util.Set<GrantScope.Kind> kinds ) {
+      this.variable = variable;
+      this.kinds = kinds;
+    }
+
+    /** The run variable that carries this family's grant to the worker. */
+    public String variable() {
+      return variable;
+    }
+
+    public boolean includes( GrantScope.Kind kind ) {
+      return kinds.contains( kind );
+    }
+
+    /** Whether a run with this scope uses connections of this family, so needs its grant. */
+    public boolean usedBy( GrantScope scope ) {
+      return scope.entries().stream().anyMatch( e -> kinds.contains( e.kind() ) );
+    }
+
+    /** The part of {@code scope} this family's grant covers. */
+    public GrantScope part( GrantScope scope ) {
+      return GrantScope.of( scope.entries().stream().filter( e -> kinds.contains( e.kind() ) ).toList(),
+        scope.asks() );
+    }
+  }
+
   /** One grant's state. Never holds the grant itself. */
   static final class Grant {
     final String runId;
     final String owner;
+    final Family family;
     final GrantScope scope;
     final long minted;
     final String id;
@@ -112,9 +154,10 @@ public final class RunGrants {
     volatile long expires;
     volatile boolean revoked;
 
-    Grant( String runId, String owner, GrantScope scope, long minted, String id ) {
+    Grant( String runId, String owner, Family family, GrantScope scope, long minted, String id ) {
       this.runId = runId;
       this.owner = owner;
+      this.family = family;
       this.scope = scope;
       this.minted = minted;
       this.id = id;
@@ -155,22 +198,24 @@ public final class RunGrants {
   }
 
   /**
-   * Mints a grant for a run. The answer is the grant, to send to the worker with the run as {@link #VAR_GRANT}; it is
-   * not kept here.
+   * Mints a grant of one family for a run, covering only that family's part of {@code scope}. The answer is the grant,
+   * to send to the worker with the run as {@link Family#variable()}; it is not kept here. Mint one only for a family
+   * the run uses ({@link Family#usedBy}).
    */
-  public String mint( String runId, String owner, GrantScope scope ) {
+  public String mint( String runId, String owner, Family family, GrantScope scope ) {
     Objects.requireNonNull( runId, "runId" );
     Objects.requireNonNull( owner, "owner" );
-    Objects.requireNonNull( scope, "scope" );
+    Objects.requireNonNull( family, "family" );
+    scope = family.part( Objects.requireNonNull( scope, "scope" ) );
     byte[] b = new byte[ 32 ];
     RANDOM.nextBytes( b );
     String grant = PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString( b );
     byte[] id = new byte[ 18 ];
     RANDOM.nextBytes( id );
-    Grant g = new Grant( runId, owner, scope, clock.millis(), Base64.getUrlEncoder().withoutPadding().encodeToString( id ) );
+    Grant g = new Grant( runId, owner, family, scope, clock.millis(), Base64.getUrlEncoder().withoutPadding().encodeToString( id ) );
     g.expires = g.minted + BIND_WITHIN.toMillis();
     unbound.put( sha( grant ), g );
-    audit.info( "run grant minted: run={} owner={} scope={}", runId, owner, scope );
+    audit.info( "run grant minted: run={} owner={} family={} scope={}", runId, owner, family, scope );
     return grant;
   }
 
@@ -242,7 +287,7 @@ public final class RunGrants {
       audit.info( "run grant refused: run={} client={} reason={}", g.runId, client, e.reason() );
       throw Refused.grant( e.reason().name() );
     }
-    if ( kind != null && !g.scope.covers( kind, name, access ) ) {
+    if ( kind != null && ( !g.family.includes( kind ) || !g.scope.covers( kind, name, access ) ) ) {
       audit.info( "run grant refused: run={} owner={} {}={} access={} client={} reason=not covered", g.runId, g.owner,
         kind.id(), name, access, client );
       throw new Refused( Refused.NOT_COVERED, "this run's grant doesn't cover the " + kind.id() + " connection " + name
