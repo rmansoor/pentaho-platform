@@ -53,12 +53,12 @@ public interface IConnectorRowTarget {
   }
 
   /** What a finished write did. */
-  record Written( long rows, boolean transactional ) {
+  record Written( long rows ) {
   }
 
   /**
-   * A write that failed. {@link #rowsWritten()} says how many rows stayed in the table: 0 when it was rolled back,
-   * otherwise the rows written before the failure (an APPEND on a connector without transactions).
+   * A write that failed. {@link #rowsWritten()} is how many rows may have stayed in the table: 0 when it was rolled
+   * back, otherwise the rows the connector was given before the failure (it may have kept fewer).
    */
   class WriteFailed extends IOException {
     private final long rowsWritten;
@@ -86,9 +86,9 @@ public interface IConnectorRowTarget {
   String describe( String connectionId );
 
   /**
-   * Writes every row of {@code rows} to the table as {@code user}, checking access again. Where the connector has
-   * transactions the write is one transaction, so a failure (a refused row, the row limit, a lost connection) leaves
-   * the table as it was. The implementation audits the write (user, schedule, connection, table, rows; never a
+   * Writes every row of {@code rows} to the table as {@code user}, checking access again. REPLACE is one transaction
+   * (it is accepted only from connectors with transactions), so a failed REPLACE leaves the old rows; a failed APPEND
+   * may leave the rows written before the failure, which {@link WriteFailed#rowsWritten()} bounds. The implementation audits the write (user, schedule, connection, table, rows; never a
    * secret). It doesn't close {@code rows}.
    *
    * @throws WriteFailed when the write fails or is refused, with a message fit for the run's history

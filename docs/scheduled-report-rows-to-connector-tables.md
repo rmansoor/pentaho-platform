@@ -38,11 +38,13 @@ One run writes at most **1,000,000** rows. An administrator can change this with
 The run fails, and its message says why: a check that no longer passes, invalid parameters, a query that fails, a row
 the connector refuses, or the row limit.
 
-- On a connector with **transactions**, the whole write is one transaction. A failed run leaves the table as it was,
-  and the message ends with "Nothing was written".
-- On a connector **without transactions**, only `APPEND` is offered. A failed `APPEND` may leave the rows it wrote
-  before the failure. The run's message says how many: "N rows were written to … before it stopped: this connector
-  can't undo them."
+- `REPLACE` runs only on connectors that declare `replace` and `transactions`, which promise to swap the rows in one
+  transaction. A failed `REPLACE` leaves the old rows, and the message ends with "Nothing was written".
+- The row limit is checked before any row is handed to the connector (the report's query is asked for one row more
+  than the limit), so a report over the limit never leaves rows behind, in any mode.
+- `APPEND` writes rows as the connector receives them; the connector SPI doesn't promise to undo an append that fails
+  halfway. A failed `APPEND` may leave rows. The run's message gives the most there can be: "Up to N rows may have stayed
+  in …: the connector doesn't undo a write that stopped halfway."
 
 ## Logs
 

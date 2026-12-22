@@ -42,8 +42,8 @@ import java.util.function.Supplier;
  *
  * <p>At every run, in a session of the owner: the owner must be a user (never the system); the target is checked
  * again (a share revoked since the last run refuses this one); the rows come from {@link IReportRowSource}, at most
- * {@link #MAX_ROWS} of them; {@link IConnectorRowTarget} writes them, in one transaction where the connector has
- * transactions. Anything that stops it fails the run, with the reason, and, when rows stayed in the table, how many.</p>
+ * {@link #MAX_ROWS} of them; {@link IConnectorRowTarget} writes them (REPLACE in one transaction). Anything that stops
+ * it fails the run, with the reason, and, when rows may have stayed in the table, at most how many.</p>
  */
 public class ConnectorRunActionInvoker implements IActionInvoker {
   private static final Log logger = LogFactory.getLog( ConnectorRunActionInvoker.class );
@@ -141,8 +141,8 @@ public class ConnectorRunActionInvoker implements IActionInvoker {
     } catch ( IConnectorRowTarget.WriteFailed e ) {
       String left = e.rolledBack() || e.rowsWritten() == 0
         ? " Nothing was written to " + where + "."
-        : " " + e.rowsWritten() + " rows were written to " + where + " before it stopped: this connector can't undo"
-          + " them.";
+        : " Up to " + e.rowsWritten() + " rows may have stayed in " + where + ": the connector doesn't undo a write"
+          + " that stopped halfway.";
       throw new IOException( e.getMessage() + left, e );
     } catch ( RowSource.RowLimitExceeded e ) {
       // a source that ran past its limit before any write began

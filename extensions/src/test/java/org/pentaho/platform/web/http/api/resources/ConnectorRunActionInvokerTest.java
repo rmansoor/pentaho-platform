@@ -107,7 +107,7 @@ public class ConnectorRunActionInvokerTest {
         }
         throw new WriteFailed( e.getMessage(), n, false, e );
       }
-      return new Written( n, transactions );
+      return new Written( n );
     }
   }
 
@@ -229,8 +229,8 @@ public class ConnectorRunActionInvokerTest {
     target.failAt = "c";
     IActionInvokeStatus status = invoker.invokeAction( action, "suzy", run( "/public/Sales.prpt", Mode.APPEND ) );
     assertFalse( status.isExecutionSuccessful() );
-    assertEquals( "The connector refused a row. 2 rows were written to the table sales.daily of \"Warehouse\" before it"
-      + " stopped: this connector can't undo them.", status.getThrowable().getMessage() );
+    assertEquals( "The connector refused a row. Up to 2 rows may have stayed in the table sales.daily of \"Warehouse\":"
+      + " the connector doesn't undo a write that stopped halfway.", status.getThrowable().getMessage() );
     assertEquals( 2, target.table.size() );
   }
 
