@@ -4,9 +4,10 @@
 The samples' connections have one definition, in exportManifest.xml. Transformations and jobs only name them.
 
   check-samples.py                    the samples in this checkout (assemblies/pentaho-samples)
-  check-samples.py <server zip>       the samples in a built server zip, the zips inside it included, such as
-                                      default-content/plugin-samples.zip with the CDF, CDE and CDA samples: every
-                                      .ktr and .kjb whose path, or the path of a zip it is in, names samples
+  check-samples.py <server zip>       the samples a new server imports from a built server zip: every .ktr and .kjb
+                                      in the zips under system/default-content (such as plugin-samples.zip with the
+                                      CDF, CDE and CDA samples) and under pentaho-solutions/plugin-samples. Files the
+                                      server never imports, such as a Kettle plugin's own samples, aren't checked.
 """
 import io
 import sys
@@ -38,14 +39,19 @@ def check_checkout():
     report({p.relative_to(SAMPLES): names for p in files if (names := defined(p))}, len(files), SAMPLES)
 
 
+IMPORTED = ("/system/default-content/", "/pentaho-solutions/plugin-samples/")
+
+
 def walk(archive, prefix, found):
-    """Every .ktr and .kjb in a zip, and in the zips inside it (a default-content zip can carry a date after .zip)."""
+    """Every .ktr and .kjb that is imported: inside a default-content zip, or in plugin-samples. A default-content zip
+    can carry a date after .zip."""
     for name in archive.namelist():
         lower = name.lower()
         if lower.endswith(KINDS):
-            if "samples" in (prefix + name).lower():
+            if prefix or any(part in "/" + lower for part in IMPORTED):
                 found[prefix + name] = archive.read(name)
-        elif lower.endswith(".zip") or ".zip." in lower.rsplit("/", 1)[-1]:
+        elif (lower.endswith(".zip") or ".zip." in lower.rsplit("/", 1)[-1]) and (
+                prefix or "/system/default-content/" in "/" + lower):
             try:
                 inner = zipfile.ZipFile(io.BytesIO(archive.read(name)))
             except zipfile.BadZipFile:
