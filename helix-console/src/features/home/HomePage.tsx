@@ -252,8 +252,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
                 <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
                   <c.Icon size={19} strokeWidth={1.9} />
                 </span>
-                {/* CWBA-732: long labels (German, French, qps) wrap to a second line instead of being cut. */}
-                <span className="line-clamp-2 min-w-0 leading-snug [overflow-wrap:anywhere]">{c.label}</span>
+                {/* CWBA-732: long labels (German, French, qps) wrap instead of being cut. */}
+                <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{c.label}</span>
               </button>
             </li>
           ))}
