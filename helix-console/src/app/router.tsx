@@ -245,6 +245,21 @@ const indexHtmlRoute = createRoute({
   },
 });
 
+/**
+ * Development only (CWBA-419): the @helix/ui catalogue. import.meta.env.DEV is false in a build, so neither the route
+ * nor the page is in the production bundle.
+ */
+const devRoutes = () =>
+  import.meta.env.DEV
+    ? [
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: '/dev/catalogue',
+          component: lazyRouteComponent(() => import('../dev/Catalogue'), 'Catalogue'),
+        }),
+      ]
+    : [];
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   indexHtmlRoute,
@@ -260,6 +275,7 @@ const routeTree = rootRoute.addChildren([
   viewRoute,
   contentRoute,
   pluginAreaRoute,
+  ...devRoutes(),
 ]);
 
 /** The console is served from /pentaho/console/ (vite `base`). */
