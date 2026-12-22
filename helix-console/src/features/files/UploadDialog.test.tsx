@@ -10,7 +10,7 @@ const report = (name: string) => new File(['PK...'], name, { type: 'application/
 async function openUpload(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /^New/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Upload files' }));
-  return screen.getByRole('dialog', { name: 'Upload files' });
+  return screen.findByRole('dialog', { name: 'Upload files' });
 }
 
 describe('Upload', () => {

@@ -68,6 +68,13 @@ FIXES = {
         ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
          'Method isRefused:'),
     ],
+    # Kettle's engine, from rmansoor/pentaho-kettle. Both methods are new with the fix.
+    'kettle-engine': [
+        ('CWDI-342 shared object managers take the repository lock first', 'org/pentaho/di/shared/BaseSharedObjectsManager',
+         'Method withLock:'),
+        ('CWDI-342 repository shared objects take the node lock before the cache lock', 'org/pentaho/di/shared/RepositorySharedObjectsIO',
+         'Method lockAll:()V'),
+    ],
     # The scheduler plugin's core, from rmansoor/pentaho-scheduler-plugin. Both methods are new with the fix.
     'pentaho-scheduler-core': [
         ('CWBA-503 a failed blockout check does not lose the run', 'org/pentaho/platform/scheduler2/quartz/BlockingQuartzJob',

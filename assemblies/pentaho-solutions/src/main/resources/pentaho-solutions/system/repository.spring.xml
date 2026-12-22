@@ -815,6 +815,14 @@
       </pen:attributes>
     </pen:publish>
   </bean>
+  <bean id="useSharedConnectionsAction"
+        class="org.pentaho.platform.security.policy.rolebased.actions.UseSharedConnectionsAction">
+    <pen:publish as-type="INTERFACES">
+      <pen:attributes>
+        <pen:attr key="priority" value="25"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
   <bean id="administerSecurityAction"
         class="org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction">
     <pen:publish as-type="INTERFACES">
