@@ -33,7 +33,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
-import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
+import org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,7 +63,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 /**
  * The Plugin Manager API, version 1 (CWBA-555): /api/plugin-manager/v1. The older /api/plugin-manager endpoints
  * (overlays, perspectives, ids, settings; {@link PluginManagerResource}) are separate and unchanged. Only
- * administrators may use it until the "Manage plugins" permission exists (CWBA-561). OpenAPI:
+ * users with the Manage Plugins permission (CWBA-561; administrators have it) may use it. OpenAPI:
  * docs/api/plugin-manager-v1.openapi.yaml.
  */
 @Path( "/plugin-manager/v1" )
@@ -140,9 +140,8 @@ public class PluginManagerV1Resource {
       PluginManagerConfig config = PluginManagerConfig.load( folders );
       PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
         Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
-      log.info( "Plugin Manager: {} staged {} {} {} for the next start (sha256 {}, {})", user(), action.json(),
-        staged.id(), staged.version(), staged.sha256(),
-        staged.signedBy() == null ? "unsigned" : "signed by " + staged.signedBy() );
+      PluginAudit.line( "stage-" + action.json(), staged.id(), staged.version(), user(), "sha256="
+        + staged.sha256() + ( staged.signedBy() == null ? " unsigned" : " signedBy=" + staged.signedBy() ) );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", staged.id() );
       body.put( "name", staged.name() );
@@ -154,7 +153,7 @@ public class PluginManagerV1Resource {
       body.put( "restartNeeded", true );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
-      log.warn( "Plugin Manager: {} was refused for {}: {}", fileName, user(), e.getMessage() );
+      PluginAudit.line( "refused-" + action.json(), fileName, null, user(), e.getMessage() );
       return refusedResponse( e.refusals() );
     } catch ( IOException e ) {
       log.error( "Plugin Manager: {} could not be staged", fileName, e );
@@ -191,7 +190,7 @@ public class PluginManagerV1Resource {
     try {
       Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
         .stageRollback( id, user() );
-      PluginAudit.line( "stage-rollback", id, staged.version(), "by " + user() );
+      PluginAudit.line( "stage-rollback", id, staged.version(), user(), null );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", id );
       body.put( "version", staged.version() );
@@ -234,7 +233,7 @@ public class PluginManagerV1Resource {
     try {
       boolean changed = PluginToggles.set( folders().system(), id, enabled, user(), Clock.systemUTC() );
       if ( changed ) {
-        PluginAudit.line( enabled ? "enable" : "disable", id, null, "by " + user() + ", from the next start" );
+        PluginAudit.line( enabled ? "enable" : "disable", id, null, user(), "from the next start" );
       }
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", id );
@@ -282,7 +281,7 @@ public class PluginManagerV1Resource {
     try {
       Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
         .stageRemove( id, removeData, user() );
-      PluginAudit.line( removeData ? "stage-remove-with-data" : "stage-remove", id, staged.version(), "by " + user() );
+      PluginAudit.line( removeData ? "stage-remove-with-data" : "stage-remove", id, staged.version(), user(), null );
       Map<String, Object> out = new LinkedHashMap<>();
       out.put( "id", id );
       out.put( "version", staged.version() );
@@ -314,7 +313,7 @@ public class PluginManagerV1Resource {
       if ( !new Stager( Layout.server( folders().system() ), Clock.systemUTC() ).cancel( id, user() ) ) {
         return Response.status( Response.Status.NOT_FOUND ).build();
       }
-      PluginAudit.line( "cancel", id, null, "by " + user() );
+      PluginAudit.line( "cancel", id, null, user(), null );
       return Response.noContent().build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the waiting change of {} could not be cancelled", id, e );
@@ -361,7 +360,7 @@ public class PluginManagerV1Resource {
 
   protected boolean allowed() {
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
-    return policy != null && policy.isAllowed( AdministerSecurityAction.NAME );
+    return policy != null && policy.isAllowed( ManagePluginsAction.NAME );
   }
 
   protected PluginInventory inventory() {
