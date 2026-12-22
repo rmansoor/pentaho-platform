@@ -79,6 +79,11 @@ export const shell: Catalog['shell'] = {
     done: 'Terminé',
     limit: 'Vous avez {max} jetons, le maximum autorisé. Révoquez-en un pour en créer un autre.',
     enterName: 'Donnez un nom au jeton, par exemple l’outil et l’ordinateur auxquels il est destiné',
+    scope: 'Utilisable pour',
+    scopeAll: 'Tout ce que vous pouvez faire',
+    scopeRunNow: 'Lancer des planifications depuis un autre planificateur',
+    scopeRunNowHint: 'Le jeton peut seulement lancer vos planifications maintenant et les lister, pour un outil comme Airflow ou cron.',
+    runNowOnly: 'Lance des planifications uniquement',
     errors: {
       limit: 'Vous avez déjà le nombre maximal de jetons d’accès. Révoquez-en un d’abord.',
       signInAgain: 'Connectez-vous avec votre mot de passe ou l’authentification unique pour créer des jetons d’accès.',

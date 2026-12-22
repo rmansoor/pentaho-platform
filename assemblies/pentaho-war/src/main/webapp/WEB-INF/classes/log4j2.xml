@@ -173,6 +173,8 @@
         <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
         <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
+        <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
+        <Logger name="org.pentaho.helix.audit.reports" level="INFO"/>
         <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>

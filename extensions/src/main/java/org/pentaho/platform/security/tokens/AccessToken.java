@@ -12,6 +12,9 @@
 package org.pentaho.platform.security.tokens;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
 import java.util.Objects;
 
 /**
@@ -29,6 +32,7 @@ public final class AccessToken {
   private final Instant expires;
   private final Instant lastUsed;
   private final String binding;
+  private final List<String> scopes;
 
   public AccessToken( String id, String user, String name, String hash, Instant created, Instant expires, Instant lastUsed ) {
     this( id, user, name, hash, created, expires, lastUsed, null );
@@ -36,6 +40,15 @@ public final class AccessToken {
 
   public AccessToken( String id, String user, String name, String hash, Instant created, Instant expires, Instant lastUsed,
                       String binding ) {
+    this( id, user, name, hash, created, expires, lastUsed, binding, null );
+  }
+
+  /**
+   * @param scopes what the token may be used for (for example {@code scheduler:run-now}); null or empty: whatever its
+   *               user may do
+   */
+  public AccessToken( String id, String user, String name, String hash, Instant created, Instant expires, Instant lastUsed,
+                      String binding, Collection<String> scopes ) {
     this.id = Objects.requireNonNull( id, "id" );
     this.user = Objects.requireNonNull( user, "user" );
     this.name = name;
@@ -44,6 +57,7 @@ public final class AccessToken {
     this.expires = expires;
     this.lastUsed = lastUsed;
     this.binding = binding;
+    this.scopes = scopes == null ? List.of() : List.copyOf( new TreeSet<>( scopes ) );
   }
 
   /**
@@ -52,6 +66,16 @@ public final class AccessToken {
    */
   public String getBinding() {
     return binding;
+  }
+
+  /** What the token may be used for, sorted; empty: whatever its user may do. */
+  public List<String> getScopes() {
+    return scopes;
+  }
+
+  /** True when the token may be used only for its {@link #getScopes() scopes}. */
+  public boolean isScoped() {
+    return !scopes.isEmpty();
   }
 
   public String getId() {
@@ -88,7 +112,7 @@ public final class AccessToken {
   }
 
   AccessToken usedAt( Instant when ) {
-    return new AccessToken( id, user, name, hash, created, expires, when, binding );
+    return new AccessToken( id, user, name, hash, created, expires, when, binding, scopes );
   }
 
   @Override
@@ -102,12 +126,12 @@ public final class AccessToken {
     AccessToken t = (AccessToken) o;
     return id.equals( t.id ) && user.equals( t.user ) && Objects.equals( name, t.name ) && hash.equals( t.hash )
       && Objects.equals( created, t.created ) && Objects.equals( expires, t.expires ) && Objects.equals( lastUsed, t.lastUsed )
-      && Objects.equals( binding, t.binding );
+      && Objects.equals( binding, t.binding ) && scopes.equals( t.scopes );
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash( id, user, name, hash, created, expires, lastUsed, binding );
+    return Objects.hash( id, user, name, hash, created, expires, lastUsed, binding, scopes );
   }
 
   @Override

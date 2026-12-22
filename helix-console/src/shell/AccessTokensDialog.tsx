@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, Trash2 } from 'lucide-react';
 import { Button, Dialog, toast } from '@helix/ui';
-import { adminKeys, useAdminSource, useMyTokens, type AccessTokenInfo } from '../api/admin';
+import { adminKeys, SCOPE_RUN_NOW, useAdminSource, useMyTokens, type AccessTokenInfo } from '../api/admin';
 import { formatDateTime } from '../features/files/format';
 import { t } from '../i18n';
 
@@ -19,14 +19,17 @@ export function AccessTokensDialog({ open, user, onClose }: { open: boolean; use
   const formId = useId();
   const nameId = useId();
   const daysId = useId();
+  const scopeId = useId();
   const [name, setName] = useState('');
   const [days, setDays] = useState<number | null>(null);
+  const [runNowOnly, setRunNowOnly] = useState(false);
   const [created, setCreated] = useState<{ token: AccessTokenInfo; secret: string } | null>(null);
 
   useEffect(() => {
     if (open) {
       setName('');
       setDays(null);
+      setRunNowOnly(false);
       setCreated(null);
     }
   }, [open]);
@@ -34,11 +37,12 @@ export function AccessTokensDialog({ open, user, onClose }: { open: boolean; use
   const limits = mine.data;
   const choices = limits ? [30, 90, 180, 365].filter((d) => d <= limits.maxDays) : [];
   const chosenDays = days ?? limits?.defaultDays ?? 90;
+  const offersRunNow = !!limits?.scopes.includes(SCOPE_RUN_NOW);
   const atLimit = !!limits && limits.tokens.length >= limits.maxPerUser;
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.all });
 
   const create = useMutation({
-    mutationFn: () => source.createToken(name.trim(), chosenDays),
+    mutationFn: () => source.createToken(name.trim(), chosenDays, offersRunNow && runNowOnly ? [SCOPE_RUN_NOW] : undefined),
     onSuccess: (result) => {
       setCreated(result);
       setName('');
@@ -126,10 +130,25 @@ export function AccessTokensDialog({ open, user, onClose }: { open: boolean; use
               ))}
             </select>
           </label>
+          {offersRunNow && (
+            <label htmlFor={scopeId} className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-fg-soft">{t('shell.tokens.scope')}</span>
+              <select
+                id={scopeId}
+                value={runNowOnly ? SCOPE_RUN_NOW : ''}
+                onChange={(e) => setRunNowOnly(e.target.value === SCOPE_RUN_NOW)}
+                className="h-10 rounded-control border border-border-strong bg-surface px-2 text-fg"
+              >
+                <option value="">{t('shell.tokens.scopeAll')}</option>
+                <option value={SCOPE_RUN_NOW}>{t('shell.tokens.scopeRunNow')}</option>
+              </select>
+            </label>
+          )}
           <Button size="sm" variant="primary" type="submit" aria-disabled={!!problem || create.isPending} title={problem ?? undefined}>
             {t('shell.tokens.create')}
           </Button>
         </form>
+        {offersRunNow && runNowOnly && <p className="m-0 text-[13px] text-fg-muted">{t('shell.tokens.scopeRunNowHint')}</p>}
         {atLimit && <p className="m-0 text-[13px] text-fg-muted">{problem}</p>}
 
         <section aria-label={t('shell.tokens.yours')} className="flex flex-col gap-2">
@@ -159,6 +178,7 @@ export function TokenList({ tokens, onRevoke, busy }: { tokens: AccessTokenInfo[
               {token.expires ? t('shell.tokens.expiresOn', { date: when(token.expires) }) : t('shell.tokens.never')}
               {' · '}
               {token.lastUsed ? t('shell.tokens.lastUsed', { date: when(token.lastUsed) }) : t('shell.tokens.unused')}
+              {token.scopes?.includes(SCOPE_RUN_NOW) ? ` · ${t('shell.tokens.runNowOnly')}` : ''}
             </span>
           </div>
           <Button

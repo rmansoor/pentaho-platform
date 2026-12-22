@@ -135,8 +135,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
-                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
-                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
+                  <!-- CWBA-689: built from pentaho-kettle helix/11.1 with its Guava and published by patched-libraries;
+                       taken as it is -->
                 </artifactItem>
                 <artifactItem>
                   <groupId>com.pentaho.di.plugins</groupId>
@@ -589,9 +589,10 @@
               </artifactItems>
             </configuration>
           </execution>
-          <!-- CWBA-663: the PDI plugin zips above are prebuilt with the parent POM's Guava (32.1.2-jre, GHSA-xxph-c9ww-hj94).
-               Their own Guava and failureaccess are left out when unpacking; they get the server's ${guava.version}.
-               Rebuilding and publishing these zips instead is the 1.1 follow-up. -->
+          <!-- CWBA-663: the streaming JMS and MQTT plugin zips above are prebuilt with the parent POM's Guava (32.1.2-jre,
+               GHSA-xxph-c9ww-hj94). Their own Guava and failureaccess are left out when unpacking; they get the server's
+               ${guava.version}. pdi-core-plugins no longer needs this (CWBA-689); building these two the same way is
+               CWBA-736. -->
           <execution>
             <id>pdi-plugins-guava</id>
             <phase>generate-resources</phase>
@@ -600,18 +601,6 @@
             </goals>
             <configuration>
               <artifactItems>
-                <artifactItem>
-                  <groupId>com.google.guava</groupId>
-                  <artifactId>guava</artifactId>
-                  <version>${guava.version}</version>
-                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>com.google.guava</groupId>
-                  <artifactId>failureaccess</artifactId>
-                  <version>${pdi-plugins.failureaccess.version}</version>
-                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
-                </artifactItem>
                 <artifactItem>
                   <groupId>com.google.guava</groupId>
                   <artifactId>guava</artifactId>
@@ -674,6 +663,14 @@
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
                   <destFileName>legacy-charts-${project.version}.jar</destFileName>
+                </artifactItem>
+                <!-- XPath parsing (CWBA-738) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-extensions-xpath</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-extensions-xpath-${project.version}.jar</destFileName>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.reporting.engine</groupId>
