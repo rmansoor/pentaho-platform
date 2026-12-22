@@ -204,7 +204,7 @@ export const files: Catalog['files'] = {
       ok: 'Reemplazar',
     },
     content: 'Contenido',
-    outside: 'Esta dirección no se puede mostrar en la consola porque no forma parte de este Pentaho Server.',
+    outside: 'Esta dirección no se puede mostrar en la consola porque no forma parte de este servidor Helix.',
     newWindow: 'Abrir en una ventana nueva',
     noViewer: 'No hay visor para archivos .{ext}',
     noViewerUnknown: 'No hay visor para este archivo',

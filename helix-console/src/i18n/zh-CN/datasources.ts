@@ -75,7 +75,7 @@ export const datasources: Catalog['datasources'] = {
       database: '无法连接：服务器上没有名为“{database}”的数据库。',
       unreachable: '无法连接：{server} 上没有数据库响应。请检查服务器和端口。',
       timeout: '无法连接：{server} 上的数据库未及时响应。请检查服务器和端口。',
-      driver: '无法连接：Pentaho Server 没有此类数据库的驱动程序。',
+      driver: '无法连接：Helix 服务器没有此类数据库的驱动程序。',
       other: '无法连接。请检查服务器、端口、数据库名称和登录信息。',
       password: '请输入密码以进行测试。已保存的密码仅用于已保存的地址和选项。',
       busy: '其他连接测试仍在运行。请稍后重试。',

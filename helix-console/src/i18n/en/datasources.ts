@@ -72,7 +72,7 @@ export const datasources = {
       database: 'Couldn\'t connect: the server has no database named "{database}".',
       unreachable: "Couldn't connect: no database answers at {server}. Check the server and port.",
       timeout: "Couldn't connect: the database at {server} didn't answer in time. Check the server and port.",
-      driver: "Couldn't connect: the Pentaho Server has no driver for this type of database.",
+      driver: "Couldn't connect: the Helix server has no driver for this type of database.",
       other: "Couldn't connect. Check the server, port, database name and sign-in details.",
       password: 'Type the password to test this. The saved password is only used for the saved address and options.',
       busy: 'Other connection tests are still running. Try again in a moment.',
