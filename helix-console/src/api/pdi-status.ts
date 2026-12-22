@@ -63,6 +63,26 @@ export class PdiRunRefused extends ApiError {
 const REFUSALS: readonly string[] = ['run_ended', 'run_active', 'already_paused', 'not_paused', 'run_gone'];
 export const refusalOf = (code: unknown): PdiRefusal => (typeof code === 'string' && REFUSALS.includes(code) ? (code as PdiRefusal) : 'other');
 
+/**
+ * Each run's state as the server's own resource tells it (CWBA-169). Kettle's status says "Finished" for a run that was
+ * stopped and has ended; this says "stopped". An older server, or a failed read, leaves Kettle's words as they are.
+ */
+export const PDI_RUN_STATES_PATH = `${CONTEXT_ROOT}/api/helix/pdi/runs`;
+export const pdiRunStatesSchema = z.object({
+  runs: z.array(z.object({ kind: z.string(), id: z.string(), state: z.string() })),
+});
+
+export function withServerStates(status: PdiStatus, states: z.infer<typeof pdiRunStatesSchema> | null): PdiStatus {
+  if (!states) return status;
+  const stopped = new Set(states.runs.filter((r) => r.state === 'stopped').map((r) => `${r.kind === 'job' ? 'job' : 'transformation'}:${r.id}`));
+  return {
+    ...status,
+    runs: status.runs.map((run) =>
+      stopped.has(`${run.kind}:${run.id}`) && run.state !== 'stopped' && run.state !== 'failed' ? { ...run, state: 'stopped', status: 'Stopped', paused: false } : run,
+    ),
+  };
+}
+
 /** Whether the run has ended: what can be removed, and what can't be stopped. */
 export const pdiRunEnded = (run: Pick<PdiRun, 'state'>) => run.state !== 'running' && run.state !== 'waiting';
 

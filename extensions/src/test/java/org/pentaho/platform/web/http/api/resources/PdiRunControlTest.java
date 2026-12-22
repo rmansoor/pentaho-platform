@@ -25,6 +25,7 @@ import org.pentaho.di.trans.Trans;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -56,6 +57,10 @@ public class PdiRunControlTest {
 
     @Override public void remove( String kind, String id ) {
       removed.add( kind + ":" + id );
+    }
+
+    @Override public List<Map<String, Object>> states() {
+      return List.of( Map.of( "kind", "trans", "id", "t1", "state", PdiJobEntriesResource.state( trans ) ) );
     }
   };
 
@@ -163,6 +168,17 @@ public class PdiRunControlTest {
     when( trans.getName() ).thenReturn( "a\nforged line" );
     call( 200, "trans", "t1", "stop" );
     assertFalse( audit.get( 0 ).contains( "\n" ) );
+  }
+
+  @Test
+  public void theStatesSayStoppedWhereKettleSaysFinished() throws Exception {
+    when( trans.isFinished() ).thenReturn( true );
+    when( trans.isStopped() ).thenReturn( true );
+    Response r = resource( true ).getStates();
+    assertEquals( 200, r.getStatus() );
+    JsonNode run = new ObjectMapper().readTree( (String) r.getEntity() ).get( "runs" ).get( 0 );
+    assertEquals( "stopped", run.get( "state" ).asText() );
+    assertEquals( 403, resource( false ).getStates().getStatus() );
   }
 
   @Test

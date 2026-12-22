@@ -11,6 +11,9 @@ import { t } from '../../i18n';
  * Tray workers are stopped on the Tray page. Stop and Remove ask first; a disabled action says why.
  */
 
+/** A stopped run ends when its steps notice; Kettle's own wait between checks is about a second. */
+const SETTLE_MS = 2_000;
+
 const ICON = { stop: Square, pause: Pause, resume: Play, remove: Trash2 } as const;
 
 export function PdiRunActions({ run }: { run: PdiRun }) {
@@ -30,7 +33,10 @@ export function PdiRunActions({ run }: { run: PdiRun }) {
     },
     onSettled: () => {
       setAsking(null);
-      void queryClient.invalidateQueries({ queryKey: adminKeys.pdiStatus });
+      // now, and again once a stopping run has had time to end (Kettle says Halting meanwhile)
+      const reload = () => void queryClient.invalidateQueries({ queryKey: adminKeys.pdiStatus });
+      reload();
+      setTimeout(reload, SETTLE_MS);
     },
   });
 

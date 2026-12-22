@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError, getJson, getText, send, sendOk } from './http';
-import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, refusalOf } from './pdi-status';
+import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, PDI_RUN_STATES_PATH, pdiRunStatesSchema, refusalOf, withServerStates } from './pdi-status';
 import { httpPluginActions, installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH } from './plugin-manager';
 import { EMPTY_PRESET, toProviderKind } from './sso-providers';
 import { t } from '../i18n';
@@ -196,7 +196,13 @@ export const httpAdminSource: AdminSource = {
     if (!response.ok) throw new ApiError(response.status, '/emailconfig/sendEmailTest', t('common.errors.mailTestFailed', { status: response.status }));
     return mailTestResult(await response.text());
   },
-  getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
+  getPdiStatus: async (signal) => {
+    const [xml, states] = await Promise.all([
+      getText(PDI_STATUS_PATH, signal, 'text/xml'),
+      getJson(PDI_RUN_STATES_PATH, pdiRunStatesSchema, signal).catch(() => null),
+    ]);
+    return withServerStates(parsePdiStatus(xml), states);
+  },
   getInstalledPlugins: (signal) => getJson(PLUGIN_MANAGER_INSTALLED_PATH, installedPluginsSchema, signal),
   pluginActions: httpPluginActions,
   async controlPdiRun(run, action) {

@@ -9,7 +9,8 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
 import { createFixturePluginMenuSource, SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY } from '../../api/mock/plugin-menu-fixture';
 import { httpAdminSource, type AdminSource } from '../../api/admin';
-import { PdiRunRefused } from '../../api/pdi-status';
+import { parsePdiStatus, PdiRunRefused, withServerStates } from '../../api/pdi-status';
+import { SAMPLE_PDI_STATUS_XML } from '../../api/mock/admin-fixture';
 
 /* CWBA-169: stop, pause, resume and remove a run on this server from Administration > PDI status. */
 
@@ -94,6 +95,16 @@ describe('PDI status: changing a run (CWBA-169)', () => {
     expect(refused).toBeInstanceOf(PdiRunRefused);
     expect((refused as PdiRunRefused).reason).toBe('run_active');
     expect(calls.at(-1)).toEqual({ url: '/pentaho/api/helix/pdi/runs/job/j1/remove', method: 'POST' });
+  });
+
+  it('a run that was stopped shows Stopped, though Kettle calls it Finished once it has ended', () => {
+    const status = parsePdiStatus(SAMPLE_PDI_STATUS_XML);
+    const nightly = status.runs.find((r) => r.name === 'Nightly warehouse')!;
+    const states = { runs: [{ kind: 'job', id: nightly.id, state: 'stopped' }, { kind: 'trans', id: nightly.id, state: 'stopped' }] };
+    const merged = withServerStates(status, states).runs;
+    expect(merged.find((r) => r.name === 'Nightly warehouse')).toMatchObject({ state: 'stopped', status: 'Stopped' });
+    expect(merged.filter((r) => r.state === 'stopped')).toHaveLength(1);
+    expect(withServerStates(status, null)).toBe(status);
   });
 
   it('points to the Tray page for runs on Tray workers, when Tray is installed', async () => {

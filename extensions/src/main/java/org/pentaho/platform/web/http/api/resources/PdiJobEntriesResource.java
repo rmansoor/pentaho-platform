@@ -81,6 +81,11 @@ public class PdiJobEntriesResource {
 
     /** Takes an ended run off the list, with its log lines. */
     void remove( String kind, String id );
+
+    /** Every run on this server: kind (trans or job), id and state. */
+    default List<Map<String, Object>> states() {
+      return List.of();
+    }
   }
 
   private final BooleanSupplier administrator;
@@ -117,6 +122,21 @@ public class PdiJobEntriesResource {
     this.runs = runs;
     this.user = user;
     this.audit = audit;
+  }
+
+  /**
+   * The state of each run on this server, as this resource names it. Kettle's own status says "Finished" for a run that
+   * was stopped and has ended; this says "stopped", so the console can show it (CWBA-169).
+   */
+  @GET
+  @Path( "/runs" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getStates() throws JsonProcessingException {
+    if ( !administrator.getAsBoolean() ) {
+      return answer( 403, Map.of( "error", "forbidden", "message", "Only administrators can see this." ) );
+    }
+    return answer( 200, Map.of( "runs", runs.states() ) );
   }
 
   /**
@@ -232,6 +252,23 @@ public class PdiJobEntriesResource {
           }
         }
       }
+    }
+
+    @Override public List<Map<String, Object>> states() {
+      List<Map<String, Object>> out = new ArrayList<>();
+      for ( CarteObjectEntry entry : CarteSingleton.getInstance().getTransformationMap().getTransformationObjects() ) {
+        Trans trans = CarteSingleton.getInstance().getTransformationMap().getTransformation( entry );
+        if ( trans != null ) {
+          out.add( Map.of( "kind", "trans", "id", entry.getId(), "state", state( trans ) ) );
+        }
+      }
+      for ( CarteObjectEntry entry : CarteSingleton.getInstance().getJobMap().getJobObjects() ) {
+        Job job = CarteSingleton.getInstance().getJobMap().getJob( entry );
+        if ( job != null ) {
+          out.add( Map.of( "kind", "job", "id", entry.getId(), "state", state( job ) ) );
+        }
+      }
+      return out;
     }
 
     private static CarteObjectEntry transEntry( String id ) {
