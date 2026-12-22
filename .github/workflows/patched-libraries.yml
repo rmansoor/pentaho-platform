@@ -10,8 +10,8 @@ name: patched-libraries
 #   rmansoor/pentaho-kettle    helix/11.1   pdi-pur-plugin-core (PUR shared-object import/export rule),
 #                                           republished as org.pentaho.helix.patched:pdi-pur-plugin-core (see Publish);
 #                                           kettle-engine (CWDI-342 lock order in the shared object managers);
-#                                           the server's PDI plugin zips pdi-core-plugins and the streaming JMS and
-#                                           MQTT plugins, built with its Guava (CWBA-689)
+#                                           the server's PDI core plugins zip pdi-core-plugins, built with its Guava
+#                                           (CWBA-689; the streaming JMS and MQTT zips come later)
 #   rmansoor/pentaho-scheduler-plugin helix/11.1   pentaho-scheduler-core (CWBA-503 scheduled run lost when another
 #                                           schedule ends at the same moment); the server build puts it in the
 #                                           scheduler plugin's lib folder
@@ -50,8 +50,9 @@ jobs:
       PACKAGES_READ_TOKEN: ${{ github.token }}
       REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
       VERSION: 11.1.0.0-SNAPSHOT
-      # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build
-      PLUGIN_ZIPS: pdi-core-plugins pentaho-streaming-jms-plugin-zip pentaho-streaming-mqtt-plugin-zip
+      # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
+      # streaming JMS and MQTT zips join it once that build makes them.
+      PLUGIN_ZIPS: pdi-core-plugins
     steps:
       - uses: actions/checkout@v5
         with:
