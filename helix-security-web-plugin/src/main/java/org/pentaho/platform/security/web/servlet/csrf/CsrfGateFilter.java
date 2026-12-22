@@ -23,6 +23,7 @@ import org.pentaho.platform.security.web.model.csrf.CsrfConfiguration;
 import org.pentaho.platform.security.web.servlet.util.HttpUtil;
 import org.pentaho.platform.security.web.servlet.util.ManagedBodyServletRequestWrapper;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
@@ -44,6 +45,12 @@ import java.util.Set;
  */
 public class CsrfGateFilter implements Filter {
 
+  /**
+   * Set on this filter's own 403, so a client can tell a missing or stale token, which it may fetch
+   * again and retry with, from a 403 of the application, which it must not send again (CWBA-396).
+   */
+  public static final String REJECTED_HEADER = "X-CSRF-REJECTED";
+
   private final CsrfConfiguration configuration;
   private final CsrfFilter innerFilter;
   private Set<String> parseBodyMethods = new LinkedHashSet<>( HttpUtil.DEFAULT_PARSE_BODY_METHODS );
@@ -56,6 +63,7 @@ public class CsrfGateFilter implements Filter {
     this.configuration = configuration;
     this.innerFilter = new CsrfFilter( tokenRepository );
     this.innerFilter.setRequireCsrfProtectionMatcher( new CsrfRequiredRequestMatcherAdapter( configuration ) );
+    this.innerFilter.setAccessDeniedHandler( marking( new AccessDeniedHandlerImpl() ) );
   }
 
   protected CsrfFilter getInnerFilter() {
@@ -89,7 +97,17 @@ public class CsrfGateFilter implements Filter {
   }
 
   public void setAccessDeniedHandler( AccessDeniedHandler accessDeniedHandler ) {
-    innerFilter.setAccessDeniedHandler( accessDeniedHandler );
+    innerFilter.setAccessDeniedHandler( marking( accessDeniedHandler ) );
+  }
+
+  /** Marks the refusal with {@link #REJECTED_HEADER} before the handler answers. */
+  private static AccessDeniedHandler marking( AccessDeniedHandler handler ) {
+    return ( request, response, denied ) -> {
+      if ( !response.isCommitted() ) {
+        response.setHeader( REJECTED_HEADER, "true" );
+      }
+      handler.handle( request, response, denied );
+    };
   }
 
   @Override

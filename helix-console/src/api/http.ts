@@ -24,6 +24,12 @@ export function signInUrl(): string {
   return typeof window === 'undefined' ? LOGIN_URL : window.location.href;
 }
 
+/**
+ * Set by the server's CSRF check on its own 403 (CWBA-396). Only that refusal is sent again with a new
+ * token; a 403 of the application itself (no permission) is final, and is sent once.
+ */
+const CSRF_REJECTED = 'X-CSRF-REJECTED';
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -91,10 +97,14 @@ function xhrFetch(url: string, method: string, body: XMLHttpRequestBodyInit | un
         reject(new ApiError(401, url, t('common.errors.notSignedIn')));
         return;
       }
-      const contentType = xhr.getResponseHeader('Content-Type');
+      const kept: Record<string, string> = {};
+      for (const name of ['Content-Type', CSRF_REJECTED]) {
+        const value = xhr.getResponseHeader(name);
+        if (value) kept[name] = value;
+      }
       // Response rejects null-body statuses with a body; the import endpoint never sends those.
       const noBody = xhr.status === 204 || xhr.status === 205 || xhr.status === 304;
-      resolve(new Response(noBody ? null : xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers: contentType ? { 'Content-Type': contentType } : {} }));
+      resolve(new Response(noBody ? null : xhr.responseText, { status: xhr.status, statusText: xhr.statusText, headers: kept }));
     };
     xhr.send(body ?? null);
   });
@@ -154,6 +164,10 @@ export async function getText(path: string, signal?: AbortSignal, accept = 'appl
  * The token is per session, so it is cached and refetched once if the server rejects it.
  */
 let csrfCache: Promise<Record<string, string>> | null = null;
+
+function csrfRejected(response: Response): boolean {
+  return response.status === 403 && response.headers.get(CSRF_REJECTED) === 'true';
+}
 
 async function fetchCsrfHeaders(targetUrl: string): Promise<Record<string, string>> {
   const absolute = new URL(targetUrl, window.location.origin).href;
@@ -217,8 +231,8 @@ export async function send(
     throw e;
   });
   if (onUploadProgress && response.status === 401 && (await recoverSession(url))) response = await attempt(true);
-  // A stale or missing token is rejected with 403 (as after signing in again); refetch it once.
-  if (response.status === 403) response = await attempt(true);
+  // A stale or missing token is rejected with the CSRF check's own 403 (as after signing in again); refetch it once.
+  if (csrfRejected(response)) response = await attempt(true);
   if (response.status === 401 || response.status >= 500) {
     throw new ApiError(response.status, url, `${response.status} ${response.statusText}`.trim());
   }
