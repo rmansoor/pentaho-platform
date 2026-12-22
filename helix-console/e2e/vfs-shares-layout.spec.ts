@@ -33,7 +33,8 @@ async function setLocale(page: Page, locale: string) {
 }
 
 for (const locale of wanted) {
-  test(`VFS shares: one line each, columns aligned (${locale})`, async ({ page }, info) => {
+  // @CON-05: what each role or user a VFS connection is shared with may do (CWBA-392, layout CWBA-753).
+  test(`VFS shares: one line each, columns aligned (${locale})`, { tag: ['@CON-05'] }, async ({ page }, info) => {
     const [t, a] = LANGS[locale]!;
     await setLocale(page, locale);
     try {
