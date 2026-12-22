@@ -76,9 +76,9 @@ jobs:
           PUBLISH_TOKEN: ${{ github.token }}
         run: |
           if [ "$PUBLISH" = true ]; then
-            TARGET=github-publish::https://maven.pkg.github.com/${{ github.repository }}
+            TARGET=github-publish::default::https://maven.pkg.github.com/${{ github.repository }}
           else
-            TARGET=dry-run::file://$RUNNER_TEMP/deploy
+            TARGET=dry-run::default::file://$RUNNER_TEMP/deploy
           fi
           .github/ci-mvn.sh $MAVEN_ARGS -pl "$MODULES" -am deploy -DskipTests -DaltDeploymentRepository="$TARGET"
       - name: What was published
