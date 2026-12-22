@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 /**
  * GET /api/helix/bootstrap (CWBA-9): who the user is and what they may do, in one call. The server
@@ -32,8 +32,8 @@ export const bootstrapSchema = z.object({
   productVersion: z.string(),
   executableTypes: z.array(
     z.object({
-      extension: z.string().nullish(),
-      title: z.string().nullish(),
+      extension: z.nullish(z.string()),
+      title: z.nullish(z.string()),
       canSchedule: z.boolean(),
       canEdit: z.boolean(),
     }),
@@ -41,15 +41,15 @@ export const bootstrapSchema = z.object({
   perspectives: z.array(
     z.object({
       id: z.string(),
-      title: z.string().nullish(),
-      contentUrl: z.string().nullish(),
-      layoutPriority: z.number().nullish(),
-      resourceBundleUri: z.string().nullish(),
+      title: z.nullish(z.string()),
+      contentUrl: z.nullish(z.string()),
+      layoutPriority: z.nullish(z.number()),
+      resourceBundleUri: z.nullish(z.string()),
     }),
   ),
-  userSettings: z.record(z.string(), z.string().nullish()),
+  userSettings: z.record(z.string(), z.nullish(z.string())),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
-  system: z.record(z.string(), z.string().nullish()).nullish(),
+  system: z.nullish(z.record(z.string(), z.nullish(z.string()))),
 });
 
 export type Bootstrap = z.infer<typeof bootstrapSchema>;

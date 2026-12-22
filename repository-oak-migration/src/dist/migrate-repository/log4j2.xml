@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging for migrate-repository.sh/.bat (CWBA-282): warnings and the copy's progress; the tool prints its own report.
+  More detail: set the root level to info. The tool logs through the server's own log4j 2 (tomcat/webapps/pentaho/
+  WEB-INF/lib) since it ships as a separate download (CWBA-661); it no longer brings logback.
+-->
+<Configuration status="error">
+  <Appenders>
+    <Console name="CONSOLE" target="SYSTEM_OUT">
+      <PatternLayout pattern="%d{HH:mm:ss} %-5level %c{1} - %msg%n"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <!-- the copy's progress -->
+    <Logger name="org.apache.jackrabbit.oak.upgrade" level="info"/>
+    <!-- Jackrabbit 2 opened without its search index (not needed to read it): membership lookups fall back to a walk -->
+    <Logger name="org.apache.jackrabbit.core.security.user.MembershipCache" level="off"/>
+    <!-- deprecated persistence manager parameters, a validation query HSQLDB files do not need -->
+    <Logger name="org.apache.jackrabbit.core.config.BeanConfig" level="error"/>
+    <Logger name="org.apache.jackrabbit.core.util.db.ConnectionFactory" level="error"/>
+    <!-- queries the copy runs while Oak's indexes are still being built: "Traversal query ... consider creating an index" -->
+    <Logger name="org.apache.jackrabbit.oak.query.QueryImpl" level="error"/>
+    <Root level="warn">
+      <AppenderRef ref="CONSOLE"/>
+    </Root>
+  </Loggers>
+</Configuration>

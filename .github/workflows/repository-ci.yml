@@ -15,9 +15,10 @@ on:
   push:
     branches: [ 'helix-rebrand' ]
   pull_request:
-    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**', 'repository-oak-migration/**', 'extensions/**',
+    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**', 'repository-oak-upgrade/**', 'repository-oak-migration/**',
+             'extensions/**',
              'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh',
-             '.github/ci-mvn.sh', '.github/actions/**' ]
+             '.github/ci-mvn.sh', '.github/ci-migration-tool.sh', '.github/actions/**' ]
   workflow_dispatch:
 
 concurrency:
@@ -136,6 +137,23 @@ jobs:
       - name: Test
         if: steps.mig.outputs.present == 'true'
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl repository-oak-migration test
+      # CWBA-661: the separate download. Its checks against a server zip run in pentaho-server-ce.yml
+      # (.github/ci-migration-tool.sh); here: built, and no Apache oak-upgrade fat jar in it.
+      - name: The tool zip
+        id: tool
+        if: steps.mig.outputs.present == 'true'
+        run: |
+          tool=$(ls repository-oak-migration/target/helix-repository-migration-*.zip | head -1)
+          [ -f "$tool" ] || { echo "::error::No helix-repository-migration zip"; exit 1; }
+          unzip -l "$tool"
+          if unzip -Z1 "$tool" | grep -q 'lib/oak-upgrade-'; then echo "::error::The tool zip has Apache's oak-upgrade fat jar"; exit 1; fi
+          echo "path=$tool" >> "$GITHUB_OUTPUT"; echo "name=$(basename "$tool")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.mig.outputs.present == 'true'
+        with:
+          name: ${{ steps.tool.outputs.name }}
+          path: ${{ steps.tool.outputs.path }}
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
