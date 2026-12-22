@@ -1,4 +1,4 @@
-"""Larkfield Outfitters: a synthetic home, garden and outdoor retailer with stores and a web shop, Jan 2022 - Nov 2026.
+"""The retail sample company (COMPANY below): a synthetic home, garden and outdoor retailer with stores and a web shop, Jan 2022 - Nov 2026.
 
 Customers, products in 20 categories and 6 departments, promotions, orders and order lines (the sales fact), returns,
 and monthly stock by warehouse. Built-in shapes: a Nov-Dec peak and a spring garden season; online share growing from
@@ -7,7 +7,7 @@ margin (Black Friday week has the deepest discount, 25%, and lifts orders most);
 are higher online; a patio-heater supply gap in Aug-Oct 2023 with sales lost; loyalty members who spend far more than
 other customers.
 
-All people, places, products and numbers are synthetic. "Larkfield" is a working name, to be checked before shipping.
+All people, places, products and numbers are synthetic.
 The size is held under 6 MB: the tables are small on purpose.
 """
 
@@ -17,7 +17,15 @@ import random
 
 from sqlscript import Script, add_date_dimension, date_key, month_key
 
-COMPANY = "Larkfield Outfitters"
+# The company's name is a working name until the owner confirms it (CWBA-525). NAME is the one place it is written:
+# the company, its private-label brand and its store names come from it, here and in the metadata domain and the Studio
+# samples (metadata_spec.py, studio_samples.py). Identifiers (database, connection, catalog, domain, folder, dataset
+# ids) say "retail" and never the name. To rename: change NAME, then run generate.py, metadata_spec.py with
+# MetadataBuilder.java, and studio_samples.py (README.md).
+NAME = "Larkfield"
+COMPANY = NAME + " Outfitters"
+PRIVATE_LABEL = NAME + " Home"
+SKU_PREFIX = "RT"   # SKUs and order numbers: neutral, so a rename leaves them as they are
 START = datetime.date(2022, 1, 1)
 END = datetime.date(2026, 11, 30)
 SIM_START = datetime.date(2019, 1, 1)   # customers sign up from here, so 2022 opens with an existing base
@@ -61,7 +69,7 @@ PRICE_STEP = 1.06
 HEATER_GAP = (datetime.date(2023, 8, 1), datetime.date(2023, 10, 31))   # the supply gap
 
 BRANDS = [("Fernhill", 1.0), ("Oakbarrel", 1.0), ("Tidewater", 1.0), ("Kestrel", 1.0), ("Plum & Pine", 1.0),
-          ("Marrow Lane", 1.0), ("Hollow Creek", 1.0), ("Larkfield Home", 2.2)]   # the last is the private label
+          ("Marrow Lane", 1.0), ("Hollow Creek", 1.0), (PRIVATE_LABEL, 2.2)]   # the last is the private label
 ADJECTIVES = ["Classic", "Heritage", "Everyday", "Studio", "Meadow", "Harbor", "Summit", "Cedar", "Linen", "Slate",
               "Copper", "Willow", "Orchard", "Prairie", "Coastal", "Alpine", "Ember", "Juniper", "Maple", "Sage"]
 NOUNS = {
@@ -160,7 +168,7 @@ def promotions():
 
 
 def build(rng, orders_target=9000, customers_target=3000):
-    s = Script("Larkfield Outfitters sample data (retail database)",
+    s = Script("%s sample data (retail database)" % COMPANY,
                """A synthetic home, garden and outdoor retailer with stores and a web shop, Jan 2022 - Nov 2026: customers,
 products, promotions, orders and order lines, returns and monthly stock. Load into the 'retail' HSQLDB database.""")
     add_date_dimension(s, START, END)
@@ -185,8 +193,10 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
     cat_by_name = {c["name"]: c for c in cats}
 
     t_prod = s.table("PRODUCT", [("PRODUCT_ID", "INTEGER"), ("SKU", "VARCHAR(10)"), ("PRODUCT_NAME", "VARCHAR(60)"),
-                                 ("CATEGORY_ID", "INTEGER"), ("BRAND", "VARCHAR(16)"), ("IS_PRIVATE_LABEL", "CHAR(1)"),
-                                 ("LIST_PRICE", "DECIMAL(8,2)"), ("UNIT_COST", "DECIMAL(8,2)"), ("LAUNCH_DATE", "DATE")],
+                                 ("CATEGORY_ID", "INTEGER"), ("BRAND", "VARCHAR(24)"), ("IS_PRIVATE_LABEL", "CHAR(1)"),
+                                 ("LIST_PRICE", "DECIMAL(8,2)"), ("UNIT_COST", "DECIMAL(8,2)"), ("LAUNCH_DATE", "DATE"),
+                                 # the category's names again: a product dimension that needs no join
+                                 ("DEPARTMENT", "VARCHAR(20)"), ("CATEGORY_NAME", "VARCHAR(24)")],
                         "PRODUCT_ID")
     products = []
     pid = 0
@@ -209,8 +219,8 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                 START + datetime.timedelta(days=rng.randint(30, 1500))
             cost = round(price * (1 - c["margin"] + rng.uniform(-0.04, 0.04)), 2)
             pop = math.exp(rng.gauss(0, 0.7))
-            t_prod.add(pid, "LK-%05d" % (10000 + pid), "%s %s %s" % (brand, adj, noun), c["id"], brand,
-                       "Y" if brand == "Larkfield Home" else "N", round(price, 2), cost, launch)
+            t_prod.add(pid, "%s-%05d" % (SKU_PREFIX, 10000 + pid), "%s %s %s" % (brand, adj, noun), c["id"], brand,
+                       "Y" if brand == PRIVATE_LABEL else "N", round(price, 2), cost, launch, c["dept"], c["name"])
             products.append({"id": pid, "cat": c, "price": round(price, 2), "cost": cost, "pop": pop, "launch": launch})
 
     # ---- stores, warehouses
@@ -218,7 +228,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                                 ("STATE", "CHAR(2)"), ("REGION", "VARCHAR(10)"), ("OPEN_YEAR", "INTEGER")], "STORE_ID")
     stores = []
     for i, (city, st, region, yr) in enumerate(STORES, 1):
-        t_store.add(i, "Larkfield %s" % city, city, st, region, yr)
+        t_store.add(i, "%s %s" % (NAME, city), city, st, region, yr)
         stores.append({"id": i, "region": region})
     t_wh = s.table("WAREHOUSE", [("WAREHOUSE_ID", "INTEGER"), ("WAREHOUSE_NAME", "VARCHAR(20)"), ("STATE", "CHAR(2)"),
                                  ("REGION", "VARCHAR(10)")], "WAREHOUSE_ID")
@@ -270,12 +280,19 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
     t_line = s.table("ORDER_LINE", [
         ("LINE_ID", "INTEGER"), ("ORDER_ID", "INTEGER"), ("ORDER_DATE_KEY", "INTEGER"), ("PRODUCT_ID", "INTEGER"),
         ("QUANTITY", "INTEGER"), ("UNIT_PRICE", "DECIMAL(8,2)"), ("DISCOUNT_AMT", "DECIMAL(8,2)"),
-        ("LINE_TOTAL", "DECIMAL(10,2)"), ("LINE_COST", "DECIMAL(10,2)")], "LINE_ID")
+        ("LINE_TOTAL", "DECIMAL(10,2)"), ("LINE_COST", "DECIMAL(10,2)"),
+        # the order's keys again, so the sales fact needs no join (cubes, metadata models, datasets)
+        ("CUSTOMER_ID", "INTEGER"), ("CHANNEL", "VARCHAR(5)"), ("STORE_ID", "INTEGER", True),
+        ("PROMO_ID", "INTEGER", True), ("RETURNED", "INTEGER")], "LINE_ID",
+        "Order lines: the sales fact. PROMO_ID is the promotion that discounted this line; RETURNED is 1 when it came back.")
     s.index("ORDER_LINE", "ORDER_DATE_KEY")
     s.index("ORDER_LINE", "PRODUCT_ID")
     t_ret = s.table("RETURN_LINE", [
         ("LINE_ID", "INTEGER"), ("RETURN_DATE_KEY", "INTEGER"), ("REASON", "VARCHAR(20)"), ("REFUND_AMOUNT", "DECIMAL(10,2)"),
-        ("RESTOCKED", "CHAR(1)")], "LINE_ID")
+        ("RESTOCKED", "CHAR(1)"),
+        # the line's keys again, so the returns fact needs no join
+        ("PRODUCT_ID", "INTEGER"), ("CUSTOMER_ID", "INTEGER"), ("CHANNEL", "VARCHAR(5)"), ("QUANTITY", "INTEGER")],
+        "LINE_ID", "Returned order lines, one row per line that came back.")
     s.index("RETURN_LINE", "RETURN_DATE_KEY")
 
     # how many orders each month: a growing base times the season, scaled to the target
@@ -369,7 +386,9 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                 qty = wpick(rng, [(1, 80), (2, 15), (3, 5)])[0]
                 pr = promo_for(d, p["cat"])
                 disc_amt = 0.0
+                line_promo = None
                 if pr and rng.random() < 0.8:
+                    line_promo = pr["id"]
                     disc_amt = round(unit * qty * pr["disc"], 2)
                     if order_promo is None or pr["disc"] > order_promo["disc"]:
                         order_promo = pr
@@ -377,7 +396,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                 total = round(gross - disc_amt, 2)
                 cost = round(p["cost"] * (PRICE_STEP if d >= PRICE_STEP_DATE else 1.0) * qty, 2)
                 line_id += 1
-                lines.append((line_id, order_id, date_key(d), p["id"], qty, unit, disc_amt, total, cost, p))
+                lines.append((line_id, order_id, date_key(d), p["id"], qty, unit, disc_amt, total, cost, p, line_promo))
                 subtotal += gross
                 discount += disc_amt
                 cost_total += cost
@@ -396,15 +415,14 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
             else:
                 method, shipping = "In-store pickup", 0.0
                 ship_date = delivered = d
-                total_days = 0
+                total_days = None                   # collected in the store: no delivery time
             tax = round(net * rng.choice([0.0, 0.0425, 0.0625, 0.07, 0.0825]), 2)
-            t_ord.add(order_id, "LK-%06d" % (100000 + order_id), cu["id"], date_key(d), channel, store_id,
+            t_ord.add(order_id, "%s-%06d" % (SKU_PREFIX, 100000 + order_id), cu["id"], date_key(d), channel, store_id,
                       order_promo["id"] if order_promo else None, method, wpick(rng, PAYMENT)[0],
                       ship_date, delivered, total_days, sum(l[4] for l in lines), round(subtotal, 2), round(discount, 2),
                       shipping, tax, round(net + shipping + tax, 2))
-            for l in lines:
-                t_line.add(*l[:9])
-            # returns
+            # returns, decided before the lines are written so each line can say whether it came back
+            returned = []
             for l in lines:
                 c = l[9]["cat"]
                 rate = c["ret"] * (1.45 if channel == "Web" else 1.0) * (1.3 if l[6] > 0 and order_promo and order_promo["disc"] >= 0.25 else 1.0)
@@ -414,7 +432,13 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                         continue
                     reason = wpick(rng, RETURN_REASONS)
                     refund = l[7] if rng.random() < 0.82 else round(l[7] * 0.8, 2)
-                    t_ret.add(l[0], date_key(when), reason[0], refund, "Y" if reason[2] else "N")
+                    returned.append((l[0], date_key(when), reason[0], refund, "Y" if reason[2] else "N", l[3], cu["id"],
+                                     channel, l[4]))
+            back = {r[0] for r in returned}
+            for l in lines:
+                t_line.add(*l[:9], cu["id"], channel, store_id, l[10], 1 if l[0] in back else 0)
+            for r in returned:
+                t_ret.add(*r)
 
     # ---- stock: month-end on hand by product and warehouse
     t_stock = s.table("STOCK_MONTH", [
@@ -445,7 +469,10 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
         ("SALES_ORDER", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID"), ("SALES_ORDER", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY"),
         ("SALES_ORDER", "STORE_ID", "STORE", "STORE_ID"), ("SALES_ORDER", "PROMO_ID", "PROMOTION", "PROMO_ID"),
         ("ORDER_LINE", "ORDER_ID", "SALES_ORDER", "ORDER_ID"), ("ORDER_LINE", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY"),
-        ("ORDER_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID"), ("RETURN_LINE", "LINE_ID", "ORDER_LINE", "LINE_ID"),
+        ("ORDER_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID"), ("ORDER_LINE", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID"),
+        ("ORDER_LINE", "STORE_ID", "STORE", "STORE_ID"), ("ORDER_LINE", "PROMO_ID", "PROMOTION", "PROMO_ID"),
+        ("RETURN_LINE", "LINE_ID", "ORDER_LINE", "LINE_ID"), ("RETURN_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID"),
+        ("RETURN_LINE", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID"),
         ("RETURN_LINE", "RETURN_DATE_KEY", "DIM_DATE", "DATE_KEY"), ("STOCK_MONTH", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID"),
         ("STOCK_MONTH", "WAREHOUSE_ID", "WAREHOUSE", "WAREHOUSE_ID"), ("STOCK_MONTH", "MONTH_KEY", "DIM_MONTH", "MONTH_KEY"),
     ]:
