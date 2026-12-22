@@ -193,6 +193,7 @@ public class SharedConnectionPasswordsTest {
     NodeRepositoryFileData data = connection( password );
     DataNode extra = data.getNode().addNode( "extraOptions" );
     extra.setProperty( "EXTRA_OPTION_MYSQL.useSSL", "true" );
+    extra.setProperty( "EXTRA_OPTION_MYSQL.defaultFetchSize", "500" );
     if ( optionPassword != null ) {
       extra.setProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword", optionPassword );
     }
@@ -236,6 +237,7 @@ public class SharedConnectionPasswordsTest {
     NodeRepositoryFileDataDto data = service.getDataAsNodeForRead( WITH_OPTIONS );
     assertNull( password( data ) );
     assertEquals( "true", value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.useSSL" ) );
+    assertEquals( "500", value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.defaultFetchSize" ) );
     assertNull( value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ) );
     assertEquals( "3306", value( node( data, "attributes" ), "PORT_NUMBER" ) );
     assertNull( value( node( data, "attributes" ), "SECRET_ACCESS_KEY" ) );
@@ -265,6 +267,7 @@ public class SharedConnectionPasswordsTest {
     assertEquals( STORED_OPTION,
       saved.getNode( "extraOptions" ).getProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ).getString() );
     assertEquals( "new-key", saved.getNode( "attributes" ).getProperty( "SECRET_ACCESS_KEY" ).getString() );
+    assertEquals( "500", saved.getNode( "extraOptions" ).getProperty( "EXTRA_OPTION_MYSQL.defaultFetchSize" ).getString() );
   }
 
   @Test
@@ -279,6 +282,7 @@ public class SharedConnectionPasswordsTest {
     assertEquals( STORED_OPTION,
       saved.getNode( "extraOptions" ).getProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ).getString() );
     assertTrue( !saved.getNode( "extraOptions" ).hasProperty( "EXTRA_OPTION_MYSQL.useSSL" ) );
+    assertTrue( !saved.getNode( "extraOptions" ).hasProperty( "EXTRA_OPTION_MYSQL.defaultFetchSize" ) );
   }
 
   @Test
@@ -287,7 +291,7 @@ public class SharedConnectionPasswordsTest {
       "apiKey", "oauthToken", "clientSecret", "pwd" ) ) {
       assertTrue( name, SharedConnectionPasswords.isSecret( name ) );
     }
-    for ( String name : List.of( "EXTRA_OPTION_MYSQL.useSSL", "PORT_NUMBER", "SUPPORTS_BOOLEAN_DATA_TYPE",
+    for ( String name : List.of( "EXTRA_OPTION_MYSQL.useSSL", "EXTRA_OPTION_MYSQL.defaultFetchSize", "PORT_NUMBER", "SUPPORTS_BOOLEAN_DATA_TYPE",
       "PRESERVE_RESERVED_WORD_CASE" ) ) {
       assertTrue( name, !SharedConnectionPasswords.isSecret( name ) );
     }
