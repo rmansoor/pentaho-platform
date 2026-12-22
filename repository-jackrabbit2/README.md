@@ -17,7 +17,7 @@ Only tests, in test scope. `repository-oak` uses it for its upgrade probes and t
 `repository-oak-migration` uses it to build Jackrabbit 2 sources shaped like Pentaho's repositories.
 
 The migration tool itself does not need it. It reads Jackrabbit 2 with Jackrabbit's default security (`SourceConfig`),
-so it depends on `jackrabbit-core` alone, and the server zip ships `jackrabbit-core` and `jackrabbit-data` in
-`migrate-repository/lib`.
+so it depends on `jackrabbit-core` alone, and its download (`helix-repository-migration-<version>.zip`, CWBA-661)
+ships `jackrabbit-core` and `jackrabbit-data` in `migrate-repository/lib`.
 
 The repository and extensions ITs run on Oak only (`-Poak-its` in `repository-oak` and `extensions`).
