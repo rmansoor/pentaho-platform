@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarClock, History, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import { schedulerKeys, useJobs, useSchedulerSource, useSchedulerStatus } from '../../api/scheduler-context';
 import { kindOf } from '../../api/repo';
@@ -14,7 +14,12 @@ import { displayFolder } from '../files/columns';
 import { ScheduleSheet } from './ScheduleSheet';
 import { BlockoutsCard } from './BlockoutsCard';
 import { describeNote, useScheduleNotes } from './schedule-notes';
+import { lazySheet } from '../../shell/lazy-sheet';
+import { lastSkipKey, lastSkipOf } from './schedule-events';
 import { t } from '../../i18n';
+
+// CWBA-608: opened rarely, so downloaded when first opened
+const ScheduleHistorySheet = lazySheet(() => import('./ScheduleHistorySheet').then((m) => m.ScheduleHistorySheet));
 
 const stateLabel = (state: JobState) => t(`schedules.state.${state}`);
 
@@ -47,6 +52,7 @@ export function SchedulesPage() {
   const [state, setState] = useState<'' | JobState>('');
   const [deleting, setDeleting] = useState<ScheduledJob | null>(null);
   const [editing, setEditing] = useState<ScheduledJob | null>(null);
+  const [history, setHistory] = useState<ScheduledJob | null>(null);
   // Administrators hand schedules to another user (CWBA-373): one or several, chosen with the boxes.
   const admin = useSession().data?.isAdministrator === true;
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -299,7 +305,10 @@ export function SchedulesPage() {
                     </th>
                     <td className="px-3 py-2.5">{job.recurrence}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-fg-soft">{job.state === 'paused' ? '—' : (formatDateTime(job.nextRun) ?? '—')}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-fg-muted">{formatDateTime(job.lastRun) ?? t('schedules.notYet')}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-fg-muted">
+                      {formatDateTime(job.lastRun) ?? t('schedules.notYet')}
+                      <LastSkip job={job} />
+                    </td>
                     <td className="px-3 py-2.5 text-fg-soft">{job.owner}</td>
                     <td className="px-3 py-2.5">
                       <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[job.state])}>
@@ -344,6 +353,15 @@ export function SchedulesPage() {
                         <IconButton
                           size="sm"
                           variant="ghost"
+                          aria-label={t('schedules.history.openNamed', { name: job.name })}
+                          title={t('schedules.history.open')}
+                          onClick={() => setHistory(job)}
+                        >
+                          <History size={16} aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
                           aria-label={t('schedules.editNamed', { name: job.name })}
                           title={job.inputFile ? t('common.edit') : t('schedules.unknownFile')}
                           aria-disabled={!job.inputFile}
@@ -374,6 +392,7 @@ export function SchedulesPage() {
       <BlockoutsCard />
 
       <ScheduleSheet target={editing ? { kind: 'edit', job: editing } : null} onClose={() => setEditing(null)} />
+      <ScheduleHistorySheet target={history} onClose={() => setHistory(null)} />
       <BulkDeleteDialog
         jobs={bulk}
         onClose={(deleted) => {
@@ -485,5 +504,17 @@ function BulkDeleteDialog({ jobs, onClose }: { jobs: ScheduledJob[] | null; onCl
         <p className="m-0 max-h-40 overflow-auto text-[14px] text-fg-soft">{jobs.map((j) => j.name).join(', ')}</p>
       )}
     </Dialog>
+  );
+}
+
+/** CWBA-608: a due time no server ran since the last run (skipped or missed), under "Last run". */
+function LastSkip({ job }: { job: ScheduledJob }) {
+  const skip = lastSkipOf(job);
+  if (!skip) return null;
+  return (
+    <span className="mt-1 flex items-center gap-1.5 text-[12.5px] text-warning-fg">
+      <AlertTriangle size={13} aria-hidden="true" className="shrink-0" />
+      {t('schedules.lastSkipped.when', { label: t(`schedules.lastSkipped.${lastSkipKey(skip.kind)}`), when: formatDateTime(skip.at) ?? '' })}
+    </span>
   );
 }

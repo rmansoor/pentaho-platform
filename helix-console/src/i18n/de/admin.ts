@@ -457,9 +457,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   cluster: {
     title: 'Scheduler-Cluster',
     checked: 'Geprüft {when}',
-    clockWarn: 'Die Uhr dieses Servers ({server}) weicht um {offset} von der Datenbank ab. Ab {stop} übernimmt er keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP).',
-    clockStopped: 'Die Uhr dieses Servers ({server}) weicht um {offset} von der Datenbank ab, mehr als {stop}. Er übernimmt daher keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP); danach läuft er von selbst wieder an.',
+    clockWarn: 'Die Uhr dieses Servers ({server}) geht gegenüber der Datenbank {offset} {direction, select, ahead {vor} other {nach}}. Ab {stop} übernimmt er keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP).',
+    clockStopped: 'Die Uhr dieses Servers ({server}) geht gegenüber der Datenbank {offset} {direction, select, ahead {vor} other {nach}}, mehr als {stop}. Er übernimmt daher keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP); danach läuft er von selbst wieder an.',
     notPicking: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr: {reasons}.',
+    notPickingNoReason: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr.',
     reason: {
       clock: 'seine Uhr geht falsch',
       version: 'ein anderer Server hat einen neueren Scheduler',

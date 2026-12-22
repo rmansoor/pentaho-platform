@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk, type Schema } from './http';
 import { toPathId } from './repo';
+import { fetchClusterHealth, fetchJobEvents } from './scheduler-cluster';
 import { currentLocale, t, type MessageKey } from '../i18n';
 
 /*
@@ -364,9 +365,9 @@ export const httpSchedulerSource: SchedulerSource = {
     return text === 'RUNNING' ? 'running' : text === 'PAUSED' ? 'paused' : text === 'STOPPED' ? 'stopped' : 'unknown';
   },
   setStatus: (running) => sendOk('POST', `${BASE}/${running ? 'start' : 'pause'}`, { accept: 'text/plain' }),
-  // CWBA-608: the parsers load with the first call (rarely used, so not in the first download)
-  jobEvents: (jobId, signal) => import('./scheduler-cluster').then((m) => m.fetchJobEvents(`${BASE}/jobs/${encodeURIComponent(jobId)}/events?limit=50`, signal)),
-  clusterHealth: (signal) => import('./scheduler-cluster').then((m) => m.fetchClusterHealth(`${BASE}/cluster/health`, signal)),
+  // CWBA-608. The query form of jobs/{jobId}/events: Tomcat refuses an encoded / in a path, and a name may hold one.
+  jobEvents: (jobId, signal) => fetchJobEvents(`${BASE}/jobEvents?jobId=${encodeURIComponent(jobId)}&limit=50`, signal),
+  clusterHealth: (signal) => fetchClusterHealth(`${BASE}/cluster/health`, signal),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
   async cloudOutputTargets(owner, signal) {

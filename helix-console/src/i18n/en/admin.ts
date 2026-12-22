@@ -454,9 +454,10 @@ export const admin = {
   cluster: {
     title: 'Scheduler cluster',
     checked: 'Checked {when}',
-    clockWarn: "This server's clock ({server}) is {offset} off the database's. Above {stop} it stops picking up schedule runs. Set the server's time from a time server (NTP).",
-    clockStopped: "This server's clock ({server}) is {offset} off the database's, more than {stop}, so it no longer picks up schedule runs. Set the server's time from a time server (NTP); it starts again by itself.",
+    clockWarn: "This server's clock ({server}) is {offset} {direction, select, ahead {ahead of} other {behind}} the database's. Above {stop} it stops picking up schedule runs. Set the server's time from a time server (NTP).",
+    clockStopped: "This server's clock ({server}) is {offset} {direction, select, ahead {ahead of} other {behind}} the database's, more than {stop}, so it no longer picks up schedule runs. Set the server's time from a time server (NTP); it starts again by itself.",
     notPicking: 'This server ({server}) has stopped picking up schedule runs: {reasons}.',
+    notPickingNoReason: 'This server ({server}) has stopped picking up schedule runs.',
     reason: {
       clock: 'its clock is off',
       version: 'another server runs a newer scheduler',

@@ -7,7 +7,7 @@ import { parseClusterHealth, parseJobEvents } from '../scheduler-cluster';
  * name/value pairs), so the fixture exercises the real parser.
  */
 
-interface FixtureJob {
+export interface FixtureJob {
   id: string;
   name: string;
   owner: string;
@@ -22,7 +22,7 @@ interface FixtureJob {
   lastSkipped?: { kind: string; at: number } | null;
 }
 
-const SAMPLE: FixtureJob[] = [
+export const SAMPLE_JOBS: FixtureJob[] = [
   {
     id: 'admin\tInventory daily\t1',
     name: 'Inventory daily',
@@ -84,7 +84,7 @@ export function createFixtureSchedulerSource(
 ): SchedulerSource & { runs: string[]; requests: Record<string, unknown>[]; ownerChanges: Array<{ jobIds: string[]; owner: string }>; cloudCalls: string[] } {
   const ownerChanges: Array<{ jobIds: string[]; owner: string }> = [];
   const cloudCalls: string[] = [];
-  const jobs: FixtureJob[] = structuredClone(options.jobs ?? SAMPLE);
+  const jobs: FixtureJob[] = structuredClone(options.jobs ?? SAMPLE_JOBS);
   const blockouts: FixtureJob[] = structuredClone(options.blockouts ?? []);
   let status: SchedulerStatus = options.status ?? 'running';
   const runs: string[] = [];

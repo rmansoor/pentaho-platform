@@ -1,57 +1,57 @@
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { ApiError, getResponse } from './http';
 import type { ClusterHealth, HoldReason, ScheduleEvent, ScheduleEventKind } from './scheduler';
 
 /*
  * CWBA-608: what the scheduler cluster reports, from the scheduler plugin (CWBA-690/691/604):
- *   GET .../scheduler/jobs/{jobId}/events?limit=  -> {events: [{at, kind, server, detail}]}, newest first, 30 days
+ *   GET .../scheduler/jobEvents?jobId=&limit=     -> {events: [{at, kind, server, detail}]}, newest first, 30 days
  *   GET .../scheduler/cluster/health              -> {clustered, checkedAt, pausedForAll, pausedBy, pausedSince,
  *                                                     thisServer: {...}, servers: [{name, version, sameVersion}]}
- * Without a cluster both answer (no events, clustered false). A server without these endpoints answers 404, and
- * health is for administrators (403 otherwise): both mean "nothing to show". Loaded on demand (./scheduler.ts).
+ * clockOffsetMs > 0: this server's clock is ahead of the database's. Without a cluster both answer (no events, clustered false). A server without these endpoints answers 404, and
+ * health is for administrators (403 otherwise): both mean "nothing to show". zod/mini, as in the first download (quality/README.md).
  */
 
 const EVENT_KINDS: readonly ScheduleEventKind[] = ['SKIPPED_OVERLAP', 'MISSED', 'SKIPPED_PAUSED', 'RAN', 'RECOVERED'];
 const HOLD_REASONS: readonly HoldReason[] = ['CLOCK', 'VERSION', 'PAUSED_FOR_ALL'];
 const CLOCK_STATES = ['OK', 'WARN', 'STOPPED', 'UNKNOWN'] as const;
 
-const millis = z
-  .number()
-  .nullish()
-  .transform((v) => (v == null ? null : new Date(v)));
+const millis = z.pipe(
+  z.nullish(z.number()),
+  z.transform((v) => (v == null ? null : new Date(v))),
+);
 
 const eventsSchema = z.object({
-  events: z
-    .array(
+  events: z.nullish(
+    z.array(
       z.object({
         at: z.number(),
         kind: z.string(),
-        server: z.string().nullish(),
-        detail: z.string().nullish(),
+        server: z.nullish(z.string()),
+        detail: z.nullish(z.string()),
       }),
-    )
-    .nullish(),
+    ),
+  ),
 });
 
 const healthSchema = z.object({
   clustered: z.boolean(),
   checkedAt: millis,
-  pausedForAll: z.boolean().nullish(),
-  pausedBy: z.string().nullish(),
+  pausedForAll: z.nullish(z.boolean()),
+  pausedBy: z.nullish(z.string()),
   pausedSince: millis,
-  thisServer: z
-    .object({
+  thisServer: z.nullish(
+    z.object({
       name: z.string(),
-      clockOffsetMs: z.number().nullish(),
-      clockWarnMs: z.number().nullish(),
-      clockStopMs: z.number().nullish(),
-      clockState: z.string().nullish(),
-      pickingUpRuns: z.boolean().nullish(),
-      holdReasons: z.array(z.string()).nullish(),
-      version: z.string().nullish(),
-    })
-    .nullish(),
-  servers: z.array(z.object({ name: z.string(), version: z.string().nullish(), sameVersion: z.boolean().nullish() })).nullish(),
+      clockOffsetMs: z.nullish(z.number()),
+      clockWarnMs: z.nullish(z.number()),
+      clockStopMs: z.nullish(z.number()),
+      clockState: z.nullish(z.string()),
+      pickingUpRuns: z.nullish(z.boolean()),
+      holdReasons: z.nullish(z.array(z.string())),
+      version: z.nullish(z.string()),
+    }),
+  ),
+  servers: z.nullish(z.array(z.object({ name: z.string(), version: z.nullish(z.string()), sameVersion: z.nullish(z.boolean()) }))),
 });
 
 /** The response's JSON, or null for 403/404 (not there, or not allowed). */
