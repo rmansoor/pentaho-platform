@@ -14,6 +14,9 @@ name: patched-libraries
 #                                           kettle-engine (CWDI-342 lock order in the shared object managers);
 #                                           the server's PDI core plugins zip pdi-core-plugins, built with its Guava
 #                                           (CWBA-689; the streaming JMS and MQTT zips come later)
+#   .github/patched-libraries/oak-shaded-guava     Oak's oak-shaded-guava 2.8.0 rebuilt with Guava 33.7.2 (CWBA-666),
+#                                           built here from Oak's pom and published as
+#                                           org.pentaho.helix.patched:oak-shaded-guava (drop once Oak ships it)
 #   rmansoor/pentaho-scheduler-plugin helix/11.1   pentaho-scheduler-core (CWBA-503 scheduled run lost when another
 #                                           schedule ends at the same moment); the server build puts it in the
 #                                           scheduler plugin's lib folder
@@ -29,7 +32,8 @@ name: patched-libraries
 on:
   push:
     branches: [ helix-rebrand ]
-    paths: [ '.github/workflows/patched-libraries.yml', '.github/patched-libraries-download.sh' ]
+    paths: [ '.github/workflows/patched-libraries.yml', '.github/patched-libraries-download.sh',
+             '.github/patched-libraries-oak-shaded-guava.sh', '.github/patched-libraries/**' ]
   workflow_dispatch:
 
 permissions:
@@ -41,7 +45,9 @@ env:
   PLUGIN_ZIPS: pdi-core-plugins
 
 concurrency:
-  group: patched-libraries
+  # One group for the publish on helix-rebrand, one per other branch for dry runs: GitHub keeps only the newest pending
+  # run of a group, so a dry run sharing the publish's group cancelled a waiting publish (2026-12-22).
+  group: patched-libraries-${{ github.ref == 'refs/heads/helix-rebrand' && 'publish' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -76,6 +82,9 @@ jobs:
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
         run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
+      - name: Build oak-shaded-guava with Guava 33.7.2 (CWBA-666)
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-oak-shaded-guava.sh"
 
       - name: Publish
         working-directory: ${{ runner.temp }}
@@ -98,6 +107,13 @@ jobs:
             fi
             published="$published $a"
           done
+          # CWBA-666: Oak's shaded Guava, rebuilt here; the pom carries org.pentaho.helix.patched (see the build script)
+          if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+              -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/oak-shaded-guava.jar" -DpomFile="$PWD/jars/oak-shaded-guava.pom"; then
+            echo "::error::deploy of oak-shaded-guava failed; already published this run:${published:- (none)}"
+            exit 1
+          fi
+          published="$published oak-shaded-guava"
           # CWBA-689: the server's PDI plugin zips, built from pentaho-kettle helix/11.1 with its Guava. Same
           # coordinates as the stock uploads (org.pentaho.di.plugins, zip, no classifier), whose packages already
           # belong to this repository.
@@ -132,6 +148,14 @@ jobs:
               echo "::error::The registry serves another $a than the one published"; fail=1
             fi
           done
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.helix.patched:oak-shaded-guava:2.8.0" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "oak-shaded-guava-2.8.0.jar" -path "*/org/pentaho/helix/patched/*")
+          if cmp "$served" jars/oak-shaded-guava.jar; then
+            echo "- org.pentaho.helix.patched:oak-shaded-guava:2.8.0 \`$(sha256sum < jars/oak-shaded-guava.jar | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The registry serves another oak-shaded-guava than the one published"; fail=1
+          fi
           for z in $PLUGIN_ZIPS; do
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
               -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.di.plugins:$z:$VERSION:zip" -Dtransitive=false
@@ -171,10 +195,20 @@ jobs:
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
         run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
+      - name: Build oak-shaded-guava with Guava 33.7.2 (CWBA-666)
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-oak-shaded-guava.sh"
       - name: Would publish (built) and the registry serves now
         working-directory: ${{ runner.temp }}
         run: |
           echo "Dry run: nothing published. built = would be published; served = the registry now" >> "$GITHUB_STEP_SUMMARY"
+          if "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.helix.patched:oak-shaded-guava:2.8.0" -Dtransitive=false; then
+            served=$(find "$RUNNER_TEMP/check" -name "oak-shaded-guava-2.8.0.jar" -path "*/org/pentaho/helix/patched/*" | xargs sha256sum | cut -c1-16)
+          else
+            served="not published yet"
+          fi
+          echo "- oak-shaded-guava built \`$(sha256sum < jars/oak-shaded-guava.jar | cut -c1-16)\` served \`$served\`" >> "$GITHUB_STEP_SUMMARY"
           for z in $PLUGIN_ZIPS; do
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
               -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.di.plugins:$z:$VERSION:zip" -Dtransitive=false
