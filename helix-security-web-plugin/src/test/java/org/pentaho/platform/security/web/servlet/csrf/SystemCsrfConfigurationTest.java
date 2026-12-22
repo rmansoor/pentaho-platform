@@ -84,6 +84,15 @@ public class SystemCsrfConfigurationTest {
     return req;
   }
 
+  /** As Tomcat splits an API address: servlet path /api, the rest as path info. */
+  private static MockHttpServletRequest apiRequest( String method, String pathInfo ) {
+    MockHttpServletRequest req = new MockHttpServletRequest( method, "/pentaho/api" + pathInfo );
+    req.setContextPath( "/pentaho" );
+    req.setServletPath( "/api" );
+    req.setPathInfo( pathInfo );
+    return req;
+  }
+
   private int status( MockHttpServletRequest req ) throws Exception {
     MockHttpServletResponse res = new MockHttpServletResponse();
     filter.doFilter( req, res, new MockFilterChain() );
@@ -107,6 +116,30 @@ public class SystemCsrfConfigurationTest {
     CsrfToken token = repo.generateToken( tokenReq );
     repo.saveToken( token, tokenReq, new MockHttpServletResponse() );
     MockHttpServletRequest req = pluginRequest( "PUT", "/helix-sso/api/settings" );
+    req.setSession( tokenReq.getSession() );
+    req.addHeader( token.getHeaderName(), token.getToken() );
+    assertEquals( 200, status( req ) );
+  }
+
+  @Test
+  public void pluginManagerChangesWithoutATokenAreRefused() throws Exception {
+    assertEquals( 403, status( apiRequest( "POST", "/plugin-manager/v1/install" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/plugin-manager/v1/upgrade" ) ) );
+    assertEquals( 403, status( apiRequest( "DELETE", "/plugin-manager/v1/plugins/sales" ) ) );
+  }
+
+  @Test
+  public void pluginManagerListAndOlderPathsNeedNoToken() throws Exception {
+    assertEquals( 200, status( apiRequest( "GET", "/plugin-manager/v1/installed" ) ) );
+    assertEquals( 200, status( apiRequest( "GET", "/plugin-manager/ids" ) ) );
+  }
+
+  @Test
+  public void pluginManagerChangesWithTheTokenPass() throws Exception {
+    MockHttpServletRequest tokenReq = apiRequest( "GET", "/plugin-manager/v1/installed" );
+    CsrfToken token = repo.generateToken( tokenReq );
+    repo.saveToken( token, tokenReq, new MockHttpServletResponse() );
+    MockHttpServletRequest req = apiRequest( "POST", "/plugin-manager/v1/install" );
     req.setSession( tokenReq.getSession() );
     req.addHeader( token.getHeaderName(), token.getToken() );
     assertEquals( 200, status( req ) );

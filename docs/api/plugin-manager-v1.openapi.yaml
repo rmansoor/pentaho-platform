@@ -26,6 +26,38 @@ paths:
           description: Not signed in
         "403":
           description: Not allowed to manage plugins
+  /install:
+    post:
+      summary: Stage a new plugin from an .hpk for the next start (CWBA-557)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "<id>-<version>.hpk, at most 512 MB" }
+      responses:
+        "200": { description: Staged, content: { application/json: { schema: { $ref: "#/components/schemas/Staged" } } } }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /upgrade:
+    post:
+      summary: Stage a newer version of an installed plugin (CWBA-557); an older version is refused (that is roll back, CWBA-559)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Staged, content: { application/json: { schema: { $ref: "#/components/schemas/Staged" } } } }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
 components:
   schemas:
     Installed:
@@ -56,3 +88,24 @@ components:
         sha256: { type: string, nullable: true, description: "The installed package's SHA-256" }
         installedAt: { type: string, format: date-time, nullable: true }
         installedBy: { type: string, nullable: true }
+    Staged:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        action: { type: string, enum: [install, upgrade] }
+        sha256: { type: string }
+        signedBy: { type: string, nullable: true, description: "Id of the trusted key; null when unsigned packages are allowed" }
+        warnings: { type: array, items: { type: string } }
+        restartNeeded: { type: boolean }
+    Refused:
+      type: object
+      properties:
+        refusals:
+          type: array
+          items:
+            type: object
+            properties:
+              reason: { type: string, description: "helix-plugin-core Refusal.Reason, e.g. UNSIGNED, SIGNATURE, HELIX_VERSION, CLASH" }
+              message: { type: string }

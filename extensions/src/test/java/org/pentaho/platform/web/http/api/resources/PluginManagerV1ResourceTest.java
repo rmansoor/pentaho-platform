@@ -17,10 +17,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
 
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.util.List;
 
@@ -32,6 +36,62 @@ public class PluginManagerV1ResourceTest {
 
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
+
+  PluginManagerV1Resource uploader( java.nio.file.Path system ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+    };
+  }
+
+  static FormDataContentDisposition file( String name ) {
+    return FormDataContentDisposition.name( "file" ).fileName( name ).build();
+  }
+
+  @Test
+  public void onlyAdministratorsMayInstall() {
+    Response r = resource( false, null ).stage( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ),
+      PluginStager.Action.INSTALL );
+    assertEquals( 403, r.getStatus() );
+  }
+
+  @Test
+  public void aRefusalAnswers422WithTheReasonsAndLeavesNoUploadBehind() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system2" ).toPath();
+    Response r = uploader( system ).install( new ByteArrayInputStream( "not a zip".getBytes() ),
+      file( "../../sales-1.0.0.hpk" ) );
+    assertEquals( 422, r.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) r.getEntity() );
+    assertEquals( "NOT_A_PACKAGE", body.get( "refusals" ).get( 0 ).get( "reason" ).asText() );
+    try ( var left = Files.list( new PluginManagerFolders( system ).uploads() ) ) {
+      assertEquals( 0, left.count() );
+    }
+  }
+
+  @Test
+  public void noFileIsARefusal() throws Exception {
+    Response r = uploader( tmp.newFolder( "system3" ).toPath() ).upgrade( null, null );
+    assertEquals( 422, r.getStatus() );
+  }
+
+  @Test
+  public void receiveStopsAtTheLimit() throws Exception {
+    java.nio.file.Path to = tmp.newFile().toPath();
+    assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );
+    assertFalse( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 11 ] ), to, 10 ) );
+  }
 
   PluginManagerV1Resource resource( boolean admin, PluginInventory inventory ) {
     return new PluginManagerV1Resource() {
