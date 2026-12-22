@@ -15,6 +15,7 @@ package org.pentaho.platform.plugin.services.connectors;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +31,7 @@ public final class Connectors {
   private static final Logger log = LoggerFactory.getLogger( Connectors.class );
 
   private static volatile ConnectorRegistry registry;
+  private static volatile Path drivers;
 
   private Connectors() {
   }
@@ -37,6 +39,7 @@ public final class Connectors {
   /** Loads the connectors of {@code system}; a connector that can't be used is logged and left out. */
   public static synchronized ConnectorRegistry start( Path system ) {
     stop();
+    drivers = system.resolve( CustomerDrivers.FOLDER );
     ConnectorRegistry r;
     try {
       r = ConnectorRegistry.load( system, ConnectorRegistry.Options.defaults() );
@@ -55,6 +58,14 @@ public final class Connectors {
   /** The loaded connectors, if the server has loaded them. */
   public static Optional<ConnectorRegistry> registry() {
     return Optional.ofNullable( registry );
+  }
+
+  /**
+   * The folder of customer-supplied drivers ({@code system/connector-drivers}, CWBA-623), once the server has loaded
+   * its connectors.
+   */
+  public static Optional<Path> drivers() {
+    return Optional.ofNullable( drivers );
   }
 
   /** Unloads every connector (the server stops). */
