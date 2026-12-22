@@ -50,8 +50,11 @@ public class PluginInventory {
   private static final Logger log = LoggerFactory.getLogger( PluginInventory.class );
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern VERSION = Pattern.compile( "^[0-9A-Za-z.+-]{1,64}$" );
-  /** Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider). */
-  private static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
+  /**
+   * Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider); the connectors skip it too
+   * (CWBA-632).
+   */
+  public static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
 
   private final PluginManagerFolders folders;
   private final Supplier<? extends Collection<String>> registered;
