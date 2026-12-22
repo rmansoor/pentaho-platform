@@ -203,6 +203,9 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     if ( t.getLastUsed() != null ) {
       node.setProperty( "last-used", Date.from( t.getLastUsed() ) );
     }
+    if ( t.isScoped() ) {
+      node.setProperty( "scopes", String.join( " ", t.getScopes() ) );
+    }
     return node;
   }
 
@@ -214,7 +217,11 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
       return null;
     }
     return new AccessToken( id, user, string( node, "name" ), hash, date( node, "created" ), date( node, "expires" ),
-      date( node, "last-used" ), string( node, "binding" ) );
+      date( node, "last-used" ), string( node, "binding" ), scopes( string( node, "scopes" ) ) );
+  }
+
+  private static List<String> scopes( String stored ) {
+    return stored == null || stored.isBlank() ? null : List.of( stored.trim().split( "\\s+" ) );
   }
 
   private static String string( DataNode node, String property ) {

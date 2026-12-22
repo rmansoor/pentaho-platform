@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.ScopedSignIn;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -59,11 +60,15 @@ import java.util.function.Supplier;
  *   {@link #MAX_FAILURES} failures for one user from one address within {@link #WINDOW}, further
  *   token sign-ins from there are refused until the window has passed.</li>
  *   <li>The result is marked ({@link #DETAIL_TOKEN} in its details), so a token cannot make tokens.</li>
+ *   <li>A token made for one scope (CWBA-614) also carries {@link #DETAIL_SCOPES} and the platform's
+ *   {@link ScopedSignIn#DETAIL_SCOPE}, so the server refuses it outside that scope's calls.</li>
  * </ul>
  */
 public class AccessTokenAuthenticationProvider implements AuthenticationProvider {
 
   public static final String DETAIL_TOKEN = "helix.sso.token";
+  /** In the details of a sign-in with a scoped token: its scopes (a list), as the scheduler's Run now reads them. */
+  public static final String DETAIL_SCOPES = "helix.sso.scopes";
 
   static final int MAX_FAILURES = 10;
   static final Duration WINDOW = Duration.ofMinutes( 15 );
@@ -138,8 +143,19 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
     User principal = new User( details.getUsername(), "", details.getAuthorities() );
     UsernamePasswordAuthenticationToken result =
       UsernamePasswordAuthenticationToken.authenticated( principal, null, details.getAuthorities() );
-    result.setDetails( Map.of( DETAIL_TOKEN, token.getId() ) );
+    result.setDetails( details( token ) );
     return result;
+  }
+
+  static Map<String, Object> details( AccessToken token ) {
+    Map<String, Object> details = new java.util.HashMap<>();
+    details.put( DETAIL_TOKEN, token.getId() );
+    if ( token.isScoped() ) {
+      details.put( DETAIL_SCOPES, token.getScopes() );
+      // one scope is offered today; a token with several is refused everywhere by the scoped sign-in filter
+      details.put( ScopedSignIn.DETAIL_SCOPE, token.getScopes().size() == 1 ? token.getScopes().get( 0 ) : String.join( " ", token.getScopes() ) );
+    }
+    return Map.copyOf( details );
   }
 
   private boolean blocked( String key ) {
