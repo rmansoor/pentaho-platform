@@ -341,4 +341,17 @@ export const schedules: Catalog['schedules'] = {
     other: 'Nicht ausgeführt',
     when: '{label}, {when}',
   },
+  lastFailure: {
+    mark: 'Letzter Lauf fehlgeschlagen, {when}',
+    noReason: 'Es wurde kein verständlicher Grund angegeben. Ein Administrator kann im Serverprotokoll bei {when} nachsehen.',
+    notYours: 'Den Grund sehen nur der Besitzer des Zeitplans und Administratoren.',
+  },
+  failedOnce: {
+    title: 'Fehlgeschlagene einmalige Zeitpläne',
+    intro: 'Sie liefen einmal und stehen nicht mehr in der Liste oben. Blenden Sie einen aus, sobald Sie sich darum gekümmert haben.',
+    when: 'Fehlgeschlagen {when} · {owner}',
+    dismiss: 'Ausblenden',
+    dismissNamed: '{name} ausblenden',
+    dismissFailed: 'Konnte nicht ausgeblendet werden: {message}',
+  },
 };

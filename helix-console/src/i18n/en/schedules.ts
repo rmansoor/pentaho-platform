@@ -339,4 +339,17 @@ export const schedules = {
     other: 'Not run',
     when: '{label}, {when}',
   },
+  lastFailure: {
+    mark: 'Last run failed, {when}',
+    noReason: 'No reason was given in plain words. An administrator can look in the server log at {when}.',
+    notYours: 'Only the schedule’s owner and administrators see why.',
+  },
+  failedOnce: {
+    title: 'One-time schedules that failed',
+    intro: 'They ran once and are no longer listed above. Dismiss one once you’ve dealt with it.',
+    when: 'Failed {when} · {owner}',
+    dismiss: 'Dismiss',
+    dismissNamed: 'Dismiss {name}',
+    dismissFailed: 'Couldn’t dismiss it: {message}',
+  },
 };

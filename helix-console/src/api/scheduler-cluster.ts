@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import { ApiError, getResponse } from './http';
-import type { ClusterHealth, HoldReason, ScheduleEvent, ScheduleEventKind } from './scheduler';
+import type { ClusterHealth, FailedOnce, HoldReason, ScheduleEvent, ScheduleEventKind } from './scheduler';
 
 /*
  * CWBA-608: what the scheduler cluster reports, from the scheduler plugin (CWBA-690/691/604):
@@ -105,4 +105,37 @@ export async function fetchJobEvents(path: string, signal?: AbortSignal): Promis
 export async function fetchClusterHealth(path: string, signal?: AbortSignal): Promise<ClusterHealth | null> {
   const json = await read(path, signal);
   return json === null ? null : parseClusterHealth(json);
+}
+
+/** CWBA-504: GET .../scheduler/failedOnce -> {failures: [{jobId, jobName, owner, inputFile, at, reason}]}, newest first. */
+const failedOnceSchema = z.object({
+  failures: z.nullish(
+    z.array(
+      z.object({
+        jobId: z.string(),
+        jobName: z.nullish(z.string()),
+        owner: z.nullish(z.string()),
+        inputFile: z.nullish(z.string()),
+        at: z.number(),
+        reason: z.nullish(z.string()),
+      }),
+    ),
+  ),
+});
+
+export function parseFailedOnce(json: unknown): FailedOnce[] {
+  return (failedOnceSchema.parse(json).failures ?? []).map((f) => ({
+    jobId: f.jobId,
+    name: f.jobName || f.jobId.split('\t')[1] || f.jobId,
+    owner: f.owner ?? '',
+    ...(f.inputFile ? { inputFile: f.inputFile } : {}),
+    at: new Date(f.at),
+    reason: f.reason || null,
+  }));
+}
+
+/** An older server without the endpoint (404) has nothing to show. */
+export async function fetchFailedOnce(path: string, signal?: AbortSignal): Promise<FailedOnce[]> {
+  const json = await read(path, signal);
+  return json === null ? [] : parseFailedOnce(json);
 }
