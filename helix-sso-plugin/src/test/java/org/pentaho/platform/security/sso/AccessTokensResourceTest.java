@@ -74,6 +74,30 @@ public class AccessTokensResourceTest {
   }
 
   @Test
+  public void aTokenCanBeMadeForRunningSchedulesOnly() throws Exception {
+    assertEquals( "[\"scheduler:run-now\"]", body( resource().mine() ).get( "scopes" ).toString() );
+    Response made = resource().create( "{\"name\":\"Airflow\",\"days\":7,\"scopes\":[\"scheduler:run-now\"]}" );
+    assertEquals( 201, made.getStatus() );
+    assertEquals( "[\"scheduler:run-now\"]", body( made ).get( "scopes" ).toString() );
+    assertEquals( List.of( "scheduler:run-now" ), store.get( body( made ).get( "id" ).asText() ).getScopes() );
+    JsonNode listed = body( resource().mine() ).get( "tokens" ).get( 0 );
+    assertEquals( "[\"scheduler:run-now\"]", listed.get( "scopes" ).toString() );
+
+    Response full = resource().create( "{\"name\":\"Spoon\",\"days\":7,\"scopes\":[]}" );
+    assertEquals( 201, full.getStatus() );
+    assertEquals( "[]", body( full ).get( "scopes" ).toString() );
+  }
+
+  @Test
+  public void onlyKnownScopesAreAccepted() throws Exception {
+    assertEquals( 400, resource().create( "{\"name\":\"x\",\"days\":7,\"scopes\":[\"plugin-manager\"]}" ).getStatus() );
+    assertEquals( 400, resource().create( "{\"name\":\"x\",\"days\":7,\"scopes\":[\"admin\"]}" ).getStatus() );
+    assertEquals( 400, resource().create( "{\"name\":\"x\",\"days\":7,\"scopes\":\"scheduler:run-now\"}" ).getStatus() );
+    assertEquals( 400, resource().create( "{\"name\":\"x\",\"days\":7,\"scopes\":[1]}" ).getStatus() );
+    assertEquals( 0, store.tokensOf( "alice" ).size() );
+  }
+
+  @Test
   public void aTokenCannotMakeTokens() throws Exception {
     UsernamePasswordAuthenticationToken viaToken = UsernamePasswordAuthenticationToken.authenticated( "alice", null, List.of() );
     viaToken.setDetails( Map.of( AccessTokenAuthenticationProvider.DETAIL_TOKEN, "t1" ) );

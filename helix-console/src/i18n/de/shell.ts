@@ -78,6 +78,11 @@ export const shell: Catalog['shell'] = {
     done: 'Fertig',
     limit: 'Sie haben {max} Token, die Höchstzahl. Widerrufen Sie eines, um ein neues zu erstellen.',
     enterName: 'Geben Sie dem Token einen Namen, etwa das Werkzeug und den Rechner, für den es ist',
+    scope: 'Verwendbar für',
+    scopeAll: 'Alles, was Sie dürfen',
+    scopeRunNow: 'Zeitpläne aus einem anderen Scheduler ausführen',
+    scopeRunNowHint: 'Das Token kann Ihre Zeitpläne nur sofort ausführen und auflisten, für ein Werkzeug wie Airflow oder cron.',
+    runNowOnly: 'Nur Zeitpläne ausführen',
     errors: {
       limit: 'Sie haben bereits die erlaubte Höchstzahl an Zugriffstoken. Widerrufen Sie zuerst eines.',
       signInAgain: 'Melden Sie sich mit Passwort oder Single Sign-on an, um Zugriffstoken zu erstellen.',

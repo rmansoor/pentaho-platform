@@ -76,6 +76,11 @@ export const shell = {
     done: 'Done',
     limit: 'You have {max} tokens, the most you can have. Revoke one to make another.',
     enterName: 'Give the token a name, such as the tool and computer it is for',
+    scope: 'Can be used for',
+    scopeAll: 'Everything you may do',
+    scopeRunNow: 'Running schedules from another scheduler',
+    scopeRunNowHint: 'The token can only run your schedules now and list them, for a tool such as Airflow or cron.',
+    runNowOnly: 'Runs schedules only',
     errors: {
       limit: 'You already have the most access tokens allowed. Revoke one first.',
       signInAgain: 'Sign in with your password or single sign-on to make access tokens.',
