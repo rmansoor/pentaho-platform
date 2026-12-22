@@ -111,6 +111,17 @@ jobs:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: bash .github/ci-migration-tool.sh "${{ steps.zip.outputs.path }}" "${{ steps.tool.outputs.path }}" "$RUNNER_TEMP/migration-tool"
 
+      # CWBA-624b-2: Kettle's connector types plugin, from the helix-connectors-kettle snapshot, without its own
+      # helix-plugin-core (the server's is used)
+      - name: Check that the zip has helix-connectors-kettle
+        run: |
+          entries=$(unzip -Z1 "${{ steps.zip.outputs.path }}" | grep '/pentaho-solutions/system/kettle/plugins/helix-connectors-kettle/' || true)
+          grep -qE '/helix-connectors-kettle/helix-connectors-kettle-[^/]+\.jar$' <<< "$entries" \
+            || { echo "::error::No helix-connectors-kettle jar in system/kettle/plugins"; exit 1; }
+          ! grep -q '/lib/helix-plugin-core-' <<< "$entries" \
+            || { echo "::error::helix-connectors-kettle brings its own helix-plugin-core"; exit 1; }
+          echo "$entries"
+
       - name: Check that the zip has that data-access build
         run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
@@ -202,6 +213,8 @@ jobs:
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
+          # CWBA-624b-2: helix-connectors-kettle must be in the zip and loaded by Kettle
+          PENTAHO_SMOKE_KETTLE_CONNECTORS: '1'
           # CWBA-571: stop and start again with the plugins in place
           PENTAHO_SMOKE_RESTART: '1'
         run: |

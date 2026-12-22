@@ -180,6 +180,24 @@ check_registered() {
   [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
 }
 check_registered
+# CWBA-624b-2: the zip has the Kettle side of connector plugins (helix-connectors-kettle) in system/kettle/plugins,
+# without its own helix-plugin-core, and Kettle loaded it at start with the server's connectors. Required with
+# PENTAHO_SMOKE_KETTLE_CONNECTORS=1 (the server-ce build); older zips that other workflows start are only reported.
+check_kettle_connectors() {
+  local dir="$SRV/pentaho-solutions/system/kettle/plugins/helix-connectors-kettle" line
+  if ! ls "$dir"/helix-connectors-kettle-*.jar >/dev/null 2>&1; then
+    [ "${PENTAHO_SMOKE_KETTLE_CONNECTORS:-0}" = 1 ] || { echo "Kettle connector types: not in this zip"; return 0; }
+    fail "no helix-connectors-kettle jar in pentaho-solutions/system/kettle/plugins/helix-connectors-kettle"
+  fi
+  ! ls "$dir"/lib/helix-plugin-core-*.jar >/dev/null 2>&1 \
+    || fail "helix-connectors-kettle brings its own helix-plugin-core: the server's must be the only one"
+  line=$(grep -o 'Helix connectors for Kettle: .*' "$LOGS/pentaho.log" 2>/dev/null | head -1)
+  [ -n "$line" ] || fail "Kettle did not load helix-connectors-kettle: no 'Helix connectors for Kettle' line in pentaho.log"
+  grep -q "from the host's connectors" <<< "$line" \
+    || fail "helix-connectors-kettle did not get the server's connectors: $line"
+  echo "Kettle connector types: $line"
+}
+check_kettle_connectors
 # CWBA-340/58: the Helix console ships in the zip at /pentaho/console/, and the GWT console doesn't
 console=""
 if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
@@ -226,6 +244,31 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   fi
 fi
 
+# CWBA-746: a write signed in by the browser session (form sign-in, cookie, no Authorization header) needs the session's
+# CSRF token: without it 403 with X-CSRF-REJECTED, with the token from /api/csrf/token it goes through. Only for a zip
+# that has the check: the console e2e runs this script against the last published zip, which may predate it.
+csrf=""
+if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContext-spring-security.xml" 2>/dev/null; then
+  B="http://localhost:$PORT/pentaho"
+  JAR=$(mktemp)
+  signin=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -c "$JAR" -b "$JAR" \
+    --data-urlencode j_username=admin --data-urlencode j_password=password "$B/j_spring_security_check") \
+    || fail "the form sign-in failed"
+  [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
+  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check"
+  got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X PUT "$target" | tr -d '\r')
+  { grep -qE '^HTTP/[0-9.]+ 403' <<< "$got" && grep -qi '^x-csrf-rejected: true' <<< "$got"; } \
+    || fail "a session write without the CSRF token should get 403 with X-CSRF-REJECTED, got: $(head -1 <<< "$got")"
+  hdrs=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" "$B/api/csrf/token?url=$target" | tr -d '\r')
+  name=$(grep -i '^x-csrf-header:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  token=$(grep -i '^x-csrf-token:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  [ -n "$name" ] && [ -n "$token" ] || fail "/api/csrf/token handed out no token for the session"
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" -X PUT -H "$name: $token" "$target")
+  [ "$code" = 200 ] || fail "a session write with the CSRF token got $code, not 200"
+  rm -f "$JAR"
+  csrf="; session writes need the CSRF token"
+fi
+
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 managed=""
 if [ ${#PACKAGES[@]} -gt 0 ]; then
@@ -264,7 +307,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$managed$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.

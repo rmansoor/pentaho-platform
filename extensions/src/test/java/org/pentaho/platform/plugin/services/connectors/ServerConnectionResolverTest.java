@@ -156,4 +156,20 @@ public class ServerConnectionResolverTest {
     // the owner's session resolves
     assertTrue( resolver.resolve( "h2", "warehouse" ).isPresent() );
   }
+
+  /** CWBA-624c/d: "Usable by workers" off keeps a connection's details on the server, never in the PDI designer. */
+  @Test
+  public void aServerOnlyConnectionNeverLeavesTheServer() throws Exception {
+    DatabaseConnection kept = connection( "vault", "CONNECTOR_H2", "vault" );
+    kept.getAttributes().put( ServerConnectionResolver.USABLE_BY_WORKERS, "N" );
+    DatabaseConnection usable = connection( "sales", "CONNECTOR_H2", "sales" );
+    when( saved.getDatasourceByName( "vault" ) ).thenReturn( kept );
+    when( saved.getDatasourceByName( "sales" ) ).thenReturn( usable );
+    ServerConnectionResolver outside = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved,
+      s -> dialects ).outsideServer();
+    assertThrows( ServerConnectionResolver.ServerOnlyException.class, () -> outside.resolve( "h2", "vault" ) );
+    assertTrue( "on by default", outside.resolve( "h2", "sales" ).isPresent() );
+    // Kettle inside the server still uses it
+    assertTrue( resolver.resolve( "h2", "vault" ).isPresent() );
+  }
 }

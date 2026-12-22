@@ -2,7 +2,7 @@
 # Downloads the green server-jars push build of each helix/11.1 head into ./jars and checks that every jar and zip the
 # patched-libraries workflow publishes is there. Used by its publish and dry-run jobs; needs GH_TOKEN and PLUGIN_ZIPS.
 set -euo pipefail
-for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-scheduler-plugin; do
+for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-scheduler-plugin pentaho-platform-plugin-reporting; do
   head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
   # event=push: a pull request's build is not published, whatever its branch is called
   id=$(gh api "repos/rmansoor/$repo/actions/workflows/server-jars.yml/runs?event=push&status=success&head_sha=$head" \
@@ -12,7 +12,7 @@ for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-s
   echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
 done
 ls -l jars
-for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
+for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
   [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
 done
 for z in $PLUGIN_ZIPS; do

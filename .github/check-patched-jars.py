@@ -96,6 +96,11 @@ FIXES = {
         ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
          'applyInboundSharedObjects'),
     ],
+    # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
+    'classic-core-platform-plugin': [
+        ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
+         'org/pentaho/reporting/platform/plugin/ReportContentGenerator$ReportFailedException."<init>":'),
+    ],
     # Oak's shaded Guava, rebuilt with Guava 33.7.2 by the patched-libraries workflow (CWBA-666). Nothing in it is
     # ours to find with javap, so the jar is checked by checksum (SHA256) and by the Guava it embeds.
     'oak-shaded-guava': [],
