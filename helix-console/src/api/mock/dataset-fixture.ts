@@ -30,6 +30,9 @@ import {
   type WizardSource,
 } from '../datasets';
 
+/** The providers whose suggestions send data outside the server (CWBA-751). */
+const SENDS_DATA: AssistantSettings['provider'][] = ['CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI'];
+
 /** Rows the fixture's sources return when sampled. */
 const ORDERS: Sample = {
   columns: [
@@ -211,6 +214,8 @@ export type FixtureDatasetSource = DatasetSource & {
   /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
   assistantSettings: AssistantSettings;
   apiKey?: string;
+  /** What the language model answers to the Test button (CWBA-751): an error message, or nothing when it works. */
+  assistantTestError?: string;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -1224,7 +1229,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       }
       return {
         provider: model ? source.assistantSettings.provider : 'NONE',
-        sentData: model && source.assistantSettings.provider === 'CLAUDE',
+        sentData: model && SENDS_DATA.includes(source.assistantSettings.provider),
         ...(model ? { explanation: `${d.name}: what it holds, in plain words.` } : {}),
         suggestions: out,
         warnings: [],
@@ -1238,17 +1243,29 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       if (change.provider === 'ON_PREM' && !/^https?:\/\/.+/i.test(change.endpoint ?? '')) {
         throw new DatasetError(422, 'validation-failed', 'The endpoint must be an http(s) URL, such as http://llm.internal:11434/v1', 'endpoint');
       }
+      if (change.provider === 'AZURE_OPENAI' && !/^https:\/\/.+/i.test(change.endpoint ?? '')) {
+        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an https URL, such as https://NAME.openai.azure.com', 'endpoint');
+      }
+      // As on the server: a key left out is kept only for the same provider, so it never goes to another company.
       if (change.apiKey !== undefined) source.apiKey = change.apiKey || undefined;
+      else if (change.provider !== source.assistantSettings.provider) source.apiKey = undefined;
       const apiKeySet = !!source.apiKey;
       source.assistantSettings = {
         enabled: change.enabled,
         provider: change.provider,
         ...(change.provider === 'CLAUDE' ? { model: change.model?.trim() || 'claude-opus-5-5' } : change.model?.trim() ? { model: change.model.trim() } : {}),
         ...(change.endpoint?.trim() ? { endpoint: change.endpoint.trim() } : {}),
+        ...(change.provider === 'AZURE_OPENAI' && change.deployment?.trim() ? { deployment: change.deployment.trim() } : {}),
+        ...(change.provider === 'AZURE_OPENAI' && change.apiVersion?.trim() ? { apiVersion: change.apiVersion.trim() } : {}),
         apiKeySet,
-        sendsData: change.enabled && change.provider === 'CLAUDE',
+        sendsData: change.enabled && SENDS_DATA.includes(change.provider),
       };
       return structuredClone(source.assistantSettings);
+    },
+    async testAssistant(change) {
+      source.calls.push(`assistant test ${change.provider}`);
+      if (change.provider === 'NONE') return { ok: false, error: 'Choose a language model to test' };
+      return source.assistantTestError ? { ok: false, error: source.assistantTestError } : { ok: true };
     },
     async staging() {
       return structuredClone(staging);
