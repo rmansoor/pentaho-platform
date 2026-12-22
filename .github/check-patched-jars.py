@@ -82,6 +82,11 @@ FIXES = {
         ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
          'private java.util.Date getLastRun(org.quartz.JobDetail);'),
     ],
+    # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
+    'classic-core-platform-plugin': [
+        ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
+         'org/pentaho/reporting/platform/plugin/ReportContentGenerator$ReportFailedException."<init>":'),
+    ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
