@@ -4,7 +4,9 @@ import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut, Palette } from 
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
-import { AccessTokensDialog } from './AccessTokensDialog';
+import { lazyDialog } from './lazy-sheet';
+
+const AccessTokensDialog = lazyDialog(() => import('./AccessTokensDialog').then((m) => m.AccessTokensDialog));
 import { documentationLink } from './AboutDialog';
 import { useLayoutStore } from './layout-store';
 import { ApiError } from '../api/http';

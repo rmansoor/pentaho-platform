@@ -5,7 +5,6 @@ import { useCanDownload, useFolderListing, useSchedulableExtensions } from '../.
 import { downloadUrl, extensionOfPath, startDownload } from '../../api/repo';
 import { LazyScheduleSheet as ScheduleSheet } from '../schedules/LazyScheduleSheet';
 import { LazyRunInBackgroundDialog as RunInBackgroundDialog } from '../schedules/LazyRunInBackgroundDialog';
-import { UploadDialog } from './UploadDialog';
 import type { RepoItem } from '../../api/repo';
 import { useFileMenu, type FileActionHandlers, type PasteState } from './file-actions';
 import { useFileMutations } from './use-file-mutations';
@@ -17,18 +16,24 @@ import { filterItems } from './filter';
 import { FilesLayout, SelectionCount } from './FilesLayout';
 import { FileTable, FileTableSkeleton, type Selection } from './FileTable';
 import { ancestorsOf, DEFAULT_FOLDER, lastSegment, rootLabel } from './paths';
-import { PropertiesSheet, type PropertiesTab } from './PropertiesSheet';
+import type { PropertiesTab } from './PropertiesSheet';
+import { lazyDialog, lazySheet } from '../../shell/lazy-sheet';
 import { QueryError } from './QueryError';
 import { DEFAULT_SORT, nextSort, sortItems, type Sort } from './sorting';
 import { useTrashActions } from './use-trash-actions';
 import { useFileActions } from './use-file-actions';
 import { useDetailsPanel } from './details-panel';
-import { lazySheet } from '../../shell/lazy-sheet';
 
 /** FIL-10's panel, downloaded the first time it is shown. */
 const LazyDetailsPanel = lazySheet(() =>
   Promise.all([import('./DetailsPanel'), loadTexts('fileDialogs')]).then(([m]) => m.DetailsPanel),
 );
+
+/** Downloaded the first time they open, so they stay out of the console's first download. */
+const PropertiesSheet = lazySheet<{ target: RepoItem | null; item: RepoItem | null; initialTab?: PropertiesTab; onClose: () => void }>(() =>
+  import('./PropertiesSheet').then(({ PropertiesSheet: Sheet }) => (p: { item: RepoItem | null; initialTab?: PropertiesTab; onClose: () => void }) => <Sheet {...p} />),
+);
+const UploadDialog = lazyDialog(() => import('./UploadDialog').then((m) => m.UploadDialog));
 import { loadTexts, t } from '../../i18n';
 
 export interface FilesPageProps {
@@ -241,7 +246,7 @@ export function FilesPage({ path, onNavigate, onOpenTrash, onOpenFile }: FilesPa
           )}
         </div>
       )}
-      <PropertiesSheet item={properties?.item ?? null} initialTab={properties?.tab} onClose={() => setProperties(null)} />
+      <PropertiesSheet target={properties?.item ?? null} item={properties?.item ?? null} initialTab={properties?.tab} onClose={() => setProperties(null)} />
       <ScheduleSheet target={scheduling ? { kind: 'new', file: scheduling.path, title: scheduling.title } : null} onClose={() => setScheduling(null)} />
       <RunInBackgroundDialog target={background ? { file: background.path, title: background.title } : null} onClose={() => setBackground(null)} />
       <ContextMenu at={menu?.at ?? null} label={t('files.ops.menu')} items={menu ? contextItems : []} onClose={() => setMenu(null)} />

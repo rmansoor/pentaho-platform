@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Top Products",
+  "description": "Products by net sales within each department: units, net sales, margin and returns.",
+  "domain": "retail.xmi",
+  "model": "BV_SALES",
+  "modelName": "Sales",
+  "columns": [
+    {
+      "id": "c_product_category_name_none",
+      "column": "LC_SALES_PRODUCT_CATEGORY_NAME",
+      "category": "BC_SALES_PRODUCT",
+      "caption": "Category",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_product_product_name_none",
+      "column": "LC_SALES_PRODUCT_PRODUCT_NAME",
+      "category": "BC_SALES_PRODUCT",
+      "caption": "Product",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 240
+    },
+    {
+      "id": "c_product_brand_none",
+      "column": "LC_SALES_PRODUCT_BRAND",
+      "category": "BC_SALES_PRODUCT",
+      "caption": "Brand",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_order_line_quantity_sum",
+      "column": "LC_SALES_ORDER_LINE_QUANTITY_SUM",
+      "category": "BC_SALES_MEASURES",
+      "caption": "Units",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "c_order_line_line_total_sum",
+      "column": "LC_SALES_ORDER_LINE_LINE_TOTAL_SUM",
+      "category": "BC_SALES_MEASURES",
+      "caption": "Net Sales",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      },
+      "sort": "DESC"
+    },
+    {
+      "id": "c_order_line_line_cost_sum",
+      "column": "LC_SALES_ORDER_LINE_LINE_COST_SUM",
+      "category": "BC_SALES_MEASURES",
+      "caption": "Cost",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "c_order_line_returned_sum",
+      "column": "LC_SALES_ORDER_LINE_RETURNED_SUM",
+      "category": "BC_SALES_MEASURES",
+      "caption": "Returned Lines",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_product_department",
+      "column": "LC_SALES_PRODUCT_DEPARTMENT",
+      "category": "BC_SALES_PRODUCT",
+      "caption": "Department",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    },
+    "page": {
+      "size": "LETTER",
+      "orientation": "landscape",
+      "unit": "in",
+      "margins": {
+        "top": 0.5,
+        "right": 0.5,
+        "bottom": 0.5,
+        "left": 0.5
+      }
+    }
+  }
+}
