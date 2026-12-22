@@ -13,8 +13,9 @@ name: platform-snapshots
 # Reading uses the PACKAGES_READ_TOKEN secret, as in every build here; publishing uses this workflow's own token, which
 # can publish only to this repository's packages (all of the above are linked to it).
 #
-# Run by hand on any other branch, it is a dry run: it deploys into a folder on the runner and lists what it would
-# publish, and publishes nothing. Only the reviewed workflow on helix-rebrand publishes.
+# Anywhere else it is a dry run: it deploys into a folder on the runner, lists what it would publish, and publishes
+# nothing. That is a pull request that changes this file (GitHub dispatches a workflow by hand only once it is on the
+# default branch), or a run by hand on another branch. Only the reviewed workflow on helix-rebrand publishes.
 
 on:
   push:
@@ -23,6 +24,9 @@ on:
              'helix-security-web/**', 'extensions/**', 'pom.xml', '.mvn/**',
              '.github/workflows/platform-snapshots.yml', '.github/ci-maven-settings.sh', '.github/ci-mvn.sh',
              '.github/actions/**' ]
+  pull_request:
+    # a dry run, to check a change to this workflow before it publishes
+    paths: [ '.github/workflows/platform-snapshots.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -47,7 +51,7 @@ jobs:
       contents: read
       packages: write
     env:
-      PUBLISH: ${{ github.ref == 'refs/heads/helix-rebrand' }}
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/helix-rebrand' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/maven
