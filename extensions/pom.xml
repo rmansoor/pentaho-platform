@@ -1290,6 +1290,11 @@
       <version>${pdi.version}</version>
       <scope>compile</scope>
       <exclusions>
+        <!-- CWBA-679: kettle-core declares ognl 2.6.9 for its unused org.pentaho.di.core.config.OgnlExpression; keep it out of the WAR. -->
+        <exclusion>
+          <artifactId>ognl</artifactId>
+          <groupId>ognl</groupId>
+        </exclusion>
         <exclusion>
           <artifactId>scannotation</artifactId>
           <groupId>net.sf.scannotation</groupId>
