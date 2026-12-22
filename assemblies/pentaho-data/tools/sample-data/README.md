@@ -107,6 +107,12 @@ The seven `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/R
 Designer, on the metadata domains. `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
 stops when one is missing. To change one, edit it in the designer, download it and replace the file here.
 
+The three retail reports under `samples/public/Retail/Reports` (Top Products, Stock-outs, Returns by Reason) are Quick
+reports saved as `.prpt` from the report editor (CWBA-525): they open in Quick and in Designer, and carry their Quick
+settings inside the file (`studio/quick-report.json`). They were made as Quick reports, converted with the editor's
+Quick report conversion, and given their title and description under Report properties. Change them the same way: open
+one in the editor, save, download it and replace the file here.
+
 - **Description:** set it under Report properties in the designer. The importer takes a report's title and description
   from the file, not from the manifest; keep the text in `PRPTS` the same.
 - **Dates:** give a date parameter a default value formula such as `=DATE(2026;10;1)`. A plain default is saved as a

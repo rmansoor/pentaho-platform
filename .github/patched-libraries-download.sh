@@ -12,7 +12,7 @@ for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-s
   echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
 done
 ls -l jars
-for a in classic-core classic-extensions-olap4j classic-extensions-xpath legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
+for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
   [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
 done
 for z in $PLUGIN_ZIPS; do

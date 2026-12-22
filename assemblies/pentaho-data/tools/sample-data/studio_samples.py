@@ -384,45 +384,7 @@ def retail_docs():
         "than eight times as much as members, in more orders of about the same size.", C, "Sales", [lvl("Loyalty Tier", "Loyalty Tier")],
         [mea("Customers", fmt=NUM0), mea("Sales per Customer", fmt=USD0), mea("Average Order Value", fmt=USD0)], "table")
 
-    D = "retail.xmi"
-    S = "SALES"
-    docs[r + "/Top Products.xtable"] = report(
-        "Top Products", "Products by net sales within each department: units, net sales, margin and returns.", D, S,
-        "Sales", [
-            rc(S, "PRODUCT", "CATEGORY_NAME", "Category", "STRING", category="Product"),
-            rc(S, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
-            rc(S, "PRODUCT", "BRAND", "Brand", "STRING", category="Product"),
-            rc(S, "ORDER_LINE", "QUANTITY", "Units", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0),
-            rc(S, "ORDER_LINE", "LINE_TOTAL", "Net Sales", "NUMERIC", "SUM", "SUM", category="Measures", fmt=USD0,
-               sort="DESC"),
-            rc(S, "ORDER_LINE", "LINE_COST", "Cost", "NUMERIC", "SUM", "SUM", category="Measures", fmt=USD0),
-            rc(S, "ORDER_LINE", "RETURNED", "Returned Lines", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0)],
-        groups=[rg(S, "PRODUCT", "DEPARTMENT", "Department", "Product")], landscape=True)
-    K = "STOCK"
-    docs[r + "/Stock-outs.xtable"] = report(
-        "Stock-outs", "Months in which a product ran out in a warehouse, by warehouse: days out and units sold.", D, K,
-        "Stock", [
-            rc(K, "DIM_MONTH", "YEAR_MONTH", "Month", "STRING", category="Month", sort="ASC"),
-            rc(K, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
-            rc(K, "PRODUCT", "CATEGORY_NAME", "Category", "STRING", category="Product"),
-            rc(K, "STOCK_MONTH", "STOCKOUT_DAYS", "Stock-out Days", "NUMERIC", "SUM", "SUM", category="Measures",
-               fmt=NUM0),
-            rc(K, "STOCK_MONTH", "SOLD", "Units Sold", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0)],
-        groups=[rg(K, "WAREHOUSE", "WAREHOUSE_NAME", "Warehouse", "Warehouse")],
-        filters=[rf(K, "STOCK_MONTH", "STOCKOUT_DAYS", "Stock-out Days in Month", "Stock Month", "GT", ["0"],
-                    data_type="NUMERIC")],
-        template="compact")
-    R = "RETURNS"
-    docs[r + "/Returns by Reason.xtable"] = report(
-        "Returns by Reason", "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
-        D, R, "Returns", [
-            rc(R, "DIM_DATE", "FULL_DATE", "Returned", "DATE", category="Return Date", sort="DESC"),
-            rc(R, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
-            rc(R, "RETURN_LINE", "CHANNEL", "Channel", "STRING", category="Return"),
-            rc(R, "RETURN_LINE", "RESTOCKED", "Restocked", "STRING", category="Return"),
-            rc(R, "RETURN_LINE", "REFUND_AMOUNT", "Refund", "NUMERIC", "SUM", "SUM", category="Measures",
-               fmt={"category": "currency", "decimals": 2, "currencySymbol": "$"})],
-        groups=[rg(R, "RETURN_LINE", "REASON", "Return Reason", "Return")])
+    # The three Quick reports are .prpt files saved from the report editor (CWBA-525, CWBA-707): see their entries in PRPTS.
 
     docs[base + "/Retail Overview.xboard"] = dashboard(
         "%s Overview" % retail.COMPANY, "Sales, channels, promotions, returns and supply at a glance.", "light", [
@@ -486,6 +448,14 @@ PRPTS = {
         "Survey answers per customer, with a link from each customer to its tickets.",
     "public/Flowboard SaaS/Reports/Chart Gallery.prpt":
         "All 17 chart types on the same four rows.",
+    # CWBA-525: Quick reports saved as .prpt in the report editor (Quick settings inside the file). To change one, open it
+    # in the editor, save, download it and replace the file here; keep its description (Report properties) the same.
+    RETAIL + "/Reports/Returns by Reason.prpt":
+        "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
+    RETAIL + "/Reports/Stock-outs.prpt":
+        "Months in which a product ran out in a warehouse, by warehouse: days out and units sold.",
+    RETAIL + "/Reports/Top Products.prpt":
+        "Products by net sales within each department: units, net sales, margin and returns.",
 }
 
 
@@ -507,6 +477,9 @@ def main():
     for path in PRPTS:
         if not os.path.isfile(os.path.join(SAMPLES, *path.split("/"))):
             raise SystemExit("missing " + path)
+        parts = path.split("/")   # a folder that holds only .prpt files is a folder too
+        for i in range(2, len(parts)):
+            folders.add("/".join(parts[:i]))
     entries = "".join(entity(f, f.rsplit("/", 1)[-1], True, FOLDER_DESC.get(f)) for f in sorted(folders))
     entries += "".join(entity(p, d["title"], False, d.get("description")) for p, d in sorted(docs.items()))
     entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".prpt")], False, d) for p, d in sorted(PRPTS.items()))
