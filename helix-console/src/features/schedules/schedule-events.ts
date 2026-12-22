@@ -27,6 +27,13 @@ export function historyRows(events: ScheduleEvent[]): HistoryRow[] {
   return rows;
 }
 
+/** A queued run's reason (CWBA-612): its owner's limit, or no free server; null for anything else. */
+export function queuedReason(detail: string | null): { owner: number } | 'server' | null {
+  if (detail === 'server') return 'server';
+  const m = /^owner:(\d+)$/.exec(detail ?? '');
+  return m ? { owner: Number(m[1]) } : null;
+}
+
 /** The text key's last part for a kind. */
 export const KIND_KEY = {
   SKIPPED_OVERLAP: 'skippedOverlap',
@@ -35,6 +42,7 @@ export const KIND_KEY = {
   RAN: 'ran',
   RECOVERED: 'recovered',
   INTERRUPTED: 'interrupted',
+  QUEUED: 'queued',
   OTHER: 'other',
 } as const satisfies Record<ScheduleEvent['kind'], string>;
 

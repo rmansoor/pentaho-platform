@@ -25,8 +25,10 @@ export type JobState = 'active' | 'paused' | 'complete' | 'error' | 'blocked' | 
  * (CWBA-606): RAN (server: the one that ran it; detail RUNNING, DONE or FAILED), RECOVERED (cut off when its server
  * stopped and run again; server: the one that ran it again; detail: the one it was cut off on) and INTERRUPTED (cut
  * off and not run again; server: the one it was cut off on). `at` is always the due time.
+ * QUEUED (CWBA-612): waiting in the run queue; detail `owner:<n>` (its owner has n runs going) or `server` (waiting for a
+ * free server); server: the one it was cut off on, if it was.
  */
-export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED' | 'INTERRUPTED';
+export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED' | 'INTERRUPTED' | 'QUEUED';
 export interface ScheduleEvent {
   /** The due time. */
   at: Date;
