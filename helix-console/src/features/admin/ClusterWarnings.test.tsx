@@ -69,6 +69,26 @@ describe('scheduler cluster warnings (CWBA-608)', () => {
     expect(h.thisServer?.clockState).toBe('UNKNOWN');
   });
 
+  // CWBA-603: a server set not to run schedules is told plainly, not warned that it stopped
+  it.each([
+    ['en', 'This server (node-a) is set not to run schedules. Schedules made here are kept for all servers, and the servers that run schedules run them.'],
+    ['de', 'Dieser Server (node-a) ist so eingestellt, dass er keine Zeitpläne ausführt. Hier angelegte Zeitpläne gelten für alle Server; die Server, die Zeitpläne ausführen, führen sie aus.'],
+  ] as const)('says when this server runs no schedules (%s)', async (language, text) => {
+    await applyLanguage(language);
+    try {
+      const w = clusterWarnings(parseClusterHealth({ ...HEALTHY, thisServer: { ...HEALTHY.thisServer, pickingUpRuns: false, runsSchedules: false } }));
+      expect(w.map((x) => [x.id, x.tone, x.text])).toEqual([['runsNoSchedules', 'info', text]]);
+    } finally {
+      await applyLanguage('en');
+    }
+  });
+
+  it('treats an older plugin that does not say as running schedules', () => {
+    const h = parseClusterHealth(HEALTHY);
+    expect(h.thisServer?.runsSchedules).toBe(true);
+    expect(clusterWarnings(h)).toEqual([]);
+  });
+
   it('in German', async () => {
     await applyLanguage('de');
     try {

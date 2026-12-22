@@ -52,6 +52,8 @@ export interface ClusterHealth {
     clockState: 'OK' | 'WARN' | 'STOPPED' | 'UNKNOWN';
     pickingUpRuns: boolean;
     holdReasons: HoldReason[];
+    /** CWBA-603: false when this server is set not to run schedules (`scheduler.runSchedules=false`). */
+    runsSchedules: boolean;
     version: string | null;
   } | null;
   servers: Array<{ name: string; version: string | null; sameVersion: boolean }>;

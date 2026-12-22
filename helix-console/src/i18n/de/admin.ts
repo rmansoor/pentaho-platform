@@ -600,6 +600,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     clockStopped: 'Die Uhr dieses Servers ({server}) geht gegenüber der Datenbank {offset} {direction, select, ahead {vor} other {nach}}, mehr als {stop}. Er übernimmt daher keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP); danach läuft er von selbst wieder an.',
     notPicking: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr: {reasons}.',
     notPickingNoReason: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr.',
+    runsNoSchedules: 'Dieser Server ({server}) ist so eingestellt, dass er keine Zeitpläne ausführt. Hier angelegte Zeitpläne gelten für alle Server; die Server, die Zeitpläne ausführen, führen sie aus.',
     reason: {
       clock: 'seine Uhr geht falsch',
       version: 'ein anderer Server hat einen neueren Scheduler',

@@ -598,6 +598,7 @@ export const admin = {
     clockStopped: "This server's clock ({server}) is {offset} {direction, select, ahead {ahead of} other {behind}} the database's, more than {stop}, so it no longer picks up schedule runs. Set the server's time from a time server (NTP); it starts again by itself.",
     notPicking: 'This server ({server}) has stopped picking up schedule runs: {reasons}.',
     notPickingNoReason: 'This server ({server}) has stopped picking up schedule runs.',
+    runsNoSchedules: "This server ({server}) is set not to run schedules. Schedules made here are kept for all servers, and the servers that run schedules run them.",
     reason: {
       clock: 'its clock is off',
       version: 'another server runs a newer scheduler',

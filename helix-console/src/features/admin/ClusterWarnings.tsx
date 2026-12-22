@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import { formatDateTime } from '../files/format';
@@ -30,10 +30,10 @@ export function ClusterWarnings() {
           role={w.tone === 'danger' ? 'alert' : 'status'}
           className={cn(
             'm-0 flex items-start gap-2 rounded-control px-3 py-2 text-[13.5px]',
-            w.tone === 'danger' ? 'bg-danger-bg text-danger-fg' : 'bg-warning-bg text-warning-fg',
+            w.tone === 'danger' ? 'bg-danger-bg text-danger-fg' : w.tone === 'info' ? 'bg-accent-soft text-fg' : 'bg-warning-bg text-warning-fg',
           )}
         >
-          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {w.tone === 'info' ? <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" /> : <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />}
           <span>
             <strong>{t('admin.cluster.title')}:</strong> {w.text}
           </span>
