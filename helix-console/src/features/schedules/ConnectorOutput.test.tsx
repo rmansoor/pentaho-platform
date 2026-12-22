@@ -83,6 +83,30 @@ describe('Connector table output (CWBA-729)', () => {
     expect(names.some((n) => n.startsWith('_SCH_EMAIL'))).toBe(false);
   });
 
+  it("leaves REPLACE to the server when the owner can't see the connector's capabilities, and takes a typed table", async () => {
+    const dataSources = createFixtureDataSourceSource();
+    // a schedule owner who doesn't manage data sources: no connector list, no table list
+    dataSources.connectors = async () => [];
+    dataSources.connectorConnections!.tables = async () => {
+      throw new Error("You don't have permission to create or change datasets");
+    };
+    const { user, sheet, scheduler } = await openSchedule('Inventory List', REPORTS, dataSources);
+    const frame = (await within(sheet).findByTitle('Report parameters')) as HTMLIFrameElement;
+    (frame.contentWindow as unknown as { getParams: () => object }).getParams = () => ({});
+    await user.click(within(sheet).getByRole('radio', { name: 'Connector table' }));
+    const connection = within(sheet).getByLabelText('Connector connection');
+    await waitFor(() => expect(within(connection).getAllByRole('option')).toHaveLength(2));
+    await user.selectOptions(connection, 'Shop');
+    const table = await within(sheet).findByRole('textbox', { name: 'Table' });
+    await user.type(table, 'shop.orders');
+    const replace = within(sheet).getByRole('radio', { name: /Replaces the table’s rows/ });
+    expect(replace).toBeEnabled();
+    await user.click(replace);
+    await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
+    await screen.findByText(/Scheduled "Inventory List"/);
+    expect(scheduler.requests.at(-1)!.outputFile).toBe('connector:Shop/shop.orders?mode=REPLACE');
+  });
+
   it('is offered only for reports', async () => {
     const { sheet } = await openSchedule('Load orders', '/public/Steel Wheels/Data Integration');
     expect(within(sheet).getByRole('radio', { name: 'VFS connection' })).toBeInTheDocument();

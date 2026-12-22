@@ -89,13 +89,14 @@ export function useWritableConnections(enabled: boolean) {
   });
 }
 
-/** Whether the connection's connector replaces a table's rows in one transaction; undefined until known. */
+/** Whether the connection's connector replaces a table's rows in one transaction; undefined while not known. */
 export function useCanReplace(connection: string, writable: SharedConnectorConnection[] | undefined): boolean | undefined {
   const connectors = useConnectors();
   const shared = writable?.find((c) => c.name === connection);
-  if (!shared || !connectors.data) return undefined;
-  const caps = connectors.data.find((c) => c.id === shared.connector)?.capabilities ?? [];
-  return caps.includes('replace') && caps.includes('transactions');
+  // the connector list is for data source managers; anyone else doesn't learn the capabilities, and the server decides
+  const connector = shared && connectors.data?.find((c) => c.id === shared.connector);
+  if (!connector) return undefined;
+  return connector.capabilities.includes('replace') && connector.capabilities.includes('transactions');
 }
 
 /**
@@ -164,7 +165,7 @@ export function ConnectorTargetField({ value, onChange, otherOwner }: { value: s
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-[13px] font-semibold text-fg-soft">{t('schedules.connector.mode')}</legend>
         {(['APPEND', 'REPLACE'] as const).map((m) => {
-          const off = m === 'REPLACE' && canReplace !== true;
+          const off = m === 'REPLACE' && canReplace === false;
           return (
             <label key={m} className={`flex items-start gap-2 text-[13.5px] ${off ? 'opacity-60' : 'cursor-pointer'}`}>
               <input
@@ -179,7 +180,7 @@ export function ConnectorTargetField({ value, onChange, otherOwner }: { value: s
               <span className="flex flex-col">
                 <span>{t(`schedules.connector.modes.${m}`)}</span>
                 <span id={`${id}-${m}-hint`} className="text-[12.5px] text-fg-muted">
-                  {off && target.connection && canReplace === false ? t('schedules.connector.replaceUnsupported') : t(`schedules.connector.modeHints.${m}`)}
+                  {off ? t('schedules.connector.replaceUnsupported') : t(`schedules.connector.modeHints.${m}`)}
                 </span>
               </span>
             </label>
