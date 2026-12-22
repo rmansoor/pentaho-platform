@@ -51,6 +51,9 @@
         <bean id="memoryAuthorizationCacheSystemListener" class="org.pentaho.platform.engine.security.authorization.core.caching.MemoryAuthorizationDecisionCacheSystemListener">
           <constructor-arg ref="authorizationDecisionCache" />
         </bean>
+        <!-- [helix] CWBA-704: last, once the repository is set up: connector plugins plugins.yaml asked to remove go only
+             if no saved connection uses them -->
+        <bean id="connectorRemovalCheckListener" class="org.pentaho.platform.plugin.services.pluginmgr.ConnectorRemovalCheckListener" />
         <!-- Insert system-listeners -->
       </list>
     </constructor-arg>
