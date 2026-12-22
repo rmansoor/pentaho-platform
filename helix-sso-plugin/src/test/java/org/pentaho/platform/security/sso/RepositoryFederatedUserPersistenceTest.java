@@ -71,6 +71,25 @@ public class RepositoryFederatedUserPersistenceTest {
   }
 
   @Test
+  public void oneUserIsReadFromTheirOwnFileOnlyAndOnlyWhenSealed() throws Exception {
+    String path = "/etc/helix-sso/users/" + RepositoryFederatedUserPersistence.fileName( ALICE.getName() );
+    when( repo.getFile( path ) ).thenReturn( new RepositoryFile.Builder( "alice-id", "x" ).hidden( true ).build() );
+    when( repo.getDataForRead( "alice-id", NodeRepositoryFileData.class ) ).thenReturn( new NodeRepositoryFileData( sealed( ALICE ) ) );
+    assertEquals( ALICE, persistence.load( ALICE.getName() ) );
+    verify( repo, never() ).getChildren( any(), any(), any() );
+    assertEquals( null, persistence.load( "nobody" ) );
+
+    // a sealed record of another user, copied under this name, is not taken
+    FederatedUser other = new FederatedUser( "mallory", List.of( "Administrator" ), "kc", "sub-m", null, null );
+    when( repo.getDataForRead( "alice-id", NodeRepositoryFileData.class ) ).thenReturn( new NodeRepositoryFileData( sealed( other ) ) );
+    assertEquals( null, persistence.load( ALICE.getName() ) );
+    org.pentaho.platform.api.repository2.unified.data.node.DataNode changed = sealed( ALICE );
+    changed.setProperty( "roles", "Administrator" );
+    when( repo.getDataForRead( "alice-id", NodeRepositoryFileData.class ) ).thenReturn( new NodeRepositoryFileData( changed ) );
+    assertEquals( null, persistence.load( ALICE.getName() ) );
+  }
+
+  @Test
   public void aUserFileChangedByAnotherUserIsRefused() throws Exception {
     org.pentaho.platform.api.repository2.unified.data.node.DataNode rewritten = sealed( ALICE );
     rewritten.setProperty( "roles", "Administrator" );
