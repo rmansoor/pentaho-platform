@@ -102,6 +102,8 @@ describe('Changing who a schedule runs as (CWBA-373)', () => {
     await user.click(schedule);
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
     expect(within(sheet).getByLabelText('Schedule owner')).toHaveValue('admin');
+    // The user list loads after the sheet opens.
+    await within(sheet).findByRole('option', { name: 'tiffany' });
     await user.selectOptions(within(sheet).getByLabelText('Schedule owner'), 'tiffany');
     await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
     await screen.findByText(/Scheduled "Load orders"/);

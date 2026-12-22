@@ -11,7 +11,7 @@ import type { Plugin } from 'vite';
  *
  * A message that doesn't parse fails the build, naming the file and the text.
  */
-const CATALOG = /\/src\/i18n\/[a-z]{2}\/[^/]+\.ts$/;
+const CATALOG = /\/src\/i18n\/[a-z]{2}(?:-[A-Z]{2})?\/[^/]+\.ts$/;
 
 type Node = { type: string; start: number; end: number; [key: string]: unknown };
 

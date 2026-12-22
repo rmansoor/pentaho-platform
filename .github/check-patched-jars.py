@@ -82,11 +82,18 @@ FIXES = {
         ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
          'private java.util.Date getLastRun(org.quartz.JobDetail);'),
     ],
+    # The Kettle PUR plugin, from rmansoor/pentaho-kettle. SharedObjectGuard is new with the fix, so a stock jar lacks
+    # the class and javap fails for it.
+    'pdi-pur-plugin-core': [
+        ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
+         'applyInboundSharedObjects'),
+    ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
 PLUGIN_JAR = {
     'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
+    'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
 }
 REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { IntlMessageFormat } from 'intl-messageformat';
-import { applyLanguage, currentLanguage, currentLocale, languageOf, loadTexts, t, type Catalog } from '.';
+import { applyLanguage, currentLanguage, currentLocale, isPseudo, languageOf, loadTexts, pseudo, t, type Catalog } from '.';
 import { en as firstEn } from './en';
 import { admin as adminEn } from './en/admin';
 import { datasets as datasetsEn } from './en/datasets';
@@ -13,10 +13,33 @@ import { fileDialogs as fileDialogsEn } from './en/file-dialogs';
 import { fileDialogs as fileDialogsDe } from './de/file-dialogs';
 import { schedules as schedulesEn } from './en/schedules';
 import { schedules as schedulesDe } from './de/schedules';
+import { es as firstEs } from './es';
+import { admin as adminEs } from './es/admin';
+import { datasets as datasetsEs } from './es/datasets';
+import { applyChildren as applyChildrenEs } from './es/apply-children';
+import { fileDialogs as fileDialogsEs } from './es/file-dialogs';
+import { schedules as schedulesEs } from './es/schedules';
+import { fr as firstFr } from './fr';
+import { admin as adminFr } from './fr/admin';
+import { datasets as datasetsFr } from './fr/datasets';
+import { applyChildren as applyChildrenFr } from './fr/apply-children';
+import { fileDialogs as fileDialogsFr } from './fr/file-dialogs';
+import { schedules as schedulesFr } from './fr/schedules';
+import { zhCN as firstZh } from './zh-CN';
+import { admin as adminZh } from './zh-CN/admin';
+import { datasets as datasetsZh } from './zh-CN/datasets';
+import { applyChildren as applyChildrenZh } from './zh-CN/apply-children';
+import { fileDialogs as fileDialogsZh } from './zh-CN/file-dialogs';
+import { schedules as schedulesZh } from './zh-CN/schedules';
 
 /** The whole catalogs: the first download and the areas' texts. */
 const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
 const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
+const es: Catalog = { ...firstEs, admin: { ...firstEs.admin, ...adminEs }, datasets: datasetsEs, applyChildren: applyChildrenEs, fileDialogs: fileDialogsEs, schedules: schedulesEs };
+const fr: Catalog = { ...firstFr, admin: { ...firstFr.admin, ...adminFr }, datasets: datasetsFr, applyChildren: applyChildrenFr, fileDialogs: fileDialogsFr, schedules: schedulesFr };
+const zh: Catalog = { ...firstZh, admin: { ...firstZh.admin, ...adminZh }, datasets: datasetsZh, applyChildren: applyChildrenZh, fileDialogs: fileDialogsZh, schedules: schedulesZh };
+/** Every translation, by language (CWBA-54). */
+const TRANSLATIONS: [string, Catalog][] = [['de', de], ['es', es], ['fr', fr], ['zh-CN', zh]];
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>;
 
@@ -38,29 +61,43 @@ function argumentsOf(ast: Ast, into = new Set<string>()): Set<string> {
 
 describe('catalogs', () => {
   const english = new Map(flatten(en));
-  const german = new Map(flatten(de));
 
-  it('have the same keys', () => {
-    expect([...german.keys()].sort()).toEqual([...english.keys()].sort());
+  it.each(TRANSLATIONS)('%s has the same keys as English', (_, catalog) => {
+    expect([...new Map(flatten(catalog)).keys()].sort()).toEqual([...english.keys()].sort());
   });
 
-  it('parse as ICU messages and use the same placeholders in every language', () => {
+  it.each(TRANSLATIONS)('%s parses as ICU messages with the same placeholders as English', (language, catalog) => {
     // The check itself sees placeholders nested in plural branches.
     expect([...argumentsOf(new IntlMessageFormat(en.files.actions.restored, 'en').getAst())].sort()).toEqual(['count', 'name']);
+    const translated = new Map(flatten(catalog));
     const problems: string[] = [];
     for (const [key, text] of english) {
       const enArgs = argumentsOf(new IntlMessageFormat(text, 'en').getAst());
-      const deText = german.get(key)!;
-      let deArgs: Set<string>;
+      const other = translated.get(key)!;
+      let args: Set<string>;
       try {
-        deArgs = argumentsOf(new IntlMessageFormat(deText, 'de').getAst());
+        args = argumentsOf(new IntlMessageFormat(other, language).getAst());
       } catch (e) {
         problems.push(`${key}: ${(e as Error).message}`);
         continue;
       }
-      if ([...enArgs].sort().join() !== [...deArgs].sort().join()) problems.push(`${key}: en {${[...enArgs]}} vs de {${[...deArgs]}}`);
+      if ([...enArgs].sort().join() !== [...args].sort().join()) problems.push(`${key}: en {${[...enArgs]}} vs ${language} {${[...args]}}`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it('marks every machine translation as not reviewed (CWBA-54)', async () => {
+    const files = import.meta.glob<{ reviewed?: boolean }>(['./es/*.ts', './fr/*.ts', './zh-CN/*.ts', '!**/index.ts'], { eager: true });
+    expect(Object.keys(files).length).toBe(33);
+    for (const [file, m] of Object.entries(files)) expect(m.reviewed, file).toBe(false);
+  });
+
+  /** Product names that stay: the Data Services connection type and the licence line (CWBA-54). */
+  const PENTAHO_ALLOWED = /Pentaho[ -]Data[ -]Services|Pentaho Developer Edition/g;
+
+  it.each([['en', en], ...TRANSLATIONS])("%s calls the server Helix, not Pentaho (CWBA-54)", (_, catalog) => {
+    const named = flatten(catalog).filter(([, text]) => text.replace(PENTAHO_ALLOWED, '').includes('Pentaho'));
+    expect(named).toEqual([]);
   });
 });
 
@@ -104,5 +141,28 @@ describe('t', () => {
     expect(await applyLanguage('ja_JP')).toBe('en');
     expect(await applyLanguage('en_GB')).toBe('en');
     expect(currentLocale()).toBe('en-GB');
+  });
+
+  it('maps Chinese locales to Simplified Chinese; Traditional Chinese is English with its own numbers (CWBA-54)', async () => {
+    for (const l of ['zh', 'zh_CN', 'zh-SG', 'zh-Hans-CN']) expect(languageOf(l), l).toBe('zh-CN');
+    for (const l of ['zh_TW', 'zh-HK', 'zh-Hant']) expect(languageOf(l), l).toBeNull();
+    expect(await applyLanguage('zh_CN')).toBe('zh-CN');
+    expect(currentLocale()).toBe('zh-CN');
+    expect(await applyLanguage('zh_TW')).toBe('en');
+    expect(currentLocale()).toBe('zh-TW');
+    expect(await applyLanguage('es_MX')).toBe('es');
+    expect(currentLocale()).toBe('es-MX');
+    expect(await applyLanguage('fr')).toBe('fr');
+    expect(currentLocale()).toBe('fr-FR');
+  });
+
+  it('shows the pseudo-locale for qps, made from English (CWBA-54)', async () => {
+    expect(pseudo('Close')).toBe('⟦Çľóšé~~⟧');
+    expect(await applyLanguage('qps_PLOC')).toBe('en');
+    expect(isPseudo()).toBe(true);
+    expect(t('files.itemCount', { count: 3 })).toBe(pseudo('3 items'));
+    await applyLanguage('en');
+    expect(isPseudo()).toBe(false);
+    expect(t('files.itemCount', { count: 3 })).toBe('3 items');
   });
 });

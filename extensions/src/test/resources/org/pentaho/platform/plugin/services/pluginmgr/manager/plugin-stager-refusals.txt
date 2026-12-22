@@ -1,0 +1,54 @@
+signed | stage INSTALL | ok
+signed | preview | ok
+unsigned | stage INSTALL | UNSIGNED: Plugin sales 1.0.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)
+unsigned | preview | UNSIGNED: Plugin sales 1.0.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)
+unsigned, allowed | stage INSTALL | ok
+unsigned, allowed | preview | ok
+untrusted signer | stage INSTALL | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+untrusted signer | preview | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+untrusted signer, unsigned allowed | stage INSTALL | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+untrusted signer, unsigned allowed | preview | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+changed after signing | stage INSTALL | BAD_CHECKSUM: server/lib/sales.jar does not match its checksum in SHA256SUMS
+changed after signing | preview | BAD_CHECKSUM: server/lib/sales.jar does not match its checksum in SHA256SUMS
+changed after signing, unsigned allowed | stage INSTALL | BAD_CHECKSUM: server/lib/sales.jar does not match its checksum in SHA256SUMS
+changed after signing, unsigned allowed | preview | BAD_CHECKSUM: server/lib/sales.jar does not match its checksum in SHA256SUMS
+re-summed after signing | stage INSTALL | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+re-summed after signing | preview | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+renamed upload | stage INSTALL | WRONG_ID: other-1.0.0.hpk holds sales 1.0.0, so it must be named sales-1.0.0.hpk
+renamed upload | preview | WRONG_ID: other-1.0.0.hpk holds sales 1.0.0, so it must be named sales-1.0.0.hpk
+library | stage INSTALL | BAD_MANIFEST: Plugin common 1.0.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
+library | preview | BAD_MANIFEST: Plugin common 1.0.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
+install over installed | stage INSTALL | CLASH: sales is already installed; upgrade it instead
+install over installed | preview | ok
+upgrade of missing | stage UPGRADE | MISSING_PLUGIN: sales is not installed; install it instead
+upgrade of missing | preview | ok
+same version | stage UPGRADE | CLASH: Plugin sales 1.0.0 is already installed
+same version | preview | CLASH: Plugin sales 1.0.0 is already installed
+downgrade | stage UPGRADE | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
+downgrade | preview | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
+unreadable installed manifest | stage UPGRADE | BAD_MANIFEST: the installed manifest of sales can't be read, so Plugin sales 1.3.0 can't be compared with it
+unreadable installed manifest | preview | BAD_MANIFEST: the installed manifest of sales can't be read, so Plugin sales 1.3.0 can't be compared with it
+change waiting | stage INSTALL | CLASH: sales already has a change waiting for the next start of the server
+change waiting | preview | CLASH: sales already has a change waiting for the next start of the server
+needs newer helix | stage INSTALL | HELIX_VERSION: Plugin sales 1.0.0 needs Helix >=3.0.0; this server is Helix 1.0.0
+needs newer helix | preview | HELIX_VERSION: Plugin sales 1.0.0 needs Helix >=3.0.0; this server is Helix 1.0.0
+no provides.json | stage INSTALL | HELIX_VERSION: This server has no .plugin-manager/provides.json, so it can't tell whether sales fits it. Plugins need a server built with the Plugin Manager.
+no provides.json | preview | HELIX_VERSION: This server has no .plugin-manager/provides.json, so it can't tell whether sales fits it. Plugins need a server built with the Plugin Manager.
+unsigned + installed | stage INSTALL | UNSIGNED: Plugin sales 1.1.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)
+unsigned + installed | preview | UNSIGNED: Plugin sales 1.1.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)
+untrusted + no provides.json | stage INSTALL | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+untrusted + no provides.json | preview | SIGNATURE: Plugin sales 1.0.0 has a signature that doesn't match any trusted key; it may have been changed, or signed by someone else
+installed + needs newer helix | stage INSTALL | CLASH: sales is already installed; upgrade it instead
+installed + needs newer helix | preview | HELIX_VERSION: Plugin sales 1.1.0 needs Helix >=3.0.0; this server is Helix 1.0.0
+downgrade + needs newer helix | stage UPGRADE | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
+downgrade + needs newer helix | preview | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
+library carrying server files | stage INSTALL | ok
+library carrying server files | preview | ok
+library + installed | stage INSTALL | BAD_MANIFEST: Plugin common 1.1.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
+library + installed | preview | BAD_MANIFEST: Plugin common 1.1.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
+waiting + no provides.json | stage INSTALL | CLASH: sales already has a change waiting for the next start of the server
+waiting + no provides.json | preview | CLASH: sales already has a change waiting for the next start of the server
+pdi-only, signed | stage INSTALL | ok
+pdi-only, signed | preview | ok
+pdi-only, unsigned | stage INSTALL | UNSIGNED: Plugin steps 1.0.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)
+pdi-only, unsigned | preview | UNSIGNED: Plugin steps 1.0.0 is not signed. Only signed packages can be installed (unsigned ones only on a development server, with allow-unsigned in the settings file)

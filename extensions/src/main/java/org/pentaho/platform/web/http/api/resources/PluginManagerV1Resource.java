@@ -27,9 +27,9 @@ import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceExcep
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
-import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.LiveConnectorInstall;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
@@ -37,6 +37,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerTokens;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
 import org.pentaho.platform.engine.security.ScopedSignIn;
 import org.pentaho.platform.security.tokens.AccessToken;
 import org.pentaho.platform.security.tokens.AccessTokenStore;
@@ -148,7 +149,7 @@ public class PluginManagerV1Resource {
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
-      PluginStager.Preview p = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+      PluginStager.Preview p = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
         Clock.systemUTC() ).preview( upload, fileName );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", p.id() );
@@ -233,7 +234,7 @@ public class PluginManagerV1Resource {
         }
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
-      PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+      PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
         Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
       PluginAudit.line( "stage-" + action.json(), staged.id(), staged.version(), user(), "sha256="
         + staged.sha256() + ( staged.signedBy() == null ? " unsigned" : " signedBy=" + staged.signedBy() ) );
@@ -245,7 +246,21 @@ public class PluginManagerV1Resource {
       body.put( "sha256", staged.sha256() );
       body.put( "signedBy", staged.signedBy() );
       body.put( "warnings", staged.warnings() );
-      body.put( "restartNeeded", true );
+      boolean restart = true;
+      if ( action == PluginStager.Action.INSTALL ) {
+        // a new plugin that only brings connectors is usable at once (CWBA-633)
+        LiveConnectorInstall.Outcome live = LiveConnectorInstall.tryNow( folders.system(), config, staged.id(), user(),
+          Clock.systemUTC() );
+        if ( live.live() ) {
+          restart = false;
+          body.put( "appliedNow", true );
+          body.put( "connectors", live.connectors() );
+          if ( !live.problems().isEmpty() ) {
+            body.put( "connectorProblems", live.problems() );
+          }
+        }
+      }
+      body.put( "restartNeeded", restart );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
       PluginAudit.line( "refused-" + action.json(), fileName, null, user(), e.getMessage() );
@@ -287,8 +302,8 @@ public class PluginManagerV1Resource {
       return blocked;
     }
     try {
-      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
-        .stageRollback( id, user() );
+      // every part with a kept previous version: system/ and the server's Kettle plugins (CWBA-589)
+      Stager.Staged staged = PluginParts.stageRollback( folders().system(), id, user(), Clock.systemUTC() );
       PluginAudit.line( "stage-rollback", id, staged.version(), user(), null );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", id );
@@ -392,8 +407,8 @@ public class PluginManagerV1Resource {
       return inUse;
     }
     try {
-      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
-        .stageRemove( id, removeData, user() );
+      // every part: system/ and the server's Kettle plugins (CWBA-589)
+      Stager.Staged staged = PluginParts.stageRemove( folders().system(), id, removeData, user(), Clock.systemUTC() );
       PluginAudit.line( removeData ? "stage-remove-with-data" : "stage-remove", id, staged.version(), user(), null );
       Map<String, Object> out = new LinkedHashMap<>();
       out.put( "id", id );
@@ -423,7 +438,7 @@ public class PluginManagerV1Resource {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
     try {
-      if ( !new Stager( Layout.server( folders().system() ), Clock.systemUTC() ).cancel( id, user() ) ) {
+      if ( !PluginParts.cancel( folders().system(), id, user(), Clock.systemUTC() ) ) {
         return Response.status( Response.Status.NOT_FOUND ).build();
       }
       PluginAudit.line( "cancel", id, null, user(), null );
@@ -650,45 +665,62 @@ public class PluginManagerV1Resource {
 
   /**
    * A plugin whose connectors saved connections use isn't removed (CWBA-632): the answer (409, IN_USE) names the
-   * connections and suggests turning the plugin off instead. Removing a plugin never deletes connections.
+   * connections and suggests turning the plugin off instead. Removing a plugin never deletes connections. The
+   * connections are counted with system rights, so ones the caller can't read count too, but only the ones the caller
+   * may read are named (CWBA-704).
    */
   private Response connectorsInUse( String id ) {
     java.nio.file.Path plugin = folders().system().resolve( id );
     if ( !ConnectorUse.hasConnectors( plugin ) ) {
       return null;
     }
-    List<String> names;
+    List<String> all;
+    List<String> named;
     try {
       java.util.Set<String> ids = ConnectorUse.connectorIds( plugin );
-      names = ids.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, connections() );
-    } catch ( IOException | DatasourceMgmtServiceException | RuntimeException e ) {
+      all = ids.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, allConnections() );
+      named = all.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, connections() );
+    } catch ( Exception e ) {
       log.error( "Plugin Manager: could not check which connections use the connectors of {}", id, e );
       return Response.serverError().build();
     }
-    if ( names.isEmpty() ) {
+    if ( all.isEmpty() ) {
       return null;
     }
-    PluginAudit.line( "remove-refused-in-use", id, null, user(), names.size() + " connection(s)" );
-    String message = id + " can't be removed: its connectors are used by " + names.size()
-      + ( names.size() == 1 ? " connection: " : " connections: " ) + ConnectorUse.list( names, 20 )
+    // what the caller may read, out of what the system sees: a name the system doesn't see isn't counted twice
+    java.util.Set<String> allSet = new java.util.TreeSet<>( String.CASE_INSENSITIVE_ORDER );
+    allSet.addAll( all );
+    named = named.stream().filter( allSet::contains ).toList();
+    int hidden = all.size() - named.size();
+    PluginAudit.line( "remove-refused-in-use", id, null, user(), all.size() + " connection(s)" );
+    String message = id + " can't be removed: its connectors are used by " + all.size()
+      + ( all.size() == 1 ? " connection: " : " connections: " ) + ConnectorUse.list( named, 20, hidden )
       + ". Change or delete those connections first, or turn the plugin off instead (its connections then stop"
       + " working until it is turned on again).";
     try {
-      return Response.status( Response.Status.CONFLICT ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString(
-        Map.of( "refusals", List.of( Map.of( "reason", "IN_USE", "message", message ) ), "connections", names ) ) )
-        .build();
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "refusals", List.of( Map.of( "reason", "IN_USE", "message", message ) ) );
+      body.put( "connections", named );
+      body.put( "hiddenConnections", hidden );
+      return Response.status( Response.Status.CONFLICT ).type( APPLICATION_JSON )
+        .entity( JSON.writeValueAsString( body ) ).build();
     } catch ( IOException e ) {
       return Response.status( Response.Status.CONFLICT ).build();
     }
   }
 
-  /** The saved connections (CWBA-632). */
+  /** The saved connections the caller may read (CWBA-632). */
   protected List<IDatabaseConnection> connections() throws DatasourceMgmtServiceException {
     IDatasourceMgmtService service = PentahoSystem.get( IDatasourceMgmtService.class );
     if ( service == null ) {
       throw new DatasourceMgmtServiceException( "no data source service" );
     }
     return service.getDatasources();
+  }
+
+  /** All saved connections, read with system rights (CWBA-704). */
+  protected List<IDatabaseConnection> allConnections() throws Exception {
+    return ConnectorUse.allConnections();
   }
 
   protected String user() {

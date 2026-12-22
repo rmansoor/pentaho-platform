@@ -1,6 +1,6 @@
 import { ApiError } from '../http';
 import { parseJobsResponse, type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
-import { parseClusterHealth, parseJobEvents } from '../scheduler-cluster';
+import { parseClusterHealth, parseFailedOnce, parseJobEvents } from '../scheduler-cluster';
 
 /*
  * Sample schedules in the live 11.1 /getJobs shape (strings for numbers and dates, jobParams as
@@ -20,6 +20,8 @@ export interface FixtureJob {
   extra?: Array<{ name: string; value: string | string[] }>;
   /** CWBA-608, as the cluster's getJobs sends it: {kind, at (epoch ms)}. */
   lastSkipped?: { kind: string; at: number } | null;
+  /** CWBA-504, as getJobs sends it: {at (epoch ms), reason}. */
+  lastFailure?: { at: number; reason?: string | null } | null;
 }
 
 export const SAMPLE_JOBS: FixtureJob[] = [
@@ -77,6 +79,8 @@ export interface SchedulerFixtureOptions {
    */
   jobEvents?: Record<string, unknown>;
   clusterHealth?: unknown;
+  /** CWBA-504, in the server's JSON shape ({failures: [...]}). Absent: the server has no such endpoint (404). */
+  failedOnce?: { failures: Array<Record<string, unknown>> };
 }
 
 export function createFixtureSchedulerSource(
@@ -142,6 +146,7 @@ export function createFixtureSchedulerSource(
         lastRun: j.lastRun,
         jobTrigger: j.trigger,
         lastSkipped: j.lastSkipped,
+        lastFailure: j.lastFailure,
         jobParams: {
           jobParams: [
             ...(j.input ? [{ name: 'ActionAdapterQuartzJob-StreamProvider-InputFile', value: j.input }] : []),
@@ -262,6 +267,13 @@ export function createFixtureSchedulerSource(
     async jobEvents(jobId) {
       if (!options.jobEvents) return null;
       return parseJobEvents(options.jobEvents[jobId] ?? { events: [] });
+    },
+    async failedOnce() {
+      return options.failedOnce ? parseFailedOnce(options.failedOnce) : [];
+    },
+    async dismissFailedOnce(jobId) {
+      if (!options.failedOnce) throw new ApiError(404, 'failedOnce', 'Not Found');
+      options.failedOnce.failures = options.failedOnce.failures.filter((f) => f.jobId !== jobId);
     },
     async clusterHealth() {
       if (options.clusterHealth === undefined || options.clusterHealth === 'forbidden') return null;

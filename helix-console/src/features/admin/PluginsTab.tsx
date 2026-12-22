@@ -300,6 +300,7 @@ function PluginRow({
       <td className="px-3 py-2.5 tabular-nums">{p.version ?? t('admin.plugins.noVersion')}</td>
       <td className="px-3 py-2.5">
         {p.builtIn ? t('admin.plugins.builtIn') : t('admin.plugins.installed')}
+        {p.kind === 'pdi' && <span className="block text-[12.5px] text-fg-muted">{t('admin.plugins.pdiOnly')}</span>}
         {p.installedBy && p.installedAt && (
           <span className="block text-[12.5px] text-fg-muted">
             {t('admin.plugins.installedBy', { user: p.installedBy, date: p.installedAt.slice(0, 10) })}
@@ -320,15 +321,18 @@ function PluginRow({
       <td className="px-[18px] py-2.5">
         {!p.builtIn && !waiting && (
           <div className="flex flex-wrap justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-disabled={busy}
-              aria-label={t(off ? 'admin.plugins.turnOnNamed' : 'admin.plugins.turnOffNamed', { name: p.name })}
-              onClick={press(() => onToggle(off))}
-            >
-              {t(off ? 'admin.plugins.turnOn' : 'admin.plugins.turnOff')}
-            </Button>
+            {/* turning off works on a plugin folder in system/; a pdi-only plugin has none (CWBA-589) */}
+            {p.kind !== 'pdi' && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-disabled={busy}
+                aria-label={t(off ? 'admin.plugins.turnOnNamed' : 'admin.plugins.turnOffNamed', { name: p.name })}
+                onClick={press(() => onToggle(off))}
+              >
+                {t(off ? 'admin.plugins.turnOn' : 'admin.plugins.turnOff')}
+              </Button>
+            )}
             {p.canRollBack && (
               <Button size="sm" variant="ghost" aria-disabled={busy} aria-label={t('admin.plugins.rollBackNamed', { name: p.name })} onClick={press(onRollBack)}>
                 {t('admin.plugins.rollBack')}

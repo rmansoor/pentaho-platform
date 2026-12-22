@@ -734,6 +734,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       };
       return structuredClone(job);
     },
+    async writeToConnector(id) {
+      await wait();
+      const d = find(id).definition;
+      const out = d.connectorOutput;
+      if (!out) throw new DatasetError(400, 'invalid-request', "This dataset isn't written anywhere", 'connectorOutput');
+      if (!d.source?.file?.stagingTable) throw new DatasetError(409, 'conflict', 'Load the dataset first: there are no loaded rows to write');
+      source.calls.push(`write ${id}`);
+      record(id, { mode: 'WRITE', trigger: 'USER', state: 'SUCCEEDED', rows: FILE_SAMPLE.rows.length });
+      return structuredClone(source.history.get(id)![0]!);
+    },
     async refreshes(id) {
       await wait();
       find(id);
@@ -1018,6 +1028,13 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         const lastFile = { name: r.transformation, modified: '2026-12-04T09:00:00Z', size: 64, fetchedAt: '2026-12-04T09:00:00Z', rows: 3, runLog: 'log-1' };
         const base = r.transformation.split('/').pop()!.replace(/\.ktr$/i, '');
         const next = put({ ...d, source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/run-${base}.csv`, originalName: `${base}.csv`, format: 'CSV', remote: { ...r, lastFile } } } });
+        return { version: next.version, file: lastFile, unchanged: false };
+      }
+      if (r.nativeConnection && r.nativeTable) {
+        // CWBA-627: the connector's rows, as a CSV file named for the connection and the table
+        const table = [...(r.nativeTable.namespace ?? []), r.nativeTable.name].join('.');
+        const lastFile = { name: `${r.nativeConnection}: ${table}`, modified: '2026-12-22T09:00:00Z', size: 96, fetchedAt: '2026-12-22T09:00:00Z', rows: 3 };
+        const next = put({ ...d, source: { ...d.source!, file: { ...d.source!.file!, path: `${id}/connector-${r.nativeTable.name}.csv`, originalName: lastFile.name, format: 'CSV', remote: { ...r, lastFile } } } });
         return { version: next.version, file: lastFile, unchanged: false };
       }
       if (r.connection) {

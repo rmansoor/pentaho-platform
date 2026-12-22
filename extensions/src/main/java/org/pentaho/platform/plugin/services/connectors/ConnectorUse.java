@@ -27,6 +27,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
+import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
+import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.SecurityHelper;
 
 /**
  * Which saved connections use the connectors of a plugin (CWBA-632), so the Plugin Manager can refuse to remove a
@@ -88,6 +92,33 @@ public final class ConnectorUse {
       }
     }
     return new ArrayList<>( names );
+  }
+
+  /** All saved connections, read with system rights (CWBA-704): never returned to a caller, only counted. */
+  public static List<IDatabaseConnection> allConnections() throws Exception {
+    IDatasourceMgmtService service = PentahoSystem.get( IDatasourceMgmtService.class );
+    if ( service == null ) {
+      throw new DatasourceMgmtServiceException( "no data source service" );
+    }
+    return SecurityHelper.getInstance().runAsSystem( service::getDatasources );
+  }
+
+  /**
+   * {@link #list(List, int)}, and then "N you can't see" for {@code hidden} connections the caller may not read
+   * (CWBA-704).
+   */
+  public static String list( List<String> names, int max, int hidden ) {
+    if ( hidden <= 0 ) {
+      return list( names, max );
+    }
+    String more = hidden + ( hidden == 1 ? " connection you can't see" : " connections you can't see" );
+    if ( names.isEmpty() ) {
+      return more;
+    }
+    if ( names.size() > max ) {
+      return String.join( ", ", names.subList( 0, max ) ) + ", " + ( names.size() - max ) + " more and " + more;
+    }
+    return String.join( ", ", names ) + " and " + more;
   }
 
   /** "a, b and c", at most {@code max} names then "and N more". */

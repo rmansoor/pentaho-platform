@@ -18,9 +18,9 @@
 <beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-4.3.xsd">
 
-    <!-- An access decision voter that reads any configuration setting. See filterInvocationInterceptor.objectDefinitionSource -->
+    <!-- A check that grants a rule naming one of the person's roles (CWBA-719: was the voter PentahoSubstringRoleVoter). See filterInvocationInterceptor. -->
     <!--  TenantedRoleNameUtils is passed here for the purpose for Single Tenant Environment. This logic strips the tenant information from the roles -->
-    <bean id="roleVoter" class="org.pentaho.platform.engine.security.PentahoSubstringRoleVoter">
+    <bean id="roleVoter" class="org.pentaho.platform.engine.security.authorization.RoleCheck">
         <constructor-arg value="" />
         </bean>
 

@@ -22,6 +22,7 @@ import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { usePluginAdminPanels } from '../../api/plugin-menu';
+import { entryState, useConsoleExtensions } from '../../api/plugin-extensions';
 import { LeaveMailDialog, MailTab, useMailDirty } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
@@ -67,11 +68,17 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   }, [tab, at, address.tab, address.at, onAddress]);
   // MAIL-05: switching away from the Mail tab with unsaved changes asks first.
   const [leavingFor, setLeavingFor] = useState<Tab | null>(null);
-  // The Single sign-on tab appears only when the Helix SSO plugin answers.
+  // The Single sign-on tab appears when an installed plugin declares it (CWBA-590: helix-sso's plugin.xml) and its
+  // settings answer; removing the plugin removes the tab.
+  const extensions = useConsoleExtensions();
+  const ssoTab = extensions.data?.adminTabs.find((x) => x.view === 'sso');
   const sso = useSsoSettings();
+  const showSso = !!ssoTab && entryState(ssoTab.plugin) === 'open' && !!sso.data;
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
   const panels = pluginPanels.data ?? [];
+  // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
+  const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
   const panelOf = (id: Tab) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -88,7 +95,7 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           { id: 'plugins', label: t('admin.tabs.plugins') },
           ...panels.map((p) => ({ id: `plugin:${p.id}` as const, label: p.label })),
           { id: 'mail', label: t('admin.tabs.mail') },
-          ...(sso.data ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
+          ...(showSso ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
         ]}
         value={tab}
         onChange={(next) => {
@@ -116,11 +123,18 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           ) : current === 'settings' ? (
             <SettingsTab />
           ) : current === 'pdi' ? (
-            <PdiStatusTab />
+            <PdiStatusTab onOpenTray={trayPanel ? () => setTab(`plugin:${trayPanel.id}`) : undefined} />
           ) : current === 'plugins' ? (
             <PluginsTab />
           ) : current === 'sso' ? (
-            <SsoTab />
+            showSso ? (
+              <SsoTab />
+            ) : (
+              // From an address: not known yet, or no installed plugin declares it.
+              <p role={extensions.isPending || sso.isPending ? 'status' : 'alert'} className="m-0 text-fg-muted">
+                {extensions.isPending || sso.isPending ? t('common.loading') : t('shell.plugins.notFoundTitle')}
+              </p>
+            )
           ) : (
             <MailTab />
           )

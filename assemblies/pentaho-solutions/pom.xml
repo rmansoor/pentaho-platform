@@ -719,6 +719,34 @@
               </artifactItems>
             </configuration>
           </execution>
+          <!-- The PUR plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock pdi-pur-plugin-core,
+               without the shared-object import/export rule. Overwrite it with the server's patched jar (CWBA-400),
+               under the same name, so there stays exactly one. Runs at generate-resources, after unpack-plugins
+               (process-sources). .github/check-patched-jars.py checks the result.
+               The patched jar is published under org.pentaho.helix.patched (its upstream coordinates
+               org.pentaho.di.plugins:pdi-pur-plugin-core name a package bound to another repo; see
+               patched-libraries.yml); same artifactId/version/jar, so destFileName is unchanged. -->
+          <execution>
+            <id>patched-pur-plugin</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.pentaho.helix.patched</groupId>
+                  <artifactId>pdi-pur-plugin-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pdi-pur-plugin</outputDirectory>
+                  <destFileName>pdi-pur-plugin-core-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
 
@@ -771,6 +799,33 @@
                 </replacement>
               </replacements>
               <regex>true</regex>
+              <quiet>true</quiet>
+            </configuration>
+          </execution>
+          <!-- CWDI-370: five samples of the prebuilt platform-utils Kettle plugin define "AgileBI", a MonetDB connection on
+               localhost:50006 that no step of theirs uses. Take the definition out of the unpacked copy (as CWDI-339 does
+               for the CDF and CDE samples). -->
+          <execution>
+            <id>platform-utils-samples-no-connection</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${prepared.kettle.plugins.directory}</basedir>
+              <includes>
+                <include>platform-utils-plugin/samples/*.ktr</include>
+              </includes>
+              <replacements>
+                <replacement>
+                  <token>&lt;connection&gt;\s*&lt;name&gt;AgileBI&lt;/name&gt;.*?&lt;/connection&gt;\s*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+              <regex>true</regex>
+              <regexFlags>
+                <regexFlag>DOTALL</regexFlag>
+              </regexFlags>
               <quiet>true</quiet>
             </configuration>
           </execution>

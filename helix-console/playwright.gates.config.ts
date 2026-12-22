@@ -11,6 +11,11 @@ const port = Number(process.env.GATES_PORT ?? 4391);
 export default defineConfig({
   testDir: './quality',
   testMatch: '**/*.gate.ts',
+  // The snapshots are only right in the image CI uses; VISUAL=1 runs them there (the visual job).
+  testIgnore: process.env.VISUAL ? [] : '**/visual.gate.ts',
+  snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
+  // No pixel may differ beyond the colour tolerance (0.2), which absorbs anti-aliasing.
+  expect: { toHaveScreenshot: { maxDiffPixels: 0 } },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

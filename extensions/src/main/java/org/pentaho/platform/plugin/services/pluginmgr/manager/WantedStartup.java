@@ -15,7 +15,6 @@ package org.pentaho.platform.plugin.services.pluginmgr.manager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.manifest.Manifest;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.wanted.WantedPlan;
@@ -56,6 +55,11 @@ public final class WantedStartup {
 
   private static final Logger log = LoggerFactory.getLogger( WantedStartup.class );
   private static final ObjectMapper JSON = new ObjectMapper();
+  /** What the Plugins page says about a deferred removal until the check runs (CWBA-704). */
+  static final String DEFERRED_MESSAGE = "has connectors: it is removed at the next start only if no connection uses"
+    + " them (checked once the repository is up)";
+  /** Removals of connector plugins deferred until the repository is up (CWBA-704). */
+  private static final Set<String> deferred = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private WantedStartup() {
   }
@@ -68,6 +72,7 @@ public final class WantedStartup {
 
   /** Stages what the wanted-state file asks for; never throws. */
   public static void stage( Path system, Clock clock, Map<String, String> env ) {
+    deferred.clear();
     PluginManagerFolders folders = new PluginManagerFolders( system );
     Path report = folders.root().resolve( REPORT );
     Path file = file( system, env );
@@ -105,8 +110,8 @@ public final class WantedStartup {
   private static List<Map<String, Object>> apply( PluginManagerFolders folders, WantedState wanted, Clock clock )
     throws IOException {
     Path system = folders.system();
-    Stager stager = new Stager( Layout.server( system ), clock );
-    List<Manifest> installed = stager.installed();
+    // plugins in system/ and plugins with only a pdi/ part in the server's Kettle plugins (CWBA-589)
+    List<Manifest> installed = PluginParts.installed( system, clock );
     Set<String> managed = new HashSet<>();
     installed.forEach( m -> managed.add( m.id() ) );
     Set<String> builtIn = new HashSet<>();
@@ -114,8 +119,8 @@ public final class WantedStartup {
       s.filter( p -> Files.isDirectory( p, LinkOption.NOFOLLOW_LINKS ) ).map( p -> p.getFileName().toString() )
         .filter( n -> !n.startsWith( "." ) && !managed.contains( n ) ).forEach( builtIn::add );
     }
-    Set<String> pending = new HashSet<>();
-    stager.pending().forEach( c -> pending.add( c.id() ) );
+    // what each waiting change does: one that already does what the file wants applies at this start (CWBA-712)
+    List<org.pentaho.helix.plugins.stage.Stager.Change> pending = PluginParts.pending( system, clock );
     List<WantedPlan.Available> available = wanted.packages().isPresent()
       ? WantedPlan.scan( wanted.packages().get() ) : List.of();
     WantedPlan plan = WantedPlan.compute( wanted, installed, builtIn, pending,
@@ -136,8 +141,7 @@ public final class WantedStartup {
             config = config != null ? config : PluginManagerConfig.load( folders );
             PluginStager.Action action = step.kind() == WantedPlan.Kind.INSTALL ? PluginStager.Action.INSTALL
               : PluginStager.Action.UPGRADE;
-            PluginStager.Staged s = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
-              Limits.DEFAULT, clock ).stage( step.pkg(), step.pkg().getFileName().toString(), action, USER,
+            PluginStager.Staged s = new PluginStager( folders, config.trusted(), config.allowUnsigned(), clock ).stage( step.pkg(), step.pkg().getFileName().toString(), action, USER,
               "plugins.yaml:" + step.pkg() );
             PluginAudit.line( "wanted-stage-" + action.json(), s.id(), s.version(), USER, "sha256=" + s.sha256()
               + ( s.signedBy() == null ? " unsigned" : " signedBy=" + s.signedBy() ) );
@@ -145,7 +149,17 @@ public final class WantedStartup {
               s.version() );
           }
           case REMOVE -> {
-            stager.stageRemove( step.id(), false, USER );
+            if ( org.pentaho.platform.plugin.services.connectors.ConnectorUse.hasConnectors(
+              system.resolve( step.id() ) ) ) {
+              // CWBA-704: connections may use its connectors; that is known only once the repository is up
+              deferred.add( step.id() );
+              o.put( "message", DEFERRED_MESSAGE );
+              PluginAudit.line( "wanted-remove-deferred", step.id(), step.from(), USER, "has connectors" );
+              log.info( "Plugin Manager: plugins.yaml: remove {} (remove-others) waits until the repository is up: "
+                + "it has connectors, so it is removed at the next start only if no connection uses them", step.id() );
+              break;
+            }
+            PluginParts.stageRemove( system, step.id(), false, USER, clock );
             PluginAudit.line( "wanted-stage-remove", step.id(), step.from(), USER, "not listed; remove-others" );
             log.info( "Plugin Manager: plugins.yaml: remove {} staged (remove-others); its data is kept; it applies "
               + "now", step.id() );
@@ -167,6 +181,98 @@ public final class WantedStartup {
       out.add( o );
     }
     return out;
+  }
+
+  /** Connection lists for {@link #checkDeferredRemovals}: all saved connections, read with system rights. */
+  @FunctionalInterface
+  public interface Connections {
+    java.util.Collection<org.pentaho.database.model.IDatabaseConnection> all() throws Exception;
+  }
+
+  /** The removals of connector plugins this start deferred until the repository is up. */
+  public static List<String> deferredRemovals() {
+    return List.copyOf( deferred );
+  }
+
+  /**
+   * Once the repository is up (CWBA-704): each connector plugin whose removal {@code plugins.yaml} asked for at this
+   * start is staged for removal at the next start if no saved connection uses its connectors; otherwise it stays, and
+   * the Plugins page says which connections use it. Never throws.
+   *
+   * @return the plugins that stay because connections use them
+   */
+  public static List<String> checkDeferredRemovals( Path system, Clock clock, Connections connections ) {
+    List<String> ids = deferredRemovals();
+    deferred.clear();
+    if ( ids.isEmpty() ) {
+      return List.of();
+    }
+    java.util.Collection<org.pentaho.database.model.IDatabaseConnection> all;
+    try {
+      all = connections.all();
+    } catch ( Exception | LinkageError e ) {
+      log.error( "Plugin Manager: plugins.yaml: the connections could not be read, so {} {} not removed", ids,
+        ids.size() == 1 ? "is" : "are", e );
+      ids.forEach( id -> report( system, id, "problem", "isn't removed: the connections that may use its connectors"
+        + " could not be read; it is tried again at the next start" ) );
+      return List.of();
+    }
+    List<String> inUse = new ArrayList<>();
+    Stager stager = new Stager( Layout.server( system ), clock );
+    for ( String id : ids ) {
+      try {
+        List<String> names = org.pentaho.platform.plugin.services.connectors.ConnectorUse.connectionsUsing(
+          org.pentaho.platform.plugin.services.connectors.ConnectorUse.connectorIds( system.resolve( id ) ), all );
+        if ( names.isEmpty() ) {
+          stager.stageRemove( id, false, USER );
+          PluginAudit.line( "wanted-stage-remove", id, null, USER, "not listed; remove-others; no connection uses it" );
+          log.info( "Plugin Manager: plugins.yaml: no connection uses the connectors of {}: it is removed at the next"
+            + " start; its data is kept", id );
+          report( system, id, "remove", "no connection uses its connectors: it is removed at the next start" );
+        } else {
+          inUse.add( id );
+          PluginAudit.line( "wanted-remove-in-use", id, null, USER, names.size() + " connection(s)" );
+          log.warn( "Plugin Manager: plugins.yaml: {} isn't removed: its connectors are used by {} connection(s)", id,
+            names.size() );
+          // the Plugins page is for administrators, who may read the connections: count only, no names
+          report( system, id, "problem", "isn't removed: its connectors are used by " + names.size()
+            + ( names.size() == 1 ? " connection" : " connections" ) + ". Change or delete those connections, or"
+            + " list the plugin in plugins.yaml" );
+        }
+      } catch ( IOException | PackageRefusedException | RuntimeException e ) {
+        log.error( "Plugin Manager: plugins.yaml: the removal of {} could not be staged", id, e );
+        report( system, id, "problem", "isn't removed: " + e.getMessage() );
+      }
+    }
+    return inUse;
+  }
+
+  /** Changes the report's step for {@code id} (CWBA-704); a report that can't be changed is left as it is. */
+  private static void report( Path system, String id, String kind, String message ) {
+    Path report = new PluginManagerFolders( system ).root().resolve( REPORT );
+    try {
+      if ( !Files.isRegularFile( report ) ) {
+        return;
+      }
+      @SuppressWarnings( "unchecked" )
+      Map<String, Object> body = JSON.readValue( report.toFile(), Map.class );
+      Object steps = body.get( "steps" );
+      if ( steps instanceof List<?> list ) {
+        for ( Object o : list ) {
+          if ( o instanceof Map<?, ?> m && id.equals( m.get( "id" ) ) ) {
+            @SuppressWarnings( "unchecked" )
+            Map<String, Object> step = (Map<String, Object>) m;
+            step.put( "kind", kind );
+            step.put( "message", message );
+          }
+        }
+      }
+      Path tmp = report.resolveSibling( REPORT + ".tmp" );
+      Files.write( tmp, JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes( body ) );
+      Files.move( tmp, report, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE );
+    } catch ( IOException | RuntimeException e ) {
+      log.warn( "Plugin Manager: {} could not be updated: {}", report, e.getMessage() );
+    }
   }
 
   private static void write( Path report, Path file, Clock clock, List<Map<String, Object>> steps, String error )

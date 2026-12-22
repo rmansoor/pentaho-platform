@@ -7,6 +7,8 @@ None needs a server, and none retries.
 |---|---|---|
 | Bundle budget | the initial JavaScript is over the budget in `budgets.json` | `npm run gate:bundle` |
 | Accessibility | axe finds a WCAG 2.0–2.2 A or AA violation that isn't in `axe-baseline.json` | `npm run gate:axe` |
+| Scrolling | a 10,000-item folder draws 150 rows or more, or none of three scrolls keeps frames within 25 ms at the 95th percentile and 50 ms at most | `npm run gate:scroll` |
+| Visual snapshots | a screen in `screens.ts` doesn't match its picture in `snapshots/`, light or dark | CI only (`visual` job) |
 | Only shrinks | a pull request adds to the baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
 | Route coverage (unit test) | a route in `src/app/router.tsx` has no entry in `screens.ts` | `npm test` |
 
@@ -15,8 +17,16 @@ None needs a server, and none retries.
 | Budget | Limit | Checked |
 |---|---|---|
 | Initial JavaScript, gzip | 250 KB (1 KB = 1000 bytes) | every pull request |
-| Console ready after sign-in | 1.5 s on the reference machine | not yet: needs a server |
-| Scrolling a 10,000-item folder | no dropped frames | not yet: needs a server |
+| Console ready after sign-in | 1.5 s, median of three sign-ins | `e2e/performance.spec.ts` in console-e2e (nightly, and pull requests that change the e2e tests), against a real server on the job's runner, which is the reference machine |
+| Scrolling a 10,000-item folder | a frame every 25 ms at the 95th percentile, none more than 50 ms apart, in the best of three passes | `quality/scroll.gate.ts`, every pull request that changes the console |
+
+**Scrolling** is measured on the sample-data build with a 10,000-item folder sorted by size, so that every
+page loads; then the page scrolls 120 px a frame, three times for three seconds. Smooth is a frame every 16.7 ms; the
+25 ms limit and taking the best of the three passes leave room for a busy CI runner, which only adds delay. The file table draws only the rows in view, and some spare rows, once
+a folder has 300 items or more (CWBA-705); spacers keep the scroll height. Before that, on 2026-12-22, loading
+all the pages took about 2.5 minutes and scrolling drew a frame every 83 ms at the 95th percentile. After it,
+on the same machine: 22 s, of which 12.5 s is the sample data's own 250 ms a page, and 16.7 ms. The gate opens
+the page without `openScreen`, whose fixed clock would distort the frame times.
 
 **Initial JavaScript** is every script `index.html` loads or preloads, plus what those import
 statically. Code behind `import()` isn't counted. The job summary lists every file. A user whose
@@ -60,3 +70,24 @@ screen (`*` is every screen), the theme (`*` is both), the axe rule, how many el
 
 On a failure the job keeps Playwright traces as the `accessibility-traces` artifact. Open one with
 `npx playwright show-trace <trace.zip>`.
+
+## Visual snapshots
+
+`visual.gate.ts` compares each screen with its picture in `snapshots/`. No pixel may differ by more than
+Playwright's colour tolerance (0.2), so a very slight colour change can pass.
+
+Text renders differently on every system, so the pictures are only right in the image the `visual` job runs in
+(`mcr.microsoft.com/playwright`, pinned to the version of `@playwright/test` in `package.json`; update both
+together). Don't take them on your own machine: the gate only runs with `VISUAL=1`, which `npm run gate:visual` sets.
+
+**When a screen was meant to change**, let CI draw the new pictures:
+
+```sh
+gh run download <run id> -n visual-snapshots -D /tmp/snapshots   # from the failed run
+cp /tmp/snapshots/quality/snapshots/*.png quality/snapshots/
+git diff --stat quality/snapshots                                # only the screens you changed?
+```
+
+The artifact also has `visual-diff/`, with the expected, actual and difference picture of each failure.
+Commit the new pictures with the change, so the reviewer sees both. If two branches changed the same
+screen, merge the base branch and take the pictures from the next run; don't pick one side.

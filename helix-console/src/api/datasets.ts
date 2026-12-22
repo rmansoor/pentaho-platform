@@ -75,10 +75,33 @@ export interface RemoteSource {
   parameters?: Record<string, string>;
   /** CWBA-197: a PDI Data Services connection to query the transformation through, live (nothing is fetched or loaded). */
   dataServiceConnection?: string;
+  /** A native connector connection shared with the owner for Read (CWBA-627), and the table each load reads through it. */
+  nativeConnection?: string;
+  nativeTable?: NativeTable;
   /** Scheduled reloads load only when a newer file arrived. */
   onlyNew?: boolean;
   /** The file the last fetch read; set by the server. */
   lastFile?: { name: string; modified?: string; size?: number; fetchedAt?: string; rows?: number; runLog?: string };
+}
+
+/** A table of a connector connection: its namespace (such as a schema; the connector's default when empty) and name. */
+export interface NativeTable {
+  namespace?: string[];
+  name: string;
+  /** Reading: the columns to read, in order (all when empty). Writing: none (the dataset's columns are written). */
+  columns?: string[];
+}
+
+/**
+ * Where a FILE dataset's loaded rows are written (CWBA-628): a table of a connector connection the author and the owner
+ * may write to. REPLACE only through connectors that replace in one transaction.
+ */
+export interface ConnectorOutput {
+  nativeConnection: string;
+  nativeTable: NativeTable;
+  mode: 'APPEND' | 'REPLACE';
+  /** Written after each successful load, scheduled loads included; else only when asked. */
+  afterLoad?: boolean;
 }
 
 /** A named API connection as the server shows it: header names, never values. */
@@ -207,6 +230,8 @@ export interface Definition {
   /** Set by the server (certify); withdrawn when the source, columns, model, joins or row security change. */
   certification?: Certification;
   relationships?: Relationship[];
+  /** Where the loaded rows are written (CWBA-628). */
+  connectorOutput?: ConnectorOutput;
   /**
    * The names reports use, fixed when the dataset is first published; set by the server. A dataset upgraded from a
    * Data Source Wizard source holds the source's names from the start, and also what it was upgraded from.
@@ -597,8 +622,11 @@ export interface LoadJob {
 /** One load of a file dataset, from the console, the API or its schedule. */
 export interface DatasetRefresh {
   id: string;
-  /** LOAD read the dataset's files again; REPLACE loaded a new file instead; APPEND added one after them. */
-  mode: 'LOAD' | 'REPLACE' | 'APPEND';
+  /**
+   * LOAD read the dataset's files again; REPLACE loaded a new file instead; APPEND added one after them; WRITE wrote the
+   * loaded rows to the dataset's connector table (CWBA-628).
+   */
+  mode: 'LOAD' | 'REPLACE' | 'APPEND' | 'WRITE';
   trigger: 'USER' | 'SCHEDULE';
   user?: string;
   /** The new file's name (REPLACE, APPEND). */
@@ -818,6 +846,8 @@ export interface DatasetSource {
   describeTransformation(path: string, signal?: AbortSignal): Promise<{ steps: string[]; parameters: Record<string, string | null> }>;
   /** Where a transformation run's log opens (text). */
   runLogUrl(id: string, logId: string): string;
+  /** Writes the loaded rows to the dataset's connector table now (CWBA-628); the WRITE recorded in its history. */
+  writeToConnector(id: string): Promise<DatasetRefresh>;
   /** PDI's VFS connections a remote file dataset may read from. */
   fileConnections(signal?: AbortSignal): Promise<Array<{ name: string; type?: string }>>;
   /** The files in a folder of a VFS connection matching a pattern, newest first. */

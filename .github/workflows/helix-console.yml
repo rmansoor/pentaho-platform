@@ -93,11 +93,57 @@ jobs:
       - name: axe on every screen
         run: npm run gate:axe
 
+      # The same sample build as the axe step.
+      - name: Scrolling budget
+        run: npx playwright test -c playwright.gates.config.ts scroll
+
       - name: Keep the traces of failed checks
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: accessibility-traces
           path: helix-console/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Pinned so that text renders the same every time. Keep in step with @playwright/test in helix-console/package.json.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    defaults:
+      run:
+        working-directory: helix-console
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          cache: npm
+          cache-dependency-path: helix-console/package-lock.json
+      - name: Use the npm version the Maven build pins
+        run: npm install -g npm@11.19.0
+
+      - name: Install
+        run: npm ci
+
+      - name: Visual snapshots
+        run: npm run gate:visual
+
+      # What differed (expected, actual and diff), and the whole set as it looks now, to commit if it is meant.
+      - name: Take the snapshots again
+        if: failure()
+        run: |
+          cp -r test-results visual-diff || true
+          VISUAL=1 npx playwright test -c playwright.gates.config.ts visual --update-snapshots=changed
+      - name: Keep the differences and the new snapshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-snapshots
+          path: |
+            helix-console/visual-diff/
+            helix-console/quality/snapshots/
           if-no-files-found: ignore
           retention-days: 7

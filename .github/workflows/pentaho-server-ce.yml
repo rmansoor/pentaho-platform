@@ -92,6 +92,10 @@ jobs:
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
 
+      # CWDI-339: the CDF, CDE and CDA samples come from other builds; the zip must not bring a connection with them
+      - name: Check that the zip's samples define no connections
+        run: python3 .github/check-samples.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-661: the Jackrabbit 2 -> Oak migration tool is its own download, not part of the server zip
       - name: Find the migration tool zip
         id: tool
@@ -215,6 +219,75 @@ jobs:
   # A stable public download for other builds (the Studio plugins compile against its jars). Not held back by the
   # smoke job: the smoke uses the plugins' builds, and those builds use this zip, so a red smoke flags the run
   # without stopping the plugins' CI.
+  # CWBA-591: the Plugin Manager end to end on a fresh server from this zip: install, upgrade, an upgrade that can't
+  # load, roll back and remove, staged with the zip's helix-plugins.sh and checked through the API. Its test plugin is
+  # built in the job, so it needs no other repository.
+  plugin-manager-e2e:
+    needs: build
+    name: Plugin Manager e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - name: Install, upgrade, a failed start, roll back and remove
+        run: bash .github/ci-plugin-manager-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/pm-e2e"
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-manager-e2e-logs
+          path: ${{ runner.temp }}/pm-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # CWBA-711: a connector plugin on a fresh server from this zip (point 9 of the connector design's tests): the
+  # connector loads, a saved connection on it is browsed through the pooled data source, and Mondrian and a report run
+  # on it. The connector is H2's driver packaged as a plugin, reaching an H2 TCP server started in the job.
+  connector-e2e:
+    needs: build
+    name: Connector e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - name: H2 (the test source and the connector's driver)
+        run: |
+          set -euo pipefail
+          mkdir -p e2e/h2
+          curl -fsSL --retry 3 -o e2e/h2/h2-2.3.232.jar \
+            https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar
+          echo "8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3  e2e/h2/h2-2.3.232.jar" | sha256sum -c -
+      - name: Install a connector plugin, then Test connection, a pooled connection, Mondrian and a report on it
+        run: bash .github/ci-connector-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connector-e2e" e2e/h2/h2-2.3.232.jar
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: connector-e2e-logs
+          path: ${{ runner.temp }}/connector-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
   publish:
     needs: build
     if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)

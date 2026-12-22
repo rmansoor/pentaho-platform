@@ -217,7 +217,14 @@ export function SessionExpiredDialog() {
               {error}
             </p>
           )}
-          <a href={signInUrl()} className="text-[13px] text-fg-muted underline hover:text-accent">
+          <a
+            href={signInUrl()}
+            // The page may have moved on since the dialog opened: come back to where the person is now.
+            onClick={(e) => {
+              e.currentTarget.href = signInUrl();
+            }}
+            className="text-[13px] text-fg-muted underline hover:text-accent"
+          >
             {t('shell.session.fullPage')}
           </a>
         </form>

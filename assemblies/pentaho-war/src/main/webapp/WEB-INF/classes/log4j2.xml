@@ -129,6 +129,8 @@
         <Logger name="org.pentaho" level="ERROR"/>
         <!-- [helix] optional SSO plugin: sign-in methods, issuer lookups, refused sign-ins -->
         <Logger name="org.pentaho.platform.security.sso" level="INFO"/>
+        <!-- CWBA-169: who stopped, paused, resumed or removed a PDI run on this server -->
+        <Logger name="org.pentaho.platform.helix.pdi.audit" level="INFO"/>
         <!-- [helix] CWBA-183: refused sign-ins under the reserved repository admin user name -->
         <Logger name="org.pentaho.platform.web.http.security.ReservedUserNameAuthenticationProvider" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.security.ReservedUserNameFilter" level="WARN"/>

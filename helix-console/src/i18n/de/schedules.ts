@@ -305,7 +305,7 @@ export const schedules: Catalog['schedules'] = {
     noSubfolders: 'Hier gibt es keine Ordner',
     foldersFailed: 'Die Ordner konnten nicht aufgelistet werden: {message}',
     badFolder: 'Ein Ordner darf nicht mit / beginnen und kein .. , \\ oder % enthalten',
-    note: 'Gespeichert als PDF, Excel oder CSV (nicht HTML). In eine VFS-Verbindung gespeicherte Ausgaben werden nicht an E-Mails angehängt.',
+    note: 'Gespeichert als PDF, Excel, CSV oder bei einem Bericht auch als HTML: eine Seite mit den Bildern darin. Links im Bericht zurück zum Server funktionieren aus der Verbindung heraus nicht. In eine VFS-Verbindung gespeicherte Ausgaben werden nicht an E-Mails angehängt.',
   },
   // CWBA-608: Fälligkeiten, die kein Server ausgeführt hat (Scheduler-Cluster)
   history: {
@@ -321,7 +321,7 @@ export const schedules: Catalog['schedules'] = {
     missedSpan: '{count, plural, one {Einmal verpasst} other {# Mal verpasst}}, von {from} bis {to}',
     onServer: 'Server: {server}',
     cutOffOn: 'Abgebrochen auf {server}',
-    ranStatus: { RUNNING: 'Läuft', DONE: 'Beendet', FAILED: 'Fehlgeschlagen' },
+    ranStatus: { RUNNING: 'Läuft', DONE: 'Beendet', FAILED: 'Fehlgeschlagen', WAITING: 'Zurückgestellt: Der Besitzer hatte bereits seine Höchstzahl an Ausführungen laufen' },
     kind: {
       skippedOverlap: 'Übersprungen: Der vorige Lauf lief noch',
       missed: 'Verpasst: Kein Server hat ihn rechtzeitig ausgeführt',
@@ -329,8 +329,12 @@ export const schedules: Catalog['schedules'] = {
       ran: 'Ausgeführt',
       recovered: 'Unterbrochen, dann auf einem anderen Server erneut ausgeführt',
       interrupted: 'Unterbrochen: Sein Server wurde beendet, und er wurde nicht erneut ausgeführt',
+      queued: 'In der Warteschlange',
       other: 'Nicht ausgeführt',
     },
+    // CWBA-612: warum ein Lauf in der Warteschlange wartet
+    queuedOwner: '{count, plural, one {Wartet: Der Besitzer hat bereits # Lauf aktiv} other {Wartet: Der Besitzer hat bereits # Läufe aktiv}}',
+    queuedServer: 'Wartet auf einen freien Server',
   },
   lastSkipped: {
     skippedOverlap: 'Übersprungen: Voriger Lauf lief noch',
@@ -338,7 +342,26 @@ export const schedules: Catalog['schedules'] = {
     skippedPaused: 'Übersprungen: Für alle Server angehalten',
     recovered: 'Nach einer Unterbrechung erneut ausgeführt',
     interrupted: 'Unterbrochen: Sein Server wurde beendet',
+    queued: 'In der Warteschlange',
     other: 'Nicht ausgeführt',
     when: '{label}, {when}',
+  },
+  waiting: {
+    mark: '{count, plural, one {Wartet: {owner} hat bereits # laufende Ausführung} other {Wartet: {owner} hat bereits # laufende Ausführungen}}',
+    markOwn: '{count, plural, one {Wartet: Sie haben bereits # laufende Ausführung} other {Wartet: Sie haben bereits # laufende Ausführungen}}',
+    hint: '{count, plural, one {Jede Person kann auf einem Server eine Analyse, einen Bericht oder ein Dashboard gleichzeitig im Hintergrund ausführen.} other {Jede Person kann auf einem Server # Analysen, Berichte oder Dashboards gleichzeitig im Hintergrund ausführen.}} Diese Ausführung startet, sobald eine davon fertig ist.',
+  },
+  lastFailure: {
+    mark: 'Letzter Lauf fehlgeschlagen, {when}',
+    noReason: 'Es wurde kein verständlicher Grund angegeben. Ein Administrator kann im Serverprotokoll bei {when} nachsehen.',
+    notYours: 'Den Grund sehen nur der Besitzer des Zeitplans und Administratoren.',
+  },
+  failedOnce: {
+    title: 'Fehlgeschlagene einmalige Zeitpläne',
+    intro: 'Sie liefen einmal und stehen nicht mehr in der Liste oben. Blenden Sie einen aus, sobald Sie sich darum gekümmert haben.',
+    when: 'Fehlgeschlagen {when} · {owner}',
+    dismiss: 'Ausblenden',
+    dismissNamed: '{name} ausblenden',
+    dismissFailed: 'Konnte nicht ausgeblendet werden: {message}',
   },
 };

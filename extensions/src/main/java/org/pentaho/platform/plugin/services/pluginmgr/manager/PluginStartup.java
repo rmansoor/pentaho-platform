@@ -17,7 +17,6 @@ import org.pentaho.helix.plugins.stage.Applier;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.PluginLock;
 import org.pentaho.helix.plugins.stage.StateFile;
-import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,12 +52,24 @@ public final class PluginStartup {
   private PluginStartup() {
   }
 
-  /** Runs once per start of the web application, before Spring and the plugins. */
+  /**
+   * Runs once per start of the web application, before Spring and the plugins: the server parts in system/, then the
+   * pdi parts in the server's Kettle plugins folder (CWBA-589), before Kettle scans it.
+   */
   public static List<Applier.Result> apply( Path system, Clock clock ) {
-    Layout layout = Layout.server( system );
     appliedThisStart = List.of();
     // plugins.yaml first (CWBA-566), so what it stages applies in this start; it never throws
     WantedStartup.stage( system, clock, System.getenv() );
+    List<Applier.Result> server = apply( PluginParts.server( system ), clock );
+    // only server parts register with the platform, so only they are checked after the plugins load
+    appliedThisStart = List.copyOf( server );
+    List<Applier.Result> all = new ArrayList<>( server );
+    all.addAll( apply( PluginParts.pdi( system ), clock ) );
+    return List.copyOf( all );
+  }
+
+  private static List<Applier.Result> apply( Layout layout, Clock clock ) {
+    String where = layout.kind() == Layout.Kind.SERVER ? "" : " in the server's Kettle plugins";
     if ( !Files.isDirectory( layout.root() ) ) {
       // the Plugin Manager was never used on this server: nothing is read or written
       return List.of();
@@ -71,20 +82,20 @@ public final class PluginStartup {
       List<Applier.Result> results = applier.applyAll();
       for ( Applier.Result r : results ) {
         if ( r.outcome() == Applier.Outcome.APPLIED ) {
-          PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), START_UP, "applied at start-up" );
+          PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), START_UP, "applied at start-up" + where );
         } else {
           PluginAudit.line( "apply-failed", r.id(), r.version(), START_UP, r.message() );
-          log.error( "Plugin Manager: {} {} {} could not be applied, the server starts without it: {}",
-            r.action().json(), r.id(), r.version(), r.message() );
+          log.error( "Plugin Manager: {} {} {}{} could not be applied, the server starts without it: {}",
+            r.action() == null ? "change" : r.action().json(), r.id(), r.version(), where, r.message() );
         }
       }
-      appliedThisStart = List.copyOf( results );
       return results;
     } catch ( PluginLock.Busy e ) {
       log.error( "Plugin Manager: another process holds {}, so staged plugin changes wait for the next start",
         layout.root().resolve( "lock" ) );
     } catch ( IOException | RuntimeException e ) {
-      log.error( "Plugin Manager: staged plugin changes could not be applied; the server starts without them", e );
+      log.error( "Plugin Manager: staged plugin changes{} could not be applied; the server starts without them", where,
+        e );
     }
     return List.of();
   }
@@ -118,7 +129,8 @@ public final class PluginStartup {
       if ( r.action() == Action.UPGRADE
         && PluginManagerConfig.load( new PluginManagerFolders( system ) ).autoRollback() ) {
         try {
-          new Stager( Layout.server( system ), clock ).stageRollback( r.id(), AUTO_ROLLBACK_USER );
+          // both parts go back together (CWBA-589)
+          PluginParts.stageRollback( system, r.id(), AUTO_ROLLBACK_USER, clock );
           PluginAudit.line( "stage-rollback", r.id(), r.version(), AUTO_ROLLBACK_USER, "the upgrade did not load" );
           log.error( "Plugin Manager: {} goes back to its previous version at the next start (auto-rollback=true)",
             r.id() );

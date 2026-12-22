@@ -114,9 +114,24 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     } );
   }
 
+  /** Reads only this user's file: its name comes from the user's name. */
+  @Override
+  public FederatedUser load( String name ) throws Exception {
+    return system.run( () -> {
+      IUnifiedRepository repo = repo();
+      RepositoryFile file = repo.getFile( USERS + RepositoryFile.SEPARATOR + fileName( name ) );
+      if ( file == null || file.isFolder() ) {
+        return null;
+      }
+      NodeRepositoryFileData data = repo.getDataForRead( file.getId(), NodeRepositoryFileData.class );
+      FederatedUser user = data == null ? null : accepted( file, data.getNode() );
+      return user != null && name.equals( user.getName() ) ? user : null;
+    } );
+  }
+
   /**
-   * The record in a file, if this server sealed it: the repository's permissions don't keep others from writing
-   * here, so a file is taken only with a seal that holds. Anything else is refused and logged once.
+   * The record in a file, used only when it carries this server's seal ({@link RecordSeal}). Anything else is
+   * refused and logged once.
    */
   private FederatedUser accepted( RepositoryFile file, DataNode node ) {
     if ( !seal.holds( node ) ) {

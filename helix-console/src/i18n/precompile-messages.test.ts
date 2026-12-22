@@ -11,24 +11,27 @@ import { plain, precompileMessages } from '../../quality/precompile-messages';
  * run the build's transform and check that each precompiled message formats exactly as its text does.
  */
 const root = join(import.meta.dirname);
-const files = ['en', 'de'].flatMap((lang) =>
+const files = ['en', 'de', 'es', 'fr', 'zh-CN'].flatMap((lang) =>
   readdirSync(join(root, lang))
     .filter((f) => f.endsWith('.ts') && f !== 'index.ts')
     .map((f) => join(root, lang, f)),
 );
+
+/** A machine translation's `export const reviewed = false;` (CWBA-54) is not a message. */
+const withoutReviewMark = (js: string): string => js.replace(/^export const reviewed = (?:true|false);\s*$/m, '');
 
 async function built(file: string): Promise<unknown> {
   const js = (await transformWithOxc(readFileSync(file, 'utf8'), file, { lang: 'ts' })).code;
   const plugin = precompileMessages();
   const transform = plugin.transform as (this: unknown, code: string, id: string) => { code: string };
   const out = transform.call({ parse: parseAst, error: (m: string) => { throw new Error(m); } }, js, file);
-  const body = out.code.replace(/^export const \w+ = /m, 'return ');
+  const body = withoutReviewMark(out.code).replace(/^export const \w+ = /m, 'return ');
   return new Function(body)();
 }
 
 async function source(file: string): Promise<unknown> {
   const js = (await transformWithOxc(readFileSync(file, 'utf8'), file, { lang: 'ts' })).code;
-  return new Function(js.replace(/^export const \w+ = /m, 'return '))();
+  return new Function(withoutReviewMark(js).replace(/^export const \w+ = /m, 'return '))();
 }
 
 /** Values for every argument in a message: numbers where it counts or formats numbers, words elsewhere. */
