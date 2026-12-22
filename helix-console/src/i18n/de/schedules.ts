@@ -282,6 +282,31 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# Zeitplan wurde nicht geändert} other {# Zeitpläne wurden nicht geändert}}: {problem}',
     failed: 'Der Besitzer konnte nicht geändert werden: {message}',
   },
+  /** Zeilen eines Berichts in eine Konnektor-Tabelle (CWBA-729). */
+  connector: {
+    kind: 'Konnektor-Tabelle',
+    connection: 'Konnektor-Verbindung',
+    chooseConnection: 'Konnektor-Verbindung wählen',
+    connectionHint: 'Verbindungen, die mit Ihnen zum Schreiben geteilt sind.',
+    checkedFor: 'Verbindungen, die mit Ihnen zum Schreiben geteilt sind. Beim Speichern prüft der Server, ob {owner} hineinschreiben darf.',
+    noConnections: 'Keine Konnektor-Verbindung ist mit Ihnen zum Schreiben geteilt. Ein Administrator kann eine teilen.',
+    connectionsFailed: 'Die Konnektor-Verbindungen konnten nicht aufgelistet werden: {message}',
+    unavailable: '{name} (nicht mehr verfügbar)',
+    notOpen: 'Diese Konnektor-Verbindung ist nicht mehr zum Schreiben mit Ihnen geteilt. Wählen Sie eine andere, um zu speichern.',
+    table: 'Tabelle',
+    chooseTable: 'Tabelle wählen',
+    tableHint: 'Die Tabelle muss bereits existieren; ihre Spalten sollten zu denen des Berichts passen.',
+    tablesFailed: 'Geben Sie den Namen der Tabelle ein, etwa schema.tabelle. Der Server prüft die Tabelle beim Speichern.',
+    mode: 'Jeder Lauf',
+    modes: { APPEND: 'Fügt seine Zeilen an', REPLACE: 'Ersetzt die Zeilen der Tabelle' },
+    modeHints: {
+      APPEND: 'Bricht ein Lauf mittendrin ab, können bereits geschriebene Zeilen bleiben; der Lauf meldet, wie viele.',
+      REPLACE: 'In einer Transaktion: Ein fehlgeschlagener Lauf lässt die Tabelle unverändert.',
+    },
+    replaceUnsupported: 'Dieser Konnektor kann die Zeilen einer Tabelle nicht in einer Transaktion ersetzen, daher ist nur Anfügen möglich.',
+    rowsNote: 'Jeder Lauf schreibt die Zeilen der Hauptabfrage des Berichts mit den Parameterwerten dieses Zeitplans, als dessen Eigentümer. Wie viele Zeilen ein Lauf schreiben darf, ist begrenzt.',
+    describe: '{connection} / {table} ({mode, select, REPLACE {ersetzen} other {anfügen}})',
+  },
   /** Ausgabe in eine VFS-Verbindung (CWBA-377). */
   cloud: {
     saveIn: 'Ausgabe speichern in',

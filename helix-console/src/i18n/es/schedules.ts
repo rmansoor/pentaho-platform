@@ -283,6 +283,31 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# programación no se cambió} other {# programaciones no se cambiaron}}: {problem}',
     failed: 'No se pudo cambiar el propietario: {message}',
   },
+  /** Las filas de un informe escritas en una tabla de conector (CWBA-729). */
+  connector: {
+    kind: 'Tabla de conector',
+    connection: 'Conexión de conector',
+    chooseConnection: 'Elija una conexión de conector',
+    connectionHint: 'Conexiones compartidas con usted para escritura.',
+    checkedFor: 'Conexiones compartidas con usted para escritura. Al guardar, el servidor comprueba que {owner} pueda escribir en ella.',
+    noConnections: 'Ninguna conexión de conector está compartida con usted para escritura. Un administrador puede compartir una.',
+    connectionsFailed: 'No se pudieron listar las conexiones de conector: {message}',
+    unavailable: '{name} (ya no disponible)',
+    notOpen: 'Esta conexión de conector ya no está compartida con usted para escritura. Elija otra para guardar.',
+    table: 'Tabla',
+    chooseTable: 'Elija una tabla',
+    tableHint: 'La tabla ya debe existir; sus columnas deben coincidir con las del informe.',
+    tablesFailed: 'Escriba el nombre de la tabla, como esquema.tabla. El servidor comprueba la tabla al guardar.',
+    mode: 'Cada ejecución',
+    modes: { APPEND: 'Añade sus filas', REPLACE: 'Reemplaza las filas de la tabla' },
+    modeHints: {
+      APPEND: 'Si una ejecución falla a mitad, pueden quedar las filas ya escritas; la ejecución indica cuántas.',
+      REPLACE: 'En una transacción: una ejecución que falla deja la tabla como estaba.',
+    },
+    replaceUnsupported: 'Este conector no puede reemplazar las filas de una tabla en una transacción, por lo que solo se ofrece añadir.',
+    rowsNote: 'Cada ejecución escribe las filas de la consulta principal del informe, con los valores de parámetros de esta programación, como su propietario. Hay un límite de filas por ejecución.',
+    describe: '{connection} / {table} ({mode, select, REPLACE {reemplazar} other {añadir}})',
+  },
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Guardar el resultado en',

@@ -61,6 +61,22 @@ export const workerSchema = z.object({
   labels: z.record(z.string(), z.string()),
   /** What the worker's Tray plugin can do (CWDI-217); absent from Trays older than that. */
   capabilities: z.array(z.string()).optional(),
+  /**
+   * The plugins the worker reported at registration (CWDI-364); absent when its Tray plugin reports none (older
+   * plugins, or plugins it couldn't read) and from older Trays.
+   */
+  plugins: z
+    .array(
+      z.object({
+        id: z.string(),
+        version: z.string().nullish(),
+        source: z.string(),
+        folder: z.string().nullish(),
+        steps: z.array(z.string()).nullish(),
+        jobEntries: z.array(z.string()).nullish(),
+      }),
+    )
+    .nullish(),
   startedAt: instant.optional(),
   registeredAt: instant,
   lastHeartbeatAt: instant.nullish(),

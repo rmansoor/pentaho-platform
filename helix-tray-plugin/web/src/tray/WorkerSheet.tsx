@@ -11,6 +11,7 @@ import { MetricCharts } from './MetricCharts';
 import { NoJobsNotice } from './NoJobs';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { WorkerActions } from './WorkerActions';
+import { WorkerPlugins } from './WorkerPlugins';
 import { WorkerRuns } from './WorkerRuns';
 
 const when = (iso?: string | null) => (iso ? formatDateTime(new Date(iso)) : undefined);
@@ -79,6 +80,8 @@ export function WorkerSheet({ workerId, worker, now, onClose }: { workerId: stri
               ]}
             />
           </section>
+
+          <WorkerPlugins worker={w} />
 
           <section aria-labelledby="tray-sheet-now">
             <h3 id="tray-sheet-now" className="m-0 mb-3 text-[14px] font-bold">{t('tray.sheet.now')}</h3>
