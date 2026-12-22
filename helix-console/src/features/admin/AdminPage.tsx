@@ -72,6 +72,8 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
   const panels = pluginPanels.data ?? [];
+  // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
+  const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
   const panelOf = (id: Tab) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -116,7 +118,7 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           ) : current === 'settings' ? (
             <SettingsTab />
           ) : current === 'pdi' ? (
-            <PdiStatusTab />
+            <PdiStatusTab onOpenTray={trayPanel ? () => setTab(`plugin:${trayPanel.id}`) : undefined} />
           ) : current === 'plugins' ? (
             <PluginsTab />
           ) : current === 'sso' ? (

@@ -43,6 +43,49 @@ export interface PdiStatus {
 
 export const PDI_STATUS_PATH = `${CONTEXT_ROOT}/kettle/status?xml=Y`;
 
+/** What an administrator can do to a run on this server (CWBA-169). Pause and resume are for transformations. */
+export type PdiRunAction = 'stop' | 'pause' | 'resume' | 'remove';
+
+/** POST only, under the platform's CSRF protection; never Carte's own GET servlets. */
+export const pdiRunActionPath = (run: Pick<PdiRun, 'kind' | 'id'>, action: PdiRunAction) =>
+  `${CONTEXT_ROOT}/api/helix/pdi/runs/${run.kind === 'job' ? 'job' : 'trans'}/${encodeURIComponent(run.id)}/${action}`;
+
+/** Why the server didn't change a run: the list was out of date (409), or the run is gone (404). */
+export type PdiRefusal = 'run_ended' | 'run_active' | 'already_paused' | 'not_paused' | 'run_gone' | 'other';
+
+export class PdiRunRefused extends ApiError {
+  constructor(status: number, url: string, readonly reason: PdiRefusal, message: string) {
+    super(status, url, message);
+    this.name = 'PdiRunRefused';
+  }
+}
+
+const REFUSALS: readonly string[] = ['run_ended', 'run_active', 'already_paused', 'not_paused', 'run_gone'];
+export const refusalOf = (code: unknown): PdiRefusal => (typeof code === 'string' && REFUSALS.includes(code) ? (code as PdiRefusal) : 'other');
+
+/**
+ * Each run's state as the server's own resource tells it (CWBA-169). Kettle's status says "Finished" for a run that was
+ * stopped and has ended; this says "stopped". An older server, or a failed read, leaves Kettle's words as they are.
+ */
+export const PDI_RUN_STATES_PATH = `${CONTEXT_ROOT}/api/helix/pdi/runs`;
+export const pdiRunStatesSchema = z.object({
+  runs: z.array(z.object({ kind: z.string(), id: z.string(), state: z.string() })),
+});
+
+export function withServerStates(status: PdiStatus, states: z.infer<typeof pdiRunStatesSchema> | null): PdiStatus {
+  if (!states) return status;
+  const stopped = new Set(states.runs.filter((r) => r.state === 'stopped').map((r) => `${r.kind === 'job' ? 'job' : 'transformation'}:${r.id}`));
+  return {
+    ...status,
+    runs: status.runs.map((run) =>
+      stopped.has(`${run.kind}:${run.id}`) && run.state !== 'stopped' && run.state !== 'failed' ? { ...run, state: 'stopped', status: 'Stopped', paused: false } : run,
+    ),
+  };
+}
+
+/** Whether the run has ended: what can be removed, and what can't be stopped. */
+export const pdiRunEnded = (run: Pick<PdiRun, 'state'>) => run.state !== 'running' && run.state !== 'waiting';
+
 export function stateOf(status: string): PdiRunState {
   const s = status.toLowerCase();
   if (s.includes('error')) return 'failed';

@@ -75,6 +75,10 @@
          POST /api/licenseManager/addLicense
         -->
         <hsw:regex-request-matcher pattern="^/api/licenseManager/addLicense\b.*" methods="POST" />
+        <!--
+          POST /api/helix/pdi/runs/{trans|job}/{id}/{stop|pause|resume|remove}  (CWBA-169: change a run on this server)
+        -->
+        <hsw:regex-request-matcher pattern="^/api/helix/pdi/runs/.*" methods="POST" />
 
         <!-- REST /plugin/* -->
         <!--
