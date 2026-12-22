@@ -138,6 +138,17 @@ paths:
         "403": { description: Not allowed to manage plugins }
         "422": { description: "SIGN_IN_CHECK: that account could not sign in without SSO as an administrator", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
         "429": { description: Five failed checks in fifteen minutes; try later }
+  /check:
+    post:
+      summary: Check a package and say what installing it would change, staging nothing (CWBA-563)
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: { type: string, format: binary } } }
+      responses:
+        "200": { description: "{id, name, version, action (install|upgrade), from, sha256, signedBy, requires[], data[], signIn, warnings[]}" }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, as install would be, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
 components:
   schemas:
     Installed:
@@ -151,6 +162,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Plugin"
+        pending:
+          type: array
+          description: "Changes waiting for the next start (CWBA-563): staged ones, then plugins turned off or on since this start"
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              action: { type: string, enum: [install, upgrade, rollback, remove, disable, enable] }
+              version: { type: string, nullable: true }
+              stagedBy: { type: string, nullable: true }
+              stagedAt: { type: string, format: date-time, nullable: true }
     Plugin:
       type: object
       required: [id, name, builtIn, status]
@@ -168,6 +190,9 @@ components:
         sha256: { type: string, nullable: true, description: "The installed package's SHA-256" }
         installedAt: { type: string, format: date-time, nullable: true }
         installedBy: { type: string, nullable: true }
+        data: { type: array, items: { type: string }, description: "Data folders its manifest names, as root:path" }
+        signIn: { type: boolean, description: "It takes part in signing in (CWBA-562)" }
+        canRollBack: { type: boolean, description: "A previous version is kept" }
     Staged:
       type: object
       properties:

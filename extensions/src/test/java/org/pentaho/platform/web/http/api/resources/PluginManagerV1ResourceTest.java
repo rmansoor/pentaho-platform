@@ -165,6 +165,8 @@ public class PluginManagerV1ResourceTest {
   public void everyChangingEndpointNeedsManagePlugins() {
     PluginManagerV1Resource r = resource( false, null );
     for ( Response res : List.of( r.installed(),
+      r.check( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.signInCheck( "{}" ),
       r.install( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.upgrade( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.rollback( "sales" ), r.cancel( "sales" ), r.disable( "sales" ), r.enable( "sales" ),

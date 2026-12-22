@@ -33,9 +33,15 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * @param installedBy  who, from state.json
  */
 @JsonInclude( JsonInclude.Include.ALWAYS )
+/**
+ * @param data        the data folders its manifest names, as root:path (kept on remove unless asked)
+ * @param signIn      it takes part in signing in (CWBA-562)
+ * @param canRollBack a previous version is kept
+ */
 public record InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
                                boolean builtIn, Status status, String reason, String source, String sha256,
-                               String installedAt, String installedBy ) {
+                               String installedAt, String installedBy, java.util.List<String> data,
+                               boolean signIn, boolean canRollBack ) {
 
   public enum Status {
     RUNNING( "running" ), FAILED( "failed" ), DISABLED( "disabled" ), RESTART_NEEDED( "restart-needed" );

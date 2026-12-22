@@ -3,7 +3,8 @@ import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, type PdiRunDetails, type PdiStep } from '../pdi-status';
-import type { InstalledPlugins } from '../plugin-manager';
+import type { InstalledPlugins, PluginActions } from '../plugin-manager';
+import { createFixturePluginActions } from './plugin-fixture';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
   name, copy: 0, status, read: rows, written: rows, input: 0, output: 0, updated: 0, rejected: 0, errors: 0, seconds, speed: seconds ? String(Math.round(rows / seconds)) : '-', ...more,
@@ -163,14 +164,19 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
       id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
       builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk',
       sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
+      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true,
     },
+    { id: 'helix-sso', name: 'Helix SSO', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', signIn: true, canRollBack: true },
   ],
+  pending: [{ id: 'studio-pipelines', action: 'install', version: '0.3.0', stagedBy: 'admin', stagedAt: '2026-12-22T09:00:00Z' }],
 };
 
 export function createFixtureAdminSource(
   options: { plugins?: InstalledPlugins; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
+  /** Plugin Manager calls, in order. */
+  pluginActions: PluginActions & { calls: string[] };
   savedMail: () => MailConfig;
   tokenValues: Map<string, string>;
   /** Secrets the fixture has stored, by provider id: the server's file, which the screen never reads. */
@@ -190,6 +196,8 @@ export function createFixtureAdminSource(
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
   const passwords = new Map<string, string>([['admin', 'password']]);
+  const pluginState = { current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS) };
+  const pluginActions = createFixturePluginActions(pluginState, passwords);
   const PERMS = [
     ['org.pentaho.repository.read', 'Read Content'],
     ['org.pentaho.repository.create', 'Create Content'],
@@ -287,7 +295,8 @@ export function createFixtureAdminSource(
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
-    getInstalledPlugins: async () => structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
+    getInstalledPlugins: async () => structuredClone(pluginState.current),
+    pluginActions,
     getPdiRun: async (run, from) => samplePdiRun(run.id, from),
     refreshed,
     // A path with "broken" in it fails, like a cache whose plugin errors.
