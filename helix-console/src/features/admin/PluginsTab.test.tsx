@@ -252,4 +252,21 @@ describe('Plugins tab', () => {
     expect(refused).toBeInstanceOf(PluginRefusedError);
     expect((refused as PluginRefusedError).needsSignInCheck).toBe(true);
   });
+
+  it('reads an in-use refusal (409) and keeps other conflicts as errors (CWBA-632)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/csrf/token')) return new Response(null, { status: 204, headers: { 'X-CSRF-HEADER': 'X-CSRF-TOKEN', 'X-CSRF-TOKEN': 'tok' } });
+      if (url.endsWith('/connector-acme/remove')) {
+        return new Response(JSON.stringify({ refusals: [{ reason: 'IN_USE', message: 'used by 1 connection: Sales' }], connections: ['Sales'] }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('busy', { status: 409 });
+    });
+    const inUse = await httpAdminSource.pluginActions.remove('connector-acme', false).catch((e: unknown) => e);
+    expect(inUse).toBeInstanceOf(PluginRefusedError);
+    expect((inUse as PluginRefusedError).message).toBe('used by 1 connection: Sales');
+    const other = await httpAdminSource.pluginActions.remove('sales', false).catch((e: unknown) => e);
+    expect(other).not.toBeInstanceOf(PluginRefusedError);
+    expect(other).toBeInstanceOf(Error);
+  });
 });

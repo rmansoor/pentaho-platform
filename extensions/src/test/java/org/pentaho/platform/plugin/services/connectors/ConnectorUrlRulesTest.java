@@ -51,6 +51,23 @@ public class ConnectorUrlRulesTest {
     }
   }
 
+  /** CWBA-632: a turned-off plugin's connectors don't load, nor do those of a plugin being removed. */
+  @Test
+  public void aTurnedOffPluginsConnectorsDontLoad() throws Exception {
+    Path system = tmp.newFolder( "system" ).toPath();
+    connector( system, "h2", "jdbc:h2:tcp:", "h2", true );
+    connector( system, "h2off", "jdbc:h2:ssl:", "h2", true );
+    Files.writeString( system.resolve( "connector-h2off" ).resolve(
+      org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles.MARKER ), "off" );
+    connector( system, "h2gone", "jdbc:h2:mem:", "h2", true );
+    Files.writeString( system.resolve( "connector-h2gone/.plugin-manager-delete" ), "" );
+
+    Connectors.start( system );
+    assertEquals( List.of( "h2" ), Connectors.registry().orElseThrow().connectors().stream()
+      .map( c -> c.id() ).toList() );
+    assertEquals( List.of( "h2" ), Connectors.urlRules().stream().map( r -> r.get( "id" ) ).toList() );
+  }
+
   @Test
   public void onlyLoadedConnectorsGiveRules() throws Exception {
     Path system = tmp.newFolder( "system" ).toPath();

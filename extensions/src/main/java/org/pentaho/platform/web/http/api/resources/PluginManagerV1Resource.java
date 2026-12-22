@@ -22,7 +22,11 @@ import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
+import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
@@ -383,6 +387,10 @@ public class PluginManagerV1Resource {
     if ( blocked != null ) {
       return blocked;
     }
+    Response inUse = connectorsInUse( id );
+    if ( inUse != null ) {
+      return inUse;
+    }
     try {
       Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
         .stageRemove( id, removeData, user() );
@@ -638,6 +646,49 @@ public class PluginManagerV1Resource {
     } catch ( IOException e ) {
       return Response.status( 422 ).build();
     }
+  }
+
+  /**
+   * A plugin whose connectors saved connections use isn't removed (CWBA-632): the answer (409, IN_USE) names the
+   * connections and suggests turning the plugin off instead. Removing a plugin never deletes connections.
+   */
+  private Response connectorsInUse( String id ) {
+    java.nio.file.Path plugin = folders().system().resolve( id );
+    if ( !ConnectorUse.hasConnectors( plugin ) ) {
+      return null;
+    }
+    List<String> names;
+    try {
+      java.util.Set<String> ids = ConnectorUse.connectorIds( plugin );
+      names = ids.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, connections() );
+    } catch ( IOException | DatasourceMgmtServiceException | RuntimeException e ) {
+      log.error( "Plugin Manager: could not check which connections use the connectors of {}", id, e );
+      return Response.serverError().build();
+    }
+    if ( names.isEmpty() ) {
+      return null;
+    }
+    PluginAudit.line( "remove-refused-in-use", id, null, user(), names.size() + " connection(s)" );
+    String message = id + " can't be removed: its connectors are used by " + names.size()
+      + ( names.size() == 1 ? " connection: " : " connections: " ) + ConnectorUse.list( names, 20 )
+      + ". Change or delete those connections first, or turn the plugin off instead (its connections then stop"
+      + " working until it is turned on again).";
+    try {
+      return Response.status( Response.Status.CONFLICT ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString(
+        Map.of( "refusals", List.of( Map.of( "reason", "IN_USE", "message", message ) ), "connections", names ) ) )
+        .build();
+    } catch ( IOException e ) {
+      return Response.status( Response.Status.CONFLICT ).build();
+    }
+  }
+
+  /** The saved connections (CWBA-632). */
+  protected List<IDatabaseConnection> connections() throws DatasourceMgmtServiceException {
+    IDatasourceMgmtService service = PentahoSystem.get( IDatasourceMgmtService.class );
+    if ( service == null ) {
+      throw new DatasourceMgmtServiceException( "no data source service" );
+    }
+    return service.getDatasources();
   }
 
   protected String user() {

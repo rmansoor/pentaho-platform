@@ -16,7 +16,9 @@ package org.pentaho.platform.repository;
 
 import org.pentaho.database.model.DatabaseAccessType;
 import org.pentaho.database.model.DatabaseConnection;
+import org.pentaho.database.model.DatabaseType;
 import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.database.util.DatabaseTypeHelper;
 import org.pentaho.di.core.database.DatabaseMeta;
@@ -27,6 +29,7 @@ import org.pentaho.platform.util.StringUtil;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Properties;
@@ -234,12 +237,24 @@ public class DatabaseHelper {
     return databaseConnection;
   }
 
+  /**
+   * The connection type of that name. A connector's type (CWBA-632) is kept when its connector isn't loaded (its plugin
+   * turned off, removed or waiting for a driver): the connection then fails with a message that says so, and saving it
+   * again doesn't lose its type.
+   */
+  private IDatabaseType type( String shortName ) {
+    IDatabaseType type = databaseTypeHelper.getDatabaseTypeByShortName( shortName );
+    if ( type == null && shortName.startsWith( "CONNECTOR_" ) ) {
+      type = new DatabaseType( shortName, shortName, List.of( DatabaseAccessType.NATIVE ), -1, null );
+    }
+    return type;
+  }
+
   public IDatabaseConnection dataNodeToDatabaseConnection( final Serializable id, final String name,
       final DataNode rootNode ) {
     IDatabaseConnection databaseConnection = new DatabaseConnection();
     String databaseType = getString( rootNode, PROP_TYPE );
-    databaseConnection.setDatabaseType( databaseType != null ? databaseTypeHelper
-        .getDatabaseTypeByShortName( databaseType ) : null );
+    databaseConnection.setDatabaseType( databaseType != null ? type( databaseType ) : null );
     databaseConnection.setName( name );
     if ( id != null ) {
       databaseConnection.setId( id.toString() );

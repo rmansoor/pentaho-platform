@@ -257,10 +257,30 @@ public class PooledDatasourceHelper {
       throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0005_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT_SERVICE" );
     }
     IDatabaseDialect dialect = databaseDialectService.getDialect( databaseConnection );
+    requireLoadedConnector( databaseConnection, dialect );
     if ( dialect == null || dialect.getDatabaseType() == null ) {
       throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT" );
     }
     return dialect;
+  }
+
+  /** The start of the type of a connection that a connector plugin provides (CWBA-619). */
+  public static final String CONNECTOR_TYPE = "CONNECTOR_";
+
+  /**
+   * A connection of a connector's type works only while that connector is loaded (CWBA-632): when its plugin is turned
+   * off, removed or waiting for its driver, the connection fails with a message that says so, and never falls back to
+   * another driver.
+   */
+  static void requireLoadedConnector( IDatabaseConnection databaseConnection, IDatabaseDialect dialect )
+    throws DBDatasourceServiceException {
+    String type = databaseConnection.getDatabaseType() == null ? null
+      : databaseConnection.getDatabaseType().getShortName();
+    if ( type != null && type.startsWith( CONNECTOR_TYPE ) && !( dialect instanceof IConnectorDialect ) ) {
+      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0012_CONNECTOR_NOT_LOADED", databaseConnection.getName(),
+        type.substring( CONNECTOR_TYPE.length() ).toLowerCase( java.util.Locale.ROOT ).replace( '_', '-' ) ) );
+    }
   }
 
   private static void throwDBDatasourceServiceException( String dbName, String errorString ) throws DBDatasourceServiceException {
@@ -302,6 +322,7 @@ public class PooledDatasourceHelper {
         Messages.getInstance().getErrorString(
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CANNOT_LOAD_DIALECT_SVC" )
       ) ).getDialect( databaseConnection );
+    requireLoadedConnector( databaseConnection, dialect );
     if ( databaseConnection.getDatabaseType() == null && dialect == null ) {
       // We do not have enough information to create a DataSource. Throwing exception
       throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(

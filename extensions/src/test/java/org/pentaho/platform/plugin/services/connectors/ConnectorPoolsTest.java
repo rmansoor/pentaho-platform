@@ -65,10 +65,11 @@ public class ConnectorPoolsTest {
   private MicroPlatform mp;
   private DatabaseDialectService dialects;
   private java.sql.Driver classPathH2;
+  private Path system;
 
   @Before
   public void setUp() throws Exception {
-    Path system = tmp.newFolder( "system" ).toPath();
+    system = tmp.newFolder( "system" ).toPath();
     Path folder = Files.createDirectories( system.resolve( "connector-h2/connectors/h2" ) );
     Files.writeString( folder.resolve( "connector.json" ), """
       {"descriptorVersion":1,"id":"h2","name":"H2 (test connector)","category":"database","kind":"jdbc",
@@ -200,6 +201,22 @@ public class ConnectorPoolsTest {
     extra.put( "H2.INIT", "RUNSCRIPT FROM 'x'" );
     c.setExtraOptions( extra );
     assertEquals( "jdbc:h2:mem:opts", dialects.getDialect( c.getDatabaseType() ).getURLWithExtraOptions( c ) );
+  }
+
+  /** CWBA-632: a turned-off plugin's connections fail with a message that says why, and never use another driver. */
+  @Test
+  public void whenThePluginIsTurnedOffItsConnectionsSaySo() throws Exception {
+    DatabaseConnection c = connection( "off" );
+    Files.writeString( system.resolve( "connector-h2" ).resolve(
+      org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles.MARKER ), "off" );
+    Connectors.start( system );
+    assertTrue( Connectors.registry().orElseThrow().connectors().isEmpty() );
+    assertNull( dialects.getDialect( c.getDatabaseType() ) );
+
+    Exception plain = assertThrows( Exception.class, () -> PooledDatasourceHelper.convert( c ) );
+    assertTrue( plain.getMessage(), plain.getMessage().contains( "uses the connector h2, which isn't loaded" ) );
+    Exception pool = assertThrows( Exception.class, () -> PooledDatasourceHelper.setupPooledDataSource( c, false ) );
+    assertTrue( pool.getMessage(), pool.getMessage().contains( "Administration > Plugins" ) );
   }
 
   @Test

@@ -151,6 +151,92 @@ public class PluginManagerV1ResourceTest {
     assertTrue( Files.exists( system.resolve( "sales/plugin.xml" ) ) ); // nothing moves before the restart
   }
 
+  PluginManagerV1Resource withConnections( java.nio.file.Path system, List<String[]> saved, boolean[] asked ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+
+      @Override
+      protected List<org.pentaho.database.model.IDatabaseConnection> connections() {
+        asked[ 0 ] = true;
+        List<org.pentaho.database.model.IDatabaseConnection> out = new java.util.ArrayList<>();
+        for ( String[] c : saved ) {
+          org.pentaho.database.model.DatabaseConnection d = new org.pentaho.database.model.DatabaseConnection();
+          d.setName( c[ 0 ] );
+          d.setDatabaseType( new org.pentaho.database.model.DatabaseType( c[ 1 ], c[ 1 ], List.of(), -1, null ) );
+          out.add( d );
+        }
+        return out;
+      }
+    };
+  }
+
+  static void connectorPlugin( java.nio.file.Path system, String plugin, String connector ) throws Exception {
+    java.nio.file.Path c = Files.createDirectories( system.resolve( plugin + "/connectors/" + connector ) );
+    Files.writeString( system.resolve( plugin + "/plugin.xml" ), "<plugin name=\"" + plugin + "\"/>" );
+    Files.writeString( c.resolve( "connector.json" ), "{\"descriptorVersion\":1,\"id\":\"" + connector + "\"}" );
+  }
+
+  /** CWBA-632: a plugin whose connectors connections use isn't removed; the answer names them. */
+  @Test
+  public void aConnectorPluginInUseIsNotRemoved() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba632" ).toPath();
+    connectorPlugin( system, "connector-acme", "acme-db" );
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "Sales", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "hr", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "Other", "POSTGRESQL" } );
+    for ( int i = 0; i < 25; i++ ) {
+      saved.add( new String[] { "bulk" + ( 100 + i ), "CONNECTOR_ACME_DB" } );
+    }
+    boolean[] asked = { false };
+    PluginManagerV1Resource r = withConnections( system, saved, asked );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+
+    Response no = r.remove( "connector-acme", null );
+    assertEquals( 409, no.getStatus() );
+    assertEquals( "IN_USE", reason( no ) );
+    JsonNode body = new ObjectMapper().readTree( (String) no.getEntity() );
+    String message = body.get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "27 connections: bulk100, bulk101" ) );
+    assertTrue( message, message.contains( " and 7 more" ) );
+    assertTrue( message, message.contains( "turn the plugin off instead" ) );
+    assertFalse( message, message.contains( "Other" ) );
+    assertEquals( 27, body.get( "connections" ).size() );
+    assertFalse( "nothing staged", Files.exists( f.action( "connector-acme" ) ) );
+    // removing never touches the connections: the resource only lists them
+    assertEquals( 28, saved.size() );
+
+    // once no connection uses it, it is removed as before
+    saved.removeIf( c -> c[ 1 ].startsWith( "CONNECTOR_" ) );
+    assertEquals( 200, r.remove( "connector-acme", null ).getStatus() );
+    assertTrue( Files.exists( f.action( "connector-acme" ) ) );
+  }
+
+  @Test
+  public void aPluginWithoutConnectorsIsRemovedWithoutListingConnections() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba632b" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    boolean[] asked = { false };
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "x", "CONNECTOR_SALES" } );
+    assertEquals( 200, withConnections( system, saved, asked ).remove( "sales", null ).getStatus() );
+    assertFalse( asked[ 0 ] );
+  }
+
   @Test
   public void removeOrToggleOfWhatIsNotInstalledIs404Or422() throws Exception {
     PluginManagerV1Resource r = uploader( tmp.newFolder( "system8" ).toPath() );

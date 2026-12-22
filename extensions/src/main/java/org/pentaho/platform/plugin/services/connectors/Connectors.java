@@ -12,6 +12,9 @@
 
 package org.pentaho.platform.plugin.services.connectors;
 
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +23,7 @@ import java.util.Optional;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,7 +50,7 @@ public final class Connectors {
     drivers = system.resolve( CustomerDrivers.FOLDER );
     ConnectorRegistry r;
     try {
-      r = ConnectorRegistry.load( system, ConnectorRegistry.Options.defaults() );
+      r = ConnectorRegistry.loadPlugins( plugins( system ), drivers, ConnectorRegistry.Options.defaults() );
     } catch ( java.io.IOException | RuntimeException e ) {
       log.error( "Connectors: the installed connectors could not be read; none is available", e );
       return null;
@@ -57,6 +61,32 @@ public final class Connectors {
     registry = r;
     ConnectorDialectProvider.forget();
     return r;
+  }
+
+  /**
+   * The plugin folders whose connectors load: those with a {@code connectors/} folder, except the Plugin Manager's own
+   * (a name starting with a dot) and plugins the scan skips, a turned-off plugin included (CWBA-632). Sorted.
+   */
+  static List<Path> plugins( Path system ) throws java.io.IOException {
+    List<Path> out = new ArrayList<>();
+    if ( !Files.isDirectory( system ) ) {
+      return out;
+    }
+    try ( DirectoryStream<Path> s = Files.newDirectoryStream( system ) ) {
+      for ( Path p : s ) {
+        String name = p.getFileName().toString();
+        if ( name.startsWith( "." ) || !Files.isDirectory( p.resolve( ConnectorDescriptor.FOLDER ), LinkOption.NOFOLLOW_LINKS ) ) {
+          continue;
+        }
+        if ( PluginInventory.SKIP_MARKERS.stream().anyMatch( m -> Files.exists( p.resolve( m ) ) ) ) {
+          log.info( "Connectors: the connectors of plugin {} don't load: it is turned off or being removed", name );
+          continue;
+        }
+        out.add( p );
+      }
+    }
+    out.sort( null );
+    return out;
   }
 
   /** The loaded connectors, if the server has loaded them. */
