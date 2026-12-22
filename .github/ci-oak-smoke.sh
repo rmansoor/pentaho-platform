@@ -226,6 +226,31 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   fi
 fi
 
+# CWBA-746: a write signed in by the browser session (form sign-in, cookie, no Authorization header) needs the session's
+# CSRF token: without it 403 with X-CSRF-REJECTED, with the token from /api/csrf/token it goes through. Only for a zip
+# that has the check: the console e2e runs this script against the last published zip, which may predate it.
+csrf=""
+if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContext-spring-security.xml" 2>/dev/null; then
+  B="http://localhost:$PORT/pentaho"
+  JAR=$(mktemp)
+  signin=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -c "$JAR" -b "$JAR" \
+    --data-urlencode j_username=admin --data-urlencode j_password=password "$B/j_spring_security_check") \
+    || fail "the form sign-in failed"
+  [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
+  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check"
+  got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X PUT "$target" | tr -d '\r')
+  { grep -qE '^HTTP/[0-9.]+ 403' <<< "$got" && grep -qi '^x-csrf-rejected: true' <<< "$got"; } \
+    || fail "a session write without the CSRF token should get 403 with X-CSRF-REJECTED, got: $(head -1 <<< "$got")"
+  hdrs=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" "$B/api/csrf/token?url=$target" | tr -d '\r')
+  name=$(grep -i '^x-csrf-header:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  token=$(grep -i '^x-csrf-token:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  [ -n "$name" ] && [ -n "$token" ] || fail "/api/csrf/token handed out no token for the session"
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" -X PUT -H "$name: $token" "$target")
+  [ "$code" = 200 ] || fail "a session write with the CSRF token got $code, not 200"
+  rm -f "$JAR"
+  csrf="; session writes need the CSRF token"
+fi
+
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 managed=""
 if [ ${#PACKAGES[@]} -gt 0 ]; then
@@ -264,7 +289,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$managed$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.
