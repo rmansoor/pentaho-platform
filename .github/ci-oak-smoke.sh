@@ -296,7 +296,12 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
     (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null || break
     sleep 2
   done
-  (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null && fail "the server still answers on port $PORT 120s after stop-pentaho.sh"
+  if (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null; then
+    # what keeps it up: a thread dump of this server's Tomcat, into the uploaded logs
+    pid=$(pgrep -f -- "-Dcatalina.base=$SRV/tomcat" | head -1)
+    [ -z "$pid" ] || jcmd "$pid" Thread.print > "$LOGS/stop-thread-dump.txt" 2>&1 || true
+    fail "the server still answers on port $PORT 120s after stop-pentaho.sh (thread dump: stop-thread-dump.txt in the logs)"
+  fi
   for f in catalina.out pentaho.log; do
     [ -f "$LOGS/$f" ] && mv "$LOGS/$f" "$LOGS/$f.first-start"
   done
