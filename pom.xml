@@ -278,6 +278,7 @@
         <module>repository</module>
         <module>repository-jackrabbit2</module>
         <module>repository-oak</module>
+        <module>repository-oak-upgrade</module>
         <module>repository-oak-migration</module>
         <module>helix-security-web</module>
         <!-- optional SSRF/CSRF/CORS enforcement plugin: built, but NOT shipped in the CE assembly -->

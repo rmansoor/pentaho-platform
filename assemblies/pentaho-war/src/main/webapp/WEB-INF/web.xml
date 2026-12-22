@@ -232,6 +232,12 @@
     <listener-class>org.pentaho.platform.web.http.context.PluginApplyListener</listener-class>
   </listener>
 
+  <!-- [helix] Connector plugins: loads each installed connector in its own class loader, after staged plugin changes
+       and before Spring, so the repository knows the connection types they add (CWBA-619) -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.ConnectorRegistryListener</listener-class>
+  </listener>
+
   <!-- sets System properties used by the Spring context -->
   <listener>
     <listener-class>org.pentaho.platform.web.http.context.SpringEnvironmentSetupListener</listener-class>
