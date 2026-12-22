@@ -71,6 +71,14 @@ export const workerSchema = z.object({
   dispatchProblem: z.string().nullish(),
   /** True while the worker finishes its runs before it stops (CWDI-181); absent otherwise, and from older Trays. */
   shuttingDown: z.boolean().nullish(),
+  /** The worker rests after failed runs it caused (CWDI-335); absent when it doesn't, and from older Trays. */
+  resting: z
+    .object({
+      until: instant,
+      failures: z.number(),
+      lastFailure: z.string().nullish(),
+    })
+    .nullish(),
 });
 export type TrayWorker = z.infer<typeof workerSchema>;
 
@@ -393,6 +401,8 @@ export interface TraySource {
   resumeWorker(id: string): Promise<TrayWorker>;
   removeWorker(id: string): Promise<void>;
   approveWorker(id: string): Promise<TrayWorker>;
+  /** Ends a worker's rest after failed runs (CWDI-335). */
+  clearWorkerRest(id: string): Promise<TrayWorker>;
   getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
   scanPipelineReaders(): Promise<void>;
 }
@@ -438,6 +448,7 @@ export const httpTraySource: TraySource = {
   resumeWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/resume`, workerSchema),
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
   approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
+  clearWorkerRest: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/clear-rest`, workerSchema),
   getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
   scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
 };
@@ -626,9 +637,9 @@ export function useRememberRun() {
   return (run: TrayRun) => queryClient.setQueryData(trayKeys.run(run.workerId, run.carteId), run);
 }
 
-export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject';
+export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject' | 'clearRest';
 
-/** Drain, resume, remove, approve or reject a worker (CWDI-177, CWDI-179), then refresh the workers, the summary and the open worker. */
+/** Drain, resume, remove, approve or reject a worker (CWDI-177, CWDI-179), or end its rest (CWDI-335), then refresh the workers, the summary and the open worker. */
 export function useWorkerAction() {
   const s = useTraySource();
   const queryClient = useQueryClient();
@@ -637,6 +648,7 @@ export function useWorkerAction() {
       if (action === 'drain') await s.drainWorker(id);
       else if (action === 'resume') await s.resumeWorker(id);
       else if (action === 'approve') await s.approveWorker(id);
+      else if (action === 'clearRest') await s.clearWorkerRest(id);
       else await s.removeWorker(id); // remove, or reject a pending worker
     },
     onSettled: (_data, _error, { id }) => {

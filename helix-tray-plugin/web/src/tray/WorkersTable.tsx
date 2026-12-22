@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
 import { Button, Card, cn } from '@helix/ui';
 import { heartbeatAgeSeconds, heartbeatLate, MISSED_BEATS_ALERT, usesSharedLogin, WORKER_STATES, type TrayWorker, type WorkerState } from '../api/tray';
-import { formatSize } from '../ui/format';
+import { formatClock, formatSize } from '../ui/format';
 import { openRow } from '../ui/openRow';
 import { t } from '../i18n';
 import { ago, labelPairs, percent, STATE_ORDER, STATE_TONE, stateLabel } from './format';
@@ -159,6 +159,14 @@ export function WorkersTable({ workers, now, onOpen }: { workers: TrayWorker[]; 
                     <td className="px-3 py-2.5">
                       <div className="flex flex-wrap gap-1">
                         <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[w.state])}>{stateLabel(w.state)}</span>
+                        {w.resting && !w.legacy && (
+                          <span
+                            title={t('tray.actions.resting', { until: formatClock(new Date(w.resting.until)), count: w.resting.failures })}
+                            className="inline-flex h-6 items-center rounded-full bg-danger-bg px-2.5 text-[12px] font-bold whitespace-nowrap text-danger-fg"
+                          >
+                            {t('tray.actions.restingBadge')}
+                          </span>
+                        )}
                         {noJobs && (
                           <span title={noJobs} className="inline-flex h-6 items-center rounded-full bg-danger-bg px-2.5 text-[12px] font-bold whitespace-nowrap text-danger-fg">
                             {t('tray.noJobs.badge')}

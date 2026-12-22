@@ -15,9 +15,13 @@ package org.pentaho.platform.plugin.services.connectors;
 
 import java.sql.Driver;
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.pentaho.database.DatabaseDialectException;
@@ -27,7 +31,9 @@ import org.pentaho.database.model.DatabaseType;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
+import org.apache.commons.text.StringEscapeUtils;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
 
 /**
@@ -42,6 +48,8 @@ public class ConnectorDialect extends GenericDatabaseDialect implements IConnect
   /** Characters a value may have in a JDBC URL: no ; ? & = / # % quotes, spaces or braces that could add options. */
   static final Pattern SAFE_VALUE = Pattern.compile( "^[A-Za-z0-9._~:\\[\\]-]+$" );
   private static final Pattern PLACEHOLDER = Pattern.compile( "\\{([^{}]*)\\}" );
+  /** Settings that are fields of every connection, not attributes. */
+  private static final Set<String> FIELDS = Set.of( "host", "port", "database", "user", ConnectorSecrets.PASSWORD );
 
   private final transient ConnectorRegistry.Connector connector;
   private final ConnectorDescriptor descriptor;
@@ -132,6 +140,55 @@ public class ConnectorDialect extends GenericDatabaseDialect implements IConnect
   @Override
   public String getURLWithExtraOptions( IDatabaseConnection connection ) throws DatabaseDialectException {
     return getURL( connection );
+  }
+
+  @Override
+  public Set<String> secretProperties() {
+    return new LinkedHashSet<>( descriptor.secretProperties() );
+  }
+
+  @Override
+  public Map<String, String> settings( IDatabaseConnection connection ) {
+    Map<String, String> settings = new LinkedHashMap<>();
+    for ( ConnectorDescriptor.Property p : descriptor.properties() ) {
+      if ( !p.secret() ) {
+        String v = value( connection, p.name() );
+        settings.put( p.name(), v == null ? "" : v.trim() );
+      }
+    }
+    return settings;
+  }
+
+  /**
+   * The user, the password and every setting the URL template doesn't use, as the connector names them; secrets are
+   * decrypted ({@link ConnectorSecrets#reveal}). Secrets never go into the URL, which can end up in a log.
+   */
+  @Override
+  public Properties connectionProperties( IDatabaseConnection connection ) {
+    Properties props = new Properties();
+    String user = connection.getUsername();
+    if ( user != null && !user.isEmpty() ) {
+      props.put( "user", StringEscapeUtils.unescapeHtml4( user ) );
+    }
+    String password = ConnectorSecrets.reveal( connection, ConnectorSecrets.PASSWORD );
+    if ( password != null && !password.isEmpty() ) {
+      props.put( "password", StringEscapeUtils.unescapeHtml4( password ) );
+    }
+    Set<String> inUrl = new LinkedHashSet<>();
+    Matcher m = PLACEHOLDER.matcher( descriptor.jdbc().urlTemplate() );
+    while ( m.find() ) {
+      inUrl.add( m.group( 1 ) );
+    }
+    for ( ConnectorDescriptor.Property p : descriptor.properties() ) {
+      if ( FIELDS.contains( p.name() ) || inUrl.contains( p.name() ) ) {
+        continue;
+      }
+      String v = p.secret() ? ConnectorSecrets.reveal( connection, p.name() ) : value( connection, p.name() );
+      if ( v != null && !v.isEmpty() ) {
+        props.put( p.name(), v );
+      }
+    }
+    return props;
   }
 
   private String value( IDatabaseConnection c, String name ) {

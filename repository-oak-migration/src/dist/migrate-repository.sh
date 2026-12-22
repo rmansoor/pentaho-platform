@@ -14,6 +14,9 @@
 # Moves this server's repository from Jackrabbit 2 to Oak (CWBA-282). Run it with the server stopped, after a
 # backup of pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database (bundled server: tomcat/bin/data/hsqldb).
 #
+# The tool is a separate download, not part of the server zip (CWBA-661): unzip helix-repository-migration-<version>.zip
+# into the server folder (the one with start-pentaho.sh), so this script sits next to set-pentaho-env.sh.
+#
 # Everything is read from this server folder: the source (pentaho-solutions/system/jackrabbit and jdbc/jackrabbit in
 # tomcat/webapps/pentaho/META-INF/context.xml) and the target (oak.store in
 # pentaho-solutions/system/repository.spring.properties). Passwords come from context.xml or are asked for.
@@ -34,7 +37,11 @@ DIR=`pwd`
 setPentahoEnv
 
 if [ ! -d "$DIR/migrate-repository/lib" ]; then
-  echo "No migrate-repository/lib in $DIR: this server build does not include the migration tool." >&2
+  echo "No migrate-repository/lib in $DIR: unzip all of helix-repository-migration-<version>.zip into the server folder." >&2
+  exit 2
+fi
+if [ ! -d "$DIR/tomcat/webapps/pentaho/WEB-INF/lib" ]; then
+  echo "No tomcat/webapps/pentaho/WEB-INF/lib in $DIR: unzip helix-repository-migration-<version>.zip into the Pentaho server folder." >&2
   exit 2
 fi
 
@@ -43,7 +50,7 @@ CP="$DIR/migrate-repository/lib/*:$DIR/tomcat/webapps/pentaho/WEB-INF/lib/*:$DIR
 
 "$_PENTAHO_JAVA" -Xmx${PENTAHO_MIGRATION_XMX:-4g} -Dfile.encoding=utf8 \
   -DDI_HOME="$DIR/pentaho-solutions/system/kettle" \
-  -Dlogback.configurationFile="$DIR/migrate-repository/logback.xml" \
+  -Dlog4j2.configurationFile="$DIR/migrate-repository/log4j2.xml" \
   -classpath "$CP" \
   org.pentaho.platform.repository2.unified.jcr.backend.oak.migration.JackrabbitToOakMigration \
   --install "$DIR" ${1+"$@"}

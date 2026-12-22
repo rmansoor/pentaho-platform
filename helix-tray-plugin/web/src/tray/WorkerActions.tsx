@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@helix/ui';
 import { useWorkerAction, type TrayWorker, type WorkerAction } from '../api/tray';
 import { t } from '../i18n';
+import { formatClock } from '../ui/format';
 
 /**
  * The actions that fit the worker's state. A worker that is shutting down can't be resumed (Tray refuses it) and gets no
@@ -17,7 +18,7 @@ function actionsFor(worker: TrayWorker): WorkerAction[] {
 }
 
 /** Resume undoes a drain and needs no second click; the others ask first, in place. */
-const ASKS: Record<WorkerAction, boolean> = { drain: true, resume: false, remove: true, approve: true, reject: true };
+const ASKS: Record<WorkerAction, boolean> = { drain: true, resume: false, remove: true, approve: true, reject: true, clearRest: false };
 
 const CONFIRM = {
   drain: 'tray.actions.drainConfirm',
@@ -33,11 +34,12 @@ const DANGER = new Set<WorkerAction>(['remove', 'reject']);
  * (CWDI-179). Drain stops new jobs (the worker finishes what it runs); remove and reject forget the worker in Tray.
  */
 export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRemoved: () => void }) {
-  const [confirming, setConfirming] = useState<Exclude<WorkerAction, 'resume'> | null>(null);
+  const [confirming, setConfirming] = useState<Exclude<WorkerAction, 'resume' | 'clearRest'> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useWorkerAction();
   const actions = actionsFor(worker);
-  if ((actions.length === 0 && !worker.shuttingDown) || worker.legacy) return null;
+  const resting = worker.resting && !worker.legacy ? worker.resting : null;
+  if ((actions.length === 0 && !worker.shuttingDown && !resting) || worker.legacy) return null;
 
   const go = (action: WorkerAction) => {
     setError(null);
@@ -57,6 +59,19 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
     <section aria-labelledby="tray-sheet-actions" className="flex flex-col gap-2">
       <h3 id="tray-sheet-actions" className="sr-only">{t('tray.actions.title')}</h3>
       {worker.shuttingDown && <p className="m-0 rounded-control bg-accent-soft px-3 py-2 text-[12.5px] text-accent">{t('tray.actions.shuttingDown')}</p>}
+      {resting && (
+        <div className="flex flex-col gap-2 rounded-control bg-danger-bg px-3 py-2 text-[12.5px] text-danger-fg">
+          <p className="m-0 font-semibold">{t('tray.actions.resting', { until: formatClock(new Date(resting.until)), count: resting.failures })}</p>
+          <p className="m-0">{t('tray.actions.restingHint')}</p>
+          {resting.lastFailure && <p className="m-0 break-words font-mono text-[11.5px]">{t('tray.actions.restingLast', { failure: resting.lastFailure })}</p>}
+          <div className="flex items-center gap-3">
+            <Button size="sm" disabled={run.isPending} onClick={() => go('clearRest')}>
+              {t('tray.actions.clearRest')}
+            </Button>
+            <span className="text-fg-muted">{t('tray.actions.clearRestHint')}</span>
+          </div>
+        </div>
+      )}
       {actions.length === 0 ? null : confirming ? (
         <div className="flex flex-col gap-2 rounded-card bg-bg p-3">
           <p className="m-0 text-[13px]">{t(CONFIRM[confirming], { name: worker.name })}</p>
@@ -77,11 +92,11 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           {actions.map((a) => (
-            <Button key={a} size="sm" disabled={run.isPending} onClick={() => (a === 'resume' || !ASKS[a] ? go(a) : setConfirming(a))}>
+            <Button key={a} size="sm" disabled={run.isPending} onClick={() => (a === 'resume' || a === 'clearRest' || !ASKS[a] ? go(a) : setConfirming(a))}>
               {t(`tray.actions.${a}`)}
             </Button>
           ))}
-          <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${actions[0] as Exclude<WorkerAction, 'reject'>}Hint`)}</p>
+          <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${actions[0] as Exclude<WorkerAction, 'reject' | 'clearRest'>}Hint`)}</p>
         </div>
       )}
       {error && <p role="alert" className="m-0 text-[12.5px] text-danger-fg">{error}</p>}
