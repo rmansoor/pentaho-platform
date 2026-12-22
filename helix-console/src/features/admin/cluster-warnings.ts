@@ -14,8 +14,8 @@ export function formatOffset(ms: number): string {
 const REASON_KEY = { CLOCK: 'clock', VERSION: 'version', PAUSED_FOR_ALL: 'pausedForAll' } as const satisfies Record<HoldReason, string>;
 
 export interface ClusterWarning {
-  id: 'clock' | 'notPicking' | 'version' | 'paused';
-  tone: 'warning' | 'danger';
+  id: 'clock' | 'notPicking' | 'version' | 'paused' | 'runsNoSchedules';
+  tone: 'info' | 'warning' | 'danger';
   text: string;
 }
 
@@ -40,8 +40,12 @@ export function clusterWarnings(health: ClusterHealth | null | undefined): Clust
         : { id: 'clock', tone: 'warning', text: t('admin.cluster.clockWarn', values) },
     );
   }
+  // CWBA-603: a server set not to run schedules is configured that way, not stopped: say so plainly
+  if (me && !me.runsSchedules) {
+    out.push({ id: 'runsNoSchedules', tone: 'info', text: t('admin.cluster.runsNoSchedules', { server: me.name }) });
+  }
   // says that this server stopped, with every reason (the lines above give the details)
-  if (me && !me.pickingUpRuns) {
+  if (me && me.runsSchedules && !me.pickingUpRuns) {
     const reasons = me.holdReasons.map((r) => t(`admin.cluster.reason.${REASON_KEY[r]}`)).join(', ');
     out.push({
       id: 'notPicking',

@@ -48,6 +48,7 @@ const healthSchema = z.object({
       clockState: z.nullish(z.string()),
       pickingUpRuns: z.nullish(z.boolean()),
       holdReasons: z.nullish(z.array(z.string())),
+      runsSchedules: z.nullish(z.boolean()),
       version: z.nullish(z.string()),
     }),
   ),
@@ -90,6 +91,8 @@ export function parseClusterHealth(json: unknown): ClusterHealth {
           // not said counts as picking up: only a server that says it stopped gets the warning
           pickingUpRuns: s.pickingUpRuns ?? true,
           holdReasons: (s.holdReasons ?? []).filter((r): r is HoldReason => (HOLD_REASONS as readonly string[]).includes(r)),
+          // CWBA-603: not said (an older plugin) counts as running schedules
+          runsSchedules: s.runsSchedules ?? true,
           version: s.version ?? null,
         }
       : null,
