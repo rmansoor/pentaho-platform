@@ -51,4 +51,13 @@
 		driverClassName="org.hsqldb.jdbcDriver" url="jdbc:hsqldb:hsql://localhost:9001/retail"
 		validationQuery="select 1"/>
 
+	<!-- CWBA-413: data from files uploaded to datasets, in a database of its own. Its user owns only the DATASETS
+	     schema of that database and can't reach the server's own databases. Change the password: see
+	     docs/datasets-database.md. -->
+	<Resource name="jdbc/Datasets" auth="Container" type="javax.sql.DataSource"
+		factory="org.pentaho.di.core.database.util.DecryptingDataSourceFactory" maxActive="20" minIdle="0" maxIdle="5" initialSize="0"
+		maxWait="10000" username="datasets_user" password="password"
+		driverClassName="org.hsqldb.jdbcDriver" url="jdbc:hsqldb:hsql://localhost:9001/datasets"
+		validationQuery="select 1 from INFORMATION_SCHEMA.SYSTEM_USERS"/>
+
 </Context>

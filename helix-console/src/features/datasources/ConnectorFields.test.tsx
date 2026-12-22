@@ -101,4 +101,19 @@ describe('connectionBody for connectors', () => {
     expect(body.attributes).toEqual({ HELIX_SECRETS_ID: 's', token: '', other: 'x', mode: 'legacy' });
     expect(body.password).toBe('');
   });
+
+  it('has a "Usable by workers" switch, on by default, that an administrator can turn off (CWBA-624d)', async () => {
+    const user = userEvent.setup();
+    const { ds } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Memory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
+    const usable = await within(sheet).findByRole('switch', { name: /Usable by workers/ });
+    expect(usable).toHaveAttribute('aria-checked', 'true');
+    expect(within(sheet).getByText(/use a read-only database account/)).toBeInTheDocument();
+    await user.click(usable);
+    expect(usable).toHaveAttribute('aria-checked', 'false');
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved connection "Memory"')).toBeInTheDocument();
+    expect(ds.saved[0]).toMatchObject({ attributes: { HELIX_USABLE_BY_WORKERS: 'N' } });
+  });
 });

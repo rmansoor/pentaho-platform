@@ -1,0 +1,15 @@
+-- =====================================================
+-- HSQLDB initialization script for datasets (CWBA-413)
+-- =====================================================
+-- Data from files uploaded to datasets, kept apart from the server's own databases. The user owns only the
+-- DATASETS schema: it can create, fill and drop the staged tables there, and can't reach the platform's databases
+-- (Hibernate, Quartz, Jackrabbit), which are other databases of this server with their own users.
+--
+-- The script runs at every start; statements that find their object already there are skipped, so a password an
+-- administrator changed stays changed (see docs/datasets-database.md).
+
+CREATE USER "datasets_user" PASSWORD 'password';
+CREATE SCHEMA DATASETS AUTHORIZATION "datasets_user";
+ALTER USER "datasets_user" SET INITIAL SCHEMA DATASETS;
+
+SET WRITE_DELAY 0;

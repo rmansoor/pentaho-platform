@@ -31,6 +31,8 @@ export const datasources: Catalog['datasources'] = {
     group: 'Plugins de connecteur',
     signIn: 'Connexion',
     advanced: 'Paramètres avancés',
+    usableByWorkers: 'Utilisable par les workers',
+    usableByWorkersHelp: 'Les workers Tray et Carte, ainsi que le concepteur PDI, peuvent utiliser cette connexion pour les pipelines des personnes qui y ont accès. Désactivez-le pour garder la connexion sur le serveur uniquement. Les pipelines sur les workers peuvent modifier des données avec elle ; pour un accès vraiment en lecture seule, utilisez un compte de base de données en lecture seule.',
     notSet: 'Non défini',
     keepSecret: 'Enregistré. Laissez vide pour le conserver.',
     capabilities: 'Peut : {list}',

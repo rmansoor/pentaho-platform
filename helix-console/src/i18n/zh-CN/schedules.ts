@@ -283,6 +283,31 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# 个计划未更改} other {# 个计划未更改}}：{problem}',
     failed: '无法更改所有者：{message}',
   },
+  /** 将报表的行写入连接器表（CWBA-729）。 */
+  connector: {
+    kind: '连接器表',
+    connection: '连接器连接',
+    chooseConnection: '选择连接器连接',
+    connectionHint: '与您共享了写入权限的连接。',
+    checkedFor: '与您共享了写入权限的连接。保存时，服务器会检查 {owner} 是否可以写入。',
+    noConnections: '没有与您共享写入权限的连接器连接。管理员可以共享一个。',
+    connectionsFailed: '无法列出连接器连接：{message}',
+    unavailable: '{name}（已不可用）',
+    notOpen: '此连接器连接已不再与您共享写入权限。请选择另一个以保存。',
+    table: '表',
+    chooseTable: '选择表',
+    tableHint: '表必须已存在；其列应与报表的列一致。',
+    tablesFailed: '请输入表名，例如 schema.table。保存时服务器会检查该表。',
+    mode: '每次运行',
+    modes: { APPEND: '追加其行', REPLACE: '替换表中的行' },
+    modeHints: {
+      APPEND: '如果运行中途失败，已写入的行可能会保留；运行会报告行数。',
+      REPLACE: '在一个事务中：失败的运行会使表保持原样。',
+    },
+    replaceUnsupported: '此连接器无法在一个事务中替换表中的行，因此只提供追加。',
+    rowsNote: '每次运行以计划所有者的身份，使用此计划的参数值写入报表主查询的行。每次运行可写入的行数有上限。',
+    describe: '{connection} / {table}（{mode, select, REPLACE {替换} other {追加}}）',
+  },
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: '输出保存位置',

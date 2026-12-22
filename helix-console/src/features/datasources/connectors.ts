@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   CONNECTOR_FIELDS,
+  USABLE_BY_WORKERS,
   useDataSourceSource,
   type ConnectionForm,
   type Connector,
@@ -45,3 +46,9 @@ export function useConnectors() {
   });
 }
 
+
+/** Whether a connector connection may be used by workers and the PDI designer (CWBA-624d): on unless it says `N`. */
+export function usableByWorkers(form: ConnectionForm): boolean {
+  const v = (form.settings ?? {})[USABLE_BY_WORKERS];
+  return !(v != null && ['n', 'false'].includes(v.trim().toLowerCase()));
+}

@@ -28,6 +28,8 @@ export const datasources = {
     group: 'Connector plugins',
     signIn: 'Sign-in',
     advanced: 'Advanced settings',
+    usableByWorkers: 'Usable by workers',
+    usableByWorkersHelp: 'Tray and Carte workers, and the PDI designer, may use this connection for pipelines run by people who can use it. Turn it off to keep the connection on the server only. Pipelines run by workers can change data with it; for real read-only access, use a read-only database account.',
     notSet: 'Not set',
     keepSecret: 'Saved. Leave blank to keep it.',
     capabilities: 'Can: {list}',
