@@ -88,6 +88,11 @@
           POST   /plugin/helix-tray/api/jobs/{id}/cancel
         -->
         <hsw:regex-request-matcher pattern="^/plugin/helix-tray/api/.*" methods="POST DELETE" />
+        <!--
+          POST   /api/plugin-manager/v1/install | upgrade  (CWBA-557: stage a plugin package)
+          and the Plugin Manager's later changing calls (roll back, disable, enable, remove)
+        -->
+        <hsw:regex-request-matcher pattern="^/api/plugin-manager/v1/.*" methods="POST PUT DELETE" />
 
         <!-- GWT-RPC ws/gwt/* -->
 

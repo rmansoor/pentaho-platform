@@ -65,6 +65,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
 
   /** Folders of the system under /etc, which no other user reaches. */
   private final SystemFolders kept;
+  /** Every caller, plugins included, goes by the permissions of the data source that a file belongs to. */
+  private final DataSourceFiles dataSources;
 
   private final Map<String, ExceptionConverter> exceptionConverterMap;
 
@@ -77,6 +79,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     Assert.notNull( delegatee, "Delegatee must not be null" );
     this.delegatee = delegatee;
     this.kept = new SystemFolders( delegatee );
+    this.dataSources = new DataSourceFiles( delegatee );
     this.exceptionConverterMap = exceptionConverterMap;
   }
 
@@ -103,6 +106,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkNew( parentFolderId, file.getName() );
+        dataSources.checkWrite( parentFolderId );
         return delegatee.createFile( parentFolderId, file, data, versionMessage );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor ); //$NON-NLS-1$
@@ -113,6 +117,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkNew( parentFolderId, file.getName() );
+        dataSources.checkWrite( parentFolderId );
         return delegatee.createFolder( parentFolderId, file, versionMessage );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
@@ -122,6 +127,11 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkWhole( fileId );
+        if ( permanent ) {
+          dataSources.checkDelete( fileId );
+        } else {
+          dataSources.checkTrash( fileId );
+        }
         delegatee.deleteFile( fileId, permanent, versionMessage );
         return null;
       }
@@ -132,6 +142,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkWhole( fileId );
+        dataSources.checkTrash( fileId );
         delegatee.deleteFile( fileId, versionMessage );
         return null;
       }
@@ -142,6 +153,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkDelete( fileId );
         delegatee.deleteFileAtVersion( fileId, versionId );
         return null;
       }
@@ -187,6 +199,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<T>() {
       public T call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkRead( fileId );
         return delegatee.getDataAtVersionForExecute( fileId, versionId, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getDataAtVersion", fileId, versionId ) ); //$NON-NLS-1$
@@ -197,6 +210,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<T>() {
       public T call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkRead( fileId );
         return delegatee.getDataAtVersionForRead( fileId, versionId, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getDataAtVersion", fileId, versionId ) ); //$NON-NLS-1$
@@ -206,6 +220,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<T>() {
       public T call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkRead( fileId );
         return delegatee.getDataForExecute( fileId, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getData", fileId ) ); //$NON-NLS-1$
@@ -216,6 +231,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<List<T>>() {
       public List<T> call() throws Exception {
         files.forEach( kept::checkFile );
+        files.forEach( file -> dataSources.checkRead( file.getId() ) );
         return delegatee.getDataForReadInBatch( files, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getDataInBatch" ) ); //$NON-NLS-1$
@@ -225,6 +241,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<T>() {
       public T call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkRead( fileId );
         return delegatee.getDataForRead( fileId, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getData", fileId ) ); //$NON-NLS-1$
@@ -235,6 +252,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<List<T>>() {
       public List<T> call() throws Exception {
         files.forEach( kept::checkFile );
+        files.forEach( file -> dataSources.checkRead( file.getId() ) );
         return delegatee.getDataForReadInBatch( files, dataClass );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.getDataInBatch" ) ); //$NON-NLS-1$
@@ -427,6 +445,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
       public Void call() throws Exception {
         kept.checkWhole( fileId );
         kept.checkTarget( fileId, destAbsPath );
+        dataSources.checkMove( fileId, destAbsPath );
         delegatee.moveFile( fileId, destAbsPath, versionMessage );
         return null;
       }
@@ -438,6 +457,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
       public Void call() throws Exception {
         kept.checkWhole( fileId );
         kept.checkTarget( fileId, destAbsPath );
+        dataSources.checkCopy( fileId, destAbsPath );
         delegatee.copyFile( fileId, destAbsPath, versionMessage );
         return null;
       }
@@ -449,6 +469,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkWrite( fileId );
         delegatee.restoreFileAtVersion( fileId, versionId, versionMessage );
         return null;
       }
@@ -479,6 +500,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFileAcl>() {
       public RepositoryFileAcl call() throws Exception {
         kept.checkId( acl.getId() );
+        dataSources.checkWrite( acl.getId() );
         return delegatee.updateAcl( acl );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.updateAcl", acl != null ? acl.getId() : null ) ); //$NON-NLS-1$
@@ -495,6 +517,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkFile( file );
+        dataSources.checkWrite( file.getId() );
         return delegatee.updateFile( file, data, versionMessage );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.updateFile", file != null ? file.getId() : null ), exceptionConstructor ); //$NON-NLS-1$
@@ -527,6 +550,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkNew( parentFolderId, file.getName() );
+        dataSources.checkWrite( parentFolderId );
         return delegatee.createFile( parentFolderId, file, data, acl, versionMessage );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor  ); //$NON-NLS-1$
@@ -537,6 +561,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkNew( parentFolderId, file.getName() );
+        dataSources.checkWrite( parentFolderId );
         return delegatee.createFolder( parentFolderId, file, acl, versionMessage );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
@@ -575,7 +600,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
   private <T> T callLogThrow( final Callable<T> callable, final String message, Constructor<UnifiedRepositoryException> exceptionConstructor ) {
     try {
       return callable.call();
-    } catch ( SystemFolderRefusedException e ) {
+    } catch ( DataSourceFileRefusedException | SystemFolderRefusedException e ) {
       throw e; // its message is for the user
     } catch ( Exception e ) {
       // generate reference #
@@ -626,6 +651,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkWrite( fileId );
         delegatee.setFileMetadata( fileId, metadataMap );
         return null;
       }
@@ -738,6 +764,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkId( fileId );
+        dataSources.checkWrite( fileId );
         delegatee.setLocalePropertiesForFileById( fileId, locale, properties );
         return null;
       }
@@ -750,6 +777,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkPath( relPath );
+        dataSources.checkWriteByPath( relPath );
         delegatee.setLocalePropertiesForFileByPath( relPath, locale, properties );
         return null;
       }
@@ -762,6 +790,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkFile( repositoryFile );
+        dataSources.checkWrite( repositoryFile.getId() );
         delegatee.setLocalePropertiesForFile( repositoryFile, locale, properties );
         return null;
       }
@@ -774,6 +803,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     callLogThrow( new Callable<Void>() {
       public Void call() throws Exception {
         kept.checkFile( repositoryFile );
+        dataSources.checkWrite( repositoryFile.getId() );
         delegatee.deleteLocalePropertiesForFile( repositoryFile, locale );
         return null;
       }
@@ -786,6 +816,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
     return callLogThrow( new Callable<RepositoryFile>() {
       public RepositoryFile call() throws Exception {
         kept.checkWhole( folder.getId() );
+        dataSources.checkWrite( folder.getId() );
         return delegatee.updateFolder( folder, versionMessage );
       }
     }, Messages.getInstance()

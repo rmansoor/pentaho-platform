@@ -28,6 +28,8 @@ import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFile
 import org.pentaho.platform.api.util.IPasswordService;
 import org.pentaho.platform.api.util.PasswordServiceException;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,6 +65,17 @@ public class MondrianCatalogRepositoryHelperTest {
     String testCatalogName = "testCatalogName";
     when( repository.getFile( ETC_MONDRIAN_JCR_FOLDER + RepositoryFile.SEPARATOR + testCatalogName ) ).thenReturn( null );
     mondrianCatalogRepositoryHelper.getMondrianSchemaFiles( testCatalogName );
+  }
+
+  @Test
+  public void aCatalogThatIsBeingRemovedIsNotListed() {
+    RepositoryFile folder = new RepositoryFile.Builder( "mondrian", "mondrian" ).folder( true ).build();
+    when( repository.getFile( ETC_MONDRIAN_JCR_FOLDER ) ).thenReturn( folder );
+    when( repository.getChildren( "mondrian" ) ).thenReturn( List.of(
+      new RepositoryFile.Builder( "1", "Sales" ).folder( true ).build(),
+      new RepositoryFile.Builder( "2", MondrianCatalogRepositoryHelper.nameWhileRemoved() ).folder( true ).build(),
+      new RepositoryFile.Builder( "3", "removed-products" ).folder( true ).build() ) );
+    assertEquals( List.of( "Sales", "removed-products" ), mondrianCatalogRepositoryHelper.getHostedCatalogs() );
   }
 
   static class TestPasswordService implements IPasswordService {

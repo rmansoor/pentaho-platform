@@ -1,0 +1,114 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.services.pluginmgr.manager;
+
+import org.pentaho.helix.plugins.pkg.PluginPackage;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.security.spec.ECGenParameterSpec;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/** Builds .hpk packages for tests. Keys are made at run time; none is stored anywhere. */
+final class TestHpk {
+
+  final Map<String, byte[]> files = new LinkedHashMap<>();
+  final String id;
+  final String version;
+
+  private TestHpk( String id, String version ) {
+    this.id = id;
+    this.version = version;
+  }
+
+  static TestHpk server( String id, String version ) {
+    return of( id, version, "server" ).text( "server/plugin.xml", "<plugin name=\"" + id + "\"/>" )
+      .text( "server/lib/" + id + ".jar", "jar bytes " + version );
+  }
+
+  static TestHpk of( String id, String version, String kind ) {
+    TestHpk p = new TestHpk( id, version );
+    p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id
+      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"" + kind + "\",\"license\":\"none\","
+      + "\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"}}" );
+    p.text( "sbom.json", "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\",\"components\":[]}" );
+    return p;
+  }
+
+  TestHpk text( String path, String content ) {
+    files.put( path, content.getBytes( StandardCharsets.UTF_8 ) );
+    return this;
+  }
+
+  String fileName() {
+    return id + "-" + version + ".hpk";
+  }
+
+  byte[] sums() {
+    StringBuilder b = new StringBuilder();
+    new TreeMap<>( files ).forEach( ( path, bytes ) -> {
+      if ( !path.equals( "SHA256SUMS.sig" ) ) {
+        b.append( PluginPackage.sha256( bytes ) ).append( "  " ).append( path ).append( '\n' );
+      }
+    } );
+    return b.toString().getBytes( StandardCharsets.UTF_8 );
+  }
+
+  /** Signs SHA256SUMS as cosign sign-blob does: base64 of the DER signature. */
+  TestHpk signedBy( KeyPair k ) throws Exception {
+    Signature s = Signature.getInstance( "SHA256withECDSA" ); // P-256 keys, from newKey()
+    s.initSign( k.getPrivate() );
+    s.update( sums() );
+    files.put( "SHA256SUMS.sig", Base64.getEncoder().encode( s.sign() ) );
+    return this;
+  }
+
+  Path write( Path dir ) throws IOException {
+    Path file = dir.resolve( fileName() );
+    try ( OutputStream o = Files.newOutputStream( file ); ZipOutputStream z = new ZipOutputStream( o ) ) {
+      byte[] sums = sums();
+      for ( Map.Entry<String, byte[]> f : files.entrySet() ) {
+        z.putNextEntry( new ZipEntry( f.getKey() ) );
+        z.write( f.getValue() );
+        z.closeEntry();
+      }
+      z.putNextEntry( new ZipEntry( "SHA256SUMS" ) );
+      z.write( sums );
+      z.closeEntry();
+    }
+    return file;
+  }
+
+  static KeyPair newKey() throws Exception {
+    KeyPairGenerator g = KeyPairGenerator.getInstance( "EC" );
+    g.initialize( new ECGenParameterSpec( "secp256r1" ) );
+    return g.generateKeyPair();
+  }
+
+  /** trusted-keys.json text with one active key, made from a key pair generated in the test. */
+  static String trustedKeysJson( String keyId, KeyPair k ) {
+    return "{\"version\":1,\"keys\":[{\"id\":\"" + keyId + "\",\"status\":\"active\",\"publicKey\":\""
+      + Base64.getEncoder().encodeToString( k.getPublic().getEncoded() ) + "\"}]}";
+  }
+}

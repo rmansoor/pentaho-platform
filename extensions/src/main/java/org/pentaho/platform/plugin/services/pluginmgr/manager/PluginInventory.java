@@ -111,7 +111,7 @@ public class PluginInventory {
         for ( Path p : (Iterable<Path>) staged.sorted()::iterator ) {
           String id = p.getFileName().toString().replaceFirst( "\\.json$", "" );
           if ( !id.startsWith( "." ) && !out.containsKey( id ) ) {
-            Manifest m = manifest( id );
+            Manifest m = stagedManifest( id );
             out.put( id, new InstalledPlugin( id, m != null ? m.name() : id, m != null ? m.version().toString() : null,
               m != null ? m.vendor() : null, m != null ? m.kind().json() : null, m != null ? m.license() : null,
               m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null ) );
@@ -145,6 +145,19 @@ public class PluginInventory {
       return ManifestReader.read( in );
     } catch ( IOException | PackageRefusedException e ) {
       log.warn( "Plugin Manager: the manifest of {} can't be read ({}); it is listed as built-in", id, e.getMessage() );
+      return null;
+    }
+  }
+
+  /** The manifest saved with a staged plugin (CWBA-557), if it can be read. */
+  private Manifest stagedManifest( String id ) {
+    Path file = folders.action( id );
+    if ( !Files.isRegularFile( file ) ) {
+      return null;
+    }
+    try {
+      return ManifestReader.read( JSON.readTree( file.toFile() ).path( "manifest" ) );
+    } catch ( IOException | PackageRefusedException e ) {
       return null;
     }
   }

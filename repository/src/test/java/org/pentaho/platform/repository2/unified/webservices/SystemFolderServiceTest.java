@@ -168,8 +168,9 @@ public class SystemFolderServiceTest {
         assertTrue( call.getKey() + ": " + e, String.valueOf( e.getMessage() ).matches(
           "(?s).*(Only the system and administrators|not allowed to access the ETC folder).*" ) );
       }
+      // only look-ups: the service's rule for data sources may first read the user's own trash
       mockingDetails( stored ).getInvocations().forEach( done -> assertTrue( call.getKey() + " called " + done,
-        done.getMethod().getName().matches( "getFile(ById)?" ) ) );
+        done.getMethod().getName().matches( "getFile(ById)?|getAllDeletedFiles" ) ) );
     }
   }
 

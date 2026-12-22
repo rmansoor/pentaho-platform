@@ -188,7 +188,8 @@ public class MondrianImportHandler implements IPlatformImportHandler {
       statusCode = PlatformImportException.PUBLISH_GENERAL_ERROR;
     } else {
       if ( mse.getReason().equals( Reason.ACCESS_DENIED ) ) {
-        statusCode = PlatformImportException.PUBLISH_TO_SERVER_FAILED;
+        // the user may not do this; the message says what's missing
+        statusCode = PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL;
       } else {
         if ( mse.getReason().equals( Reason.ALREADY_EXISTS ) ) {
           statusCode = PlatformImportException.PUBLISH_SCHEMA_EXISTS_ERROR;
