@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data-definition xmlns="http://reporting.pentaho.org/namespaces/engine/classic/bundle/data/1.0">
+  <parameter-definition>
+    <plain-parameter name="PARAMETER_TITLE" type="java.lang.String" mandatory="false">
+      <attribute namespace="http://reporting.pentaho.org/namespaces/engine/parameter-attributes/core" name="label">Additional Title-Text</attribute>
+      <attribute namespace="http://reporting.pentaho.org/namespaces/engine/parameter-attributes/swing" name="tooltip">Enter some text and it will be added to the report-header</attribute>
+    </plain-parameter>
+  </parameter-definition>
+  <data-source report-query="default" limit="0" ref="datasources/sql-ds.xml"/>
+</data-definition>
