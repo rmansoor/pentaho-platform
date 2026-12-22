@@ -5,7 +5,8 @@ name: patched-libraries
 #
 #   rmansoor/pentaho-reporting helix/11.1   classic-core, classic-extensions-olap4j, legacy-charts
 #                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436), libdocbundle (CWBA-546),
-#                                           classic-extensions-xpath (CWBA-738 XPath parsing)
+#                                           classic-extensions-xpath (CWBA-738 XPath parsing),
+#                                           classic-extensions-kettle (CWBA-747 PDI data sources)
 #   rmansoor/pentaho-metadata  helix/11.1   pentaho-metadata (CWBA-339)
 #   rmansoor/mondrian          helix/11.1   mondrian (CWBA-439)
 #   rmansoor/pentaho-kettle    helix/11.1   pdi-pur-plugin-core (PUR shared-object import/export rule),
@@ -89,7 +90,7 @@ jobs:
           # Deploy one jar at a time; if one fails, name the jars that already went out this run, so a
           # half-published state is never silent (the pur 422 on 2026-12-20 left five jars out with no such line).
           published=''
-          for a in classic-core classic-extensions-olap4j classic-extensions-xpath legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
+          for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
             if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
                 -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"; then
               echo "::error::deploy of $a failed; already published this run:${published:- (none)}"
@@ -117,7 +118,7 @@ jobs:
         run: |
           fail=0
           for ga in org.pentaho.reporting.engine:classic-core org.pentaho.reporting.engine:classic-extensions-olap4j \
-                    org.pentaho.reporting.engine:classic-extensions-xpath \
+                    org.pentaho.reporting.engine:classic-extensions-xpath org.pentaho.reporting.engine:classic-extensions-kettle \
                     org.pentaho.reporting.engine:legacy-charts org.pentaho.reporting.library:libdocbundle \
                     org.pentaho:pentaho-metadata pentaho:mondrian pentaho-kettle:kettle-engine \
                     org.pentaho.helix.patched:pdi-pur-plugin-core pentaho:pentaho-scheduler-core; do

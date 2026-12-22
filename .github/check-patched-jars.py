@@ -55,6 +55,10 @@ FIXES = {
         ('CWBA-738 XPath parsing', 'org/pentaho/reporting/engine/classic/extensions/datasources/xpath/XPathTableModel',
          'javax.xml.parsers.DocumentBuilder builder(org.pentaho.reporting.libraries.base.config.Configuration)'),
     ],
+    'classic-extensions-kettle': [
+        ('CWBA-747 PDI data sources ask the server first', 'org/pentaho/reporting/engine/classic/extensions/datasources/kettle/AbstractKettleTransformationProducer',
+         'Method org/pentaho/reporting/engine/classic/extensions/datasources/kettle/KettleRunPolicy.check:'),
+    ],
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
     ],
