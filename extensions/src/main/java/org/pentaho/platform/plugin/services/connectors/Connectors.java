@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
+import org.pentaho.helix.plugins.connector.runtime.ConnectorHost;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
@@ -66,6 +67,10 @@ public final class Connectors {
       c.pluginId() ) );
     registry = r;
     ConnectorDialectProvider.forget();
+    // CWBA-624b: Kettle in the server (helix-connectors-kettle) uses these connectors, and the server's connections
+    // by name, instead of loading its own
+    ConnectorHost.setResolver( new ServerConnectionResolver() );
+    ConnectorHost.setRegistry( r );
     return r;
   }
 
@@ -115,6 +120,7 @@ public final class Connectors {
       addedLive.add( name );
     }
     ConnectorDialectProvider.forget();
+    ConnectorHost.changed();
     return Optional.of( added );
   }
 
@@ -165,6 +171,8 @@ public final class Connectors {
     registry = null;
     ConnectorDialectProvider.forget();
     if ( r != null ) {
+      ConnectorHost.setResolver( null );
+      ConnectorHost.setRegistry( null );
       r.close();
     }
   }
