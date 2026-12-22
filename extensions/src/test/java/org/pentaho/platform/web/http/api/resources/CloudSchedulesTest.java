@@ -250,6 +250,64 @@ public class CloudSchedulesTest {
     verify( scheduler ).removeJob( "suzy\tSales\tleft" );
   }
 
+  private IJob temporaryJob( String id, Object since ) {
+    IJob job = mock( IJob.class );
+    Map<String, Object> params = new HashMap<>();
+    params.put( CloudSchedules.TEMPORARY, "true" );
+    if ( since != null ) {
+      params.put( CloudSchedules.TEMPORARY_SINCE, since );
+    }
+    when( job.getJobId() ).thenReturn( id );
+    when( job.getJobParams() ).thenReturn( params );
+    return job;
+  }
+
+  /**
+   * CWBA-605: with several servers on one schedule store, a server starting up removed the temporary job of a save
+   * another server was making right then, and that save failed (spike CWBA-600, test 8). Only old ones go now.
+   */
+  @Test
+  public void aStartingServerLeavesTheTemporaryJobOfASaveInProgressElsewhere() throws Exception {
+    long now = System.currentTimeMillis();
+    IJob inProgress = temporaryJob( "bob\tSales\tnow", String.valueOf( now - 3_000 ) );
+    IJob stale = temporaryJob( "bob\tSales\tstale", String.valueOf( now - CloudSchedules.LEFTOVER_AGE.toMillis() - 1 ) );
+    IJob fromOlderBuild = temporaryJob( "bob\tSales\told", null );
+    IJob notTemporary = mock( IJob.class );
+    when( notTemporary.getJobParams() ).thenReturn( new HashMap<>() );
+    java.util.List<IJob> all = java.util.List.of( inProgress, stale, fromOlderBuild, notTemporary );
+    when( scheduler.getJobs( any() ) ).thenAnswer( i -> {
+      org.pentaho.platform.api.scheduler2.IJobFilter filter = i.getArgument( 0 );
+      return all.stream().filter( filter::accept ).collect( java.util.stream.Collectors.toList() );
+    } );
+
+    assertEquals( 2, new CloudSchedules( scheduler ).removeLeftovers( now ) );
+
+    verify( scheduler, never() ).removeJob( "bob\tSales\tnow" );
+    verify( scheduler ).removeJob( "bob\tSales\tstale" );
+    verify( scheduler ).removeJob( "bob\tSales\told" );
+  }
+
+  @Test
+  public void theTemporaryJobSaysWhenItWasMadeAndItsCopyDoesnt() throws Exception {
+    long before = System.currentTimeMillis();
+    new CloudSchedules( scheduler ).save( runOnceNow(), "suzy", "/home/suzy", "c1", "reports", null );
+    String since = sent.getJobParameters().stream().filter( p -> CloudSchedules.TEMPORARY_SINCE.equals( p.getName() ) )
+      .findFirst().orElseThrow().getStringValue().get( 0 );
+    assertTrue( Long.parseLong( since ) >= before );
+    @SuppressWarnings( "unchecked" )
+    ArgumentCaptor<Map<String, Object>> params = ArgumentCaptor.forClass( Map.class );
+    verify( scheduler ).createJob( anyString(), anyString(), params.capture(), any( IJobTrigger.class ), any() );
+    assertTrue( !params.getValue().containsKey( CloudSchedules.TEMPORARY_SINCE ) );
+  }
+
+  @Test
+  public void aTimeThatIsntANumberCountsAsLeftOver() {
+    assertTrue( CloudSchedules.isLeftover( "soon", System.currentTimeMillis() ) );
+    assertTrue( CloudSchedules.isLeftover( java.util.List.of( "1" ), System.currentTimeMillis() ) );
+    assertTrue( !CloudSchedules.isLeftover( java.util.List.of( String.valueOf( System.currentTimeMillis() ) ),
+      System.currentTimeMillis() ) );
+  }
+
   private CloudOutputStreamProvider savedProvider( JsonNode request, IJob replacing ) throws Exception {
     org.mockito.Mockito.clearInvocations( scheduler );
     new CloudSchedules( scheduler ).save( request, "suzy", "/home/suzy", "c1", "reports", replacing );
