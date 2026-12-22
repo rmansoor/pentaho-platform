@@ -140,6 +140,30 @@ public class CsrfProtectionFilterTest {
   }
 
   @Test
+  public void theShippedListExemptsOnlyTheLegacyReads() throws Exception {
+    java.util.Properties props = new java.util.Properties();
+    try ( java.io.InputStream in = new java.io.FileInputStream(
+      "../assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/system.properties" ) ) {
+      props.load( in );
+    }
+    assertEquals( "true", props.getProperty( "csrf-enforce" ) );
+    filter.setExemptPaths( props.getProperty( "csrf-exempt-paths" ) );
+    String prpt = "/api/repos/%3Apublic%3AReports%3AInventory%20List.prpt";
+    for ( String read : new String[] { "/j_spring_security_check", prpt + "/parameter",
+      "/api/repos/%3Apublic%3Ax.xaction/generatedContent", "/api/repos/pentaho-cdf/tmp/.cache/public/messages.properties",
+      "/api/repos/pentaho-cdf-dd/tmp/.cache/lang/messages.properties", "/plugin/cda/api/doQuery",
+      "/plugin/pentaho-cdf/api/getResource", prpt + "/reportjob", "/plugin/reporting/api/jobs/reserveId",
+      "/plugin/reporting/api/jobs/e605-55ed/content" } ) {
+      assertFalse( read, filter.requiresToken( request( "POST", read ) ) );
+    }
+    for ( String write : new String[] { prpt + "/parameterx", "/api/repo/files/import", "/api/repos/%3Ax/content",
+      "/plugin/pentaho-cdf-dd/api/syncronizer/syncronizeDashboard", "/plugin/cda/api/clearCache",
+      "/api/user-settings/x", "/api/repos/pentaho-cdfx/y", "/plugin/reporting/api/jobs/abc/schedule" } ) {
+      assertTrue( write, filter.requiresToken( request( "POST", write ) ) );
+    }
+  }
+
+  @Test
   public void offMeansNothingIsCheckedButTheTokenIsStillHandedOut() throws Exception {
     filter.setEnforce( false );
     assertFalse( filter.requiresToken( request( "POST", "/api/x" ) ) );

@@ -52,7 +52,7 @@
   -->
   <bean id="csrfProtectionFilter" class="org.pentaho.platform.web.http.security.CsrfProtectionFilter">
     <property name="enforce" value="${system.csrf-enforce:true}" />
-    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check}" />
+    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check,^/api/repos/[^/]+/(parameter|generatedContent|reportjob)$,^/plugin/reporting/api/jobs/(reserveId|[^/]+/content)$,^/api/repos/(pentaho-cdf|pentaho-cdf-dd)/,^/plugin/cda/api/doQuery,^/plugin/pentaho-cdf/api/getResource}" />
   </bean>
 
   <bean id="authenticationExtensionFilter" class="org.pentaho.platform.web.http.security.AuthenticationExtensionFilter" />
