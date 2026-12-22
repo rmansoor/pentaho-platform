@@ -61,6 +61,34 @@ jobs:
           name: helix-sso-plugin
           path: helix-sso-plugin/target/helix-sso-plugin-*.zip
           if-no-files-found: error
+      # CWBA-570: the plugin as a Helix plugin package (.hpk), for the Plugin Manager. Built as an artifact only;
+      # nothing is published. Signing (sign-hpk, decision A5) needs the signing key service set up first; until
+      # then the package is unsigned and a server accepts it only with allow-unsigned.
+      - name: Software bill of materials
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-sso-plugin org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DoutputFormat=json -DoutputName=bom
+      - name: Package contents
+        id: parts
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/hpk-sso"
+          mkdir -p "$dir"
+          unzip -q helix-sso-plugin/target/helix-sso-plugin-*.zip -d "$dir"
+          echo "server=$dir/helix-sso" >> "$GITHUB_OUTPUT"
+      - id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        with:
+          manifest: helix-sso-plugin/helix-plugin.json
+          version: 1.0.0-ci.${{ github.run_number }}
+          server: ${{ steps.parts.outputs.server }}
+          sbom: helix-sso-plugin/target/bom.json
+          out: helix-sso-plugin/target/hpk
+      - name: The package carries the sign-in safety rule (CWBA-562)
+        run: unzip -p "${{ steps.hpk.outputs.package }}" helix-plugin.json | jq -e '.safety | index("sign-in")'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helix-sso-hpk
+          path: ${{ steps.hpk.outputs.package }}
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
