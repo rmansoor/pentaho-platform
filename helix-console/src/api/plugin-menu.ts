@@ -346,7 +346,8 @@ function collator(locale: string): string | undefined {
   }
 }
 
-const Context = createContext<PluginMenuSource>(httpPluginMenuSource);
+export const PluginMenuContext = createContext<PluginMenuSource>(httpPluginMenuSource);
+const Context = PluginMenuContext;
 
 export function PluginMenuSourceProvider({ source, children }: { source: PluginMenuSource; children: ReactNode }) {
   return createElement(Context.Provider, { value: source }, children);

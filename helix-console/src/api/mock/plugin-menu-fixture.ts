@@ -99,3 +99,27 @@ export function createFixturePluginMenuSource(overlays: Overlay[] = [], bundles:
   };
   return source;
 }
+
+/** helix-sso's console declaration (helix-sso-plugin/src/main/plugin/plugin.xml, CWBA-590). */
+export const SSO_EXTENSION_OVERLAY: Overlay = {
+  id: 'helix.console.helix-sso',
+  source: `<overlay id="helix.console.helix-sso">
+      <admin-tab view="sso"/>
+    </overlay>`,
+};
+
+/** studio-models' console declaration (its plugin.xml, CWBA-590). */
+export const MODELS_EXTENSION_OVERLAY: Overlay = {
+  id: 'helix.console.studio-models',
+  source: `<overlay id="helix.console.studio-models">
+      <model-editor home="content/studio-models/resources/web/index.html#/"
+                    analysis="content/studio-models/resources/web/index.html#/analysis/{id}"
+                    metadata="content/studio-models/resources/web/index.html#/metadata/{id}"
+                    access="plugin/studio-models/api/analysis/access"
+                    analysis-models="plugin/studio-models/api/analysis/catalogs?access=true"
+                    metadata-models="plugin/studio-models/api/metadata/domains?access=true"/>
+    </overlay>`,
+};
+
+/** The declarations of the plugins a sample server has installed (helix-sso, studio-models). */
+export const EXTENSION_OVERLAYS: Overlay[] = [SSO_EXTENSION_OVERLAY, MODELS_EXTENSION_OVERLAY];

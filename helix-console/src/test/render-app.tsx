@@ -12,7 +12,7 @@ import { createFixtureAdminSource } from '../api/mock/admin-fixture';
 import type { AdminSource } from '../api/admin';
 import { createFixtureDatasetSource } from '../api/mock/dataset-fixture';
 import type { DatasetSource } from '../api/datasets';
-import { createFixturePluginMenuSource } from '../api/mock/plugin-menu-fixture';
+import { createFixturePluginMenuSource, EXTENSION_OVERLAYS } from '../api/mock/plugin-menu-fixture';
 import type { PluginMenuSource } from '../api/plugin-menu';
 
 /** Renders the whole console at `path` (e.g. "/files?path=/public"), backed by the sample repository. */
@@ -23,7 +23,7 @@ export async function renderApp(
   dataSourceSource: DataSourceSource = createFixtureDataSourceSource(),
   adminSource: AdminSource = createFixtureAdminSource(),
   datasetSource: DatasetSource = createFixtureDatasetSource(),
-  pluginMenuSource: PluginMenuSource = createFixturePluginMenuSource(),
+  pluginMenuSource: PluginMenuSource = createFixturePluginMenuSource(EXTENSION_OVERLAYS),
 ) {
   const prefix = BASEPATH === '/' ? '' : BASEPATH;
   const history = createMemoryHistory({ initialEntries: [`${prefix}${path}`] });

@@ -34,7 +34,7 @@ const dataSourceSource = mock ? (await import('./api/mock/datasource-fixture')).
 const datasetSource = mock ? (await import('./api/mock/dataset-fixture')).createFixtureDatasetSource(undefined, { delayMs: 250 }) : httpDatasetSource;
 const adminSource = mock ? (await import('./api/mock/admin-fixture')).createFixtureAdminSource() : httpAdminSource;
 const pluginMenuSource = mock
-  ? await import('./api/mock/plugin-menu-fixture').then((m) => m.createFixturePluginMenuSource(m.SAMPLE_OVERLAYS))
+  ? await import('./api/mock/plugin-menu-fixture').then((m) => m.createFixturePluginMenuSource([...m.SAMPLE_OVERLAYS, ...m.EXTENSION_OVERLAYS]))
   : httpPluginMenuSource;
 
 // The user's Pentaho locale picks the language; without a server (mock mode), the browser's.
