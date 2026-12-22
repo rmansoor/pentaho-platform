@@ -37,15 +37,25 @@ const pendingSchema = z.object({
   stagedAt: z.string().nullish(),
 });
 
+/** The last start's plugins.yaml result (CWBA-566). */
+const wantedSchema = z.object({
+  file: z.string(),
+  checkedAt: z.string().nullish(),
+  error: z.string().nullish(),
+  steps: z.array(z.object({ kind: z.string(), id: z.string(), message: z.string().nullish() })).nullish(),
+});
+
 export const installedPluginsSchema = z.object({
   restartNeeded: z.boolean(),
   plugins: z.array(pluginSchema),
   pending: z.array(pendingSchema).nullish(),
+  wanted: wantedSchema.nullish(),
 });
 
 export type InstalledPlugin = z.infer<typeof pluginSchema>;
 export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
 export type PendingPluginChange = z.infer<typeof pendingSchema>;
+export type WantedReport = z.infer<typeof wantedSchema>;
 export type PluginStatus = InstalledPlugin['status'];
 
 export interface PluginPreview {

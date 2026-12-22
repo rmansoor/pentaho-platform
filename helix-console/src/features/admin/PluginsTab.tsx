@@ -10,6 +10,7 @@ import {
   type PendingPluginChange,
   type PluginPreview,
   type PluginStatus,
+  type WantedReport,
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
 import { ScriptTokens } from './ScriptTokens';
@@ -114,6 +115,7 @@ export function PluginsTab() {
           <RefreshCw size={16} aria-hidden="true" className={plugins.isFetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
         </IconButton>
       </div>
+      {plugins.data.wanted && <WantedProblems report={plugins.data.wanted} />}
       {(restartNeeded || pending.length > 0) && (
         <Waiting
           pending={pending}
@@ -202,6 +204,27 @@ export function PluginsTab() {
         />
       )}
     </div>
+  );
+}
+
+/** What the last start couldn't match in plugins.yaml (CWBA-566); nothing when all was in place. */
+function WantedProblems({ report }: { report: WantedReport }) {
+  const problems = (report.steps ?? []).filter((s) => s.kind === 'problem');
+  if (!report.error && problems.length === 0) return null;
+  return (
+    <section role="alert" aria-label={t('admin.plugins.wanted.title')} className="rounded-control bg-warning-bg px-3.5 py-2.5 text-warning-fg">
+      <p className="m-0 font-semibold">{t('admin.plugins.wanted.title')}</p>
+      <p className="m-0 mt-0.5 break-all font-mono text-[12.5px]">{report.file}</p>
+      <ul className="m-0 mt-1.5 list-disc pl-5 text-[13.5px]">
+        {report.error && <li>{report.error}</li>}
+        {problems.map((p) => (
+          <li key={p.id}>
+            <span className="font-semibold">{p.id}</span>: {p.message}
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-1.5 text-[13px]">{t('admin.plugins.wanted.next')}</p>
+    </section>
   );
 }
 

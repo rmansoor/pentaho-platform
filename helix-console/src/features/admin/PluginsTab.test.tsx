@@ -49,6 +49,30 @@ describe('Plugins tab', () => {
     expect(within(rowOf(table, 'Studio Pipelines')).getByText('Restart needed')).toBeInTheDocument();
   });
 
+  it('shows what plugins.yaml could not match at the last start, and nothing when all was in place', async () => {
+    const wanted = {
+      file: '/opt/helix/plugins.yaml',
+      checkedAt: '2026-12-22T10:00:00Z',
+      error: null,
+      steps: [
+        { kind: 'keep', id: 'cda', message: null },
+        { kind: 'problem', id: 'cdc-plugin', message: 'no package of cdc-plugin in ^1.2.0' },
+      ],
+    };
+    await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), wanted } }));
+    const banner = await screen.findByRole('alert', { name: "plugins.yaml couldn't be matched at the last start" });
+    expect(banner).toHaveTextContent('/opt/helix/plugins.yaml');
+    expect(banner).toHaveTextContent('cdc-plugin: no package of cdc-plugin in ^1.2.0');
+    expect(banner).not.toHaveTextContent('cda');
+  });
+
+  it('shows no plugins.yaml banner when everything was in place', async () => {
+    const wanted = { file: '/opt/helix/plugins.yaml', steps: [{ kind: 'keep', id: 'cda' }] };
+    await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), wanted } }));
+    await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(screen.queryByRole('alert', { name: /plugins.yaml/ })).toBeNull();
+  });
+
   it('says why a plugin failed', async () => {
     await openPluginsTab();
     const failed = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'sales-widgets');
