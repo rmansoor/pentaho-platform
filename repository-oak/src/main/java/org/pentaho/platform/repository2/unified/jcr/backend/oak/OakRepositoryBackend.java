@@ -799,7 +799,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
           blobOutcome = "done";
         } catch ( java.io.IOException e ) {
           // Oak sweeps only after marking at least one binary in use: a repository without any skips it. The message is
-          // Oak 2.6's (MarkSweepGarbageCollector); after an Oak upgrade this check may need its new wording
+          // Oak's (MarkSweepGarbageCollector, the same in 2.6 and 2.8); after an Oak upgrade this check may need its new wording
           if ( e.getMessage() == null || !e.getMessage().contains( "Marked references not available" ) ) {
             throw e;
           }
@@ -813,8 +813,8 @@ public class OakRepositoryBackend implements RepositoryBackend {
   }
 
   /**
-   * A count from Oak's revision GC statistics (its fields are not public; its toString lists them). Tied to Oak 2.6's
-   * VersionGCStats#toString: after an Oak upgrade it may show "?", which only affects the log line.
+   * A count from Oak's revision GC statistics (its fields are not public; its toString lists them). Tied to Oak's
+   * VersionGCStats#toString (the same in 2.6 and 2.8): after an Oak upgrade it may show "?", which only affects the log line.
    */
   static String gcCount( Object stats, String name ) {
     java.util.regex.Matcher m = java.util.regex.Pattern.compile( name + "=(\\d+)" ).matcher( String.valueOf( stats ) );

@@ -37,10 +37,10 @@
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <!-- as in repository-oak and the WAR: Oak 2.6.0 needs its own release of the API -->
+        <!-- as in repository-oak and the WAR: Oak 2.8.0 needs its own release of the API -->
         <groupId>org.apache.jackrabbit</groupId>
         <artifactId>oak-jackrabbit-api</artifactId>
-        <version>2.6.0</version>
+        <version>2.8.0</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
