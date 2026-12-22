@@ -150,15 +150,71 @@ describe("a run's details", () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
 
     const diagram = await screen.findByRole('group', { name: 'Diagram of load_dw. The table below says the same.' });
-    expect(within(diagram).getByRole('img', { name: 'Start, General, Finished, under 1 s' })).toBeInTheDocument();
-    expect(within(diagram).getByRole('img', { name: 'Mail on error, Mail' })).toBeInTheDocument();
+    // What doesn't open can be chosen, to see its lines in the log.
+    expect(within(diagram).getByRole('button', { name: 'Choose Start: Start, General, Finished, under 1 s' })).toBeInTheDocument();
+    expect(within(diagram).getByRole('button', { name: 'Choose Mail on error: Mail on error, Mail' })).toBeInTheDocument();
     // The mouse works through the diagram's stylesheet, which tests don't load.
     within(diagram).getByRole('button', { name: /^Open fact_sales: fact_sales, General, Running, 1 min 19 s/ }).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(getRunDetails.mock.lastCall![2]).toEqual([{ name: 'fact_sales', copy: 0 }]));
     const inside = await screen.findByRole('group', { name: /^Diagram of fact_sales/ });
-    expect(within(inside).getByRole('img', { name: 'Check customer, Lookup, 2 copies run in parallel, Running, 41,188 rows written' })).toBeInTheDocument();
+    expect(within(inside).getByRole('button', { name: 'Choose Check customer: Check customer, Lookup, 2 copies run in parallel, Running, 41,188 rows written' })).toBeInTheDocument();
     expect(within(inside).queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument();
+  });
+
+  it('choose the failed step when they open, and bring it into view', async () => {
+    const onChoose = vi.fn();
+    getRunDetails.mockResolvedValue({ ...TRANS, state: 'failed', steps: TRANS.steps!.map((s, i) => (i === 2 ? { ...s, state: 'failed', errors: 1 } : { ...s, state: 'finished' })) });
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TraySourceProvider source={{ ...httpTraySource, getRunDetails }}>
+          <RunDetails run={{ ...run, kind: 'trans', state: 'failed' }} now={NOW} onChoose={onChoose} />
+        </TraySourceProvider>
+      </QueryClientProvider>,
+    );
+    const failed = TRANS.steps![2]!.name;
+    const table = await screen.findByRole('table', { name: 'Steps' });
+    await waitFor(() => expect(within(table).getByRole('button', { name: failed })).toHaveAttribute('aria-pressed', 'true'));
+    expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ name: failed, kind: 'step' }));
+    const diagram = await screen.findByRole('group', { name: /^Diagram of load_dw/ });
+    const node = within(diagram).getByRole('button', { name: new RegExp(`^Choose ${failed}:`) });
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(node).toHaveAttribute('data-focus', 'true');
+    expect(within(diagram).getAllByRole('button', { pressed: true })).toHaveLength(1);
+  });
+
+  it('choose the same step in the diagram and the table, either way, and none when chosen again', async () => {
+    const onChoose = vi.fn();
+    getRunDetails.mockResolvedValue(TRANS);
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TraySourceProvider source={{ ...httpTraySource, getRunDetails }}>
+          <RunDetails run={{ ...run, kind: 'trans' }} now={NOW} onChoose={onChoose} />
+        </TraySourceProvider>
+      </QueryClientProvider>,
+    );
+    const table = await screen.findByRole('table', { name: 'Steps' });
+    const diagram = await screen.findByRole('group', { name: /^Diagram of load_dw/ });
+    // Nothing failed: nothing is chosen for them.
+    expect(within(table).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(onChoose).not.toHaveBeenCalled();
+
+    // The diagram's stylesheet isn't loaded in tests: keys, not the mouse.
+    within(diagram).getByRole('button', { name: /^Choose Read orders:/ }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(within(table).getByRole('button', { name: 'Read orders' })).toHaveAttribute('aria-pressed', 'true');
+    expect(onChoose).toHaveBeenLastCalledWith({ name: 'Read orders', copy: 0, kind: 'step' });
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Write fact_sales' }));
+    expect(within(diagram).getByRole('button', { name: /^Choose Write fact_sales:/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(diagram).getByRole('button', { name: /^Choose Read orders:/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(table).getByRole('button', { name: 'Read orders' })).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Write fact_sales' }));
+    expect(within(table).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(onChoose).toHaveBeenLastCalledWith(null);
   });
 
   it('tell two entries of the same name apart', async () => {

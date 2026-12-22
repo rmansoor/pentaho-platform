@@ -14,10 +14,21 @@ interface RunPictureProps {
   details: RunDetails;
   now: number;
   onOpen: (part: RunPart) => void;
+  /** The key of the chosen step or entry, outlined. */
+  chosen?: string;
+  /** Where the picture should move to; a new `at` is a new request. */
+  focus?: { key: string; at: number };
+  /** A step or entry chosen in the picture, where it is already in view. */
+  onChoose: (part: RunPart) => void;
 }
 
+const partOf = (node: DiagramNode): RunPart => {
+  const at = node.key.indexOf(':');
+  return { copy: Number(node.key.slice(0, at)), name: node.key.slice(at + 1) };
+};
+
 /** A run as its author drew it, with what each step or entry is doing. Loaded on its own (React Flow is large): see RunDetails. */
-export default function RunPicture({ name, details, now, onOpen }: RunPictureProps) {
+export default function RunPicture({ name, details, now, onOpen, chosen, focus, onChoose }: RunPictureProps) {
   const { layout, steps, entries } = details;
   const nodes = useMemo<DiagramNode[]>(() => {
     const byStep = new Map(steps?.map((s) => [s.name, s]));
@@ -58,10 +69,10 @@ export default function RunPicture({ name, details, now, onOpen }: RunPicturePro
       notes={notes}
       label={t('tray.details.diagramOf', { name })}
       labels={labels}
-      onOpen={(node) => {
-        const at = node.key.indexOf(':');
-        onOpen({ copy: Number(node.key.slice(0, at)), name: node.key.slice(at + 1) });
-      }}
+      focus={focus}
+      selected={chosen}
+      onOpen={(node) => onOpen(partOf(node))}
+      onSelect={(node) => onChoose(partOf(node))}
     />
   );
 }

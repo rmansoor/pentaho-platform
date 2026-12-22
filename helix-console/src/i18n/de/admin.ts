@@ -521,4 +521,22 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       user: 'Geben Sie den Benutzernamen für die Anmeldung ein',
     },
   },
+  // CWBA-608: Warnungen des Scheduler-Clusters
+  cluster: {
+    title: 'Scheduler-Cluster',
+    checked: 'Geprüft {when}',
+    clockWarn: 'Die Uhr dieses Servers ({server}) geht gegenüber der Datenbank {offset} {direction, select, ahead {vor} other {nach}}. Ab {stop} übernimmt er keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP).',
+    clockStopped: 'Die Uhr dieses Servers ({server}) geht gegenüber der Datenbank {offset} {direction, select, ahead {vor} other {nach}}, mehr als {stop}. Er übernimmt daher keine Zeitplan-Läufe mehr. Stellen Sie die Serverzeit über einen Zeitserver (NTP); danach läuft er von selbst wieder an.',
+    notPicking: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr: {reasons}.',
+    notPickingNoReason: 'Dieser Server ({server}) übernimmt keine Zeitplan-Läufe mehr.',
+    reason: {
+      clock: 'seine Uhr geht falsch',
+      version: 'ein anderer Server hat einen neueren Scheduler',
+      pausedForAll: 'der Scheduler ist für alle Server angehalten',
+    },
+    otherVersion: '{count, plural, one {Server {names} hat} other {Die Server {names} haben}} eine andere Scheduler-Version als dieser Server ({version}). Verwenden Sie auf allen Servern dieselbe Version.',
+    pausedForAll: 'Der Scheduler ist seit {since} für alle Server angehalten. Es laufen nirgends Zeitpläne.',
+    pausedForAllBy: 'Der Scheduler ist seit {since} von {by} für alle Server angehalten. Es laufen nirgends Zeitpläne.',
+    unknownTime: 'unbekannt',
+  },
 };
