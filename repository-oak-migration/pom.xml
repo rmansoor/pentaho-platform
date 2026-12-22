@@ -13,7 +13,8 @@
   <name>Pentaho Platform Repository - Jackrabbit 2 to Oak migration</name>
   <description>
     Offline tool that moves a Pentaho repository from Jackrabbit 2 to Oak (CWBA-126): pre-flight, oak-upgrade copy,
-    repairs, verification. Not part of the server: it brings oak-upgrade, which the server does not need.
+    repairs, verification. Not part of the server zip: a separate download, helix-repository-migration-&lt;version&gt;.zip
+    (CWBA-661), unzipped into the server folder.
   </description>
 
   <properties>
@@ -84,20 +85,10 @@
     </dependency>
 
     <dependency>
-      <groupId>org.apache.jackrabbit</groupId>
-      <artifactId>oak-upgrade</artifactId>
-      <version>${oak.version}</version>
-      <exclusions>
-        <!-- cloud stores, MongoDB and a second logging binding: not needed to copy into an RDB store -->
-        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud</artifactId></exclusion>
-        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-blob-cloud-azure</artifactId></exclusion>
-        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-remote</artifactId></exclusion>
-        <exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-segment-azure</artifactId></exclusion>
-        <exclusion><groupId>org.mongodb</groupId><artifactId>mongodb-driver-sync</artifactId></exclusion>
-        <exclusion><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId></exclusion>
-        <!-- Jackrabbit 2's search index needs the Lucene 3.6 the repository module already brings -->
-        <exclusion><groupId>org.apache.lucene</groupId><artifactId>lucene-core</artifactId></exclusion>
-      </exclusions>
+      <!-- oak-upgrade's own classes, without the libraries Apache's published jar flattens into it (CWBA-661) -->
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-repository-oak-upgrade</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
       <!-- compile only: Oak's SPI classes carry @ProviderType -->
@@ -138,4 +129,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- CWBA-661: the separate download, helix-repository-migration-&lt;version&gt;.zip (src/assembly/tool.xml) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>tool-zip</id>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+            <configuration>
+              <finalName>helix-repository-migration-${project.version}</finalName>
+              <appendAssemblyId>false</appendAssemblyId>
+              <attach>false</attach>
+              <descriptors>
+                <descriptor>src/assembly/tool.xml</descriptor>
+              </descriptors>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
