@@ -156,6 +156,24 @@ public class PluginManagerV1ResourceTest {
   }
 
   @Test
+  public void everyChangingEndpointNeedsManagePlugins() {
+    PluginManagerV1Resource r = resource( false, null );
+    for ( Response res : List.of( r.installed(),
+      r.install( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.upgrade( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
+      r.rollback( "sales" ), r.cancel( "sales" ), r.disable( "sales" ), r.enable( "sales" ),
+      r.remove( "sales", null ) ) ) {
+      assertEquals( 403, res.getStatus() );
+    }
+  }
+
+  @Test
+  public void thePermissionIsManagePlugins() throws Exception {
+    assertEquals( "org.pentaho.helix.plugins.manage",
+      org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction.NAME );
+  }
+
+  @Test
   public void receiveStopsAtTheLimit() throws Exception {
     java.nio.file.Path to = tmp.newFile().toPath();
     assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );

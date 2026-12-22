@@ -27,7 +27,17 @@ public final class PluginAudit {
   private PluginAudit() {
   }
 
-  public static void line( String action, String id, String version, String detail ) {
-    audit.info( "action={} plugin={} version={} {}", action, id, version, detail == null ? "" : detail );
+  /**
+   * @param user who asked: a user, a service account, an operating-system user (command line), or the Plugin Manager
+   *             itself at start-up
+   */
+  public static void line( String action, String id, String version, String user, String detail ) {
+    audit.info( "action={} plugin={} version={} user={} {}", clean( action ), clean( id ), clean( version ),
+      clean( user ), detail == null ? "" : clean( detail ) );
+  }
+
+  /** One line per action: no line breaks or other control characters from names, file names or messages. */
+  static String clean( String s ) {
+    return s == null ? "-" : s.replaceAll( "\\p{Cntrl}", " " );
   }
 }
