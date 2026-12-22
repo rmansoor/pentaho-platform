@@ -41,7 +41,8 @@ class SystemFolders {
   /** Read and written only as the system: */
   static final List<String> FOLDERS = List.of(
     "/etc/helix-sso", // single sign-on's users and access tokens
-    "/etc/datasets" // Datasets: definitions (one folder per dataset), run logs, versions, refreshes, lineage, settings and secrets
+    "/etc/datasets", // Datasets: definitions (one folder per dataset), run logs, versions, refreshes, lineage, settings and secrets
+    "/etc/studio-dashboards" // Studio Dashboards: copies of its settings kept there before
   );
 
   private final IUnifiedRepository repository;
