@@ -42,7 +42,7 @@ interface SentRequest {
 }
 
 /** Enough of XMLHttpRequest to drive the upload: records requests and answers from `answer`. */
-function fakeXhr(answer: (req: SentRequest) => { status: number; body?: string; responseURL?: string }) {
+function fakeXhr(answer: (req: SentRequest) => { status: number; body?: string; responseURL?: string; headers?: Record<string, string> }) {
   const requests: SentRequest[] = [];
   class FakeXhr {
     method = '';
@@ -53,6 +53,7 @@ function fakeXhr(answer: (req: SentRequest) => { status: number; body?: string; 
     statusText = '';
     responseText = '';
     responseURL = '';
+    responseHeaders: Record<string, string> = { 'Content-Type': 'text/html' };
     upload: { onprogress?: (e: { lengthComputable: boolean; loaded: number; total: number }) => void; onload?: () => void } = {};
     onload?: () => void;
     onerror?: () => void;
@@ -63,8 +64,8 @@ function fakeXhr(answer: (req: SentRequest) => { status: number; body?: string; 
     setRequestHeader(name: string, value: string) {
       this.headers[name] = value;
     }
-    getResponseHeader() {
-      return 'text/html';
+    getResponseHeader(name: string) {
+      return this.responseHeaders[name] ?? null;
     }
     send() {
       requests.push(this);
@@ -77,6 +78,7 @@ function fakeXhr(answer: (req: SentRequest) => { status: number; body?: string; 
           return;
         }
         Object.assign(this, { status: a.status, responseText: a.body ?? '', responseURL: a.responseURL ?? this.url });
+        if (a.headers) Object.assign(this.responseHeaders, a.headers);
         this.onload?.();
       });
     }
@@ -114,10 +116,18 @@ describe('Upload request with progress', () => {
 
   it('gets a new token once when the server rejects the old one', async () => {
     csrfTokens();
-    const requests = fakeXhr((req) => (req.headers['X-CSRF-TOKEN'] === 't1' ? { status: 403 } : { status: 200, body: '<html></html>' }));
+    const requests = fakeXhr((req) => (req.headers['X-CSRF-TOKEN'] === 't1' ? { status: 403, headers: { 'X-CSRF-REJECTED': 'true' } } : { status: 200, body: '<html></html>' }));
     const result = await httpRepoSource.upload('/public', zip(), { overwrite: false, archivePermissions: false, archiveOwner: false, onProgress: () => {} });
     expect(result.ok).toBe(true);
     expect(requests.map((r) => r.headers['X-CSRF-TOKEN'])).toEqual(['t1', 't2']);
+  });
+
+  it('sends an upload the application refuses with 403 only once (CWBA-396)', async () => {
+    csrfTokens();
+    const requests = fakeXhr(() => ({ status: 403, body: 'no permission' }));
+    const result = await httpRepoSource.upload('/public', zip(), { overwrite: false, archivePermissions: false, archiveOwner: false, onProgress: () => {} }).catch((e: unknown) => e);
+    expect(result).toBeDefined();
+    expect(requests).toHaveLength(1);
   });
 
   it('treats a redirect to the login page as signed out, and no answer as unreachable', async () => {
