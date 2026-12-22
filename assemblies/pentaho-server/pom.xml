@@ -27,6 +27,12 @@
     <wkhtmltox.version>0.10.0_rc2</wkhtmltox.version>
     <wkhtmltoimage.version>0.10.0_rc2-static</wkhtmltoimage.version>
     <resources.directory>${basedir}/src/main/resources</resources.directory>
+    <!-- CWBA-554: what the server states in pentaho-solutions/system/.plugin-manager/provides.json. helix.version is the
+         Helix product version (the platform keeps Pentaho's 11.1 numbering); helix.patched.libraries are the libraries
+         we patch (.github/check-patched-jars.py checks their fixes, and that this list names all of them). -->
+    <helix.version>1.0.0-SNAPSHOT</helix.version>
+    <helix.patched.libraries>classic-core,classic-extensions-olap4j,legacy-charts,libdocbundle,pentaho-metadata,mondrian,pdi-pur-plugin-core</helix.patched.libraries>
+    <helix.provides.directory>${project.build.directory}/provides</helix.provides.directory>
   </properties>
   <dependencies>
     <dependency>
@@ -134,6 +140,14 @@
       <plugin>
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
+          <!-- sets ${pentaho:pentaho-war:war} and ${pentaho:pentaho-solutions:zip} to the artifacts' files (CWBA-554) -->
+          <execution>
+            <id>artifact-paths</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+          </execution>
           <execution>
             <id>prepare-assembly</id>
             <phase>prepare-package</phase>
@@ -188,6 +202,39 @@
               <!-- Replace the classname with the custom class name -->
               <token>&lt;Valve className="org.apache.catalina.valves.AccessLogValve"</token>
               <value>&lt;Valve className="org.pentaho.tomcat.logvalve.FilteredAccessLogValve"</value>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- CWBA-554: the server's provides.json, read by the Plugin Manager to check what a package requires -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>server-provides</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <executable>${java.home}/bin/java</executable>
+              <arguments>
+                <argument>${project.basedir}/src/build/ServerProvides.java</argument>
+                <argument>--out</argument>
+                <argument>${helix.provides.directory}/pentaho-solutions/system/.plugin-manager/provides.json</argument>
+                <argument>--helix</argument>
+                <argument>${helix.version}</argument>
+                <argument>--platform</argument>
+                <argument>${project.version}</argument>
+                <argument>--libraries</argument>
+                <argument>${helix.patched.libraries}</argument>
+                <argument>--commit</argument>
+                <argument>${env.GITHUB_SHA}</argument>
+                <argument>${pentaho:pentaho-war:war}</argument>
+                <argument>${pentaho:pentaho-solutions:zip}</argument>
+              </arguments>
             </configuration>
           </execution>
         </executions>
