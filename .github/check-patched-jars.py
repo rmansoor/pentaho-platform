@@ -62,9 +62,20 @@ FIXES = {
         ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
          'Method desubstitute:'),
     ],
+    # The scheduler plugin's core, from rmansoor/pentaho-scheduler-plugin. Both methods are new with the fix.
+    'pentaho-scheduler-core': [
+        ('CWBA-503 a failed blockout check does not lose the run', 'org/pentaho/platform/scheduler2/quartz/BlockingQuartzJob',
+         'private boolean shouldFireNow(org.pentaho.platform.api.scheduler2.IBlockoutManager, org.quartz.JobExecutionContext);'),
+        ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
+         'private java.util.Date getLastRun(org.quartz.JobDetail);'),
+    ],
 }
-# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at
-REQUIRED = [f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar' for name in FIXES]
+# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
+# webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
+PLUGIN_JAR = {
+    'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
+}
+REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
 
 
 def library(path):
