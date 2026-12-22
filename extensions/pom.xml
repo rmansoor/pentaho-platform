@@ -2694,10 +2694,47 @@
     </dependency>
   </dependencies>
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- CWBA-3: the description's starting point, with the version filled in -->
+      <resource>
+        <directory>src/main/openapi</directory>
+        <targetPath>${project.build.directory}/openapi-base</targetPath>
+        <filtering>true</filtering>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>com.mycila</groupId>
         <artifactId>license-maven-plugin</artifactId>
+      </plugin>
+      <!-- CWBA-3: an OpenAPI description of the REST resources, made from the compiled classes and kept in the jar,
+           where OpenApiResource serves it to administrators. Nothing of swagger is needed at run time. -->
+      <plugin>
+        <groupId>io.swagger.core.v3</groupId>
+        <artifactId>swagger-maven-plugin-jakarta</artifactId>
+        <version>2.2.30</version>
+        <configuration>
+          <resourcePackages>
+            <resourcePackage>org.pentaho.platform.web.http.api.resources</resourcePackage>
+          </resourcePackages>
+          <openapiFilePath>${project.build.directory}/openapi-base/base.yaml</openapiFilePath>
+          <outputPath>${project.build.outputDirectory}/org/pentaho/platform/web/http/api/openapi</outputPath>
+          <outputFileName>openapi</outputFileName>
+          <outputFormat>JSON</outputFormat>
+          <prettyPrint>true</prettyPrint>
+          <sortOutput>true</sortOutput>
+        </configuration>
+        <executions>
+          <execution>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>resolve</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
