@@ -94,6 +94,10 @@ const TREE: Node = {
 
 // Same shape as a Pentaho 11.1 server: native booleans, folders with fileSize -1 and an empty
 // lastModifiedDate, dates as epoch-millisecond strings, and no owner in tree responses.
+/** One collator for the server's title order: `localeCompare` with options builds a new one per call, which made a
+ * 10,000-item folder take seconds a page. */
+const serverOrder = new Intl.Collator(undefined, { sensitivity: 'base' });
+
 function dto(node: Node, path: string, extra: Record<string, unknown> = {}) {
   const folder = node.children !== undefined;
   return {
@@ -128,6 +132,8 @@ export interface FixtureOptions {
   settings?: Record<string, string>;
   /** Generated files by source path: [output path, created ISO date]. */
   generated?: Record<string, Array<[string, string]>>;
+  /** CWBA-11: a folder /public/<name> with this many reports, for the scrolling budget. */
+  largeFolder?: { name: string; files: number };
   /** Whether the signed-in user is an administrator (default true). */
   administrator?: boolean;
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
@@ -164,6 +170,21 @@ export function createFixtureRepoSource(
   moves: Array<{ folder: string; ids: string[] }>;
 } {
   const root: Node = structuredClone(TREE);
+  if (options.largeFolder) {
+    const { name, files } = options.largeFolder;
+    const pad = String(files).length;
+    root.children!.find((n) => n.name === 'public')!.children!.push({
+      name,
+      owner: 'admin',
+      modified: day('2026-10-01'),
+      children: Array.from({ length: files }, (_, i) => ({
+        name: `Report ${String(i + 1).padStart(pad, '0')}.prpt`,
+        owner: ['admin', 'suzy', 'pat'][i % 3]!,
+        modified: String(Date.parse('2026-10-01T09:00:00Z') - i * 3_600_000),
+        size: 1_000 + ((i * 7_919) % 90_000),
+      })),
+    });
+  }
   const reportRequests: { file: string; body: string }[] = [];
   const uploads: FixtureUpload[] = [];
   const pageRequests: { path: string; offset: number; limit: number }[] = [];
@@ -266,9 +287,7 @@ export function createFixtureRepoSource(
       pageRequests.push({ path, offset, limit });
       const all = (await this.listFolder(path, signal, { showHidden })).children;
       // Server order with foldersFirst=true (CWBA-171): folders, then files, each by title.
-      const ordered = [...all].sort(
-        (a, b) => Number(b.folder) - Number(a.folder) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-      );
+      const ordered = [...all].sort((a, b) => Number(b.folder) - Number(a.folder) || serverOrder.compare(a.title, b.title));
       if (options.noPaging) return { items: ordered, done: true };
       const items = ordered.slice(offset, offset + limit);
       return { items, done: items.length !== limit || offset + limit >= ordered.length };
