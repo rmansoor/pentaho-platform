@@ -142,15 +142,17 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
         }
       >
         <form id={formId} onSubmit={create} className="flex flex-col gap-3">
-          <ul aria-label={t('admin.samples.list')} className="m-0 flex list-none flex-col gap-1.5 p-0">
+          <ul aria-label={t('admin.samples.list')} className="m-0 flex list-none flex-col gap-2.5 p-0">
             {SAMPLE_USERS.map((u) => (
-              <li key={u.name} className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono font-semibold">{u.name}</span>
-                <span className="text-[13px] text-fg-muted">
-                  {t(`admin.samples.who.${u.name}`)}
-                  {u.roles.length > 0 && ` (${u.roles.join(', ')})`}
-                </span>
-                <span className="ml-auto rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
+              <li key={u.name} className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col">
+                  <span className="font-mono font-semibold">{u.name}</span>
+                  <span className="text-[13px] text-fg-muted">
+                    {t(`admin.samples.who.${u.name}`)}
+                    {u.roles.length > 0 && ` (${u.roles.join(', ')})`}
+                  </span>
+                </div>
+                <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">
                   {present.some((p) => p.name === u.name) ? t('admin.samples.exists') : t('admin.samples.new')}
                 </span>
               </li>
