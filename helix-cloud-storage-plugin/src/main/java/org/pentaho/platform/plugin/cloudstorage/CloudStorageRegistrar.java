@@ -22,6 +22,7 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.engine.security.ISecureSettings;
 import org.pentaho.platform.api.engine.security.ISecureSettingsProvider;
+import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
 import org.pentaho.platform.api.vfs.IVfsConnectionUsage;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
@@ -49,21 +50,21 @@ public class CloudStorageRegistrar {
 
   /** Where the service is published: PentahoSystem on the server. */
   interface Registry {
-    boolean hasService();
+    boolean has( Class<?> type );
 
-    /** Publishes it and answers how to take it back. */
-    Runnable publish( IVfsConnectionService service );
+    /** Publishes it as {@code type} and answers how to take it back. */
+    <T> Runnable publish( T object, Class<T> type );
   }
 
   static final Registry PENTAHO_SYSTEM = new Registry() {
     @Override
-    public boolean hasService() {
-      return PentahoSystem.get( IVfsConnectionService.class ) != null;
+    public boolean has( Class<?> type ) {
+      return PentahoSystem.get( type ) != null;
     }
 
     @Override
-    public Runnable publish( IVfsConnectionService service ) {
-      IPentahoObjectRegistration r = PentahoSystem.registerObject( service, IVfsConnectionService.class );
+    public <T> Runnable publish( T object, Class<T> type ) {
+      IPentahoObjectRegistration r = PentahoSystem.registerObject( object, type );
       return r::remove;
     }
   };
@@ -73,6 +74,7 @@ public class CloudStorageRegistrar {
   private final Registry registry;
   private final VfsConnectionAdmin.Platform platform;
   private Runnable registration;
+  private Runnable outputRegistration;
   private VfsConnectionServiceImpl service;
   private List<VfsProvider> installed = List.of();
 
@@ -103,7 +105,7 @@ public class CloudStorageRegistrar {
   /** Spring's init-method. */
   public void register() {
     try {
-      if ( registry.hasService() ) {
+      if ( registry.has( IVfsConnectionService.class ) ) {
         LOG.error( "Cloud storage didn't start its VFS connections service: another one is registered (an older "
           + "data-access that still has it). Upgrade data-access, or remove this plugin." );
         return;
@@ -113,7 +115,12 @@ public class CloudStorageRegistrar {
       VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
       service = new VfsConnectionServiceImpl( store, this::open, rolesOf, adminRole,
         type -> found.stream().filter( p -> p.type().equals( type ) ).findFirst() );
-      registration = registry.publish( service );
+      registration = registry.publish( service, IVfsConnectionService.class );
+      if ( registry.has( ICloudOutputTarget.class ) ) {
+        LOG.error( "Cloud storage didn't turn on scheduled output: another target is registered" );
+      } else {
+        outputRegistration = registry.publish( new CloudOutputTarget( this::output ), ICloudOutputTarget.class );
+      }
       LOG.info( "Cloud storage is on: PentahoSystem hands the VFS connections service to other plugins; providers: "
         + found.stream().map( VfsProvider::type ).sorted().collect( Collectors.joining( ", " ) )
         + ( handle.get().isPresent() ? "" : ". No settings file is granted (data-access is missing or too old), so "
@@ -125,6 +132,10 @@ public class CloudStorageRegistrar {
 
   /** Spring's destroy-method. */
   public void unregister() {
+    if ( outputRegistration != null ) {
+      outputRegistration.run();
+      outputRegistration = null;
+    }
     if ( registration != null ) {
       registration.run();
       registration = null;
@@ -143,6 +154,17 @@ public class CloudStorageRegistrar {
     }
     return new VfsConnectionAdmin( platform, new VfsConnectionStore.InSecureSettings( handle ), this::seal, s, () -> installed,
       VfsConnectionServiceImpl.AUDIT_LINES ).withPrincipals( () -> platformList( true ), () -> platformList( false ) );
+  }
+
+  /** Scheduled output on this plugin's service, checked as the current user; null before {@link #register}. */
+  public VfsOutput output() {
+    VfsConnectionServiceImpl s = service;
+    if ( s == null ) {
+      return null;
+    }
+    VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
+    return new VfsOutput( platform::currentUser, () -> s, id -> store.byId( id ).map( c -> new VfsOutput.Place( c.getName(),
+      c.getContainer(), c.getPrefix() ) ), platform::canAdminister, s::refused );
   }
 
   /** Encrypts a secret through the handle, bound to the connection and field. */

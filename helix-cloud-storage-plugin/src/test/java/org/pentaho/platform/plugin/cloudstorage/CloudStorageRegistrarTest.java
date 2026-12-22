@@ -15,6 +15,7 @@ package org.pentaho.platform.plugin.cloudstorage;
 import org.junit.After;
 import org.junit.Test;
 import org.pentaho.platform.api.engine.security.ISecureSettings;
+import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
 import org.pentaho.platform.api.vfs.VfsConnectionException;
 
@@ -81,17 +82,17 @@ public class CloudStorageRegistrarTest {
 
   /** Stands in for PentahoSystem. */
   static final class Registry implements CloudStorageRegistrar.Registry {
-    IVfsConnectionService published;
+    final Map<Class<?>, Object> published = new HashMap<>();
 
     @Override
-    public boolean hasService() {
-      return published != null;
+    public boolean has( Class<?> type ) {
+      return published.containsKey( type );
     }
 
     @Override
-    public Runnable publish( IVfsConnectionService service ) {
-      published = service;
-      return () -> published = null;
+    public <T> Runnable publish( T object, Class<T> type ) {
+      published.put( type, object );
+      return () -> published.remove( type );
     }
   }
 
@@ -126,11 +127,12 @@ public class CloudStorageRegistrarTest {
   @Test
   public void itDoesntRegisterWhenAServiceIsThereAlready() {
     IVfsConnectionService existing = mock( IVfsConnectionService.class );
-    registry.published = existing;
+    registry.published.put( IVfsConnectionService.class, existing );
     registrar = registrar( () -> Optional.of( new MemoryHandle() ) );
     registrar.register();
     assertNull( registrar.service() );
-    assertSame( existing, registry.published );
+    assertSame( existing, registry.published.get( IVfsConnectionService.class ) );
+    assertTrue( "nor scheduled output", !registry.has( ICloudOutputTarget.class ) );
   }
 
   @Test
@@ -141,12 +143,13 @@ public class CloudStorageRegistrarTest {
     assertTrue( new String( h.file, StandardCharsets.UTF_8 ).startsWith( "{\"version\":1,\"connections\":[" ) );
     registrar = registrar( () -> Optional.of( h ) );
     registrar.register();
-    assertSame( registrar.service(), registry.published );
+    assertSame( registrar.service(), registry.published.get( IVfsConnectionService.class ) );
+    assertTrue( registry.published.get( ICloudOutputTarget.class ) instanceof CloudOutputTarget );
     assertEquals( "Sales c1", registrar.service().find( "suzy", "sales c1" ).orElseThrow().name() );
     registrar.service().list( "suzy", "c1", "", null, 0, null );
     assertEquals( Integer.valueOf( 1 ), h.opened.get( "c1/secretKey" ) );
     registrar.unregister();
-    assertNull( registry.published );
+    assertTrue( registry.published.isEmpty() );
     registrar = null;
   }
 

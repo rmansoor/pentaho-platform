@@ -31,6 +31,7 @@ public class ApiException extends RuntimeException {
     CONFLICT( 409 ),
     IN_USE( 409 ),
     VALIDATION_FAILED( 422 ),
+    SOURCE_FAILED( 422 ),
     INTERNAL( 500 );
 
     private final int status;

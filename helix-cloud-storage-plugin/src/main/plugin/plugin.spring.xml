@@ -11,8 +11,8 @@
  * Change Date: 2030-06-15
  ******************************************************************************* -->
 <!--
-  Helix cloud storage (CWBA-573): publishes the VFS connections service in PentahoSystem, unless one is registered
-  already (an older data-access that still has it).
+  Helix cloud storage (CWBA-573): publishes the VFS connections service and the scheduled output target in
+  PentahoSystem, unless they are registered already (an older data-access that still has them).
 -->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -24,6 +24,10 @@
   <!-- REST under /plugin/helix-cloud-storage/api: the administrators' connections (Administer Security). -->
   <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
   <bean class="org.pentaho.platform.plugin.cloudstorage.ConnectionsResource">
+    <constructor-arg ref="cloudStorage"/>
+  </bean>
+  <!-- the schedule dialog's output targets and folders (any signed-in user, for themselves) -->
+  <bean class="org.pentaho.platform.plugin.cloudstorage.OutputResource">
     <constructor-arg ref="cloudStorage"/>
   </bean>
 </beans>
