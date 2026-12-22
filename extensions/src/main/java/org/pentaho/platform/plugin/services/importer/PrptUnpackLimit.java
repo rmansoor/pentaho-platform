@@ -15,9 +15,7 @@
 package org.pentaho.platform.plugin.services.importer;
 
 import java.io.ByteArrayInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -43,93 +41,29 @@ public final class PrptUnpackLimit {
   static final int MAX_UNPACKED_MB = 200;
   static final int MAX_ENTRIES = 10000;
   static final int MAX_RATIO = 100;
-  static final int RATIO_FROM = 1024 * 1024;
 
   private PrptUnpackLimit() {
   }
 
   /** Reads the whole file and throws a {@link PlatformImportException} that says why as soon as it is over a limit. */
   public static void check( byte[] prpt ) throws PlatformImportException {
-    long maxUnpacked = setting( UNPACKED_MB, MAX_UNPACKED_MB ) * 1024L * 1024L;
-    int maxEntries = setting( ENTRIES, MAX_ENTRIES );
-    int maxRatio = setting( RATIO, MAX_RATIO );
-    Counting counted = new Counting( new ByteArrayInputStream( prpt ) );
-    long total = 0;
-    int entries = 0;
-    byte[] buf = new byte[ 8192 ];
-    try ( ZipInputStream in = new ZipInputStream( counted ) ) {
+    UnpackLimit limit = limits();
+    try ( ZipInputStream in = limit.open( new ByteArrayInputStream( prpt ) ) ) {
       for ( ZipEntry e; ( e = in.getNextEntry() ) != null; ) {
-        if ( ++entries > maxEntries ) {
-          throw tooLarge( "The report holds more than " + maxEntries + " files, the most a report may hold" );
-        }
-        long packedAt = counted.count;
-        long size = 0;
-        for ( int n; ( n = in.read( buf ) ) > 0; ) {
-          size += n;
-          total += n;
-          if ( total > maxUnpacked ) {
-            throw tooLarge( "The report is larger than " + maxUnpacked / ( 1024 * 1024 ) + " MB unpacked, the most a report may be" );
-          }
-          long packed = Math.max( 1, counted.count - packedAt );
-          if ( size > RATIO_FROM && size > packed * maxRatio ) {
-            throw tooLarge( "A file in the report unpacks to more than " + maxRatio
-              + " times its packed size, more than a report's files do" );
-          }
-        }
+        limit.entry( e );
+        limit.skip( in );
       }
     } catch ( IOException e ) {
       // not a readable zip: the engine says so when it reads it
     }
   }
 
-  private static PlatformImportException tooLarge( String message ) {
-    return new PlatformImportException( message, PlatformImportException.PUBLISH_GENERAL_ERROR );
+  /** The limits as set now. */
+  static UnpackLimit limits() {
+    return UnpackLimit.configured( "report", UNPACKED_MB, MAX_UNPACKED_MB, ENTRIES, MAX_ENTRIES, RATIO, MAX_RATIO );
   }
 
   static int setting( String name, int fallback ) {
-    String v = System.getProperty( name );
-    if ( v == null || v.trim().isEmpty() ) {
-      return fallback;
-    }
-    try {
-      int n = Integer.parseInt( v.trim() );
-      return n > 0 ? n : fallback;
-    } catch ( NumberFormatException e ) {
-      return fallback;
-    }
-  }
-
-  /** Counts the bytes read from the packed file. */
-  private static final class Counting extends FilterInputStream {
-    long count;
-
-    Counting( InputStream in ) {
-      super( in );
-    }
-
-    @Override
-    public int read() throws IOException {
-      int b = super.read();
-      if ( b >= 0 ) {
-        count++;
-      }
-      return b;
-    }
-
-    @Override
-    public int read( byte[] b, int off, int len ) throws IOException {
-      int n = super.read( b, off, len );
-      if ( n > 0 ) {
-        count += n;
-      }
-      return n;
-    }
-
-    @Override
-    public long skip( long n ) throws IOException {
-      long s = super.skip( n );
-      count += s;
-      return s;
-    }
+    return UnpackLimit.setting( name, fallback );
   }
 }
