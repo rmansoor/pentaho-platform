@@ -205,7 +205,9 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   console="; Helix console loads at /pentaho/console/ ($script)"
 
   # CWBA-725: frame-ancestors 'self' and X-Frame-Options SAMEORIGIN on every response: the login page (anonymous) and
-  # a console page; a page with its own frame policy (the Studio Dashboards view) sends only that one.
+  # a console page; a page with its own frame policy (the Studio Dashboards view) sends only that one. Only for a zip
+  # that has the filter: the console e2e runs this script against the last published zip, which may predate it.
+  if grep -q FrameAncestorsFilter "$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml"; then
   frame_headers() { curl -sS -o /dev/null -D - "$@" | tr -d '\r' | grep -iE '^(content-security-policy|x-frame-options):' | sort; }
   want=$'Content-Security-Policy: frame-ancestors \'self\'\nX-Frame-Options: SAMEORIGIN'
   got=$(frame_headers "$BASE/Login")
@@ -221,6 +223,7 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
       || fail "the dashboard view should send only its own frame policy, got: ${got:-none}"
   fi
   console="$console; frame headers checked"
+  fi
 fi
 
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
