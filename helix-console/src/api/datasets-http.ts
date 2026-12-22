@@ -166,7 +166,47 @@ const tableListSchema = z.object({
   truncated: z.boolean(),
 });
 const stagingSettingsSchema = z.object({ connection: optionalString, schema: optionalString });
-const stagingStateSchema = stagingSettingsSchema.extend({ saved: stagingSettingsSchema, defaults: stagingSettingsSchema });
+const stagingStateSchema = stagingSettingsSchema.extend({
+  saved: stagingSettingsSchema,
+  defaults: stagingSettingsSchema,
+  moved: z.number().nullish().transform((v) => v ?? undefined),
+});
+const stagingMoveItemSchema = z.object({
+  id: z.string(),
+  name: optionalString,
+  connection: optionalString,
+  table: optionalString,
+  rows: z.number().nullish().transform((v) => v ?? undefined),
+  appended: z.number().default(0),
+  reloadable: z.boolean().nullish().transform((v) => v ?? undefined),
+  published: z.boolean().default(false),
+  canMove: z.boolean().default(false),
+  reason: optionalString,
+  state: z.enum(['READY', 'MOVED', 'SKIPPED', 'FAILED']).nullish().transform((v) => v ?? undefined),
+  movedTo: optionalString,
+  error: optionalString,
+  warning: optionalString,
+});
+const stagingMoveSchema = z.object({
+  to: z.string(),
+  schema: optionalString,
+  state: z.enum(['DRY_RUN', 'RUNNING', 'DONE']),
+  by: optionalString,
+  started: optionalString,
+  finished: optionalString,
+  moved: z.number().default(0),
+  failed: z.number().default(0),
+  left: z.number().default(0),
+  datasets: z.array(stagingMoveItemSchema).default([]),
+  wizardModels: z.array(z.string()).default([]),
+});
+const stagingMoveOutcomesSchema = z.array(z.object({
+  id: z.string(),
+  name: optionalString,
+  state: z.enum(['MOVED', 'SKIPPED', 'FAILED']),
+  reason: optionalString,
+  warning: optionalString,
+}));
 const pulledSchema = z.object({
   file: z.object({ name: z.string(), modified: z.string().optional(), size: z.number().optional(), fetchedAt: z.string().optional() }),
   unchanged: z.boolean(),
@@ -327,6 +367,13 @@ const errorSchema = z.object({
 });
 
 const enc = encodeURIComponent;
+/** POST .../settings/staging/move: a dry run, or the move itself (CWBA-413). */
+const stagingMoveUrl = (to: string, schema: string | undefined, dryRun: boolean) => {
+  const query = new URLSearchParams({ to, dryRun: String(dryRun) });
+  if (schema) query.set('schema', schema);
+  return `${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move?${query.toString()}`;
+};
+
 /** `"3"` or `W/"3"` -> `3`. */
 const versionOf = (response: Response) => (response.headers.get('ETag') ?? '').replace(/^W\//, '').replace(/^"|"$/g, '');
 const ifMatch = (version: string) => `"${version}"`;
@@ -688,6 +735,26 @@ export const httpDatasetSource: DatasetSource = {
       accept: 'application/json',
     });
     return read(response, stagingStateSchema);
+  },
+  async planStagingMove(to, schema) {
+    return read(await send('POST', stagingMoveUrl(to, schema, true), { accept: 'application/json' }), stagingMoveSchema);
+  },
+  async startStagingMove(to, schema) {
+    return read(await send('POST', stagingMoveUrl(to, schema, false), { accept: 'application/json' }), stagingMoveSchema);
+  },
+  async stagingMove(signal) {
+    try {
+      return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move`, signal), stagingMoveSchema);
+    } catch (e) {
+      if ((e instanceof DatasetError || e instanceof ApiError) && e.status === 404) return undefined;
+      throw e;
+    }
+  },
+  async undoStagingMove() {
+    return read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move/undo`, { accept: 'application/json' }), stagingMoveOutcomesSchema);
+  },
+  async finishStagingMove() {
+    return read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move/finish`, { accept: 'application/json' }), stagingMoveOutcomesSchema);
   },
   async tables(connection, signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/${enc(connection)}/tables`, signal), tableListSchema);
