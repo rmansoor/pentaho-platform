@@ -13,7 +13,11 @@
 package org.pentaho.platform.plugin.services.connectors;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
 import org.slf4j.Logger;
@@ -66,6 +70,27 @@ public final class Connectors {
    */
   public static Optional<Path> drivers() {
     return Optional.ofNullable( drivers );
+  }
+
+  /**
+   * The URL rules of the loaded JDBC connectors (CWBA-625), for the report engine's JDBC policy, which reads them by
+   * name so it needs no platform library: for each, "id", "prefixes" (its URL prefixes) and "driverClass". Only
+   * connectors that loaded give rules; one waiting for its driver, or refused, gives none.
+   */
+  public static List<Map<String, Object>> urlRules() {
+    ConnectorRegistry r = registry;
+    if ( r == null ) {
+      return List.of();
+    }
+    List<Map<String, Object>> out = new ArrayList<>();
+    for ( ConnectorRegistry.Connector c : r.connectors() ) {
+      ConnectorDescriptor d = c.descriptor();
+      if ( d.kind() == ConnectorDescriptor.Kind.JDBC && d.jdbc() != null && !d.jdbc().urlPrefixes().isEmpty() ) {
+        out.add( Map.of( "id", d.id(), "prefixes", List.copyOf( d.jdbc().urlPrefixes() ), "driverClass",
+          d.jdbc().driverClass() ) );
+      }
+    }
+    return List.copyOf( out );
   }
 
   /** Unloads every connector (the server stops). */
