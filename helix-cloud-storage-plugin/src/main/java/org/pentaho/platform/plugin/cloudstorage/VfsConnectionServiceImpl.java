@@ -440,11 +440,34 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
       try {
         clear.put( e.getKey(), secrets.open( record, e.getKey() ) );
       } catch ( IllegalStateException u ) {
+        if ( keyLocked( u ) ) {
+          VfsConnectionException locked = new VfsConnectionException( Kind.SECRETS_UNREADABLE, "The VFS connection \"" + record.getName()
+            + "\" can't be used: " + KEY_LOCKED );
+          locked.initCause( u.getCause() );
+          throw locked;
+        }
         throw new VfsConnectionException( Kind.SECRETS_UNREADABLE, "The VFS connection \"" + record.getName() + "\" can't be used: "
           + u.getMessage() + " (Administration › VFS connections)" );
       }
     }
     return clear;
+  }
+
+  /** What a client is told when the server's key for stored secrets is locked: entering secrets again wouldn't help. */
+  public static final String KEY_LOCKED = "an administrator must resolve the server's secret key for stored secrets first (see the "
+    + "documentation); entering the secrets again won't help";
+
+  /**
+   * Whether data-access refused because its key for stored secrets is locked (two different keys). It marks that with a
+   * cause named SecretKeyLocked, by name only, so this plugin needn't link against data-access.
+   */
+  public static boolean keyLocked( Throwable e ) {
+    for ( Throwable t = e; t != null; t = t.getCause() ) {
+      if ( "SecretKeyLocked".equals( t.getClass().getSimpleName() ) ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** The library's view of a stored connection: the authentication method and console-only settings move out of the settings. */
