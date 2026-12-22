@@ -31,6 +31,12 @@ public class AccessTokenStoreTest {
   private final AccessTokenStore store = new AccessTokenStore( repo, clock, new SecureRandom() );
 
   @Test
+  public void everyTokenHasAnExpiry() {
+    org.junit.Assert.assertThrows( IllegalArgumentException.class, () -> store.create( "alice", "Spoon", null ) );
+    assertTrue( repo.saved.isEmpty() );
+  }
+
+  @Test
   public void aTokenIsShownOnceAndStoredOnlyAsAHash() throws Exception {
     AccessTokenStore.Created created = store.create( "alice", "Spoon", Duration.ofDays( 90 ) );
     assertTrue( created.secret.matches( "hlx_[A-Za-z0-9_-]{43}" ) );

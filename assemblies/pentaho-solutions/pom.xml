@@ -552,6 +552,33 @@
               <overWriteSnapshots>true</overWriteSnapshots>
             </configuration>
           </execution>
+          <!-- The scheduler plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock
+               pentaho-scheduler-core, which can lose a scheduled run when another schedule ends at the same moment
+               (CWBA-503). Overwrite it with the patched jar from rmansoor/pentaho-scheduler-plugin helix/11.1
+               (published by patched-libraries.yml), under the same name, so there stays exactly one. Runs at
+               generate-resources, after unpack-plugins (process-sources). .github/check-patched-jars.py checks the
+               result. -->
+          <execution>
+            <id>patched-scheduler-plugin</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-scheduler-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/scheduler-plugin/lib</outputDirectory>
+                  <destFileName>pentaho-scheduler-core-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
           <!-- The Pentaho Reporting Output step (pentaho-reporting-plugins) and Automatic Documentation (pdi-core-plugins)
                bring their own reporting engine, and prefer it to the server's. Their zips are prebuilt with the stock
                engine, without the JDBC policy (CWBA-298): give them the server's jars (CWBA-400).

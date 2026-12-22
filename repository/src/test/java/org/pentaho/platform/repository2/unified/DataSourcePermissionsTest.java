@@ -43,6 +43,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -183,10 +184,13 @@ public class DataSourcePermissionsTest {
   public void otherFilesCostOneLookUpAndListingsNone() {
     clearInvocations( stored );
     repository.getDataForRead( "/public/schema.xml", SIMPLE );
-    verify( stored ).getFileById( "/public/schema.xml" );
+    // one look-up for the data sources' rule, one for the system folders' rule
+    verify( stored, times( 2 ) ).getFileById( "/public/schema.xml" );
     verify( stored ).getDataForRead( "/public/schema.xml", SIMPLE );
+    when( stored.getFileById( "/public" ) ).thenReturn( file( "/public" ) );
     repository.getChildren( "/public" );
     verify( stored ).getChildren( any( RepositoryRequest.class ) );
+    verify( stored ).getFileById( "/public" ); // the system folders' rule looks at the folder listed; this rule doesn't
     verifyNoMoreInteractions( stored );
   }
 
@@ -234,16 +238,20 @@ public class DataSourcePermissionsTest {
     when( stored.getAcl( lineage ) ).thenReturn( new RepositoryFileAcl.Builder( lineage, "admin", RepositoryFileSid.Type.USER )
       .entriesInheriting( false ).ace( "Administrator", RepositoryFileSid.Type.ROLE, RepositoryFilePermission.ALL ).build() );
     when( stored.getAcl( dataset ) ).thenReturn( new RepositoryFileAcl.Builder( dataset, "suzy", RepositoryFileSid.Type.USER ).build() );
-    refused( () -> repository.getDataForRead( lineage, SIMPLE ) );
-    refused( () -> repository.copyFile( lineage, "/home/someone", null ) );
-    refused( () -> repository.updateFile( file( lineage ), null, null ) );
-    repository.getDataForRead( dataset, SIMPLE ); // with permissions that let others in
+    // Through the repository, all of /etc/datasets is now kept for the system (SystemFolders refuses first), so this
+    // rule of its own is checked directly.
+    DataSourceFiles rule = new DataSourceFiles( stored );
+    refused( () -> rule.checkRead( lineage ) );
+    refused( () -> rule.checkCopy( lineage, "/home/someone" ) );
+    refused( () -> rule.checkWrite( lineage ) );
+    assertThrows( SystemFolderRefusedException.class, () -> repository.getDataForRead( lineage, SIMPLE ) );
+    rule.checkRead( dataset ); // with permissions that let others in
     String empty = "/etc/datasets/d1/runs.json";
     when( stored.getFile( empty ) ).thenReturn( file( empty ) );
     when( stored.getFileById( empty ) ).thenReturn( file( empty ) );
     when( stored.getAcl( empty ) ).thenReturn( new RepositoryFileAcl.Builder( empty, "suzy", RepositoryFileSid.Type.USER )
       .entriesInheriting( false ).build() );
-    repository.getDataForRead( empty, SIMPLE ); // no entries at all: not one kept for administrators
+    rule.checkRead( empty ); // no entries at all: not one kept for administrators
     IAuthorizationPolicy administrator = mock( IAuthorizationPolicy.class );
     when( administrator.isAllowed( any() ) ).thenReturn( true );
     PentahoSystem.clearObjectFactory();

@@ -60,35 +60,10 @@
 		<constructor-arg value="${defaultUser.defaultNonAdminUserPassword}" />
 	</bean>
 
+	<!-- Only the first administrator is made at start-up (CWBA-525). A server ships with no sample user and no published
+	     password for one: an administrator makes the sample users (Administration > Users > Sample users) and chooses their
+	     passwords. Users that earlier versions made stay; this list never deletes anyone. -->
 	<util:map id="defaultUserRoleMappings">
-		<entry key="suzy">
-			<util:list>
-				<ref bean="singleTenantAuthenticatedAuthorityName"/>
-				<value>Power User</value>
-			</util:list>
-		</entry>
-
-		<entry key="pat">
-			<util:list>
-				<ref bean="singleTenantAuthenticatedAuthorityName"/>
-				<value>Business Analyst</value>
-			</util:list>
-		</entry>
-
-		<entry key="bob">
-			<util:list>
-				<ref bean="singleTenantAuthenticatedAuthorityName"/>
-				<value>Schedule Power User</value>
-			</util:list>
-		</entry>
-
-		<entry key="tiffany">
-			<util:list>
-				<ref bean="singleTenantAuthenticatedAuthorityName"/>
-				<value>Report Author</value>
-			</util:list>
-		</entry>
-
 		<entry key-ref="singleTenantAdminUserName">
 			<util:list>
 				<ref bean="singleTenantAuthenticatedAuthorityName"/>
