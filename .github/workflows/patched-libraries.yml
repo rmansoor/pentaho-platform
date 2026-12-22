@@ -44,7 +44,9 @@ env:
   PLUGIN_ZIPS: pdi-core-plugins
 
 concurrency:
-  group: patched-libraries
+  # One group for the publish on helix-rebrand, one per other branch for dry runs: GitHub keeps only the newest pending
+  # run of a group, so a dry run sharing the publish's group cancelled a waiting publish (2026-12-22).
+  group: patched-libraries-${{ github.ref == 'refs/heads/helix-rebrand' && 'publish' || github.ref }}
   cancel-in-progress: false
 
 jobs:
