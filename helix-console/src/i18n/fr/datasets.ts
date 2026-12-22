@@ -716,6 +716,7 @@ export const datasets: Catalog['datasets'] = {
     sharesHint: 'Lecture : lister et lire les fichiers. Écriture : créer, remplacer et supprimer des fichiers. Résultats planifiés : recevoir les résultats des rapports planifiés. Chaque droit est distinct.',
     access: { READ: 'Lecture', WRITE: 'Écriture', SCHEDULED_OUTPUT: 'Résultats planifiés' },
     accessFor: '{access} pour {name}',
+    shareName: 'Rôle ou utilisateur',
     kindRole: 'Rôle',
     kindUser: 'Utilisateur',
     secretSaved: 'Enregistré ; saisissez pour remplacer',

@@ -446,26 +446,43 @@ function SharePermissions({ shares, onChange }: { shares: VfsShare[]; onChange: 
     <fieldset className="m-0 flex flex-col gap-2 rounded-card border border-border p-3">
       <legend className="px-1 text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.shares')}</legend>
       <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.vfs.sharesHint')}</p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {shares.map((share) => (
-          <li key={`${share.kind}:${share.name}`} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="min-w-[10rem] flex-1 truncate text-[13.5px]">
-              <span className="text-fg-muted">{share.kind === 'role' ? t('datasets.vfs.kindRole') : t('datasets.vfs.kindUser')}</span> {share.name}
-            </span>
+      {/* CWBA-753: one line per share, the three permissions in aligned columns under a header; each checkbox keeps
+          its own name ("Read for Role Power User"). */}
+      <table className="w-full border-collapse text-[13.5px]">
+        <thead>
+          <tr>
+            <th scope="col" className="sr-only">{t('datasets.vfs.shareName')}</th>
             {VFS_ACCESS.map((a) => (
-              <label key={a} className="flex items-center gap-1.5 text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={share.access.includes(a)}
-                  aria-label={t('datasets.vfs.accessFor', { access: t(`datasets.vfs.access.${a}`), name: share.name })}
-                  onChange={() => toggle(share, a)}
-                />
+              <th key={a} scope="col" className="w-px min-w-14 break-keep px-2 pb-1 text-center align-bottom text-[12px] font-semibold leading-tight text-fg-muted">
                 {t(`datasets.vfs.access.${a}`)}
-              </label>
+              </th>
             ))}
-          </li>
-        ))}
-      </ul>
+          </tr>
+        </thead>
+        <tbody>
+          {shares.map((share) => {
+            const who = `${share.kind === 'role' ? t('datasets.vfs.kindRole') : t('datasets.vfs.kindUser')} ${share.name}`;
+            return (
+              <tr key={`${share.kind}:${share.name}`} className="border-t border-border">
+                <th scope="row" className="max-w-0 truncate py-1.5 pr-2 text-left font-normal" title={who}>
+                  <span className="text-fg-muted">{share.kind === 'role' ? t('datasets.vfs.kindRole') : t('datasets.vfs.kindUser')}</span> {share.name}
+                </th>
+                {VFS_ACCESS.map((a) => (
+                  <td key={a} className="px-2 py-1.5 text-center">
+                    <input
+                      type="checkbox"
+                      className="size-4 align-middle"
+                      checked={share.access.includes(a)}
+                      aria-label={t('datasets.vfs.accessFor', { access: t(`datasets.vfs.access.${a}`), name: who })}
+                      onChange={() => toggle(share, a)}
+                    />
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </fieldset>
   );
 }

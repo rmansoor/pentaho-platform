@@ -716,6 +716,7 @@ export const datasets: Catalog['datasets'] = {
     sharesHint: 'Leer: listar y leer archivos. Escribir: crear, reemplazar y eliminar archivos. Resultados programados: recibir los resultados de informes programados. Cada uno es independiente.',
     access: { READ: 'Leer', WRITE: 'Escribir', SCHEDULED_OUTPUT: 'Resultados programados' },
     accessFor: '{access} para {name}',
+    shareName: 'Rol o usuario',
     kindRole: 'Rol',
     kindUser: 'Usuario',
     secretSaved: 'Guardado; escriba para reemplazarlo',

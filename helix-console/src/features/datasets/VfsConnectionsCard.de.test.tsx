@@ -38,9 +38,9 @@ describe('VFS connections in German (CWBA-392)', () => {
     expect(await within(card).findByRole('listitem', { name: 'Sales bucket' })).toHaveTextContent('Business Analyst (Lesen, Geplante Ausgabe)');
     await user.click(within(card).getByRole('button', { name: /Sales bucket bearbeiten/ }));
     const dialog = await screen.findByRole('dialog', { name: /Sales bucket bearbeiten/ });
-    expect(within(dialog).getByRole('checkbox', { name: 'Lesen für Business Analyst' })).toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'Schreiben für Business Analyst' })).not.toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'Geplante Ausgabe für Business Analyst' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Lesen für Rolle Business Analyst' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Schreiben für Rolle Business Analyst' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Geplante Ausgabe für Rolle Business Analyst' })).toBeChecked();
     expect(document.body.textContent).not.toContain('Cloud-Verbindung');
 
     // what a preset needs is said in German too; a preset the console doesn't know shows the server's own hint

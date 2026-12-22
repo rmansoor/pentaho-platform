@@ -704,6 +704,7 @@ export const datasets = {
     sharesHint: 'Read: list and read files. Write: create, replace and delete files. Scheduled output: receive the output of scheduled reports. Each is separate.',
     access: { READ: 'Read', WRITE: 'Write', SCHEDULED_OUTPUT: 'Scheduled output' },
     accessFor: '{access} for {name}',
+    shareName: 'Role or user',
     kindRole: 'Role',
     kindUser: 'User',
     secretSaved: 'Saved; type to replace',
