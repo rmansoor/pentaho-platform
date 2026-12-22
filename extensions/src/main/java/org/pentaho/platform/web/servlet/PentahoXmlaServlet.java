@@ -26,6 +26,7 @@ import mondrian.server.RepositoryContentFinder;
 import mondrian.spi.CatalogLocator;
 import mondrian.spi.impl.ServletContextCatalogLocator;
 import mondrian.xmla.XmlaException;
+import mondrian.xmla.XmlaHandler;
 import mondrian.xmla.XmlaHandler.ConnectionFactory;
 import mondrian.xmla.impl.DynamicDatasourceXmlaServlet;
 import org.apache.commons.collections.CollectionUtils;
@@ -99,6 +100,8 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
 
   private final MondrianCatalogHelper mondrianCatalogService;
   private CatalogLocator catalogLocator;
+  private ConnectionFactory connections;
+  private XmlaHandler handler;
 
   // - Constructors ================================
 
@@ -246,7 +249,7 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
      * This wrapper for the connection factory allows us to override the list of roles with the ones defined in the
      * IPentahoSession and filter it through the IConnectionUserRoleMapper.
      */
-    return new ConnectionFactory() {
+    connections = new ConnectionFactory() {
       public Map<String, Object> getPreConfiguredDiscoverDatasourcesResponse() {
         return delegate.getPreConfiguredDiscoverDatasourcesResponse();
       }
@@ -333,6 +336,16 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
         }
       }
     };
+    return connections;
+  }
+
+  /** See {@link DetailRowsXmlaHandler}. */
+  @Override
+  protected XmlaHandler getXmlaHandler() {
+    if ( handler == null ) {
+      handler = new DetailRowsXmlaHandler( connections );
+    }
+    return handler;
   }
 
   @Override

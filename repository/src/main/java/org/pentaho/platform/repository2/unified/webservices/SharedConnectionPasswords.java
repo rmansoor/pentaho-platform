@@ -27,17 +27,27 @@ import org.pentaho.platform.security.policy.rolebased.actions.UseSharedConnectio
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 /**
- * The passwords of the shared database connections ({@code /etc/pdi/databases}) as the repository web service hands
- * them out and takes them back. Users with the "use shared connections" permission, administrators and the system get
- * them as stored. Others get the connection without its password, and when they save it without a password, the
- * stored one is kept. Code on the server reads connections directly and is not affected.
+ * The passwords of the shared database connections ({@code /etc/pdi/databases}) and slave servers
+ * ({@code /etc/pdi/slaveServers}) as the repository web service hands them out and takes them back. Users with the
+ * "use shared connections" permission, administrators and the system get them as stored. Others get them without
+ * their password, and without the connection's attributes, pooling properties and extra options whose names say they
+ * hold a password, secret, token, credential or key; when they save one without those values, the stored ones are
+ * kept. Code on the server reads connections directly and is not affected.
  */
 class SharedConnectionPasswords {
   static final String DATABASES = "/etc/pdi/databases";
-  /** The property PDI keeps a connection's password in. */
+  static final String SLAVE_SERVERS = "/etc/pdi/slaveServers";
+  /** The property PDI keeps a connection's or slave server's password in. */
   static final String PASSWORD = "PASSWORD";
+  /** The nodes in which PDI keeps a connection's attributes, pooling properties and extra options, by name. */
+  static final List<String> OPTIONS = List.of( "attributes", "poolProps", "extraOptions" );
+  /** The names of options that hold secrets, such as {@code EXTRA_OPTION_MYSQL.password} or {@code sslKeyPassword}. */
+  private static final Pattern SECRET = Pattern.compile(
+    "(?i).*(password|passwd|pwd|secret|token|credential|private.?key|api.?key|access.?key).*" );
   /** How PDI writes an empty password. */
   private static final String EMPTY_ENCODED = "Encrypted";
 
@@ -48,37 +58,41 @@ class SharedConnectionPasswords {
     this.repository = repository;
   }
 
-  /** The data of a file as it may go out: a shared connection without its password, unless the user may use it. */
+  /** The data of a file as it may go out: a shared connection without its secrets, unless the user may use it. */
   NodeRepositoryFileDataDto out( Serializable fileId, NodeRepositoryFileDataDto data ) {
     if ( data == null || data.getNode() == null || mayUse() || !isConnection( fileId ) ) {
       return data;
     }
-    List<DataPropertyDto> properties = data.getNode().getChildProperties();
-    if ( properties != null ) {
-      List<DataPropertyDto> kept = new ArrayList<>( properties );
-      kept.removeIf( property -> PASSWORD.equals( property.getName() ) );
-      data.getNode().setChildProperties( kept );
+    DataNodeDto root = data.getNode();
+    remove( root, PASSWORD::equals );
+    for ( DataNodeDto options : options( root ) ) {
+      remove( options, SharedConnectionPasswords::isSecret );
     }
     return data;
   }
 
   /**
-   * The data of a file as it is stored: a shared connection saved without a password by a user who didn't get it
-   * keeps the stored one.
+   * The data of a file as it is stored: a shared connection saved without its secrets by a user who didn't get them
+   * keeps the stored ones. A secret that is sent is stored.
    */
   NodeRepositoryFileDataDto in( Serializable fileId, NodeRepositoryFileDataDto data ) {
-    if ( fileId == null || data == null || data.getNode() == null || hasPassword( data.getNode() ) || mayUse()
-      || !isConnection( fileId ) ) {
+    if ( fileId == null || data == null || data.getNode() == null || mayUse() || !isConnection( fileId ) ) {
       return data;
     }
     NodeRepositoryFileData stored = repository.getDataForRead( fileId, NodeRepositoryFileData.class );
-    DataPropertyDto storedPassword = stored == null ? null : password( adapter.marshal( stored ).getNode() );
-    if ( storedPassword != null ) {
-      List<DataPropertyDto> properties = data.getNode().getChildProperties() == null ? new ArrayList<>()
-        : new ArrayList<>( data.getNode().getChildProperties() );
-      properties.removeIf( property -> PASSWORD.equals( property.getName() ) );
-      properties.add( storedPassword );
-      data.getNode().setChildProperties( properties );
+    DataNodeDto storedRoot = stored == null ? null : adapter.marshal( stored ).getNode();
+    if ( storedRoot == null ) {
+      return data;
+    }
+    DataNodeDto root = data.getNode();
+    keep( root, property( storedRoot, PASSWORD ) );
+    for ( DataNodeDto storedOptions : options( storedRoot ) ) {
+      List<DataPropertyDto> secrets = properties( storedOptions ).stream()
+        .filter( p -> isSecret( p.getName() ) && hasValue( p ) ).toList();
+      if ( !secrets.isEmpty() ) {
+        DataNodeDto options = child( root, storedOptions.getName() );
+        secrets.forEach( secret -> keep( options, secret ) );
+      }
     }
     return data;
   }
@@ -96,19 +110,64 @@ class SharedConnectionPasswords {
       return false;
     }
     String path = FilenameUtils.normalizeNoEndSeparator( file.getPath(), true );
-    return path != null && path.startsWith( DATABASES + RepositoryFile.SEPARATOR );
+    return path != null && ( path.startsWith( DATABASES + RepositoryFile.SEPARATOR )
+      || path.startsWith( SLAVE_SERVERS + RepositoryFile.SEPARATOR ) );
   }
 
-  private static boolean hasPassword( DataNodeDto node ) {
-    DataPropertyDto password = password( node );
-    String value = password == null ? null : password.getValue();
+  static boolean isSecret( String name ) {
+    return name != null && SECRET.matcher( name ).matches();
+  }
+
+  /** Keeps the stored value when the one sent is missing, blank or PDI's empty password. */
+  private static void keep( DataNodeDto node, DataPropertyDto stored ) {
+    if ( stored == null || hasValue( property( node, stored.getName() ) ) ) {
+      return;
+    }
+    List<DataPropertyDto> properties = new ArrayList<>( properties( node ) );
+    properties.removeIf( p -> stored.getName().equals( p.getName() ) );
+    properties.add( stored );
+    node.setChildProperties( properties );
+  }
+
+  private static boolean hasValue( DataPropertyDto property ) {
+    String value = property == null ? null : property.getValue();
     return value != null && !value.isBlank() && !EMPTY_ENCODED.equals( value.trim() );
   }
 
-  private static DataPropertyDto password( DataNodeDto node ) {
-    if ( node == null || node.getChildProperties() == null ) {
-      return null;
+  private static void remove( DataNodeDto node, Predicate<String> names ) {
+    if ( node.getChildProperties() != null ) {
+      List<DataPropertyDto> kept = new ArrayList<>( node.getChildProperties() );
+      kept.removeIf( property -> names.test( property.getName() ) );
+      node.setChildProperties( kept );
     }
-    return node.getChildProperties().stream().filter( p -> PASSWORD.equals( p.getName() ) ).findFirst().orElse( null );
+  }
+
+  private static List<DataNodeDto> options( DataNodeDto root ) {
+    return root.getChildNodes() == null ? List.of()
+      : root.getChildNodes().stream().filter( n -> OPTIONS.contains( n.getName() ) ).toList();
+  }
+
+  /** The node of that name under the root, added when the save has none. */
+  private static DataNodeDto child( DataNodeDto root, String name ) {
+    for ( DataNodeDto node : options( root ) ) {
+      if ( name.equals( node.getName() ) ) {
+        return node;
+      }
+    }
+    DataNodeDto node = new DataNodeDto();
+    node.setName( name );
+    node.setChildProperties( new ArrayList<>() );
+    List<DataNodeDto> nodes = root.getChildNodes() == null ? new ArrayList<>() : new ArrayList<>( root.getChildNodes() );
+    nodes.add( node );
+    root.setChildNodes( nodes );
+    return node;
+  }
+
+  private static List<DataPropertyDto> properties( DataNodeDto node ) {
+    return node == null || node.getChildProperties() == null ? List.of() : node.getChildProperties();
+  }
+
+  private static DataPropertyDto property( DataNodeDto node, String name ) {
+    return properties( node ).stream().filter( p -> name.equals( p.getName() ) ).findFirst().orElse( null );
   }
 }

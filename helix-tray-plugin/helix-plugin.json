@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "helix-tray",
+  "name": "Tray",
+  "version": "1.0.0",
+  "vendor": "Helix",
+  "description": "Runs pipelines on a fleet of Carte workers: the Tray page and its proxy to the Tray service.",
+  "kind": "server",
+  "license": "helix.tray",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  },
+  "provides": {
+    "menus": ["admin.perspective.overlay.helix-tray"],
+    "adminTabs": ["tray"],
+    "restPaths": ["/plugin/helix-tray/api"]
+  },
+  "settings": ["tray.properties"]
+}

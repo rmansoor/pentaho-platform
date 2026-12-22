@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Button, Card, cn } from '@helix/ui';
-import { useCancelJob, type TrayJob, type TrayWorker } from '../api/tray';
+import { useCancelJob, type JobExpectation, type TrayJob, type TrayWorker } from '../api/tray';
 import { t } from '../i18n';
-import { ago, duration, errorText, jobStateLabel } from './format';
+import { formatSize } from '../ui/format';
+import { ago, duration, errorText, jobStateLabel, span } from './format';
 
 /** Badge colours per job state, in the workers' tone family. */
 const JOB_TONE: Record<string, string | undefined> = {
@@ -26,6 +27,24 @@ function timing(job: TrayJob, now: number): string {
   }
   const s = since(job.submittedAt, now);
   return s === null ? '—' : t('tray.queue.waiting', { time: duration(s) });
+}
+
+/**
+ * What Tray expects from the pipeline's past runs (CWDI-333, CWDI-336): the usual time, and, when Tray could measure
+ * them, memory and processor time, always called an estimate.
+ */
+function Expected({ e }: { e: JobExpectation }) {
+  const time = t('tray.queue.expected.time', { typical: span(e.durationMs), most: span(e.p90DurationMs) });
+  const usage =
+    e.heapBytes != null && e.cpuMs != null
+      ? t('tray.queue.expected.usage', { memory: formatSize(e.heapBytes), cpu: span(e.cpuMs) })
+      : null;
+  return (
+    <span className="mt-0.5 block text-[11.5px] text-fg-muted" title={t('tray.queue.expected.basis', { runs: e.basedOnRuns })}>
+      {time}
+      {usage && <span className="block">{usage}</span>}
+    </span>
+  );
 }
 
 /** Why the job is where it is: Tray's placement note, or that the next dispatch pass will place it. */
@@ -134,6 +153,7 @@ export function QueueTable({ jobs, workers, now }: { jobs: TrayJob[]; workers: T
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-fg-soft" title={j.submittedAt}>
                       {timing(j, now)}
+                      {j.expected && <Expected e={j.expected} />}
                     </td>
                     <td className={cn('max-w-[340px] px-3 py-2.5 text-[12.5px]', r.waiting ? 'text-warning-fg' : 'text-fg-soft')}>
                       {r.text}
