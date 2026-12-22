@@ -36,6 +36,7 @@ final class TestHpk {
   final Map<String, byte[]> files = new LinkedHashMap<>();
   final String id;
   final String version;
+  private byte[] frozenSums;
 
   private TestHpk( String id, String version ) {
     this.id = id;
@@ -79,7 +80,16 @@ final class TestHpk {
     return id + "-" + version + ".hpk";
   }
 
+  /** Keeps SHA256SUMS as it is now, so a file changed afterwards no longer matches its checksum. */
+  TestHpk freezeSums() {
+    frozenSums = sums();
+    return this;
+  }
+
   byte[] sums() {
+    if ( frozenSums != null ) {
+      return frozenSums;
+    }
     StringBuilder b = new StringBuilder();
     new TreeMap<>( files ).forEach( ( path, bytes ) -> {
       if ( !path.equals( "SHA256SUMS.sig" ) ) {
