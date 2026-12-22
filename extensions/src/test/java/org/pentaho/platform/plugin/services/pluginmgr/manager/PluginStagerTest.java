@@ -245,6 +245,30 @@ public class PluginStagerTest {
   }
 
   @Test
+  public void aPreviewSaysWhatWouldChangeAndStagesNothing() throws Exception {
+    TestHpk first = TestHpk.server( "sales", "1.0.0" ).signedBy( key );
+    PluginStager.Preview p = stager( false ).preview( first.write( uploads ), first.fileName() );
+    assertEquals( PluginStager.Action.INSTALL, p.action() );
+    assertEquals( null, p.from() );
+    assertEquals( "1.0.0", p.version() );
+    assertEquals( "test-key", p.signedBy() );
+    assertEquals( List.of( "Helix >=1.0.0 <2.0.0" ), p.requires() );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+
+    stage( first, PluginStager.Action.INSTALL );
+    PluginStartup.apply( folders.system(), java.time.Clock.systemUTC() );
+    TestHpk next = TestHpk.server( "sales", "1.2.0" ).signedBy( key );
+    p = stager( false ).preview( next.write( uploads ), next.fileName() );
+    assertEquals( PluginStager.Action.UPGRADE, p.action() );
+    assertEquals( "1.0.0", p.from() );
+    assertEquals( "1.2.0", p.version() );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+
+    TestHpk older = TestHpk.server( "sales", "0.9.0" ).signedBy( key );
+    assertThrows( PackageRefusedException.class, () -> stager( false ).preview( older.write( uploads ), older.fileName() ) );
+  }
+
+  @Test
   public void aPdiOnlyPackageIsNotForTheServer() throws Exception {
     TestHpk p = TestHpk.of( "steps", "1.0.0", "pdi" ).text( "pdi/steps.jar", "jar" ).signedBy( key );
     assertEquals( Reason.BAD_MANIFEST, refusal( p, PluginStager.Action.INSTALL, false ) );

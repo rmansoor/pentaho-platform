@@ -28,7 +28,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -103,7 +105,9 @@ public class PluginInventory {
           manifest != null ? manifest.kind().json() : null,
           manifest != null ? manifest.license() : null,
           manifest == null, status, reason,
-          text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ) ) );
+          text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ),
+          data( manifest ), SignInSafety.appliesTo( folders.system(), folder ),
+          Files.isDirectory( folders.previous().resolve( folder ) ) ) );
       }
     }
     // plugins staged for their first install: nothing in system/ yet
@@ -115,12 +119,40 @@ public class PluginInventory {
             Manifest m = stagedManifest( id );
             out.put( id, new InstalledPlugin( id, m != null ? m.name() : id, m != null ? m.version().toString() : null,
               m != null ? m.vendor() : null, m != null ? m.kind().json() : null, m != null ? m.license() : null,
-              m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null ) );
+              m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null, data( m ),
+              m != null && SignInSafety.appliesTo( m ), false ) );
           }
         }
       }
     }
     return List.copyOf( out.values() );
+  }
+
+  private static List<String> data( Manifest m ) {
+    return m == null ? List.of() : m.data().stream().map( d -> d.root() + ":" + d.path() ).toList();
+  }
+
+  /** The changes waiting for the next start: staged ones, then plugins turned off or on since this start. */
+  public List<Map<String, String>> pendingChanges() throws IOException {
+    List<Map<String, String>> out = new ArrayList<>();
+    for ( org.pentaho.helix.plugins.stage.Stager.Change c
+      : new org.pentaho.helix.plugins.stage.Stager( org.pentaho.helix.plugins.stage.Layout.server( folders.system() ),
+        java.time.Clock.systemUTC() ).pending() ) {
+      Map<String, String> m = new LinkedHashMap<>();
+      m.put( "id", c.id() );
+      m.put( "action", c.action() == null ? null : c.action().json() );
+      m.put( "version", c.version() );
+      m.put( "stagedBy", c.stagedBy() );
+      m.put( "stagedAt", c.stagedAt() );
+      out.add( m );
+    }
+    for ( String id : PluginToggles.changedSinceStart() ) {
+      Map<String, String> m = new LinkedHashMap<>();
+      m.put( "id", id );
+      m.put( "action", Files.exists( folders.system().resolve( id ).resolve( PluginToggles.MARKER ) ) ? "disable" : "enable" );
+      out.add( m );
+    }
+    return out;
   }
 
   /** True when a change waits for the next start. */

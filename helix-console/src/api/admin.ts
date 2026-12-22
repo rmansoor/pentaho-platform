@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { PLUGIN_ROOT } from './http';
 import type { PdiRun, PdiRunDetails, PdiStatus } from './pdi-status';
-import type { InstalledPlugins } from './plugin-manager';
+import type { InstalledPlugins, PluginActions } from './plugin-manager';
 import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
 /*
@@ -374,6 +374,8 @@ export interface AdminSource {
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
   /** The installed plugins and their status, from the Plugin Manager API v1. */
   getInstalledPlugins(signal?: AbortSignal): Promise<InstalledPlugins>;
+  /** Install, upgrade, roll back, turn off/on, remove and cancel; each applies at the next start (CWBA-563). */
+  pluginActions: PluginActions;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
@@ -397,8 +399,14 @@ export interface AdminSource {
 const http = () => import('./admin-http').then((m) => m.httpAdminSource);
 
 /** Every call loads the HTTP implementation first, then forwards. */
+const pluginActions = new Proxy({} as PluginActions, {
+  get: (_, name) => (...args: unknown[]) => http().then((source) => (source.pluginActions[name as keyof PluginActions] as (...a: unknown[]) => unknown)(...args)),
+});
 export const httpAdminSource = new Proxy({} as AdminSource, {
-  get: (_, name) => (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
+  get: (_, name) =>
+    name === 'pluginActions'
+      ? pluginActions
+      : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
 });
 
 const Context = createContext<AdminSource>(httpAdminSource);
