@@ -130,8 +130,8 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   }
 
   /**
-   * The record in a file, if this server sealed it: the repository's permissions don't keep others from writing
-   * here, so a file is taken only with a seal that holds. Anything else is refused and logged once.
+   * The record in a file, used only when it carries this server's seal ({@link RecordSeal}). Anything else is
+   * refused and logged once.
    */
   private FederatedUser accepted( RepositoryFile file, DataNode node ) {
     if ( !seal.holds( node ) ) {

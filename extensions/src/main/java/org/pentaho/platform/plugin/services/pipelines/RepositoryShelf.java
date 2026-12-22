@@ -35,9 +35,8 @@ import java.util.regex.Pattern;
 /**
  * The recipients of failure emails in the repository (CWBA-607), so every server of a cluster reads the same: one hidden
  * file per reference, {@code recipients-<reference>}, in {@link #FOLDER}. Read and written as the system; a record is
- * taken only when it carries a seal this server's key made ({@link RecordSeal}, key in {@code system/pipelines}), because
- * the repository's permissions don't keep others from writing under /etc. Only the entries that changed are written, so
- * servers adding and deleting their own entries at the same time don't undo each other's.
+ * used only when it carries this server's seal ({@link RecordSeal}, key in {@code system/pipelines}). Only the entries
+ * that changed are written, so servers adding and deleting their own entries at the same time don't undo each other's.
  */
 final class RepositoryShelf implements ScheduledRunRecipients.Shelf {
   private static final Log logger = LogFactory.getLog( RepositoryShelf.class );

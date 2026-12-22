@@ -109,7 +109,7 @@ public class RepositoryShelfTest {
   }
 
   @Test
-  public void aRecordWithoutThisServersSealOrUnderAnotherNameIsIgnored() throws Exception {
+  public void aRecordWithoutThisServersSealOrUnderAnotherNameIsNotUsed() throws Exception {
     String reference = server( seal ).keep( to( "ann@example.com" ) );
     ScheduledRunRecipients otherKey = server( new RecordSeal( () -> new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
       17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 } ) );
@@ -121,12 +121,12 @@ public class RepositoryShelfTest {
     files.copy( path, RepositoryShelf.FOLDER + "/recipients-" + other );
     assertEquals( Map.of(), server( seal ).now( other, LINEAGE ) );
 
-    // planted without a seal
-    DataNode planted = new DataNode( RepositoryShelf.NODE );
-    planted.setProperty( "reference", other );
-    planted.setProperty( "at", Instant.now().toString() );
-    planted.setProperty( "_SCH_EMAIL_TO", "mallory@example.com" );
-    files.put( RepositoryShelf.FOLDER + "/recipients-" + other, new NodeRepositoryFileData( planted ) );
+    // without a seal
+    DataNode unsealed = new DataNode( RepositoryShelf.NODE );
+    unsealed.setProperty( "reference", other );
+    unsealed.setProperty( "at", Instant.now().toString() );
+    unsealed.setProperty( "_SCH_EMAIL_TO", "mallory@example.com" );
+    files.put( RepositoryShelf.FOLDER + "/recipients-" + other, new NodeRepositoryFileData( unsealed ) );
     assertEquals( Map.of(), server( seal ).now( other, LINEAGE ) );
     assertEquals( Map.of( "_SCH_EMAIL_TO", "ann@example.com" ), server( seal ).now( reference, LINEAGE ) );
   }
