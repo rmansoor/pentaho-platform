@@ -49,6 +49,9 @@ export const files: Catalog['files'] = {
     titleTooltips: 'Titel als Tooltips anzeigen',
     showTree: 'Ordnerbaum anzeigen',
     hideTree: 'Ordnerbaum ausblenden',
+    hiddenFiles: 'Ausgeblendete Dateien',
+    descriptionsAsTooltips: 'Beschreibungen als Tooltips',
+    folderTree: 'Ordnerbaum',
   },
   reasons: {
     scheduleSelect: 'Wählen Sie einen Bericht oder eine Transformation aus, um sie zu planen',
@@ -124,6 +127,7 @@ export const files: Catalog['files'] = {
   details: {
     show: 'Detailbereich anzeigen',
     hide: 'Detailbereich ausblenden',
+    panel: 'Detailbereich',
   },
   applyChildren: {
     action: 'Auf alle Inhalte anwenden…',

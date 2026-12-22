@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { PLUGIN_ROOT } from './http';
 import type { PdiRun, PdiRunDetails, PdiStatus } from './pdi-status';
 import type { InstalledPlugins, PluginActions } from './plugin-manager';
+import type { DriversApi } from './connector-drivers';
 import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
 /*
@@ -376,6 +377,8 @@ export interface AdminSource {
   getInstalledPlugins(signal?: AbortSignal): Promise<InstalledPlugins>;
   /** Install, upgrade, roll back, turn off/on, remove and cancel; each applies at the next start (CWBA-563). */
   pluginActions: PluginActions;
+  /** Customer-supplied connector drivers (CWBA-623); absent where the server has none to offer. */
+  connectorDrivers?: DriversApi;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
@@ -402,11 +405,17 @@ const http = () => import('./admin-http').then((m) => m.httpAdminSource);
 const pluginActions = new Proxy({} as PluginActions, {
   get: (_, name) => (...args: unknown[]) => http().then((source) => (source.pluginActions[name as keyof PluginActions] as (...a: unknown[]) => unknown)(...args)),
 });
+const connectorDrivers = new Proxy({} as DriversApi, {
+  get: (_, name) => (...args: unknown[]) =>
+    http().then((source) => (source.connectorDrivers![name as keyof DriversApi] as (...a: unknown[]) => unknown)(...args)),
+});
 export const httpAdminSource = new Proxy({} as AdminSource, {
   get: (_, name) =>
     name === 'pluginActions'
       ? pluginActions
-      : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
+      : name === 'connectorDrivers'
+        ? connectorDrivers
+        : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
 });
 
 const Context = createContext<AdminSource>(httpAdminSource);
@@ -421,6 +430,7 @@ export const adminKeys = {
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
   installedPlugins: ['admin', 'installed-plugins'] as const,
+  pluginTokens: ['admin', 'plugin-tokens'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
   ssoSettings: ['admin', 'sso-settings'] as const,
   myTokens: ['admin', 'my-tokens'] as const,
