@@ -524,11 +524,13 @@ public class OakRepositoryBackend implements RepositoryBackend {
     }
     String found = jackrabbit2Data();
     if ( found != null ) {
-      // CWBA-282: say what to run; the tool ships in the server folder (migrate-repository/lib)
+      // CWBA-282: say what to run; the tool is a separate download unzipped into the server folder (CWBA-661)
       throw new IllegalStateException( "The Oak repository is empty, but this server's Jackrabbit 2 repository holds "
         + "content (" + found + "). To move it to Oak: stop the server, back up pentaho-solutions/system/jackrabbit "
-        + "and the Jackrabbit 2 database (on the bundled server: tomcat/bin/data/hsqldb), then run the migration tool "
-        + "from the server folder: ./migrate-repository.sh (migrate-repository.bat on Windows). Jackrabbit 2 was "
+        + "and the Jackrabbit 2 database (on the bundled server: tomcat/bin/data/hsqldb), then unzip the migration "
+        + "tool (helix-repository-migration-<version>.zip, a separate download) into the server folder and run it "
+        + "there: "
+        + "./migrate-repository.sh (migrate-repository.bat on Windows). Jackrabbit 2 was "
         + "retired in this release (CWBA-182): to stay on it, keep running the previous release. To start an empty "
         + "Oak repository anyway, set oak.allowEmptyOverJackrabbit2=true in "
         + "pentaho-solutions/system/repository.spring.properties." );

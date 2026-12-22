@@ -79,10 +79,16 @@ let intlLocale = 'en-US';
 let messages: FirstTexts & Record<string, unknown> = en;
 const compiled = new Map<string, IntlMessageFormat>();
 
-function lookup(catalog: FirstTexts, key: string): string | undefined {
+/** A message as written, or (in a build, when it uses ICU syntax) as parsed at build time: quality/precompile-messages.ts. */
+type Message = string | ConstructorParameters<typeof IntlMessageFormat>[0];
+declare const __I18N_PRECOMPILED__: boolean | undefined;
+/** In a build every string message is plain text (the rest is precompiled), and there is no parser. */
+const PRECOMPILED = typeof __I18N_PRECOMPILED__ !== 'undefined' && __I18N_PRECOMPILED__;
+
+function lookup(catalog: FirstTexts, key: string): Message | undefined {
   let node: unknown = catalog;
   for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
-  return typeof node === 'string' ? node : undefined;
+  return typeof node === 'string' || Array.isArray(node) ? (node as Message) : undefined;
 }
 
 /** The message for `key` in the current language, with `values` filled in. */
@@ -90,6 +96,7 @@ export function t(key: MessageKey, values?: Values): string {
   let format = compiled.get(key);
   if (!format) {
     const text = lookup(messages, key) ?? lookup(en, key) ?? key;
+    if (PRECOMPILED && typeof text === 'string') return text;
     format = new IntlMessageFormat(text, intlLocale);
     compiled.set(key, format);
   }

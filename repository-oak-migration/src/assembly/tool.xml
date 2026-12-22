@@ -1,0 +1,60 @@
+<assembly xmlns="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.3"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/plugins/maven-assembly-plugin/assembly/1.1.3 http://maven.apache.org/xsd/assembly-1.1.3.xsd">
+  <!-- helix-repository-migration-<version>.zip (CWBA-661): the Jackrabbit 2 -> Oak migration tool as its own download.
+       No base folder: it is unzipped into the Pentaho server folder, next to set-pentaho-env.sh. The scripts put
+       migrate-repository/lib first, then the server's tomcat/webapps/pentaho/WEB-INF/lib and tomcat/lib, so lib holds
+       only what the server lacks. -->
+  <id>tool</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+
+  <fileSets>
+    <fileSet>
+      <directory>src/dist</directory>
+      <outputDirectory>.</outputDirectory>
+      <includes>
+        <include>*.sh</include>
+      </includes>
+      <fileMode>0755</fileMode>
+      <lineEnding>unix</lineEnding>
+    </fileSet>
+    <fileSet>
+      <directory>src/dist</directory>
+      <outputDirectory>.</outputDirectory>
+      <includes>
+        <include>*.bat</include>
+      </includes>
+      <lineEnding>dos</lineEnding>
+    </fileSet>
+    <fileSet>
+      <directory>src/dist/migrate-repository</directory>
+      <outputDirectory>migrate-repository</outputDirectory>
+    </fileSet>
+  </fileSets>
+
+  <dependencySets>
+    <dependencySet>
+      <outputDirectory>migrate-repository/lib</outputDirectory>
+      <useProjectArtifact>true</useProjectArtifact>
+      <scope>runtime</scope>
+      <includes>
+        <include>pentaho:pentaho-platform-repository-oak-migration</include>
+        <!-- org.apache.jackrabbit.oak.upgrade only, not Apache's fat jar (CWBA-661) -->
+        <include>pentaho:pentaho-platform-repository-oak-upgrade</include>
+        <!-- Jackrabbit 2, which the WAR no longer has (CWBA-182): the tool reads it -->
+        <include>org.apache.jackrabbit:jackrabbit-core</include>
+        <include>org.apache.jackrabbit:jackrabbit-data</include>
+        <include>org.apache.jackrabbit:oak-segment</include>
+        <include>net.sf.jopt-simple:jopt-simple</include>
+        <include>cglib:cglib</include>
+        <include>com.sun.activation:jakarta.activation</include>
+        <!-- Jackrabbit 2's own JDBC pool needs dbcp2 2.10+; the server has 2.9.0 -->
+        <include>org.apache.commons:commons-dbcp2</include>
+        <include>org.apache.commons:commons-pool2</include>
+      </includes>
+    </dependencySet>
+  </dependencySets>
+</assembly>
