@@ -1,0 +1,114 @@
+name: platform-snapshots
+
+# Publishes the platform jars other repositories compile against as 11.1.0.0-SNAPSHOT to this repository's GitHub
+# Packages Maven registry, on every push to helix-rebrand (never on a pull request). Before this, the registry held
+# the stock jars uploaded on 2026-11-29, so data-access and the plugins compiled against an old platform API.
+#
+#   pentaho-platform-ce-parent (the parent POM), -api, -core, -repository, the two repository backends
+#   (Jackrabbit 2, Oak), helix-security-web and -extensions: api, core, repository and extensions, with what they
+#   need from this repository (-am). data-access compiles against api, core, repository and extensions; the cloud
+#   storage plugin (CWBA-573) is a module here and needs no data-access classes.
+#
+# Tests are not run again here: every change reaches helix-rebrand through a pull request whose Repository CI ran them.
+#
+# Rules:
+# - It publishes only on a push to helix-rebrand in rmansoor/pentaho-platform itself. A pull request (from a branch
+#   here or from a fork), a run by hand, or a push in a fork is a dry run: it deploys into a folder on the runner,
+#   lists what it would publish, and publishes nothing. A pull request that changes this file gets one, since GitHub
+#   dispatches a workflow by hand only once it is on the default branch.
+# - It uses no secret: only this workflow's GITHUB_TOKEN, with packages: write, for reading and publishing. The token
+#   publishes only to this repository's packages (all of the above are linked to it).
+# - It publishes only -SNAPSHOT versions: every module's version is checked before anything is deployed.
+
+on:
+  push:
+    branches: [ helix-rebrand ]
+    paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**',
+             'helix-security-web/**', 'extensions/**', 'pom.xml', '.mvn/**',
+             '.github/workflows/platform-snapshots.yml', '.github/ci-maven-settings.sh', '.github/ci-mvn.sh',
+             '.github/actions/**' ]
+  pull_request:
+    # a dry run, to check a change to this workflow before it publishes
+    paths: [ '.github/workflows/platform-snapshots.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # one publish at a time; a newer push waits for the one running (a cancelled deploy can leave half a snapshot)
+  group: platform-snapshots-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # no secret: reading goes through this workflow's own token, as for patched-libraries
+  PACKAGES_READ_TOKEN: ${{ github.token }}
+  MAVEN_ARGS: -B -ntp
+  MAVEN_OPTS: -Xmx3g
+  MODULES: api,core,repository,extensions
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/helix-rebrand' && github.repository == 'rmansoor/pentaho-platform' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/maven
+        with:
+          java-version: '21'
+          packages-token: ${{ github.token }}
+      - name: Only -SNAPSHOT versions
+        # every module that would be deployed; a release version stops the run before anything is published
+        run: |
+          .github/ci-mvn.sh $MAVEN_ARGS -pl "$MODULES" -am \
+            org.apache.maven.plugins:maven-enforcer-plugin:3.5.0:enforce -Denforcer.rules=requireSnapshotVersion
+      - name: Publishing credentials
+        if: env.PUBLISH == 'true'
+        # a second server entry for deploying, with this workflow's token (the token stays in the environment)
+        run: |
+          python3 - <<'PY'
+          import os
+          p = os.path.expanduser('~/.m2/settings.xml')
+          s = open(p).read()
+          entry = ('    <server>\n      <id>github-publish</id>\n      <username>${env.GITHUB_ACTOR}</username>\n'
+                   '      <password>${env.PUBLISH_TOKEN}</password>\n    </server>\n')
+          assert s.count('<servers>') == 1
+          open(p, 'w').write(s.replace('<servers>\n', '<servers>\n' + entry, 1))
+          PY
+      - name: Deploy
+        env:
+          PUBLISH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            TARGET=github-publish::default::https://maven.pkg.github.com/${{ github.repository }}
+          else
+            TARGET=dry-run::default::file://$RUNNER_TEMP/deploy
+          fi
+          .github/ci-mvn.sh $MAVEN_ARGS -pl "$MODULES" -am deploy -DskipTests -DaltDeploymentRepository="$TARGET"
+      - name: What was published
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            if [ "$PUBLISH" = true ]; then
+              echo "### Published to GitHub Packages (11.1.0.0-SNAPSHOT), commit ${GITHUB_SHA::10}"
+            else
+              echo "### Dry run on ${GITHUB_REF_NAME}: nothing published. It would publish:"
+            fi
+            echo
+            for m in . api core repository repository-jackrabbit2 repository-oak helix-security-web extensions; do
+              ls "$m"/target/*.jar 2>/dev/null | sed 's|^|- |'
+            done
+            if [ -d "$RUNNER_TEMP/deploy" ]; then
+              echo
+              echo "Deployed files:"
+              (cd "$RUNNER_TEMP/deploy" && find . -type f \( -name '*.jar' -o -name '*.pom' \) | sort | sed 's|^\./|- |')
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the Maven repository
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/maven-save-cache
