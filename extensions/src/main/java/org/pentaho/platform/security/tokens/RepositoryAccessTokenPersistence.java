@@ -9,18 +9,16 @@
  *
  * Change Date: 2030-06-15
  ******************************************************************************/
-package org.pentaho.platform.security.sso;
+package org.pentaho.platform.security.tokens;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.DataProperty;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SecurityHelper;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,37 +26,43 @@ import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
 /**
- * Access tokens in the repository: one hidden file per token under {@code /etc/helix-sso/tokens}, holding the
- * token's SHA-256 hash, never the token, and sealed with this server's key ({@link RecordSeal}). Read and written as
- * the system user; only sealed tokens with an expiry are taken.
+ * Access tokens in the repository: one hidden file per token in a hidden folder under {@code /etc} (helix-sso:
+ * {@code /etc/helix-sso/tokens}), holding the token's SHA-256 hash, never the token, and sealed with this server's key
+ * ({@link RecordSeal}). Read and written as the system user; only sealed tokens with an expiry are taken. The folder
+ * must be one of the repository's system folders, which only the system reads or writes.
  */
 public class RepositoryAccessTokenPersistence implements AccessTokenPersistence {
 
   private static final Log logger = LogFactory.getLog( RepositoryAccessTokenPersistence.class );
 
-  static final String TOKENS = RepositoryFederatedUserPersistence.ROOT + "/tokens";
+  private static final String ETC = "/etc";
+
+  private final String tokens;
 
   private final Supplier<IUnifiedRepository> repository;
   private final RecordSeal seal;
   /** Files already reported as refused, so that each is logged once. */
   private final Set<String> refused = ConcurrentHashMap.newKeySet();
-  private final RepositoryFederatedUserPersistence.SystemRunner system;
+  private final SystemRunner system;
 
-  public RepositoryAccessTokenPersistence() {
-    this( () -> PentahoSystem.get( IUnifiedRepository.class ), new RepositoryFederatedUserPersistence.SystemRunner() {
-      @Override
-      public <T> T run( Callable<T> work ) throws Exception {
-        ISecurityHelper helper = SecurityHelper.getInstance();
-        return helper.runAsSystem( work );
-      }
-    }, RecordSeal.forPlatform() );
+  /**
+   * @param folder       the tokens' folder, under {@code /etc} (e.g. {@code /etc/helix-sso/tokens})
+   * @param systemFolder the folder, relative to pentaho-solutions, that holds the seal's key (e.g. {@code system/helix-sso})
+   */
+  public RepositoryAccessTokenPersistence( String folder, String systemFolder ) {
+    this( folder, () -> PentahoSystem.get( IUnifiedRepository.class ), SystemRunner.platform(),
+      RecordSeal.forPlatform( systemFolder ) );
   }
 
-  RepositoryAccessTokenPersistence( Supplier<IUnifiedRepository> repository, RepositoryFederatedUserPersistence.SystemRunner system, RecordSeal seal ) {
+  public RepositoryAccessTokenPersistence( String folder, Supplier<IUnifiedRepository> repository, SystemRunner system,
+                                           RecordSeal seal ) {
+    if ( folder == null || !folder.startsWith( ETC + "/" ) || folder.contains( ".." ) || folder.endsWith( "/" ) ) {
+      throw new IllegalArgumentException( "The tokens' folder must be under " + ETC + ": " + folder );
+    }
+    this.tokens = folder;
     this.repository = repository;
     this.system = system;
     this.seal = seal;
@@ -69,7 +73,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     return system.run( () -> {
       IUnifiedRepository repo = repo();
       List<AccessToken> out = new ArrayList<>();
-      RepositoryFile folder = repo.getFile( TOKENS );
+      RepositoryFile folder = repo.getFile( tokens );
       if ( folder == null ) {
         return out;
       }
@@ -111,7 +115,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
   }
 
   /** The ids of the files refused so far. */
-  Set<String> refused() {
+  public Set<String> refused() {
     return Set.copyOf( refused );
   }
 
@@ -120,7 +124,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     system.run( () -> {
       IUnifiedRepository repo = repo();
       NodeRepositoryFileData data = new NodeRepositoryFileData( seal.seal( toNode( token ) ) );
-      RepositoryFile existing = repo.getFile( TOKENS + RepositoryFile.SEPARATOR + fileName( token.getId() ) );
+      RepositoryFile existing = repo.getFile( tokens + RepositoryFile.SEPARATOR + fileName( token.getId() ) );
       if ( existing == null ) {
         repo.createFile( folder( repo ).getId(),
           new RepositoryFile.Builder( fileName( token.getId() ) ).hidden( true ).build(), data, null );
@@ -135,7 +139,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
   public void delete( String id ) throws Exception {
     system.run( () -> {
       IUnifiedRepository repo = repo();
-      RepositoryFile existing = repo.getFile( TOKENS + RepositoryFile.SEPARATOR + fileName( id ) );
+      RepositoryFile existing = repo.getFile( tokens + RepositoryFile.SEPARATOR + fileName( id ) );
       if ( existing != null ) {
         repo.deleteFile( existing.getId(), true, null );
       }
@@ -151,20 +155,27 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     return repo;
   }
 
-  private static RepositoryFile folder( IUnifiedRepository repo ) {
-    RepositoryFile tokens = repo.getFile( TOKENS );
-    if ( tokens != null ) {
-      return tokens;
+  /** The tokens' folder, made hidden (with any missing hidden folders above it) when it isn't there yet. */
+  private RepositoryFile folder( IUnifiedRepository repo ) {
+    RepositoryFile here = repo.getFile( tokens );
+    if ( here != null ) {
+      return here;
     }
-    RepositoryFile root = repo.getFile( RepositoryFederatedUserPersistence.ROOT );
-    if ( root == null ) {
-      RepositoryFile etc = repo.getFile( RepositoryFederatedUserPersistence.ETC );
-      if ( etc == null ) {
-        throw new IllegalStateException( RepositoryFederatedUserPersistence.ETC + " is missing from the repository" );
+    RepositoryFile etc = repo.getFile( ETC );
+    if ( etc == null ) {
+      throw new IllegalStateException( ETC + " is missing from the repository" );
+    }
+    RepositoryFile parent = etc;
+    String path = ETC;
+    for ( String name : tokens.substring( ETC.length() + 1 ).split( "/" ) ) {
+      path = path + RepositoryFile.SEPARATOR + name;
+      RepositoryFile next = repo.getFile( path );
+      if ( next == null ) {
+        next = repo.createFolder( parent.getId(), new RepositoryFile.Builder( name ).folder( true ).hidden( true ).build(), null );
       }
-      root = repo.createFolder( etc.getId(), new RepositoryFile.Builder( "helix-sso" ).folder( true ).hidden( true ).build(), null );
+      parent = next;
     }
-    return repo.createFolder( root.getId(), new RepositoryFile.Builder( "tokens" ).folder( true ).hidden( true ).build(), null );
+    return parent;
   }
 
   /** Token ids are generated (letters, digits, '-', '_'), so they are safe file names. */
@@ -172,7 +183,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     return "token-" + id;
   }
 
-  static DataNode toNode( AccessToken t ) {
+  public static DataNode toNode( AccessToken t ) {
     DataNode node = new DataNode( "access-token" );
     node.setProperty( "id", t.getId() );
     node.setProperty( "user", t.getUser() );
@@ -195,7 +206,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     return node;
   }
 
-  static AccessToken fromNode( DataNode node ) {
+  public static AccessToken fromNode( DataNode node ) {
     String id = string( node, "id" );
     String user = string( node, "user" );
     String hash = string( node, "hash" );

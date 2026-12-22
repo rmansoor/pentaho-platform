@@ -47,6 +47,14 @@ function Expected({ e }: { e: JobExpectation }) {
   );
 }
 
+/** A queued job's probable wait (CWDI-336), as a range; Tray never promises a start time. */
+function waitText(w: NonNullable<TrayJob['expectedWait']>): string {
+  if (w.maxMs == null) return w.minMs > 0 ? t('tray.queue.wait.atLeast', { min: span(w.minMs) }) : '';
+  if (w.maxMs < 1000) return t('tray.queue.wait.now');
+  if (span(w.minMs) === span(w.maxMs)) return t('tray.queue.wait.about', { time: span(w.maxMs) });
+  return t('tray.queue.wait.range', { min: span(w.minMs), max: span(w.maxMs) });
+}
+
 /** Why the job is where it is: Tray's placement note, or that the next dispatch pass will place it. */
 function reason(job: TrayJob): { text: string; waiting: boolean } {
   if (job.placement?.startsWith('waiting: ')) return { text: job.placement.slice('waiting: '.length), waiting: true };
@@ -153,6 +161,11 @@ export function QueueTable({ jobs, workers, now }: { jobs: TrayJob[]; workers: T
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-fg-soft" title={j.submittedAt}>
                       {timing(j, now)}
+                      {j.state === 'QUEUED' && j.expectedWait && waitText(j.expectedWait) && (
+                        <span className="mt-0.5 block text-[11.5px] text-fg-soft" title={t('tray.queue.wait.basis')}>
+                          {waitText(j.expectedWait)}
+                        </span>
+                      )}
                       {j.expected && <Expected e={j.expected} />}
                     </td>
                     <td className={cn('max-w-[340px] px-3 py-2.5 text-[12.5px]', r.waiting ? 'text-warning-fg' : 'text-fg-soft')}>
