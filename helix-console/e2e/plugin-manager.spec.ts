@@ -66,12 +66,12 @@ test.describe('with test packages', () => {
     const dialog = page.getByRole('dialog', { name: `Install ${NAME}?` });
     await dialog.getByRole('button', { name: 'Install at the next start' }).click();
     await expect(page.getByText(`${NAME} 1.0.0 is installed at the next start.`)).toBeVisible();
-    // a plugin that isn't installed yet goes by its id in the waiting list
+    // the staged plugin is listed (restart needed) with its manifest's name, so the waiting list names it too
     const waiting = page.getByRole('status', { name: 'Waiting for the next start' });
-    await expect(waiting).toContainText(`Install ${ID} 1.0.0`);
+    await expect(waiting).toContainText(`Install ${NAME} 1.0.0`);
 
-    await waiting.getByRole('button', { name: `Cancel the change to ${ID}` }).click();
-    await expect(page.getByText(`The change to ${ID} is cancelled.`)).toBeVisible();
+    await waiting.getByRole('button', { name: `Cancel the change to ${NAME}` }).click();
+    await expect(page.getByText(`The change to ${NAME} is cancelled.`)).toBeVisible();
     await expect(waiting).toHaveCount(0);
   });
 
