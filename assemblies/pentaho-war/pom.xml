@@ -446,12 +446,9 @@
       <artifactId>log4j-jcl</artifactId>
       <scope>compile</scope>
     </dependency>
-    <dependency>
-      <groupId>ognl</groupId>
-      <artifactId>ognl</artifactId>
-      <version>${ognl.version}</version>
-      <scope>compile</scope>
-    </dependency>
+    <!-- CWBA-679: ognl 2.6.9 is no longer shipped. Nothing in the server uses it: the only references are
+         Spring Web Flow's optional OGNL expression parser (spring-binding; the platform uses only its collection
+         classes) and Kettle's unused org.pentaho.di.core.config.OgnlExpression. -->
     <dependency>
       <groupId>wsdl4j</groupId>
       <artifactId>wsdl4j</artifactId>
