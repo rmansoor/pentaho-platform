@@ -232,7 +232,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
 
   return (
     <div className="flex flex-col gap-7 pt-1">
-      <h1 className="m-0 text-[29px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
+      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
 
       {/* HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything. */}
       {create.length > 0 && (
