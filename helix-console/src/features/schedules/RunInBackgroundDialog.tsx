@@ -139,7 +139,7 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
             </Select>
           )}
         </Field>
-        <OutputKindChoice cloud={cloud} onChange={chooseKind} />
+        <OutputKindChoice kind={cloud ? 'cloud' : 'repository'} onChange={(kind) => chooseKind(kind === 'cloud')} />
         {cloud ? (
           <CloudTargetField value={folder} onChange={setFolder} />
         ) : (

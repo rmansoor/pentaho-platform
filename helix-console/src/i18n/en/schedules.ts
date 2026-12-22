@@ -280,6 +280,31 @@ export const schedules = {
     refused: "{count, plural, one {# schedule wasn't changed} other {# schedules weren't changed}}: {problem}",
     failed: "Couldn't change the owner: {message}",
   },
+  /** A report's rows written to a connector table (CWBA-729). */
+  connector: {
+    kind: 'Connector table',
+    connection: 'Connector connection',
+    chooseConnection: 'Choose a connector connection',
+    connectionHint: 'Connections shared with you for Write.',
+    checkedFor: 'Connections shared with you for Write. When you save, the server checks that {owner} may write to it.',
+    noConnections: 'No connector connection is shared with you for Write. An administrator can share one.',
+    connectionsFailed: "Couldn't list the connector connections: {message}",
+    unavailable: '{name} (no longer available)',
+    notOpen: 'This connector connection isn’t shared with you for Write any more. Choose another one to save.',
+    table: 'Table',
+    chooseTable: 'Choose a table',
+    tableHint: 'The table must already exist; its columns should match the report’s.',
+    tablesFailed: 'The tables couldn’t be listed: type the table’s name, such as schema.table.',
+    mode: 'Each run',
+    modes: { APPEND: 'Adds its rows', REPLACE: 'Replaces the table’s rows' },
+    modeHints: {
+      APPEND: 'If a run fails partway, rows it already wrote may stay; the run says how many.',
+      REPLACE: 'In one transaction: a run that fails leaves the table as it was.',
+    },
+    replaceUnsupported: "This connector can't replace a table's rows in one transaction, so only adding is offered.",
+    rowsNote: 'Each run writes the rows of the report’s main query, with this schedule’s parameter values, as the schedule’s owner. There is a limit on how many rows a run may write.',
+    describe: '{connection} / {table} ({mode, select, REPLACE {replace} other {add}})',
+  },
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Save the output in',

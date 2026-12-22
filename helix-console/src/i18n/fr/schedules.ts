@@ -283,6 +283,31 @@ export const schedules: Catalog['schedules'] = {
     refused: '{count, plural, one {# planification n’a pas été modifiée} other {# planifications n’ont pas été modifiées}} : {problem}',
     failed: 'Impossible de changer le propriétaire : {message}',
   },
+  /** Les lignes d’un rapport écrites dans une table de connecteur (CWBA-729). */
+  connector: {
+    kind: 'Table de connecteur',
+    connection: 'Connexion de connecteur',
+    chooseConnection: 'Choisissez une connexion de connecteur',
+    connectionHint: 'Connexions partagées avec vous en écriture.',
+    checkedFor: 'Connexions partagées avec vous en écriture. À l’enregistrement, le serveur vérifie que {owner} peut y écrire.',
+    noConnections: 'Aucune connexion de connecteur n’est partagée avec vous en écriture. Un administrateur peut en partager une.',
+    connectionsFailed: 'Impossible de lister les connexions de connecteur : {message}',
+    unavailable: '{name} (plus disponible)',
+    notOpen: 'Cette connexion de connecteur n’est plus partagée avec vous en écriture. Choisissez-en une autre pour enregistrer.',
+    table: 'Table',
+    chooseTable: 'Choisissez une table',
+    tableHint: 'La table doit déjà exister ; ses colonnes doivent correspondre à celles du rapport.',
+    tablesFailed: 'Impossible de lister les tables : saisissez le nom de la table, par exemple schema.table.',
+    mode: 'Chaque exécution',
+    modes: { APPEND: 'Ajoute ses lignes', REPLACE: 'Remplace les lignes de la table' },
+    modeHints: {
+      APPEND: 'Si une exécution échoue en cours de route, les lignes déjà écrites peuvent rester ; l’exécution indique combien.',
+      REPLACE: 'En une transaction : une exécution qui échoue laisse la table telle quelle.',
+    },
+    replaceUnsupported: 'Ce connecteur ne peut pas remplacer les lignes d’une table en une transaction ; seul l’ajout est proposé.',
+    rowsNote: 'Chaque exécution écrit les lignes de la requête principale du rapport, avec les valeurs de paramètres de cette planification, en tant que son propriétaire. Le nombre de lignes par exécution est limité.',
+    describe: '{connection} / {table} ({mode, select, REPLACE {remplacer} other {ajouter}})',
+  },
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Enregistrer le résultat dans',

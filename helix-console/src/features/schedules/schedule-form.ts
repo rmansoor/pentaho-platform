@@ -229,6 +229,9 @@ export function scheduleFormProblem(form: ScheduleForm): string | null {
     if (!rest || rest.startsWith('/')) return t('schedules.cloud.chooseConnection');
     const folder = rest.includes('/') ? rest.slice(rest.indexOf('/') + 1) : '';
     if (/(^|\/)\.\.(\/|$)|\\|%/.test(folder) || folder.startsWith('/')) return t('schedules.cloud.badFolder');
+  } else if (form.outputFolder.startsWith('connector:')) {
+    // a report's rows to a connector table (CWBA-729): the sheet checks the connection and table; no email
+    return recurrenceProblem(form);
   } else if (!form.outputFolder.startsWith('/')) return t('schedules.form.problems.folder');
   return recurrenceProblem(form) ?? emailProblem(form.email);
 }
@@ -290,6 +293,8 @@ const UI_PASS: Partial<Record<Repeat, string>> = { once: 'RUN_ONCE', seconds: 'S
 
 /** The JSON body for POST /job (and /job/update with `jobId`). `reportParameters` come from the prompt. */
 export function buildScheduleRequest(form: ScheduleForm, inputFile: string, owner: string, jobId?: string, reportParameters: JobParameter[] = []) {
+  // rows written to a connector table (CWBA-729) make no file: no email, no file name options
+  const rows = form.outputFolder.startsWith('connector:');
   return {
     ...(jobId ? { jobId } : {}),
     jobName: form.name.trim(),
@@ -299,9 +304,9 @@ export function buildScheduleRequest(form: ScheduleForm, inputFile: string, owne
     ...buildTrigger(form),
     jobParameters: [
       ...reportParameters.filter((p) => !isSystemParameter(p.name)),
-      ...emailParameters(form.email),
+      ...(rows ? [] : emailParameters(form.email)),
       ...form.keep,
-      ...outputOptions(form.dateFormat, form.overwrite),
+      ...(rows ? [] : outputOptions(form.dateFormat, form.overwrite)),
       { name: ACTION_USER, type: 'string', stringValue: [owner] },
     ],
   };
