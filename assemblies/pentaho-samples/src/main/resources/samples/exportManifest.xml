@@ -5383,42 +5383,6 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
-    <ExportManifestEntity path="public/Retail/Reports/Returns by Reason.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Returns by Reason.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Returns by Reason.xtable" isHidden="false" locale="en_US" description="Returned lines grouped by reason: product, channel, refund and whether it was restocked." title="Returns by Reason"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Retail/Reports/Stock-outs.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Stock-outs.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Stock-outs.xtable" isHidden="false" locale="en_US" description="Months in which a product ran out in a warehouse, by warehouse: days out and units sold." title="Stock-outs"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Retail/Reports/Top Products.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Top Products.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Top Products.xtable" isHidden="false" locale="en_US" description="Products by net sales within each department: units, net sales, margin and returns." title="Top Products"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
     <ExportManifestEntity path="public/Retail/Retail Overview.xboard">
         <ExportManifestProperty>
             <EntityMetaData name="Retail Overview.xboard" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Retail Overview.xboard" isHidden="false" locale="en_US" description="Sales, channels, promotions, returns and supply at a glance." title="Larkfield Outfitters Overview"/>
@@ -5506,6 +5470,42 @@
     <ExportManifestEntity path="public/Meridian Health/Reports/Patient Sheet.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Patient Sheet.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Patient Sheet.prpt" isHidden="false" locale="en_US" description="One page about one patient: details, a barcode and the list of visits." title="Patient Sheet"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Returns by Reason.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Returns by Reason.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Returns by Reason.prpt" isHidden="false" locale="en_US" description="Returned lines grouped by reason: product, channel, refund and whether it was restocked." title="Returns by Reason"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Stock-outs.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Stock-outs.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Stock-outs.prpt" isHidden="false" locale="en_US" description="Months in which a product ran out in a warehouse, by warehouse: days out and units sold." title="Stock-outs"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Top Products.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Top Products.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Top Products.prpt" isHidden="false" locale="en_US" description="Products by net sales within each department: units, net sales, margin and returns." title="Top Products"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>

@@ -77,6 +77,8 @@ public class ImportedScheduleOwners {
         // CWBA-377: the import helper would send a cloud target to the owner's home: left out, for everyone
         problem = org.pentaho.platform.web.http.api.resources.CloudOutputStreamProvider.parseTarget( schedule.getOutputFile() ) != null
           ? "its output goes to a cloud connection, which an import can't set up yet; schedule it again in the console."
+          : isConnectorTable( schedule.getOutputFile() )
+          ? "its rows go to a connector table, which an import can't set up yet; schedule it again in the console."
           : admin ? null : problemFor( owner, me, schedule );
       } catch ( IllegalArgumentException e ) {
         problem = e.getMessage();
@@ -157,5 +159,11 @@ public class ImportedScheduleOwners {
       owner = value;
     }
     return owner;
+  }
+
+  /** CWBA-729: whether an output names a connector table (one that can't be read counts: it can't be imported either). */
+  static boolean isConnectorTable( String outputFile ) {
+    return outputFile != null
+      && outputFile.trim().startsWith( org.pentaho.platform.api.scheduler2.IConnectorRowTarget.SCHEME );
   }
 }
