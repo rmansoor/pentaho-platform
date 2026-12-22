@@ -70,6 +70,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -101,10 +102,38 @@ public class SolutionImportHandler implements IPlatformImportHandler {
   protected static class ImportState {
     /** whether the import was partially successful. */
     protected boolean partialImport;
+    /** CWBA-514: names of files skipped because no import converter is registered for their extension. */
+    protected List<String> skippedFiles = new ArrayList<>();
     protected Map<String, RepositoryFileImportBundle.Builder> cachedImports = new HashMap<>();
     protected boolean overwriteFile;
     protected List<IRepositoryFileBundle> files = new ArrayList<>();
     protected boolean isPerformingRestore;
+    /** The zip's analysis models: the path of each schema. */
+    protected Set<String> schemas = new HashSet<>();
+    /** The path of a model's annotations to that of its schema. */
+    protected Map<String, String> annotations = new HashMap<>();
+    /** CWBA-546: the zip was over an unpacked-size limit; the import stops with this. */
+    protected UnpackLimit.TooLarge refused;
+  }
+
+  /** Administrator setting (CWBA-546): the largest unpacked size of an imported zip file, in MB. */
+  public static final String ZIP_UNPACKED_MB = "helix.import.maxUnpackedMB";
+  /** Administrator setting: the most files an imported zip file may hold. */
+  public static final String ZIP_ENTRIES = "helix.import.maxEntries";
+  /** Administrator setting: how many times larger one file in an imported zip file may get when unpacked. */
+  public static final String ZIP_RATIO = "helix.import.maxRatio";
+  /*
+   * The defaults fit a full repository export with room to spare. Measured: the server's samples unpack to 4.9 MB in
+   * 185 files, a QA regression repository to 19.6 MB in 2,020 files, a FoodMart repository with 500 reports to 40 MB
+   * in 3,785 files; no file over 1 MB unpacks to more than 27 times its packed size.
+   */
+  static final int ZIP_MAX_UNPACKED_MB = 10 * 1024;
+  static final int ZIP_MAX_ENTRIES = 1_000_000;
+  static final int ZIP_MAX_RATIO = 100;
+
+  static UnpackLimit zipLimits() {
+    return UnpackLimit.configured( "zip file", ZIP_UNPACKED_MB, ZIP_MAX_UNPACKED_MB, ZIP_ENTRIES, ZIP_MAX_ENTRIES,
+      ZIP_RATIO, ZIP_MAX_RATIO );
   }
 
   private List<IImportHelper> importHelpers = new ArrayList<>();
@@ -159,6 +188,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       getLogger().debug( " Start:  pre processing files and folder from the bundle" );
     }
     if ( !processZip( bundle.getInputStream(), importState ) ) {
+      if ( importState.refused != null ) {
+        // over a limit on what the zip unpacks to: say so, rather than import nothing quietly (CWBA-546)
+        throw importState.refused;
+      }
       // Something went wrong, do not proceed!
       return;
     }
@@ -195,7 +228,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       runImportHelpers( getImportCtx( importState ) );
     }
     if ( importState.partialImport ) {
-      throw new PlatformImportException( "Some files have invalid mime types",
+      throw new PlatformImportException(
+        Messages.getInstance().getString( "SolutionImportHandler.ERROR_PARTIAL_IMPORT_UNREGISTERED_MIME",
+          String.join( ", ", importState.skippedFiles ) ),
         PlatformImportException.PUBLISH_PARTIAL_UPLOAD );
     }
   }
@@ -220,6 +255,20 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     };
   }
 
+  /** The zip's files with the models' annotations last, so that it's known by then whether their model was imported. */
+  private static List<IRepositoryFileBundle> annotationsLast( ImportState importState, boolean encoded ) {
+    List<IRepositoryFileBundle> files = new ArrayList<>( importState.files );
+    files.sort( Comparator.comparing( f -> importState.annotations.containsKey( pathInZip( f, encoded ) ) ) );
+    return files;
+  }
+
+  private static String pathInZip( IRepositoryFileBundle file, boolean encoded ) {
+    String name = file.getFile().getName();
+    String path = file.getPath();
+    return RepositoryFilenameUtils.concat( PentahoPlatformImporter.computeBundlePath(
+      encoded ? ExportFileNameEncoder.decodeZipFileName( path ) : path ), encoded ? ExportFileNameEncoder.decodeZipFileName( name ) : name );
+  }
+
   protected void importRepositoryFilesAndFolders( ExportManifest manifest, IPlatformImportBundle bundle, ImportState importState ) throws IOException {
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_FILEFOLDER" ) );
@@ -235,7 +284,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     LocaleFilesProcessor localeFilesProcessor = new LocaleFilesProcessor();
     IPlatformImporter importer = PentahoSystem.get( IPlatformImporter.class );
 
-    for ( IRepositoryFileBundle fileBundle : importState.files ) {
+    Set<String> importedSchemas = new HashSet<>();
+    Set<String> refusedSchemas = new HashSet<>();
+    for ( IRepositoryFileBundle fileBundle : annotationsLast( importState, manifestVersion != null ) ) {
       String fileName = fileBundle.getFile().getName();
       String actualFilePath = fileBundle.getPath();
       if ( manifestVersion != null ) {
@@ -246,6 +297,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
           RepositoryFilenameUtils.concat( PentahoPlatformImporter.computeBundlePath( actualFilePath ), fileName );
 
       var cachedImports = importState.cachedImports;
+      if ( refusedSchemas.contains( importState.annotations.get( repositoryFilePath ) ) ) {
+        continue; // they belong to a model that stays as it was
+      }
       if ( cachedImports.containsKey( repositoryFilePath ) ) {
         getLogger().debug( "Repository object with path [ " + repositoryFilePath + " ] found in the cache" );
         byte[] bytes = IOUtils.toByteArray( fileBundle.getInputStream() );
@@ -258,8 +312,15 @@ public class SolutionImportHandler implements IPlatformImportHandler {
             getLogger().debug( "Successfully restored repository object with path [ " + repositoryFilePath + " ] from the cache" );
           }
           successfulFilesImportCount++;
+          if ( importState.schemas.contains( repositoryFilePath ) ) {
+            importedSchemas.add( repositoryFilePath );
+          }
           continue;
         } catch ( PlatformImportException e ) {
+          if ( PentahoPlatformImporter.isRefused( e ) ) {
+            refusedSchemas.add( repositoryFilePath );
+            continue; // the importer has logged it, and its file isn't one for the repository
+          }
           if ( importState.isPerformingRestore ) {
             getLogger().error( Messages.getInstance().getString( "SolutionImportHandler.ERROR_IMPORTING_REPOSITORY_OBJECT", repositoryFilePath, e.getLocalizedMessage() ) );
           }
@@ -354,6 +415,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       if ( bundleInputStream != null ) {
         bundleInputStream.close();
       }
+    }
+
+    if ( importState.isPerformingRestore && !importState.schemas.isEmpty() ) {
+      getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_SUCCESSFUL_MONDRIAN_DATASOURCE_IMPORT_COUNT", importedSchemas.size(), importState.schemas.size() ) );
     }
 
     // Process locale files.
@@ -788,7 +853,6 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_MONDRIAN_DATASOURCE" ) );
     }
     if ( null != mondrianList ) {
-      int successfulMondrianSchemaImport = 0;
       if ( importState.isPerformingRestore ) {
         getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_COUNT_MONDRIAN_DATASOURCE", mondrianList.size() ) );
       }
@@ -814,6 +878,7 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         bundleBuilder.withParam( "EnableXmla", xmlaEnabled );
 
         importState.cachedImports.put( exportManifestMondrian.getFile(), bundleBuilder );
+        importState.schemas.add( exportManifestMondrian.getFile() );
 
         String annotationsFile = exportManifestMondrian.getAnnotationsFile();
         if ( annotationsFile != null ) {
@@ -823,14 +888,8 @@ public class SolutionImportHandler implements IPlatformImportHandler {
                   importState.overwriteFile ).mime( "text/xml" ).hidden( RepositoryFile.HIDDEN_BY_DEFAULT ).schedulable(
                   RepositoryFile.SCHEDULABLE_BY_DEFAULT ).withParam( DOMAIN_ID, catName );
           importState.cachedImports.put( annotationsFile, annotationsBundle );
+          importState.annotations.put( annotationsFile, exportManifestMondrian.getFile() );
         }
-        successfulMondrianSchemaImport++;
-        if ( importState.isPerformingRestore ) {
-          getLogger().debug( " Successfully restored  [ " + exportManifestMondrian.getCatalogName() + " ] mondrian datasource" );
-        }
-      }
-      if ( importState.isPerformingRestore ) {
-        getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_SUCCESSFUL_MONDRIAN_DATASOURCE_IMPORT_COUNT", successfulMondrianSchemaImport, mondrianList.size() ) );
       }
     }
     if ( importState.isPerformingRestore ) {
@@ -895,14 +954,18 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     return path;
   }
 
-  private boolean processZip( InputStream inputStream, ImportState importState ) {
+  @VisibleForTesting
+  boolean processZip( InputStream inputStream, ImportState importState ) {
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_REPOSITORY_OBJECT" ) );
     }
-    try ( ZipInputStream zipInputStream = new ZipInputStream( inputStream ) ) {
+    UnpackLimit limit = zipLimits();
+    List<File> unpacked = new ArrayList<>();
+    try ( ZipInputStream zipInputStream = limit.open( inputStream ) ) {
       FileService fileService = new FileService();
       ZipEntry entry = zipInputStream.getNextEntry();
       while ( entry != null ) {
+        limit.entry( entry );
         final String entryName = RepositoryFilenameUtils.separatorsToRepository( entry.getName() );
         getLogger().debug( Messages.getInstance().getString( "ZIPFILE.ProcessingEntry", entryName ) );
         final String decodedEntryName = ExportFileNameEncoder.decodeZipFileName( entryName );
@@ -910,6 +973,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         boolean isDir = entry.isDirectory();
         if ( !isDir ) {
           if ( !solutionHelper.isInApprovedExtensionList( entryName ) ) {
+            getLogger().warn( Messages.getInstance().getString(
+                "SolutionImportHandler.WARN_SKIPPED_UNREGISTERED_MIME", decodedEntryName ) );
+            importState.skippedFiles.add( decodedEntryName );
+            limit.skip( zipInputStream );
             zipInputStream.closeEntry();
             entry = zipInputStream.getNextEntry();
             importState.partialImport = true;
@@ -925,8 +992,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
 
           tempFile = File.createTempFile( "zip", null );
           tempFile.deleteOnExit();
+          unpacked.add( tempFile );
           try ( FileOutputStream fos = new FileOutputStream( tempFile ) ) {
-            IOUtils.copy( zipInputStream, fos );
+            limit.copy( zipInputStream, fos );
           }
         } else {
           if ( !fileService.isValidFileName( entryName ) ) {
@@ -956,6 +1024,13 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         zipInputStream.closeEntry();
         entry = zipInputStream.getNextEntry();
       }
+    } catch ( UnpackLimit.TooLarge e ) {
+      getLogger().error( Messages.getInstance().getErrorString( "ZIPFILE.ExceptionOccurred", e.getLocalizedMessage() ) );
+      importState.refused = e;
+      // the files unpacked so far aren't used
+      unpacked.forEach( File::delete );
+      importState.files.clear();
+      return false;
     } catch ( IOException | PlatformImportException e ) {
       getLogger().error( Messages.getInstance()
           .getErrorString( "ZIPFILE.ExceptionOccurred", e.getLocalizedMessage() ), e );

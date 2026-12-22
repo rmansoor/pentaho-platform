@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Patio Heater Supply",
+  "description": "Patio heaters sold and stock-out days by month, 2022-2024: the autumn 2023 supply gap.",
+  "catalog": "Retail",
+  "cube": "Stock",
+  "rows": [
+    {
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year"
+    },
+    {
+      "level": "[Month].[Month]",
+      "hierarchy": "[Month]",
+      "caption": "Month"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m45",
+      "kind": "base",
+      "base": "[Measures].[Units Sold]",
+      "caption": "Units Sold",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m46",
+      "kind": "base",
+      "base": "[Measures].[Stock-out Days]",
+      "caption": "Stock-out Days",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f47",
+      "kind": "members",
+      "mode": "include",
+      "level": "[Product].[Category]",
+      "hierarchy": "[Product]",
+      "caption": "Category",
+      "members": [
+        {
+          "u": "[Product].[Outdoor Living].[Patio Heaters]",
+          "c": "Patio Heaters"
+        }
+      ]
+    },
+    {
+      "id": "f48",
+      "kind": "members",
+      "mode": "include",
+      "level": "[Month].[Year]",
+      "hierarchy": "[Month]",
+      "caption": "Year",
+      "members": [
+        {
+          "u": "[Month].[2022]",
+          "c": "2022"
+        },
+        {
+          "u": "[Month].[2023]",
+          "c": "2023"
+        },
+        {
+          "u": "[Month].[2024]",
+          "c": "2024"
+        }
+      ]
+    }
+  ],
+  "view": "combo",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

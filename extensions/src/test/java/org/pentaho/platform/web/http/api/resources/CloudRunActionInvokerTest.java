@@ -357,7 +357,7 @@ public class CloudRunActionInvokerTest {
   public void onceRegisteredTheSchedulerFindsIt() {
     // as ActionAdapterQuartzJob asks: PentahoSystem.get( IActionInvoker.class )
     CloudRunActionInvoker ours = new CloudRunActionInvoker( delegate );
-    CloudRunInvokerRegistrar.register( ours );
+    CloudRunInvokerRegistrar.register( IActionInvoker.class, ours );
     assertSame( ours, PentahoSystem.get( IActionInvoker.class ) );
   }
 
@@ -371,8 +371,7 @@ public class CloudRunActionInvokerTest {
   }
 
   @Test
-  public void itIsOnlyMadeWhenTheSchedulersInvokerAndACloudProviderExist() {
-    assertNull( CloudRunInvokerRegistrar.create( mock( IScheduler.class ), null ) );
+  public void itIsOnlyMadeWhenTheSchedulersInvokerCanBeLoaded() {
     assertNull( CloudRunInvokerRegistrar.create( null, target ) );
     // the plugin isn't on this class path: its invoker can't be loaded, so nothing is made (and nothing thrown)
     assertNull( CloudRunInvokerRegistrar.create( mock( IScheduler.class ), target ) );

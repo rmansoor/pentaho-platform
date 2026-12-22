@@ -357,7 +357,7 @@ describe('Tray page', () => {
       expect(within(sheet).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
       await user.click(within(await within(sheet).findByRole('list', { name: 'Recent runs' })).getAllByRole('button')[0]!);
       const run = await screen.findByRole('dialog', { name: /^Run of / });
-      expect(within(run).getByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
+      expect(await within(run).findByRole('note', { name: 'No logs from this worker' })).toHaveTextContent(text);
       expect(within(run).queryByRole('log')).toBeNull();
     });
   });
@@ -431,6 +431,57 @@ describe('Tray page', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Remove worker' }));
     await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Worker worker-04' })).toBeNull());
     await vi.waitFor(() => expect(within(table).queryByRole('button', { name: 'Open details for worker-04' })).toBeNull());
+  });
+
+  describe('a worker that rests after failed runs (CWDI-335)', () => {
+    const until = new Date();
+    until.setHours(10, 42, 0, 0);
+    const resting = { until: until.toISOString(), failures: 3, lastFailure: 'worker_gone: worker w went OFFLINE while it held the job' };
+
+    async function openRestingSheet() {
+      const source = createFixtureTraySource();
+      let cleared: string | null = null;
+      const mark = <W extends TrayWorker>(w: W): W => (w.name === 'worker-01' && !cleared ? { ...w, resting } : w);
+      await renderPage({
+        ...source,
+        listWorkers: async (s) => (await source.listWorkers(s)).map(mark),
+        getWorker: async (id, s) => mark(await source.getWorker(id, s)),
+        clearWorkerRest: async (id) => {
+          cleared = id;
+          return source.clearWorkerRest(id);
+        },
+      });
+      const user = userEvent.setup();
+      const table = (await screen.findAllByRole('table'))[0]!;
+      return { user, table, cleared: () => cleared };
+    }
+
+    it('is marked in the list, says until when in the sheet, and Clear ends it', async () => {
+      const { user, table, cleared } = await openRestingSheet();
+      const row = within(table).getByRole('button', { name: 'Open details for worker-01' }).closest('tr')!;
+      expect(within(row).getByText('Resting')).toHaveAttribute('title', 'Resting until 10:42 AM after 3 failed runs');
+
+      await user.click(within(table).getByRole('button', { name: 'Open details for worker-01' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Worker worker-01' });
+      expect(within(sheet).getByText('Resting until 10:42 AM after 3 failed runs')).toBeInTheDocument();
+      expect(within(sheet).getByText(/^Tray sends it new jobs only when no other worker can take them\./)).toBeInTheDocument();
+      expect(within(sheet).getByText('Last: worker_gone: worker w went OFFLINE while it held the job')).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Drain' })).toBeInTheDocument();
+
+      await user.click(within(sheet).getByRole('button', { name: 'Clear' }));
+      await vi.waitFor(() => expect(within(sheet).queryByText(/^Resting until/)).toBeNull());
+      expect(cleared()).toBe('carte-worker-7f9c');
+      await vi.waitFor(() => expect(within(row).queryByText('Resting')).toBeNull());
+    });
+
+    it('is explained in German', async () => {
+      await applyLanguage('de');
+      const { user, table } = await openRestingSheet();
+      await user.click(within(table).getAllByRole('button', { name: /worker-01/ })[0]!);
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByText('Pausiert bis 10:42 nach 3 fehlgeschlagenen Ausführungen')).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Pause beenden' })).toBeInTheDocument();
+    });
   });
 
   describe('a worker that is shutting down (CWDI-181)', () => {

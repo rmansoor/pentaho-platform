@@ -47,6 +47,10 @@ export const files = {
     titleTooltips: 'Show titles as tooltips',
     showTree: 'Show the folder tree',
     hideTree: 'Hide the folder tree',
+    // the View menu's checkbox items name the setting; the palette keeps the actions above
+    hiddenFiles: 'Hidden files',
+    descriptionsAsTooltips: 'Descriptions as tooltips',
+    folderTree: 'Folder tree',
   },
   selected: '{count} selected',
   itemCount: '{count, plural, one {# item} other {# items}}',
@@ -75,6 +79,7 @@ export const files = {
     restoreFailed: "Couldn't restore: {message}",
     trashFailed: "Couldn't move to trash: {message}",
     deleteFailed: "Couldn't delete: {message}",
+    busy: 'A scheduled report is saving its output in this folder right now. Try again in a moment, or pause the schedule.',
   },
   trashPage: {
     restore: 'Restore',
@@ -102,6 +107,7 @@ export const files = {
   details: {
     show: 'Show the details panel',
     hide: 'Hide the details panel',
+    panel: 'Details panel',
   },
   applyChildren: {
     action: 'Apply to everything inside…',

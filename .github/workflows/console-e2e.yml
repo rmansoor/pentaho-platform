@@ -66,6 +66,8 @@ jobs:
           sparse-checkout: |
             .github
             helix-console
+            # PdiStatusTab.test.tsx imports a fixture from the backend tests; the build (tsc) needs it on disk.
+            extensions/src/test/resources/PdiJobEntriesResourceTest
 
       - name: Download the plugins
         run: |
@@ -107,6 +109,29 @@ jobs:
         run: |
           bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
             data-access analytics-studio studio-reporting studio-dashboards
+
+      # Test packages for e2e/plugin-manager.spec.ts, built with the server's own PackageWriter. They are unsigned, so this
+      # throwaway server allows unsigned packages; the setting is read at each use, so no restart is needed.
+      - name: Build the test plugin packages
+        run: |
+          SRV="$WORK/run/pentaho-server"
+          JAR="$SRV/plugin-manager/lib/helix-plugins.jar"
+          [ -f "$JAR" ] || { echo "::error::The server zip has no $JAR"; exit 1; }
+          PKGS="$WORK/hpk"; mkdir -p "$PKGS"
+          for spec in '1.0.0:>=1.0.0 <2.0.0' '9.0.0:>=9.0.0'; do
+            v=${spec%%:*}; helix=${spec#*:}; dir="$WORK/hpk-build-$v"
+            mkdir -p "$dir/server"
+            echo '<plugin title="e2e-console" name="e2e-console"></plugin>' > "$dir/server/plugin.xml"
+            printf '{"manifestVersion": 1, "id": "e2e-console", "name": "E2E console demo", "version": "%s", "vendor": "Helix", "kind": "server", "license": "none", "requires": {"helix": "%s", "java": 17}}\n' "$v" "$helix" > "$dir/helix-plugin.json"
+            echo '{"bomFormat": "CycloneDX", "specVersion": "1.5", "components": []}' > "$dir/sbom.json"
+            java -cp "$JAR" org.pentaho.helix.plugins.pkg.PackageWriter \
+              --manifest "$dir/helix-plugin.json" --server "$dir/server" --sbom "$dir/sbom.json" --out "$PKGS"
+          done
+          ls -l "$PKGS"
+          mkdir -p "$SRV/pentaho-solutions/system/.plugin-manager"
+          printf '# the console e2e test only: its test plugin is not signed\nallow-unsigned=true\n' \
+            > "$SRV/pentaho-solutions/system/.plugin-manager/plugin-manager.properties"
+          echo "HELIX_E2E_PACKAGES=$PKGS" >> "$GITHUB_ENV"
 
       # The published build has the console of helix-rebrand; a pull request's tests need the pull request's console.
       - name: Use the pull request's console

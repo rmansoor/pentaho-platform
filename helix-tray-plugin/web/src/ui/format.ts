@@ -18,6 +18,12 @@ export function formatDateTime(date: Date | null): string | undefined {
   return date ? fmt().dateTime.format(date) : undefined;
 }
 
+/** "10:42" on the same day as {@code now}, otherwise the date too. */
+export function formatClock(date: Date, now: Date = new Date()): string {
+  if (date.toDateString() !== now.toDateString()) return fmt().dateTime.format(date);
+  return new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(date);
+}
+
 export const formatCount = (n: number): string => fmt().number.format(n);
 
 export function formatSize(bytes: number | undefined): string {

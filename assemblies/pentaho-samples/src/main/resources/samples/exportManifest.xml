@@ -4999,6 +4999,42 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail">
+        <ExportManifestProperty>
+            <EntityMetaData name="Retail" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Retail" isHidden="false" locale="en_US" description="Sample analyses, reports and a dashboard on synthetic retail data (Retail connection)." title="Retail"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses">
+        <ExportManifestProperty>
+            <EntityMetaData name="Analyses" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Retail/Analyses" isHidden="false" locale="en_US" title="Analyses"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports">
+        <ExportManifestProperty>
+            <EntityMetaData name="Reports" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Retail/Reports" isHidden="false" locale="en_US" title="Reports"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Flowboard SaaS/Analyses/AI Feature Adoption.xview">
         <ExportManifestProperty>
             <EntityMetaData name="AI Feature Adoption.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Analyses/AI Feature Adoption.xview" isHidden="false" locale="en_US" description="AI actions and AI actions per active user by quarter since the 2024 launch." title="AI Feature Adoption"/>
@@ -5275,6 +5311,126 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Loyalty Tiers.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Loyalty Tiers.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Loyalty Tiers.xview" isHidden="false" locale="en_US" description="Customers and net sales per customer by loyalty tier: Platinum customers are few and spend more than eight times as much as members, in more orders of about the same size." title="Loyalty Tiers"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Patio Heater Supply.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Patio Heater Supply.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Patio Heater Supply.xview" isHidden="false" locale="en_US" description="Patio heaters sold and stock-out days by month, 2022-2024: the autumn 2023 supply gap." title="Patio Heater Supply"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Promotions and Margin.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Promotions and Margin.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Promotions and Margin.xview" isHidden="false" locale="en_US" description="Each promotion's net sales, discount and gross margin: the deeper the discount, the thinner the margin." title="Promotions and Margin"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Return Rate by Category.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Return Rate by Category.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Return Rate by Category.xview" isHidden="false" locale="en_US" description="Share of order lines returned, by category, in stores and on the web." title="Return Rate by Category"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Sales by Channel.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Sales by Channel.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Sales by Channel.xview" isHidden="false" locale="en_US" description="Net sales by quarter, stores and web shop: the November-December peak and the web shop's growing share." title="Sales by Channel"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Analyses/Sales by State.xview">
+        <ExportManifestProperty>
+            <EntityMetaData name="Sales by State.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Sales by State.xview" isHidden="false" locale="en_US" description="Where the customers are: net sales by customer state on a US map." title="Sales by State"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Returns by Reason.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Returns by Reason.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Returns by Reason.xtable" isHidden="false" locale="en_US" description="Returned lines grouped by reason: product, channel, refund and whether it was restocked." title="Returns by Reason"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Stock-outs.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Stock-outs.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Stock-outs.xtable" isHidden="false" locale="en_US" description="Months in which a product ran out in a warehouse, by warehouse: days out and units sold." title="Stock-outs"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Top Products.xtable">
+        <ExportManifestProperty>
+            <EntityMetaData name="Top Products.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Top Products.xtable" isHidden="false" locale="en_US" description="Products by net sales within each department: units, net sales, margin and returns." title="Top Products"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Retail Overview.xboard">
+        <ExportManifestProperty>
+            <EntityMetaData name="Retail Overview.xboard" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Retail Overview.xboard" isHidden="false" locale="en_US" description="Sales, channels, promotions, returns and supply at a glance." title="Larkfield Outfitters Overview"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Flowboard SaaS/Reports/Chart Gallery.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Chart Gallery.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Chart Gallery.prpt" isHidden="false" locale="en_US" description="All 17 chart types on the same four rows." title="Chart Gallery"/>
@@ -5408,9 +5564,121 @@
         </parameters>
     </ExportManifestMondrian>
 
+    <ExportManifestMondrian file="Retail.mondrian.xml">
+        <catalogName>Retail</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Retail"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <!-- Studio Models examples (CWBA-469): docs/examples/guide.md in pentaho-studio-models -->
+    <ExportManifestMondrian file="Flowboard Subscriptions.mondrian.xml">
+        <catalogName>Flowboard Subscriptions</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Customer 360.mondrian.xml">
+        <catalogName>Flowboard Customer 360</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Billing.mondrian.xml">
+        <catalogName>Flowboard Billing</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Trials.mondrian.xml">
+        <catalogName>Flowboard Trials</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Flowboard Plans.mondrian.xml">
+        <catalogName>Flowboard Plans</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="SaaS"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Care Quality.mondrian.xml">
+        <catalogName>Meridian Care Quality</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Regions.mondrian.xml">
+        <catalogName>Meridian Regions</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
+    <ExportManifestMondrian file="Meridian Lab Volumes.mondrian.xml">
+        <catalogName>Meridian Lab Volumes</catalogName>
+        <xmlaEnabled>false</xmlaEnabled>
+        <parameters>
+            <entries>
+                <entry key="Provider" value="mondrian"/>
+                <entry key="DataSource" value="Healthcare"/>
+                <entry key="EnableXmla" value="false"/>
+            </entries>
+        </parameters>
+    </ExportManifestMondrian>
+
     <ExportManifestMetadata domainId="steel-wheels" file="metadata.xmi"/>
     <ExportManifestMetadata domainId="healthcare" file="healthcare.xmi"/>
     <ExportManifestMetadata domainId="saas" file="saas.xmi"/>
+    <ExportManifestMetadata domainId="retail" file="retail.xmi"/>
+    <ExportManifestMetadata domainId="Meridian Clinical" file="Meridian Clinical.xmi"/>
+    <ExportManifestMetadata domainId="Meridian Secure" file="Meridian Secure.xmi"/>
 
     <ExportManifestDatasource>
         <name>SampleData</name>
@@ -5476,6 +5744,34 @@
         <changed>false</changed>
         <connectionPoolingProperties/>
         <databaseName>saas</databaseName>
+        <databasePort>9001</databasePort>
+        <ns2:databaseType>
+            <defaultDatabasePort>9001</defaultDatabasePort>
+            <name>Hypersonic</name>
+            <shortName>HYPERSONIC</shortName>
+        </ns2:databaseType>
+        <extraOptions/>
+        <forcingIdentifiersToLowerCase>false</forcingIdentifiersToLowerCase>
+        <forcingIdentifiersToUpperCase>false</forcingIdentifiersToUpperCase>
+        <hostname>localhost</hostname>
+        <initialPoolSize>0</initialPoolSize>
+        <maximumPoolSize>20</maximumPoolSize>
+        <partitioned>false</partitioned>
+        <password>password</password>
+        <quoteAllFields>false</quoteAllFields>
+        <streamingResults>false</streamingResults>
+        <username>pentaho_user</username>
+        <usingConnectionPool>true</usingConnectionPool>
+        <usingDoubleDecimalAsSchemaTableSeparator>false</usingDoubleDecimalAsSchemaTableSeparator>
+    </ExportManifestDatasource>
+    <ExportManifestDatasource>
+        <name>Retail</name>
+        <accessType>NATIVE</accessType>
+        <accessTypeValue>NATIVE</accessTypeValue>
+        <attributes/>
+        <changed>false</changed>
+        <connectionPoolingProperties/>
+        <databaseName>retail</databaseName>
         <databasePort>9001</databasePort>
         <ns2:databaseType>
             <defaultDatabasePort>9001</defaultDatabasePort>

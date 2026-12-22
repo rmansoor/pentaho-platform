@@ -88,6 +88,20 @@ const SCHEDULED = { file: 'Income Statement (report).prpt', title: 'Income State
 /** The files a schedule wrote: they have its name, with a number from the second one on. */
 const outputs = async (server: Server, folder: string, name: string) => (await server.list(folder)).filter((file) => file.startsWith(name));
 
+/**
+ * Waits until a run that had already started has written its file: no new output for 10 seconds, or a minute in all.
+ * Deleting the folder while a run writes into it fails, or the folder comes back (CWBA-484).
+ */
+async function settled(server: Server, folder: string, name: string) {
+  let [count, quiet] = [-1, 0];
+  for (let i = 0; i < 30 && quiet < 5; i++) {
+    const now = (await outputs(server, folder, name)).length;
+    quiet = now === count ? quiet + 1 : 0;
+    count = now;
+    await new Promise((done) => setTimeout(done, 2_000));
+  }
+}
+
 /** Opens "New schedule" for the report in `folder`, names it and sets the folder for its output. */
 async function newSchedule(page: Page, folder: string, name: string, output: string) {
   await openFolder(page, folder);
@@ -144,7 +158,7 @@ test('A daily schedule run now writes its output to the chosen folder; deleting 
 });
 
 test('A schedule that repeats runs by itself, and stops while it is paused', { tag: ['@SWZ-02', '@SCH-04'] }, async ({ page, server, newFolder }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const name = 'e2e repeating inventory';
   const folder = await newFolder('schedule-repeating');
   const output = `${folder}/output`;
@@ -165,6 +179,7 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
     await sheet.getByLabel('From').fill(started.time);
     await sheet.getByRole('button', { name: 'Create schedule' }).click();
     await expect(page.getByText(`Scheduled "${name}"`)).toBeVisible();
+    // a start in the past moves to the schedule's next due time (CWBA-479), so two runs come within seconds
     await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 60_000, message: 'two runs by itself' }).toBeGreaterThanOrEqual(2);
 
     await page.goto('/pentaho/console/schedules');
@@ -181,5 +196,6 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
     await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 60_000, message: 'runs again' }).toBeGreaterThan(paused);
   } finally {
     await server.deleteSchedules(name);
+    await settled(server, output, name);
   }
 });

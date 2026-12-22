@@ -41,9 +41,15 @@ class Table:
         self.pk = pk if isinstance(pk, (list, tuple)) else [pk]
         self.comment = comment
         self.rows = []
+        # the longest text each column takes (VARCHAR(n), CHAR(n)): a longer value would make the whole INSERT fail at load
+        self.limits = [int(c[1].split("(")[1].rstrip(")")) if c[1].split("(")[0] in ("VARCHAR", "CHAR") else None
+                       for c in columns]
 
     def add(self, *row):
         assert len(row) == len(self.columns), (self.name, len(row), len(self.columns))
+        for v, n, c in zip(row, self.limits, self.columns):
+            if n is not None and isinstance(v, str) and len(v) > n:
+                raise ValueError("%s.%s takes %d characters, %r has %d" % (self.name, c[0], n, v, len(v)))
         self.rows.append(row)
 
     def ddl(self):

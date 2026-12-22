@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Flowboard Trials">
+  <Cube name="Trials">
+    <Table name="TRIAL" schema="PUBLIC"/>
+    <Measure name="Activated" column="ACTIVATED" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Converted" column="CONVERTED" aggregator="sum" formatString="#,##0" caption="Paying Customers"/>
+    <Measure name="Trial Count" column="TRIAL_COUNT" aggregator="sum" formatString="#,##0" caption="Trials Started"/>
+  </Cube>
+</Schema>

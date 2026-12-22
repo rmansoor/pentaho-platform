@@ -52,6 +52,7 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.services.solution.ComponentBase;
 import org.pentaho.platform.plugin.action.messages.Messages;
 import org.pentaho.platform.util.xml.w3c.XmlW3CHelper;
+import org.pentaho.platform.web.http.api.resources.services.BowlCaches;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -856,12 +857,12 @@ public class KettleComponent extends ComponentBase implements RowListener {
     return success;
   }
 
+  /**
+   * Always, before each run: a run must see the newest shared objects, also those changed on another server that
+   * shares the repository, which this server doesn't count (CWDI-367).
+   */
   protected void clearBowlCache( Repository repository ) {
-    if ( repository != null ) {
-      repository.getBowl().clearCache();
-    } else {
-      DefaultBowl.getInstance().clearCache();
-    }
+    BowlCaches.clear( repository != null ? repository.getBowl() : DefaultBowl.getInstance() );
   }
 
   private String getMonitorStepName() {

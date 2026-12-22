@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders, createQueryClient } from '../App';
 import { ApiError } from '../api/http';
-import { offersRunLog, type RunLogPart, type TrayRun, type TraySource, type TrayWorker } from '../api/tray';
+import { offersRunLog, runDetailsSchema, type RunLogPart, type TrayRun, type TraySource, type TrayWorker } from '../api/tray';
 import { createFixtureTraySource } from '../api/mock/tray-fixture';
 import { applyLanguage } from '../i18n';
+import transJson from '../api/mock/tray/run-details-trans.json';
 import { RunSheet } from './RunSheet';
-import { firstErrorOf } from './RunLog';
+import { firstErrorOf, linesOf } from './RunLog';
 import { appendLines, LOG_POLL_MS, MAX_CHARS, MAX_LINES } from './useRunLog';
 
 const run: TrayRun = { workerId: 'w1', workerName: 'worker-01', carteId: 'c1', kind: 'job', name: 'load_dw', state: 'running', status: 'Running' };
@@ -44,9 +45,15 @@ async function open(strict = false, of: TrayRun = run) {
   );
   const view = render(strict ? <StrictMode>{sheet}</StrictMode> : sheet);
   await tick(0);
+  // An ended run asks first whether Tray keeps its log; the answer and then the log take a few turns.
+  if (of.state !== 'running') await turns();
   return { ...view, queryClient };
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** A timer of 0 ms set while the clock is being moved is due 1 ms later, so the clock has to move. */
+const turns = async () => {
+  for (let i = 0; i < 4; i++) await tick(1);
+};
 const logText = () => screen.getByRole('log', { name: 'Log text of load_dw' }).textContent;
 
 describe('Run log', () => {
@@ -217,6 +224,7 @@ describe('Run log', () => {
     await tick(0);
     rerender(sheet(other));
     await tick(0);
+    await turns();
     expect([...pending.keys()]).toEqual(['c1', 'other-run']);
     await act(async () => pending.get('other-run')!(part('mine - ERROR: my own\n', 1, { running: false })));
     await act(async () => pending.get('c1')!(part('theirs - ERROR: not mine\n', 1, { running: false })));
@@ -256,6 +264,63 @@ describe('Run log', () => {
     it('are told from lines that only mention errors', () => {
       expect(firstErrorOf(['x - Finished processing (I=1, E=0)', 'x - 3 ERRORS'])).toBeNull();
       expect(firstErrorOf(['x - ERROR: ', 'y'])).toBe('x - ERROR: ');
+    });
+  });
+
+  describe('of one step or entry (CWDI-249)', () => {
+    const LOG = [
+      '2026/12/08 10:03:12 - load_dw - Start of job execution',
+      '2026/12/08 10:03:12 - load_dw - Starting entry [stg_orders]',
+      '2026/12/08 10:03:40 - Read orders.0 - Finished processing (I=48210, O=0, R=0, W=48210, U=0, E=0)',
+      '2026/12/08 10:03:41 - Write fact_sales.0 - ERROR (version 10.2) : Duplicate key',
+      'java.sql.SQLException: Duplicate key',
+      '\tat org.h2.Driver',
+      '2026/12/08 10:03:41 - Write fact_sales.1 - Finished processing',
+      '2026/12/08 10:03:42 - Read orders 2.0 - Finished processing',
+      '2026/12/08 10:03:43 - stg_orders - Finished job entry [stg_orders] (result=[true])',
+    ];
+
+    it('are the lines it logged, with the lines that carry on from them', () => {
+      expect(linesOf(LOG, { name: 'Write fact_sales', copy: 0, kind: 'step' })).toEqual(LOG.slice(3, 7));
+      expect(linesOf(LOG, { name: 'Read orders', copy: 0, kind: 'step' })).toEqual([LOG[2]]);
+      expect(linesOf(LOG, { name: 'stg_orders', copy: 0, kind: 'entry' })).toEqual([LOG[1], LOG[8]]);
+      // A name is text, not a pattern.
+      expect(linesOf(LOG, { name: 'Read.orders', copy: 0, kind: 'step' })).toEqual([]);
+    });
+
+    it('show when a step is chosen, failed first, until the whole log is asked for', async () => {
+      const trans: TrayRun = { ...run, kind: 'trans', state: 'running' };
+      const details = runDetailsSchema.parse(transJson);
+      const getRunDetails = vi.fn<TraySource['getRunDetails']>().mockResolvedValue({
+        ...details,
+        steps: details.steps!.map((s) => (s.name === 'Write fact_sales' ? { ...s, state: 'failed', errors: 1 } : s)),
+      });
+      getRunLog.mockResolvedValue(part(`${LOG.join('\n')}\n`, 9, { running: false }));
+      const queryClient = createQueryClient();
+      render(
+        <AppProviders queryClient={queryClient} traySource={{ ...createFixtureTraySource(), getRunLog, getRunDetails, listRuns: async () => ({ runs: [trans] }) }}>
+          <RunSheet run={trans} from={null} workers={[{ ...worker, capabilities: ['signed-dispatch', 'run-log', 'run-details'] } as TrayWorker]} now={Date.now()} />
+        </AppProviders>,
+      );
+      await turns();
+      const only = () => screen.getByRole('log', { name: /^Log lines of / }).textContent;
+      expect(only()).toBe(LOG.slice(3, 7).join('\n'));
+      expect(screen.getByText('Only the lines of Write fact_sales: 4 lines.')).toBeInTheDocument();
+
+      vi.useRealTimers();
+      fireEvent.click(within(screen.getByRole('table', { name: 'Steps' })).getByRole('button', { name: 'Read orders' }));
+      expect(only()).toBe(LOG[2]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show the whole log' }));
+      expect(logText()).toBe(LOG.join('\n'));
+      expect(screen.getByText('The whole log. Read orders is still chosen above.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Only Read orders' }));
+      expect(only()).toBe(LOG[2]);
+
+      // Chosen again: nothing is, and the log is whole.
+      fireEvent.click(within(screen.getByRole('table', { name: 'Steps' })).getByRole('button', { name: 'Read orders' }));
+      expect(logText()).toBe(LOG.join('\n'));
+      expect(screen.queryByRole('button', { name: 'Show the whole log' })).not.toBeInTheDocument();
     });
   });
 

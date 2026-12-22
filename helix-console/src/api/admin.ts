@@ -1,10 +1,10 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
-import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
-import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath, type PdiRun, type PdiRunDetails, type PdiStatus } from './pdi-status';
-import { EMPTY_PRESET, isEntraMultiTenant, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
-import { t } from '../i18n';
+import { PLUGIN_ROOT } from './http';
+import type { PdiRun, PdiRunAction, PdiRunDetails, PdiStatus } from './pdi-status';
+import type { InstalledPlugins, PluginActions } from './plugin-manager';
+import type { DriversApi } from './connector-drivers';
+import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
 /*
  * Users and roles (/api/userroledao). Lists come back as {users: string | string[]} /
@@ -14,22 +14,7 @@ import { t } from '../i18n';
  * PUC_VALIDATION_ERROR_MESSAGE header.
  */
 
-const list = (key: 'users' | 'roles') =>
-  z.object({ [key]: z.union([z.string(), z.array(z.string())]).nullish() }).transform((o) => {
-    const v = (o as Record<string, string | string[] | null | undefined>)[key];
-    return v == null ? [] : Array.isArray(v) ? v : [v];
-  });
-
-const tabs = (names: string[]) => encodeURIComponent(names.join('\t'));
 export const encodePassword = (password: string) => `ENC:${btoa(String.fromCharCode(...new TextEncoder().encode(password)))}`;
-
-async function put(path: string, body?: unknown) {
-  const response = await send('PUT', path, body === undefined ? {} : { body: JSON.stringify(body), contentType: 'application/json' });
-  if (!response.ok) {
-    const reason = response.headers.get('PUC_VALIDATION_ERROR_MESSAGE');
-    throw new ApiError(response.status, path, reason || `${response.status} ${response.statusText}`.trim());
-  }
-}
 
 /** How the console signs in to the mail server: the server's EmailConstants AUTH_TYPE_*. */
 export type MailAuth = 'no_auth' | 'basic' | 'XOAUTH2';
@@ -190,8 +175,8 @@ export interface SsoUser {
   objectId?: string | null;
 }
 
-const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
-const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
+export const SSO_USERS = `${PLUGIN_ROOT}/helix-sso/api/users`;
+export const SSO_SETTINGS = `${PLUGIN_ROOT}/helix-sso/api/settings`;
 
 /** How an identity provider gets its client secret, as the server reports it: never the value. */
 export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; env: string } | /** a private key, set in the file */ { kind: 'key' };
@@ -298,86 +283,6 @@ export interface SsoTestResult {
   issuer: string | null;
 }
 
-const presetSchema = z
-  .object({
-    tenant: z.string().nullish(),
-    authorityHost: z.string().nullish(),
-    domain: z.string().nullish(),
-    authorizationServer: z.string().nullish(),
-    userPoolId: z.string().nullish(),
-    region: z.string().nullish(),
-    baseUrl: z.string().nullish(),
-    realm: z.string().nullish(),
-  })
-  .nullish();
-
-const ssoSettingsSchema = z.object({
-  version: z.string(),
-  registrations: z.array(
-    z.object({
-      id: z.string(),
-      displayName: z.string().nullish(),
-      issuerUri: z.string().nullish(),
-      // an older plugin sends none of these: then the issuer is the one written
-      provider: z.string().nullish(),
-      issuerUriOverride: z.string().nullish(),
-      preset: presetSchema,
-      userNameClaim: z.string().nullish(),
-      groupsClaim: z.string().nullish(),
-      effectiveUserNameClaim: z.string().nullish(),
-      effectiveGroupsClaim: z.string().nullish(),
-      allowedDomains: z.array(z.string()).nullish(),
-      allowedTenants: z.array(z.string()).nullish(),
-      tenantDomains: z.array(z.object({ tenant: z.string(), domains: z.array(z.string()) })).nullish(),
-      allowUnlistedDomains: z.boolean().nullish(),
-      tenantRoleMaps: z.number().nullish(),
-      trustUnverifiedEmail: z.boolean().nullish(),
-      roleMap: z.array(z.object({ group: z.string(), roles: z.array(z.string()) })).nullish(),
-      clientId: z.string().nullish(),
-      scopes: z.array(z.string()),
-      bearerAudience: z.string().nullish(),
-      secret: z.object({ kind: z.enum(['none', 'value', 'env', 'key']), env: z.string().nullish() }),
-      serviceAccounts: z.number(),
-    }),
-  ),
-  roleMap: z.array(z.object({ group: z.string(), roles: z.array(z.string()) })),
-  defaultRole: z.string(),
-  autoRedirect: z.boolean(),
-});
-
-function toSsoSettings(body: z.infer<typeof ssoSettingsSchema>): SsoSettings {
-  return {
-    version: body.version,
-    registrations: body.registrations.map((r) => ({
-      id: r.id,
-      displayName: r.displayName ?? null,
-      issuerUri: r.issuerUri ?? null,
-      provider: toProviderKind(r.provider),
-      issuerUriOverride: r.issuerUriOverride !== undefined ? (r.issuerUriOverride ?? null) : (r.issuerUri ?? null),
-      preset: { ...EMPTY_PRESET, ...Object.fromEntries(Object.entries(r.preset ?? {}).map(([k, v]) => [k, v ?? null])) },
-      userNameClaim: r.userNameClaim ?? null,
-      groupsClaim: r.groupsClaim ?? null,
-      effectiveUserNameClaim: r.effectiveUserNameClaim ?? null,
-      effectiveGroupsClaim: r.effectiveGroupsClaim ?? null,
-      allowedDomains: r.allowedDomains ?? [],
-      allowedTenants: r.allowedTenants ?? [],
-      tenantDomains: r.tenantDomains ?? undefined,
-      allowUnlistedDomains: r.allowUnlistedDomains ?? undefined,
-      tenantRoleMaps: r.tenantRoleMaps ?? undefined,
-      trustUnverifiedEmail: r.trustUnverifiedEmail ?? false,
-      roleMap: r.roleMap ?? [],
-      clientId: r.clientId ?? null,
-      scopes: r.scopes,
-      bearerAudience: r.bearerAudience ?? null,
-      secret: r.secret.kind === 'env' ? { kind: 'env', env: r.secret.env ?? '' } : { kind: r.secret.kind },
-      serviceAccounts: r.serviceAccounts,
-    })),
-    roleMap: body.roleMap,
-    defaultRole: body.defaultRole,
-    autoRedirect: body.autoRedirect,
-  };
-}
-
 /** The body PUT sends: only what the server reads. */
 export function ssoSettingsBody(edit: SsoSettingsEdit): string {
   return JSON.stringify({
@@ -410,7 +315,7 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
     autoRedirect: edit.autoRedirect,
   });
 }
-const TOKENS = `${PLUGIN_ROOT}/helix-sso/api/tokens`;
+export const TOKENS = `${PLUGIN_ROOT}/helix-sso/api/tokens`;
 
 /** A personal access token as listed: never its value. */
 export interface AccessTokenInfo {
@@ -431,38 +336,6 @@ export interface MyAccessTokens {
   maxPerUser: number;
   tokens: AccessTokenInfo[];
 }
-
-const tokenRow = z.object({
-  id: z.string(),
-  name: z.string().nullish(),
-  created: z.string().nullish(),
-  expires: z.string().nullish(),
-  lastUsed: z.string().nullish(),
-  user: z.string().optional(),
-});
-const toToken = (r: z.infer<typeof tokenRow>): AccessTokenInfo => ({
-  id: r.id,
-  name: r.name ?? '',
-  created: r.created ?? null,
-  expires: r.expires ?? null,
-  lastUsed: r.lastUsed ?? null,
-  ...(r.user ? { user: r.user } : {}),
-});
-
-const ssoUsers = z.object({
-  enabled: z.boolean(),
-  users: z.array(
-    z.object({
-      name: z.string(),
-      roles: z.array(z.string()),
-      idp: z.string().nullish(),
-      email: z.string().nullish(),
-      lastSignIn: z.string().nullish(),
-      tenantId: z.string().nullish(),
-      objectId: z.string().nullish(),
-    }),
-  ),
-});
 
 export interface AdminSource {
   listUsers(signal?: AbortSignal): Promise<string[]>;
@@ -500,8 +373,16 @@ export interface AdminSource {
   listTokensOf(user: string, signal?: AbortSignal): Promise<AccessTokenInfo[]>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
+  /** The installed plugins and their status, from the Plugin Manager API v1. */
+  getInstalledPlugins(signal?: AbortSignal): Promise<InstalledPlugins>;
+  /** Install, upgrade, roll back, turn off/on, remove and cancel; each applies at the next start (CWBA-563). */
+  pluginActions: PluginActions;
+  /** Customer-supplied connector drivers (CWBA-623); absent where the server has none to offer. */
+  connectorDrivers?: DriversApi;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
+  /** Stops, pauses, resumes or removes a run on this server (CWBA-169); PdiRunRefused when the list was out of date. */
+  controlPdiRun(run: Pick<PdiRun, 'kind' | 'id'>, action: PdiRunAction): Promise<void>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
   getSsoSettings(signal?: AbortSignal): Promise<SsoSettings | null>;
   /** Saves them; the server checks them first and applies them at once. */
@@ -519,163 +400,25 @@ export interface AdminSource {
   systemRoles(signal?: AbortSignal): Promise<string[]>;
 }
 
-const BASE = '/userroledao';
+/** The HTTP implementation, loaded with the first call (CWBA-597: it isn't needed for the first screen). */
+const http = () => import('./admin-http').then((m) => m.httpAdminSource);
 
-export const httpAdminSource: AdminSource = {
-  authenticationType: async (signal) => {
-    try {
-      return (await getJson('/system/authentication-provider', z.object({ authenticationType: z.string().nullish() }), signal)).authenticationType ?? null;
-    } catch (e) {
-      if (e instanceof ApiError) return null;
-      throw e;
-    }
-  },
-  systemRoles: async (signal) => {
-    try {
-      return await getJson('/userrolelist/systemRoles', list('roles'), signal);
-    } catch (e) {
-      if (e instanceof ApiError) return ['Administrator', 'Anonymous', 'Authenticated'];
-      throw e;
-    }
-  },
-  listUsers: async (signal) => (await getJson(`${BASE}/users`, list('users'), signal)).sort(),
-  listRoles: async (signal) => (await getJson(`${BASE}/roles`, list('roles'), signal)).sort(),
-  rolesOf: async (user, signal) => getJson(`${BASE}/userRoles?userName=${encodeURIComponent(user)}`, list('roles'), signal),
-  membersOf: async (role, signal) => getJson(`${BASE}/roleMembers?roleName=${encodeURIComponent(role)}`, list('users'), signal),
-  createUser: (name, password) => put(`${BASE}/createUser`, { userName: name, password: encodePassword(password) }),
-  deleteUsers: (names) => put(`${BASE}/deleteUsers?userNames=${tabs(names)}`),
-  setPassword: (user, password, administratorPassword) =>
-    put(`${BASE}/updatePassword`, {
-      userName: user,
-      password: encodePassword(password),
-      administratorPassword: encodePassword(administratorPassword),
-    }),
-  changeOwnPassword: (user, oldPassword, newPassword) =>
-    put(`${BASE}/user`, { userName: user, oldPassword: encodePassword(oldPassword), newPassword: encodePassword(newPassword) }),
-  assignRoles: (user, roles) => put(`${BASE}/assignRoleToUser?userName=${encodeURIComponent(user)}&roleNames=${tabs(roles)}`),
-  removeRoles: (user, roles) => put(`${BASE}/removeRoleFromUser?userName=${encodeURIComponent(user)}&roleNames=${tabs(roles)}`),
-  createRole: (name) => put(`${BASE}/createRole?roleName=${encodeURIComponent(name)}`),
-  deleteRoles: (names) => put(`${BASE}/deleteRoles?roleNames=${tabs(names)}`),
-  async getRolePermissions(signal) {
-    const [map, roles] = await Promise.all([
-      getJson(`${BASE}/logicalRoleMap?locale=${encodeURIComponent(navigator.language || 'en')}`, z.unknown(), signal),
-      getJson(`${BASE}/roles`, list('roles'), signal),
-    ]);
-    return parseRolePermissions(map, roles);
-  },
-  setRolePermissions: (role, permissionIds) => put(`${BASE}/roleAssignments`, { assignments: [{ roleName: role, logicalRoles: permissionIds }] }),
-  getMailConfig: async (signal) => parseMailConfig(await getJson('/emailconfig/getEmailConfig', z.unknown(), signal)),
-  async setMailConfig(config) {
-    const response = await send('PUT', '/emailconfig/setEmailConfig', { body: mailConfigBody(config), contentType: 'application/json' });
-    if (response.status === 400 && (await response.text()).includes(SECRET_MOVED)) throw new ApiError(400, '/emailconfig/setEmailConfig', t('admin.mail.secretMoved'));
-    if (!response.ok) throw new ApiError(response.status, '/emailconfig/setEmailConfig', t('common.errors.mailNotSaved', { status: response.status }));
-  },
-  async testMail(config) {
-    const response = await send('PUT', '/emailconfig/sendEmailTest', { body: mailConfigBody(config), contentType: 'application/json', accept: 'text/plain' });
-    if (response.status === 400 && (await response.clone().text()).includes(SECRET_MOVED)) return { ok: false, reason: t('admin.mail.secretMoved') };
-    if (!response.ok) throw new ApiError(response.status, '/emailconfig/sendEmailTest', t('common.errors.mailTestFailed', { status: response.status }));
-    return mailTestResult(await response.text());
-  },
-  getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
-  async getPdiRun(run, from, signal) {
-    try {
-      const [xml, job] = await Promise.all([
-        getText(pdiRunPath(run, from), signal, 'text/xml'),
-        // The state and log are worth showing without the entries.
-        run.kind === 'job' ? getJson(pdiJobDetailsPath(run.id), pdiJobDetailsSchema, signal).catch(() => undefined) : undefined,
-      ]);
-      return { ...(await parsePdiRun(xml, run.kind)), entries: job?.entries };
-    } catch (e) {
-      // For a transformation it has dropped, Carte fails with a 500 and an error page. Its list knows better.
-      if (!(e instanceof ApiError) || e.status < 500) throw e;
-      const now = await httpAdminSource.getPdiStatus(signal).catch(() => null);
-      if (!now || now.runs.some((r) => r.id === run.id)) throw e;
-      throw new ApiError(404, pdiRunPath(run, from), 'The server no longer has this run.');
-    }
-  },
-  refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
-  async listSsoUsers(signal) {
-    try {
-      const body = await getJson(SSO_USERS, ssoUsers, signal);
-      if (!body.enabled) return null;
-      return body.users
-        .map((u) => ({ name: u.name, roles: u.roles, idp: u.idp ?? null, email: u.email ?? null, lastSignIn: u.lastSignIn ?? null, tenantId: u.tenantId ?? null, objectId: u.objectId ?? null }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    } catch (e) {
-      // No SSO plugin: the plugin path does not exist.
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  },
-  removeSsoUser: (name) => sendOk('DELETE', `${SSO_USERS}/${encodeURIComponent(name)}`),
-  async getSsoSettings(signal) {
-    try {
-      return toSsoSettings(await getJson(SSO_SETTINGS, ssoSettingsSchema, signal));
-    } catch (e) {
-      // No SSO plugin (404), or a plugin from before the settings screen.
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  },
-  async saveSsoSettings(edit) {
-    const response = await send('PUT', SSO_SETTINGS, { body: ssoSettingsBody(edit), contentType: 'application/json' });
-    // The server's error page replaces error bodies: a mistake in the settings comes back as 200 {saved:false}.
-    if (!response.ok) {
-      const message =
-        response.status === 409
-          ? t('admin.sso.errors.stale')
-          : response.status === 403
-            ? t('admin.sso.errors.forbidden')
-            : `${response.status} ${response.statusText}`.trim();
-      throw new ApiError(response.status, SSO_SETTINGS, message);
-    }
-    const body = z
-      .union([z.object({ saved: z.literal(false), problem: z.string() }), ssoSettingsSchema.extend({ saved: z.literal(true) })])
-      .parse(await response.json());
-    return body.saved ? { saved: true, settings: toSsoSettings(body) } : { saved: false, problem: body.problem };
-  },
-  async testSsoIssuer(request) {
-    const response = await send('POST', `${SSO_SETTINGS}/test`, { body: JSON.stringify(request), contentType: 'application/json' });
-    if (!response.ok) throw new ApiError(response.status, SSO_SETTINGS, t('admin.sso.test.notAUrl'));
-    const body = z
-      .object({ ok: z.boolean(), issuer: z.string().nullish(), checks: z.array(z.object({ id: z.string(), ok: z.boolean(), detail: z.string() })) })
-      .parse(await response.json());
-    return { ok: body.ok, checks: body.checks, issuer: body.issuer ?? ('issuerUri' in request ? request.issuerUri : null) };
-  },
-  async listMyTokens(signal) {
-    try {
-      const body = await getJson(
-        TOKENS,
-        z.object({ defaultDays: z.number(), maxDays: z.number(), maxPerUser: z.number(), tokens: z.array(tokenRow) }),
-        signal,
-      );
-      return { defaultDays: body.defaultDays, maxDays: body.maxDays, maxPerUser: body.maxPerUser, tokens: body.tokens.map(toToken) };
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  },
-  async createToken(name, days) {
-    const response = await send('POST', TOKENS, { body: JSON.stringify({ name, days }), contentType: 'application/json' });
-    // The server's error page replaces error bodies, so the status says what went wrong.
-    if (!response.ok) {
-      const message =
-        response.status === 409
-          ? t('shell.tokens.errors.limit')
-          : response.status === 403
-            ? t('shell.tokens.errors.signInAgain')
-            : response.status === 400
-              ? t('shell.tokens.errors.invalid')
-              : `${response.status} ${response.statusText}`.trim();
-      throw new ApiError(response.status, TOKENS, message);
-    }
-    const body = tokenRow.extend({ token: z.string() }).parse(await response.json());
-    return { token: toToken(body), secret: body.token };
-  },
-  revokeToken: (id) => sendOk('DELETE', `${TOKENS}/${encodeURIComponent(id)}`),
-  listTokensOf: async (user, signal) =>
-    (await getJson(`${TOKENS}/all?user=${encodeURIComponent(user)}`, z.object({ tokens: z.array(tokenRow) }), signal)).tokens.map(toToken),
-};
+/** Every call loads the HTTP implementation first, then forwards. */
+const pluginActions = new Proxy({} as PluginActions, {
+  get: (_, name) => (...args: unknown[]) => http().then((source) => (source.pluginActions[name as keyof PluginActions] as (...a: unknown[]) => unknown)(...args)),
+});
+const connectorDrivers = new Proxy({} as DriversApi, {
+  get: (_, name) => (...args: unknown[]) =>
+    http().then((source) => (source.connectorDrivers![name as keyof DriversApi] as (...a: unknown[]) => unknown)(...args)),
+});
+export const httpAdminSource = new Proxy({} as AdminSource, {
+  get: (_, name) =>
+    name === 'pluginActions'
+      ? pluginActions
+      : name === 'connectorDrivers'
+        ? connectorDrivers
+        : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
+});
 
 const Context = createContext<AdminSource>(httpAdminSource);
 
@@ -688,6 +431,8 @@ export const adminKeys = {
   mail: ['admin', 'mail'] as const,
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
+  installedPlugins: ['admin', 'installed-plugins'] as const,
+  pluginTokens: ['admin', 'plugin-tokens'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
   ssoSettings: ['admin', 'sso-settings'] as const,
   myTokens: ['admin', 'my-tokens'] as const,
@@ -769,6 +514,11 @@ export function useMailConfig() {
 export function usePdiStatus() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.pdiStatus, queryFn: ({ signal }) => s.getPdiStatus(signal), refetchInterval: 10_000 });
+}
+
+export function useInstalledPlugins() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.installedPlugins, queryFn: ({ signal }) => s.getInstalledPlugins(signal) });
 }
 
 export function useRolePermissions() {

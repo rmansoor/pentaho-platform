@@ -36,7 +36,10 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.services.messages.Messages;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.platform.repository2.unified.RepositoryUtils;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 import org.pentaho.platform.repository2.unified.jcr.JcrAclNodeHelper;
@@ -50,6 +53,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -60,6 +64,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
@@ -178,7 +183,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     setRepositoryUtils( repositoryUtils );
     setLocalizationUtil( localizationUtil );
     setXmiParser( xmiParser );
-    this.lock = new ReentrantReadWriteLock();
+    this.lock = metadataMapping.getLock();
     this.needToReload = true;
   }
 
@@ -213,7 +218,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       storeDomain( inputStream, domain.getId(), overwrite );
     } catch ( DomainStorageException dse ) {
       throw dse;
-    } catch ( DomainAlreadyExistsException dae ) {
+    } catch ( DomainAlreadyExistsException | DataSourceFileRefusedException dae ) {
       throw dae;
     } catch ( Exception e ) {
       final String errorMessage =
@@ -313,17 +318,19 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
         .getErrorString( "PentahoMetadataDomainRepository.ERROR_0001_DOMAIN_ID_NULL" ) );
     }
 
+    // Looking for the domain and storing it is one step: two callers storing the same new domain make one file
+    lock.writeLock().lock();
+    try {
+      storeDomainLocked( inputStream, domainId, overwrite, acl );
+    } finally {
+      lock.writeLock().unlock();
+    }
+  }
+
+  private void storeDomainLocked( InputStream inputStream, String domainId, boolean overwrite, RepositoryFileAcl acl )
+    throws DomainAlreadyExistsException, DomainStorageException {
     // Check to see if the domain already exists
-    RepositoryFile domainFile = getMetadataRepositoryFile( domainId );
-    if ( domainFile == null && domainId.endsWith( XMI_EXTENSION ) ) {
-      domainFile = getMetadataRepositoryFile( domainId.substring( 0, domainId.length() - XMI_EXTENSION.length() ) );
-    }
-    if ( !overwrite && domainFile != null ) {
-      final String errorString =
-        messages.getErrorString( "PentahoMetadataDomainRepository.ERROR_0002_DOMAIN_ALREADY_EXISTS", domainId );
-      logger.error( errorString );
-      throw new DomainAlreadyExistsException( errorString );
-    }
+    RepositoryFile domainFile = findFileToReplace( domainId, overwrite );
 
     // Check if this is valid xml
     InputStream inputStream2;
@@ -342,7 +349,12 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       }
 
       if ( !isDomainIdXmiEqualsOrNotPresent( domainId, getDomainIdFromXmi( stringBuilder ) ) ) {
+        final String givenId = domainId;
         domainId = replaceDomainId( stringBuilder, domainId );
+        if ( domainFile == null && !domainId.equals( givenId ) ) {
+          // stored under another id than the one looked for above
+          domainFile = findFileToReplace( domainId, overwrite );
+        }
       }
 
       xmi = stringBuilder.toString();
@@ -352,6 +364,8 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       xmiParser.parseXmi( inputStream2 );
       // xmi is valid. Create a new inputstream for the actual import action.
       inputStream2.reset();
+    } catch ( DomainAlreadyExistsException | DataSourceFileRefusedException ex ) {
+      throw ex;
     } catch ( Exception ex ) {
       logger.error( ex.getMessage() );
       // throw new
@@ -371,10 +385,37 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
       newDomainFile = updateFile( domainFile, data );
     }
 
+    // Without a permission list, the one the domain has stays as it is; setAclFor( domainId, null ) takes it off
+    if ( acl != null ) {
+      getAclHelper().setAclFor( newDomainFile, acl );
+    }
+
     // This invalidates any caching
     flushDomains();
+  }
 
-    getAclHelper().setAclFor( newDomainFile, acl );
+  /**
+   * Finds the file that storing a domain replaces.
+   *
+   * @return the file, or null when the domain is new
+   * @throws DomainAlreadyExistsException if the domain exists and may not be replaced: without {@code overwrite}, or
+   *                                      when the current user can't read it
+   * @throws DataSourceFileRefusedException if the current user can read the domain, but not change it
+   */
+  private RepositoryFile findFileToReplace( final String domainId, final boolean overwrite )
+    throws DomainAlreadyExistsException {
+    RepositoryFile domainFile = getMetadataRepositoryFile( domainId );
+    if ( domainFile == null && domainId.endsWith( XMI_EXTENSION ) ) {
+      domainFile = getMetadataRepositoryFile( domainId.substring( 0, domainId.length() - XMI_EXTENSION.length() ) );
+    }
+    if ( domainFile != null && ( !overwrite || !hasAccessFor( domainFile ) ) ) {
+      final String errorString =
+        messages.getErrorString( "PentahoMetadataDomainRepository.ERROR_0002_DOMAIN_ALREADY_EXISTS", domainId );
+      logger.error( errorString );
+      throw new DomainAlreadyExistsException( errorString );
+    }
+    checkMayChange( domainId, domainFile );
+    return domainFile;
   }
 
   protected synchronized IAclNodeHelper getAclHelper() {
@@ -402,6 +443,18 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     return getAclHelper().canAccess( getMetadataRepositoryFile( domainId ), READ );
   }
 
+  @Override
+  public void checkMayChange( String domainId ) {
+    checkMayChange( domainId, getMetadataRepositoryFile( domainId ) );
+  }
+
+  private void checkMayChange( String domainId, RepositoryFile domainFile ) {
+    if ( domainFile != null && !getAclHelper().canAccess( domainFile, EnumSet.of( RepositoryFilePermission.WRITE ) ) ) {
+      throw new DataSourceFileRefusedException(
+        messages.getString( "PentahoMetadataDomainRepository.ERROR_0011_CHANGE_REFUSED", domainId ) );
+    }
+  }
+
   /**
    * This method can be called to avoid useless obtaining of repository file if the file has already been loaded
    *
@@ -417,10 +470,11 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
    * file and multiple .properties files.
    */
   public Map<String, InputStream> getDomainFilesData( final String domainId ) {
+    reloadDomainsIfNeeded();
     lock.readLock().lock();
     try {
-      if ( !metadataMapping.getDomainIds().contains( domainId ) ) {
-        return emptyMap();
+      if ( !hasAccessFor( metadataMapping.getDomainFile( domainId ) ) ) {
+        return emptyMap(); // there is none, or not for this user
       }
       Map<String, InputStream> localeFiles =
         ofNullable( metadataMapping.getLocaleFiles( domainId ) ).orElse( emptyMap() ).entrySet().stream()
@@ -625,7 +679,7 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     Collection<String> domainIds;
     lock.readLock().lock();
     try {
-      domainIds = getDomainIdsFunction.get();
+      domainIds = new ArrayList<>( getDomainIdsFunction.get() ); // another thread may reload the mapping meanwhile
     } finally {
       lock.readLock().unlock();
     }
@@ -655,34 +709,38 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
               ERROR_0004_DOMAIN_ID_INVALID, domainId ) );
     }
 
-    // Get the metadata domain file
-    RepositoryFile domainFile;
-    Set<RepositoryFile> domainFiles;
+    // One step: until the files are gone, nobody may load the domain again without its permissions
     lock.writeLock().lock();
     try {
-      domainFiles = metadataMapping.getFiles( domainId );
-      domainFile = metadataMapping.getDomainFile( domainId );
+      reloadDomainsIfNeeded(); // right after a start nothing is loaded yet
+      // Get the metadata domain file
+      final Set<RepositoryFile> domainFiles = metadataMapping.getFiles( domainId );
+      final RepositoryFile domainFile = metadataMapping.getDomainFile( domainId );
+      if ( domainFile != null && !hasAccessFor( domainFile ) ) {
+        return; // for this user there is no such domain
+      }
+      checkMayChange( domainId, domainFile );
       metadataMapping.deleteDomain( domainId );
       dataSourceTypeMapping.deleteDomainId( domainId );
+
+      if ( domainFile != null ) {
+        // it no node exists, nothing would happen
+        getAclHelper().removeAclFor( domainFile );
+      }
+
+      for ( final RepositoryFile file : domainFiles ) {
+        if ( logger.isTraceEnabled() ) {
+          logger.trace( "Deleting repository file " + toString( file ) );
+        }
+        repository.deleteFile( file.getId(), true, null );
+      }
+
+      // This invalidates any caching
+      if ( !domainFiles.isEmpty() ) {
+        flushDomains();
+      }
     } finally {
       lock.writeLock().unlock();
-    }
-
-    if ( domainFile != null ) {
-      // it no node exists, nothing would happen
-      getAclHelper().removeAclFor( domainFile );
-    }
-
-    for ( final RepositoryFile file : domainFiles ) {
-      if ( logger.isTraceEnabled() ) {
-        logger.trace( "Deleting repository file " + toString( file ) );
-      }
-      repository.deleteFile( file.getId(), true, null );
-    }
-
-    // This invalidates any caching
-    if ( !domainFiles.isEmpty() ) {
-      flushDomains();
     }
   }
 
@@ -744,53 +802,93 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
   }
 
   /**
-   * Performs the process of reloading the domain information from the repository
+   * Performs the process of reloading the domain information from the repository. Every session uses the result, so it
+   * is read as the system and has every domain; whoever hands something out checks the current user's access to it.
    */
   private void internalReloadDomains() {
     lock.writeLock().lock();
     try {
-      metadataMapping.reset();
-      dataSourceTypeMapping.reset();
-
-      // Reload the metadata about the metadata (that was fun to say)
-      final List<RepositoryFile> children = repository.getChildren( getMetadataDir().getId(), "*" );
-      logger.trace( "\tFound " + children.size() + " files in the repository" );
-
-      for ( final RepositoryFile child : children ) {
-        if ( getAclHelper().canAccess( child, READ ) ) {
-          // Get the metadata for this file
-          final Map<String, Serializable> fileMetadata = getFileMetadataHelper( child.getId() );
-          if ( fileMetadata == null || StringUtils.isEmpty( (String) fileMetadata.get( PROPERTY_NAME_DOMAIN_ID ) ) ) {
-            logger.warn( messages.getString( "PentahoMetadataDomainRepository.WARN_0001_FILE_WITHOUT_METADATA",
-                    child.getName() ) );
-            continue;
-          }
-          final String domainId = (String) fileMetadata.get( PROPERTY_NAME_DOMAIN_ID );
-          final String type = (String) fileMetadata.get( PROPERTY_NAME_TYPE );
-          final String locale = (String) fileMetadata.get( PROPERTY_NAME_LOCALE );
-          final String datasourceType = (String) fileMetadata.get( PROPERTY_NAME_DATASOURCE_TYPE );
-
-          logger.trace( "\tprocessing file [type=" + type + " : domainId=" + domainId + " : locale=" + locale + "]" );
-
-          // Save the data in the map
-          if ( StringUtils.equals( type, TYPE_DOMAIN ) ) {
-            metadataMapping.addDomain( domainId, child );
-          } else if ( StringUtils.equals( type, TYPE_LOCALE ) ) {
-            metadataMapping.addLocale( domainId, locale, child );
-          }
-
-          // keep track of datasource type
-          if ( StringUtils.isNotEmpty( datasourceType ) ) {
-            logger.trace( String.format( "\tTracking domainId: %s with datasource type: %s with id: %s",
-                    domainId, datasourceType, child.getId() ) );
-            dataSourceTypeMapping.addDatasourceType( datasourceType, domainId );
-          }
-        }
-      }
-
+      needToReload = true; // in case it fails halfway
+      asSystem( this::loadMappings );
       needToReload = false;
     } finally {
       lock.writeLock().unlock();
+    }
+  }
+
+  private void loadMappings() {
+    // Reload the metadata about the metadata (that was fun to say)
+    final List<RepositoryFile> children = repository.getChildren( getMetadataDir().getId(), "*" );
+    logger.trace( "\tFound " + children.size() + " files in the repository" );
+
+    metadataMapping.reset();
+    dataSourceTypeMapping.reset();
+
+    for ( final RepositoryFile child : children ) {
+      // Get the metadata for this file
+      final Map<String, Serializable> fileMetadata = getFileMetadataHelper( child.getId() );
+      if ( fileMetadata == null || StringUtils.isEmpty( (String) fileMetadata.get( PROPERTY_NAME_DOMAIN_ID ) ) ) {
+        logger.warn( messages.getString( "PentahoMetadataDomainRepository.WARN_0001_FILE_WITHOUT_METADATA",
+                child.getName() ) );
+        continue;
+      }
+      final String domainId = (String) fileMetadata.get( PROPERTY_NAME_DOMAIN_ID );
+      final String type = (String) fileMetadata.get( PROPERTY_NAME_TYPE );
+      final String locale = (String) fileMetadata.get( PROPERTY_NAME_LOCALE );
+      final String datasourceType = (String) fileMetadata.get( PROPERTY_NAME_DATASOURCE_TYPE );
+
+      logger.trace( "\tprocessing file [type=" + type + " : domainId=" + domainId + " : locale=" + locale + "]" );
+
+      // Save the data in the map
+      if ( StringUtils.equals( type, TYPE_DOMAIN ) ) {
+        addDomainFile( domainId, child );
+      } else if ( StringUtils.equals( type, TYPE_LOCALE ) ) {
+        metadataMapping.addLocale( domainId, locale, child );
+      }
+
+      // keep track of datasource type
+      if ( StringUtils.isNotEmpty( datasourceType ) ) {
+        logger.trace( String.format( "\tTracking domainId: %s with datasource type: %s with id: %s",
+                domainId, datasourceType, child.getId() ) );
+        dataSourceTypeMapping.addDatasourceType( datasourceType, domainId );
+      }
+    }
+  }
+
+  /**
+   * Adds a domain's file to the mapping. Earlier versions could store a domain a second time; of two files, the one
+   * with a permission list counts, so that the other doesn't open the domain to everybody.
+   */
+  private void addDomainFile( final String domainId, final RepositoryFile file ) {
+    final RepositoryFile other = metadataMapping.getDomainFile( domainId );
+    if ( other == null ) {
+      metadataMapping.addDomain( domainId, file );
+      return;
+    }
+    final boolean keepOther = getAclHelper().getAclFor( other ) != null && getAclHelper().getAclFor( file ) == null;
+    final RepositoryFile used = keepOther ? other : file;
+    final RepositoryFile unused = keepOther ? file : other;
+    logger.warn( messages.getString( "PentahoMetadataDomainRepository.WARN_0002_DOMAIN_STORED_TWICE", domainId,
+      used.getName(), unused.getName() ) );
+    metadataMapping.replaceDomain( domainId, used, unused );
+  }
+
+  /** Runs something as the system; where no system user is set up (an embedded platform), as the current user. */
+  private void asSystem( final Runnable work ) {
+    if ( PentahoSystem.get( String.class, "singleTenantAdminUserName", null ) == null ) {
+      work.run();
+      return;
+    }
+    try {
+      SecurityHelper.getInstance().runAsSystem( () -> {
+        work.run();
+        return null;
+      } );
+    } catch ( RuntimeException e ) {
+      throw e;
+    } catch ( Exception e ) {
+      throw new UnifiedRepositoryException( messages.getErrorString(
+        "PentahoMetadataDomainRepository.ERROR_0008_ERROR_IN_REPOSITORY", e.getLocalizedMessage() ), e );
     }
   }
 
@@ -910,6 +1008,12 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
 
       lock.writeLock().lock();
       try {
+        final RepositoryFile domainFile = getMetadataRepositoryFile( domainId );
+        if ( domainFile != null && !hasAccessFor( domainFile ) ) {
+          throw new DomainStorageException( messages.getErrorString(
+            ERROR_0005_ERROR_RETRIEVING_DOMAIN, domainId, "access denied" ), null );
+        }
+        checkMayChange( domainId, domainFile );
         // Check for duplicates
         final RepositoryFile localeFile = metadataMapping.getLocaleFile( domainId, locale );
         if ( !overwrite && localeFile != null ) {
@@ -939,7 +1043,13 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
   }
 
   protected void loadLocaleStrings( final String domainId, final Domain domain ) {
-    final Map<String, RepositoryFile> localeFiles = metadataMapping.getLocaleFiles( domainId );
+    final Map<String, RepositoryFile> localeFiles;
+    lock.readLock().lock();
+    try {
+      localeFiles = metadataMapping.getLocaleFiles( domainId );
+    } finally {
+      lock.readLock().unlock();
+    }
     if ( localeFiles != null ) {
       for ( final String locale : localeFiles.keySet() ) {
         final RepositoryFile localeFile = localeFiles.get( locale );
@@ -955,8 +1065,10 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
   protected Properties loadProperties( final RepositoryFile bundle ) {
     try {
       Properties properties = null;
-      final SimpleRepositoryFileData bundleData =
-        repository.getDataForRead( bundle.getId(), SimpleRepositoryFileData.class );
+      // whoever loads a domain's texts has checked the access to the domain
+      final AtomicReference<SimpleRepositoryFileData> read = new AtomicReference<>();
+      asSystem( () -> read.set( repository.getDataForRead( bundle.getId(), SimpleRepositoryFileData.class ) ) );
+      final SimpleRepositoryFileData bundleData = read.get();
       if ( bundleData != null ) {
         properties = new Properties();
         properties.load( bundleData.getStream() );
@@ -1169,6 +1281,11 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     return metaMap;
   }
 
+  /** For tests: the next repository object reads everything again, as after a start. */
+  static synchronized void forget( final IUnifiedRepository repository ) {
+    metaMapStore.remove( repository );
+  }
+
   @Override
   public String loadAnnotationsXml( final String domainId ) {
 
@@ -1178,6 +1295,9 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
 
     try {
       final RepositoryFile domainFile = getMetadataRepositoryFile( domainId );
+      if ( domainFile != null && !hasAccessFor( domainFile ) ) {
+        return null;
+      }
       final RepositoryFile annotationFile = getRepository().getFile( resolveAnnotationsFilePath( domainFile ) );
 
       // Load referenced annotations xml repo file
@@ -1199,6 +1319,10 @@ public class PentahoMetadataDomainRepository implements IMetadataDomainRepositor
     }
 
     RepositoryFile domainFile = getMetadataRepositoryFile( domainId );
+    if ( domainFile != null && !hasAccessFor( domainFile ) ) {
+      return;
+    }
+    checkMayChange( domainId, domainFile );
     RepositoryFile annotationsFile = getAnnotationsXmlFile( domainFile );
     createOrUpdateAnnotationsXml( domainFile, annotationsFile, annotationsXml );
   }

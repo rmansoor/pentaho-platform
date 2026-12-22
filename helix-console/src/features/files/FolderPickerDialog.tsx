@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Dialog } from '@helix/ui';
 import { kindOf, type RepoItem } from '../../api/repo';
-import { FolderTree } from './FolderTree';
+import { FolderTree, type FolderTreeProps } from './FolderTree';
 import { displayFolder } from './columns';
 import { normalizePath } from './paths';
 import { useFileAccess } from './file-actions';
@@ -23,7 +23,8 @@ export const folderItem = (path: string): RepoItem => ({
 /**
  * Choose a folder to save into (CWBA-374): the repository tree, as Save as and Run in background have
  * it, plus "Go to folder" to type a path. Only a folder the user may write to can be chosen; any other
- * says why. The server checks again when it saves.
+ * says why. The server checks again when it saves. `more` adds folders of other places to the tree
+ * (CWBA-519: VFS connections), whose paths don't start with "/"; they are listed only if they may be chosen.
  */
 export function FolderPickerDialog({
   open,
@@ -31,36 +32,41 @@ export function FolderPickerDialog({
   initial,
   onClose,
   onChoose,
+  more,
 }: {
   open: boolean;
   title: string;
   initial: string;
   onClose: () => void;
   onChoose: (folder: string) => void;
+  more?: { roots: FolderTreeProps['moreRoots']; describe: (path: string) => string };
 }) {
   const [folder, setFolder] = useState(initial);
-  const [typed, setTyped] = useState(initial);
+  const elsewhere = !folder.startsWith('/');
+  const [typed, setTyped] = useState('');
   const goId = useId();
   useEffect(() => {
     if (open) {
       setFolder(initial);
-      setTyped(initial);
+      setTyped(initial.startsWith('/') ? initial : '');
     }
   }, [open, initial]);
   const pick = (path: string) => {
     setFolder(path);
-    setTyped(path);
+    setTyped(path.startsWith('/') ? path : '');
   };
 
-  const access = useFileAccess(open ? folderItem(folder) : undefined, open);
+  const access = useFileAccess(open && !elsewhere ? folderItem(folder) : undefined, open && !elsewhere);
   const writable = access.data?.write === true;
-  const why = access.isPending
-    ? t('files.picker.checking')
-    : access.isError
-      ? t('files.picker.missing', { folder: displayFolder(folder) })
-      : !writable
-        ? t('files.picker.readOnly', { folder: displayFolder(folder) })
-        : null;
+  const why = elsewhere
+    ? null
+    : access.isPending
+      ? t('files.picker.checking')
+      : access.isError
+        ? t('files.picker.missing', { folder: displayFolder(folder) })
+        : !writable
+          ? t('files.picker.readOnly', { folder: displayFolder(folder) })
+          : null;
 
   return (
     <Dialog
@@ -99,10 +105,10 @@ export function FolderPickerDialog({
           />
         </form>
         <div className="max-h-[300px] overflow-y-auto rounded-control border border-border-strong p-1.5">
-          <FolderTree currentPath={folder} onSelect={pick} />
+          <FolderTree currentPath={folder} onSelect={pick} moreRoots={more?.roots} />
         </div>
         <p className="m-0 text-[13px]">
-          <span className="font-semibold text-fg-soft">{t('files.picker.selected')}:</span> {displayFolder(folder)}
+          <span className="font-semibold text-fg-soft">{t('files.picker.selected')}:</span> {elsewhere && more ? more.describe(folder) : displayFolder(folder)}
         </p>
         {why && !access.isPending && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">

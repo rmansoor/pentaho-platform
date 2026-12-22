@@ -1,5 +1,5 @@
 import { useId, useMemo, type ReactNode } from 'react';
-import { cn } from '@helix/ui';
+import { Input, Select, cn } from '@helix/ui';
 import { LAST_WEEK, WEEKDAYS, type Recurrence, type Repeat } from './schedule-form';
 import { currentLocale, t } from '../../i18n';
 
@@ -18,7 +18,6 @@ const supportedZones = (() => {
   }
 })();
 
-export const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
 
 export function RecurrenceFields({
   value,
@@ -61,14 +60,14 @@ export function RecurrenceFields({
           {(value.repeat === 'seconds' || value.repeat === 'minutes' || value.repeat === 'hours') && (
             <Field label={value.repeat === 'seconds' ? t('schedules.form.everySeconds') : value.repeat === 'minutes' ? t('schedules.form.everyMinutes') : t('schedules.form.everyHours')}>
               {(id) => (
-                <input
+                <Input
                   id={id}
                   type="number"
                   min={1}
                   max={value.repeat === 'hours' ? 23 : 59}
                   value={value.interval}
                   onChange={(e) => onChange({ interval: Number(e.target.value) })}
-                  className={cn(inputClass, 'w-28')}
+                  className="w-28"
                 />
               )}
             </Field>
@@ -116,7 +115,7 @@ export function RecurrenceFields({
               <label className="flex flex-wrap items-center gap-2">
                 <input type="radio" name={`${name}-monthly`} checked={value.monthlyBy !== 'weekday'} onChange={() => onChange({ monthlyBy: 'day' })} className="accent-[var(--hx-accent)]" />
                 <span>{t('schedules.form.dayNumber')}</span>
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={31}
@@ -124,36 +123,36 @@ export function RecurrenceFields({
                   value={value.dayOfMonth}
                   onFocus={() => onChange({ monthlyBy: 'day' })}
                   onChange={(e) => onChange({ monthlyBy: 'day', dayOfMonth: Number(e.target.value) })}
-                  className={cn(inputClass, 'w-24')}
+                  className="w-24"
                 />
               </label>
               <label className="flex flex-wrap items-center gap-2">
                 <input type="radio" name={`${name}-monthly`} checked={value.monthlyBy === 'weekday'} onChange={() => onChange({ monthlyBy: 'weekday' })} className="accent-[var(--hx-accent)]" />
                 <span>{t('schedules.form.the')}</span>
-                <select
+                <Select
                   aria-label={t('schedules.form.whichWeek')}
                   value={value.monthWeek ?? 1}
                   onChange={(e) => onChange({ monthlyBy: 'weekday', monthWeek: Number(e.target.value) })}
-                  className={cn(inputClass, 'w-auto')}
+                  size="md" className="w-auto"
                 >
                   {WEEKS.map((w) => (
                     <option key={w} value={w}>
                       {t('schedules.form.week', { week: w })}
                     </option>
                   ))}
-                </select>
-                <select
+                </Select>
+                <Select
                   aria-label={t('schedules.form.whichDay')}
                   value={value.monthWeekday ?? 2}
                   onChange={(e) => onChange({ monthlyBy: 'weekday', monthWeekday: Number(e.target.value) })}
-                  className={cn(inputClass, 'w-auto')}
+                  size="md" className="w-auto"
                 >
                   {WEEKDAYS.map((d) => (
                     <option key={d.value} value={d.value}>
                       {d.long}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </fieldset>
           )}
@@ -162,40 +161,40 @@ export function RecurrenceFields({
             <div className="flex flex-wrap gap-3">
               <Field label={t('schedules.form.month')}>
                 {(id) => (
-                  <select id={id} value={value.month ?? 1} onChange={(e) => onChange({ month: Number(e.target.value) })} className={cn(inputClass, 'w-44')}>
+                  <Select id={id} value={value.month ?? 1} onChange={(e) => onChange({ month: Number(e.target.value) })} size="md" className="w-44">
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>
                         {monthName(m)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label={t('schedules.form.dayOfMonth')}>
-                {(id) => <input id={id} type="number" min={1} max={31} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} className={cn(inputClass, 'w-24')} />}
+                {(id) => <Input id={id} type="number" min={1} max={31} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} className="w-24" />}
               </Field>
             </div>
           )}
 
           {value.repeat === 'cron' && (
             <Field label={t('schedules.form.cron')} hint={t('schedules.form.cronHint')}>
-              {(id) => <input id={id} value={value.cron} onChange={(e) => onChange({ cron: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />}
+              {(id) => <Input id={id} value={value.cron} onChange={(e) => onChange({ cron: e.target.value })} className="w-full font-mono text-[13px]" />}
             </Field>
           )}
 
           {timeOnly ? (
             value.repeat !== 'cron' && (
               <Field label={at}>
-                {(id) => <input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className={cn(inputClass, 'w-36')} />}
+                {(id) => <Input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className="w-36" />}
               </Field>
             )
           ) : (
           <div className="grid grid-cols-2 gap-3">
             <Field label={value.repeat === 'once' ? t('schedules.form.date') : starting}>
-              {(id) => <input id={id} type="date" value={value.startDate} onChange={(e) => onChange({ startDate: e.target.value })} className={inputClass} />}
+              {(id) => <Input id={id} type="date" value={value.startDate} onChange={(e) => onChange({ startDate: e.target.value })} className="w-full" />}
             </Field>
             <Field label={value.repeat === 'seconds' || value.repeat === 'minutes' || value.repeat === 'hours' ? t('schedules.form.from') : at}>
-              {(id) => <input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className={inputClass} />}
+              {(id) => <Input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className="w-full" />}
             </Field>
           </div>
 
@@ -203,19 +202,19 @@ export function RecurrenceFields({
 
           {value.repeat !== 'once' && !timeOnly && (
             <Field label={t('schedules.form.ending')}>
-              {(id) => <input id={id} type="date" value={value.endDate} min={value.startDate} onChange={(e) => onChange({ endDate: e.target.value })} className={cn(inputClass, 'w-48')} />}
+              {(id) => <Input id={id} type="date" value={value.endDate} min={value.startDate} onChange={(e) => onChange({ endDate: e.target.value })} className="w-48" />}
             </Field>
           )}
 
           <Field label={t('schedules.form.timeZone')}>
             {(id) => (
-              <select id={id} value={value.timeZone} onChange={(e) => onChange({ timeZone: e.target.value })} className={inputClass}>
+              <Select id={id} value={value.timeZone} onChange={(e) => onChange({ timeZone: e.target.value })} size="md" className="w-full">
                 {zones.map((z) => (
                   <option key={z} value={z}>
                     {z.replace(/_/g, ' ')}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
     </>

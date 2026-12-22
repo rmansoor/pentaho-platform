@@ -55,6 +55,12 @@ const sample: Sample = {
 };
 
 describe('dataset form', () => {
+  it("takes an empty folder of a cloud connection as its root (CWBA-515)", () => {
+    const form = { ...emptyForm(), name: 'x', sourceType: 'FILE' as const, origin: 'CLOUD' as const, remoteConnection: 'Sales lake', remoteFolder: '  ' };
+    expect(problems(form, false)).toEqual({});
+    expect(definitionFrom(form).source?.file?.remote).toMatchObject({ connection: 'Sales lake', folder: '' });
+  });
+
   it('says what each kind of source still needs', () => {
     expect(problems(emptyForm(), false)).toEqual({ name: 'datasets.editor.problems.name', file: 'datasets.editor.problems.file' });
     expect(problems({ ...emptyForm(), name: 'x' }, true)).toEqual({});

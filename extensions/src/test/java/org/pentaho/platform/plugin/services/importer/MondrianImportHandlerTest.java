@@ -139,7 +139,7 @@ public class MondrianImportHandlerTest {
 
   @Test
   public void testConvertExceptionToStatus_ACCESS_DENIED() {
-    testConvertExceptionToStatus( PlatformImportException.PUBLISH_TO_SERVER_FAILED, Reason.ACCESS_DENIED   );
+    testConvertExceptionToStatus( PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, Reason.ACCESS_DENIED   );
   }
 
   @Test

@@ -24,11 +24,21 @@ import org.springframework.mock.web.MockFilterConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.core.io.FileSystemResourceLoader;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletMapping;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.MappingMatch;
+
+import java.io.File;
+import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
@@ -104,5 +114,101 @@ public class PentahoAwareCharacterEncodingFilterTest {
     filter.doFilter((ServletRequest) request, (ServletResponse) new MockHttpServletResponse(), (FilterChain) new MockFilterChain());
 
     assertEquals( PentahoAwareCharacterEncodingFilter.DEFAULT_CHAR_ENCODING, request.getCharacterEncoding() );
+  }
+
+  @Test
+  public void aWorkersAddressGetsTheEncodingWithoutASession() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-pipelines/api/v1/worker/runs/8f6d2c1e-5b7a-4e3d-9c2f-1a0b3c4d5e6f/claim" );
+    req.setServletPath( "/plugin" );
+    req.setPathInfo( "/studio-pipelines/api/v1/worker/runs/8f6d2c1e-5b7a-4e3d-9c2f-1a0b3c4d5e6f/claim" );
+    ( (MockServletContext) req.getServletContext() ).addInitParameter( PentahoAwareCharacterEncodingFilter.INIT_PARAM_ENCODING, NEW_ENCODING );
+    req.setCharacterEncoding( null );
+    filter.init( filterConfig );
+    filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+    assertEquals( NEW_ENCODING, req.getCharacterEncoding() );
+    assertNull( req.getSession( false ) );
+  }
+
+  @Test
+  public void anyOtherAddressStillGetsItsSession() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-pipelines/api/v1/runs" );
+    req.setServletPath( "/plugin" );
+    req.setPathInfo( "/studio-pipelines/api/v1/runs" );
+    filter.init( filterConfig );
+    filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+    assertNotNull( req.getSession( false ) );
+  }
+
+  // CWBA-521: anonymous requests for the web app's own files get no session; everything else is as before
+
+  @Rule
+  public TemporaryFolder webapp = new TemporaryFolder();
+
+  private MockHttpServletRequest fileRequest( String method, String path, MappingMatch match ) throws Exception {
+    File root = webapp.getRoot();
+    new File( root, "ping" ).mkdirs();
+    new File( root, "js" ).mkdirs();
+    Files.writeString( new File( root, "ping/alive.gif" ).toPath(), "GIF89a" );
+    Files.writeString( new File( root, "js/dojo.js" ).toPath(), "//" );
+    Files.writeString( new File( root, "webcontext.js" ).toPath(), "//" );
+    MockServletContext ctx = new MockServletContext( "file:" + root.getAbsolutePath(), new FileSystemResourceLoader() );
+    ctx.addInitParameter( PentahoAwareCharacterEncodingFilter.INIT_PARAM_ENCODING, NEW_ENCODING );
+    MockHttpServletRequest req = new MockHttpServletRequest( ctx, method, path );
+    req.setServletPath( match == MappingMatch.DEFAULT ? path : "/api" );
+    req.setPathInfo( match == MappingMatch.DEFAULT ? null : path.substring( 4 ) );
+    req.setHttpServletMapping( new HttpServletMapping() {
+      @Override public String getMatchValue() {
+        return "";
+      }
+
+      @Override public String getPattern() {
+        return match == MappingMatch.DEFAULT ? "/" : "/api/*";
+      }
+
+      @Override public String getServletName() {
+        return match == MappingMatch.DEFAULT ? "default" : "jaxrsEndpoint-spring";
+      }
+
+      @Override public MappingMatch getMappingMatch() {
+        return match;
+      }
+    } );
+    req.setCharacterEncoding( null );
+    return req;
+  }
+
+  private MockHttpServletRequest filtered( MockHttpServletRequest req ) throws Exception {
+    filter.init( filterConfig );
+    filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+    assertEquals( NEW_ENCODING, req.getCharacterEncoding() );
+    return req;
+  }
+
+  @Test
+  public void anAnonymousRequestForAFileOfTheWebAppGetsNoSession() throws Exception {
+    assertNull( filtered( fileRequest( "GET", "/ping/alive.gif", MappingMatch.DEFAULT ) ).getSession( false ) );
+    assertNull( filtered( fileRequest( "HEAD", "/js/dojo.js", MappingMatch.DEFAULT ) ).getSession( false ) );
+  }
+
+  @Test
+  public void aRequestWithASessionOrCredentialsIsAsBefore() throws Exception {
+    MockHttpServletRequest withSession = fileRequest( "GET", "/ping/alive.gif", MappingMatch.DEFAULT );
+    withSession.setRequestedSessionId( "ABC" );
+    assertNotNull( filtered( withSession ).getSession( false ) );
+    MockHttpServletRequest basic = fileRequest( "GET", "/ping/alive.gif", MappingMatch.DEFAULT );
+    basic.addHeader( "Authorization", "Basic eDp5" );
+    assertNotNull( filtered( basic ).getSession( false ) );
+  }
+
+  @Test
+  public void otherMethodsServletsAndAddressesStillGetTheirSession() throws Exception {
+    // a POST, anything a servlet answers (sign-in, CSRF tokens, the API, plugin content), the login page, folders,
+    // addresses with no file, and webcontext.js (written per session)
+    assertNotNull( filtered( fileRequest( "POST", "/ping/alive.gif", MappingMatch.DEFAULT ) ).getSession( false ) );
+    assertNotNull( filtered( fileRequest( "GET", "/api/csrf/token", MappingMatch.PATH ) ).getSession( false ) );
+    assertNotNull( filtered( fileRequest( "GET", "/Login", MappingMatch.DEFAULT ) ).getSession( false ) );
+    assertNotNull( filtered( fileRequest( "GET", "/js/", MappingMatch.DEFAULT ) ).getSession( false ) );
+    assertNotNull( filtered( fileRequest( "GET", "/webcontext.js", MappingMatch.DEFAULT ) ).getSession( false ) );
+    assertNotNull( filtered( fileRequest( "GET", "/js/../ping/alive.gif", MappingMatch.DEFAULT ) ).getSession( false ) );
   }
 }

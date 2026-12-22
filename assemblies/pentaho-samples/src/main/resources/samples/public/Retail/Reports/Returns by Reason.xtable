@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "kind": "report",
+  "title": "Returns by Reason",
+  "description": "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
+  "domain": "retail.xmi",
+  "model": "BV_RETURNS",
+  "modelName": "Returns",
+  "columns": [
+    {
+      "id": "c_dim_date_full_date_none",
+      "column": "LC_RETURNS_DIM_DATE_FULL_DATE",
+      "category": "BC_RETURNS_RETURN_DATE",
+      "caption": "Returned",
+      "dataType": "DATE",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "sort": "DESC"
+    },
+    {
+      "id": "c_product_product_name_none",
+      "column": "LC_RETURNS_PRODUCT_PRODUCT_NAME",
+      "category": "BC_RETURNS_PRODUCT",
+      "caption": "Product",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE",
+      "width": 240
+    },
+    {
+      "id": "c_return_line_channel_none",
+      "column": "LC_RETURNS_RETURN_LINE_CHANNEL",
+      "category": "BC_RETURNS_RETURN",
+      "caption": "Channel",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_return_line_restocked_none",
+      "column": "LC_RETURNS_RETURN_LINE_RESTOCKED",
+      "category": "BC_RETURNS_RETURN",
+      "caption": "Restocked",
+      "dataType": "STRING",
+      "aggregation": "NONE",
+      "summary": "NONE"
+    },
+    {
+      "id": "c_return_line_refund_amount_sum",
+      "column": "LC_RETURNS_RETURN_LINE_REFUND_AMOUNT_SUM",
+      "category": "BC_RETURNS_MEASURES",
+      "caption": "Refund",
+      "dataType": "NUMERIC",
+      "aggregation": "SUM",
+      "summary": "SUM",
+      "format": {
+        "category": "currency",
+        "decimals": 2,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_return_line_reason",
+      "column": "LC_RETURNS_RETURN_LINE_REASON",
+      "category": "BC_RETURNS_RETURN",
+      "caption": "Return Reason",
+      "dataType": "STRING",
+      "sort": "ASC",
+      "showSummary": true
+    }
+  ],
+  "filters": [],
+  "options": {
+    "distinct": false,
+    "rowLimit": 5000,
+    "pageSize": 50,
+    "template": "banded",
+    "showGrandTotal": true,
+    "showRowNumbers": false,
+    "bands": {
+      "title": true,
+      "footer": {
+        "left": {
+          "token": "title"
+        },
+        "center": {
+          "token": "date"
+        },
+        "right": {
+          "token": "page"
+        },
+        "pages": "all"
+      }
+    }
+  }
+}

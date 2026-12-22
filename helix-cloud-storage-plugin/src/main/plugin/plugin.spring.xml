@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<!--
+  Helix cloud storage (CWBA-573): publishes the VFS connections service and the scheduled output target in
+  PentahoSystem, unless they are registered already (an older data-access that still has them).
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+  <bean id="cloudStorage" class="org.pentaho.platform.plugin.cloudstorage.CloudStorageRegistrar" lazy-init="false"
+        init-method="register" destroy-method="unregister"/>
+
+  <!-- REST under /plugin/helix-cloud-storage/api: the administrators' connections (Administer Security). -->
+  <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
+  <bean class="org.pentaho.platform.plugin.cloudstorage.ConnectionsResource">
+    <constructor-arg ref="cloudStorage"/>
+  </bean>
+  <!-- the schedule dialog's output targets and folders (any signed-in user, for themselves) -->
+  <bean class="org.pentaho.platform.plugin.cloudstorage.OutputResource">
+    <constructor-arg ref="cloudStorage"/>
+  </bean>
+</beans>

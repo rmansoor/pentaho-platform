@@ -22,20 +22,24 @@ import { TokenList } from '../../shell/AccessTokensDialog';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { usePluginAdminPanels } from '../../api/plugin-menu';
+import { entryState, useConsoleExtensions } from '../../api/plugin-extensions';
 import { LeaveMailDialog, MailTab, useMailDirty } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
+import { PluginsTab } from './PluginsTab';
+import { SampleUsersDialog } from './SampleUsersDialog';
+import { ClusterWarnings } from './ClusterWarnings';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { SettingsTab } from './SettingsTab';
 import { SsoTab } from './SsoTab';
 import { t } from '../../i18n';
 
 /** A built-in tab, or `plugin:<id>` for a panel a plugin declares. */
-type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'mail' | 'sso' | `plugin:${string}`;
+type Tab = 'users' | 'roles' | 'permissions' | 'settings' | 'pdi' | 'plugins' | 'mail' | 'sso' | `plugin:${string}`;
 
 /**
- * Administration: users, roles, role permissions, settings, PDI status, the panels plugins add (such as Tray), the
+ * Administration: users, roles, role permissions, settings, PDI status, installed plugins, the panels plugins add (such as Tray), the
  * mail server and, with the SSO plugin, single sign-on.
  */
 /** What the console's address says about Administration: the open tab, and the place inside a plugin's panel. */
@@ -44,7 +48,7 @@ export interface AdminAddress {
   at?: string;
 }
 
-const BUILT_IN = ['users', 'roles', 'permissions', 'settings', 'pdi', 'mail', 'sso'];
+const BUILT_IN = ['users', 'roles', 'permissions', 'settings', 'pdi', 'plugins', 'mail', 'sso'];
 const isTab = (id: string | undefined): id is Tab => !!id && (BUILT_IN.includes(id) || id.startsWith('plugin:'));
 
 /**
@@ -64,15 +68,22 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   }, [tab, at, address.tab, address.at, onAddress]);
   // MAIL-05: switching away from the Mail tab with unsaved changes asks first.
   const [leavingFor, setLeavingFor] = useState<Tab | null>(null);
-  // The Single sign-on tab appears only when the Helix SSO plugin answers.
+  // The Single sign-on tab appears when an installed plugin declares it (CWBA-590: helix-sso's plugin.xml) and its
+  // settings answer; removing the plugin removes the tab.
+  const extensions = useConsoleExtensions();
+  const ssoTab = extensions.data?.adminTabs.find((x) => x.view === 'sso');
   const sso = useSsoSettings();
+  const showSso = !!ssoTab && entryState(ssoTab.plugin) === 'open' && !!sso.data;
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
   const panels = pluginPanels.data ?? [];
+  // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
+  const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
   const panelOf = (id: Tab) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   return (
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
+      <ClusterWarnings />
       <Tabs
         label={t('admin.title')}
         tabs={[
@@ -81,9 +92,10 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           { id: 'permissions', label: t('admin.tabs.permissions') },
           { id: 'settings', label: t('admin.tabs.settings') },
           { id: 'pdi', label: t('admin.tabs.pdi') },
+          { id: 'plugins', label: t('admin.tabs.plugins') },
           ...panels.map((p) => ({ id: `plugin:${p.id}` as const, label: p.label })),
           { id: 'mail', label: t('admin.tabs.mail') },
-          ...(sso.data ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
+          ...(showSso ? [{ id: 'sso' as const, label: t('admin.tabs.sso') }] : []),
         ]}
         value={tab}
         onChange={(next) => {
@@ -111,9 +123,18 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           ) : current === 'settings' ? (
             <SettingsTab />
           ) : current === 'pdi' ? (
-            <PdiStatusTab />
+            <PdiStatusTab onOpenTray={trayPanel ? () => setTab(`plugin:${trayPanel.id}`) : undefined} />
+          ) : current === 'plugins' ? (
+            <PluginsTab />
           ) : current === 'sso' ? (
-            <SsoTab />
+            showSso ? (
+              <SsoTab />
+            ) : (
+              // From an address: not known yet, or no installed plugin declares it.
+              <p role={extensions.isPending || sso.isPending ? 'status' : 'alert'} className="m-0 text-fg-muted">
+                {extensions.isPending || sso.isPending ? t('common.loading') : t('shell.plugins.notFoundTitle')}
+              </p>
+            )
           ) : (
             <MailTab />
           )
@@ -379,7 +400,7 @@ function UsersTab() {
   const [selected, setSelected] = useState<string | null>(null);
   // An SSO user (Helix SSO plugin) shown instead of the selected local user.
   const [ssoSelected, setSsoSelected] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | 'password' | null>(null);
+  const [dialog, setDialog] = useState<'new' | 'delete' | 'bulk' | 'password' | 'samples' | null>(null);
   const [checked, check, clearChecked] = useChecked(users.data);
   const userRoles = useRolesOf(ssoSelected ? null : selected);
   const ssoUser = sso.data?.find((u) => u.name === ssoSelected) ?? null;
@@ -426,6 +447,9 @@ function UsersTab() {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setDialog('new')}>
                 {t('admin.users.new')}
+              </Button>
+              <Button size="sm" onClick={() => setDialog('samples')}>
+                {t('admin.samples.open')}
               </Button>
               {checked.size > 0 && (
                 <Button size="sm" variant="danger-outline" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDialog('bulk')}>
@@ -516,6 +540,7 @@ function UsersTab() {
         )}
       </div>
 
+      <SampleUsersDialog open={dialog === 'samples'} onClose={() => setDialog(null)} />
       <NewNameDialog
         open={dialog === 'new'}
         title={t('admin.users.new')}

@@ -43,12 +43,20 @@ FIXES = {
          'Method followRows:'),
         ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
          'Method endsInsideWord:'),
+        ('CWBA-531 a sub-report export under its own name', 'org/pentaho/reporting/engine/classic/core/states/datarow/ImportedVariablesDataRow',
+         'Method org/pentaho/reporting/engine/classic/core/ParameterMapping.getName:'),
+        ('CWBA-471 CSV keeps the whole value of a narrow field', 'org/pentaho/reporting/engine/classic/core/modules/output/table/csv/CSVPrinter',
+         f'Method {CORE}output/table/base/DefaultTextExtractor.setWholeText:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
     ],
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
+    ],
+    'libdocbundle': [
+        ('CWBA-546 limit on what a report unpacks to', 'org/pentaho/reporting/libraries/docbundle/bundleloader/ZipResourceBundleLoader',
+         'Method org/pentaho/reporting/libraries/docbundle/bundleloader/BundleUnpackLimit.check:'),
     ],
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
@@ -57,6 +65,22 @@ FIXES = {
     'mondrian': [
         ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
          'Method desubstitute:'),
+        ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
+         'Method isRefused:'),
+    ],
+    # Kettle's engine, from rmansoor/pentaho-kettle. Both methods are new with the fix.
+    'kettle-engine': [
+        ('CWDI-342 shared object managers take the repository lock first', 'org/pentaho/di/shared/BaseSharedObjectsManager',
+         'Method withLock:'),
+        ('CWDI-342 repository shared objects take the node lock before the cache lock', 'org/pentaho/di/shared/RepositorySharedObjectsIO',
+         'Method lockAll:()V'),
+    ],
+    # The scheduler plugin's core, from rmansoor/pentaho-scheduler-plugin. Both methods are new with the fix.
+    'pentaho-scheduler-core': [
+        ('CWBA-503 a failed blockout check does not lose the run', 'org/pentaho/platform/scheduler2/quartz/BlockingQuartzJob',
+         'private boolean shouldFireNow(org.pentaho.platform.api.scheduler2.IBlockoutManager, org.quartz.JobExecutionContext);'),
+        ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
+         'private java.util.Date getLastRun(org.quartz.JobDetail);'),
     ],
     # The Kettle PUR plugin, from rmansoor/pentaho-kettle. SharedObjectGuard is new with the fix, so a stock jar lacks
     # the class and javap fails for it.
@@ -66,8 +90,9 @@ FIXES = {
     ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
-# webapp's WEB-INF/lib; the PUR plugin's jar ships in its plugin folder, which its class loader prefers.
+# webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
 PLUGIN_JAR = {
+    'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
     'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
 }
 REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]

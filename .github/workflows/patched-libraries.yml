@@ -4,9 +4,15 @@ name: patched-libraries
 # read (CWBA-400). Without this they build with the stock jars uploaded on 2026-11-29, and lose the fixes.
 #
 #   rmansoor/pentaho-reporting helix/11.1   classic-core, classic-extensions-olap4j, legacy-charts
-#                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436)
+#                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436), libdocbundle (CWBA-546)
 #   rmansoor/pentaho-metadata  helix/11.1   pentaho-metadata (CWBA-339)
 #   rmansoor/mondrian          helix/11.1   mondrian (CWBA-439)
+#   rmansoor/pentaho-kettle    helix/11.1   pdi-pur-plugin-core (PUR shared-object import/export rule),
+#                                           republished as org.pentaho.helix.patched:pdi-pur-plugin-core (see Publish);
+#                                           kettle-engine (CWDI-342 lock order in the shared object managers)
+#   rmansoor/pentaho-scheduler-plugin helix/11.1   pentaho-scheduler-core (CWBA-503 scheduled run lost when another
+#                                           schedule ends at the same moment); the server build puts it in the
+#                                           scheduler plugin's lib folder
 #
 # The jars are built and tested in those repositories (their server-jars workflow). This one takes the green build of
 # each branch's newest commit and publishes it. It runs here because a workflow's own token can publish Maven packages
@@ -60,7 +66,7 @@ jobs:
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
         run: |
-          for repo in pentaho-reporting pentaho-metadata mondrian; do
+          for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-scheduler-plugin; do
             head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
             # event=push: a pull request's build is not published, whatever its branch is called
             id=$(gh api "repos/rmansoor/$repo/actions/workflows/server-jars.yml/runs?event=push&status=success&head_sha=$head" \
@@ -70,17 +76,32 @@ jobs:
             echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
           done
           ls -l jars
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian; do
+          for a in classic-core classic-extensions-olap4j legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
             [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
           done
 
       - name: Publish
         working-directory: ${{ runner.temp }}
         run: |
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian; do
-            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
-              -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"
+          # The repository plugin is published under a Helix-owned groupId. Its upstream coordinates
+          # (org.pentaho.di.plugins:pdi-pur-plugin-core) name a GitHub Packages Maven package already bound to
+          # another repository, which refuses a second owner with 422. Only the project groupId is added here;
+          # artifactId, version, the jar bytes and the pom's dependencies are unchanged (CWBA-400).
+          if ! grep -q '<groupId>org.pentaho.helix.patched</groupId>' jars/pdi-pur-plugin-core.pom; then
+            perl -0pi -e 's{(\n\s*<artifactId>pdi-pur-plugin-core</artifactId>)}{\n  <groupId>org.pentaho.helix.patched</groupId>$1}' jars/pdi-pur-plugin-core.pom
+          fi
+          # Deploy one jar at a time; if one fails, name the jars that already went out this run, so a
+          # half-published state is never silent (the pur 422 on 2026-12-20 left five jars out with no such line).
+          published=''
+          for a in classic-core classic-extensions-olap4j legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
+            if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"; then
+              echo "::error::deploy of $a failed; already published this run:${published:- (none)}"
+              exit 1
+            fi
+            published="$published $a"
           done
+          echo "Published this run:$published" >> "$GITHUB_STEP_SUMMARY"
 
       # Resolve them again the way a build does, into an empty repository.
       - name: Check what the registry now serves
@@ -88,7 +109,9 @@ jobs:
         run: |
           fail=0
           for ga in org.pentaho.reporting.engine:classic-core org.pentaho.reporting.engine:classic-extensions-olap4j \
-                    org.pentaho.reporting.engine:legacy-charts org.pentaho:pentaho-metadata pentaho:mondrian; do
+                    org.pentaho.reporting.engine:legacy-charts org.pentaho.reporting.library:libdocbundle \
+                    org.pentaho:pentaho-metadata pentaho:mondrian pentaho-kettle:kettle-engine \
+                    org.pentaho.helix.patched:pdi-pur-plugin-core pentaho:pentaho-scheduler-core; do
             a=${ga##*:}
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
               -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$ga:$VERSION" -Dtransitive=false

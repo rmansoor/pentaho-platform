@@ -63,6 +63,14 @@ jobs:
           java-version: '17'
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
 
+      # CWBA-502: the zip bundles the data-access plugin. Its CI publishes no Maven package (the registry's copy is from
+      # 28 November), so take the newest green build of rmansoor/data-access master, as the smoke job does.
+      - name: Use the newest data-access build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: .github/ci-data-access-plugin.sh install
+
       # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
       # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
       # -U: the cached Maven repository can hold an older snapshot of a library we patch (CWBA-400).
@@ -84,16 +92,50 @@ jobs:
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
 
+      # CWDI-339: the CDF, CDE and CDA samples come from other builds; the zip must not bring a connection with them
+      - name: Check that the zip's samples define no connections
+        run: python3 .github/check-samples.py "${{ steps.zip.outputs.path }}"
+
+      # CWBA-661: the Jackrabbit 2 -> Oak migration tool is its own download, not part of the server zip
+      - name: Find the migration tool zip
+        id: tool
+        run: |
+          tool=$(ls repository-oak-migration/target/helix-repository-migration-*.zip | head -1)
+          [ -f "$tool" ] || { echo "::error::No helix-repository-migration zip in repository-oak-migration/target"; exit 1; }
+          echo "path=$tool" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$tool")" >> "$GITHUB_OUTPUT"
+          ls -lh "$tool"
+
+      - name: Check the migration tool against this server zip
+        env:
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: bash .github/ci-migration-tool.sh "${{ steps.zip.outputs.path }}" "${{ steps.tool.outputs.path }}" "$RUNNER_TEMP/migration-tool"
+
+      - name: Check that the zip has that data-access build
+        run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
+
       # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
       - name: Check that the zip has our library fixes
         run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
+
+      # CWBA-554: the server states its versions and patched libraries for the Plugin Manager; the file must match the zip.
+      - name: Check the server's provides.json
+        run: python3 .github/check-provides.py "${{ steps.zip.outputs.path }}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
           path: ${{ steps.zip.outputs.path }}
           compression-level: 0
-          retention-days: 14
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.tool.outputs.name }}
+          path: ${{ steps.tool.outputs.path }}
+          compression-level: 0
+          retention-days: 3
           if-no-files-found: error
 
       - name: Save the Maven repository
@@ -103,6 +145,7 @@ jobs:
     outputs:
       zip-path: ${{ steps.zip.outputs.path }}
       zip-name: ${{ steps.zip.outputs.name }}
+      tool-name: ${{ steps.tool.outputs.name }}
 
   # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
   # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:
@@ -147,12 +190,20 @@ jobs:
             [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
             echo "rmansoor/$repo@$branch: run $id ($sha)"
             gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "smoke/dl-$repo"
-            find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
+            # CWBA-571: a plugin that is built as a package (.hpk) is installed as one, through the Plugin Manager;
+            # data-access has no package (the zip carries it), so its zip is unzipped as before
+            if compgen -G "smoke/dl-$repo/*.hpk" >/dev/null; then
+              cp smoke/dl-$repo/*.hpk smoke/plugins/
+            else
+              find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
+            fi
           done
           ls -l smoke/plugins
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
+          # CWBA-571: stop and start again with the plugins in place
+          PENTAHO_SMOKE_RESTART: '1'
         run: |
           bash .github/ci-oak-smoke.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins "$RUNNER_TEMP/oak-smoke" \
             data-access analytics-studio studio-reporting studio-dashboards
@@ -168,6 +219,75 @@ jobs:
   # A stable public download for other builds (the Studio plugins compile against its jars). Not held back by the
   # smoke job: the smoke uses the plugins' builds, and those builds use this zip, so a red smoke flags the run
   # without stopping the plugins' CI.
+  # CWBA-591: the Plugin Manager end to end on a fresh server from this zip: install, upgrade, an upgrade that can't
+  # load, roll back and remove, staged with the zip's helix-plugins.sh and checked through the API. Its test plugin is
+  # built in the job, so it needs no other repository.
+  plugin-manager-e2e:
+    needs: build
+    name: Plugin Manager e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - name: Install, upgrade, a failed start, roll back and remove
+        run: bash .github/ci-plugin-manager-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/pm-e2e"
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-manager-e2e-logs
+          path: ${{ runner.temp }}/pm-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # CWBA-711: a connector plugin on a fresh server from this zip (point 9 of the connector design's tests): the
+  # connector loads, a saved connection on it is browsed through the pooled data source, and Mondrian and a report run
+  # on it. The connector is H2's driver packaged as a plugin, reaching an H2 TCP server started in the job.
+  connector-e2e:
+    needs: build
+    name: Connector e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - name: H2 (the test source and the connector's driver)
+        run: |
+          set -euo pipefail
+          mkdir -p e2e/h2
+          curl -fsSL --retry 3 -o e2e/h2/h2-2.3.232.jar \
+            https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar
+          echo "8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3  e2e/h2/h2-2.3.232.jar" | sha256sum -c -
+      - name: Install a connector plugin, then Test connection, a pooled connection, Mondrian and a report on it
+        run: bash .github/ci-connector-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connector-e2e" e2e/h2/h2-2.3.232.jar
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: connector-e2e-logs
+          path: ${{ runner.temp }}/connector-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
   publish:
     needs: build
     if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)
@@ -179,13 +299,66 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.zip-name }}
-      - name: Replace the helix-rebrand-latest pre-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.tool-name }}
+      # Swap the asset in place rather than deleting and recreating the release. The old zip stays downloadable until
+      # the new one has fully uploaded, so a failed or partial upload leaves the previous build in place. The tag and
+      # the pre-release are kept (no new version): only the attached zip changes.
+      - name: Publish the zip to the helix-rebrand-latest pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           ZIP: ${{ needs.build.outputs.zip-name }}
         run: |
-          gh release delete helix-rebrand-latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create helix-rebrand-latest "$ZIP" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Pentaho Server CE, helix-rebrand (latest)" \
-            --notes "Built by the pentaho-server-ce workflow from $GITHUB_SHA ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Replaced on every push to helix-rebrand."
+          REL=helix-rebrand-latest
+          notes="Built by the pentaho-server-ce workflow from $GITHUB_SHA ($GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID). Replaced on every push to helix-rebrand."
+          # 1. Make sure the pre-release exists. The first time, stage it as a draft with no asset, then publish it
+          #    empty; on later runs leave it alone (deleting it is what used to drop the download mid-publish).
+          if ! gh release view "$REL" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$REL" --repo "$REPO" --target "$GITHUB_SHA" --prerelease --draft \
+              --title "Pentaho Server CE, helix-rebrand (latest)" --notes "$notes"
+            gh release edit "$REL" --repo "$REPO" --draft=false
+          fi
+          # 2. Upload the new build under a temporary name. If this fails, the live asset ($ZIP) is untouched, so the
+          #    previous build stays downloadable. --clobber only replaces a leftover temp asset from a failed run.
+          tmp="_uploading-$ZIP"
+          cp "$ZIP" "$tmp"
+          gh release upload "$REL" "$tmp" --repo "$REPO" --clobber
+          # 3. Swap: delete the old canonical asset (if any), then rename the freshly uploaded one to the canonical name.
+          old=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$ZIP\") | .id")
+          [ -z "$old" ] || gh api --method DELETE "repos/$REPO/releases/assets/$old"
+          new=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$tmp\") | .id")
+          gh api --method PATCH "repos/$REPO/releases/assets/$new" -f name="$ZIP" >/dev/null
+          # 3b. Delete any other server-ce zip left over (step 3 only removed the asset named exactly $ZIP, so a build
+          #     whose zip name changed - e.g. a version bump - would leave the previous version's zip behind), and any
+          #     stray temp asset from a failed run. Consumers that glob pentaho-server-ce-*.zip (console-e2e,
+          #     report-goldens, ci-oak-smoke) must then find exactly one zip - this build.
+          gh api "repos/$REPO/releases/tags/$REL" --jq '.assets[] | "\(.name)\t\(.id)"' \
+          | while IFS=$'\t' read -r name id; do
+              [ "$name" = "$ZIP" ] && continue
+              case "$name" in
+                pentaho-server-ce-*.zip|_uploading-*) gh api --method DELETE "repos/$REPO/releases/assets/$id" ;;
+              esac
+            done
+          # 3c. CWBA-661: the migration tool, a separate download next to the server zip. Same swap as the server zip;
+          #     an older version's tool zip is removed.
+          TOOL="${{ needs.build.outputs.tool-name }}"
+          cp "$TOOL" "_uploading-$TOOL"
+          gh release upload "$REL" "_uploading-$TOOL" --repo "$REPO" --clobber
+          old=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"$TOOL\") | .id")
+          [ -z "$old" ] || gh api --method DELETE "repos/$REPO/releases/assets/$old"
+          new=$(gh api "repos/$REPO/releases/tags/$REL" --jq ".assets[] | select(.name==\"_uploading-$TOOL\") | .id")
+          gh api --method PATCH "repos/$REPO/releases/assets/$new" -f name="$TOOL" >/dev/null
+          gh api "repos/$REPO/releases/tags/$REL" --jq '.assets[] | "\(.name)\t\(.id)"' \
+          | while IFS=$'\t' read -r name id; do
+              [ "$name" = "$TOOL" ] && continue
+              case "$name" in helix-repository-migration-*.zip) gh api --method DELETE "repos/$REPO/releases/assets/$id" ;; esac
+            done
+          # 4. Point the pre-release at this commit and refresh the notes. This sets the release's targetCommitish;
+          #    consumers that need the commit this build came from must read targetCommitish, NEVER the tag: the tag
+          #    helix-rebrand-latest already exists, so it stays on the commit it was first created at and never moves.
+          #    Note a narrow race: between the upload above and this edit, a consumer can fetch the new zip while
+          #    targetCommitish still names the previous commit; report-goldens' sha-before/after-download check cannot
+          #    detect that. It is rare, and narrower than the old delete-and-recreate flow, so it is left as is.
+          gh release edit "$REL" --repo "$REPO" --target "$GITHUB_SHA" --prerelease --notes "$notes"

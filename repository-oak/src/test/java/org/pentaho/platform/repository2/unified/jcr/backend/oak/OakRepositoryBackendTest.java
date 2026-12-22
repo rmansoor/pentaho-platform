@@ -349,6 +349,8 @@ public class OakRepositoryBackendTest {
       assertTrue( expected.getMessage(), expected.getMessage().contains( "migration tool" ) );
       // CWBA-282: what to run; CWBA-182: no backend=jackrabbit2 to fall back on
       assertTrue( expected.getMessage(), expected.getMessage().contains( "./migrate-repository.sh" ) );
+      // CWBA-661: the tool is a separate download
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "helix-repository-migration-" ) );
       assertTrue( expected.getMessage(), expected.getMessage().contains( "previous release" ) );
       assertFalse( expected.getMessage(), expected.getMessage().contains( "backend=jackrabbit2" ) );
     }

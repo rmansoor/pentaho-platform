@@ -161,6 +161,22 @@ public class DatabaseHelperTest {
     assertTrue( extraOptionsOrder.size() > 0 );
   }
 
+  /** CWBA-632: a connector's type is kept while the connector isn't loaded, and saving the connection keeps it. */
+  @Test
+  public void aConnectorsTypeIsKeptWhileItsConnectorIsntLoaded() {
+    DataNode node = createDataNode();
+    node.setProperty( "TYPE", "CONNECTOR_GONE" );
+    IDatabaseConnection c = databaseHelper.dataNodeToDatabaseConnection( null, "name", node );
+    assertEquals( "CONNECTOR_GONE", c.getDatabaseType().getShortName() );
+    c.setAccessType( DatabaseAccessType.NATIVE );
+    assertEquals( "CONNECTOR_GONE",
+      databaseHelper.databaseConnectionToDataNode( c ).getProperty( "TYPE" ).getString() );
+
+    // other unknown types stay as they were
+    node.setProperty( "TYPE", "NOT_A_TYPE" );
+    Assert.assertNull( databaseHelper.dataNodeToDatabaseConnection( null, "name", node ).getDatabaseType() );
+  }
+
   @Test
   public void testDatabaseMetaToDatabaseConnectionWithVars() throws KettleException {
     final String DB_CONN_NAME_VAR = "DB_CONN_NAME_VAR";

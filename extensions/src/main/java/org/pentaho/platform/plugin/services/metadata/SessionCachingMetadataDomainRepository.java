@@ -274,7 +274,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
         if ( logger.isDebugEnabled() ) {
           logger.debug( "User no longer has access to Domain, purging from session cache: " + key );
         }
-        purgeDomain( domain.getId() );
+        cacheManager.removeFromRegionCache( CACHE_REGION, key ); // for this session only, others may still have access
         domain = null;
       }
       return domain;
@@ -374,20 +374,16 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   }
 
   /**
-   * Determine if a domain Id is non-accessible. Then Remove all non-accessible domain ids from <code>domainIds</code>
-   * and from all session domain ID caches.
+   * Remove all domain ids that the current user may not access from <code>domainIds</code>. Other sessions check their
+   * own cached ids.
    * @param domainIds
    * @return true if <code>domainIds</code> has change of membership, false otherwise
    */
   private boolean removeDomainFromIDCache( Set<String> domainIds ) {
     boolean dirtyCache = false;
-    for ( String domainId : domainIds ) {
-      if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter
-              && !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) ) {
-        domainIds.remove( domainId );
-        removeDomainFromIDCache( domainId );
-        dirtyCache = true;
-      }
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
+      dirtyCache = domainIds.removeIf(
+        domainId -> !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) );
     }
     return dirtyCache;
   }
@@ -405,7 +401,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
           if ( k instanceof String ) {
             String key = (String) k;
             if ( key != null && key.startsWith( DOMAIN_CACHE_KEY_PREDICATE ) ) {
-              Set<String> domainIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, key );
+              Set<String> domainIds = new HashSet<>( (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, key ) );
               domainIds.remove( domainId );
               cacheManager.putInRegionCache( CACHE_REGION, key, domainIds );
             }
@@ -447,6 +443,10 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
 
   @Override
   public void removeDomain( final String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter
+      && !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) ) {
+      return; // there is no such domain for this user; everybody else keeps it in their lists
+    }
     delegate.removeDomain( domainId );
     purgeDomain( domainId );
     removeDomainFromIDCache( domainId );
@@ -465,6 +465,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
     DomainStorageException {
     delegate.removeModel( domainId, modelId );
     purgeDomain( domainId );
+    clearDomainIdsFromCache(); // the domain itself is still there
   }
 
   @Override
@@ -536,8 +537,9 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   Set<String> getDomainIdsFromCache( String domainKey, Supplier<Set<String>> delegateGetDomainIds ) {
     Set<String> domainIds;
     if ( domainIdsCacheEnabled ) {
-      domainIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, domainKey );
-      if ( domainIds != null ) {
+      final Set<String> cachedIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, domainKey );
+      if ( cachedIds != null ) {
+        domainIds = new HashSet<>( cachedIds ); // other threads of the session read the cached one
         boolean dirtyCache = removeDomainFromIDCache( domainIds );
         if ( dirtyCache ) {
           cacheManager.putInRegionCache( CACHE_REGION, domainKey, new HashSet<>( domainIds ) );
@@ -593,6 +595,13 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   public void setAclFor( String domainId, RepositoryFileAcl acl ) {
     if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
       ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).setAclFor( domainId, acl );
+    }
+  }
+
+  @Override
+  public void checkMayChange( String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
+      ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).checkMayChange( domainId );
     }
   }
 

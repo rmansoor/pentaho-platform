@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Button, cn } from '@helix/ui';
 import { ApiError } from '../api/http';
@@ -23,6 +23,9 @@ const REASONS: Record<string, MessageKey> = {
   run_details_unavailable: 'tray.details.errors.unavailable',
   worker_unreachable: 'tray.details.errors.unreachable',
   invalid_state: 'tray.details.errors.state',
+  audit_off: 'tray.kept.errors.auditOff',
+  kept_log_locked: 'tray.kept.errors.locked',
+  not_kept: 'tray.kept.errors.notKept',
   // A Tray from before CWDI-247 has no such endpoint.
   not_found: 'tray.details.errors.oldTray',
 };
@@ -72,7 +75,42 @@ function Slowest() {
 
 const FIGURES = ['read', 'written', 'input', 'output', 'rejected', 'errors'] as const;
 
-function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
+/** A step or entry chosen in the diagram or a table: its log lines are shown (CWDI-249). */
+export interface ChosenPart extends RunPart {
+  kind: 'step' | 'entry';
+}
+
+const keyOf = (p: RunPart) => `${p.copy}:${p.name}`;
+
+/** The name as a button that chooses its row and the same node in the diagram; again, and nothing is chosen. */
+function ChooseButton({ name, chosen, onChoose }: { name: string; chosen: boolean; onChoose: () => void }) {
+  return (
+    <button type="button" aria-pressed={chosen} title={t('tray.details.chooseHint')} onClick={onChoose} className="text-left font-semibold break-words hover:underline">
+      {name}
+    </button>
+  );
+}
+
+const chosenRow = 'bg-accent-soft';
+
+/** A step as the diagram knows it: by name, with the copy its layout gives it. */
+function stepPart(details: Details, name: string): ChosenPart {
+  return { name, copy: details.layout?.nodes.find((n) => n.name === name)?.copy ?? 0, kind: 'step' };
+}
+
+/** The step or entry that failed; a step with errors when none says it failed. Null when nothing failed. */
+export function failedPartOf(details: Details | undefined): ChosenPart | null {
+  if (!details) return null;
+  if (details.kind === 'job') {
+    const entry = details.entries?.find((e) => e.state === 'failed');
+    return entry ? { name: entry.name, copy: entry.copy, kind: 'entry' } : null;
+  }
+  const steps = details.steps ?? [];
+  const step = steps.find((s) => s.state === 'failed') ?? steps.find((s) => s.errors > 0);
+  return step ? stepPart(details, step.name) : null;
+}
+
+function Steps({ steps, active, chosen, onChoose }: { steps: RunStep[]; active: boolean; chosen: string | undefined; onChoose: (step: RunStep) => void }) {
   const slowest = slowestOf(steps, active);
   const longest = Math.max(...steps.map((s) => s.ms), 1);
   return (
@@ -92,10 +130,11 @@ function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
       <tbody>
         {steps.map((s) => {
           const bad = s.state === 'failed' || s.errors > 0;
+          const here = chosen === s.name;
           return (
-            <tr key={s.name} className={cn('border-t border-divider align-top', bad && 'bg-danger-bg')}>
-              <th scope="row" className="px-2 py-2 font-semibold break-words">
-                {s.name}
+            <tr key={s.name} className={cn('border-t border-divider align-top', bad && 'bg-danger-bg', here && chosenRow)}>
+              <th scope="row" className={cn('px-2 py-2 font-semibold break-words', here && 'border-l-4 border-accent')}>
+                <ChooseButton name={s.name} chosen={here} onChoose={() => onChoose(s)} />
                 {s === slowest && <Slowest />}
               </th>
               <td className="px-2 py-1.5"><StateBadge state={s.state} /></td>
@@ -117,7 +156,7 @@ function Steps({ steps, active }: { steps: RunStep[]; active: boolean }) {
   );
 }
 
-function Entries({ entries, notStarted, active, stopped, now, onOpen }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; stopped: boolean; now: number; onOpen: (part: RunPart) => void }) {
+function Entries({ entries, notStarted, active, stopped, now, onOpen, chosen, onChoose }: { entries: RunEntry[]; notStarted: RunPart[]; active: boolean; stopped: boolean; now: number; onOpen: (part: RunPart) => void; chosen: string | undefined; onChoose: (part: RunPart) => void }) {
   const slowest = slowestOf(entries, active);
   return (
     <table className="w-full border-collapse text-left text-[13px]">
@@ -131,16 +170,22 @@ function Entries({ entries, notStarted, active, stopped, now, onOpen }: { entrie
         </tr>
       </thead>
       <tbody>
-        {entries.map((e) => (
-          <tr key={`${e.copy}:${e.name}`} className={cn('border-t border-divider align-top', e.state === 'failed' && 'bg-danger-bg')}>
-            <th scope="row" className="px-2 py-2 font-semibold break-words">
-              {e.opens ? (
-                <button type="button" aria-label={t('tray.details.open', { name: e.name })} onClick={() => onOpen(e)} className="inline-flex items-center gap-1 text-left text-accent hover:underline">
-                  {e.name}
+        {entries.map((e) => {
+          const here = chosen === keyOf(e);
+          return (
+          <tr key={keyOf(e)} className={cn('border-t border-divider align-top', e.state === 'failed' && 'bg-danger-bg', here && chosenRow)}>
+            <th scope="row" className={cn('px-2 py-2 font-semibold break-words', here && 'border-l-4 border-accent')}>
+              <ChooseButton name={e.name} chosen={here} onChoose={() => onChoose(e)} />
+              {e.opens && (
+                <button
+                  type="button"
+                  aria-label={t('tray.details.open', { name: e.name })}
+                  title={t('tray.details.open', { name: e.name })}
+                  onClick={() => onOpen(e)}
+                  className="ml-1 inline-flex items-center rounded-control px-1 align-middle text-accent hover:bg-accent-soft"
+                >
                   <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
                 </button>
-              ) : (
-                e.name
               )}
               {e === slowest && <Slowest />}
               {e.execution > 1 && <span className="block text-[12px] font-normal text-fg-muted">{t('tray.details.times', { count: e.execution })}</span>}
@@ -149,9 +194,10 @@ function Entries({ entries, notStarted, active, stopped, now, onOpen }: { entrie
             <td className={cn(numberCell, !!e.errors && 'font-bold text-danger-fg')}>{e.errors === undefined ? '—' : formatCount(e.errors)}</td>
             <td className={numberCell}>{span(e.ms ?? now - Date.parse(e.started))}</td>
           </tr>
-        ))}
+          );
+        })}
         {notStarted.map((n) => (
-          <tr key={`${n.copy}:${n.name}`} className="border-t border-divider align-top text-fg-muted">
+          <tr key={keyOf(n)} className="border-t border-divider align-top text-fg-muted">
             <th scope="row" className="px-2 py-2 font-normal break-words">{n.name}</th>
             <td className="px-2 py-2">{t(active ? 'tray.runs.state.waiting' : 'tray.details.notRun')}</td>
             <td className={numberCell}>—</td>
@@ -169,13 +215,40 @@ const sameAs = (a: RunPart) => (b: RunPart) => a.name === b.name && a.copy === b
  * What a run is doing inside (CWDI-247): its diagram, and a row for each step or entry. In a job, a transformation or
  * job it ran opens in the same place, with the way back above it. That isn't in the address: names are people's own text.
  */
-export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
+export function RunDetails({ run, now, kept = false, onChoose }: { run: TrayRun; now: number; kept?: boolean; onChoose?: (part: ChosenPart | null) => void }) {
   const [path, setPath] = useState<RunPart[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
-  const query = useRunDetails(run, path);
+  const query = useRunDetails(run, path, true, kept);
   const details = query.data;
+  /** The step or entry chosen here; the failed one until someone chooses. */
+  const [chosen, setChosen] = useState<ChosenPart | null>(null);
+  /** Where the diagram should move to: only when it may be out of view, not when it was pressed in the diagram. */
+  const [focus, setFocus] = useState<{ key: string; at: number }>();
+  const someoneChose = useRef(false);
+
+  const choose = (part: ChosenPart | null, move: boolean) => {
+    setChosen(part);
+    setFocus(part && move ? { key: keyOf(part), at: Date.now() } : undefined);
+    onChoose?.(part);
+  };
+  const byHand = (part: ChosenPart, move: boolean) => {
+    someoneChose.current = true;
+    // Again, and nothing is chosen: the whole log shows.
+    choose(chosen && keyOf(chosen) === keyOf(part) && chosen.kind === part.kind ? null : part, move);
+  };
+
+  // What failed is what people open a run for: choose it and bring it into view, once, until someone chooses.
+  const failed = failedPartOf(details);
+  const failedKey = failed && `${JSON.stringify(path)}/${failed.kind}/${keyOf(failed)}`;
+  useEffect(() => {
+    if (failed && !someoneChose.current) choose(failed, true);
+    // Only a newly failed part counts, not each new set of figures.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failedKey]);
 
   const go = (to: RunPart[]) => {
+    someoneChose.current = false;
+    choose(null, false);
     setPath(to);
     // What was pressed is gone now; carry on from the top of what took its place.
     heading.current?.focus({ preventScroll: true });
@@ -240,7 +313,16 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
             <DiagramBoundary>
               <Suspense fallback={<p className="m-0 p-4 text-fg-muted">{t('tray.details.loadingDiagram')}</p>}>
                 {/* Another file is fitted to the box anew. */}
-                <RunPicture key={`${JSON.stringify(path)}${details.layoutId}`} name={here} details={details} now={now} onOpen={open} />
+                <RunPicture
+                  key={`${JSON.stringify(path)}${details.layoutId}`}
+                  name={here}
+                  details={details}
+                  now={now}
+                  onOpen={open}
+                  chosen={chosen ? keyOf(chosen) : undefined}
+                  focus={focus}
+                  onChoose={(part) => byHand({ ...part, kind: job ? 'entry' : 'step' }, false)}
+                />
               </Suspense>
             </DiagramBoundary>
           </div>
@@ -255,9 +337,23 @@ export function RunDetails({ run, now }: { run: TrayRun; now: number }) {
           ) : (
             <div className="overflow-x-auto">
               {job ? (
-                <Entries entries={entries} notStarted={notStarted} active={isActiveRun(details)} stopped={details.state === 'stopped'} now={now} onOpen={open} />
+                <Entries
+                  entries={entries}
+                  notStarted={notStarted}
+                  active={isActiveRun(details)}
+                  stopped={details.state === 'stopped'}
+                  now={now}
+                  onOpen={open}
+                  chosen={chosen?.kind === 'entry' ? keyOf(chosen) : undefined}
+                  onChoose={(part) => byHand({ name: part.name, copy: part.copy, kind: 'entry' }, true)}
+                />
               ) : (
-                <Steps steps={details.steps ?? []} active={isActiveRun(details)} />
+                <Steps
+                  steps={details.steps ?? []}
+                  active={isActiveRun(details)}
+                  chosen={chosen?.kind === 'step' ? chosen.name : undefined}
+                  onChoose={(step) => byHand(stepPart(details, step.name), true)}
+                />
               )}
             </div>
           )}

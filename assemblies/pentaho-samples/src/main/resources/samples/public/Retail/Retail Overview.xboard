@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "kind": "dashboard",
+  "title": "Larkfield Outfitters Overview",
+  "description": "Sales, channels, promotions, returns and supply at a glance.",
+  "theme": "light",
+  "rowHeight": 40,
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "text",
+      "title": "About",
+      "showTitle": false,
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 2,
+      "text": "Larkfield Outfitters: a synthetic home, garden and outdoor retailer with stores and a web shop, January 2022 to November 2026."
+    },
+    {
+      "id": "w2",
+      "type": "analysis",
+      "title": "Sales by channel",
+      "showTitle": true,
+      "x": 0,
+      "y": 2,
+      "w": 8,
+      "h": 8,
+      "path": "public/Retail/Analyses/Sales by Channel.xview"
+    },
+    {
+      "id": "w3",
+      "type": "analysis",
+      "title": "Loyalty tiers",
+      "showTitle": true,
+      "x": 8,
+      "y": 2,
+      "w": 4,
+      "h": 8,
+      "path": "public/Retail/Analyses/Loyalty Tiers.xview"
+    },
+    {
+      "id": "w4",
+      "type": "analysis",
+      "title": "Promotions and margin",
+      "showTitle": true,
+      "x": 0,
+      "y": 10,
+      "w": 6,
+      "h": 8,
+      "path": "public/Retail/Analyses/Promotions and Margin.xview"
+    },
+    {
+      "id": "w5",
+      "type": "analysis",
+      "title": "Return rate by category",
+      "showTitle": true,
+      "x": 6,
+      "y": 10,
+      "w": 6,
+      "h": 8,
+      "path": "public/Retail/Analyses/Return Rate by Category.xview"
+    },
+    {
+      "id": "w6",
+      "type": "analysis",
+      "title": "Patio heater supply",
+      "showTitle": true,
+      "x": 0,
+      "y": 18,
+      "w": 6,
+      "h": 8,
+      "path": "public/Retail/Analyses/Patio Heater Supply.xview"
+    },
+    {
+      "id": "w7",
+      "type": "analysis",
+      "title": "Sales by state",
+      "showTitle": true,
+      "x": 6,
+      "y": 18,
+      "w": 6,
+      "h": 8,
+      "path": "public/Retail/Analyses/Sales by State.xview"
+    }
+  ],
+  "parameters": []
+}

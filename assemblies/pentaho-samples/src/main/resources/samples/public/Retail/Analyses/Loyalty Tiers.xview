@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Loyalty Tiers",
+  "description": "Customers and net sales per customer by loyalty tier: Platinum customers are few and spend more than eight times as much as members, in more orders of about the same size.",
+  "catalog": "Retail",
+  "cube": "Sales",
+  "rows": [
+    {
+      "level": "[Loyalty Tier].[Loyalty Tier]",
+      "hierarchy": "[Loyalty Tier]",
+      "caption": "Loyalty Tier"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m51",
+      "kind": "base",
+      "base": "[Measures].[Customers]",
+      "caption": "Customers",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m52",
+      "kind": "base",
+      "base": "[Measures].[Sales per Customer]",
+      "caption": "Sales per Customer",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m53",
+      "kind": "base",
+      "base": "[Measures].[Average Order Value]",
+      "caption": "Average Order Value",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

@@ -92,6 +92,22 @@ class PipelineRunTypesTest {
   }
 
   @Test
+  void skippingNeedsAnIdToCompare() {
+    PipelineRunRequest.Builder b = PipelineRunRequest.ofFile( "/a.ktr", PipelineRunOrigin.SCHEDULE );
+    assertFalse( b.build().skipIfUnfinished() );
+    assertThrows( IllegalArgumentException.class, () -> b.skipIfUnfinished().build() );
+    assertTrue( b.startedBy( "job-7", "Nightly" ).build().skipIfUnfinished() );
+  }
+
+  @Test
+  void onlyAJobStartsAtAnEntry() {
+    assertEquals( "Load", PipelineRunRequest.ofFile( "/a.kjb", PipelineRunOrigin.SPOON ).startEntry( "Load" ).build().startEntry() );
+    PipelineRunRequest.Builder t = PipelineRunRequest.ofFile( "/a.ktr", PipelineRunOrigin.SPOON );
+    assertThrows( IllegalArgumentException.class, () -> t.startEntry( "Load" ) );
+    assertNull( t.startEntry( null ).build().startEntry() );
+  }
+
+  @Test
   void theFinalStatesAreTheseAndOnlyOneIsASuccess() {
     Set<PipelineRunState> ended = EnumSet.noneOf( PipelineRunState.class );
     for ( PipelineRunState s : PipelineRunState.values() ) {

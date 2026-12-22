@@ -63,6 +63,7 @@
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -78,6 +79,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -94,6 +96,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -109,11 +112,20 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
                                    filterInvocationInterceptorForWS,
                                    preFlightFilter" />
+
+        <!-- Studio Pipelines: a Tray worker's two addresses (claim, renew) are answered without a sign-in and without a
+             session, so this chain has no session filters. What they may reach is decided by filterInvocationInterceptorForWS. -->
+        <sec:filter-chain pattern="/plugin/studio-pipelines/api/v1/worker/runs/**"
+                          filters="webSecurityExtensionFilter,
+                                   anonymousProcessingFilter,
+                                   exceptionTranslationFilter,
+                                   filterInvocationInterceptorForWS" />
 
         <sec:filter-chain pattern="/plugin/**"
                           filters="webSecurityExtensionFilter,
@@ -125,6 +137,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -143,6 +156,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
                                    exceptionTranslationFilter,
@@ -175,11 +189,22 @@
     <constructor-arg ref="reservedUserNames" />
   </bean>
 
+  <!-- [helix] CWBA-565: scripts sign in to the Plugin Manager's API with a Plugin Manager token (hpm_...). The provider,
+       before the user store, signs them in for that API only; the filter, after every sign-in filter, refuses such a
+       sign-in anywhere else. -->
+  <bean id="pluginManagerTokenAuthenticationProvider"
+        class="org.pentaho.platform.web.http.security.PluginManagerTokenAuthenticationProvider">
+    <constructor-arg ref="singleTenantAuthenticatedAuthorityName" />
+  </bean>
+  <bean id="scopedSignInFilter" class="org.pentaho.platform.web.http.security.ScopedSignInFilter" />
+
   <bean id="authenticationManager" class="org.springframework.security.authentication.ProviderManager">
     <constructor-arg>
       <util:list>
         <!-- [helix] CWBA-183: first, so no directory signs in the reserved repository admin name -->
         <ref bean="reservedUserNameAuthenticationProvider" />
+        <!-- [helix] CWBA-565: Plugin Manager tokens, before the user store -->
+        <ref bean="pluginManagerTokenAuthenticationProvider" />
         <pen:bean class="org.springframework.security.authentication.AuthenticationProvider"/>
         <!-- [helix] the "authentication provider" slot: providers a plugin publishes with
              helix.auth-provider=true, e.g. SSO access tokens -->
@@ -551,6 +576,10 @@
         <sec:intercept-url request-matcher-ref="kettleSignedOutRequestMatcher" access="Authenticated" />
         <sec:intercept-url request-matcher-ref="kettleChangeFromBrowserRequestMatcher" access="Nobody" />
         <sec:intercept-url request-matcher-ref="kettleRequestMatcher" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+        <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
+             or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+        <sec:intercept-url method="POST" access="Anonymous,Authenticated"
+          pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" />
         <sec:intercept-url pattern="\A/content/common-ui/resources/web/(.+/)*.+\.js.*\Z" access="Anonymous,Authenticated" />
         <!-- This Require JS config is not served from the /content or /api/repos content generators,
              and is thus not handled by requireJsConfigRequestMatcher and needs to be so explicitly -->
@@ -628,6 +657,10 @@
     <property name="securityMetadataSource">
       <!-- http://stackoverflow.com/questions/30099851/spring-security-samples-preauth-xml-example-fails-to-run#answer-30105317 -->
       <sec:filter-security-metadata-source request-matcher="ciRegex" use-expressions="false">
+        <!-- Studio Pipelines: a Tray worker claims a run, and renews the run's token. It proves who it is with a signed claim
+             or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
+        <sec:intercept-url method="POST" access="Anonymous,Authenticated"
+          pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" />
         <sec:intercept-url pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" access="Anonymous,Authenticated" />
         <sec:intercept-url pattern="\A/webservices/userroleservice\?wsdl.*\Z" access="Anonymous,Authenticated" />

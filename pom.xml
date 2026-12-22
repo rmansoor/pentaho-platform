@@ -20,6 +20,13 @@
     <url>https://github.com/pentaho/pentaho-platform</url>
   </scm>
   <properties>
+    <!-- Security scan fixes (epic CWBA-658). These override pentaho-parent-pom 11.1.0.0-SNAPSHOT for this build. -->
+    <!-- CWBA-659: Tomcat 10.1.59 -> 10.1.63 (fixed in 10.1.62; stays on the 10.1 line). -->
+    <tomcat.version>10.1.63</tomcat.version>
+    <!-- CWBA-671: PostgreSQL JDBC 42.7.11 -> 42.7.15 (fixed in 42.7.12). -->
+    <postgresql.version>42.7.15</postgresql.version>
+    <!-- CWBA-683: Snowflake JDBC 3.24.0 -> 4.4.2 (fixed in 4.3.4); 4.x keeps net.snowflake.client.jdbc.SnowflakeDriver. -->
+    <snowflake-jdbc.version>4.4.2</snowflake-jdbc.version>
     <urlrewrite.version>3.2.0</urlrewrite.version>
     <jsr305.version>1.3.9</jsr305.version>
     <aopalliance.version>1.0</aopalliance.version>
@@ -62,7 +69,7 @@
     <barcode4j.version>2.0</barcode4j.version>
     <commons-validator.version>1.3.1</commons-validator.version>
     <jmockit.version>1.8</jmockit.version>
-    <ognl.version>2.6.9</ognl.version>
+    <ognl.version>2.6.9</ognl.version> <!-- CWBA-679: no longer shipped in the WAR -->
     <oro.version>2.0.8</oro.version>
     <mockrunner-servlet.version>0.3.7</mockrunner-servlet.version>
     <feed4j.version>1.0</feed4j.version>
@@ -176,6 +183,17 @@
     <xmlbeans.version>5.3.0</xmlbeans.version>
     <commons-compress.version>1.28.0</commons-compress.version>
     <commons-io.version>2.21.0</commons-io.version>
+    <!-- Security scan WP2 (epic CWBA-658): web-app library overrides of pentaho-parent-pom 11.1.0.0-SNAPSHOT. -->
+    <!-- CWBA-667/668: Jackson 2.18.10 -> 2.18.13 (fixed in 2.18.11); all com.fasterxml.jackson 2.x jars move together. -->
+    <fasterxml-jackson.version>2.18.13</fasterxml-jackson.version>
+    <fasterxml-jackson-databind.version>2.18.13</fasterxml-jackson-databind.version>
+    <fasterxml-jackson.non-osgi.version>2.18.13</fasterxml-jackson.non-osgi.version>
+    <!-- CWBA-663 (web-app part): Guava 32.1.2-jre -> 33.7.2-jre. -->
+    <guava.version>33.7.2-jre</guava.version>
+    <!-- CWBA-672: snappy-java 1.1.10.4 -> 1.1.10.9. -->
+    <snappy-java.version>1.1.10.9</snappy-java.version>
+    <!-- CWBA-682: Metro webservices 4.0.4 -> 4.0.7 (webservices-rt shades Angus Mail/SMTP 2.0.5; fixed in 2.0.4). -->
+    <webservices.version>4.0.7</webservices.version>
   </properties>
 
   <dependencyManagement>
@@ -278,6 +296,7 @@
         <module>repository</module>
         <module>repository-jackrabbit2</module>
         <module>repository-oak</module>
+        <module>repository-oak-upgrade</module>
         <module>repository-oak-migration</module>
         <module>helix-security-web</module>
         <!-- optional SSRF/CSRF/CORS enforcement plugin: built, but NOT shipped in the CE assembly -->
@@ -285,6 +304,8 @@
         <module>extensions</module>
         <!-- optional OpenID Connect sign-in plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-sso-plugin</module>
+        <!-- optional cloud storage plugin (CWBA-573): built, not yet shipped in the CE assembly -->
+        <module>helix-cloud-storage-plugin</module>
         <!-- optional Tray screen + proxy plugin (CWDI-185): built, but NOT shipped in the CE assembly -->
         <module>helix-tray-plugin</module>
         <module>tomcat-logs</module>
