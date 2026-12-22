@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
@@ -46,8 +46,6 @@ export interface FileTableProps {
 export const WINDOW_FROM = 300;
 /** Rows drawn above and below the ones in view, so a fast scroll doesn't show blank space first. */
 const OVERSCAN = 12;
-/** The window moves when fewer spare rows than this are left above or below the rows in view. */
-const MIN_SPARE = 4;
 /** A row's height until one is measured: 30 px icon, 2 × 10 px padding, 1 px border. */
 const ROW_GUESS = 51;
 
@@ -65,8 +63,8 @@ function scrollParent(el: HTMLElement | null): HTMLElement {
 /**
  * Which rows to draw (CWBA-705): all of them for a short list, else a window around the rows in view. The rows
  * have one height, measured from the first one drawn, so the window follows from the scroll position alone;
- * spacers above and below keep the scroll height of the whole list. The window moves only when its spare rows
- * on one side run low, so a scroll redraws the table every few frames, not every frame.
+ * spacers above and below keep the scroll height of the whole list. The window follows every scroll, but only
+ * the rows that come into view are drawn (RowSlot), a few a frame.
  */
 function useRowWindow(count: number, bodyRef: RefObject<HTMLDivElement | null>) {
   const on = count >= WINDOW_FROM;
@@ -93,11 +91,9 @@ function useRowWindow(count: number, bodyRef: RefObject<HTMLDivElement | null>) 
       const top = (page ? 0 : el.getBoundingClientRect().top) - body.getBoundingClientRect().top;
       const from = Math.max(0, Math.floor(top / h));
       const to = Math.ceil((top + viewHeight.current) / h);
-      setWin((w) => {
-        const shortAbove = w.first > 0 && from - w.first < MIN_SPARE;
-        const shortBelow = w.last < count && w.last - to < MIN_SPARE;
-        return shortAbove || shortBelow ? { first: Math.max(0, from - OVERSCAN), last: to + OVERSCAN } : w;
-      });
+      const first = Math.max(0, from - OVERSCAN);
+      const last = to + OVERSCAN;
+      setWin((w) => (w.first === first && w.last === last ? w : { first, last }));
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -284,6 +280,11 @@ export function FileTable({
 
   // One tab stop: the anchor row, else the first; when that row isn't drawn, the first row that is.
   const shown = items.slice(rows.first, rows.last);
+  // A new object whenever a prop changes, so every row redraws then; a scroll alone keeps it.
+  const version = useMemo(
+    () => ({}),
+    [label, columns, items, sort, onSort, selection, onSelectionChange, onOpen, onDelete, onRename, onCut, onCopy, onPaste, onContextMenu, rowMenu, renaming, draggable],
+  );
   const wanted = items.some((i) => i.id === anchor) ? anchor : items[0]?.id;
   const tabStop = shown.some((i) => i.id === wanted) ? wanted : shown[0]?.id;
 
@@ -325,64 +326,85 @@ export function FileTable({
 
       <div role="rowgroup" ref={bodyRef}>
         {rows.first > 0 && <div aria-hidden="true" style={{ height: rows.first * rows.rowHeight }} />}
-        {shown.map((item, i) => {
-          const index = rows.first + i;
-          const isSelected = selected.has(item.id);
-          return (
-            <div
-              key={item.id}
-              role="row"
-              data-index={index}
-              aria-rowindex={index + 2}
-              aria-selected={isSelected}
-              tabIndex={item.id === tabStop ? 0 : -1}
-              onClick={(e) => onRowClick(e, item)}
-              onDoubleClick={() => onOpen?.(item)}
-              draggable={draggable || undefined}
-              onDragStart={(e) => {
-                if (!draggable) return;
-                const dragged = selected.has(item.id) ? items.filter((i) => selected.has(i.id)) : [item];
-                useDragged.setState({ items: dragged });
-                e.dataTransfer.setData(DRAG_TYPE, dragged.map((i) => i.path).join('\n'));
-                e.dataTransfer.effectAllowed = 'copyMove';
-              }}
-              onDragEnd={() => useDragged.setState({ items: [] })}
-              onContextMenu={(e) => {
-                if (!onContextMenu) return;
-                e.preventDefault();
-                openMenu(item, e.currentTarget, { x: e.clientX, y: e.clientY });
-              }}
-              onKeyDown={(e) => onRowKeyDown(e, item, index)}
-              style={template}
-              className={cn(
-                'group/row grid cursor-default items-center gap-3 border-t border-divider px-[18px] py-2.5 select-none',
-                'focus-visible:-outline-offset-2',
-                isSelected ? 'bg-accent-soft' : 'hover:bg-bg',
-              )}
-            >
-              {columns.map((col, c) => (
-                <div key={col.key} role="gridcell" className={cn('flex min-w-0', col.align === 'end' && 'justify-end')}>
-                  {c === 0 && renaming?.id === item.id ? (
-                    <div className="flex min-w-0 flex-1" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
-                      {renaming.editor}
-                    </div>
-                  ) : (
-                    col.render(item)
-                  )}
-                </div>
-              ))}
-              {rowMenu && (
-                <div role="gridcell" data-row-menu="" className="flex justify-end" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
-                  {rowMenu(item, item.id === tabStop)}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {shown.map((item, i) => (
+          <RowSlot key={item.id} item={item} index={rows.first + i} tabStop={item.id === tabStop} version={version} draw={drawRow} />
+        ))}
         {rows.last < items.length && <div aria-hidden="true" style={{ height: (items.length - rows.last) * rows.rowHeight }} />}
       </div>
     </div>
   );
+
+  function drawRow(item: RepoItem, index: number) {
+    const isSelected = selected.has(item.id);
+    return (
+      <div
+        role="row"
+        data-index={index}
+        aria-rowindex={index + 2}
+        aria-selected={isSelected}
+        tabIndex={item.id === tabStop ? 0 : -1}
+        onClick={(e) => onRowClick(e, item)}
+        onDoubleClick={() => onOpen?.(item)}
+        draggable={draggable || undefined}
+        onDragStart={(e) => {
+          if (!draggable) return;
+          const dragged = selected.has(item.id) ? items.filter((i) => selected.has(i.id)) : [item];
+          useDragged.setState({ items: dragged });
+          e.dataTransfer.setData(DRAG_TYPE, dragged.map((i) => i.path).join('\n'));
+          e.dataTransfer.effectAllowed = 'copyMove';
+        }}
+        onDragEnd={() => useDragged.setState({ items: [] })}
+        onContextMenu={(e) => {
+          if (!onContextMenu) return;
+          e.preventDefault();
+          openMenu(item, e.currentTarget, { x: e.clientX, y: e.clientY });
+        }}
+        onKeyDown={(e) => onRowKeyDown(e, item, index)}
+        style={template}
+        className={cn(
+          'group/row grid cursor-default items-center gap-3 border-t border-divider px-[18px] py-2.5 select-none',
+          'focus-visible:-outline-offset-2',
+          isSelected ? 'bg-accent-soft' : 'hover:bg-bg',
+        )}
+      >
+        {columns.map((col, c) => (
+          <div key={col.key} role="gridcell" className={cn('flex min-w-0', col.align === 'end' && 'justify-end')}>
+            {c === 0 && renaming?.id === item.id ? (
+              <div className="flex min-w-0 flex-1" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+                {renaming.editor}
+              </div>
+            ) : (
+              col.render(item)
+            )}
+          </div>
+        ))}
+        {rowMenu && (
+          <div role="gridcell" data-row-menu="" className="flex justify-end" onKeyDown={stop} onClick={stop} onDoubleClick={stop}>
+            {rowMenu(item, item.id === tabStop)}
+          </div>
+        )}
+      </div>
+    );
+  }
+}
+
+/**
+ * One row, redrawn only when its item, place or tab stop changes, or when any of the table's props do
+ * (`version`). Moving the row window then draws just the rows that come into view.
+ */
+const RowSlot = memo(
+  function RowSlot({ item, index, draw }: RowSlotProps) {
+    return draw(item, index);
+  },
+  (a, b) => a.item === b.item && a.index === b.index && a.tabStop === b.tabStop && a.version === b.version,
+);
+
+interface RowSlotProps {
+  item: RepoItem;
+  index: number;
+  tabStop: boolean;
+  version: object;
+  draw: (item: RepoItem, index: number) => ReactNode;
 }
 
 /** Placeholder rows while a folder loads. */
