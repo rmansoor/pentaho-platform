@@ -1,0 +1,129 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.services.pluginmgr.manager;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.helix.plugins.pkg.Limits;
+import org.pentaho.helix.plugins.sign.TrustedKeys;
+import org.pentaho.helix.plugins.stage.Applier;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class PluginStartupTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  static final Clock CLOCK = Clock.fixed( Instant.parse( "2026-12-22T10:00:00Z" ), ZoneOffset.UTC );
+
+  Path system;
+  Path uploads;
+  PluginManagerFolders folders;
+  KeyPair key;
+  PluginStager stager;
+
+  @Before
+  public void setUp() throws Exception {
+    system = tmp.newFolder( "system" ).toPath();
+    uploads = tmp.newFolder( "uploads" ).toPath();
+    folders = new PluginManagerFolders( system );
+    key = TestHpk.newKey();
+    Files.createDirectories( folders.root() );
+    Files.writeString( folders.trustedKeys(), TestHpk.trustedKeysJson( "test-key", key ) );
+    Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
+      + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
+    stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, Limits.DEFAULT, CLOCK );
+  }
+
+  void stage( String id, String version, PluginStager.Action action ) throws Exception {
+    TestHpk p = TestHpk.server( id, version ).signedBy( key );
+    stager.stage( p.write( uploads ), p.fileName(), action, "admin", "upload:" + p.fileName() );
+  }
+
+  @Test
+  public void aStagedInstallIsInPlaceAfterTheNextStart() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    List<Applier.Result> results = PluginStartup.apply( system, CLOCK );
+    assertEquals( 1, results.size() );
+    assertEquals( Applier.Outcome.APPLIED, results.get( 0 ).outcome() );
+    assertTrue( Files.isRegularFile( system.resolve( "sales/plugin.xml" ) ) );
+    assertTrue( Files.isRegularFile( folders.manifest( "sales" ) ) );
+    assertFalse( Files.exists( folders.action( "sales" ) ) );
+    InstalledPlugin listed = new PluginInventory( system, () -> List.of( "sales" ), List::of ).list().get( 0 );
+    assertFalse( listed.builtIn() );
+    assertEquals( "1.0.0", listed.version() );
+    assertEquals( "admin", listed.installedBy() );
+    assertEquals( InstalledPlugin.Status.RUNNING, listed.status() );
+  }
+
+  @Test
+  public void anUpgradeKeepsThePreviousVersion() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    stage( "sales", "1.1.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( "jar bytes 1.1.0", Files.readString( system.resolve( "sales/lib/sales.jar" ) ) );
+    assertEquals( "jar bytes 1.0.0", Files.readString( folders.previous().resolve( "sales/lib/sales.jar" ) ) );
+  }
+
+  @Test
+  public void nothingStagedMeansNothingDone() throws Exception {
+    assertEquals( List.of(), PluginStartup.apply( system, CLOCK ) );
+  }
+
+  @Test
+  public void aPluginThatDidNotLoadIsRecordedAsFailed() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    stage( "other", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( List.of( "sales" ), PluginStartup.checkHealth( system, List.of( "other" ), CLOCK ) );
+    JsonNode history = new ObjectMapper().readTree( folders.state().toFile() ).get( "history" );
+    JsonNode last = history.get( history.size() - 1 );
+    assertEquals( "health-failed", last.get( "action" ).asText() );
+    assertEquals( "sales", last.get( "id" ).asText() );
+    // checked once per start
+    assertEquals( List.of(), PluginStartup.checkHealth( system, List.of(), CLOCK ) );
+  }
+
+  @Test
+  public void oldMarketplaceMarkersAreMovedNotDeletedAndDateNamesAreLeft() throws Exception {
+    Path marked = Files.createDirectories( system.resolve( "old-plugin" ) );
+    Files.writeString( marked.resolve( "plugin.xml" ), "<plugin name=\"old-plugin\"/>" );
+    Files.writeString( marked.resolve( ".plugin-manager-delete" ), "" );
+    Path dated = Files.createDirectories( system.resolve( "cda-2019-05-12" ) );
+    PluginStartup.apply( system, CLOCK );
+    assertFalse( Files.exists( marked ) );
+    assertTrue( Files.isDirectory( dated ) );
+    try ( Stream<Path> removed = Files.list( folders.root().resolve( "removed" ) ) ) {
+      Path kept = removed.findFirst().orElseThrow();
+      assertTrue( kept.getFileName().toString().startsWith( "old-plugin-" ) );
+      assertTrue( Files.isRegularFile( kept.resolve( "plugin.xml" ) ) );
+    }
+  }
+}

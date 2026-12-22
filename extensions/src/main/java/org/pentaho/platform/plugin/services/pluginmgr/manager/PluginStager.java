@@ -25,6 +25,8 @@ import org.pentaho.helix.plugins.resolve.Resolver;
 import org.pentaho.helix.plugins.resolve.ServerFacts;
 import org.pentaho.helix.plugins.sign.SignatureVerifier;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
+import org.pentaho.helix.plugins.stage.Layout;
+import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.version.Version;
 
 import java.io.IOException;
@@ -115,45 +117,11 @@ public class PluginStager {
         }
         warnings.addAll( result.warnings() );
 
-        String signedBy = verified.keyId().orElse( null );
-        String now = Instant.now( clock ).toString();
-        Files.createDirectories( folders.pending() );
-        Path work = folders.pending().resolve( ".stage-" + id + "-" + UUID.randomUUID() );
-        Path actionTmp = folders.pending().resolve( ".stage-" + id + "-" + UUID.randomUUID() + ".json" );
-        try {
-          pkg.unpack( PluginPackage.SERVER, work );
-          ObjectNode a = JSON.createObjectNode();
-          a.put( "version", 1 );
-          a.put( "action", action.json() );
-          a.put( "id", id );
-          a.put( "pluginVersion", m.version().toString() );
-          a.put( "sha256", pkg.sha256() );
-          a.put( "source", source );
-          a.put( "stagedBy", user );
-          a.put( "stagedAt", now );
-          if ( signedBy != null ) {
-            a.put( "signedBy", signedBy );
-          }
-          a.set( "manifest", JSON.readTree( rawManifest( file ) ) );
-          JSON.writerWithDefaultPrettyPrinter().writeValue( actionTmp.toFile(), a );
-          // the folder first, the action file last: the apply step only acts on a plugin whose action file exists
-          Files.move( work, folders.pending( id ), StandardCopyOption.ATOMIC_MOVE );
-          Files.move( actionTmp, folders.action( id ), StandardCopyOption.ATOMIC_MOVE );
-        } finally {
-          deleteTree( work );
-          Files.deleteIfExists( actionTmp );
-        }
-
-        Map<String, String> event = new LinkedHashMap<>();
-        event.put( "at", now );
-        event.put( "by", user );
-        event.put( "action", "stage-" + action.json() );
-        event.put( "id", id );
-        event.put( "version", m.version().toString() );
-        event.put( "source", source );
-        event.put( "sha256", pkg.sha256() );
-        event.put( "signedBy", signedBy );
-        new PluginStateFile( folders.state() ).append( event );
+        // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558)
+        Stager.Staged done = new Stager( Layout.server( folders.system() ), clock )
+          .stage( pkg, verified, action == Action.INSTALL ? org.pentaho.helix.plugins.stage.Action.INSTALL
+            : org.pentaho.helix.plugins.stage.Action.UPGRADE, user, source );
+        String signedBy = done.signedBy();
         return new Staged( id, m.name(), m.version().toString(), action, pkg.sha256(), signedBy, List.copyOf( warnings ) );
       }
     }
@@ -242,27 +210,7 @@ public class PluginStager {
     }
   }
 
-  /** helix-plugin.json as it is in the package (already checked by {@link PluginPackage#open}). */
-  private static byte[] rawManifest( Path file ) throws IOException {
-    try ( ZipFile zip = new ZipFile( file.toFile() ) ) {
-      try ( InputStream in = zip.getInputStream( zip.getEntry( PluginPackage.MANIFEST ) ) ) {
-        return in.readNBytes( 1 << 20 );
-      }
-    }
-  }
-
   private static PackageRefusedException refused( Reason reason, String message ) {
     return new PackageRefusedException( List.of( new Refusal( reason, message ) ) );
-  }
-
-  static void deleteTree( Path dir ) throws IOException {
-    if ( !Files.exists( dir ) ) {
-      return;
-    }
-    try ( Stream<Path> all = Files.walk( dir ) ) {
-      for ( Path p : (Iterable<Path>) all.sorted( java.util.Comparator.reverseOrder() )::iterator ) {
-        Files.deleteIfExists( p );
-      }
-    }
   }
 }

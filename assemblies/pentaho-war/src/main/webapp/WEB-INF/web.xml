@@ -226,6 +226,12 @@
   <!-- insert additional filter-mappings -->
 
 
+  <!-- [helix] Plugin Manager: applies staged plugin changes before anything reads a plugin folder (CWBA-558).
+       Must stay the first listener. -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.PluginApplyListener</listener-class>
+  </listener>
+
   <!-- sets System properties used by the Spring context -->
   <listener>
     <listener-class>org.pentaho.platform.web.http.context.SpringEnvironmentSetupListener</listener-class>
