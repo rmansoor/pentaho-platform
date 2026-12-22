@@ -92,6 +92,11 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
       return null;
     }
 
+    /** The connector table target (CWBA-729); null when this server has none. */
+    default org.pentaho.platform.api.scheduler2.IConnectorRowTarget connectorOutput() {
+      return null;
+    }
+
     default String home( String user ) {
       return "/home/" + user;
     }
@@ -176,6 +181,10 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     if ( provider instanceof CloudOutputStreamProvider cloud ) {
       return changeCloudOwner( scheduler, job, cloud, from, owner );
     }
+    // CWBA-729: one whose rows go to a connector table likewise, checked for the new owner
+    if ( provider instanceof ConnectorOutputStreamProvider connector ) {
+      return changeConnectorOwner( scheduler, job, connector, from, owner );
+    }
     IJobScheduleRequest request = requestFor( job, scheduler, owner );
 
     String folder = outputFolder( request.getOutputFile() );
@@ -202,6 +211,51 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     resource.removeJob( old );
     logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \""
       + ScheduleOutputFolderFilter.clean( job.getJobName() ) + "\" (" + ScheduleOutputFolderFilter.clean( jobId )
+      + ") from " + from + " to " + owner + "; it is now " + ScheduleOutputFolderFilter.clean( newId ) );
+    return newId;
+  }
+
+  private String changeConnectorOwner( IScheduler scheduler, IJob job, ConnectorOutputStreamProvider connector, String from,
+                                      String owner ) throws Exception {
+    org.pentaho.platform.api.scheduler2.IConnectorRowTarget target = platform.connectorOutput();
+    if ( target == null ) {
+      throw new Refused( "Writing report rows to a connector table isn't available on this server." );
+    }
+    org.pentaho.platform.api.scheduler2.IConnectorRowTarget.Check check =
+      target.check( connector.getConnectionId(), connector.getTable(), connector.getMode(), owner );
+    switch ( check ) {
+      case OK:
+        break;
+      case NO_CONNECTION:
+      case NOT_SHARED:
+        throw new Refused( "Its connector connection doesn't exist or isn't shared with " + owner + " for Write: share it with them first." );
+      default:
+        throw new Refused( ConnectorRunActionInvoker.problem( check, owner, "its table", connector.getMode() )
+          .replace( ", so nothing was written.", "." ) );
+    }
+    String newId;
+    try {
+      newId = new CloudSchedules( scheduler ).copyToConnector( job, owner, platform.home( owner ), job.getJobTrigger(),
+        new ConnectorOutputStreamProvider.Target( connector.getConnectionId(), connector.getTable(), connector.getMode() ) );
+    } catch ( CloudSchedules.Refused e ) {
+      throw new Refused( e.getMessage() );
+    }
+    try {
+      if ( job.getState() == org.pentaho.platform.api.scheduler2.JobState.PAUSED ) {
+        scheduler.pauseJob( newId );
+      }
+      scheduler.removeJob( job.getJobId() );
+    } catch ( Exception e ) {
+      // the old one stays as it was: the copy goes
+      try {
+        scheduler.removeJob( newId );
+      } catch ( Exception e2 ) {
+        logger.error( "Couldn't remove " + newId + " after a failed owner change", e2 );
+      }
+      throw new Refused( "The scheduler couldn't change it: " + e.getMessage() );
+    }
+    logger.info( "Audit: " + platform.currentUser() + " changed the owner of schedule \""
+      + ScheduleOutputFolderFilter.clean( job.getJobName() ) + "\" (" + ScheduleOutputFolderFilter.clean( job.getJobId() )
       + ") from " + from + " to " + owner + "; it is now " + ScheduleOutputFolderFilter.clean( newId ) );
     return newId;
   }
@@ -408,6 +462,11 @@ public class ScheduleOwnerResource extends AbstractJaxRSResource {
     @Override
     public org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
       return users.cloudOutput();
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.IConnectorRowTarget connectorOutput() {
+      return users.connectorOutput();
     }
 
     @Override
