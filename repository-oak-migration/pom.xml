@@ -112,7 +112,7 @@
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-      <version>42.7.11</version>
+      <version>${postgresql.version}</version>
       <scope>runtime</scope>
     </dependency>
     <!-- CWBA-185: the migration tests into MySQL (-Dmigration.targetUrl), opt-in; not shipped with the tool -->
