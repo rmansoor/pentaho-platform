@@ -17,7 +17,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 import org.pentaho.platform.plugin.services.connectors.Connectors;
 
@@ -80,7 +79,7 @@ public class LiveConnectorInstallTest {
   }
 
   PluginStager.Staged stage( TestHpk p, PluginStager.Action action ) throws Exception {
-    return new PluginStager( folders, TrustedKeys.of( List.of() ), true, Limits.DEFAULT, CLOCK )
+    return new PluginStager( folders, TrustedKeys.of( List.of() ), true, CLOCK )
       .stage( p.write( uploads ), p.fileName(), action, "admin", "upload:" + p.fileName() );
   }
 

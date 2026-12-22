@@ -19,13 +19,13 @@ import org.pentaho.helix.plugins.Refusal;
 import org.pentaho.helix.plugins.Refusal.Reason;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.pkg.PluginPackage;
 import org.pentaho.helix.plugins.resolve.Resolver;
 import org.pentaho.helix.plugins.resolve.ServerFacts;
 import org.pentaho.helix.plugins.sign.SignatureVerifier;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 import org.pentaho.helix.plugins.stage.Layout;
+import org.pentaho.helix.plugins.stage.PackageCheck;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.version.Version;
 
@@ -80,15 +80,12 @@ public class PluginStager {
   private final PluginManagerFolders folders;
   private final TrustedKeys trusted;
   private final boolean allowUnsigned;
-  private final Limits limits;
   private final Clock clock;
 
-  public PluginStager( PluginManagerFolders folders, TrustedKeys trusted, boolean allowUnsigned, Limits limits,
-                       Clock clock ) {
+  public PluginStager( PluginManagerFolders folders, TrustedKeys trusted, boolean allowUnsigned, Clock clock ) {
     this.folders = folders;
     this.trusted = trusted;
     this.allowUnsigned = allowUnsigned;
-    this.limits = limits;
     this.clock = clock;
   }
 
@@ -102,11 +99,12 @@ public class PluginStager {
   public Staged stage( Path file, String fileName, Action action, String user, String source )
     throws PackageRefusedException, IOException {
     synchronized ( LOCK ) {
-      try ( PluginPackage pkg = PluginPackage.open( file, fileName, limits ) ) {
-        SignatureVerifier.Verified verified = SignatureVerifier.verify( pkg, trusted, allowUnsigned );
+      try ( PackageCheck.Checked c = checked( file, fileName, action ) ) {
+        PluginPackage pkg = c.pkg();
+        SignatureVerifier.Verified verified = c.verified();
         Manifest m = pkg.manifest();
         String id = m.id();
-        List<String> warnings = check( pkg, action );
+        List<String> warnings = c.warnings();
 
         // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558);
         // each part in its own place (CWBA-589), and if the second refuses, the first is taken back
@@ -149,8 +147,24 @@ public class PluginStager {
     return Files.isDirectory( folders.system().resolve( id ) ) || PluginParts.pdiInstalled( folders.system(), id );
   }
 
-  /** The checks of {@link #stage} after the signature: the parts, the action, the requirements. */
-  private List<String> check( PluginPackage pkg, Action action ) throws PackageRefusedException, IOException {
+  /**
+   * The checks every install shares (helix-plugin-core PackageCheck, CWBA-716): the package and its checksums, the
+   * signature, then the server's own checks (a part to install, the action, provides.json) and the requirements. The
+   * server's checks run where they always did: after the signature, before the requirements.
+   *
+   * @param action install or upgrade; null for a preview, which decides by whether the plugin is there
+   */
+  private PackageCheck.Checked checked( Path file, String fileName, Action action )
+    throws PackageRefusedException, IOException {
+    return PackageCheck.check( file, fileName, trusted, allowUnsigned, pkg -> {
+      String id = pkg.manifest().id();
+      serverChecks( pkg, action == null ? ( installed( id ) ? Action.UPGRADE : Action.INSTALL ) : action );
+      return target( id );
+    } );
+  }
+
+  /** The server's checks between the signature and the requirements: the parts, the action. */
+  private void serverChecks( PluginPackage pkg, Action action ) throws PackageRefusedException {
     Manifest m = pkg.manifest();
     String who = m.name() + " " + m.version();
     if ( places( pkg ).isEmpty() ) {
@@ -158,13 +172,6 @@ public class PluginStager {
         + ( m.kind() == Manifest.Kind.LIBRARY ? "; it is a library: the plugins that use it carry their own copy" : "" ) );
     }
     checkAction( m, action, who );
-    List<String> warnings = new ArrayList<>();
-    Resolver.Result result = Resolver.check( m, target( m.id(), warnings ) );
-    if ( !result.ok() ) {
-      throw new PackageRefusedException( result.refusals() );
-    }
-    warnings.addAll( result.warnings() );
-    return warnings;
   }
 
   /** What staging a package would do, without staging it (CWBA-563). */
@@ -178,12 +185,13 @@ public class PluginStager {
    * there), from which version to which, and what the package requires. Writes nothing.
    */
   public Preview preview( Path file, String fileName ) throws PackageRefusedException, IOException {
-    try ( PluginPackage pkg = PluginPackage.open( file, fileName, limits ) ) {
-      SignatureVerifier.Verified verified = SignatureVerifier.verify( pkg, trusted, allowUnsigned );
+    try ( PackageCheck.Checked c = checked( file, fileName, null ) ) {
+      PluginPackage pkg = c.pkg();
+      SignatureVerifier.Verified verified = c.verified();
       Manifest m = pkg.manifest();
       String id = m.id();
       Action action = installed( id ) ? Action.UPGRADE : Action.INSTALL;
-      List<String> warnings = check( pkg, action );
+      List<String> warnings = c.warnings();
       Manifest.Requires r = m.requires();
       List<String> requires = new ArrayList<>();
       if ( r.helix() != null ) {
@@ -239,7 +247,7 @@ public class PluginStager {
    * The server to check against: its provides.json, and the other plugins the manager installed, in system/ and in
    * the server's Kettle plugins (so two plugins can't claim one Kettle plugin folder).
    */
-  private Resolver.Target target( String id, List<String> warnings ) throws IOException, PackageRefusedException {
+  private Resolver.Target target( String id ) throws IOException, PackageRefusedException {
     List<Manifest> others = PluginParts.installed( folders.system(), clock ).stream()
       .filter( o -> !o.id().equals( id ) ).toList();
     if ( !Files.isRegularFile( folders.provides() ) ) {

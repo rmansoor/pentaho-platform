@@ -86,6 +86,28 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(items[4]).toHaveTextContent('Ran · Put back: its owner already had their limit of runs going');
   });
 
+  it('shows runs waiting in the run queue, and why (CWBA-612)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [
+        { at: at('2026-11-25T10:00:00Z'), kind: 'QUEUED', server: null, detail: 'owner:2' },
+        { at: at('2026-11-25T09:00:00Z'), kind: 'QUEUED', server: 'node-a', detail: 'server' },
+        { at: at('2026-11-25T08:00:00Z'), kind: 'RAN', server: 'node-b', detail: 'DONE' },
+      ],
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Queued');
+    expect(items[0]).toHaveTextContent('Waiting: its owner already has 2 runs going');
+    expect(items[0]).not.toHaveTextContent('owner:2');
+    expect(items[1]).toHaveTextContent('Waiting for a free server');
+    expect(items[1]).toHaveTextContent('Cut off on node-a');
+    expect(items[2]).toHaveTextContent('Ran');
+  });
+
   it('says when nothing was skipped', async () => {
     const user = userEvent.setup();
     await open(createFixtureSchedulerSource({ jobEvents: {} }));
