@@ -76,6 +76,14 @@ FIXES = {
         ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
          'Method isRefused:'),
     ],
+    # Kettle's core, from rmansoor/pentaho-kettle. StagedPluginChanges is new with CWDI-361, so a stock jar lacks the
+    # class and javap fails for it; vfsc's VFS options (CWBA-741) are the "vfsc" next to "pvfs" in getFileSystemOptions.
+    'kettle-core': [
+        ('CWDI-361 the Plugin Manager\'s staged changes are applied at start-up', 'org/pentaho/di/core/plugins/StagedPluginChanges',
+         'public static void apply(org.pentaho.di.core.logging.LogChannelInterface);'),
+        ('CWBA-741 vfsc:// files get the step\'s variables', 'org/pentaho/di/core/vfs/KettleVFSImpl',
+         '// String vfsc'),
+    ],
     # Kettle's engine, from rmansoor/pentaho-kettle. Both methods are new with the fix.
     'kettle-engine': [
         ('CWDI-342 shared object managers take the repository lock first', 'org/pentaho/di/shared/BaseSharedObjectsManager',
