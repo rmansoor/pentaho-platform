@@ -269,8 +269,9 @@ public class PluginStagerTest {
   }
 
   @Test
-  public void aPdiOnlyPackageIsNotForTheServer() throws Exception {
-    TestHpk p = TestHpk.of( "steps", "1.0.0", "pdi" ).text( "pdi/steps.jar", "jar" ).signedBy( key );
+  public void aLibraryHasNothingToInstall() throws Exception {
+    // a pdi-only package is installed into the server's Kettle plugins (CWBA-589, PluginPartsTest)
+    TestHpk p = TestHpk.of( "common", "1.0.0", "library" ).signedBy( key );
     assertEquals( Reason.BAD_MANIFEST, refusal( p, PluginStager.Action.INSTALL, false ) );
   }
 

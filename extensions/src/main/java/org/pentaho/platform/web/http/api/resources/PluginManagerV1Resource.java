@@ -27,7 +27,6 @@ import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceExcep
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
-import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
@@ -37,6 +36,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerTokens;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
 import org.pentaho.platform.engine.security.ScopedSignIn;
 import org.pentaho.platform.security.tokens.AccessToken;
 import org.pentaho.platform.security.tokens.AccessTokenStore;
@@ -287,8 +287,8 @@ public class PluginManagerV1Resource {
       return blocked;
     }
     try {
-      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
-        .stageRollback( id, user() );
+      // every part with a kept previous version: system/ and the server's Kettle plugins (CWBA-589)
+      Stager.Staged staged = PluginParts.stageRollback( folders().system(), id, user(), Clock.systemUTC() );
       PluginAudit.line( "stage-rollback", id, staged.version(), user(), null );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", id );
@@ -392,8 +392,8 @@ public class PluginManagerV1Resource {
       return inUse;
     }
     try {
-      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
-        .stageRemove( id, removeData, user() );
+      // every part: system/ and the server's Kettle plugins (CWBA-589)
+      Stager.Staged staged = PluginParts.stageRemove( folders().system(), id, removeData, user(), Clock.systemUTC() );
       PluginAudit.line( removeData ? "stage-remove-with-data" : "stage-remove", id, staged.version(), user(), null );
       Map<String, Object> out = new LinkedHashMap<>();
       out.put( "id", id );
@@ -423,7 +423,7 @@ public class PluginManagerV1Resource {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
     try {
-      if ( !new Stager( Layout.server( folders().system() ), Clock.systemUTC() ).cancel( id, user() ) ) {
+      if ( !PluginParts.cancel( folders().system(), id, user(), Clock.systemUTC() ) ) {
         return Response.status( Response.Status.NOT_FOUND ).build();
       }
       PluginAudit.line( "cancel", id, null, user(), null );
