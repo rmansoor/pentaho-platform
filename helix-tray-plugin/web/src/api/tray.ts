@@ -129,8 +129,25 @@ export const jobSchema = z.object({
   error: z.string().nullable(),
   /** Why Tray gave it up, as a code (CWDI-340); see errorText. */
   errorCode: z.string().nullish(),
+  /**
+   * What Tray expects of the job, from its pipeline's last runs (CWDI-333); absent until 3 runs have finished. Times
+   * are measured; memory and processor time are estimates and absent until 3 runs were measured.
+   */
+  expected: z
+    .object({
+      durationMs: z.number(),
+      p90DurationMs: z.number(),
+      basedOnRuns: z.number(),
+      heapBytes: z.number().nullish(),
+      cpuMs: z.number().nullish(),
+      usageBasedOnRuns: z.number(),
+      basis: z.string(),
+    })
+    .passthrough()
+    .nullish(),
 });
 export type TrayJob = z.infer<typeof jobSchema>;
+export type JobExpectation = NonNullable<TrayJob['expected']>;
 
 const jobList = z.object({ jobs: z.array(jobSchema) });
 
