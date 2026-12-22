@@ -7,6 +7,7 @@ None needs a server, and none retries.
 |---|---|---|
 | Bundle budget | the initial JavaScript is over the budget in `budgets.json` | `npm run gate:bundle` |
 | Accessibility | axe finds a WCAG 2.0–2.2 A or AA violation that isn't in `axe-baseline.json` | `npm run gate:axe` |
+| Visual snapshots | a screen in `screens.ts` doesn't match its picture in `snapshots/`, light or dark | CI only (`visual` job) |
 | Only shrinks | a pull request adds to the baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
 | Route coverage (unit test) | a route in `src/app/router.tsx` has no entry in `screens.ts` | `npm test` |
 
@@ -60,3 +61,24 @@ screen (`*` is every screen), the theme (`*` is both), the axe rule, how many el
 
 On a failure the job keeps Playwright traces as the `accessibility-traces` artifact. Open one with
 `npx playwright show-trace <trace.zip>`.
+
+## Visual snapshots
+
+`visual.gate.ts` compares each screen with its picture in `snapshots/`. No pixel may differ by more than
+Playwright's colour tolerance (0.2), so a very slight colour change can pass.
+
+Text renders differently on every system, so the pictures are only right in the image the `visual` job runs in
+(`mcr.microsoft.com/playwright`, pinned to the version of `@playwright/test` in `package.json`; update both
+together). Don't take them on your own machine: the gate only runs with `VISUAL=1`, which `npm run gate:visual` sets.
+
+**When a screen was meant to change**, let CI draw the new pictures:
+
+```sh
+gh run download <run id> -n visual-snapshots -D /tmp/snapshots   # from the failed run
+cp /tmp/snapshots/quality/snapshots/*.png quality/snapshots/
+git diff --stat quality/snapshots                                # only the screens you changed?
+```
+
+The artifact also has `visual-diff/`, with the expected, actual and difference picture of each failure.
+Commit the new pictures with the change, so the reviewer sees both. If two branches changed the same
+screen, merge the base branch and take the pictures from the next run; don't pick one side.
