@@ -9,24 +9,25 @@ datasets' tables, and can't read the server's own tables (CWBA-413).
 
 ## New servers with the bundled HSQLDB
 
-Nothing to do: the bundled HSQLDB serves a `datasets` database (`data/hsqldb/datasetsdb.*`), made at the first start,
-with the user `datasets_user`, which owns its `DATASETS` schema.
+Nothing to do: the bundled HSQLDB serves a `datasets` database, made at the first start,
+with the user `datasets_user`, which owns its `DATASETS` schema. Its files are
+`tomcat/bin/data/hsqldb/datasetsdb.*`.
 
 **Change the password.** `datasets_user` starts with the password `password`, like the bundled databases' other users.
 Change it before the server holds real data:
 
-1. Stop the server.
-2. Start HSQLDB's tool against the file, as `SA` (the bundled databases' `SA` has no password):
+1. While the server runs, connect to `jdbc:hsqldb:hsql://localhost:9001/datasets` as `SA` (the bundled databases'
+   `SA` has no password) with any JDBC SQL tool, for example HSQLDB's own on a machine with a desktop:
 
    ```sh
-   java -cp tomcat/webapps/pentaho/WEB-INF/lib/hsqldb-*.jar org.hsqldb.util.DatabaseManager \
-     --url jdbc:hsqldb:file:data/hsqldb/datasetsdb --user SA
+   java -cp tomcat/lib/hsqldb-*.jar org.hsqldb.util.DatabaseManagerSwing \
+     --url jdbc:hsqldb:hsql://localhost:9001/datasets --user SA
    ```
 
-3. Run `ALTER USER "datasets_user" SET PASSWORD '<new password>';` and close the tool.
-4. Put the new password in `password` of `jdbc/Datasets` in `tomcat/webapps/pentaho/META-INF/context.xml`. It may be
+2. Run `ALTER USER "datasets_user" SET PASSWORD '<new password>';`
+3. Put the new password in `password` of `jdbc/Datasets` in `tomcat/webapps/pentaho/META-INF/context.xml`. It may be
    encrypted with `encr.sh` like the other data sources' passwords.
-5. Start the server.
+4. Restart the server.
 
 The start-up script that makes the database runs at every start, but it doesn't change a user that exists, so the new
 password stays.
