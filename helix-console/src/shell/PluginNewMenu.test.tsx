@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/render-app';
@@ -8,6 +8,7 @@ import { createFixtureDataSourceSource } from '../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../api/mock/admin-fixture';
 import { createFixtureDatasetSource } from '../api/mock/dataset-fixture';
 import { createFixturePluginMenuSource, SAMPLE_OVERLAYS } from '../api/mock/plugin-menu-fixture';
+import { applyLanguage, pseudo } from '../i18n';
 
 const open = (overlays = SAMPLE_OVERLAYS) =>
   renderApp(
@@ -42,6 +43,22 @@ describe('The New menu', () => {
     expect(router.state.location.pathname).toMatch(/\/content$/);
     expect(await screen.findByRole('heading', { name: 'Studio Report' })).toBeInTheDocument();
     expect(screen.getByTitle('Studio Report')).toHaveAttribute('src', '/pentaho/api/repos/analytics-studio/studio.new?type=report');
+  });
+
+  describe('in the pseudo-locale (CWBA-54)', () => {
+    afterEach(() => applyLanguage('en'));
+
+    it("shows the plugins' labels as pseudo text too, so a layout check covers them", async () => {
+      await applyLanguage('qps');
+      const user = userEvent.setup();
+      await open();
+      await user.click(await screen.findByRole('button', { name: pseudo('New') }));
+      const menu = await screen.findByRole('menu');
+      await within(menu).findByRole('menuitem', { name: pseudo('CDE Dashboard') });
+      expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(
+        expect.arrayContaining([pseudo('New folder'), pseudo('Studio Report'), pseudo('Studio Dashboard')]),
+      );
+    });
   });
 
   it('keeps only its own entries when no plugin adds any', async () => {
