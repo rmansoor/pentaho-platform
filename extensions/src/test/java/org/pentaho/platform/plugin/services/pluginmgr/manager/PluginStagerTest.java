@@ -20,7 +20,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal.Reason;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 
 import java.nio.file.Files;
@@ -70,7 +69,7 @@ public class PluginStagerTest {
   }
 
   PluginStager stager( boolean allowUnsigned ) {
-    return new PluginStager( folders, trusted, allowUnsigned, Limits.DEFAULT, CLOCK );
+    return new PluginStager( folders, trusted, allowUnsigned, CLOCK );
   }
 
   PluginStager.Staged stage( TestHpk p, PluginStager.Action action ) throws Exception {
