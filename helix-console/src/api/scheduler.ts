@@ -18,6 +18,42 @@ const BASE = `${PLUGIN_ROOT}/scheduler-plugin/api/scheduler`;
 
 export type JobState = 'active' | 'paused' | 'complete' | 'error' | 'blocked' | 'unknown';
 
+/**
+ * What happened at one due time of a schedule (CWBA-608, scheduler cluster): skipped because its previous run was
+ * still going, missed (no server ran it in time), skipped while paused for all servers. RAN and RECOVERED (ran
+ * again on another server after a crash) come with the run journal (CWBA-606).
+ */
+export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED';
+export interface ScheduleEvent {
+  /** The due time. */
+  at: Date;
+  kind: ScheduleEventKind | 'OTHER';
+  server: string | null;
+  detail: string | null;
+}
+
+/** Why this server has stopped picking up runs (CWBA-608). */
+export type HoldReason = 'CLOCK' | 'VERSION' | 'PAUSED_FOR_ALL';
+/** The scheduler cluster as this server sees it (CWBA-608); `clustered: false` when it runs alone. */
+export interface ClusterHealth {
+  clustered: boolean;
+  checkedAt: Date | null;
+  pausedForAll: boolean;
+  pausedBy: string | null;
+  pausedSince: Date | null;
+  thisServer: {
+    name: string;
+    clockOffsetMs: number | null;
+    clockWarnMs: number | null;
+    clockStopMs: number | null;
+    clockState: 'OK' | 'WARN' | 'STOPPED' | 'UNKNOWN';
+    pickingUpRuns: boolean;
+    holdReasons: HoldReason[];
+    version: string | null;
+  } | null;
+  servers: Array<{ name: string; version: string | null; sameVersion: boolean }>;
+}
+
 export interface ScheduledJob {
   id: string;
   name: string;
@@ -29,6 +65,8 @@ export interface ScheduledJob {
   lastRun: Date | null;
   /** Plain-language recurrence ("Every day at 6:00 AM"). */
   recurrence: string;
+  /** The latest due time no server ran (CWBA-608; scheduler cluster only): skipped or missed, and when. */
+  lastSkipped?: { kind: ScheduleEventKind; at: Date } | null;
   /** Folder the output is written to, from the stream provider parameter. */
   outputFolder?: string;
   /** Set for system jobs that run an action class instead of a file (e.g. the content cleaner). */
@@ -84,6 +122,8 @@ const jobSchema = z.object({
   nextRun: loose,
   lastRun: loose,
   jobTrigger: z.nullish(triggerSchema),
+  // CWBA-608: never let a field the list doesn't need break it
+  lastSkipped: z.catch(z.nullish(z.object({ kind: z.string(), at: z.number() })), null),
   jobParams: z.nullish(z.object({ jobParams: z.nullish(z.union([paramSchema, z.array(paramSchema)])) })),
 });
 
@@ -188,6 +228,7 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
       nextRun: asDate(job.nextRun),
       lastRun: asDate(job.lastRun),
       recurrence: describeRecurrence(job.jobTrigger),
+      lastSkipped: job.lastSkipped ? { kind: job.lastSkipped.kind as ScheduleEventKind, at: new Date(job.lastSkipped.at) } : null,
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,
       params: Object.fromEntries(
@@ -256,6 +297,13 @@ export interface SchedulerSource {
    * Only `totallyBlocked` is reliable enough to show (see features/schedules/blockouts.ts).
    */
   blockStatus(request: object): Promise<{ totallyBlocked: boolean; partiallyBlocked: boolean }>;
+  /**
+   * CWBA-608: a schedule's skipped and missed due times, newest first (kept 30 days). null when the server
+   * doesn't keep them (no scheduler cluster API: 404).
+   */
+  jobEvents(jobId: string, signal?: AbortSignal): Promise<ScheduleEvent[] | null>;
+  /** CWBA-608: the scheduler cluster's health (administrators). null when the server can't say or won't (403/404). */
+  clusterHealth(signal?: AbortSignal): Promise<ClusterHealth | null>;
 }
 
 async function postJob(path: string, request: object): Promise<string> {
@@ -316,6 +364,9 @@ export const httpSchedulerSource: SchedulerSource = {
     return text === 'RUNNING' ? 'running' : text === 'PAUSED' ? 'paused' : text === 'STOPPED' ? 'stopped' : 'unknown';
   },
   setStatus: (running) => sendOk('POST', `${BASE}/${running ? 'start' : 'pause'}`, { accept: 'text/plain' }),
+  // CWBA-608: the parsers load with the first call (rarely used, so not in the first download)
+  jobEvents: (jobId, signal) => import('./scheduler-cluster').then((m) => m.fetchJobEvents(`${BASE}/jobs/${encodeURIComponent(jobId)}/events?limit=50`, signal)),
+  clusterHealth: (signal) => import('./scheduler-cluster').then((m) => m.fetchClusterHealth(`${BASE}/cluster/health`, signal)),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
   async cloudOutputTargets(owner, signal) {
