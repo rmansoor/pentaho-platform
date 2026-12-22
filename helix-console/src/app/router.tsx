@@ -13,7 +13,6 @@ import { SystemState } from '../shell/SystemState';
 import { SafeLinks } from '../shell/AreaGuard';
 import { MapPinOff } from 'lucide-react';
 import { FilesPage } from '../features/files/FilesPage';
-import { TrashPage } from '../features/files/TrashPage';
 import { HomePage } from '../features/home/HomePage';
 import { ContentPage } from '../features/viewer/ContentPage';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
@@ -32,6 +31,7 @@ const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/data
 const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
 const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
+const TrashPage = lazyRouteComponent(() => import('../features/files/TrashPage'), 'TrashPage');
 const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');
 
 /** `values` from the address: parameter name -> its values (strings); anything else is ignored. */

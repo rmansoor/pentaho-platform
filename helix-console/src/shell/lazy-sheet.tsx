@@ -17,3 +17,18 @@ export function lazySheet<P extends { target: unknown }>(load: () => Promise<Com
     );
   };
 }
+
+/** Like lazySheet, for a dialog with an `open` prop: downloaded the first time it opens, then kept mounted. */
+export function lazyDialog<P extends { open: boolean }>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
+  const Dialog = lazy(() => load().then((component) => ({ default: component as ComponentType<any> })));
+  return function LazyDialog(props: P) {
+    const [opened, setOpened] = useState(false);
+    if (props.open && !opened) setOpened(true);
+    if (!opened) return null;
+    return (
+      <Suspense fallback={null}>
+        <Dialog {...props} />
+      </Suspense>
+    );
+  };
+}
