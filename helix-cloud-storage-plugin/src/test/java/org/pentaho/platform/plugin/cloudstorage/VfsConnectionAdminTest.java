@@ -57,6 +57,8 @@ public class VfsConnectionAdminTest {
   private final MemoryProvider memory = new MemoryProvider();
   private final ObjectMapper mapper = new ObjectMapper();
   private final TestSecrets secrets = new TestSecrets( "this-server" );
+  /** The PDI file connections' names data-access reports (reservedNames). */
+  private final List<String> pdiConnections = new ArrayList<>( List.of( "etl" ) );
   private VfsConnectionAdmin admin;
   private VfsConnectionServiceImpl service;
 
@@ -94,7 +96,7 @@ public class VfsConnectionAdminTest {
 
       @Override
       public List<String> reservedNames() {
-        return List.of( "etl" );
+        return pdiConnections;
       }
 
       @Override
@@ -532,5 +534,32 @@ public class VfsConnectionAdminTest {
     assertEquals( "the new connection is not lost", 2, store.get().size() );
     assertEquals( "the removed share does not come back", List.of( "Business Analyst" ),
       store.byId( v.id ).get().getShares().stream().map( VfsConnectionRecord.Share::getName ).collect( Collectors.toList() ) );
+  }
+
+  @Test
+  public void aNewNameMayNotBeAPdiConnectionsIgnoringCase() {
+    pdiConnections.add( "Sales" );
+    assertEquals( "name", refused( () -> admin.create( request( "sales" ) ) ).getPath() );
+    assertEquals( "name", refused( () -> admin.create( request( "ETL" ) ) ).getPath() );
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Sales bucket" ) );
+    assertEquals( "name", refused( () -> admin.update( v.id, request( "SALES" ) ) ).getPath() );
+    assertEquals( "Sales bucket", admin.get( v.id ).name );
+  }
+
+  @Test
+  public void aConnectionThatAlreadyHasAPdiConnectionsNameIsKeptEditableAndWarnedAbout() {
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Archive" ) );
+    assertNull( admin.get( v.id ).warnings );
+    pdiConnections.add( "ARCHIVE" ); // a PDI connection made later with the same name, other case
+    VfsConnectionAdmin.AdminView seen = admin.get( v.id );
+    assertEquals( 1, seen.warnings.size() );
+    assertTrue( seen.warnings.get( 0 ).contains( "\"ARCHIVE\"" ) );
+    assertTrue( admin.list().stream().anyMatch( x -> x.id.equals( v.id ) && x.warnings != null ) );
+    // it can still be changed under its own name (other case too), and is never renamed or deleted for it
+    VfsConnectionAdmin.Request edit = request( "archive" );
+    VfsConnectionAdmin.AdminView changed = admin.update( v.id, edit );
+    assertEquals( "archive", changed.name );
+    assertTrue( changed.warnings.stream().anyMatch( w -> w.contains( "PDI file connection" ) ) );
+    assertEquals( 1, store.get().size() );
   }
 }
