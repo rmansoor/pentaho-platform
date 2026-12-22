@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Meridian Lab Volumes">
+  <Cube name="Lab Results">
+    <Table name="LAB_RESULT" schema="PUBLIC">
+      <AggName name="AGG_LAB_RESULT_MONTH">
+        <AggFactCount column="FACT_COUNT"/>
+        <AggIgnoreColumn column="MONTH_KEY"/>
+        <AggForeignKey factColumn="LAB_TEST_ID" aggColumn="LAB_TEST_ID"/>
+        <AggMeasure name="[Measures].[Results]" column="RESULT_COUNT"/>
+        <AggMeasure name="[Measures].[Abnormal]" column="IS_ABNORMAL"/>
+        <AggMeasure name="[Measures].[Critical]" column="IS_CRITICAL"/>
+        <AggMeasure name="[Measures].[Turnaround Hours]" column="TURNAROUND_HOURS"/>
+        <AggLevel name="[Time].[Year]" column="YEAR_ID"/>
+        <AggLevel name="[Time].[Quarter]" column="QTR_NAME"/>
+        <AggLevel name="[Time].[Month]" column="MONTH_ID"/>
+      </AggName>
+    </Table>
+    <Dimension name="Test" foreignKey="LAB_TEST_ID">
+      <Hierarchy hasAll="true" primaryKey="LAB_TEST_ID">
+        <Table name="LAB_TEST" schema="PUBLIC"/>
+        <Level name="Category" column="LAB_CATEGORY" uniqueMembers="true"/>
+        <Level name="Test" column="LAB_TEST_NAME"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Time" type="TimeDimension" foreignKey="RESULT_DATE_KEY">
+      <Hierarchy hasAll="true" primaryKey="DATE_KEY">
+        <Table name="DIM_DATE" schema="PUBLIC"/>
+        <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears"/>
+        <Level name="Quarter" column="QTR_NAME" levelType="TimeQuarters"/>
+        <Level name="Month" column="MONTH_ID" type="Integer" levelType="TimeMonths" nameColumn="MONTH_NAME" ordinalColumn="MONTH_ID"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Facility" foreignKey="FACILITY_ID">
+      <Hierarchy hasAll="true" primaryKey="FACILITY_ID">
+        <Table name="FACILITY" schema="PUBLIC"/>
+        <Level name="Region" column="REGION" uniqueMembers="true"/>
+        <Level name="Facility" column="FACILITY_NAME"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Abnormal" column="IS_ABNORMAL" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Critical" column="IS_CRITICAL" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Turnaround Hours" column="TURNAROUND_HOURS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Results" column="RESULT_COUNT" aggregator="sum" formatString="#,##0"/>
+  </Cube>
+</Schema>
