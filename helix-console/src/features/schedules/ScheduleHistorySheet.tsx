@@ -6,8 +6,8 @@ import { formatDateTime } from '../files/format';
 import { historyRows, KIND_KEY } from './schedule-events';
 import { t } from '../../i18n';
 
-/** What a RAN event's detail says (CWBA-606); any other value isn't shown. */
-const RAN_STATUS = ['RUNNING', 'DONE', 'FAILED'] as const;
+/** What a RAN event's detail says (CWBA-606; WAITING: put back for later, CWBA-713); any other value isn't shown. */
+const RAN_STATUS = ['RUNNING', 'DONE', 'FAILED', 'WAITING'] as const;
 
 /** CWBA-608: a schedule's due times in the last 30 days that no server ran (skipped, missed) or ran again elsewhere. */
 export function ScheduleHistorySheet({ target, onClose }: { target: ScheduledJob | null; onClose: () => void }) {

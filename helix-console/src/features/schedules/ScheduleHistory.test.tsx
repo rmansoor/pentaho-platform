@@ -66,6 +66,7 @@ describe('skipped and missed runs (CWBA-608)', () => {
         { at: at('2026-11-25T08:00:00Z'), kind: 'RECOVERED', server: 'node-b', detail: 'node-a' },
         { at: at('2026-11-25T07:00:00Z'), kind: 'INTERRUPTED', server: 'node-c', detail: null },
         { at: at('2026-11-25T06:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'SOMETHING' },
+        { at: at('2026-11-25T05:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'WAITING' },
       ],
     };
     await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
@@ -81,6 +82,8 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(items[2]).toHaveTextContent('Server: node-c');
     expect(items[3]).toHaveTextContent(/^Ran(?! ·)/);
     expect(items[3]).not.toHaveTextContent('SOMETHING');
+    // CWBA-713: put back because its owner already had their limit of background runs going
+    expect(items[4]).toHaveTextContent('Ran · Put back: its owner already had their limit of runs going');
   });
 
   it('says when nothing was skipped', async () => {

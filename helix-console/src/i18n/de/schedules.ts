@@ -321,7 +321,7 @@ export const schedules: Catalog['schedules'] = {
     missedSpan: '{count, plural, one {Einmal verpasst} other {# Mal verpasst}}, von {from} bis {to}',
     onServer: 'Server: {server}',
     cutOffOn: 'Abgebrochen auf {server}',
-    ranStatus: { RUNNING: 'Läuft', DONE: 'Beendet', FAILED: 'Fehlgeschlagen' },
+    ranStatus: { RUNNING: 'Läuft', DONE: 'Beendet', FAILED: 'Fehlgeschlagen', WAITING: 'Zurückgestellt: Der Besitzer hatte bereits seine Höchstzahl an Ausführungen laufen' },
     kind: {
       skippedOverlap: 'Übersprungen: Der vorige Lauf lief noch',
       missed: 'Verpasst: Kein Server hat ihn rechtzeitig ausgeführt',
