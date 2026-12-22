@@ -195,6 +195,17 @@
       <useProjectArtifact>false</useProjectArtifact>
     </dependencySet>
 
+    <!-- the Plugin Manager's command line, a jar with its dependencies inside; helix-plugins.sh runs it (CWBA-564) -->
+    <dependencySet>
+      <includes>
+        <include>org.pentaho.helix:helix-plugins-cli:jar:all</include>
+      </includes>
+      <outputFileNameMapping>helix-plugins.jar</outputFileNameMapping>
+      <outputDirectory>plugin-manager/lib</outputDirectory>
+      <useTransitiveDependencies>false</useTransitiveDependencies>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+
     <!-- copy third party tools to third-party-tools/wkhtmltoimage -->
     <dependencySet>
       <includes>
