@@ -113,6 +113,128 @@ public class SolutionImportHandlerTest {
     verify( logger ).warn( ArgumentMatchers.contains( skipped ) );
   }
 
+  // CWBA-546: limits on what an imported zip unpacks to, counted while reading. The zips are made here.
+
+  @org.junit.After
+  public void clearZipLimits() {
+    System.clearProperty( SolutionImportHandler.ZIP_UNPACKED_MB );
+    System.clearProperty( SolutionImportHandler.ZIP_ENTRIES );
+    System.clearProperty( SolutionImportHandler.ZIP_RATIO );
+  }
+
+  /** Every name resolves to a type with a converter, so the files are unpacked, not skipped. */
+  private void acceptEveryFile() {
+    IMimeType type = mock( IMimeType.class );
+    when( type.getConverter() ).thenReturn( mock( org.pentaho.platform.api.repository2.unified.Converter.class ) );
+    when( mockMimeResolver.resolveMimeTypeForFileName( ArgumentMatchers.anyString() ) ).thenReturn( type );
+  }
+
+  /** {@code count} files of {@code size} bytes: zeros (packing to almost nothing) or random (not packing). */
+  private static byte[] zipOf( int count, int size, boolean zeros ) throws java.io.IOException {
+    var bos = new java.io.ByteArrayOutputStream();
+    java.util.Random random = new java.util.Random( 5 );
+    try ( var zos = new java.util.zip.ZipOutputStream( bos ) ) {
+      for ( int i = 0; i < count; i++ ) {
+        zos.putNextEntry( new java.util.zip.ZipEntry( "public/folder/file" + i + ".xml" ) );
+        byte[] data = new byte[ size ];
+        if ( !zeros ) {
+          random.nextBytes( data );
+        }
+        zos.write( data );
+        zos.closeEntry();
+      }
+    }
+    return bos.toByteArray();
+  }
+
+  @Test
+  public void testProcessZip_justUnderAndJustOverTheUnpackedSize() throws Exception {
+    acceptEveryFile();
+    System.setProperty( SolutionImportHandler.ZIP_UNPACKED_MB, "1" );
+    var under = new SolutionImportHandler.ImportState();
+    Assert.assertTrue( importHandler.processZip( new java.io.ByteArrayInputStream( zipOf( 4, 256 * 1024, false ) ), under ) );
+    Assert.assertEquals( 4, under.files.size() );
+    Assert.assertNull( under.refused );
+
+    var over = new SolutionImportHandler.ImportState();
+    byte[] oneByteMore = zipOf( 4, 256 * 1024, false );
+    byte[] withExtra = appendEntry( oneByteMore, "public/folder/extra.xml", new byte[] { 1 } );
+    Assert.assertFalse( importHandler.processZip( new java.io.ByteArrayInputStream( withExtra ), over ) );
+    Assert.assertEquals( "The zip file is larger than 1 MB unpacked, the most a zip file may be", over.refused.getMessage() );
+    Assert.assertTrue( "the files unpacked so far are dropped", over.files.isEmpty() );
+  }
+
+  @Test
+  public void testProcessZip_justUnderAndJustOverTheNumberOfFiles() throws Exception {
+    System.setProperty( SolutionImportHandler.ZIP_ENTRIES, "20" );
+    var under = new SolutionImportHandler.ImportState();
+    Assert.assertTrue( importHandler.processZip( new java.io.ByteArrayInputStream( zipOf( 20, 10, false ) ), under ) );
+    var over = new SolutionImportHandler.ImportState();
+    Assert.assertFalse( importHandler.processZip( new java.io.ByteArrayInputStream( zipOf( 21, 10, false ) ), over ) );
+    Assert.assertEquals( "The zip file holds more than 20 files, the most a zip file may hold", over.refused.getMessage() );
+  }
+
+  @Test
+  public void testProcessZip_aFileThatGrowsFarMoreThanRealFilesDoIsRefused() throws Exception {
+    acceptEveryFile();
+    byte[] tight = zipOf( 1, 8 * 1024 * 1024, true );
+    var state = new SolutionImportHandler.ImportState();
+    Assert.assertFalse( importHandler.processZip( new java.io.ByteArrayInputStream( tight ), state ) );
+    Assert.assertTrue( state.refused.getMessage(), state.refused.getMessage().startsWith( "A file in the zip file unpacks to more than 100 times" ) );
+
+    System.setProperty( SolutionImportHandler.ZIP_RATIO, "100000" );
+    var raised = new SolutionImportHandler.ImportState();
+    Assert.assertTrue( importHandler.processZip( new java.io.ByteArrayInputStream( tight ), raised ) );
+  }
+
+  @Test
+  public void testProcessZip_skippedFilesCountToo() throws Exception {
+    // no converter for any name: every file is skipped, and still read through and counted
+    System.setProperty( SolutionImportHandler.ZIP_UNPACKED_MB, "1" );
+    var state = new SolutionImportHandler.ImportState();
+    Assert.assertFalse( importHandler.processZip( new java.io.ByteArrayInputStream( zipOf( 3, 512 * 1024, false ) ), state ) );
+    Assert.assertNotNull( state.refused );
+  }
+
+  @Test
+  public void testImportFile_saysWhyAZipOverTheLimitIsRefused() throws Exception {
+    System.setProperty( SolutionImportHandler.ZIP_ENTRIES, "2" );
+    IPlatformImporter importer = mock( IPlatformImporter.class );
+    when( importer.getRepositoryImportLogger() ).thenReturn( mock( org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger.class ) );
+    org.pentaho.platform.api.repository2.unified.IPlatformImportBundle bundle = mock( org.pentaho.platform.api.repository2.unified.IPlatformImportBundle.class );
+    when( bundle.getInputStream() ).thenReturn( new java.io.ByteArrayInputStream( zipOf( 3, 10, false ) ) );
+    try ( MockedStatic<PentahoSystem> system = Mockito.mockStatic( PentahoSystem.class ) ) {
+      system.when( () -> PentahoSystem.get( IPlatformImporter.class ) ).thenReturn( importer );
+      UnpackLimit.TooLarge e = Assert.assertThrows( UnpackLimit.TooLarge.class, () -> importHandler.importFile( bundle ) );
+      Assert.assertEquals( "The zip file holds more than 2 files, the most a zip file may hold", e.getMessage() );
+    }
+  }
+
+  @Test
+  public void testZipLimitDefaultsFitARepositoryExport() {
+    UnpackLimit l = SolutionImportHandler.zipLimits();
+    Assert.assertEquals( 10L * 1024 * 1024 * 1024, l.maxUnpacked() );
+    Assert.assertEquals( 1_000_000, l.maxEntries() );
+    Assert.assertEquals( 100, l.maxRatio() );
+  }
+
+  /** The zip with one more entry. */
+  private static byte[] appendEntry( byte[] zip, String name, byte[] data ) throws java.io.IOException {
+    var bos = new java.io.ByteArrayOutputStream();
+    try ( var zis = new java.util.zip.ZipInputStream( new java.io.ByteArrayInputStream( zip ) );
+          var zos = new java.util.zip.ZipOutputStream( bos ) ) {
+      for ( java.util.zip.ZipEntry e; ( e = zis.getNextEntry() ) != null; ) {
+        zos.putNextEntry( new java.util.zip.ZipEntry( e.getName() ) );
+        zis.transferTo( zos );
+        zos.closeEntry();
+      }
+      zos.putNextEntry( new java.util.zip.ZipEntry( name ) );
+      zos.write( data );
+      zos.closeEntry();
+    }
+    return bos.toByteArray();
+  }
+
   private static byte[] zipWithSingleEntry( String entryName, String content ) throws java.io.IOException {
     var bos = new java.io.ByteArrayOutputStream();
     try ( var zos = new java.util.zip.ZipOutputStream( bos ) ) {
