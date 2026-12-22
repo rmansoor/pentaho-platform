@@ -20,4 +20,10 @@
 
   <bean id="cloudStorage" class="org.pentaho.platform.plugin.cloudstorage.CloudStorageRegistrar" lazy-init="false"
         init-method="register" destroy-method="unregister"/>
+
+  <!-- REST under /plugin/helix-cloud-storage/api: the administrators' connections (Administer Security). -->
+  <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
+  <bean class="org.pentaho.platform.plugin.cloudstorage.ConnectionsResource">
+    <constructor-arg ref="cloudStorage"/>
+  </bean>
 </beans>

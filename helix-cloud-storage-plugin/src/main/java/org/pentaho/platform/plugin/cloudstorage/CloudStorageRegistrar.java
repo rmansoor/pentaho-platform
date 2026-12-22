@@ -17,10 +17,14 @@ import io.github.rmansoor.vfs.VfsProviders;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IPentahoObjectRegistration;
+import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.engine.security.ISecureSettings;
 import org.pentaho.platform.api.engine.security.ISecureSettingsProvider;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
+import org.pentaho.platform.api.vfs.IVfsConnectionUsage;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
 import java.util.List;
@@ -40,6 +44,8 @@ public class CloudStorageRegistrar {
   public static final String PLUGIN_ID = "helix-cloud-storage";
   private static final Log LOG = LogFactory.getLog( CloudStorageRegistrar.class );
   private static final String DEFAULT_ADMIN_ROLE = "Administrator";
+  /** The permission that manages connections, as before the move. */
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
 
   /** Where the service is published: PentahoSystem on the server. */
   interface Registry {
@@ -65,19 +71,23 @@ public class CloudStorageRegistrar {
   private final Supplier<Optional<ISecureSettings>> handle;
   private final Supplier<List<VfsProvider>> providers;
   private final Registry registry;
+  private final VfsConnectionAdmin.Platform platform;
   private Runnable registration;
   private VfsConnectionServiceImpl service;
+  private List<VfsProvider> installed = List.of();
 
   public CloudStorageRegistrar() {
     this( CloudStorageRegistrar::platformHandle, () -> VfsProviders.load( CloudStorageRegistrar.class.getClassLoader() ),
-      PENTAHO_SYSTEM, CloudStorageRegistrar::rolesOf, CloudStorageRegistrar.adminRole() );
+      PENTAHO_SYSTEM, CloudStorageRegistrar::rolesOf, CloudStorageRegistrar.adminRole(), SERVER );
   }
 
   private final java.util.function.Function<String, List<String>> rolesOf;
   private final String adminRole;
 
   CloudStorageRegistrar( Supplier<Optional<ISecureSettings>> handle, Supplier<List<VfsProvider>> providers,
-                         Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole ) {
+                         Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole,
+                         VfsConnectionAdmin.Platform platform ) {
+    this.platform = platform;
     this.handle = handle;
     this.providers = providers;
     this.registry = registry;
@@ -99,6 +109,7 @@ public class CloudStorageRegistrar {
         return;
       }
       List<VfsProvider> found = providers.get();
+      installed = found;
       VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
       service = new VfsConnectionServiceImpl( store, this::open, rolesOf, adminRole,
         type -> found.stream().filter( p -> p.type().equals( type ) ).findFirst() );
@@ -119,6 +130,67 @@ public class CloudStorageRegistrar {
       registration = null;
     }
     service = null;
+  }
+
+  /**
+   * The administrators' side for one request (each request builds its own, as before the move); null when this plugin
+   * didn't start its service.
+   */
+  public VfsConnectionAdmin admin() {
+    VfsConnectionServiceImpl s = service;
+    if ( s == null ) {
+      return null;
+    }
+    return new VfsConnectionAdmin( platform, new VfsConnectionStore.InSecureSettings( handle ), this::seal, s, () -> installed,
+      VfsConnectionServiceImpl.AUDIT_LINES ).withPrincipals( () -> platformList( true ), () -> platformList( false ) );
+  }
+
+  /** Encrypts a secret through the handle, bound to the connection and field. */
+  private String seal( String connectionId, String field, String plain ) {
+    return handle.get().orElseThrow( () -> new ApiException( ApiException.Code.CONFLICT, "Cloud storage has no settings "
+      + "file: data-access isn't installed, or is older than the release that grants it" ) ).seal( connectionId, field, plain );
+  }
+
+  /** What the server answers for the administrators' side. */
+  static final VfsConnectionAdmin.Platform SERVER = new VfsConnectionAdmin.Platform() {
+    @Override
+    public boolean canAdminister() {
+      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
+    }
+
+    @Override
+    public String currentUser() {
+      IPentahoSession session = PentahoSessionHolder.getSession();
+      return session == null ? null : session.getName();
+    }
+
+    @Override
+    public String adminRole() {
+      return CloudStorageRegistrar.adminRole();
+    }
+
+    @Override
+    public List<String> reservedNames() {
+      IVfsConnectionUsage usage = PentahoSystem.get( IVfsConnectionUsage.class );
+      return usage == null ? List.of() : usage.reservedNames();
+    }
+
+    @Override
+    public List<IVfsConnectionUsage.VfsConnectionUse> uses( String connectionId, String connectionName ) {
+      IVfsConnectionUsage usage = PentahoSystem.get( IVfsConnectionUsage.class );
+      return usage == null ? List.of() : usage.uses( connectionId, connectionName );
+    }
+  };
+
+  /** The platform's roles or users, for "Shared with". */
+  private static List<String> platformList( boolean roles ) {
+    IUserRoleListService list = PentahoSystem.get( IUserRoleListService.class );
+    if ( list == null ) {
+      return List.of();
+    }
+    List<String> got = roles ? list.getAllRoles() : list.getAllUsers();
+    return got == null ? List.of() : got;
   }
 
   /** A stored secret, opened through the handle, which reads it from the plugin's own file. */

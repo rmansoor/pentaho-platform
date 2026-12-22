@@ -100,7 +100,7 @@ public class CloudStorageRegistrarTest {
 
   CloudStorageRegistrar registrar( java.util.function.Supplier<Optional<ISecureSettings>> handle ) {
     return new CloudStorageRegistrar( handle, () -> List.of( new MemoryProvider() ), registry, u -> List.of(),
-      "Administrator" );
+      "Administrator", CloudStorageRegistrar.SERVER );
   }
 
   @After

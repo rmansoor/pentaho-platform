@@ -75,6 +75,15 @@
       <artifactId>vfs-gcs</artifactId>
       <version>${vfs.version}</version>
     </dependency>
+    <dependency>
+      <!-- Azure's SDK reads dates with it; the webapp has Jackson but not this module (data-access ships it too) -->
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+      <version>${fasterxml-jackson.non-osgi.version}</version>
+      <exclusions>
+        <exclusion><groupId>com.fasterxml.jackson.core</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
 
     <!-- The server's own. -->
     <dependency>
@@ -94,6 +103,18 @@
       <exclusions>
         <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
       </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.ws.rs</groupId>
+      <artifactId>jakarta.ws.rs-api</artifactId>
+      <version>${jakarta.ws.rs-api.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <!-- the SDKs log through SLF4J, which the webapp provides -->
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>commons-logging</groupId>
@@ -119,6 +140,13 @@
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
       <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- a JAX-RS runtime, so tests can build Responses -->
+      <groupId>org.glassfish.jersey.core</groupId>
+      <artifactId>jersey-common</artifactId>
+      <version>${jersey.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

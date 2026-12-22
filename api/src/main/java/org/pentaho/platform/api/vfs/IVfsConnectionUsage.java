@@ -31,6 +31,14 @@ public interface IVfsConnectionUsage {
   List<VfsConnectionUse> uses( String connectionId, String connectionName );
 
   /**
+   * Names a VFS connection can't take, because datasets already name other connections that way: the PDI file
+   * connections. None by default.
+   */
+  default List<String> reservedNames() {
+    return List.of();
+  }
+
+  /**
    * A dataset that reads from a connection.
    *
    * @param byId whether the dataset keeps the connection's id; then a rename doesn't break it, and only the others
