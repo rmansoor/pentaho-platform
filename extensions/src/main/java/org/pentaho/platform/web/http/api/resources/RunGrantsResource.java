@@ -43,6 +43,7 @@ import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
+import org.pentaho.platform.api.vfs.VfsAccess;
 import org.pentaho.platform.api.vfs.VfsConnectionException;
 import org.pentaho.platform.api.vfs.VfsConnectionSummary;
 import org.pentaho.platform.api.vfs.VfsEntryInfo;
@@ -361,6 +362,12 @@ public class RunGrantsResource {
     }
     if ( !service.usableByWorkers( use.owner(), c.id() ) ) {
       throw new Answer( answer( 403, "SERVER_ONLY", "the VFS connection " + name + " is kept on the server" ) );
+    }
+    // the owner's own share decides too: a grant never lets a run do more than its owner may (CWBA-753)
+    VfsAccess needs = access == GrantScope.Access.WRITE ? VfsAccess.WRITE : VfsAccess.READ;
+    if ( !c.access().contains( needs ) ) {
+      throw new Answer( answer( 403, "FORBIDDEN", "the run's owner may not " + ( needs == VfsAccess.WRITE ? "write to"
+        : "read from" ) + " the VFS connection " + name ) );
     }
     return new Target( use, c, service );
   }

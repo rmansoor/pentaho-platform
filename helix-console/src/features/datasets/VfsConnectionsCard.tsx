@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cloud, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Button, Card, Dialog, toast } from '@helix/ui';
+import { Button, Card, Dialog, Switch, toast } from '@helix/ui';
 import {
   DatasetError,
   datasetKeys,
@@ -16,6 +16,7 @@ import {
   type VfsType,
   type Problem,
 } from '../../api/datasets';
+import { USABLE_BY_WORKERS } from '../../api/datasources';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 
@@ -71,6 +72,8 @@ function changeOf(d: Draft, type: VfsType | undefined): VfsConnectionChange {
       settings[f.name] = d.settings[f.name]?.trim() || (f.name === 'auth' ? method : null);
     }
   }
+  // whether worker runs may use the connection through their run's grant (CWBA-741); on unless switched off
+  settings[USABLE_BY_WORKERS] = d.settings[USABLE_BY_WORKERS] === 'N' ? 'N' : 'Y';
   return {
     name: d.name.trim(),
     type: d.type,
@@ -408,6 +411,12 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           />
         </div>
         {d.shares.length > 0 && <SharePermissions shares={d.shares} onChange={(shares) => update({ shares })} />}
+        <Switch
+          label={t('datasources.connector.usableByWorkers')}
+          description={t('datasets.vfs.usableByWorkersHelp')}
+          checked={d.settings[USABLE_BY_WORKERS] !== 'N'}
+          onChange={(on) => update({ settings: { ...d.settings, [USABLE_BY_WORKERS]: on ? 'Y' : 'N' } })}
+        />
         {problem && !problemShownAtASecretField && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">
             {problem.message}

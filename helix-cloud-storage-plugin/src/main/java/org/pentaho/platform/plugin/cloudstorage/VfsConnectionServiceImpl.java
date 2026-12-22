@@ -461,6 +461,7 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
     Map<String, String> settings = new LinkedHashMap<>( r.getSettings() );
     String auth = settings.remove( "auth" );
     settings.remove( "preset" );
+    settings.remove( USABLE_BY_WORKERS );
     VfsPath prefix = VfsPath.of( r.getPrefix() == null ? "" : r.getPrefix() );
     return new VfsConnection( r.getType(), r.getName(), r.getContainer() == null ? "" : r.getContainer(), prefix,
       auth == null || auth.isBlank() ? null : auth, settings );

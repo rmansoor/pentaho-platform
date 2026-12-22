@@ -80,6 +80,10 @@ public class RunGrantsVfsTest {
         when( service.usableByWorkers( owner, "id-" + n ) ).thenReturn( !"vault".equals( n ) );
       }
     }
+    // olga's share of sales is read-only; her grant still names it for writing (the scan can't know her rights)
+    when( service.find( "olga", "sales" ) ).thenReturn(
+      Optional.of( new VfsConnectionSummary( "id-sales", "sales", "s3", Set.of( VfsAccess.READ ) ) ) );
+    when( service.usableByWorkers( "olga", "id-sales" ) ).thenReturn( true );
     resource = new RunGrantsResource( grants, ( o, c, n ) -> Optional.empty(), clock, () -> service );
     key = KeyPairGenerator.getInstance( "Ed25519" ).generateKeyPair();
   }
@@ -228,6 +232,27 @@ public class RunGrantsVfsTest {
     verify( service ).mkdir( "tiffany", "id-sales", "b" );
     verify( service, never() ).mkdir( "suzy", "id-sales", "b" );
     verify( service, never() ).mkdir( "tiffany", "id-sales", "a" );
+  }
+
+  @Test
+  public void aReadOnlyShareNeverWritesThroughAGrant() throws Exception {
+    String id = bound( "olga", RunGrants.Family.VFS, GrantScope.Kind.VFS );
+    when( service.stat( "olga", "id-sales", "in/a.csv" ) ).thenReturn(
+      new VfsEntryInfo( "in/a.csv", "a.csv", false, 3, NOW ) );
+    assertEquals( 200, post( "stat", id, Map.of( "connection", "sales", "path", "in/a.csv" ) ).getStatus() );
+    Response mkdir = post( "mkdir", id, Map.of( "connection", "sales", "path", "out" ) );
+    assertEquals( 403, mkdir.getStatus() );
+    assertEquals( "FORBIDDEN", code( mkdir ) );
+    Response delete = post( "delete", id, Map.of( "connection", "sales", "path", "in/a.csv" ) );
+    assertEquals( 403, delete.getStatus() );
+    String w = "connection=sales&path=out%2Fb.csv";
+    Response write = resource.vfsWrite( "sales", "out/b.csv", null, null, InputStream.nullInputStream(),
+      request( "PUT", "write", w, GrantSignatures.unsigned( 0 ), id, key, w, 0 ) );
+    assertEquals( 403, write.getStatus() );
+    assertEquals( "FORBIDDEN", code( write ) );
+    verify( service, never() ).mkdir( anyString(), anyString(), anyString() );
+    verify( service, never() ).delete( anyString(), anyString(), anyString() );
+    verify( service, never() ).write( anyString(), anyString(), anyString(), any(), anyLong(), any(), anyBoolean() );
   }
 
   @Test

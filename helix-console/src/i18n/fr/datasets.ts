@@ -709,6 +709,7 @@ export const datasets: Catalog['datasets'] = {
     container: 'Conteneur',
     prefix: 'Dossier dans le bucket',
     prefixHint: 'Facultatif. Les utilisateurs ne peuvent pas naviguer au-dessus.',
+    usableByWorkersHelp: 'Les workers Tray et Carte peuvent utiliser cette connexion pour les pipelines des personnes qui y ont accès, avec les droits de lecture et d\'écriture propres à chacune. Désactivez-le pour garder la connexion sur le serveur uniquement.',
     roles: 'Partagé avec les rôles',
     rolesHint: 'Les administrateurs peuvent toujours la lire ; tous les autres ont besoin d’un partage.',
     users: 'Partagé avec les utilisateurs',
