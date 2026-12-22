@@ -132,6 +132,16 @@ public class PluginInventoryTest {
   }
 
   @Test
+  public void aPluginXmlWithoutANameIsLoadedUnderItsTitle() throws Exception {
+    // default-plugin: the platform uses the title as the id when there is no name (CWBA-687)
+    plugin( "default-plugin", "<plugin title=\"BI Server default plugin\"/>" );
+    running = List.of( "BI Server default plugin" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( InstalledPlugin.Status.RUNNING, all.get( "default-plugin" ).status() );
+    assertEquals( "BI Server default plugin", all.get( "default-plugin" ).name() );
+  }
+
+  @Test
   public void skippedFoldersAreDisabledAndStagedOnesNeedARestart() throws Exception {
     Path off = plugin( "old-plugin", "<plugin name=\"old-plugin\"/>" );
     Files.writeString( off.resolve( ".kettle-ignore" ), "" );
