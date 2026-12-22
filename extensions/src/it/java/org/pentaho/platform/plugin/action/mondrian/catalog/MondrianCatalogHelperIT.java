@@ -24,6 +24,7 @@ import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -72,11 +73,13 @@ import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -328,6 +331,7 @@ public class MondrianCatalogHelperIT {
 
     IAclNodeHelper aclHelper = mock( IAclNodeHelper.class );
     doNothing().when( aclHelper ).setAclFor( any( RepositoryFile.class ), eq( acl ) );
+    when( aclHelper.canAccess( any(), any( EnumSet.class ) ) ).thenReturn( true );
     doReturn( aclHelper ).when( helperSpy ).getAclHelper();
     doReturn( null ).when( helperSpy ).makeSchema( CATALOG_NAME );
     doReturn( true ).when( helperSpy ).catalogExists( any( MondrianCatalog.class ), eq( session ) );
@@ -340,8 +344,44 @@ public class MondrianCatalogHelperIT {
     verify( aclHelper, times( 1 ) ).setAclFor( any( RepositoryFile.class ), eq( acl ) );
 
     doNothing().when( aclHelper ).setAclFor( any( RepositoryFile.class ), any( RepositoryFileAcl.class ) );
+    // without a list, the one there is stays
     helperSpy.addCatalog( new ByteArrayInputStream( new byte[0] ), cat, true, null, session );
-    verify( aclHelper, times( 1 ) ).setAclFor( any( RepositoryFile.class ), eq( null ) );
+    verify( aclHelper, never() ).setAclFor( any( RepositoryFile.class ), eq( null ) );
+  }
+
+  /** The right to read a catalog isn't enough to replace it, and the right to change it isn't enough to delete it. */
+  @Test
+  public void replacingNeedsWriteAndRemovingNeedsDelete() {
+    initMondrianCatalogsCache();
+    MondrianCatalogHelper helperSpy = spy( helper );
+    doNothing().when( helperSpy ).initIfNotFullyLoaded( session );
+    doNothing().when( helperSpy ).reInit( session );
+    doReturn( Collections.<MondrianCatalog>emptyList() ).when( helperSpy ).getCatalogs( session );
+    doReturn( true ).when( helperSpy ).catalogExists( any( MondrianCatalog.class ), eq( session ) );
+    MondrianCatalog cat = createTestCatalog();
+    doReturn( cat ).when( helperSpy ).getCatalog( cat.getName(), session );
+    MondrianCatalogRepositoryHelper repositoryHelper = mock( MondrianCatalogRepositoryHelper.class );
+    doReturn( mock( RepositoryFile.class ) ).when( repositoryHelper ).getMondrianCatalogFile( cat.getName() );
+    doReturn( repositoryHelper ).when( helperSpy ).getMondrianCatalogRepositoryHelper();
+    IAclNodeHelper aclHelper = mock( IAclNodeHelper.class );
+    doReturn( aclHelper ).when( helperSpy ).getAclHelper();
+
+    when( aclHelper.canAccess( any(), any( EnumSet.class ) ) ).thenAnswer( i -> i.getArgument( 1 ).equals( EnumSet.of( RepositoryFilePermission.READ ) ) );
+    try {
+      helperSpy.addCatalog( new ByteArrayInputStream( new byte[0] ), cat, true, null, session );
+      fail( "replaced with the right to read only" );
+    } catch ( MondrianCatalogServiceException e ) {
+      assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+    }
+    when( aclHelper.canAccess( any(), any( EnumSet.class ) ) ).thenAnswer( i -> !i.getArgument( 1 ).equals( EnumSet.of( RepositoryFilePermission.DELETE ) ) );
+    try {
+      helperSpy.removeCatalog( cat.getName(), session );
+      fail( "removed without the right to delete" );
+    } catch ( MondrianCatalogServiceException e ) {
+      assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+    }
+    verify( repo, never() ).moveFile( any(), any(), any() );
+    verify( repo, never() ).deleteFile( any(), any( Boolean.class ), any() );
   }
 
   @Test
@@ -469,7 +509,11 @@ public class MondrianCatalogHelperIT {
     // cache should be cleared for this schema only
     verify( olapService, times( 1 ) ).getConnection( CATALOG_NAME, testSession );
     verify( mondrianCacheControl, times( 1 ) ).flushSchema( this.mondrianSchema );
-    verify( aclHelper ).removeAclFor( any( RepositoryFile.class ) );
+    // the file has another name before its settings are taken off
+    InOrder steps = inOrder( repo, aclHelper );
+    steps.verify( repo ).moveFile( any(), startsWith( "/etc/mondrian/removed-" ), any() );
+    steps.verify( aclHelper ).removeAclFor( any( RepositoryFile.class ) );
+    steps.verify( repo ).deleteFile( any(), eq( true ), any() );
   }
 
   @Test( expected = MondrianCatalogServiceException.class )

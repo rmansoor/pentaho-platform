@@ -70,10 +70,12 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -419,6 +421,84 @@ public class MondrianCatalogHelperTest {
       assertEquals( String.format( "mondrian:/%s", schemaName ), cat.getDefinition() );
       assertEquals( dataSourceInfo, cat.getDataSourceInfo() );
       assertEquals( 2, cat.getSchema().getCubes().size() );
+    }
+  }
+
+  // A catalog's permission list stays as it is unless a new one comes with the catalog
+  @Test
+  public void testAddCatalogKeepsPermissionsWithoutNewOnes() throws Exception {
+    addKnownCatalog( null );
+    verify( mch, never() ).setAclFor( any(), any() );
+
+    RepositoryFileAcl acl = mock( RepositoryFileAcl.class );
+    addKnownCatalog( acl );
+    verify( mch, times( 1 ) ).setAclFor( "dummySchemaName", acl );
+  }
+
+  // Somebody who can't see a catalog doesn't replace it
+  @Test
+  public void testAddCatalogRefusesOneTheUserCannotSee() throws Exception {
+    var name = "dummySchemaName";
+    try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+      setupCacheManager( pentahoSystem, new ArrayList<>() );
+      doReturn( mock( RepositoryFile.class ) ).when( mcrh ).getMondrianCatalogFile( name );
+      doReturn( false ).when( mch ).hasAccess( any(), any() );
+      var catalog = new MondrianCatalog( name, null, "dummy", new MondrianSchema( name, new ArrayList<>() ) );
+      MondrianCatalogServiceException e = assertThrows( MondrianCatalogServiceException.class,
+        () -> mch.addCatalog( new ByteArrayInputStream( new byte[ 0 ] ), catalog, true, null, null ) );
+      assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+      verify( mcrh, never() ).addHostedCatalog( any(), any(), any() );
+    }
+  }
+
+  // Replacing a catalog takes the earlier schema away: it needs the rights to change and to delete it
+  @Test
+  public void testReplacingNeedsTheRightsToChangeAndDelete() throws Exception {
+    var name = "dummySchemaName";
+    for ( RepositoryFilePermission missing : new RepositoryFilePermission[] { RepositoryFilePermission.WRITE,
+      RepositoryFilePermission.DELETE } ) {
+      try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+        setupCacheManager( pentahoSystem, new ArrayList<>() );
+        doReturn( mock( RepositoryFile.class ) ).when( mcrh ).getMondrianCatalogFile( name );
+        doReturn( true ).when( mch ).hasAccess( any(), any() );
+        doReturn( false ).when( mch ).hasAccess( any(), eq( missing ) );
+        var catalog = new MondrianCatalog( name, null, "dummy", new MondrianSchema( name, new ArrayList<>() ) );
+        MondrianCatalogServiceException e = assertThrows( MondrianCatalogServiceException.class,
+          () -> mch.addCatalog( new ByteArrayInputStream( new byte[ 0 ] ), catalog, true, null, null ) );
+        assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+        assertEquals( missing.toString(), "You may replace the analysis model "
+          + name + " only with permission to change and delete it.", e.getMessage() );
+        verify( mcrh, never() ).addHostedCatalog( any(), any(), any() );
+      }
+    }
+  }
+
+  // Deleting a catalog the user can see but not delete says so
+  @Test
+  public void testRemovingNeedsTheRightToDelete() {
+    var name = "dummySchemaName";
+    var catalog = new MondrianCatalog( name, null, "dummy", new MondrianSchema( name, new ArrayList<>() ) );
+    doReturn( catalog ).when( mch ).getCatalog( name, null );
+    doReturn( false ).when( mch ).hasAccess( any(), eq( RepositoryFilePermission.DELETE ) );
+    MondrianCatalogServiceException e =
+      assertThrows( MondrianCatalogServiceException.class, () -> mch.removeCatalog( name, null ) );
+    assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+    assertEquals( "You may delete the analysis model " + name
+      + " only with permission to delete it.", e.getMessage() );
+    verify( unifiedRepository, never() ).deleteFile( any(), anyBoolean(), any() );
+  }
+
+  private void addKnownCatalog( RepositoryFileAcl acl ) throws Exception {
+    var schemaName = "dummySchemaName";
+    var schemaXML = String.format( "<schema name=\"%s\"><cube name=\"cube1\"/></schema>", schemaName );
+    try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+      setupRepository( schemaName, "dummyDataSourceInfo" );
+      setupCacheManager( pentahoSystem, new ArrayList<>() );
+      setupMondrianCatalogHelperMock( schemaName, schemaXML );
+      doReturn( mock( RepositoryFile.class ) ).when( mcrh ).getMondrianCatalogFile( schemaName );
+      mch.addCatalog( new ByteArrayInputStream( schemaXML.getBytes( StandardCharsets.UTF_8 ) ),
+        new MondrianCatalog( schemaName, null, "dummy", new MondrianSchema( schemaName, new ArrayList<>() ) ),
+        true, acl, null );
     }
   }
 

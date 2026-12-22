@@ -70,6 +70,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -107,6 +108,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     protected boolean overwriteFile;
     protected List<IRepositoryFileBundle> files = new ArrayList<>();
     protected boolean isPerformingRestore;
+    /** The zip's analysis models: the path of each schema. */
+    protected Set<String> schemas = new HashSet<>();
+    /** The path of a model's annotations to that of its schema. */
+    protected Map<String, String> annotations = new HashMap<>();
     /** CWBA-546: the zip was over an unpacked-size limit; the import stops with this. */
     protected UnpackLimit.TooLarge refused;
   }
@@ -250,6 +255,20 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     };
   }
 
+  /** The zip's files with the models' annotations last, so that it's known by then whether their model was imported. */
+  private static List<IRepositoryFileBundle> annotationsLast( ImportState importState, boolean encoded ) {
+    List<IRepositoryFileBundle> files = new ArrayList<>( importState.files );
+    files.sort( Comparator.comparing( f -> importState.annotations.containsKey( pathInZip( f, encoded ) ) ) );
+    return files;
+  }
+
+  private static String pathInZip( IRepositoryFileBundle file, boolean encoded ) {
+    String name = file.getFile().getName();
+    String path = file.getPath();
+    return RepositoryFilenameUtils.concat( PentahoPlatformImporter.computeBundlePath(
+      encoded ? ExportFileNameEncoder.decodeZipFileName( path ) : path ), encoded ? ExportFileNameEncoder.decodeZipFileName( name ) : name );
+  }
+
   protected void importRepositoryFilesAndFolders( ExportManifest manifest, IPlatformImportBundle bundle, ImportState importState ) throws IOException {
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_FILEFOLDER" ) );
@@ -265,7 +284,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     LocaleFilesProcessor localeFilesProcessor = new LocaleFilesProcessor();
     IPlatformImporter importer = PentahoSystem.get( IPlatformImporter.class );
 
-    for ( IRepositoryFileBundle fileBundle : importState.files ) {
+    Set<String> importedSchemas = new HashSet<>();
+    Set<String> refusedSchemas = new HashSet<>();
+    for ( IRepositoryFileBundle fileBundle : annotationsLast( importState, manifestVersion != null ) ) {
       String fileName = fileBundle.getFile().getName();
       String actualFilePath = fileBundle.getPath();
       if ( manifestVersion != null ) {
@@ -276,6 +297,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
           RepositoryFilenameUtils.concat( PentahoPlatformImporter.computeBundlePath( actualFilePath ), fileName );
 
       var cachedImports = importState.cachedImports;
+      if ( refusedSchemas.contains( importState.annotations.get( repositoryFilePath ) ) ) {
+        continue; // they belong to a model that stays as it was
+      }
       if ( cachedImports.containsKey( repositoryFilePath ) ) {
         getLogger().debug( "Repository object with path [ " + repositoryFilePath + " ] found in the cache" );
         byte[] bytes = IOUtils.toByteArray( fileBundle.getInputStream() );
@@ -288,8 +312,15 @@ public class SolutionImportHandler implements IPlatformImportHandler {
             getLogger().debug( "Successfully restored repository object with path [ " + repositoryFilePath + " ] from the cache" );
           }
           successfulFilesImportCount++;
+          if ( importState.schemas.contains( repositoryFilePath ) ) {
+            importedSchemas.add( repositoryFilePath );
+          }
           continue;
         } catch ( PlatformImportException e ) {
+          if ( PentahoPlatformImporter.isRefused( e ) ) {
+            refusedSchemas.add( repositoryFilePath );
+            continue; // the importer has logged it, and its file isn't one for the repository
+          }
           if ( importState.isPerformingRestore ) {
             getLogger().error( Messages.getInstance().getString( "SolutionImportHandler.ERROR_IMPORTING_REPOSITORY_OBJECT", repositoryFilePath, e.getLocalizedMessage() ) );
           }
@@ -384,6 +415,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       if ( bundleInputStream != null ) {
         bundleInputStream.close();
       }
+    }
+
+    if ( importState.isPerformingRestore && !importState.schemas.isEmpty() ) {
+      getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_SUCCESSFUL_MONDRIAN_DATASOURCE_IMPORT_COUNT", importedSchemas.size(), importState.schemas.size() ) );
     }
 
     // Process locale files.
@@ -818,7 +853,6 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_MONDRIAN_DATASOURCE" ) );
     }
     if ( null != mondrianList ) {
-      int successfulMondrianSchemaImport = 0;
       if ( importState.isPerformingRestore ) {
         getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_COUNT_MONDRIAN_DATASOURCE", mondrianList.size() ) );
       }
@@ -844,6 +878,7 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         bundleBuilder.withParam( "EnableXmla", xmlaEnabled );
 
         importState.cachedImports.put( exportManifestMondrian.getFile(), bundleBuilder );
+        importState.schemas.add( exportManifestMondrian.getFile() );
 
         String annotationsFile = exportManifestMondrian.getAnnotationsFile();
         if ( annotationsFile != null ) {
@@ -853,14 +888,8 @@ public class SolutionImportHandler implements IPlatformImportHandler {
                   importState.overwriteFile ).mime( "text/xml" ).hidden( RepositoryFile.HIDDEN_BY_DEFAULT ).schedulable(
                   RepositoryFile.SCHEDULABLE_BY_DEFAULT ).withParam( DOMAIN_ID, catName );
           importState.cachedImports.put( annotationsFile, annotationsBundle );
+          importState.annotations.put( annotationsFile, exportManifestMondrian.getFile() );
         }
-        successfulMondrianSchemaImport++;
-        if ( importState.isPerformingRestore ) {
-          getLogger().debug( " Successfully restored  [ " + exportManifestMondrian.getCatalogName() + " ] mondrian datasource" );
-        }
-      }
-      if ( importState.isPerformingRestore ) {
-        getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_SUCCESSFUL_MONDRIAN_DATASOURCE_IMPORT_COUNT", successfulMondrianSchemaImport, mondrianList.size() ) );
       }
     }
     if ( importState.isPerformingRestore ) {
