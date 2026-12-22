@@ -127,6 +127,61 @@ public class WantedStartupTest {
     assertEquals( "1.0.0", installedVersion( system, "sales" ) );
   }
 
+  static org.pentaho.database.model.IDatabaseConnection connection( String name, String type ) {
+    org.pentaho.database.model.DatabaseConnection c = new org.pentaho.database.model.DatabaseConnection();
+    c.setName( name );
+    c.setDatabaseType( new org.pentaho.database.model.DatabaseType( type, type, List.of(), -1, null ) );
+    return c;
+  }
+
+  /** CWBA-704: plugins.yaml removes a connector plugin only once the repository says no connection uses it. */
+  @Test
+  public void aConnectorPluginIsRemovedOnlyWhenNoConnectionUsesIt() throws Exception {
+    pkg( "sales", "1.0.0", true );
+    pkg( "hr", "1.0.0", true );
+    wanted( "plugins:\n  sales: '*'\n  hr: '*'\n" );
+    PluginStartup.apply( system, CLOCK );
+    Path connector = Files.createDirectories( system.resolve( "hr/connectors/acme" ) );
+    Files.writeString( connector.resolve( "connector.json" ), "{\"descriptorVersion\":1,\"id\":\"acme\"}" );
+
+    wanted( "plugins:\n  sales: '*'\nremove-others: true\n" );
+    PluginStartup.apply( system, CLOCK );
+    assertTrue( "not removed before the check", Files.exists( system.resolve( "hr/plugin.xml" ) )
+      || Files.isDirectory( system.resolve( "hr" ) ) );
+    assertEquals( List.of( "hr" ), WantedStartup.deferredRemovals() );
+    Map<String, Object> step = reportSteps().stream().filter( s -> "hr".equals( s.get( "id" ) ) ).findFirst()
+      .orElseThrow();
+    assertEquals( "remove", step.get( "kind" ) );
+    assertEquals( WantedStartup.DEFERRED_MESSAGE, step.get( "message" ) );
+
+    // the repository is up: a connection uses it, so it stays
+    assertEquals( List.of( "hr" ), WantedStartup.checkDeferredRemovals( system, CLOCK,
+      () -> List.of( connection( "Sales DB", "CONNECTOR_ACME" ), connection( "Other", "POSTGRESQL" ) ) ) );
+    assertFalse( "nothing staged", Files.exists( folders.action( "hr" ) ) );
+    step = reportSteps().stream().filter( s -> "hr".equals( s.get( "id" ) ) ).findFirst().orElseThrow();
+    assertEquals( "problem", step.get( "kind" ) );
+    assertTrue( String.valueOf( step.get( "message" ) ), String.valueOf( step.get( "message" ) )
+      .contains( "used by 1 connection" ) );
+    assertFalse( "no names on the page", String.valueOf( step.get( "message" ) ).contains( "Sales DB" ) );
+    assertTrue( WantedStartup.deferredRemovals().isEmpty() );
+
+    // a connection list that can't be read: it stays, and is tried again
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( List.of(), WantedStartup.checkDeferredRemovals( system, CLOCK, () -> {
+      throw new IllegalStateException( "no repository" );
+    } ) );
+    assertFalse( Files.exists( folders.action( "hr" ) ) );
+
+    // next start: no connection uses it any more, so it is staged and goes at the start after
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( List.of(), WantedStartup.checkDeferredRemovals( system, CLOCK,
+      () -> List.of( connection( "Other", "POSTGRESQL" ) ) ) );
+    assertTrue( Files.exists( folders.action( "hr" ) ) );
+    PluginStartup.apply( system, CLOCK );
+    assertFalse( Files.exists( system.resolve( "hr" ) ) );
+    assertEquals( "1.0.0", installedVersion( system, "sales" ) );
+  }
+
   @Test
   public void withoutAFileNothingIsReadOrWritten() throws Exception {
     PluginStartup.apply( system, CLOCK );
