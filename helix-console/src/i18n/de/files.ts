@@ -221,7 +221,7 @@ export const files: Catalog['files'] = {
       ok: 'Ersetzen',
     },
     content: 'Inhalt',
-    outside: 'Diese Adresse kann in der Konsole nicht angezeigt werden, weil sie nicht zu diesem Pentaho Server gehört.',
+    outside: 'Diese Adresse kann in der Konsole nicht angezeigt werden, weil sie nicht zu diesem Helix-Server gehört.',
     newWindow: 'In neuem Fenster öffnen',
     noViewer: 'Keine Anzeige für .{ext}-Dateien',
     noViewerUnknown: 'Keine Anzeige für diese Datei',

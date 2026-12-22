@@ -91,6 +91,14 @@ describe('catalogs', () => {
     expect(Object.keys(files).length).toBe(33);
     for (const [file, m] of Object.entries(files)) expect(m.reviewed, file).toBe(false);
   });
+
+  /** Product names that stay: the Data Services connection type and the licence line (CWBA-54). */
+  const PENTAHO_ALLOWED = /Pentaho[ -]Data[ -]Services|Pentaho Developer Edition/g;
+
+  it.each([['en', en], ...TRANSLATIONS])("%s calls the server Helix, not Pentaho (CWBA-54)", (_, catalog) => {
+    const named = flatten(catalog).filter(([, text]) => text.replace(PENTAHO_ALLOWED, '').includes('Pentaho'));
+    expect(named).toEqual([]);
+  });
 });
 
 describe('t', () => {

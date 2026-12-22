@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.junit.After;
@@ -33,7 +32,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.security.PentahoSubstringRoleVoter;
-import org.pentaho.platform.security.policy.rolebased.springsecurity.AuthorizationPolicyVoter;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.io.FileSystemResource;
@@ -52,10 +50,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.access.intercept.FilterSecurityInterceptor;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 import org.springframework.security.web.util.matcher.RequestMatcher;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.pentaho.platform.engine.security.authorization.AnyCheckGrants;
+import org.pentaho.platform.engine.security.authorization.PermissionCheck;
+import org.pentaho.platform.engine.security.authorization.RoleCheck;
+import org.pentaho.platform.web.http.security.RequestAccessManager;
+import org.pentaho.platform.web.http.security.RequestAccessRule;
 
 /** The rules for the server's own Carte, as the security file we ship has them. */
 public class KettleAccessRulesTest {
@@ -69,7 +71,7 @@ public class KettleAccessRulesTest {
 
   private final IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
   private GenericApplicationContext context;
-  private FilterSecurityInterceptor interceptor;
+  private AuthorizationFilter interceptor;
 
   @Before
   public void setUp() {
@@ -77,12 +79,12 @@ public class KettleAccessRulesTest {
     new XmlBeanDefinitionReader( context ).loadBeanDefinitions( new FileSystemResource( new File( SOLUTIONS, "applicationContext-spring-security.xml" ) ) );
     // What the file takes from elsewhere. Everything in it is created only when it's asked for.
     RequestMatcher staticFile = r -> r.getPathInfo() != null && r.getPathInfo().endsWith( "require-js-cfg.js" );
-    context.registerBean( "roleVoter", PentahoSubstringRoleVoter.class, () -> new PentahoSubstringRoleVoter( "" ) );
-    context.registerBean( "authorizationPolicyVoter", AuthorizationPolicyVoter.class, () -> new AuthorizationPolicyVoter( policy, "VOTE_AUTHZ_POLICY_" ) );
+    context.registerBean( "roleVoter", RoleCheck.class, () -> new RoleCheck( "" ) );
+    context.registerBean( "authorizationPolicyVoter", PermissionCheck.class, () -> new PermissionCheck( policy, "VOTE_AUTHZ_POLICY_" ) );
     context.registerBean( "requireJsConfigRequestMatcher", RequestMatcher.class, () -> staticFile );
     AuthenticationManager signedIn = a -> a;
     context.registerBean( "authenticationManager", AuthenticationManager.class, () -> signedIn );
-    interceptor = (FilterSecurityInterceptor) context.getBeanFactory().getBean( "filterInvocationInterceptor" );
+    interceptor = (AuthorizationFilter) context.getBeanFactory().getBean( "filterInvocationInterceptor" );
   }
 
   @After
@@ -155,18 +157,23 @@ public class KettleAccessRulesTest {
     assertEquals( false, allowed( "/console", "/home" ) );
   }
 
-  /** The permission voter was added next to the role voter. It must not change what any other rule decides. */
+  /**
+   * The permission check was added next to the role check. It must not change what any other rule decides: every rule
+   * decides as the old role voter alone did (CWBA-719: also a check that the new decision decides as the old one).
+   */
   @Test
   public void everyOtherRuleDecidesAsWithTheRoleVoterAlone() {
     when( policy.isAllowed( org.mockito.ArgumentMatchers.anyString() ) ).thenReturn( true );
     AffirmativeBased before = new AffirmativeBased( List.of( new PentahoSubstringRoleVoter( "" ) ) );
-    AffirmativeBased now = (AffirmativeBased) interceptor.getAccessDecisionManager();
-    FilterSecurityInterceptor services = (FilterSecurityInterceptor) context.getBeanFactory().getBean( "filterInvocationInterceptorForWS" );
-    assertSame( now, services.getAccessDecisionManager() );
+    AnyCheckGrants now = (AnyCheckGrants) manager( interceptor ).getDecision();
+    AuthorizationFilter services = (AuthorizationFilter) context.getBeanFactory().getBean( "filterInvocationInterceptorForWS" );
+    assertSame( now, manager( services ).getDecision() );
 
     Set<Collection<ConfigAttribute>> rules = new LinkedHashSet<>();
-    for ( FilterSecurityInterceptor i : List.of( interceptor, services ) ) {
-      rules.addAll( requestMap( i ).values() );
+    for ( AuthorizationFilter i : List.of( interceptor, services ) ) {
+      for ( RequestAccessRule rule : manager( i ).getRules() ) {
+        rules.add( SecurityConfig.createListFromCommaDelimitedString( rule.getAccess() ) );
+      }
     }
     rules.removeIf( r -> r.stream().anyMatch( a -> a.getAttribute().startsWith( "VOTE_AUTHZ_POLICY_" ) ) );
     assertTrue( "the file's own rules: " + rules, rules.size() >= 4 );
@@ -206,15 +213,21 @@ public class KettleAccessRulesTest {
     }
   }
 
-  @SuppressWarnings( "unchecked" )
-  private static Map<RequestMatcher, Collection<ConfigAttribute>> requestMap( FilterSecurityInterceptor i ) {
-    return (Map<RequestMatcher, Collection<ConfigAttribute>>) ReflectionTestUtils.getField( i.getSecurityMetadataSource(), "requestMap" );
+  private static boolean decide( AnyCheckGrants decision, Authentication who, Collection<ConfigAttribute> rule ) {
+    return decision.allows( who, rule.stream().map( ConfigAttribute::getAttribute ).toList() );
+  }
+
+  private static RequestAccessManager manager( AuthorizationFilter filter ) {
+    return (RequestAccessManager) filter.getAuthorizationManager();
   }
 
   /** The three rules come before every other one, and the rest is untouched by them. */
   @Test
   public void theRulesForCarteComeFirst() {
-    List<Collection<ConfigAttribute>> rules = new ArrayList<>( requestMap( interceptor ).values() );
+    List<Collection<ConfigAttribute>> rules = new ArrayList<>();
+    for ( RequestAccessRule rule : manager( interceptor ).getRules() ) {
+      rules.add( SecurityConfig.createListFromCommaDelimitedString( rule.getAccess() ) );
+    }
     assertEquals( "[[Authenticated], [Nobody], [VOTE_AUTHZ_POLICY_" + ADMINISTER + "]]", rules.subList( 0, 3 ).toString() );
     assertEquals( 1, rules.stream().filter( r -> r.toString().contains( "VOTE_AUTHZ_POLICY_" ) ).count() );
   }

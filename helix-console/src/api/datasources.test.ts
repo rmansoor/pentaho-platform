@@ -60,7 +60,7 @@ describe('testing a connection (CWBA-438)', () => {
     [200, { connected: false, reason: 'database' }, 'Couldn\'t connect: the server has no database named "sales".'],
     [200, { connected: false, reason: 'unreachable' }, "Couldn't connect: no database answers at db.example.com:5432. Check the server and port."],
     [200, { connected: false, reason: 'timeout' }, "Couldn't connect: the database at db.example.com:5432 didn't answer in time. Check the server and port."],
-    [200, { connected: false, reason: 'driver' }, "Couldn't connect: the Pentaho Server has no driver for this type of database."],
+    [200, { connected: false, reason: 'driver' }, "Couldn't connect: the Helix server has no driver for this type of database."],
     [200, { connected: false, reason: 'something-new' }, "Couldn't connect. Check the server, port, database name and sign-in details."],
     [422, { code: 'validation-failed', path: 'password', message: 'x' }, 'Type the password to test this. The saved password is only used for the saved address and options.'],
     [422, { code: 'validation-failed', path: 'databaseType', message: 'x' }, "The test couldn't run. Try again, or save the connection without testing it."],
