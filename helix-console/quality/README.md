@@ -15,8 +15,13 @@ None needs a server, and none retries.
 | Budget | Limit | Checked |
 |---|---|---|
 | Initial JavaScript, gzip | 250 KB (1 KB = 1000 bytes) | every pull request |
-| Console ready after sign-in | 1.5 s on the reference machine | not yet: needs a server |
-| Scrolling a 10,000-item folder | no dropped frames | not yet: needs a server |
+| Console ready after sign-in | 1.5 s, median of three sign-ins | `e2e/performance.spec.ts` in console-e2e (nightly, and pull requests that change the e2e tests), against a real server on the job's runner, which is the reference machine |
+| Scrolling a 10,000-item folder | no dropped frames | not yet: the file table draws every row, so a 10,000-item folder can't meet it (see below) |
+
+**Scrolling** was measured on 2026-12-22 on the sample-data build, in Chrome on a developer machine, with a
+10,000-item folder sorted by size so that every page loads. Loading all the pages took about 2.5 minutes, and
+scrolling drew a frame every 83 ms at the 95th percentile, against the 17 ms a smooth scroll needs. The table
+has to draw only the rows in view before this budget can be checked.
 
 **Initial JavaScript** is every script `index.html` loads or preloads, plus what those import
 statically. Code behind `import()` isn't counted. The job summary lists every file. A user whose
