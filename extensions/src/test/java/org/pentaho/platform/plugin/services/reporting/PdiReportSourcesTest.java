@@ -87,7 +87,10 @@ public class PdiReportSourcesTest {
     String why = PdiReportSources.refusal( "pentaho2", "/public/sales.prpt", "t", SHA );
     assertNotNull( why );
     assertTrue( why, why.contains( "user suzy" ) && why.contains( "role Authenticated" ) );
-    assertTrue( why, !why.contains( "admin," ) );
+    assertTrue( why, !why.contains( "user admin" ) && !why.contains( "role Administrator" ) );
+    // tells an administrator both ways out, with the hash to allow
+    assertTrue( why, why.contains( "remove write permission" ) );
+    assertTrue( why, why.contains( SHA ) && why.contains( PdiReportSources.ALLOW_LIST ) );
   }
 
   @Test

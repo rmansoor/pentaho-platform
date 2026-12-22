@@ -121,10 +121,12 @@ public final class PdiReportSources {
     if ( sha256 != null && allowList().contains( sha256.toLowerCase( Locale.ROOT ) ) ) {
       return null;
     }
+    String allow = "add its SHA-256 " + sha256 + " as a line to pentaho-solutions/" + ALLOW_LIST
+      + " (read without a restart)";
     if ( REPOSITORY_SCHEMA.equals( schema ) && identifier != null && !identifier.isEmpty() ) {
       List<RepositoryFileSid> who = writers.of( identifier );
       if ( who == null ) {
-        return "the report is not a file in the repository";
+        return "the report is not a file in the repository. To let it run anyway, an administrator can " + allow + ".";
       }
       Set<String> others = new LinkedHashSet<>();
       for ( RepositoryFileSid sid : who ) {
@@ -135,14 +137,17 @@ public final class PdiReportSources {
       if ( others.isEmpty() ) {
         return null;
       }
-      return "the report can be changed by " + String.join( ", ", others ) + ", without Administer Security."
-        + " Only reports that only administrators can change, or transformations on the allow list, run here";
+      return "a report's PDI transformation runs on this server only when everyone who can change the report has"
+        + " Administer Security, and " + String.join( ", ", others ) + " can change " + identifier + ". To let it run,"
+        + " an administrator can either remove write permission for them on the report (and its folders, if it"
+        + " inherits), or " + allow + ".";
     }
     if ( Boolean.TRUE.equals( callerIsAdministrator.get() ) ) {
       return null;
     }
-    return "the report is not a repository file that only administrators can change,"
-      + " and the transformation is not on the allow list";
+    return "the report is not a repository file, so its PDI transformation runs only for administrators. To let it"
+      + " run, save the report in the repository where only administrators can change it, or an administrator can "
+      + allow + ".";
   }
 
   /** The allow list's entries, read again when the file changes. */
