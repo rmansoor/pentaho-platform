@@ -50,6 +50,10 @@ FIXES = {
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
     ],
+    'libdocbundle': [
+        ('CWBA-546 limit on what a report unpacks to', 'org/pentaho/reporting/libraries/docbundle/bundleloader/ZipResourceBundleLoader',
+         'Method org/pentaho/reporting/libraries/docbundle/bundleloader/BundleUnpackLimit.check:'),
+    ],
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
          'public int hashCode();'),
