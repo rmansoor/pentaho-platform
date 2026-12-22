@@ -530,4 +530,22 @@ export const admin = {
       user: 'Enter the user name for signing in',
     },
   },
+  // CWBA-608: the scheduler cluster's warnings
+  cluster: {
+    title: 'Scheduler cluster',
+    checked: 'Checked {when}',
+    clockWarn: "This server's clock ({server}) is {offset} {direction, select, ahead {ahead of} other {behind}} the database's. Above {stop} it stops picking up schedule runs. Set the server's time from a time server (NTP).",
+    clockStopped: "This server's clock ({server}) is {offset} {direction, select, ahead {ahead of} other {behind}} the database's, more than {stop}, so it no longer picks up schedule runs. Set the server's time from a time server (NTP); it starts again by itself.",
+    notPicking: 'This server ({server}) has stopped picking up schedule runs: {reasons}.',
+    notPickingNoReason: 'This server ({server}) has stopped picking up schedule runs.',
+    reason: {
+      clock: 'its clock is off',
+      version: 'another server runs a newer scheduler',
+      pausedForAll: 'the scheduler is paused for all servers',
+    },
+    otherVersion: '{count, plural, one {Server {names} runs} other {Servers {names} run}} a different scheduler version from this server ({version}). Run the same version on every server.',
+    pausedForAll: 'The scheduler is paused for all servers since {since}. No schedules run anywhere.',
+    pausedForAllBy: 'The scheduler is paused for all servers by {by} since {since}. No schedules run anywhere.',
+    unknownTime: 'an unknown time',
+  },
 };

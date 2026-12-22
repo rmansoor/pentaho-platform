@@ -1,12 +1,13 @@
 import { ApiError } from '../http';
 import { parseJobsResponse, type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
+import { parseClusterHealth, parseJobEvents } from '../scheduler-cluster';
 
 /*
  * Sample schedules in the live 11.1 /getJobs shape (strings for numbers and dates, jobParams as
  * name/value pairs), so the fixture exercises the real parser.
  */
 
-interface FixtureJob {
+export interface FixtureJob {
   id: string;
   name: string;
   owner: string;
@@ -17,9 +18,11 @@ interface FixtureJob {
   lastRun?: string;
   output?: string;
   extra?: Array<{ name: string; value: string | string[] }>;
+  /** CWBA-608, as the cluster's getJobs sends it: {kind, at (epoch ms)}. */
+  lastSkipped?: { kind: string; at: number } | null;
 }
 
-const SAMPLE: FixtureJob[] = [
+export const SAMPLE_JOBS: FixtureJob[] = [
   {
     id: 'admin\tInventory daily\t1',
     name: 'Inventory daily',
@@ -68,6 +71,12 @@ export interface SchedulerFixtureOptions {
   cloudTargets?: Array<CloudOutputTarget & { users?: string[]; folders?: Record<string, string[]> }>;
   /** Listing the connections fails, as on a server without that part of data-access. */
   cloudTargetsFail?: boolean;
+  /**
+   * CWBA-608, in the server's JSON shape: each schedule's events by job id ({events: [...]}), and the cluster health.
+   * Absent: the server has no cluster API (404, so null). `clusterHealth: 'forbidden'`: not an administrator (null too).
+   */
+  jobEvents?: Record<string, unknown>;
+  clusterHealth?: unknown;
 }
 
 export function createFixtureSchedulerSource(
@@ -75,7 +84,7 @@ export function createFixtureSchedulerSource(
 ): SchedulerSource & { runs: string[]; requests: Record<string, unknown>[]; ownerChanges: Array<{ jobIds: string[]; owner: string }>; cloudCalls: string[] } {
   const ownerChanges: Array<{ jobIds: string[]; owner: string }> = [];
   const cloudCalls: string[] = [];
-  const jobs: FixtureJob[] = structuredClone(options.jobs ?? SAMPLE);
+  const jobs: FixtureJob[] = structuredClone(options.jobs ?? SAMPLE_JOBS);
   const blockouts: FixtureJob[] = structuredClone(options.blockouts ?? []);
   let status: SchedulerStatus = options.status ?? 'running';
   const runs: string[] = [];
@@ -132,6 +141,7 @@ export function createFixtureSchedulerSource(
         nextRun: j.nextRun,
         lastRun: j.lastRun,
         jobTrigger: j.trigger,
+        lastSkipped: j.lastSkipped,
         jobParams: {
           jobParams: [
             ...(j.input ? [{ name: 'ActionAdapterQuartzJob-StreamProvider-InputFile', value: j.input }] : []),
@@ -248,6 +258,14 @@ export function createFixtureSchedulerSource(
     },
     async status() {
       return status;
+    },
+    async jobEvents(jobId) {
+      if (!options.jobEvents) return null;
+      return parseJobEvents(options.jobEvents[jobId] ?? { events: [] });
+    },
+    async clusterHealth() {
+      if (options.clusterHealth === undefined || options.clusterHealth === 'forbidden') return null;
+      return parseClusterHealth(options.clusterHealth);
     },
     async setStatus(running) {
       status = running ? 'running' : 'paused';
