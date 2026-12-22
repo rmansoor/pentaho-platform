@@ -187,16 +187,16 @@ export function AssistantSettingsCard() {
                 : t('datasets.assistantSettings.notes.sent', { who: t(`datasets.assistantSettings.who.${provider}`) }) +
                   (provider === 'ON_PREM' ? ` ${t('datasets.assistantSettings.notes.hosted')}` : '')}
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div>
             <Button size="sm" variant="primary" aria-disabled={save.isPending || missing} onClick={() => !save.isPending && !missing && save.mutate()}>
               {save.isPending ? t('datasets.assistantSettings.saving') : t('common.save')}
             </Button>
             {enabled && provider !== 'NONE' && (
-              <Button size="sm" variant="secondary" aria-disabled={test.isPending || missing} onClick={() => !test.isPending && !missing && test.mutate()}>
+              <Button size="sm" variant="secondary" className="ml-3" aria-disabled={test.isPending || missing} onClick={() => !test.isPending && !missing && test.mutate()}>
                 {test.isPending ? t('datasets.assistantSettings.testing') : t('datasets.assistantSettings.test')}
               </Button>
             )}
-            {firstMissing && <span className="text-[12.5px] text-danger-fg">{t(NEEDS_TEXT[firstMissing])}</span>}
+            {firstMissing && <span className="ml-3 text-[12.5px] text-danger-fg">{t(NEEDS_TEXT[firstMissing])}</span>}
           </div>
           {enabled && provider !== 'NONE' && (
             <div role="status" className="flex flex-col gap-1">
