@@ -29,6 +29,9 @@ import org.pentaho.database.model.DatabaseConnection;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.database.service.DatabaseDialectService;
+import org.pentaho.database.service.IDatabaseDialectService;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
 import org.pentaho.di.core.KettleEnvironment;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
@@ -441,4 +444,65 @@ public class JcrBackedDatasourceMgmtServiceTest {
     return dbType;
   }
 
+  // ---- CWBA-620: connector connections' secrets
+
+  private IDatabaseConnection connectorConnection( String password ) {
+    DatabaseConnection c = new DatabaseConnection();
+    c.setName( "warehouse" );
+    c.setHostname( "db.example" );
+    c.setDatabaseName( "sales" );
+    c.setUsername( "analyst" );
+    c.setPassword( password );
+    c.setAccessType( DatabaseAccessType.NATIVE );
+    c.setDatabaseType( new org.pentaho.database.model.DatabaseType( "Test connector", "CONNECTOR_TEST",
+      List.of( DatabaseAccessType.NATIVE ), 1, null ) );
+    return c;
+  }
+
+  @Test
+  public void aConnectorConnectionIsStoredWithItsPasswordEncrypted() throws Exception {
+    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+      java.nio.file.Files.createTempDirectory( "cwba620" ).resolve( "secrets.key" ).toString() );
+    try {
+      IUnifiedRepository repo = mock( IUnifiedRepository.class );
+      doReturn( new RepositoryFile.Builder( "123", "databases" ).folder( true ).build() ).when( repo ).getFile(
+        "/etc/pdi/databases" );
+      doReturn( reservedChars ).when( repo ).getReservedChars();
+      IConnectorDialect dialect = mock( IConnectorDialect.class );
+      org.mockito.Mockito.lenient().when( dialect.secretProperties() ).thenReturn( java.util.Set.of( "password" ) );
+      IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
+      IDatabaseConnection c = connectorConnection( "pw-plain-123" );
+      org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( c.getDatabaseType() ) );
+      org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
+      JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
+      when( spy.hasDataAccessPermission() ).thenReturn( true );
+
+      spy.createDatasource( c );
+
+      org.mockito.ArgumentCaptor<NodeRepositoryFileData> data = org.mockito.ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+      verify( repo ).createFile( eq( "123" ), any( RepositoryFile.class ), data.capture(), nullable( String.class ) );
+      IDatabaseConnection stored = new DatabaseHelper( dialects ).dataNodeToDatabaseConnection( "1", "warehouse",
+        data.getValue().getNode() );
+      Assert.assertTrue( ConnectorSecrets.isSealed( stored.getPassword() ) );
+      Assert.assertFalse( stored.getPassword().contains( "pw-plain-123" ) );
+      Assert.assertNotNull( stored.getAttributes().get( ConnectorSecrets.SECRETS_ID ) );
+    } finally {
+      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+    }
+  }
+
+  @Test
+  public void aConnectionOfAConnectorThatIsNotInstalledIsNotStored() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( reservedChars ).when( repo ).getReservedChars();
+    JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, new DatabaseDialectService() ) );
+    when( spy.hasDataAccessPermission() ).thenReturn( true );
+    try {
+      spy.createDatasource( connectorConnection( "pw-plain-123" ) );
+      Assert.fail( "stored without its connector" );
+    } catch ( DatasourceMgmtServiceException e ) {
+      Assert.assertFalse( e.getMessage().contains( "pw-plain" ) );
+    }
+    verify( repo, org.mockito.Mockito.never() ).createFile( any(), any(), any(), any() );
+  }
 }

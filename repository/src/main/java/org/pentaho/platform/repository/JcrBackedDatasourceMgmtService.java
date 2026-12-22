@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.google.common.annotations.VisibleForTesting;
+import org.pentaho.database.IDatabaseDialect;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.di.repository.RepositoryObjectType;
@@ -33,6 +34,8 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
 import org.pentaho.platform.repository.messages.Messages;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 
@@ -50,6 +53,8 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
 
   private DatabaseHelper databaseHelper;
 
+  private IDatabaseDialectService databaseDialectService;
+
   private IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
 
   public JcrBackedDatasourceMgmtService() {
@@ -59,6 +64,7 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
     super();
     this.repository = repository;
     cachedReservedChars = repository.getReservedChars();
+    this.databaseDialectService = databaseDialectService;
     databaseHelper = new DatabaseHelper( databaseDialectService );
   }
 
@@ -76,6 +82,7 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
       if ( !hasDataAccessPermission() ) {
         throw new DatasourceMgmtServiceException( "Access Denied" );
       }
+      secure( databaseConnection, null );
       RepositoryFile file =
         new RepositoryFile.Builder( RepositoryFilenameUtils.escape( databaseConnection.getName()
           + RepositoryObjectType.DATABASE.getExtension(), cachedReservedChars ) ).title(
@@ -307,6 +314,9 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
       }
 
       if ( file != null ) {
+        if ( isConnector( databaseConnection ) ) {
+          secure( databaseConnection, saved( file ) );
+        }
         file =
           new RepositoryFile.Builder( file ).versionId( file.getVersionId() ).id( file.getId() ).title(
             RepositoryFile.DEFAULT_LOCALE, databaseConnection.getName() ).build();
@@ -402,6 +412,38 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
   }
 
   @VisibleForTesting
+  /**
+   * CWBA-620: a connector connection's secrets are stored encrypted with the server's key, never in clear. A connection
+   * of a connector that isn't installed can't be saved: its secrets wouldn't be known.
+   */
+  private void secure( IDatabaseConnection connection, IDatabaseConnection saved ) throws DatasourceMgmtServiceException {
+    if ( !isConnector( connection ) ) {
+      return;
+    }
+    IDatabaseDialect dialect = databaseDialectService == null ? null : databaseDialectService.getDialect( connection );
+    if ( !( dialect instanceof IConnectorDialect ) ) {
+      throw new DatasourceMgmtServiceException( "The connector of " + connection.getName() + " isn't installed" );
+    }
+    try {
+      ConnectorSecrets.beforeSave( (IConnectorDialect) dialect, connection, saved );
+    } catch ( ConnectorSecrets.Refused e ) {
+      throw new DatasourceMgmtServiceException( e.getMessage() );
+    } catch ( IllegalStateException e ) { // the key file
+      throw new DatasourceMgmtServiceException( "The connection's secrets couldn't be stored: " + e.getMessage() );
+    }
+  }
+
+  private static boolean isConnector( IDatabaseConnection connection ) {
+    String type = connection.getDatabaseType() == null ? null : connection.getDatabaseType().getShortName();
+    return type != null && type.startsWith( "CONNECTOR_" );
+  }
+
+  /** The connection as stored now; only read for connector connections. */
+  private IDatabaseConnection saved( RepositoryFile file ) {
+    NodeRepositoryFileData data = repository.getDataForRead( file.getId(), NodeRepositoryFileData.class );
+    return data == null ? null : databaseHelper.dataNodeToDatabaseConnection( file.getId(), file.getTitle(), data.getNode() );
+  }
+
   public boolean hasDataAccessPermission() {
     if ( policy != null && policy.isAllowed( "org.pentaho.platform.dataaccess.datasource.security.manage" ) ) {
       return true;
