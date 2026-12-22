@@ -31,9 +31,6 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.codehaus.enunciate.Facet;
-import org.pentaho.di.repository.Repository;
-import org.pentaho.platform.api.engine.ICacheManager;
-import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.PentahoAccessControlException;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
@@ -45,6 +42,7 @@ import org.pentaho.platform.plugin.services.importer.PlatformImportException;
 import org.pentaho.platform.plugin.services.importer.RepositoryFileImportBundle;
 import org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger;
 import org.pentaho.platform.plugin.services.importexport.ImportSession;
+import org.pentaho.platform.web.http.api.resources.services.BowlCaches;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
@@ -177,15 +175,12 @@ public class RepositoryImportResource {
         retainOwnership, charSet, logLevel, fileInfo, fileNameOverride );
   }
 
+  /**
+   * Clears the session's PDI repository bowl when shared objects may have changed since it was last cleared (CWDI-367).
+   * An import runs on the server that writes, so its own changes are counted here.
+   */
   protected void clearBowlCache() {
-    IPentahoSession session = PentahoSessionHolder.getSession();
-    ICacheManager cacheManager = PentahoSystem.getCacheManager( session );
-    if ( cacheManager != null && session != null ) {
-      Repository pdiRepository = (Repository) cacheManager.getFromRegionCache( "pdi-repository-cache", session.getName() );
-      if ( pdiRepository != null ) {
-        pdiRepository.getBowl().clearCache();
-      }
-    }
+    BowlCaches.clearIfChanged( BowlCaches.sessionRepositoryBowl( PentahoSessionHolder.getSession() ) );
   }
 
   protected void validateImportAccess( String importDir ) throws PentahoAccessControlException {

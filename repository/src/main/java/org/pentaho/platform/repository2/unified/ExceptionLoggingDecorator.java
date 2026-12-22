@@ -69,6 +69,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
   private final EtcWrites etc;
   /** Every caller, plugins included, goes by the permissions of the data source that a file belongs to. */
   private final DataSourceFiles dataSources;
+  // Each change is counted in SharedObjectsGeneration once it is done (CWDI-367): a made or changed file when it is
+  // under /etc/pdi, and every delete, move, copy, restore and undelete, whose path isn't looked up.
 
   private final Map<String, ExceptionConverter> exceptionConverterMap;
 
@@ -111,7 +113,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return delegatee.createFile( parentFolderId, file, data, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.createFile( parentFolderId, file, data, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor ); //$NON-NLS-1$
   }
@@ -123,7 +125,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return delegatee.createFolder( parentFolderId, file, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.createFolder( parentFolderId, file, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
   }
@@ -139,6 +141,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
           dataSources.checkTrash( fileId );
         }
         delegatee.deleteFile( fileId, permanent, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.deleteFile", fileId ) ); //$NON-NLS-1$
@@ -151,6 +154,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         etc.checkId( fileId );
         dataSources.checkTrash( fileId );
         delegatee.deleteFile( fileId, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.deleteFile", fileId ) ); //$NON-NLS-1$
@@ -163,6 +167,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         etc.checkId( fileId );
         dataSources.checkDelete( fileId );
         delegatee.deleteFileAtVersion( fileId, versionId );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.deleteFileAtVersion", fileId, versionId ) ); //$NON-NLS-1$
@@ -458,6 +463,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         etc.checkTarget( fileId, destAbsPath );
         dataSources.checkMove( fileId, destAbsPath );
         delegatee.moveFile( fileId, destAbsPath, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.moveFile", fileId, destAbsPath ) ); //$NON-NLS-1$
@@ -471,6 +477,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         etc.checkTarget( fileId, destAbsPath );
         dataSources.checkCopy( fileId, destAbsPath );
         delegatee.copyFile( fileId, destAbsPath, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.copyFile", fileId, destAbsPath ) ); //$NON-NLS-1$
@@ -484,6 +491,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         etc.checkId( fileId );
         dataSources.checkWrite( fileId );
         delegatee.restoreFileAtVersion( fileId, versionId, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.restoreFileAtVersion", fileId, versionId ) ); //$NON-NLS-1$
@@ -495,6 +503,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkId( fileId );
         etc.checkRestore( fileId );
         delegatee.undeleteFile( fileId, versionMessage );
+        SharedObjectsGeneration.changed();
         return null;
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.undeleteFile", fileId ) ); //$NON-NLS-1$
@@ -535,7 +544,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkFile( file );
         etc.checkId( file.getId() );
         dataSources.checkWrite( file.getId() );
-        return delegatee.updateFile( file, data, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.updateFile( file, data, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.updateFile", file != null ? file.getId() : null ), exceptionConstructor ); //$NON-NLS-1$
   }
@@ -569,7 +578,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return delegatee.createFile( parentFolderId, file, data, acl, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.createFile( parentFolderId, file, data, acl, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor  ); //$NON-NLS-1$
   }
@@ -581,7 +590,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return delegatee.createFolder( parentFolderId, file, acl, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.createFolder( parentFolderId, file, acl, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
   }
@@ -842,7 +851,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkWhole( folder.getId() );
         etc.checkId( folder.getId() );
         dataSources.checkWrite( folder.getId() );
-        return delegatee.updateFolder( folder, versionMessage );
+        return SharedObjectsGeneration.written( delegatee.updateFolder( folder, versionMessage ) );
       }
     }, Messages.getInstance()
         .getString( "ExceptionLoggingDecorator.updateFile", folder != null ? folder.getId() : null ) ); //$NON-NLS-1$
