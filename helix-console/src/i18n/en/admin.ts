@@ -36,6 +36,7 @@ export const admin = {
     installed: 'Plugin Manager',
     installedBy: 'Installed by {user} on {date}',
     checksum: 'SHA-256 {sum}',
+    pdiOnly: "PDI steps, in the server's Kettle plugins",
     noVersion: '—',
     status: { running: 'Running', failed: 'Failed', disabled: 'Turned off', 'restart-needed': 'Restart needed' },
     forbidden: 'You need the Manage Plugins permission to see and change plugins.',

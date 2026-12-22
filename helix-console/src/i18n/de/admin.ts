@@ -38,6 +38,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     installed: 'Plugin-Manager',
     installedBy: 'Installiert von {user} am {date}',
     checksum: 'SHA-256 {sum}',
+    pdiOnly: 'PDI-Schritte, in den Kettle-Plugins des Servers',
     noVersion: '—',
     status: { running: 'Läuft', failed: 'Fehlgeschlagen', disabled: 'Ausgeschaltet', 'restart-needed': 'Neustart nötig' },
     forbidden: 'Sie brauchen die Berechtigung „Plugins verwalten“, um Plugins zu sehen und zu ändern.',
