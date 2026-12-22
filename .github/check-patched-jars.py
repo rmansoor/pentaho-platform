@@ -96,6 +96,11 @@ FIXES = {
         ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
          'applyInboundSharedObjects'),
     ],
+    # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
+    'classic-core-platform-plugin': [
+        ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
+         'org/pentaho/reporting/platform/plugin/ReportContentGenerator$ReportFailedException."<init>":'),
+    ],
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
