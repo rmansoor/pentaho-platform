@@ -28,6 +28,8 @@
     <!-- the Guava companion the PDI plugins get with ${guava.version} (CWBA-663) -->
     <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
     <prepared.kettle.plugins.directory>${project.build.directory}/dependency/pdi-plugins</prepared.kettle.plugins.directory>
+    <!-- CWBA-624b-2: the Kettle side of connector plugins, from rmansoor/helix-connectors-kettle (snapshots) -->
+    <helix-connectors-kettle.version>0.1.0-SNAPSHOT</helix-connectors-kettle.version>
     <replacer.version>1.5.2</replacer.version>
   </properties>
   <dependencies>
@@ -128,6 +130,17 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                </artifactItem>
+                <!-- CWBA-624b-2: a Kettle database type per connector the server loads, opened with the connector's own
+                     driver; helix-plugin-core comes from the server (WEB-INF/lib), so its copy is left out -->
+                <artifactItem>
+                  <groupId>org.pentaho.helix</groupId>
+                  <artifactId>helix-connectors-kettle</artifactId>
+                  <version>${helix-connectors-kettle.version}</version>
+                  <classifier>plugin</classifier>
+                  <type>zip</type>
+                  <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <excludes>*/lib/helix-plugin-core-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
