@@ -3,7 +3,7 @@ import { Dialog } from '@helix/ui';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import type { ScheduledJob } from '../../api/scheduler';
 import { formatDateTime } from '../files/format';
-import { historyRows, KIND_KEY } from './schedule-events';
+import { historyRows, KIND_KEY, queuedReason } from './schedule-events';
 import { t } from '../../i18n';
 
 /** What a RAN event's detail says (CWBA-606; WAITING: put back for later, CWBA-713); any other value isn't shown. */
@@ -51,12 +51,24 @@ function HistoryBody({ job }: { job: ScheduledJob }) {
           </div>
           <div className="text-[12.5px] text-fg-muted">
             {row.count === 1 && t('schedules.history.due', { when: formatDateTime(row.at) ?? '' })}
-            {row.server && <span className="ml-2">{t('schedules.history.onServer', { server: row.server })}</span>}
+            {row.server && <span className="ml-2">{t(row.kind === 'QUEUED' ? 'schedules.history.cutOffOn' : 'schedules.history.onServer', { server: row.server })}</span>}
           </div>
           {row.kind === 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{t('schedules.history.cutOffOn', { server: row.detail })}</div>}
-          {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
+          {row.kind === 'QUEUED' && <QueuedReason detail={row.detail} />}
+          {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.kind !== 'QUEUED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Why a run waits in the run queue (CWBA-612). */
+function QueuedReason({ detail }: { detail: string | null }) {
+  const reason = queuedReason(detail);
+  if (reason === null) return null;
+  return (
+    <div className="text-[12.5px] text-fg-soft">
+      {reason === 'server' ? t('schedules.history.queuedServer') : t('schedules.history.queuedOwner', { count: reason.owner })}
+    </div>
   );
 }

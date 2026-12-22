@@ -25,9 +25,11 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import javax.naming.Binding;
 import javax.naming.InitialContext;
 import javax.naming.NamingEnumeration;
@@ -143,78 +145,11 @@ public class HsqldbStartupListener implements ServletContextListener {
   }
 
   /**
-   * Reads and executes SQL statements from a script file
-   *
-   * @param dbName     The database name for logging
-   * @param scriptFile The script file to read from
-   * @param stmt       The Statement to execute SQL with
-   * @throws Exception if an error occurs during file reading
-   */
-  private void executeSqlStatements( String dbName, File scriptFile, Statement stmt ) throws Exception {
-    try ( BufferedReader reader = new BufferedReader( new FileReader( scriptFile ) ) ) {
-      StringBuilder sqlBuilder = new StringBuilder();
-      String line;
-      int lineNum = 0;
-
-      while ( ( line = reader.readLine() ) != null ) {
-        lineNum++;
-        line = line.trim();
-
-        // Skip empty lines and comments
-        if ( line.isEmpty() || line.startsWith( "--" ) ) {
-          continue;
-        }
-
-        sqlBuilder.append( line ).append( "\n" ); //$NON-NLS-1$
-
-        // Execute statement when we hit a semicolon
-        if ( line.endsWith( ";" ) ) {
-          executeSingleStatement( stmt, sqlBuilder, lineNum, dbName, scriptFile.getAbsolutePath() );
-          sqlBuilder = new StringBuilder();
-        }
-      }
-    }
-  }
-
-  /**
-   * Executes a single SQL statement and logs any errors
-   * Gracefully ignores "already exists" and constraint violation errors which occur on subsequent runs
-   *
-   * @param stmt       The Statement to execute
-   * @param sqlBuilder The StringBuilder containing the SQL
-   * @param lineNum    The line number for error reporting
-   * @param dbName     The database name for logging
-   * @param scriptPath The script file path for logging
-   */
-  private void executeSingleStatement( Statement stmt, StringBuilder sqlBuilder, int lineNum, String dbName, String scriptPath ) {
-    String sql = sqlBuilder.toString().trim();
-    if ( !sql.isEmpty() ) {
-      try {
-        stmt.execute( sql );
-      } catch ( SQLException e ) {
-        // Gracefully handle common non-fatal errors:
-        // - "already exists": schema/user/table already created
-        // - "not found": object doesn't exist (expected on first run)
-        // - "unique constraint" or "integrity constraint": duplicate data on file-based DB re-reads
-        // - "primary key": duplicate key in existing database
-        String errorMsg = String.valueOf( e.getMessage() ).toLowerCase();
-        if ( errorMsg.contains( "already exists" ) || errorMsg.contains( "not found" )
-            || errorMsg.contains( "unique constraint" ) || errorMsg.contains( "integrity constraint" )
-            || errorMsg.contains( "primary key" ) ) {
-          logger.debug( String.format( "Skipping expected SQL error at line %d in %s for database %s: %s", lineNum, scriptPath, dbName, e.getMessage() ) ); //$NON-NLS-1$
-        } else {
-          logger.warn( String.format( "Error executing SQL at line %d in %s for database %s: %s", lineNum, scriptPath, dbName, e.getMessage() ) ); //$NON-NLS-1$
-        }
-        // Continue processing despite errors
-      }
-    }
-  }
-
-  /**
    * Load all database scripts synchronously before returning from contextInitialized.
    * This ensures data is available when Hibernate and other components initialize.
    * For in-memory databases: scripts load every startup (database is recreated).
-   * For file-based databases: scripts load on first initialization (checking for "already exists" errors).
+   * For file-based databases: the script runs on every start, but a table that exists already keeps its rows
+   * (CWBA-726); new tables are created and filled.
    */
   private void loadAllDatabaseScripts( ServletContext ctx, Map<String, String> databases ) {
     String initScriptPath = ctx.getInitParameter( "hsqldb-init-script" ); //$NON-NLS-1$
@@ -227,7 +162,7 @@ public class HsqldbStartupListener implements ServletContextListener {
         
         // Load scripts for BOTH in-memory and file-based databases
         // For in-memory: scripts reload on each startup (database is recreated)
-        // For file-based: scripts run but gracefully skip "already exists" errors (preserving state)
+        // For file-based: tables that exist keep their rows (CWBA-726); new ones are created and filled
         if ( dbUrl.startsWith( "mem:" ) || dbUrl.startsWith( "file:" ) ) { //$NON-NLS-1$ //$NON-NLS-2$
           // Resolve the script path relative to the web app context
           String webappPath = ctx.getRealPath( "/" ); //$NON-NLS-1$
@@ -303,11 +238,21 @@ public class HsqldbStartupListener implements ServletContextListener {
     }
     
     logger.info( String.format( "HsqldbStartupListener: Connecting to database %s using URL %s as user sa", dbName, jdbcUrl ) ); //$NON-NLS-1$
-    try ( Connection conn = DriverManager.getConnection( jdbcUrl, "sa", "" ); //$NON-NLS-1$ //$NON-NLS-2$
-          Statement stmt = conn.createStatement() ) {
+    try ( Connection conn = DriverManager.getConnection( jdbcUrl, "sa", "" ) ) { //$NON-NLS-1$ //$NON-NLS-2$
       logger.info( String.format( "HsqldbStartupListener: Successfully connected to %s, loading script %s", dbName, scriptFile.getAbsolutePath() ) ); //$NON-NLS-1$
-      executeSqlStatements( dbName, scriptFile, stmt );
-      logger.info( String.format( "Successfully loaded data for database %s from %s", dbName, scriptFile.getAbsolutePath() ) ); //$NON-NLS-1$
+      // CWBA-726: tables that exist already keep their rows; the script's rows go only into new tables
+      SeedScript.Result result;
+      try ( Reader script = new InputStreamReader( new FileInputStream( scriptFile ), StandardCharsets.UTF_8 ) ) {
+        result = SeedScript.run( dbName, conn, script );
+      }
+      logger.info( String.format( "Loaded database %s from %s; %d existing tables kept their rows", dbName, //$NON-NLS-1$
+        scriptFile.getAbsolutePath(), result.kept().size() ) );
+      String files = configUrl.startsWith( "file:" ) //$NON-NLS-1$
+        ? new File( configUrl.substring( "file:".length() ) ).getAbsoluteFile().toPath().normalize().toString() : dbName; //$NON-NLS-1$
+      String warning = SeedScript.warning( dbName, result, files );
+      if ( warning != null ) {
+        logger.warn( warning );
+      }
     } catch ( Exception e ) {
       logger.error( String.format( "HsqldbStartupListener: Failed to connect to %s at %s: %s", dbName, jdbcUrl, e.getMessage() ), e ); //$NON-NLS-1$
       throw e;

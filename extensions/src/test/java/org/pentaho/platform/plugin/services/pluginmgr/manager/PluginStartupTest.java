@@ -18,7 +18,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 import org.pentaho.helix.plugins.stage.Applier;
 
@@ -58,7 +57,7 @@ public class PluginStartupTest {
     Files.writeString( folders.trustedKeys(), TestHpk.trustedKeysJson( "test-key", key ) );
     Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
       + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
-    stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, Limits.DEFAULT, CLOCK );
+    stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, CLOCK );
   }
 
   void stage( String id, String version, PluginStager.Action action ) throws Exception {

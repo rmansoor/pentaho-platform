@@ -15,7 +15,6 @@ package org.pentaho.platform.plugin.services.pluginmgr.manager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.manifest.Manifest;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.wanted.WantedPlan;
@@ -142,8 +141,7 @@ public final class WantedStartup {
             config = config != null ? config : PluginManagerConfig.load( folders );
             PluginStager.Action action = step.kind() == WantedPlan.Kind.INSTALL ? PluginStager.Action.INSTALL
               : PluginStager.Action.UPGRADE;
-            PluginStager.Staged s = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
-              Limits.DEFAULT, clock ).stage( step.pkg(), step.pkg().getFileName().toString(), action, USER,
+            PluginStager.Staged s = new PluginStager( folders, config.trusted(), config.allowUnsigned(), clock ).stage( step.pkg(), step.pkg().getFileName().toString(), action, USER,
               "plugins.yaml:" + step.pkg() );
             PluginAudit.line( "wanted-stage-" + action.json(), s.id(), s.version(), USER, "sha256=" + s.sha256()
               + ( s.signedBy() == null ? " unsigned" : " signedBy=" + s.signedBy() ) );
