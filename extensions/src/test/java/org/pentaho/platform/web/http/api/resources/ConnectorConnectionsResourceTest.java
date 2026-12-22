@@ -1,0 +1,147 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.web.http.api.resources;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.core.Response;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.helix.connector.spi.ConnectorException;
+import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import org.pentaho.platform.api.engine.IPentahoSession;
+
+/** CWBA-624c: the PDI designer gets a JDBC connection's details by name, as the signed-in user, never cached. */
+public class ConnectorConnectionsResourceTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  private ConnectorRegistry registry;
+  private IPentahoSession session;
+  private final Set<String> granted = new HashSet<>( Set.of( "org.pentaho.repository.create" ) );
+  private final List<String> asked = new ArrayList<>();
+  private ConnectionResolver resolver;
+
+  @Before
+  public void setUp() throws Exception {
+    Path folder = Files.createDirectories( tmp.newFolder( "system" ).toPath().resolve( "connector-h2/connectors/h2" ) );
+    Files.writeString( folder.resolve( "connector.json" ), """
+      {"descriptorVersion":1,"id":"h2","name":"H2","category":"database","kind":"jdbc",
+       "jdbc":{"driverClass":"org.h2.Driver","urlTemplate":"jdbc:h2:mem:{database}","urlPrefixes":["jdbc:h2:mem:"]},
+       "properties":[{"name":"database","label":"Database","type":"string","required":true,"group":"basic"},
+                     {"name":"password","label":"Password","type":"string","secret":true,"group":"auth"}],
+       "capabilities":["read"]}
+      """ );
+    Files.createDirectories( folder.resolve( "lib" ) );
+    Path h2 = Path.of( org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    Files.copy( h2, folder.resolve( "lib/h2.jar" ) );
+    registry = ConnectorRegistry.load( folder.getParent().getParent().getParent(), ConnectorRegistry.Options.defaults() );
+    session = mock( IPentahoSession.class );
+    when( session.isAuthenticated() ).thenReturn( true );
+    when( session.getName() ).thenReturn( "suzy" );
+    resolver = ( connector, name ) -> {
+      asked.add( connector + "/" + name );
+      return switch ( name ) {
+        case "sales" -> Optional.of( new ConnectionResolver.Resolved( "jdbc:h2:mem:sales",
+          Map.of( "user", "sa", "password", "pw" ) ) );
+        case "locked" -> throw new ConnectorException( ConnectorException.Reason.AUTH, "you may not use it" );
+        case "broken" -> throw new ConnectorException( ConnectorException.Reason.CONFIG, "its secret settings can't be read" );
+        default -> Optional.empty();
+      };
+    };
+  }
+
+  @After
+  public void tearDown() {
+    registry.close();
+  }
+
+  private Response ask( String body ) {
+    return new ConnectorConnectionsResource( () -> session, () -> Optional.of( registry ), () -> resolver,
+      granted::contains ).resolve( body );
+  }
+
+  private static JsonNode json( Response r ) throws Exception {
+    return new ObjectMapper().readTree( (String) r.getEntity() );
+  }
+
+  @Test
+  public void aConnectionTheUserMayUseComesBackUncached() throws Exception {
+    Response r = ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" );
+    assertEquals( 200, r.getStatus() );
+    JsonNode body = json( r );
+    assertEquals( "jdbc:h2:mem:sales", body.get( "url" ).asText() );
+    assertEquals( "sa", body.get( "properties" ).get( "user" ).asText() );
+    String cache = r.getHeaderString( "Cache-Control" );
+    assertTrue( cache, cache.contains( "no-store" ) );
+    assertEquals( "no-cache", r.getHeaderString( "Pragma" ) );
+    assertEquals( List.of( "h2/sales" ), asked );
+  }
+
+  @Test
+  public void anUnknownConnectionOrConnectorIs404() {
+    assertEquals( 404, ask( "{\"connector\":\"h2\",\"name\":\"nobody\"}" ).getStatus() );
+    assertEquals( 404, ask( "{\"connector\":\"oracle\",\"name\":\"sales\"}" ).getStatus() );
+    assertEquals( List.of( "h2/nobody" ), asked );
+  }
+
+  @Test
+  public void refusalsSayWhyWithoutValues() throws Exception {
+    Response locked = ask( "{\"connector\":\"h2\",\"name\":\"locked\"}" );
+    assertEquals( 403, locked.getStatus() );
+    assertEquals( "you may not use it", json( locked ).get( "message" ).asText() );
+    Response broken = ask( "{\"connector\":\"h2\",\"name\":\"broken\"}" );
+    assertEquals( 409, broken.getStatus() );
+    assertEquals( "CONFIG", json( broken ).get( "code" ).asText() );
+  }
+
+  @Test
+  public void onlySignedInUsersWithCreateContent() throws Exception {
+    granted.clear();
+    Response r = ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" );
+    assertEquals( 403, r.getStatus() );
+    assertTrue( json( r ).get( "message" ).asText().contains( "Create Content" ) );
+    when( session.isAuthenticated() ).thenReturn( false );
+    assertEquals( 401, ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" ).getStatus() );
+    session = null;
+    assertEquals( 401, ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" ).getStatus() );
+    assertTrue( asked.isEmpty() );
+  }
+
+  @Test
+  public void aBadRequestIs400() {
+    assertEquals( 400, ask( "" ).getStatus() );
+    assertEquals( 400, ask( "{\"connector\":\"h2\"}" ).getStatus() );
+    assertEquals( 400, ask( "{\"connector\":\"h2\",\"name\":7}" ).getStatus() );
+    assertEquals( 400, ask( "not json" ).getStatus() );
+  }
+}

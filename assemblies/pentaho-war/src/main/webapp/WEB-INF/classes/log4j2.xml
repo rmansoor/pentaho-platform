@@ -164,6 +164,8 @@
         <Logger name="org.pentaho.platform.scheduler2.action.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerResource" level="WARN"/>
+        <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
+        <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
         <!-- [helix] Audit: who made a schedule run as someone else, and owner changes (CWBA-373) -->
         <Logger name="org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter" level="INFO"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
