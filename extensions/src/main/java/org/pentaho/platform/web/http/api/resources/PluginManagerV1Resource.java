@@ -32,6 +32,10 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerTokens;
+import org.pentaho.platform.engine.security.ScopedSignIn;
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.SignInSafety;
 import org.pentaho.helix.plugins.pkg.PluginPackage;
@@ -56,6 +60,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.LinkedHashMap;
@@ -420,6 +425,114 @@ public class PluginManagerV1Resource {
     }
   }
 
+  // ~ Tokens for scripts (CWBA-565) ================================================================================
+
+  /**
+   * The Plugin Manager's tokens for scripts, newest first: id, script account, name, created, expires, last used.
+   * Never the secret. For people with Manage Plugins only, not for scripts.
+   */
+  @GET
+  @Path( "/tokens" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response listTokens() {
+    if ( !allowed() || scriptCaller() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      List<Map<String, Object>> out = new ArrayList<>();
+      for ( AccessToken t : tokens().all() ) {
+        out.add( tokenJson( t ) );
+      }
+      return Response.ok( JSON.writeValueAsString( Map.of( "tokens", out ) ), APPLICATION_JSON ).build();
+    } catch ( IOException e ) {
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * Makes a token for a script account. Body {@code {"account":"deploy-bot","name":"CI","validDays":90}}; validDays is
+   * required, 1 to 366. Answers the token with its secret, shown this once.
+   */
+  @POST
+  @Path( "/tokens" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response createToken( String body ) {
+    if ( !allowed() || scriptCaller() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String account;
+    String name;
+    long days;
+    try {
+      com.fasterxml.jackson.databind.JsonNode in = JSON.readTree( body == null ? "" : body );
+      account = in == null ? "" : in.path( "account" ).asText( "" ).trim();
+      name = in == null ? "" : in.path( "name" ).asText( "" ).trim();
+      days = in == null ? 0 : in.path( "validDays" ).asLong( 0 );
+    } catch ( IOException e ) {
+      return refused( "TOKEN", "The body must be JSON: account, name and validDays." );
+    }
+    if ( !PluginManagerTokens.ACCOUNT.matcher( account ).matches() ) {
+      return refused( "TOKEN", "The script account is 2 to 40 characters: lower-case letters, digits and '-', "
+        + "starting with a letter." );
+    }
+    if ( name.isEmpty() || name.length() > 80 || name.chars().anyMatch( Character::isISOControl ) ) {
+      return refused( "TOKEN", "Give the token a name of up to 80 characters." );
+    }
+    if ( days < 1 || days > PluginManagerTokens.LONGEST.toDays() ) {
+      return refused( "TOKEN", "A token is valid for 1 to " + PluginManagerTokens.LONGEST.toDays() + " days." );
+    }
+    try {
+      AccessTokenStore.Created created = tokens().create( account, name, Duration.ofDays( days ) );
+      PluginAudit.line( "token-create", null, null, user(), "script:" + account + " token '" + name + "' ("
+        + created.token.getId() + "), valid " + days + " days" );
+      Map<String, Object> out = new LinkedHashMap<>( tokenJson( created.token ) );
+      out.put( "secret", created.secret );
+      return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
+    } catch ( Exception e ) {
+      log.error( "Plugin Manager: the token could not be made", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /** Revokes a token at once. 404 when there is none with that id. */
+  @DELETE
+  @Path( "/tokens/{id}" )
+  @Facet( name = "Unsupported" )
+  public Response revokeToken( @PathParam( "id" ) String id ) {
+    if ( !allowed() || scriptCaller() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !id.matches( "[A-Za-z0-9_-]{1,64}" ) ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      AccessToken t = tokens().get( id );
+      if ( t == null || !tokens().revoke( id ) ) {
+        return Response.status( Response.Status.NOT_FOUND ).build();
+      }
+      PluginAudit.line( "token-revoke", null, null, user(), "script:" + t.getUser() + " token '" + t.getName()
+        + "' (" + id + ")" );
+      return Response.noContent().build();
+    } catch ( Exception e ) {
+      log.error( "Plugin Manager: the token could not be revoked", e );
+      return Response.serverError().build();
+    }
+  }
+
+  private static Map<String, Object> tokenJson( AccessToken t ) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put( "id", t.getId() );
+    m.put( "account", t.getUser() );
+    m.put( "name", t.getName() );
+    m.put( "created", t.getCreated() == null ? null : t.getCreated().toString() );
+    m.put( "expires", t.getExpires() == null ? null : t.getExpires().toString() );
+    m.put( "lastUsed", t.getLastUsed() == null ? null : t.getLastUsed().toString() );
+    return m;
+  }
+
   /** Copies at most {@code max} bytes; false when there was more. */
   static boolean receive( InputStream in, java.nio.file.Path to, long max ) throws IOException {
     byte[] buf = new byte[ 64 * 1024 ];
@@ -447,7 +560,7 @@ public class PluginManagerV1Resource {
   @Produces( APPLICATION_JSON )
   @Facet( name = "Unsupported" )
   public Response signInCheck( String body ) {
-    if ( !allowed() ) {
+    if ( !allowed() || scriptCaller() ) { // a script can't vouch for an administrator's sign-in (CWBA-565)
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
     Clock clock = Clock.systemUTC();
@@ -534,9 +647,22 @@ public class PluginManagerV1Resource {
     return new PluginManagerFolders( Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ) );
   }
 
+  /** Manage Plugins, or a script signed in with a Plugin Manager token (CWBA-565). */
   protected boolean allowed() {
+    if ( scriptCaller() ) {
+      return true;
+    }
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
     return policy != null && policy.isAllowed( ManagePluginsAction.NAME );
+  }
+
+  /** True when the caller is a script with a Plugin Manager token, not a person. */
+  protected boolean scriptCaller() {
+    return ScopedSignIn.current( ScopedSignIn.PLUGIN_MANAGER );
+  }
+
+  protected AccessTokenStore tokens() {
+    return PluginManagerTokens.store();
   }
 
   protected PluginInventory inventory() {
