@@ -67,10 +67,9 @@ On a failure the job keeps Playwright traces as the `accessibility-traces` artif
 `visual.gate.ts` compares each screen with its picture in `snapshots/`. No pixel may differ by more than
 Playwright's colour tolerance (0.2), so a very slight colour change can pass.
 
-Text renders differently on every system, so the pictures are only right in the image the `visual` job runs in, and
-`npm run gate:visual` runs them only with `VISUAL=1`
+Text renders differently on every system, so the pictures are only right in the image the `visual` job runs in
 (`mcr.microsoft.com/playwright`, pinned to the version of `@playwright/test` in `package.json`; update both
-together). Don't take them on your own machine.
+together). Don't take them on your own machine: the gate only runs with `VISUAL=1`, which `npm run gate:visual` sets.
 
 **When a screen was meant to change**, let CI draw the new pictures:
 
