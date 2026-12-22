@@ -72,7 +72,8 @@ public class BackingRepositoryLifecycleManagerAuthenticationSuccessListener impl
       // Execute new tenant with the tenant id from the logged in user
       final AbstractAuthenticationEvent aEvent = (AbstractAuthenticationEvent) event;
       // [helix] a scoped sign-in (a script account with a Plugin Manager token, CWBA-565) is not a user: no home folder
-      if ( org.pentaho.platform.engine.security.ScopedSignIn.scopeOf( aEvent.getAuthentication() ) != null ) {
+      if ( org.pentaho.platform.engine.security.ScopedSignIn.PLUGIN_MANAGER.equals(
+        org.pentaho.platform.engine.security.ScopedSignIn.scopeOf( aEvent.getAuthentication() ) ) ) {
         return;
       }
       final String principalName = getPrincipalName( aEvent.getAuthentication() );

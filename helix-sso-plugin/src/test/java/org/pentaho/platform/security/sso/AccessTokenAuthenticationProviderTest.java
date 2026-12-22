@@ -26,6 +26,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -88,6 +89,20 @@ public class AccessTokenAuthenticationProviderTest {
       result.getAuthorities().stream().map( GrantedAuthority::getAuthority ).sorted().toList() );
     assertEquals( "", ( (UserDetails) result.getPrincipal() ).getPassword() );
     assertTrue( AccessTokenAuthenticationProvider.signedInWithToken( result ) );
+  }
+
+  @Test
+  public void aScopedTokenCarriesItsScopeAndAnOrdinaryOneNone() throws Exception {
+    String scoped = store.create( "alice", "Airflow", Duration.ofDays( 1 ), null, List.of( "scheduler:run-now" ) ).secret;
+    Map<?, ?> details = (Map<?, ?>) provider.authenticate( basic( "alice", scoped ) ).getDetails();
+    assertEquals( List.of( "scheduler:run-now" ), details.get( AccessTokenAuthenticationProvider.DETAIL_SCOPES ) );
+    assertEquals( "scheduler:run-now", details.get( org.pentaho.platform.engine.security.ScopedSignIn.DETAIL_SCOPE ) );
+    assertTrue( details.containsKey( AccessTokenAuthenticationProvider.DETAIL_TOKEN ) );
+
+    String full = store.create( "alice", "Spoon", Duration.ofDays( 1 ) ).secret;
+    Authentication ordinary = provider.authenticate( basic( "alice", full ) );
+    assertEquals( Set.of( AccessTokenAuthenticationProvider.DETAIL_TOKEN ), ( (Map<?, ?>) ordinary.getDetails() ).keySet() );
+    assertNull( org.pentaho.platform.engine.security.ScopedSignIn.scopeOf( ordinary ) );
   }
 
   @Test

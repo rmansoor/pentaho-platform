@@ -55,6 +55,36 @@ describe('Access tokens (CWBA-293)', () => {
     await waitFor(() => expect(within(dialog).getByText('You have no access tokens.')).toBeInTheDocument());
   });
 
+  it('makes a token that can only run schedules (CWBA-614)', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+    const admin = createFixtureAdminSource({ tokens: 'admin' });
+    const create = vi.spyOn(admin, 'createToken');
+    await open(admin);
+    const dialog = await openTokens(user);
+    await user.type(within(dialog).getByLabelText('Name'), 'Airflow');
+    expect(within(dialog).getByLabelText('Can be used for')).toHaveValue('');
+    await user.selectOptions(within(dialog).getByLabelText('Can be used for'), 'Running schedules from another scheduler');
+    expect(within(dialog).getByText(/can only run your schedules now and list them/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Make token' }));
+    await within(dialog).findByRole('region', { name: 'Copy your new token now' });
+    expect(create).toHaveBeenCalledWith('Airflow', 90, ['scheduler:run-now']);
+    const list = within(dialog).getByRole('region', { name: 'Your tokens' });
+    expect(await within(list).findByText(/Not used yet · Runs schedules only/)).toBeInTheDocument();
+  });
+
+  it('makes an ordinary token without a scope', async () => {
+    const user = userEvent.setup();
+    const admin = createFixtureAdminSource({ tokens: 'admin' });
+    const create = vi.spyOn(admin, 'createToken');
+    await open(admin);
+    const dialog = await openTokens(user);
+    await user.type(within(dialog).getByLabelText('Name'), 'Spoon');
+    await user.click(within(dialog).getByRole('button', { name: 'Make token' }));
+    await within(dialog).findByRole('region', { name: 'Copy your new token now' });
+    expect(create).toHaveBeenCalledWith('Spoon', 90, undefined);
+  });
+
   it('needs a name and stops at the limit', async () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource({ tokens: 'admin' });

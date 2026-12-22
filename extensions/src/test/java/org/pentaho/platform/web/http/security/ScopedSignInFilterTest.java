@@ -82,4 +82,42 @@ public class ScopedSignInFilterTest {
     new ScopedSignInFilter().doFilter( request( "/api", "/repos/files", null ), new MockHttpServletResponse(), chain );
     assertNotNull( chain.getRequest() );
   }
+
+  private static int call( String scope, String method, String servletPath, String pathInfo ) throws Exception {
+    UsernamePasswordAuthenticationToken a = UsernamePasswordAuthenticationToken.authenticated( "alice", null, List.of() );
+    a.setDetails( Map.of( ScopedSignIn.DETAIL_SCOPE, scope, "helix.sso.scopes", List.of( scope ) ) );
+    SecurityContextHolder.getContext().setAuthentication( a );
+    MockHttpServletRequest r = request( servletPath, pathInfo, null );
+    r.setMethod( method );
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    MockFilterChain chain = new MockFilterChain();
+    new ScopedSignInFilter().doFilter( r, response, chain );
+    return chain.getRequest() == null ? response.getStatus() : 200;
+  }
+
+  /** CWBA-614: a token made for an external scheduler may run a schedule now and list schedules, nothing else. */
+  @Test
+  public void aRunNowTokenMayOnlyRunSchedulesAndListThem() throws Exception {
+    String s = ScopedSignIn.SCHEDULER_RUN_NOW;
+    assertEquals( 200, call( s, "POST", "/api", "/scheduler/jobs/run-now" ) );
+    assertEquals( 200, call( s, "GET", "/api", "/scheduler/getJobs" ) );
+    assertEquals( 200, call( s, "GET", "/api", "/scheduler/jobs" ) );
+    assertEquals( 403, call( s, "GET", "/api", "/scheduler/jobs/run-now" ) );
+    assertEquals( 403, call( s, "POST", "/api", "/scheduler/triggerNow" ) );
+    assertEquals( 403, call( s, "POST", "/api", "/scheduler/job" ) );
+    assertEquals( 403, call( s, "DELETE", "/api", "/scheduler/removeJob" ) );
+    assertEquals( 403, call( s, "POST", "/api", "/scheduler/jobs/run-now/" ) );
+    assertEquals( 403, call( s, "POST", "/api", "/scheduler/x/../jobs/run-now" ) );
+    assertEquals( 403, call( s, "GET", "/api", "/repos/files" ) );
+    assertEquals( 403, call( s, "GET", "/plugin", "/helix-sso/api/tokens" ) );
+    assertEquals( 403, call( s, "POST", "/api", "/plugin-manager/v1/installed" ) );
+    // a scope the server doesn't know is refused everywhere
+    assertEquals( 403, call( "scheduler:run-now scheduler:other", "POST", "/api", "/scheduler/jobs/run-now" ) );
+  }
+
+  @Test
+  public void thePluginManagersScopeDoesntReachTheScheduler() throws Exception {
+    assertEquals( 403, call( ScopedSignIn.PLUGIN_MANAGER, "POST", "/api", "/scheduler/jobs/run-now" ) );
+    assertEquals( 200, call( ScopedSignIn.PLUGIN_MANAGER, "POST", "/api", "/plugin-manager/v1/installed" ) );
+  }
 }

@@ -316,6 +316,8 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
   });
 }
 export const TOKENS = `${PLUGIN_ROOT}/helix-sso/api/tokens`;
+/** A token that may only run schedules now and list its user's schedules (CWBA-614). */
+export const SCOPE_RUN_NOW = 'scheduler:run-now';
 
 /** A personal access token as listed: never its value. */
 export interface AccessTokenInfo {
@@ -325,6 +327,8 @@ export interface AccessTokenInfo {
   created: string | null;
   expires: string | null;
   lastUsed: string | null;
+  /** What the token may be used for (CWBA-614); empty: whatever its user may do. */
+  scopes?: string[];
   /** Only in the administrator's list. */
   user?: string;
 }
@@ -334,6 +338,8 @@ export interface MyAccessTokens {
   defaultDays: number;
   maxDays: number;
   maxPerUser: number;
+  /** The scopes a new token may be limited to; empty when the server offers none. */
+  scopes: string[];
   tokens: AccessTokenInfo[];
 }
 
@@ -366,7 +372,7 @@ export interface AdminSource {
   /** Your access tokens; null when the SSO plugin is not installed or tokens are turned off. */
   listMyTokens(signal?: AbortSignal): Promise<MyAccessTokens | null>;
   /** Makes a token; the answer carries its value, the only time it is shown. */
-  createToken(name: string, days: number): Promise<{ token: AccessTokenInfo; secret: string }>;
+  createToken(name: string, days: number, scopes?: string[]): Promise<{ token: AccessTokenInfo; secret: string }>;
   /** Revokes a token: your own, or anyone's for an administrator. */
   revokeToken(id: string): Promise<void>;
   /** An administrator's view of one user's tokens. */

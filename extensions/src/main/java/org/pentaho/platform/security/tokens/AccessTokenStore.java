@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -99,6 +100,12 @@ public class AccessTokenStore {
 
   /** Makes a token bound to the user's identity provider account ({@code idp|sub}; null for a local user). */
   public synchronized Created create( String user, String name, Duration validFor, String binding ) throws Exception {
+    return create( user, name, validFor, binding, null );
+  }
+
+  /** Makes a token that may be used only for its scopes (null or empty: whatever the user may do). */
+  public synchronized Created create( String user, String name, Duration validFor, String binding,
+                                      Collection<String> scopes ) throws Exception {
     if ( validFor == null || validFor.isNegative() || validFor.isZero() ) {
       throw new IllegalArgumentException( "An access token needs an expiry" );
     }
@@ -110,10 +117,11 @@ public class AccessTokenStore {
     random.nextBytes( idBytes );
     Instant now = clock.instant();
     AccessToken token = new AccessToken( URL.encodeToString( idBytes ), user, name, hash( secret ), now,
-      now.plus( validFor ), null, binding );
+      now.plus( validFor ), null, binding, scopes );
     persistence.save( token );
     put( token );
-    logger.info( "Access token '" + name + "' (" + token.getId() + ") created for " + user );
+    logger.info( "Access token '" + name + "' (" + token.getId() + ") created for " + user
+      + ( token.isScoped() ? ", for " + String.join( " ", token.getScopes() ) + " only" : "" ) );
     return new Created( token, secret );
   }
 
