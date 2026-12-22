@@ -11,5 +11,6 @@ export async function fetchServerLocale(): Promise<string | null> {
 
 /** Saves the user's language on the server, as PUC's language menu does. */
 export function saveServerLocale(language: string): Promise<void> {
-  return sendOk('POST', '/system/locale', { body: language, contentType: 'text/plain', accept: 'text/plain' });
+  // Pentaho locales use underscores: "zh-CN" is saved as "zh_CN" (CWBA-54)
+  return sendOk('POST', '/system/locale', { body: language.replace(/-/g, '_'), contentType: 'text/plain', accept: 'text/plain' });
 }
