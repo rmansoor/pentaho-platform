@@ -55,9 +55,9 @@ describe('Plugins tab', () => {
     expect(failed).toHaveTextContent('class org.example.SalesWidget not found');
   });
 
-  it('says when a change waits for a restart, and not otherwise', async () => {
+  it('says when a change waits for a restart', async () => {
     await openPluginsTab();
-    expect(await screen.findByRole('status')).toHaveTextContent('A change waits for the next start of the server.');
+    expect(await screen.findByText('A change waits for the next start of the server.')).toHaveAttribute('role', 'status');
   });
 
   it('has no restart note when nothing waits', async () => {
