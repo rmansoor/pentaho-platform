@@ -259,12 +259,14 @@ const impactSchema = z.object({
     .default([]),
   hidden: z.number().default(0),
 });
-const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'ON_PREM']);
+const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'ON_PREM']);
 const assistantSettingsSchema = z.object({
   enabled: z.boolean(),
   provider: assistantProviderSchema,
   model: z.string().optional(),
   endpoint: z.string().optional(),
+  deployment: z.string().optional(),
+  apiVersion: z.string().optional(),
   apiKeySet: z.boolean().default(false),
   sendsData: z.boolean().default(false),
 });
@@ -667,6 +669,14 @@ export const httpDatasetSource: DatasetSource = {
       accept: 'application/json',
     });
     return read(response, assistantSettingsSchema);
+  },
+  async testAssistant(settings) {
+    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/assistant/test`, {
+      body: JSON.stringify(settings),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, z.object({ ok: z.boolean(), error: z.string().optional() }));
   },
   async staging(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);
