@@ -99,6 +99,12 @@ export interface Connector {
   capabilities: string[];
 }
 
+/**
+ * A connector connection's "Usable by workers" switch (CWBA-624d): `N` keeps the connection on the server only (no Tray
+ * or Carte worker, no PDI designer); anything else, or nothing, means usable. New connections save `Y`.
+ */
+export const USABLE_BY_WORKERS = 'HELIX_USABLE_BY_WORKERS';
+
 /** Connector connections' types start with this. */
 export const CONNECTOR_TYPE_PREFIX = 'CONNECTOR_';
 
