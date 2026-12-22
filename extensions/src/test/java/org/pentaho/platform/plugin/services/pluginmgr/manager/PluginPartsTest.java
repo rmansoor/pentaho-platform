@@ -18,7 +18,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal.Reason;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 import org.pentaho.helix.plugins.stage.Applier;
 import org.pentaho.helix.plugins.stage.Layout;
@@ -62,7 +61,7 @@ public class PluginPartsTest {
     Files.writeString( folders.trustedKeys(), TestHpk.trustedKeysJson( "test-key", key ) );
     Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
       + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
-    stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, Limits.DEFAULT, CLOCK );
+    stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, CLOCK );
   }
 
   PluginStager.Staged stage( TestHpk p, PluginStager.Action action ) throws Exception {

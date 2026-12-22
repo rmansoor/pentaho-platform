@@ -18,7 +18,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal;
-import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
 
 import java.io.InputStream;
@@ -112,8 +111,7 @@ public class PluginStagerRefusalsTest {
       TestHpk p = pkg.make();
       Path file = p.write( uploads );
       String upload = fileName == null ? p.fileName() : fileName;
-      PluginStager stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), allowUnsigned,
-        Limits.DEFAULT, CLOCK );
+      PluginStager stager = new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), allowUnsigned, CLOCK );
       String result;
       try {
         if ( call.equals( "stage" ) ) {
@@ -169,8 +167,7 @@ public class PluginStagerRefusalsTest {
       installed( "sales", "1.2.0" );
       Files.writeString( folders.manifest( "sales" ), "{broken" );
     }, () -> TestHpk.server( "sales", "1.3.0" ).signedBy( key ), null, up, false ) );
-    b.append( run( "change waiting", () -> new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false,
-      Limits.DEFAULT, CLOCK ).stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ).write( uploads ),
+    b.append( run( "change waiting", () -> new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, CLOCK ).stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ).write( uploads ),
       "sales-1.0.0.hpk", in, "admin", "upload" ), () -> TestHpk.server( "sales", "1.0.1" ).signedBy( key ), null, in,
       false ) );
     b.append( run( "needs newer helix", none, () -> needsNewerHelix( "sales", "1.0.0" ).signedBy( key ), null, in,
@@ -191,7 +188,7 @@ public class PluginStagerRefusalsTest {
     b.append( run( "library + installed", () -> installed( "common", "1.0.0" ),
       () -> TestHpk.of( "common", "1.1.0", "library" ).signedBy( key ), null, in, false ) );
     b.append( run( "waiting + no provides.json", () -> {
-      new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, Limits.DEFAULT, CLOCK )
+      new PluginStager( folders, TrustedKeys.read( folders.trustedKeys() ), false, CLOCK )
         .stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ).write( uploads ), "sales-1.0.0.hpk", in, "admin",
           "upload" );
       Files.delete( folders.provides() );

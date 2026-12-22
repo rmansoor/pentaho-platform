@@ -148,7 +148,7 @@ public class PluginManagerV1Resource {
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
-      PluginStager.Preview p = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+      PluginStager.Preview p = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
         Clock.systemUTC() ).preview( upload, fileName );
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "id", p.id() );
@@ -233,7 +233,7 @@ public class PluginManagerV1Resource {
         }
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
-      PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+      PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
         Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
       PluginAudit.line( "stage-" + action.json(), staged.id(), staged.version(), user(), "sha256="
         + staged.sha256() + ( staged.signedBy() == null ? " unsigned" : " signedBy=" + staged.signedBy() ) );
