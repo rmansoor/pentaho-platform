@@ -75,7 +75,7 @@ export const datasources: Catalog['datasources'] = {
       database: 'No se pudo conectar: el servidor no tiene ninguna base de datos llamada “{database}”.',
       unreachable: 'No se pudo conectar: ninguna base de datos responde en {server}. Compruebe el servidor y el puerto.',
       timeout: 'No se pudo conectar: la base de datos en {server} no respondió a tiempo. Compruebe el servidor y el puerto.',
-      driver: 'No se pudo conectar: Pentaho Server no tiene controlador para este tipo de base de datos.',
+      driver: 'No se pudo conectar: el servidor Helix no tiene controlador para este tipo de base de datos.',
       other: 'No se pudo conectar. Compruebe el servidor, el puerto, el nombre de la base de datos y los datos de inicio de sesión.',
       password: 'Escriba la contraseña para probar esto. La contraseña guardada solo se usa con la dirección y las opciones guardadas.',
       busy: 'Otras pruebas de conexión siguen en curso. Vuelva a intentarlo en un momento.',

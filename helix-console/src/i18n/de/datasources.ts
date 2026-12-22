@@ -74,7 +74,7 @@ export const datasources: Catalog['datasources'] = {
       database: 'Keine Verbindung: Auf dem Server gibt es keine Datenbank „{database}“.',
       unreachable: 'Keine Verbindung: Unter {server} antwortet keine Datenbank. Prüfen Sie Server und Port.',
       timeout: 'Keine Verbindung: Die Datenbank unter {server} hat nicht rechtzeitig geantwortet. Prüfen Sie Server und Port.',
-      driver: 'Keine Verbindung: Der Pentaho Server hat keinen Treiber für diesen Datenbanktyp.',
+      driver: 'Keine Verbindung: Der Helix-Server hat keinen Treiber für diesen Datenbanktyp.',
       other: 'Keine Verbindung möglich. Prüfen Sie Server, Port, Datenbankname und Anmeldedaten.',
       password: 'Geben Sie das Passwort ein, um dies zu testen. Das gespeicherte Passwort wird nur für die gespeicherte Adresse und deren Optionen verwendet.',
       busy: 'Andere Verbindungstests laufen noch. Versuchen Sie es gleich noch einmal.',

@@ -149,12 +149,12 @@ describe('Files', () => {
     const offline: RepoSource = {
       ...createFixtureRepoSource(),
       listFolder: async () => {
-        throw new ApiError(0, '/pentaho/api/repo', 'Could not reach the Pentaho Server.');
+        throw new ApiError(0, '/pentaho/api/repo', 'Could not reach the Helix server.');
       },
     };
     await renderApp('/files', offline);
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText("Couldn't reach the Pentaho Server")).toBeInTheDocument();
+    expect(within(alert).getByText("Couldn't reach the Helix server")).toBeInTheDocument();
     expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
