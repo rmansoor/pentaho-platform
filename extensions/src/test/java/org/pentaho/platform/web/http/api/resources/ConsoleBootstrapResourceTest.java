@@ -59,6 +59,8 @@ public class ConsoleBootstrapResourceTest {
     @Override public String locale() { return "en_US"; }
     @Override public String version() { return "11.1.0.0-SNAPSHOT"; }
     @Override public String systemSetting( String name ) { return "documentation-url".equals( name ) ? "docs/" : ""; }
+    String csrfEnforce = "";
+    @Override public String systemProperty( String name ) { return "csrf-enforce".equals( name ) ? csrfEnforce : ""; }
   }
 
   private static JsonNode body( ConsoleBootstrapResource.Sources sources ) throws Exception {
@@ -107,6 +109,8 @@ public class ConsoleBootstrapResourceTest {
     assertEquals( "en_US", body.get( "locale" ).asText() );
     assertEquals( "11.1.0.0-SNAPSHOT", body.get( "productVersion" ).asText() );
     assertEquals( "docs/", body.at( "/system/documentation-url" ).asText() );
+    // CWBA-746: on unless system.properties says false
+    assertEquals( "true", body.at( "/system/csrf-enforce" ).asText() );
   }
 
   @Test
@@ -225,5 +229,15 @@ public class ConsoleBootstrapResourceTest {
     when( s.getSettingName() ).thenReturn( name );
     when( s.getSettingValue() ).thenReturn( value );
     return s;
+  }
+
+  @Test
+  public void csrfEnforceFollowsSystemProperties() throws Exception {
+    Stub off = new Stub();
+    off.csrfEnforce = " FALSE ";
+    assertEquals( "false", body( off ).at( "/system/csrf-enforce" ).asText() );
+    Stub on = new Stub();
+    on.csrfEnforce = "true";
+    assertEquals( "true", body( on ).at( "/system/csrf-enforce" ).asText() );
   }
 }

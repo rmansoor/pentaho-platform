@@ -80,6 +80,11 @@ export interface Session {
   perspectives: PluginPerspective[];
   /** Help's Documentation link (pentaho.xml documentation-url); '' for none. */
   documentationUrl: string;
+  /**
+   * Whether the server checks state-changing requests for the CSRF token (system.properties csrf-enforce, CWBA-746).
+   * While it does, editors that can't send the token are hidden (see csrf-legacy.ts). Unknown counts as off.
+   */
+  csrfEnforced?: boolean;
 }
 
 export function sessionFromBootstrap(json: unknown): Session {
@@ -95,6 +100,7 @@ export function sessionFromBootstrap(json: unknown): Session {
     canChangePassword: b.authentication.canChangePassword,
     productVersion: b.productVersion,
     documentationUrl: b.system?.['documentation-url'] ?? '',
+    csrfEnforced: b.system?.['csrf-enforce'] === 'true',
     perspectives: b.perspectives
       .filter((p) => !!p.contentUrl?.trim())
       .map((p) => ({ id: p.id, title: p.title ?? p.id, contentUrl: p.contentUrl!.trim(), resourceBundleUri: p.resourceBundleUri ?? undefined, priority: p.layoutPriority ?? 0 }))
