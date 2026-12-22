@@ -1,0 +1,159 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Hitachi Vantara, LLC : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2029-07-20
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.cloudstorage;
+
+import io.github.rmansoor.vfs.VfsProvider;
+import io.github.rmansoor.vfs.VfsProviders;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.IPentahoObjectRegistration;
+import org.pentaho.platform.api.engine.IUserRoleListService;
+import org.pentaho.platform.api.engine.security.ISecureSettings;
+import org.pentaho.platform.api.engine.security.ISecureSettingsProvider;
+import org.pentaho.platform.api.vfs.IVfsConnectionService;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+
+/**
+ * Starts cloud storage (CWBA-573): the VFS connections service, published in PentahoSystem as
+ * {@link IVfsConnectionService} <b>only when none is registered yet</b>. An older data-access still registers its own
+ * (the Plugin Manager refuses this plugin on one, and this is a second guard). The connections and their sealed secrets
+ * stay where data-access kept them; this plugin reaches them through the secure settings handle data-access grants it.
+ * Wired by the plugin's Spring context ({@code init-method="register"}).
+ */
+public class CloudStorageRegistrar {
+  /** This plugin's id, which data-access grants the connections file to. */
+  public static final String PLUGIN_ID = "helix-cloud-storage";
+  private static final Log LOG = LogFactory.getLog( CloudStorageRegistrar.class );
+  private static final String DEFAULT_ADMIN_ROLE = "Administrator";
+
+  /** Where the service is published: PentahoSystem on the server. */
+  interface Registry {
+    boolean hasService();
+
+    /** Publishes it and answers how to take it back. */
+    Runnable publish( IVfsConnectionService service );
+  }
+
+  static final Registry PENTAHO_SYSTEM = new Registry() {
+    @Override
+    public boolean hasService() {
+      return PentahoSystem.get( IVfsConnectionService.class ) != null;
+    }
+
+    @Override
+    public Runnable publish( IVfsConnectionService service ) {
+      IPentahoObjectRegistration r = PentahoSystem.registerObject( service, IVfsConnectionService.class );
+      return r::remove;
+    }
+  };
+
+  private final Supplier<Optional<ISecureSettings>> handle;
+  private final Supplier<List<VfsProvider>> providers;
+  private final Registry registry;
+  private Runnable registration;
+  private VfsConnectionServiceImpl service;
+
+  public CloudStorageRegistrar() {
+    this( CloudStorageRegistrar::platformHandle, () -> VfsProviders.load( CloudStorageRegistrar.class.getClassLoader() ),
+      PENTAHO_SYSTEM, CloudStorageRegistrar::rolesOf, CloudStorageRegistrar.adminRole() );
+  }
+
+  private final java.util.function.Function<String, List<String>> rolesOf;
+  private final String adminRole;
+
+  CloudStorageRegistrar( Supplier<Optional<ISecureSettings>> handle, Supplier<List<VfsProvider>> providers,
+                         Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole ) {
+    this.handle = handle;
+    this.providers = providers;
+    this.registry = registry;
+    this.rolesOf = rolesOf;
+    this.adminRole = adminRole;
+  }
+
+  /** The service this plugin made; null before {@link #register} or when another one was already registered. */
+  public VfsConnectionServiceImpl service() {
+    return service;
+  }
+
+  /** Spring's init-method. */
+  public void register() {
+    try {
+      if ( registry.hasService() ) {
+        LOG.error( "Cloud storage didn't start its VFS connections service: another one is registered (an older "
+          + "data-access that still has it). Upgrade data-access, or remove this plugin." );
+        return;
+      }
+      List<VfsProvider> found = providers.get();
+      VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
+      service = new VfsConnectionServiceImpl( store, this::open, rolesOf, adminRole,
+        type -> found.stream().filter( p -> p.type().equals( type ) ).findFirst() );
+      registration = registry.publish( service );
+      LOG.info( "Cloud storage is on: PentahoSystem hands the VFS connections service to other plugins; providers: "
+        + found.stream().map( VfsProvider::type ).sorted().collect( Collectors.joining( ", " ) )
+        + ( handle.get().isPresent() ? "" : ". No settings file is granted (data-access is missing or too old), so "
+        + "there are no connections" ) );
+    } catch ( RuntimeException | LinkageError e ) {
+      LOG.error( "Cloud storage couldn't start its VFS connections service", e );
+    }
+  }
+
+  /** Spring's destroy-method. */
+  public void unregister() {
+    if ( registration != null ) {
+      registration.run();
+      registration = null;
+    }
+    service = null;
+  }
+
+  /** A stored secret, opened through the handle, which reads it from the plugin's own file. */
+  private String open( VfsConnectionRecord record, String field ) {
+    ISecureSettings h = handle.get().orElseThrow( () -> new IllegalStateException( "Cloud storage has no settings file" ) );
+    try {
+      return h.open( record.getId(), field ).orElse( "" );
+    } catch ( java.io.IOException e ) {
+      throw new IllegalStateException( "The VFS connections file can't be read", e );
+    }
+  }
+
+  private static Optional<ISecureSettings> platformHandle() {
+    ISecureSettingsProvider p = PentahoSystem.get( ISecureSettingsProvider.class );
+    return p == null ? Optional.empty() : p.forPlugin( PLUGIN_ID );
+  }
+
+  /** A user's roles, read now from the platform's user and role service. */
+  static List<String> rolesOf( String user ) {
+    IUserRoleListService roles = PentahoSystem.get( IUserRoleListService.class );
+    if ( roles == null ) {
+      return List.of();
+    }
+    List<String> got = roles.getRolesForUser( null, user );
+    return got == null ? List.of() : got;
+  }
+
+  /** The platform's administrator role: {@code singleTenantAdminAuthorityName} in repository.spring.properties. */
+  static String adminRole() {
+    String v = null;
+    try {
+      v = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
+    } catch ( RuntimeException e ) {
+      // no such bean: the default
+    }
+    return v == null || v.isBlank() ? DEFAULT_ADMIN_ROLE : v;
+  }
+}

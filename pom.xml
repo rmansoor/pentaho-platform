@@ -304,6 +304,8 @@
         <module>extensions</module>
         <!-- optional OpenID Connect sign-in plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-sso-plugin</module>
+        <!-- optional cloud storage plugin (CWBA-573): built, not yet shipped in the CE assembly -->
+        <module>helix-cloud-storage-plugin</module>
         <!-- optional Tray screen + proxy plugin (CWDI-185): built, but NOT shipped in the CE assembly -->
         <module>helix-tray-plugin</module>
         <module>tomcat-logs</module>

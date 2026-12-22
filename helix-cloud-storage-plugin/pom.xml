@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-ce-parent</artifactId>
+    <version>11.1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>helix-cloud-storage-plugin</artifactId>
+  <version>11.1.0.0-SNAPSHOT</version>
+  <name>Helix Cloud Storage Plugin</name>
+  <description>Optional server plugin (CWBA-573): the VFS connections to Amazon S3, Azure Storage and Google Cloud
+    Storage, moved out of data-access. The connections and their sealed secrets stay where data-access kept them; this
+    plugin reaches them through the secure settings handle data-access grants it. Packaged as a drop-in
+    system/helix-cloud-storage/ plugin zip.</description>
+
+  <properties>
+    <!-- the storage library and its providers (rmansoor/vfs), as data-access uses them -->
+    <vfs.version>0.1.0-SNAPSHOT</vfs.version>
+    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
+    <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>
+    <license.header.definition.file>${basedir}/../license/styles/javadoc_style_license_header.xml</license.header.definition.file>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- one Kotlin version: okio (Azure's HTTP client) brings kotlin-stdlib 2.x, older OkHttp the jdk7/jdk8 parts -->
+      <dependency>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-stdlib-jdk7</artifactId>
+        <version>2.2.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-stdlib-jdk8</artifactId>
+        <version>2.2.0</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- Shipped in the plugin lib/: the storage library and its providers, not in WEB-INF/lib. -->
+    <dependency>
+      <groupId>io.github.rmansoor.vfs</groupId>
+      <artifactId>vfs-core</artifactId>
+      <version>${vfs.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.rmansoor.vfs</groupId>
+      <artifactId>vfs-s3</artifactId>
+      <version>${vfs.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.rmansoor.vfs</groupId>
+      <artifactId>vfs-azure</artifactId>
+      <version>${vfs.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.rmansoor.vfs</groupId>
+      <artifactId>vfs-gcs</artifactId>
+      <version>${vfs.version}</version>
+    </dependency>
+
+    <!-- The server's own. -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-api</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-platform-core</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+      <exclusions>
+        <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>commons-logging</groupId>
+      <artifactId>commons-logging</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${fasterxml-jackson.non-osgi.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- test -->
+    <dependency>
+      <!-- the Plugin Manager's manifest reader, to check helix-plugin.json -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- system/helix-cloud-storage/{plugin.xml, plugin.spring.xml, helix-plugin.json, lib/*.jar} -->
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>plugin-zip</id>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+            <configuration>
+              <descriptors>
+                <descriptor>src/assembly/plugin.xml</descriptor>
+              </descriptors>
+              <appendAssemblyId>false</appendAssemblyId>
+              <attach>true</attach>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
