@@ -149,6 +149,11 @@ export const de: Catalog = {
       sent: 'Gesendet {time}',
       runningFor: 'Läuft seit {time}',
       nextPass: 'Wird beim nächsten Verteilungsdurchlauf platziert',
+      expected: {
+        time: 'Meist {typical}, höchstens {most}',
+        usage: 'Schätzung: {memory} Speicher, {cpu} Rechenzeit',
+        basis: 'Aus den letzten {runs} beendeten Läufen dieser Pipeline',
+      },
       attemptsOf: '{done} von {max}',
       before: 'Davor: {error}',
       cancel: 'Abbrechen',

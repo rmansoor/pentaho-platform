@@ -147,6 +147,11 @@ export const en = {
       sent: 'Sent {time}',
       runningFor: 'Running {time}',
       nextPass: 'Placed on the next dispatch pass',
+      expected: {
+        time: 'Usually {typical}, at most {most}',
+        usage: 'Estimate: {memory} memory, {cpu} processor time',
+        basis: 'From the last {runs} finished runs of this pipeline',
+      },
       attemptsOf: '{done} of {max}',
       before: 'Before: {error}',
       cancel: 'Cancel',
