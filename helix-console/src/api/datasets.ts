@@ -34,7 +34,8 @@ import { PLUGIN_ROOT } from './http';
  */
 
 export const BASE = `${PLUGIN_ROOT}/data-access/api/v2/datasets`;
-export const VFS = `${PLUGIN_ROOT}/data-access/api/v2/settings/vfs-connections`;
+/** CWBA-573: the VFS connections live in the cloud storage plugin; data-access answers its old address with 308. */
+export const VFS = `${PLUGIN_ROOT}/helix-cloud-storage/api/v1/connections`;
 
 export const COLUMN_TYPES = ['STRING', 'INTEGER', 'DECIMAL', 'BOOLEAN', 'DATE', 'TIMESTAMP'] as const;
 export type ColumnType = (typeof COLUMN_TYPES)[number];
