@@ -9,7 +9,7 @@
  *
  * Change Date: 2030-06-15
  ******************************************************************************/
-package org.pentaho.platform.security.sso;
+package org.pentaho.platform.security.tokens;
 
 import java.time.Instant;
 import java.util.Objects;
