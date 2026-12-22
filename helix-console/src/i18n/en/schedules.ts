@@ -327,8 +327,12 @@ export const schedules = {
       ran: 'Ran',
       recovered: 'Interrupted, then run again on another server',
       interrupted: 'Interrupted: its server stopped, and it wasn’t run again',
+      queued: 'Queued',
       other: 'Not run',
     },
+    // CWBA-612: why a run waits in the run queue
+    queuedOwner: '{count, plural, one {Waiting: its owner already has # run going} other {Waiting: its owner already has # runs going}}',
+    queuedServer: 'Waiting for a free server',
   },
   lastSkipped: {
     skippedOverlap: 'Skipped: previous run still going',
@@ -336,6 +340,7 @@ export const schedules = {
     skippedPaused: 'Skipped: paused for all servers',
     recovered: 'Run again after an interruption',
     interrupted: 'Interrupted: its server stopped',
+    queued: 'Queued',
     other: 'Not run',
     when: '{label}, {when}',
   },

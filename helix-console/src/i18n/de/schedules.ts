@@ -329,8 +329,12 @@ export const schedules: Catalog['schedules'] = {
       ran: 'Ausgeführt',
       recovered: 'Unterbrochen, dann auf einem anderen Server erneut ausgeführt',
       interrupted: 'Unterbrochen: Sein Server wurde beendet, und er wurde nicht erneut ausgeführt',
+      queued: 'In der Warteschlange',
       other: 'Nicht ausgeführt',
     },
+    // CWBA-612: warum ein Lauf in der Warteschlange wartet
+    queuedOwner: '{count, plural, one {Wartet: Der Besitzer hat bereits # Lauf aktiv} other {Wartet: Der Besitzer hat bereits # Läufe aktiv}}',
+    queuedServer: 'Wartet auf einen freien Server',
   },
   lastSkipped: {
     skippedOverlap: 'Übersprungen: Voriger Lauf lief noch',
@@ -338,6 +342,7 @@ export const schedules: Catalog['schedules'] = {
     skippedPaused: 'Übersprungen: Für alle Server angehalten',
     recovered: 'Nach einer Unterbrechung erneut ausgeführt',
     interrupted: 'Unterbrochen: Sein Server wurde beendet',
+    queued: 'In der Warteschlange',
     other: 'Nicht ausgeführt',
     when: '{label}, {when}',
   },
