@@ -377,9 +377,9 @@ public class AccessDecisionRecordTest {
   }
 
   /** The rules of an interceptor, in order. */
-  @SuppressWarnings( "unchecked" )
-  private static List<RequestMatcher> rules( Object interceptor ) {
-    Object source = ( (org.springframework.security.web.access.intercept.FilterSecurityInterceptor) interceptor ).getSecurityMetadataSource();
-    return new ArrayList<>( ( (Map<RequestMatcher, ?>) org.springframework.test.util.ReflectionTestUtils.getField( source, "requestMap" ) ).keySet() );
+  private static List<RequestMatcher> rules( Object filter ) {
+    RequestAccessManager manager = (RequestAccessManager)
+      ( (org.springframework.security.web.access.intercept.AuthorizationFilter) filter ).getAuthorizationManager();
+    return manager.getRules().stream().map( RequestAccessRule::matcher ).toList();
   }
 }
