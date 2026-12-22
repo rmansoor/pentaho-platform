@@ -33,11 +33,15 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.SignInSafety;
+import org.pentaho.helix.plugins.pkg.PluginPackage;
 import org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.GET;
@@ -71,6 +75,12 @@ public class PluginManagerV1Resource {
 
   private static final Logger log = LoggerFactory.getLogger( PluginManagerV1Resource.class );
   private static final ObjectMapper JSON = new ObjectMapper();
+
+  /** The ticket from {@code POST /sign-in-check} for a change to a plugin that takes part in signing in (CWBA-562). */
+  public static final String SIGN_IN_CHECK_HEADER = "X-Helix-Sign-In-Check";
+
+  @Context
+  protected HttpServletRequest request;
 
   /**
    * Every installed plugin: built-in ones and those the Plugin Manager installed, with version, status and, for the
@@ -137,6 +147,19 @@ public class PluginManagerV1Resource {
         return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
+      if ( action == PluginStager.Action.UPGRADE ) {
+        String signInPlugin = null;
+        try ( PluginPackage pkg = PluginPackage.open( upload, fileName, Limits.DEFAULT ) ) {
+          if ( SignInSafety.appliesTo( pkg.manifest() )
+            || SignInSafety.appliesTo( folders.system(), pkg.manifest().id() ) ) {
+            signInPlugin = pkg.manifest().id();
+          }
+        }
+        Response blocked = signInRule( signInPlugin, "upgraded" );
+        if ( blocked != null ) {
+          return blocked;
+        }
+      }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
       PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
         Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
@@ -187,6 +210,10 @@ public class PluginManagerV1Resource {
     if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
+    Response blocked = SignInSafety.appliesTo( folders().system(), id ) ? signInRule( id, "rolled back" ) : null;
+    if ( blocked != null ) {
+      return blocked;
+    }
     try {
       Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
         .stageRollback( id, user() );
@@ -230,6 +257,13 @@ public class PluginManagerV1Resource {
     if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
+    if ( !enabled && SignInSafety.appliesTo( folders().system(), id )
+      && !java.nio.file.Files.exists( folders().system().resolve( id ).resolve( PluginToggles.MARKER ) ) ) {
+      Response blocked = signInRule( id, "turned off" );
+      if ( blocked != null ) {
+        return blocked;
+      }
+    }
     try {
       boolean changed = PluginToggles.set( folders().system(), id, enabled, user(), Clock.systemUTC() );
       if ( changed ) {
@@ -272,11 +306,14 @@ public class PluginManagerV1Resource {
         ? JSON.createObjectNode() : JSON.readTree( body );
       removeData = req.path( "removeData" ).asBoolean( false );
       if ( removeData && !id.equals( req.path( "confirm" ).asText( "" ) ) ) {
-        return refusedResponse( List.of( new Refusal( Refusal.Reason.CLASH,
-          "To remove the data of " + id + " too, type the plugin id to confirm" ) ) );
+        return refused( "CONFIRM", "To remove the data of " + id + " too, type the plugin id to confirm" );
       }
     } catch ( IOException e ) {
       return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    Response blocked = SignInSafety.appliesTo( folders().system(), id ) ? signInRule( id, "removed" ) : null;
+    if ( blocked != null ) {
+      return blocked;
     }
     try {
       Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
@@ -335,6 +372,83 @@ public class PluginManagerV1Resource {
       }
     }
     return true;
+  }
+
+  /**
+   * Shows that a local administrator can sign in without SSO (CWBA-562). Body {@code {"user":"..","password":".."}}.
+   * Answers a one-use ticket for {@link #SIGN_IN_CHECK_HEADER}, valid for ten minutes and for the calling user only.
+   * Five failed checks in fifteen minutes stop it for that user. The password is never logged or kept.
+   */
+  @POST
+  @Path( "/sign-in-check" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response signInCheck( String body ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    Clock clock = Clock.systemUTC();
+    if ( SignInSafety.lockedOut( user(), clock ) ) {
+      PluginAudit.line( "sign-in-check-locked", null, null, user(), null );
+      return Response.status( 429 ).build();
+    }
+    String admin;
+    String password;
+    try {
+      com.fasterxml.jackson.databind.JsonNode req = body == null || body.isBlank()
+        ? JSON.createObjectNode() : JSON.readTree( body );
+      admin = req.path( "user" ).asText( "" );
+      password = req.path( "password" ).asText( "" );
+    } catch ( IOException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    if ( !localAdministratorCheck().passes( admin, password ) ) {
+      SignInSafety.failed( user(), clock );
+      PluginAudit.line( "sign-in-check-failed", null, null, user(), "local administrator " + admin );
+      return refused( "SIGN_IN_CHECK", admin + " could not sign in without SSO as an administrator" );
+    }
+    String ticket = SignInSafety.issue( user(), clock );
+    PluginAudit.line( "sign-in-check-passed", null, null, user(), "local administrator " + admin );
+    try {
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put( "ticket", ticket );
+      out.put( "expiresInSeconds", SignInSafety.TICKET_LIFE.toSeconds() );
+      return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
+    } catch ( IOException e ) {
+      return Response.serverError().build();
+    }
+  }
+
+  /** null when the change may go ahead; otherwise the refusal that says what to do first. */
+  private Response signInRule( String id, String what ) {
+    if ( id == null ) {
+      return null;
+    }
+    if ( SignInSafety.redeem( signInTicket(), user(), Clock.systemUTC() ) ) {
+      PluginAudit.line( "sign-in-rule-passed", id, null, user(), what );
+      return null;
+    }
+    PluginAudit.line( "sign-in-rule-refused", id, null, user(), what );
+    return refused( "SIGN_IN_SAFETY", SignInSafety.explain( id, what ) );
+  }
+
+  protected String signInTicket() {
+    return request == null ? null : request.getHeader( SIGN_IN_CHECK_HEADER );
+  }
+
+  protected LocalAdministratorCheck localAdministratorCheck() {
+    return new LocalAdministratorCheck();
+  }
+
+  /** A refusal that isn't about a package: a safety rule or a missing confirmation. */
+  private static Response refused( String reason, String message ) {
+    try {
+      return Response.status( 422 ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString(
+        Map.of( "refusals", List.of( Map.of( "reason", reason, "message", message ) ) ) ) ).build();
+    } catch ( IOException e ) {
+      return Response.status( 422 ).build();
+    }
   }
 
   private static Response refusedResponse( List<Refusal> refusals ) {

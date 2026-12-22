@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { precompileMessages } from './quality/precompile-messages';
 
 // Served by pentaho-war at /pentaho/console/. In dev, everything else under /pentaho (REST API,
 // plugins, the login page) is proxied to a Pentaho Server, so signing in at
@@ -10,9 +11,16 @@ import tailwindcss from '@tailwindcss/vite';
 // Point it at another server with HELIX_SERVER=http://localhost:8090.
 const server = process.env.HELIX_SERVER ?? 'http://localhost:8080';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: '/pentaho/console/',
-  plugins: [react(), tailwindcss()],
+  // CWBA-597: messages are parsed at build time (quality/precompile-messages.ts), so the build ships no ICU parser
+  plugins: [react(), tailwindcss(), precompileMessages()],
+  resolve: {
+    alias:
+      command === 'build'
+        ? [{ find: /^@formatjs\/icu-messageformat-parser$/, replacement: '@formatjs/icu-messageformat-parser/no-parser.js' }]
+        : [],
+  },
   server: {
     port: 5173,
     proxy: {
@@ -33,4 +41,4 @@ export default defineConfig({
     // on machines set to US Eastern time (CI runs in UTC).
     env: { TZ: 'America/New_York' },
   },
-});
+}));
