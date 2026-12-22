@@ -49,7 +49,7 @@ public class PluginInventory {
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Pattern VERSION = Pattern.compile( "^[0-9A-Za-z.+-]{1,64}$" );
   /** Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider). */
-  private static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete" );
+  private static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
 
   private final PluginManagerFolders folders;
   private final Supplier<? extends Collection<String>> registered;
@@ -85,7 +85,7 @@ public class PluginInventory {
         JsonNode s = state.get( folder );
         InstalledPlugin.Status status;
         String reason = null;
-        if ( pending( folder ) ) {
+        if ( pending( folder ) || PluginToggles.changedSinceStart( folder ) ) {
           status = InstalledPlugin.Status.RESTART_NEEDED;
         } else if ( SKIP_MARKERS.stream().anyMatch( m -> Files.exists( dir.resolve( m ) ) ) ) {
           status = InstalledPlugin.Status.DISABLED;
@@ -124,6 +124,9 @@ public class PluginInventory {
 
   /** True when a change waits for the next start. */
   public boolean restartNeeded() throws IOException {
+    if ( PluginToggles.anyChangedSinceStart() ) {
+      return true;
+    }
     if ( !Files.isDirectory( folders.pending() ) ) {
       return false;
     }
