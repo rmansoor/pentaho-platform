@@ -33,6 +33,8 @@ import java.util.HashMap;
  * <ol>
  *   <li>{@link PipelineActionInvoker} hands transformations and jobs to the pipeline run service (CWDI-326), while that
  *   is switched on;</li>
+ *   <li>{@link ConnectorRunActionInvoker} writes the rows of schedules whose output is a connector table (CWBA-729),
+ *   instead of running the report;</li>
  *   <li>{@link CloudRunActionInvoker} watches output to cloud connections (CWBA-377), when a cloud output provider
  *   exists;</li>
  *   <li>the plugin's invoker runs everything else.</li>
@@ -109,7 +111,9 @@ public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
         logger.warn( off + DELEGATE + " isn't an action invoker" );
         return null;
       }
-      return new PipelineActionInvoker( target == null ? invoker : new CloudRunActionInvoker( invoker ) );
+      // CWBA-729: connector table runs never reach the cloud or plugin invokers (without a target, they fail closed)
+      return new PipelineActionInvoker( new ConnectorRunActionInvoker(
+        target == null ? invoker : new CloudRunActionInvoker( invoker ) ) );
     } catch ( Throwable t ) {
       logger.warn( off + "the scheduler's invoker couldn't be loaded (" + t.getMessage() + ")" );
       return null;
