@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 import { toast } from '@helix/ui';
 import { useRepoSource } from './repo-context';
 import { kindOf, type FileKind } from './repo';
@@ -25,8 +25,8 @@ export const MAX_RECENTS = 10;
 
 const pickItemSchema = z.object({
   fullPath: z.string(),
-  title: z.string().nullish(),
-  lastUse: z.union([z.number(), z.string()]).nullish(),
+  title: z.nullish(z.string()),
+  lastUse: z.nullish(z.union([z.number(), z.string()])),
 });
 
 /** Parses a stored list; unreadable entries are skipped rather than failing the page. */

@@ -45,6 +45,8 @@ import org.pentaho.database.service.DatabaseDialectService;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.database.util.DatabaseTypeHelper;
 import org.pentaho.platform.api.data.IDBDatasourceService;
+import org.pentaho.platform.engine.security.secrets.ServerSecrets;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceHelper;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
@@ -52,7 +54,8 @@ import org.pentaho.test.platform.engine.core.MicroPlatform;
 /**
  * CWBA-619: a connector plugin's connection type is in the platform's type list, and pools and data sources of that
  * type get connections from the connector's own driver, loaded in its own class loader (an H2 test connector; H2 is
- * also on the test class path, which shows that the connector's copy is the one used).
+ * also on the test class path, which shows that the connector's copy is the one used). CWBA-620: their secrets are
+ * stored encrypted with the server's key and decrypted only to connect.
  */
 public class ConnectorPoolsTest {
 
@@ -73,7 +76,9 @@ public class ConnectorPoolsTest {
                "validationQuery":"SELECT 1"},
        "properties":[{"name":"database","label":"Database","type":"string","required":true},
                      {"name":"user","label":"User","type":"string"},
-                     {"name":"password","label":"Password","type":"string","secret":true}],
+                     {"name":"password","label":"Password","type":"string","secret":true},
+                     {"name":"token","label":"Token","type":"string","secret":true},
+                     {"name":"ignorecase","label":"Ignore case","type":"string","default":"false"}],
        "capabilities":["read","write","test"]}
       """ );
     Path h2 = Paths.get( org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
@@ -84,6 +89,7 @@ public class ConnectorPoolsTest {
     classPathH2 = new org.h2.Driver();
     java.sql.DriverManager.registerDriver( classPathH2 );
     assertNotNull( Connectors.start( system ) );
+    System.setProperty( ServerSecrets.KEY_FILE_PROPERTY, tmp.getRoot().toPath().resolve( "secrets.key" ).toString() );
 
     dialects = new DatabaseDialectService( true );
     mp = new MicroPlatform( "src/test/resources/solution" );
@@ -93,6 +99,7 @@ public class ConnectorPoolsTest {
 
   @After
   public void tearDown() throws Exception {
+    System.clearProperty( ServerSecrets.KEY_FILE_PROPERTY );
     Connectors.stop();
     java.sql.DriverManager.deregisterDriver( classPathH2 );
     if ( mp != null ) {
@@ -210,5 +217,120 @@ public class ConnectorPoolsTest {
   public void theDialectIsTheSameObjectWhileTheConnectorsStay() {
     IDatabaseType type = connection( "same" ).getDatabaseType();
     assertSame( dialects.getDialect( type ), dialects.getDialect( type ) );
+  }
+
+  // ---- CWBA-620: secrets
+
+  private IConnectorDialect dialect() {
+    return (IConnectorDialect) dialects.getDialect( connection( "x" ).getDatabaseType() );
+  }
+
+  private DatabaseConnection saved( String database, String password ) {
+    DatabaseConnection c = connection( database );
+    c.setPassword( password );
+    ConnectorSecrets.beforeSave( dialect(), c, null );
+    return c;
+  }
+
+  @Test
+  public void aSavedPasswordIsStoredEncryptedAndStillSignsIn() throws Exception {
+    // H2 makes the database with the first sign-in's password; keep it open so the database stays
+    DatabaseConnection typed = connection( "signin" );
+    typed.setPassword( "pw-123 typed" );
+    try ( Connection first = PooledDatasourceHelper.convert( typed ).getConnection() ) {
+      DatabaseConnection c = saved( "signin", "pw-123 typed" );
+      assertTrue( ConnectorSecrets.isSealed( c.getPassword() ) );
+      assertFalse( c.getPassword().contains( "pw-123" ) );
+      assertNotNull( c.getAttributes().get( ConnectorSecrets.SECRETS_ID ) );
+      try ( Connection con = PooledDatasourceHelper.convert( c ).getConnection() ) {
+        assertConnectorsDriver( con );
+      }
+      DataSource pool = PooledDatasourceHelper.setupPooledDataSource( c, false );
+      try ( Connection con = pool.getConnection() ) {
+        assertConnectorsDriver( con );
+      }
+      DatabaseConnection wrong = saved( "signin", "not it" );
+      assertThrows( java.sql.SQLException.class, () -> PooledDatasourceHelper.convert( wrong ).getConnection().close() );
+    }
+  }
+
+  @Test
+  public void secretsAreBoundToTheirConnection() {
+    DatabaseConnection a = saved( "a", "pw-a" );
+    DatabaseConnection b = saved( "b", "pw-b" );
+    assertFalse( a.getAttributes().get( ConnectorSecrets.SECRETS_ID ).equals( b.getAttributes().get( ConnectorSecrets.SECRETS_ID ) ) );
+    assertEquals( "pw-a", ConnectorSecrets.reveal( a, "password" ) );
+    // a's stored password moved into b doesn't decrypt
+    b.setPassword( a.getPassword() );
+    assertThrows( ServerSecrets.Unreadable.class, () -> ConnectorSecrets.reveal( b, "password" ) );
+    // and a client can't choose the secrets id
+    DatabaseConnection c = connection( "c" );
+    c.getAttributes().put( ConnectorSecrets.SECRETS_ID, a.getAttributes().get( ConnectorSecrets.SECRETS_ID ) );
+    c.setPassword( "pw-c" );
+    ConnectorSecrets.beforeSave( dialect(), c, null );
+    assertFalse( a.getAttributes().get( ConnectorSecrets.SECRETS_ID ).equals( c.getAttributes().get( ConnectorSecrets.SECRETS_ID ) ) );
+  }
+
+  @Test
+  public void anEmptySecretKeepsTheSavedOneOnlyForTheSameDestination() {
+    DatabaseConnection old = connection( "keep" );
+    old.setPassword( "pw-keep" );
+    old.getAttributes().put( "token", "tok-keep" );
+    ConnectorSecrets.beforeSave( dialect(), old, null );
+    assertTrue( ConnectorSecrets.isSealed( old.getAttributes().get( "token" ) ) );
+
+    DatabaseConnection same = connection( "keep" );
+    same.setPassword( "" );
+    ConnectorSecrets.beforeSave( dialect(), same, old );
+    assertEquals( old.getPassword(), same.getPassword() );
+    assertEquals( old.getAttributes().get( "token" ), same.getAttributes().get( "token" ) );
+    assertEquals( "pw-keep", ConnectorSecrets.reveal( same, "password" ) );
+
+    // sent back as stored: also kept
+    DatabaseConnection echoed = connection( "keep" );
+    echoed.setPassword( old.getPassword() );
+    ConnectorSecrets.beforeSave( dialect(), echoed, old );
+    assertEquals( "tok-keep", ConnectorSecrets.reveal( echoed, "token" ) );
+
+    // another database, another user, another setting: the secrets must be typed again
+    for ( java.util.function.Consumer<DatabaseConnection> change : List.<java.util.function.Consumer<DatabaseConnection>>of(
+      c -> c.setDatabaseName( "elsewhere" ), c -> c.setUsername( "admin" ), c -> c.getAttributes().put( "ignorecase", "true" ) ) ) {
+      DatabaseConnection moved = connection( "keep" );
+      moved.setPassword( "" );
+      change.accept( moved );
+      ConnectorSecrets.Refused e = assertThrows( ConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), moved, old ) );
+      assertFalse( e.getMessage().contains( "pw-keep" ) );
+    }
+    // typed again: fine
+    DatabaseConnection retyped = connection( "elsewhere" );
+    retyped.setPassword( "pw-new" );
+    retyped.getAttributes().put( "token", "tok-new" );
+    ConnectorSecrets.beforeSave( dialect(), retyped, old );
+    assertEquals( "pw-new", ConnectorSecrets.reveal( retyped, "password" ) );
+
+    // an encrypted value that isn't the saved one is refused
+    DatabaseConnection other = saved( "keep", "pw-other" );
+    DatabaseConnection forged = connection( "keep" );
+    forged.setPassword( other.getPassword() );
+    assertThrows( ConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), forged, old ) );
+  }
+
+  @Test
+  public void secretsGoToTheDriverAsPropertiesNeverIntoTheUrl() throws Exception {
+    DatabaseConnection c = connection( "props" );
+    c.setPassword( "pw-props" );
+    c.getAttributes().put( "token", "tok-props" );
+    ConnectorSecrets.beforeSave( dialect(), c, null );
+    java.util.Properties p = dialect().connectionProperties( c );
+    assertEquals( "sa", p.getProperty( "user" ) );
+    assertEquals( "pw-props", p.getProperty( "password" ) );
+    assertEquals( "tok-props", p.getProperty( "token" ) );
+    assertEquals( "false", p.getProperty( "ignorecase" ) );
+    assertFalse( p.containsKey( "database" ) );
+    assertFalse( p.containsKey( ConnectorSecrets.SECRETS_ID ) );
+    String url = dialects.getDialect( c.getDatabaseType() ).getURLWithExtraOptions( c );
+    assertFalse( url.contains( "pw-props" ) || url.contains( "tok-props" ) );
+    assertEquals( List.of( "password", "token" ), List.copyOf( dialect().secretProperties() ) );
+    assertFalse( dialect().settings( c ).containsKey( "password" ) );
   }
 }

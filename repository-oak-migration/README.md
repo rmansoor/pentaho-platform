@@ -21,7 +21,11 @@ session.
 
 ## Run from a Pentaho server folder (CWBA-282)
 
-The server zip ships the tool (`migrate-repository/lib`) and a script that reads everything from that folder:
+The tool is a separate download, not part of the server zip (CWBA-661): `helix-repository-migration-<version>.zip`,
+built by this module (`target/`) and published next to the server zip. Unzip it into the server folder; it adds
+`migrate-repository.sh`, `migrate-repository.bat` and `migrate-repository/` (`lib`, `log4j2.xml`, a README). The
+scripts read everything from that folder and run on `migrate-repository/lib`, then the server's
+`tomcat/webapps/pentaho/WEB-INF/lib` and `tomcat/lib`:
 
 ```
 ./migrate-repository.sh --check   # pre-flight only, nothing written
@@ -40,6 +44,17 @@ The server zip ships the tool (`migrate-repository/lib`) and a script that reads
 
 It refuses to run while anything answers on the server's ports (`tomcat/conf/server.xml`). Any option below can be
 added to override what it reads. Heap: `PENTAHO_MIGRATION_XMX` (default `4g`).
+
+### What the download holds (CWBA-661)
+
+`migrate-repository/lib` has only what the server lacks: this module, Jackrabbit 2 (`jackrabbit-core`,
+`jackrabbit-data`, `oak-segment` 1.6), `jopt-simple`, `commons-dbcp2`/`commons-pool2` (Jackrabbit 2's pool needs a newer
+dbcp2 than the server's), `cglib`, `jakarta.activation`, and `pentaho-platform-repository-oak-upgrade`:
+`org.apache.jackrabbit.oak.upgrade` unpacked from Apache's `oak-upgrade` jar (module `repository-oak-upgrade`). Apache
+publishes `oak-upgrade` as a shaded jar with old copies of Netty, Tika, Guava, Jackson, logback, the Azure and AWS SDKs
+and more flattened into it; none of them is used to copy into an RDB or segment store, so none is shipped.
+`.github/ci-migration-tool.sh` (pentaho-server-ce.yml) checks the download against the server zip: unzipped as
+documented, `--check` starts, and this module's tests pass on the tool's own classpath.
 
 ## Run the tool directly
 
@@ -62,7 +77,9 @@ Or into Oak's file store (one server, no database: `oak.store=segment`), instead
 
 `--source-driver`/`--source-url` are the database behind `jdbc/jackrabbit` (the configuration reaches it through
 JNDI, which the tool does not have). `--check` runs the pre-flight only. Exit code 0: done and verified; 1: errors in
-the report (nothing is copied when the pre-flight finds errors).
+the report (nothing is copied when the pre-flight finds errors); 2: refused or not confirmed; 3: nothing to migrate,
+the source home has no Jackrabbit 2 repository (`workspaces/<name>/workspace.xml`), as on a server that never ran on
+Jackrabbit 2 (nothing is read or written).
 
 The target database must be one Oak supports: H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2 (not HSQLDB).
 

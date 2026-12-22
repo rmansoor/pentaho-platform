@@ -226,6 +226,12 @@ export const de: Catalog = {
       rejectDo: 'Worker ablehnen',
       keep: 'Nichts ändern',
       failed: 'Das hat nicht geklappt: {message}',
+      resting: 'Pausiert bis {until} nach {count, plural, one {# fehlgeschlagenen Ausführung} other {# fehlgeschlagenen Ausführungen}}',
+      restingHint: 'Tray sendet ihm neue Jobs nur, wenn kein anderer Worker sie übernehmen kann. Eine Ausführung, die hier erfolgreich endet, beendet die Pause.',
+      restingLast: 'Zuletzt: {failure}',
+      clearRest: 'Pause beenden',
+      clearRestHint: 'Die Pause jetzt beenden, etwa nachdem der Worker repariert wurde.',
+      restingBadge: 'Pausiert',
     },
     givenUp: {
       restarted: 'Der Worker wurde neu gestartet, bevor er gemeldet hat, wie diese Ausführung endete.',

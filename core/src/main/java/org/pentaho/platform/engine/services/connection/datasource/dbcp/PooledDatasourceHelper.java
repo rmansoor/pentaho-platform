@@ -273,18 +273,8 @@ public class PooledDatasourceHelper {
    */
   static ConnectionFactory getConnectorConnectionFactory( IDatabaseConnection databaseConnection,
                                                           IConnectorDialect connector, String url ) {
-    return new DriverConnectionFactory( connector.connectorDriver(), url, connectionProperties( databaseConnection ) );
-  }
-
-  private static Properties connectionProperties( IDatabaseConnection databaseConnection ) {
-    Properties props = new Properties();
-    if ( databaseConnection.getUsername() != null ) {
-      props.put( "user", StringEscapeUtils.unescapeHtml4( databaseConnection.getUsername() ) );
-    }
-    if ( databaseConnection.getPassword() != null ) {
-      props.put( "password", StringEscapeUtils.unescapeHtml4( databaseConnection.getPassword() ) );
-    }
-    return props;
+    // CWBA-620: the user, the password and the connector's other settings, secrets decrypted only here
+    return new DriverConnectionFactory( connector.connectorDriver(), url, connector.connectionProperties( databaseConnection ) );
   }
 
   protected static ConnectionFactory getConnectionFactory( IDatabaseConnection databaseConnection, String url ) {
@@ -332,8 +322,7 @@ public class PooledDatasourceHelper {
         throw new DBDatasourceServiceException( e.getMessage(), e );
       }
       SimpleDriverDataSource ds = new SimpleDriverDataSource( connector.connectorDriver(), url );
-      ds.setUsername( databaseConnection.getUsername() );
-      ds.setPassword( databaseConnection.getPassword() );
+      ds.setConnectionProperties( connector.connectionProperties( databaseConnection ) );
       return ds;
     }
     if ( databaseConnection.getDatabaseType().getShortName().equals( "GENERIC" ) ) { //$NON-NLS-1$
