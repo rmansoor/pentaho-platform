@@ -179,9 +179,8 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
     await sheet.getByLabel('From').fill(started.time);
     await sheet.getByRole('button', { name: 'Create schedule' }).click();
     await expect(page.getByText(`Scheduled "${name}"`)).toBeVisible();
-    // With a start in the past, the first run can wait up to a minute for the scheduler's check for late runs, and the
-    // second is due up to 10 seconds later (CWBA-479). After that fix, 60 seconds are enough again.
-    await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 90_000, message: 'two runs by itself' }).toBeGreaterThanOrEqual(2);
+    // a start in the past moves to the schedule's next due time (CWBA-479), so two runs come within seconds
+    await expect.poll(async () => (await outputs(server, output, name)).length, { timeout: 60_000, message: 'two runs by itself' }).toBeGreaterThanOrEqual(2);
 
     await page.goto('/pentaho/console/schedules');
     const row = scheduleRow(page, name);

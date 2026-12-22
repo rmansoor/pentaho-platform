@@ -64,7 +64,8 @@ import java.util.Map;
  * </pre>
  *
  * --verify re-parses the .xmi and, for every model, generates SQL with SqlGenerator for one query per category
- * (that category's columns plus the model's first measure) and runs it, so broken joins or columns fail here.
+ * (that category's columns plus the model's first measure) and runs it, so broken joins or columns fail here. For
+ * every outer join it also checks that a query of the first table's columns returns every row of that table.
  */
 public class MetadataBuilder {
 
@@ -218,7 +219,7 @@ public class MetadataBuilder {
         r.setFromColumn( keyColumn( lts, lcs, columns, m, j.get( 0 ).asText(), j.get( 1 ).asText() ) );
         r.setToTable( lts.get( j.get( 2 ).asText() ) );
         r.setToColumn( keyColumn( lts, lcs, columns, m, j.get( 2 ).asText(), j.get( 3 ).asText() ) );
-        r.setRelationshipType( "N:0".equals( j.get( 4 ).asText() ) ? RelationshipType._N_0 : RelationshipType._N_1 );
+        r.setRelationshipType( joinType( j.get( 4 ).asText() ) );
         model.addLogicalRelationship( r );
       }
       domain.addLogicalModel( model );
@@ -245,6 +246,22 @@ public class MetadataBuilder {
       lcs.put( key, lc );
     }
     return lc;
+  }
+
+  /**
+   * The spec's join type (CWBA-510). In Pentaho Metadata's SqlGenerator, _0_N is a LEFT OUTER join (every row of the
+   * relationship's from table), _N_0 a RIGHT OUTER one (every row of the to table), _N_1 an inner one.
+   */
+  static RelationshipType joinType( String spec ) {
+    switch ( spec ) {
+      case "N:1":
+        return RelationshipType._N_1;
+      case "0:N":
+        return RelationshipType._0_N;
+      default:
+        throw new IllegalArgumentException( "Unknown join type \"" + spec + "\": use N:1 (inner) or 0:N (every row of the"
+          + " first table)" );
+    }
   }
 
   static void verify( File xmi, String jdbcUrl ) throws Exception {
@@ -299,6 +316,53 @@ public class MetadataBuilder {
         }
         System.out.printf( "  %-24s %2d categories, %3d columns%n", model.getName( LOCALE ),
           model.getCategories().size(), cols );
+        // CWBA-510: an outer join keeps every row of its first table. One row per first-table row (its columns,
+        // the key included, and one column of the other table) must come back as many rows as the table has.
+        for ( LogicalRelationship r : model.getLogicalRelationships() ) {
+          if ( r.getRelationshipType() == RelationshipType._N_1 ) {
+            continue;
+          }
+          queries++;
+          Query q = new Query( domain, model );
+          LogicalColumn other = null;
+          Category otherCategory = null;
+          for ( Category c : model.getCategories() ) {
+            for ( LogicalColumn lc : c.getLogicalColumns() ) {
+              if ( lc.getAggregationType() != AggregationType.NONE ) {
+                continue;
+              }
+              if ( lc.getLogicalTable() == r.getFromTable() ) {
+                q.getSelections().add( new Selection( c, lc, AggregationType.NONE ) );
+              } else if ( other == null && lc.getLogicalTable() == r.getToTable() ) {
+                other = lc;
+                otherCategory = c;
+              }
+            }
+          }
+          String join = model.getName( LOCALE ) + ": " + r.getFromTable().getId() + " to " + r.getToTable().getId() + " ("
+            + r.getRelationshipType() + ")";
+          if ( other == null || q.getSelections().isEmpty() ) {
+            failures++;
+            System.out.println( "  FAIL " + join + ": the model shows no column of one of its tables" );
+            continue;
+          }
+          q.getSelections().add( new Selection( otherCategory, other, AggregationType.NONE ) );
+          String table = String.valueOf( r.getFromTable().getPhysicalTable().getProperty( "target_table" ) );
+          long expected;
+          long got = 0;
+          try ( ResultSet rs = st.executeQuery( "SELECT COUNT(*) FROM \"" + table + "\"" ) ) {
+            rs.next();
+            expected = rs.getLong( 1 );
+          }
+          try ( ResultSet rs = st.executeQuery( new SqlGenerator().generateSql( q, LOCALE, null, dbMeta ).getQuery() ) ) {
+            while ( rs.next() ) {
+              got++;
+            }
+          }
+          boolean ok = got == expected;
+          failures += ok ? 0 : 1;
+          System.out.printf( "  %s %s: %,d rows, %s has %,d%n", ok ? "join" : "FAIL", join, got, table, expected );
+        }
       }
     }
     System.out.println( queries + " queries, " + failures + " failures" );

@@ -42,6 +42,10 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
 
   // ~ Constructors ==========================================================
 
+  /** A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. */
+  static final java.util.regex.Pattern SESSIONLESS = java.util.regex.Pattern.compile(
+    "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)" );
+
   public PentahoAwareCharacterEncodingFilter() {
     super();
   }
@@ -52,8 +56,9 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
   protected String selectEncoding( final ServletRequest request ) {
     if ( request instanceof HttpServletRequest ) {
       HttpServletRequest httpRequest = (HttpServletRequest) request;
-      String enc =
-          httpRequest.getSession( true ).getServletContext().getInitParameter(
+      // Requests that are answered without a sign-in and without a session (SESSIONLESS) get no session here either.
+      String enc = ( SESSIONLESS.matcher( String.valueOf( httpRequest.getServletPath() ) + String.valueOf( httpRequest.getPathInfo() ) ).matches()
+        ? httpRequest.getServletContext() : httpRequest.getSession( true ).getServletContext() ).getInitParameter(
             PentahoAwareCharacterEncodingFilter.INIT_PARAM_ENCODING );
       if ( StringUtils.isNotBlank( enc ) ) {
         if ( PentahoAwareCharacterEncodingFilter.logger.isDebugEnabled() ) {

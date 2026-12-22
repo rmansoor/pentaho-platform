@@ -32,7 +32,12 @@ public class PipelineRunRefused extends Exception {
     /** 503: no place to run pipelines is set up. */
     NOT_CONFIGURED,
     /** 503: the queue can't be reached. */
-    UNREACHABLE
+    UNREACHABLE,
+    /**
+     * 409: the pipeline needs an administrator's approval before it may run this way, for example a schedule of a person
+     * without administrator rights whose pipeline has script steps. The message says what to ask for.
+     */
+    APPROVAL_NEEDED
   }
 
   private final Kind kind;

@@ -13,7 +13,7 @@ import { FolderPickerDialog, folderItem } from '../files/FolderPickerDialog';
 import { useFileAccess } from '../files/file-actions';
 import { DATE_FORMATS } from './RunInBackgroundDialog';
 import { OwnerField } from './ScheduleOwner';
-import { CloudTargetField, cloudTargetProblem, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
+import { CloudFolders, CloudTargetField, cloudTargetProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
 import { formatDateTime } from '../files/format';
 import { currentLocale, t } from '../../i18n';
 import {
@@ -89,7 +89,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   const outputAccess = useFileAccess(folderItem(cloud ? home : form.outputFolder), !cloud);
   const outputReadOnly = !cloud && (outputAccess.isError || outputAccess.data?.write === false);
   const cloudOwner = isAdmin && owner !== user ? owner : undefined;
-  const cloudTargets = useCloudTargets(cloudOwner, cloud);
+  const cloudTargets = useCloudTargets(cloudOwner, cloud || picking);
   const chooseKind = (toCloud: boolean) => {
     if (toCloud === cloud) return;
     if (toCloud) setRepositoryFolder(form.outputFolder);
@@ -203,7 +203,7 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
         </div>
         <OutputKindChoice cloud={cloud} onChange={chooseKind} />
         {cloud ? (
-          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} />
+          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} onBrowse={() => setPicking(true)} />
         ) : (
           <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
             {(id) => (
@@ -316,8 +316,14 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
         initial={form.outputFolder}
         onClose={() => setPicking(false)}
         onChoose={(folder) => {
+          // a folder of a VFS connection sets the target too (CWBA-519); the repository's is kept to go back to
+          if (isCloudOutput(folder) && !cloud) setRepositoryFolder(form.outputFolder);
           set('outputFolder', folder);
           setPicking(false);
+        }}
+        more={{
+          roots: (tree) => <CloudFolders tree={tree} owner={cloudOwner} />,
+          describe: (path) => describeCloudOutput(path, cloudTargets.data),
         }}
       />
 

@@ -237,4 +237,20 @@
   -->
   <scheduler.failure.email.enabled>false</scheduler.failure.email.enabled>
 
+  <!--
+    Where the transformations and jobs of schedules run.
+
+    use-run-service
+      true  = they are handed to the pipeline run service, which runs them on workers. They never run
+              in this server instead: without the service, the schedule's run fails and says why.
+      false = they run in this server, as before
+    overlapping-schedule-runs (only with use-run-service)
+      true  = a schedule starts its next run even if its earlier one hasn't ended
+      false = that run is skipped, and the schedule goes on
+  -->
+  <pipelines>
+    <use-run-service>false</use-run-service>
+    <overlapping-schedule-runs>false</overlapping-schedule-runs>
+  </pipelines>
+
 </pentaho-system>
