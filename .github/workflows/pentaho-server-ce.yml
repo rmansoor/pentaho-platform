@@ -186,12 +186,20 @@ jobs:
             [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
             echo "rmansoor/$repo@$branch: run $id ($sha)"
             gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "smoke/dl-$repo"
-            find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
+            # CWBA-571: a plugin that is built as a package (.hpk) is installed as one, through the Plugin Manager;
+            # data-access has no package (the zip carries it), so its zip is unzipped as before
+            if compgen -G "smoke/dl-$repo/*.hpk" >/dev/null; then
+              cp smoke/dl-$repo/*.hpk smoke/plugins/
+            else
+              find "smoke/dl-$repo" -name '*.zip' -exec cp {} smoke/plugins/ \;
+            fi
           done
           ls -l smoke/plugins
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
+          # CWBA-571: stop and start again with the plugins in place
+          PENTAHO_SMOKE_RESTART: '1'
         run: |
           bash .github/ci-oak-smoke.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins "$RUNNER_TEMP/oak-smoke" \
             data-access analytics-studio studio-reporting studio-dashboards

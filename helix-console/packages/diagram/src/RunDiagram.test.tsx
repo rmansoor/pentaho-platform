@@ -107,4 +107,24 @@ describe('RunDiagram', () => {
     await userEvent.keyboard('{Enter}');
     expect(onOpen.mock.calls[0]![0].key).toBe('Load');
   });
+  it('lets what does not open be chosen, and outlines the chosen one', async () => {
+    const onOpen = vi.fn();
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <RunDiagram label="d" hops={[]} onOpen={onOpen} onSelect={onSelect} nodes={[node('Start', { opens: false }), node('Load', { opens: true })]} />,
+    );
+    const start = screen.getByRole('button', { name: /^Choose Start/ });
+    expect(start).toHaveAttribute('aria-pressed', 'false');
+    expect(start).not.toHaveAttribute('data-focus');
+    start.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'Start' }));
+    expect(onOpen).not.toHaveBeenCalled();
+    // What opens still opens.
+    expect(screen.getByRole('button', { name: /^Open Load/ })).not.toHaveAttribute('aria-pressed');
+
+    rerender(<RunDiagram label="d" hops={[]} onOpen={onOpen} onSelect={onSelect} selected="Start" nodes={[node('Start', { opens: false }), node('Load', { opens: true })]} />);
+    expect(screen.getByRole('button', { name: /^Choose Start/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Choose Start/ })).toHaveAttribute('data-focus', 'true');
+  });
 });
