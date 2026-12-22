@@ -33,9 +33,12 @@ import java.util.Properties;
  *   way.</li>
  *   <li>{@code auto-rollback=true} in the same file: an upgrade whose plugin does not load is rolled back to the kept
  *   previous version at the next start (CWBA-559; off unless set).</li>
+ *   <li>{@code live-connectors=false} in the same file: a new connector-only plugin waits for the next start like any
+ *   other install, instead of being usable at once (CWBA-633; on unless set).</li>
  * </ul>
  */
-public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned, boolean autoRollback ) {
+public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned, boolean autoRollback,
+                                   boolean liveConnectors ) {
 
   private static final Logger log = LoggerFactory.getLogger( PluginManagerConfig.class );
 
@@ -51,16 +54,18 @@ public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned, b
     }
     boolean unsigned = false;
     boolean rollback = false;
+    boolean live = true;
     if ( Files.isRegularFile( folders.settings() ) ) {
       Properties p = new Properties();
       try ( InputStream in = Files.newInputStream( folders.settings() ) ) {
         p.load( in );
         unsigned = Boolean.parseBoolean( p.getProperty( "allow-unsigned", "false" ).trim() );
         rollback = Boolean.parseBoolean( p.getProperty( "auto-rollback", "false" ).trim() );
+        live = !"false".equalsIgnoreCase( p.getProperty( "live-connectors", "true" ).trim() );
       } catch ( IOException e ) {
         log.error( "Plugin Manager: {} can't be read: {}", folders.settings(), e.getMessage() );
       }
     }
-    return new PluginManagerConfig( keys, unsigned, rollback );
+    return new PluginManagerConfig( keys, unsigned, rollback, live );
   }
 }

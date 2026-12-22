@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
@@ -32,7 +34,8 @@ import org.slf4j.LoggerFactory;
  * per start by {@link org.pentaho.platform.web.http.context.ConnectorRegistryListener} right after the Plugin Manager
  * has applied staged changes and before Spring starts, so the connection types they add are known when the repository
  * reads its connections. Each connector's driver lives in its own class loader (helix-plugin-core's
- * {@link ConnectorRegistry}), never in WEB-INF/lib or tomcat/lib.
+ * {@link ConnectorRegistry}), never in WEB-INF/lib or tomcat/lib. A new connector-only plugin installed while the
+ * server runs is added to the same registry ({@link #addLive}, CWBA-633); upgrades and removals wait for a start.
  */
 public final class Connectors {
 
@@ -40,6 +43,8 @@ public final class Connectors {
 
   private static volatile ConnectorRegistry registry;
   private static volatile Path drivers;
+  /** The plugins whose connectors were added since the start (CWBA-633), by folder name. */
+  private static final Set<String> addedLive = java.util.Collections.synchronizedSet( new TreeSet<>() );
 
   private Connectors() {
   }
@@ -47,6 +52,7 @@ public final class Connectors {
   /** Loads the connectors of {@code system}; a connector that can't be used is logged and left out. */
   public static synchronized ConnectorRegistry start( Path system ) {
     stop();
+    addedLive.clear();
     drivers = system.resolve( CustomerDrivers.FOLDER );
     ConnectorRegistry r;
     try {
@@ -87,6 +93,36 @@ public final class Connectors {
     }
     out.sort( null );
     return out;
+  }
+
+  /**
+   * Loads the connectors of a plugin installed while the server runs (CWBA-633), into the registry the server started
+   * with; nothing already loaded changes. The new connection types are offered at once.
+   *
+   * @return what was added and what was left out, or empty when the server has not loaded its connectors
+   */
+  public static synchronized Optional<ConnectorRegistry.Added> addLive( Path plugin ) throws java.io.IOException {
+    ConnectorRegistry r = registry;
+    if ( r == null ) {
+      return Optional.empty();
+    }
+    ConnectorRegistry.Added added = r.add( List.of( plugin ) );
+    String name = plugin.getFileName().toString();
+    added.problems().forEach( p -> log.warn( "Connectors: {} is not available: {}", p.connectorId(), p.message() ) );
+    added.loaded().forEach( c -> log.info( "Connectors: {} ({}) from plugin {}, added while the server runs", c.id(),
+      c.descriptor().name(), c.pluginId() ) );
+    if ( !added.loaded().isEmpty() || !added.waiting().isEmpty() ) {
+      addedLive.add( name );
+    }
+    ConnectorDialectProvider.forget();
+    return Optional.of( added );
+  }
+
+  /** The plugins (folder names) whose connectors were added while the server runs, since it started. */
+  public static Set<String> addedLive() {
+    synchronized ( addedLive ) {
+      return Set.copyOf( addedLive );
+    }
   }
 
   /** The loaded connectors, if the server has loaded them. */

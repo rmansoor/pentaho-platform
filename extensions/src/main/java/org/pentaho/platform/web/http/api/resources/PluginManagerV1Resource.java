@@ -29,6 +29,7 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.LiveConnectorInstall;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
@@ -245,7 +246,21 @@ public class PluginManagerV1Resource {
       body.put( "sha256", staged.sha256() );
       body.put( "signedBy", staged.signedBy() );
       body.put( "warnings", staged.warnings() );
-      body.put( "restartNeeded", true );
+      boolean restart = true;
+      if ( action == PluginStager.Action.INSTALL ) {
+        // a new plugin that only brings connectors is usable at once (CWBA-633)
+        LiveConnectorInstall.Outcome live = LiveConnectorInstall.tryNow( folders.system(), config, staged.id(), user(),
+          Clock.systemUTC() );
+        if ( live.live() ) {
+          restart = false;
+          body.put( "appliedNow", true );
+          body.put( "connectors", live.connectors() );
+          if ( !live.problems().isEmpty() ) {
+            body.put( "connectorProblems", live.problems() );
+          }
+        }
+      }
+      body.put( "restartNeeded", restart );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
       PluginAudit.line( "refused-" + action.json(), fileName, null, user(), e.getMessage() );
