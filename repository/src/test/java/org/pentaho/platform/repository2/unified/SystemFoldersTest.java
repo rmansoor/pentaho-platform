@@ -303,13 +303,31 @@ public class SystemFoldersTest {
     file( "/etc/datasets", true );
     file( "/etc/datasets/secure", true );
     file( "/etc/datasets/secure/vfs-connections.json", false );
-    file( "/etc/datasets/definitions", true );
+    file( "/etc/public-notes", true );
     assertThrows( SystemFolderRefusedException.class,
       () -> repository.getDataForRead( "/etc/datasets/secure/vfs-connections.json", NODE ) );
     assertThrows( SystemFolderRefusedException.class,
       () -> repository.createFile( "/etc/datasets/secure", new RepositoryFile.Builder( "x" ).build(), null, null ) );
     assertThrows( SystemFolderRefusedException.class, () -> repository.moveFile( "/etc/datasets", "/home/pub/d", null ) );
-    repository.getFile( "/etc/datasets/definitions" ); // other folders of Datasets aren't part of this
+    repository.getFile( "/etc/public-notes" ); // other folders under /etc aren't part of this
+  }
+
+  @Test
+  public void everyFolderOfTheSystemIsKept() {
+    administrator( false );
+    for ( String folder : SystemFolders.FOLDERS ) {
+      String inside = folder + "/x";
+      String parent = folder.substring( 0, folder.lastIndexOf( '/' ) );
+      file( parent, true );
+      file( folder, !folder.endsWith( ".json" ) );
+      file( inside, false );
+      file( folder + "-other", false );
+      assertThrows( folder, SystemFolderRefusedException.class, () -> repository.getFile( folder ) );
+      assertThrows( folder, SystemFolderRefusedException.class, () -> repository.getDataForRead( inside, NODE ) );
+      assertThrows( folder, SystemFolderRefusedException.class,
+        () -> repository.createFile( parent, new RepositoryFile.Builder( folder.substring( parent.length() + 1 ) ).build(), null, null ) );
+      repository.getFile( folder + "-other" ); // a name that only starts the same isn't kept
+    }
   }
 
   @Test

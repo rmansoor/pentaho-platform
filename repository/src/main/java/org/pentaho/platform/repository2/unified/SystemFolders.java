@@ -38,8 +38,11 @@ import java.util.concurrent.Callable;
 class SystemFolders {
   private static final Log logger = LogFactory.getLog( SystemFolders.class );
 
-  /** Single sign-on's users and access tokens; the secrets of Datasets (connections, keys of services). */
-  static final List<String> FOLDERS = List.of( "/etc/helix-sso", "/etc/datasets/secure" );
+  /** Read and written only as the system: */
+  static final List<String> FOLDERS = List.of(
+    "/etc/helix-sso", // single sign-on's users and access tokens
+    "/etc/datasets" // Datasets: definitions (one folder per dataset), run logs, versions, refreshes, lineage, settings and secrets
+  );
 
   private final IUnifiedRepository repository;
 
