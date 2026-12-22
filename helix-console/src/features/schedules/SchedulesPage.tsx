@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import { schedulerKeys, useJobs, useSchedulerSource, useSchedulerStatus } from '../../api/scheduler-context';
 import { kindOf } from '../../api/repo';
@@ -13,6 +13,7 @@ import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { ScheduleSheet } from './ScheduleSheet';
 import { BlockoutsCard } from './BlockoutsCard';
+import { describeNote, useScheduleNotes } from './schedule-notes';
 import { t } from '../../i18n';
 
 const stateLabel = (state: JobState) => t(`schedules.state.${state}`);
@@ -39,6 +40,7 @@ export function SchedulesPage() {
   const jobs = useJobs();
   const status = useSchedulerStatus();
   const source = useSchedulerSource();
+  const noteOn = useScheduleNotes();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
   const [owner, setOwner] = useState('');
@@ -286,6 +288,12 @@ export function SchedulesPage() {
                           <span className="truncate text-[12.5px] text-fg-muted" title={job.inputFile}>
                             {fileTitle(job.inputFile)} · {displayFolder(folderOf(job.inputFile))}
                           </span>
+                          {noteOn(job) && (
+                            <span className="mt-1 flex max-w-[420px] items-start gap-1.5 rounded-control bg-warning-bg px-2 py-1 text-[12.5px] text-warning-fg">
+                              <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+                              {describeNote(noteOn(job)!)}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </th>

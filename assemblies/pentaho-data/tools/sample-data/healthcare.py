@@ -617,6 +617,12 @@ procedures, lab results, medication orders and claims. Load into the 'healthcare
         ("TURNAROUND_HOURS", "DECIMAL(6,1)"), ("PATIENT_AGE_GROUP", "VARCHAR(6)"), ("GENDER", "VARCHAR(10)"),
         ("RESULT_COUNT", "INTEGER")], "LAB_RESULT_ID")
     s.index("LAB_RESULT", "RESULT_DATE_KEY")
+    # CWBA-462: LAB_RESULT summed by month and test, for an analysis model with an aggregate table. The name doesn't
+    # match Mondrian's own rule (AGG_..._LAB_RESULT), so only a model that names the table reads it.
+    t_labm = s.table("AGG_LAB_RESULT_MONTH", [
+        ("MONTH_KEY", "INTEGER"), ("YEAR_ID", "INTEGER"), ("QTR_NAME", "VARCHAR(4)"), ("MONTH_ID", "INTEGER"),
+        ("LAB_TEST_ID", "INTEGER"), ("RESULT_COUNT", "INTEGER"), ("IS_ABNORMAL", "INTEGER"), ("IS_CRITICAL", "INTEGER"),
+        ("TURNAROUND_HOURS", "DECIMAL(12,1)"), ("FACT_COUNT", "INTEGER")], ["MONTH_KEY", "LAB_TEST_ID"])
     t_med = s.table("MEDICATION_ORDER", [
         ("MED_ORDER_ID", "INTEGER"), ("ENCOUNTER_ID", "INTEGER"), ("PATIENT_ID", "INTEGER"), ("DRUG_ID", "INTEGER"),
         ("PROVIDER_ID", "INTEGER"), ("FACILITY_ID", "INTEGER"), ("PAYER_ID", "INTEGER"), ("ORDER_DATE_KEY", "INTEGER"),
@@ -1188,6 +1194,8 @@ procedures, lab results, medication orders and claims. Load into the 'healthcare
     t_labr.rows.sort(key=lambda r: (r[4], r[1], r[0]))
     t_med.rows.sort(key=lambda r: (r[7], r[1], r[0]))
     t_labr.rows = [(i,) + tuple(r[1:]) for i, r in enumerate(t_labr.rows, 1)]
+    for row in lab_months(t_labr.rows):
+        t_labm.add(*row)
     t_med.rows = [(i,) + tuple(r[1:]) for i, r in enumerate(t_med.rows, 1)]
     t_enc.rows.sort(key=lambda r: r[0])
     t_edx.rows.sort(key=lambda r: (r[0], r[1]))
@@ -1210,10 +1218,24 @@ procedures, lab results, medication orders and claims. Load into the 'healthcare
         ("ENCOUNTER_PROCEDURE", "ENCOUNTER_ID", "ENCOUNTER", "ENCOUNTER_ID"),
         ("ENCOUNTER_PROCEDURE", "PROCEDURE_CODE", "PROCEDURE_CODE", "PROCEDURE_CODE"),
         ("LAB_RESULT", "ENCOUNTER_ID", "ENCOUNTER", "ENCOUNTER_ID"), ("LAB_RESULT", "LAB_TEST_ID", "LAB_TEST", "LAB_TEST_ID"),
+        ("AGG_LAB_RESULT_MONTH", "LAB_TEST_ID", "LAB_TEST", "LAB_TEST_ID"),
         ("MEDICATION_ORDER", "ENCOUNTER_ID", "ENCOUNTER", "ENCOUNTER_ID"), ("MEDICATION_ORDER", "DRUG_ID", "DRUG", "DRUG_ID"),
     ]:
         s.fk(tbl, col, ref, rcol)
     return s
+
+
+def lab_months(results):
+    """One row of AGG_LAB_RESULT_MONTH for each month and test that has results in LAB_RESULT's rows."""
+    sums = {}
+    for r in results:
+        test, day, abnormal, critical, hours, count = r[3], r[4], r[8], r[9], r[10], r[13]
+        t = sums.setdefault((day // 100, test), [0, 0, 0, 0, 0])
+        for i, v in enumerate((count, abnormal, critical, round(hours * 10), 1)):
+            t[i] += v
+    for (month, test), (count, abnormal, critical, tenths, rows) in sorted(sums.items()):
+        m = month % 100
+        yield month, month // 100, "QTR%d" % ((m - 1) // 3 + 1), m, test, count, abnormal, critical, tenths / 10, rows
 
 
 def remap_col(table, idx, mapping):

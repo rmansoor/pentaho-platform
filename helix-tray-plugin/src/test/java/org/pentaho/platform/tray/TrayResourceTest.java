@@ -118,6 +118,16 @@ public class TrayResourceTest {
     return uri;
   }
 
+  private static UriInfo uri( String... nameAndValue ) {
+    UriInfo uri = mock( UriInfo.class );
+    jakarta.ws.rs.core.MultivaluedMap<String, String> params = new jakarta.ws.rs.core.MultivaluedHashMap<>();
+    for ( int i = 0; i < nameAndValue.length; i += 2 ) {
+      params.add( nameAndValue[ i ], nameAndValue[ i + 1 ] );
+    }
+    when( uri.getQueryParameters() ).thenReturn( params );
+    return uri;
+  }
+
   private TrayResource resource() {
     TrayResource r = new TrayResource( () -> config, () -> policy, () -> "admin",
       HttpClient.newBuilder().connectTimeout( Duration.ofMillis( 300 ) ).build() );
@@ -181,10 +191,25 @@ public class TrayResourceTest {
   // ---- Run logs (CWDI-230)
 
   private final List<String> audit = new CopyOnWriteArrayList<>();
+  private boolean auditOn = true;
+  private java.time.Instant now = java.time.Instant.parse( "2026-12-16T10:00:00Z" );
+  private final OncePer opened = new OncePer( Duration.ofMinutes( 10 ), new java.time.Clock() {
+    @Override public java.time.ZoneId getZone() {
+      return java.time.ZoneOffset.UTC;
+    }
+
+    @Override public java.time.Clock withZone( java.time.ZoneId zone ) {
+      return this;
+    }
+
+    @Override public java.time.Instant instant() {
+      return now;
+    }
+  }, 1000 );
 
   private TrayResource auditedResource( String user ) {
     return new TrayResource( () -> config, () -> policy, () -> user,
-      HttpClient.newBuilder().connectTimeout( Duration.ofMillis( 300 ) ).build(), audit::add );
+      HttpClient.newBuilder().connectTimeout( Duration.ofMillis( 300 ) ).build(), audit::add, () -> auditOn, opened );
   }
 
   @Test
@@ -201,6 +226,62 @@ public class TrayResourceTest {
     assertEquals( "/api/v1/runs/w1/b2c1-77/log?fromLine=0", seen.get( 1 ).uri );
     assertEquals( List.of( "run log read: user=suzy worker=w1 run=b2c1-77 fromLine=42 -> HTTP 200",
       "run log read: user=eve?run log read: user=suzy worker=w1 run=b2c1-77 fromLine=0 -> HTTP 200" ), audit );
+  }
+
+  // ---- Kept logs (CWDI-250)
+
+  @Test
+  public void aKeptLogIsAuditedBeforeTrayIsAsked() throws Exception {
+    trayAnswers( 200, "{\"text\":\"password=hunter2\\n\",\"nextLine\":17,\"truncated\":false,\"more\":false,\"running\":false}" );
+    TrayResource r = auditedResource( "suzy" );
+    Response log = r.getKeptLogText( "w1", "b2c1", "1000" );
+    assertEquals( "password=hunter2\n", body( log ).path( "text" ).asText() );
+    assertTrue( log.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    r.getKeptLogText( "w1", "b2c1", null );
+    r.getKeptDetails( "w1", "b2c1", uri( "path", "0:Load & go", "layoutId", "x" ) );
+    r.getKeptLog( "w1", "b2c1" );
+    assertEquals( List.of( "/api/v1/runs/w1/b2c1/kept/log?from=1000", "/api/v1/runs/w1/b2c1/kept/log?from=0",
+      "/api/v1/runs/w1/b2c1/kept/details?path=0%3ALoad+%26+go", "/api/v1/runs/w1/b2c1/kept" ),
+      seen.stream().map( s -> s.uri ).collect( java.util.stream.Collectors.toList() ) );
+    assertEquals( List.of( "kept run log read: user=suzy worker=w1 run=b2c1 from=1000",
+      "kept run log read: user=suzy worker=w1 run=b2c1 from=0", "kept run details read: user=suzy worker=w1 run=b2c1" ), audit );
+  }
+
+  @Test
+  public void withoutAnAuditLineNobodyGetsAKeptLog() throws Exception {
+    auditOn = false;
+    TrayResource r = auditedResource( "suzy" );
+    for ( Response refused : List.of( r.getKeptLogText( "w1", "c1", null ), r.getKeptDetails( "w1", "c1", uri() ) ) ) {
+      assertEquals( 503, refused.getStatus() );
+      assertEquals( "audit_off", body( refused ).path( "error" ).asText() );
+    }
+    TrayResource broken = new TrayResource( () -> config, () -> policy, () -> "suzy", HttpClient.newHttpClient(), line -> {
+      throw new IllegalStateException( "no space left" );
+    }, () -> true, opened );
+    org.junit.Assert.assertThrows( IllegalStateException.class, () -> broken.getKeptLogText( "w1", "c1", null ) );
+    org.junit.Assert.assertThrows( IllegalStateException.class, () -> broken.getKeptDetails( "w1", "c1", uri() ) );
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void keptLogsAreForAdministratorsAndValidIdsOnly() {
+    TrayResource r = auditedResource( "joe" );
+    for ( String id : new String[] { "..", "a/b", "a?b", "", "a\nb", null } ) {
+      assertEquals( 400, r.getKeptLog( "w1", id ).getStatus() );
+      assertEquals( 400, r.getKeptLogText( id, "c1", "0" ).getStatus() );
+      assertEquals( 400, r.getKeptDetails( "w1", id, uri() ).getStatus() );
+    }
+    for ( String from : new String[] { "", "-1", "1&a=b", "2147483648" } ) {
+      assertEquals( 400, r.getKeptLogText( "w1", "c1", from ).getStatus() );
+    }
+    assertEquals( 400, r.getKeptDetails( "w1", "c1", uri( "path", "Load" ) ).getStatus() );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    assertEquals( 403, r.getKeptLog( "w1", "c1" ).getStatus() );
+    assertEquals( 403, r.getKeptLogText( "w1", "c1", null ).getStatus() );
+    assertEquals( 403, r.getKeptDetails( "w1", "c1", uri() ).getStatus() );
+    assertTrue( seen.isEmpty() );
+    assertEquals( List.of( "kept run log refused: user=joe worker=w1 run=c1",
+      "kept run details refused: user=joe worker=w1 run=c1" ), audit );
   }
 
   @Test
@@ -221,6 +302,26 @@ public class TrayResourceTest {
       "change: user=suzy POST /jobs/" + job + "/cancel -> HTTP 200",
       "change: user=suzy DELETE /workers/w1?force=true -> HTTP 409",
       "change: user=eve??change: user=suzy POST /workers/w1/drain -> HTTP 409" ), audit );
+  }
+
+  @Test
+  public void stopsPausesAndResumesARunAndAuditsEveryAttempt() {
+    trayAnswers( 200, "{\"applied\":false,\"state\":\"finished\",\"jobCancelled\":false}" );
+    TrayResource r = auditedResource( "suzy" );
+    Response stopped = r.controlRun( "w1", "b2c1", "stop" );
+    assertEquals( 200, stopped.getStatus() );
+    assertTrue( String.valueOf( stopped.getEntity() ).contains( "\"applied\":false" ) );
+    r.controlRun( "w1", "b2c1", "pause" );
+    trayAnswers( 409, "{\"error\":\"run_control_unknown\"}" );
+    assertEquals( 409, r.controlRun( "w1", "b2c1", "resume" ).getStatus() );
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    assertEquals( 403, r.controlRun( "w1", "b2c1", "stop" ).getStatus() );
+    assertEquals( 400, r.controlRun( "../w1", "b2c1", "stop" ).getStatus() );
+    assertEquals( 400, r.controlRun( "w1", "b2c1/../x", "stop" ).getStatus() );
+    assertEquals( List.of( "change: user=suzy POST /runs/w1/b2c1/stop -> HTTP 200",
+      "change: user=suzy POST /runs/w1/b2c1/pause -> HTTP 200",
+      "change: user=suzy POST /runs/w1/b2c1/resume -> HTTP 409",
+      "change: user=suzy POST /runs/w1/b2c1/stop -> HTTP 403" ), audit );
   }
 
   @Test
@@ -278,6 +379,77 @@ public class TrayResourceTest {
     trayAnswers( 200, "{}" );
     assertEquals( 200, auditedResource( "admin" ).getRunLog( "w1", "c1", null ).getStatus() );
     assertEquals( 502, auditedResource( "admin" ).getEnvironment().getStatus() );
+  }
+
+  // ---- A run's details (CWDI-247)
+
+  @Test
+  public void detailsComeFromTrayUncachedWithOnlyThePathAndLayoutId() throws Exception {
+    trayAnswers( 200, "{\"kind\":\"job\",\"state\":\"running\"}" );
+    query.put( "path", List.of( "0:Load, then check", "1:Gr\u00f6\u00dfe/x&layoutId=y" ) );
+    query.putSingle( "layoutId", "kq3V_t-1" );
+    query.putSingle( "force", "true" );
+    Response r = auditedResource( "suzy" ).getRunDetails( "w1", "b2c1-77", uri() );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "running", body( r ).path( "state" ).asText() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertEquals( "/api/v1/runs/w1/b2c1-77/details?path=0%3ALoad%2C+then+check"
+      + "&path=1%3AGr%C3%B6%C3%9Fe%2Fx%26layoutId%3Dy&layoutId=kq3V_t-1", seen.get( 0 ).uri );
+  }
+
+  @Test
+  public void aRunThatIsPolledIsAuditedOnceForEachUserAndAgainAfterTenMinutes() {
+    trayAnswers( 404, "{\"error\":\"run_gone\"}" );
+    auditedResource( "suzy" ).getRunDetails( "w1", "c1", uri() );
+    trayAnswers( 200, "{}" );
+    for ( int i = 0; i < 100; i++ ) {
+      // Whatever the browser says it has, or looks into: the run was opened once.
+      query.putSingle( "layoutId", "id" + i );
+      query.putSingle( "path", "0:entry " + i );
+      auditedResource( "suzy" ).getRunDetails( "w1", "c1", uri() );
+      now = now.plusSeconds( 5 );
+    }
+    auditedResource( "joe\nrun details read: user=suzy" ).getRunDetails( "w1", "c1", uri() );
+    auditedResource( "suzy" ).getRunDetails( "w1", "c2", uri() );
+    now = now.plusSeconds( 100 );
+    auditedResource( "suzy" ).getRunDetails( "w1", "c1", uri() );
+    assertEquals( List.of(
+      "run details read: user=suzy worker=w1 run=c1 -> HTTP 404",
+      "run details read: user=suzy worker=w1 run=c1 -> HTTP 200",
+      "run details read: user=joe?run details read: user=suzy worker=w1 run=c1 -> HTTP 200",
+      "run details read: user=suzy worker=w1 run=c2 -> HTTP 200",
+      "run details read: user=suzy worker=w1 run=c1 -> HTTP 200" ), audit );
+  }
+
+  @Test
+  public void aNonAdminGetsNoDetailsAndTheAttemptIsAudited() {
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    Response r = auditedResource( "joe" ).getRunDetails( "w1", "c1", uri() );
+    assertEquals( 403, r.getStatus() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertTrue( seen.isEmpty() );
+    assertEquals( List.of( "run details read: user=joe worker=w1 run=c1 -> HTTP 403" ), audit );
+  }
+
+  @Test
+  public void badDetailsRequestsNeverReachTray() {
+    TrayResource r = auditedResource( "admin" );
+    for ( String id : new String[] { "..", "a/b", "a?b", "a%2fb", "", "a\nb", null } ) {
+      assertEquals( String.valueOf( id ), 400, r.getRunDetails( "w1", id, uri() ).getStatus() );
+      assertEquals( String.valueOf( id ), 400, r.getRunDetails( id, "c1", uri() ).getStatus() );
+    }
+    for ( String path : new String[] { "", "Load", "0:", "-1:Load", "1234567:Load", "0:" + "x".repeat( 201 ) } ) {
+      query.putSingle( "path", path );
+      assertEquals( path, 400, r.getRunDetails( "w1", "c1", uri() ).getStatus() );
+    }
+    query.put( "path", java.util.Collections.nCopies( 21, "0:Load" ) );
+    assertEquals( 400, r.getRunDetails( "w1", "c1", uri() ).getStatus() );
+    query.remove( "path" );
+    for ( String layout : new String[] { "", "a b", "a.b", "x".repeat( 65 ) } ) {
+      query.putSingle( "layoutId", layout );
+      assertEquals( layout, 400, r.getRunDetails( "w1", "c1", uri() ).getStatus() );
+    }
+    assertTrue( seen.isEmpty() );
   }
 
   /** org.pentaho is at ERROR in the server's log settings: without its own entry the audit logger writes nothing. */

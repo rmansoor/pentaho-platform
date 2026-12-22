@@ -419,7 +419,16 @@ export interface UploadOptions {
    * their owner.
    */
   archiveOwner: boolean;
+  /** The encoding of names and text files in the upload (charSet); the server's default is UTF-8. */
+  charset?: string;
+  /** How much the import log records (logLevel, a log4j level); ERROR by default. */
+  logLevel?: ImportLogLevel;
 }
+
+export const IMPORT_LOG_LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG'] as const;
+export type ImportLogLevel = (typeof IMPORT_LOG_LEVELS)[number];
+/** The encodings the classic import dialog offered. */
+export const IMPORT_CHARSETS = ['UTF-8', 'ISO-8859-1', 'windows-1252', 'US-ASCII', 'UTF-16'] as const;
 
 export interface UploadResult {
   ok: boolean;
@@ -490,7 +499,8 @@ const mantleSettingsSchema = z.object({
 /**
  * Reads the plugin content types from GET /api/mantle/settings, the same settings the GWT console
  * uses: plugin-content-type-N = ".prpt", plugin-content-type-N-command-M = "RUN",
- * plugin-content-type-N-command-perspective-M = "viewer" ("None" means generatedContent).
+ * plugin-content-type-N-command-perspective-M = "viewer" ("None" means generatedContent). A type without any
+ * command (CDF's .xcdf) opens with generatedContent too, the server's default for a plugin's files.
  * Extensions arrive with stray dots ("..xaction"). Exported for tests.
  */
 export function parseOpeners(json: unknown): Openers {
@@ -503,6 +513,7 @@ export function parseOpeners(json: unknown): Openers {
       const perspective = settings.get(`plugin-content-type-${i}-command-perspective-${c}`) ?? '';
       openers[ext] = !perspective || perspective === 'None' ? 'generatedContent' : perspective;
     }
+    if (ext && !settings.has(`plugin-content-type-${i}-command-0`)) openers[ext] ??= 'generatedContent';
   }
   return openers;
 }
@@ -641,7 +652,8 @@ export const httpRepoSource: RepoSource = {
     form.append('importDir', folder);
     for (const file of files) form.append('fileUpload', file, file.name);
     form.append('overwriteFile', String(options.overwrite));
-    form.append('logLevel', 'ERROR');
+    form.append('logLevel', options.logLevel ?? 'ERROR');
+    form.append('charSet', options.charset ?? 'UTF-8');
     form.append('retainOwnership', String(!options.archiveOwner));
     form.append('applyAclPermissions', String(options.archivePermissions));
     form.append('overwriteAclPermissions', String(options.archivePermissions));

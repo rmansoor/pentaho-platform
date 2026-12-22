@@ -1,28 +1,17 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { Card, cn, IconButton } from '@helix/ui';
+import { Card, IconButton } from '@helix/ui';
 import { usePdiStatus } from '../../api/admin';
-import { formatUptime, pdiRunUrl, type PdiRun, type PdiRunState } from '../../api/pdi-status';
+import { formatUptime, type PdiRun } from '../../api/pdi-status';
 import { formatSize } from '../files/format';
 import { QueryError } from '../files/QueryError';
+import { PdiRunBadge, PdiRunSheet, shortDate } from './PdiRunSheet';
 import { t } from '../../i18n';
-
-const STATE_TONE: Record<PdiRunState, string> = {
-  running: 'bg-accent-soft text-accent',
-  waiting: 'bg-divider text-fg-soft',
-  finished: 'bg-success-bg text-success-fg',
-  failed: 'bg-danger-bg text-danger-fg',
-  stopped: 'bg-divider text-fg-soft',
-  other: 'bg-divider text-fg-soft',
-};
-
-/** Kettle writes "yyyy/MM/dd HH:mm:ss.SSS" in the server's time zone; show it without the milliseconds. */
-const shortDate = (logDate?: string) => logDate?.replace(/\//g, '-').replace(/\.\d+$/, '') ?? '—';
 
 /** Administration > PDI status: what the server's Carte servlet is running, and the JVM's figures. */
 export function PdiStatusTab() {
   const status = usePdiStatus();
-  const navigate = useNavigate();
+  const [open, setOpen] = useState<PdiRun | null>(null);
 
   if (status.isPending) return <p className="m-0 text-fg-muted">{t('admin.pdi.loading')}</p>;
   if (status.isError) return <QueryError error={status.error} onRetry={() => void status.refetch()} />;
@@ -37,7 +26,6 @@ export function PdiStatusTab() {
     [t('admin.pdi.uptime'), s.uptimeMs !== undefined ? formatUptime(s.uptimeMs) : undefined],
     [t('admin.pdi.os'), s.os],
   ];
-  const open = (run: PdiRun) => void navigate({ to: '/content', search: { url: pdiRunUrl(run), title: run.name } });
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,7 +76,7 @@ export function PdiStatusTab() {
                     <th scope="row" className="px-[18px] py-2.5 font-normal">
                       <button
                         type="button"
-                        onClick={() => open(run)}
+                        onClick={() => setOpen(run)}
                         title={t('admin.pdi.openDetails')}
                         className="text-left font-semibold text-fg hover:text-accent hover:underline"
                       >
@@ -97,9 +85,7 @@ export function PdiStatusTab() {
                     </th>
                     <td className="px-3 py-2.5 text-fg-soft">{t(`admin.pdi.kind.${run.kind}`)}</td>
                     <td className="px-3 py-2.5">
-                      <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[run.state])}>
-                        {run.paused ? t('admin.pdi.paused') : run.status}
-                      </span>
+                      <PdiRunBadge run={run} />
                     </td>
                     <td className="px-3 py-2.5 font-mono text-[12.5px] tabular-nums text-fg-soft">{shortDate(run.logDate)}</td>
                     <td className="max-w-[320px] truncate px-[18px] py-2.5 text-danger-fg" title={run.error}>
@@ -112,6 +98,7 @@ export function PdiStatusTab() {
           </div>
         )}
       </Card>
+      {open && <PdiRunSheet key={`${open.kind}:${open.id}`} run={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }

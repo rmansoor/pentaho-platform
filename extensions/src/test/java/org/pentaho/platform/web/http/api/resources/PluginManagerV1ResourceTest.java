@@ -1,0 +1,140 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.web.http.api.resources;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
+
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.Response;
+import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class PluginManagerV1ResourceTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  PluginManagerV1Resource uploader( java.nio.file.Path system ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+    };
+  }
+
+  static FormDataContentDisposition file( String name ) {
+    return FormDataContentDisposition.name( "file" ).fileName( name ).build();
+  }
+
+  @Test
+  public void onlyAdministratorsMayInstall() {
+    Response r = resource( false, null ).stage( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ),
+      PluginStager.Action.INSTALL );
+    assertEquals( 403, r.getStatus() );
+  }
+
+  @Test
+  public void aRefusalAnswers422WithTheReasonsAndLeavesNoUploadBehind() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system2" ).toPath();
+    Response r = uploader( system ).install( new ByteArrayInputStream( "not a zip".getBytes() ),
+      file( "../../sales-1.0.0.hpk" ) );
+    assertEquals( 422, r.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) r.getEntity() );
+    assertEquals( "NOT_A_PACKAGE", body.get( "refusals" ).get( 0 ).get( "reason" ).asText() );
+    try ( var left = Files.list( new PluginManagerFolders( system ).uploads() ) ) {
+      assertEquals( 0, left.count() );
+    }
+  }
+
+  @Test
+  public void noFileIsARefusal() throws Exception {
+    Response r = uploader( tmp.newFolder( "system3" ).toPath() ).upgrade( null, null );
+    assertEquals( 422, r.getStatus() );
+  }
+
+  @Test
+  public void receiveStopsAtTheLimit() throws Exception {
+    java.nio.file.Path to = tmp.newFile().toPath();
+    assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );
+    assertFalse( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 11 ] ), to, 10 ) );
+  }
+
+  PluginManagerV1Resource resource( boolean admin, PluginInventory inventory ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return admin;
+      }
+
+      @Override
+      protected PluginInventory inventory() {
+        return inventory;
+      }
+    };
+  }
+
+  @Test
+  public void onlyAdministratorsMayList() {
+    Response r = resource( false, null ).installed();
+    assertEquals( 403, r.getStatus() );
+  }
+
+  @Test
+  public void listsThePluginsAsJson() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system" ).toPath();
+    Files.createDirectories( system.resolve( "cda" ) );
+    Files.writeString( system.resolve( "cda/plugin.xml" ), "<plugin name=\"cda\"/>" );
+    Response r = resource( true, new PluginInventory( system, () -> List.of( "cda" ), List::of ) ).installed();
+    assertEquals( 200, r.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) r.getEntity() );
+    assertFalse( body.get( "restartNeeded" ).asBoolean() );
+    JsonNode cda = body.get( "plugins" ).get( 0 );
+    assertEquals( "cda", cda.get( "id" ).asText() );
+    assertEquals( "running", cda.get( "status" ).asText() );
+    assertTrue( cda.get( "builtIn" ).asBoolean() );
+    assertTrue( cda.has( "sha256" ) );
+  }
+
+  @Test
+  public void theOlderPluginManagerPathsAreLeftToTheirResource() throws Exception {
+    assertEquals( "/plugin-manager/", PluginManagerResource.class.getAnnotation( Path.class ).value() );
+    assertEquals( "/plugin-manager/v1", PluginManagerV1Resource.class.getAnnotation( Path.class ).value() );
+    for ( String m : List.of( "getOverlays", "getPluginPerpectives", "getPluginIds", "getPluginSetting", "getPluginSettings" ) ) {
+      assertTrue( m, java.util.Arrays.stream( PluginManagerResource.class.getMethods() ).anyMatch( x -> x.getName().equals( m ) ) );
+    }
+  }
+}

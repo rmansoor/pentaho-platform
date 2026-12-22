@@ -16,7 +16,6 @@ export const common = {
   dismiss: 'Dismiss',
   skipToContent: 'Skip to content',
   database: 'Database',
-  connected: 'Connected.',
   favoriteAdded: 'Added "{name}" to favorites',
   favoriteRemoved: 'Removed "{name}" from favorites',
   optional: '{label} (optional)',

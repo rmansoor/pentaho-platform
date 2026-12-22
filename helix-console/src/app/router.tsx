@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   createRootRoute,
   createRoute,
@@ -25,10 +26,10 @@ const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([p
 
 // Home and Files are in the first download; the other areas load the first time they are opened
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
-const SchedulesPage = lazyRouteComponent(() => import('../features/schedules/SchedulesPage'), 'SchedulesPage');
+const SchedulesPage = lazyRouteComponent(() => withTexts(import('../features/schedules/SchedulesPage'), 'schedules'), 'SchedulesPage');
 const DataSourcesPage = lazyRouteComponent(() => import('../features/datasources/DataSourcesPage'), 'DataSourcesPage');
-const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets'), 'DatasetsPage');
-const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets'), 'DatasetEditorPage');
+const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets', 'schedules'), 'DatasetsPage');
+const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
 const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
 const ViewerPage = lazyRouteComponent(() => import('../features/viewer/ViewerPage'), 'ViewerPage');
@@ -165,7 +166,17 @@ const editDatasetRoute = createRoute({
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
-  component: AdminPage,
+  // The open tab, and where its plugin panel is (CWDI-246): a link to a worker or run in Tray can be shared.
+  validateSearch: (search: Record<string, unknown>): { tab?: string; at?: string } => ({
+    ...(typeof search.tab === 'string' && search.tab ? { tab: search.tab } : {}),
+    ...(typeof search.at === 'string' && search.at && search.at.length <= 500 ? { at: search.at } : {}),
+  }),
+  component: function AdminRoute() {
+    const address = adminRoute.useSearch();
+    const navigate = adminRoute.useNavigate();
+    const onAddress = useCallback((next: { tab?: string; at?: string }) => void navigate({ search: next, replace: true }), [navigate]);
+    return <AdminPage address={address} onAddress={onAddress} />;
+  },
 });
 
 const viewRoute = createRoute({

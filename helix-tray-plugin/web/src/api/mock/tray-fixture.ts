@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
 import {
+  isActiveRun,
   environmentSchema,
   jobSchema,
   type TrayJob,
@@ -11,6 +12,7 @@ import {
   type MetricPoint,
   type MetricStep,
   metricSeriesSchema,
+  runDetailsSchema,
   runLogSchema,
   runSchema,
   type TrayRun,
@@ -25,11 +27,13 @@ import jobsJson from './tray/jobs.json';
 import metricsJson from './tray/metrics.json';
 import runsJson from './tray/runs.json';
 import runLogJson from './tray/run-log.json';
+import jobDetailsJson from './tray/run-details-job.json';
+import transDetailsJson from './tray/run-details-trans.json';
 
 /*
  * Sample Tray data for `npm run dev:mock` and the tests. The JSON files are the canonical fixtures of the Tray
  * contract, copied unchanged from rmansoor/kettle-tray api/fixtures (workers and run-log.json: commit f82afed; jobs.json: 362eca5;
- * metrics.json, 24 h of 1-minute points for carte-worker-7f9c, and runs.json, 200 runs: CWDI-169):
+ * run-details-*.json and the workers' capabilities: CWDI-247; metrics.json, 24 h of 1-minute points for carte-worker-7f9c, and runs.json, 200 runs: CWDI-169):
  * 7 workers, one in each state plus a legacy 9.4 worker, and 11 jobs (7 queued, one dispatched, one running, two
  * ended). Refresh them from there rather than editing them here.
  */
@@ -53,6 +57,8 @@ export type TrayFixtureMode = 'normal' | 'empty' | 'disabled' | 'incomplete' | '
 
 export interface TrayFixtureOptions {
   mode?: TrayFixtureMode;
+  /** Whether Tray keeps the logs of ended runs (CWDI-250); it does unless told otherwise. */
+  keptLogs?: 'on' | 'off';
   /** The moment the fixtures' "now" maps to; defaults to the current time. */
   now?: number;
   delayMs?: number;
@@ -60,7 +66,7 @@ export interface TrayFixtureOptions {
 
 const URL = 'https://tray.internal:8443';
 
-export function createFixtureTraySource({ mode = 'normal', now = Date.now(), delayMs = 0 }: TrayFixtureOptions = {}): TraySource {
+export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now = Date.now(), delayMs = 0 }: TrayFixtureOptions = {}): TraySource {
   const shift = now - FIXTURE_NOW;
   const workers: TrayWorker[] = workerSchema.array().parse(rebase(workersJson.workers, shift));
   const details: Record<string, TrayWorkerDetail> = Object.fromEntries(
@@ -68,7 +74,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
   );
   const environment: TrayEnvironment = environmentSchema.parse(rebase(environmentJson, shift));
   const minutes = metricSeriesSchema.parse(rebase(metricsJson, shift)).points;
-  const runs: TrayRun[] = runSchema.array().parse(rebase(runsJson.runs, shift));
+  let runs: TrayRun[] = runSchema.array().parse(rebase(runsJson.runs, shift));
   let workerList = workers;
   let jobs: TrayJob[] = jobSchema.array().parse(rebase(jobsJson.jobs, shift));
 
@@ -112,7 +118,36 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
     return changed;
   };
 
-  return {
+  let readers: import('../tray').PipelineReaders = { state: 'none' };
+  const source: TraySource = {
+    getPipelineReaders: async () => (await wait(), readers),
+    scanPipelineReaders: async () => {
+      await wait();
+      readers = {
+        state: 'done',
+        result: {
+          finished: new Date(now).toISOString(),
+          looked: 85,
+          notYours: 3,
+          cut: false,
+          unreadable: ['/public/old/broken.prpt'],
+          tooLarge: ['/public/old/huge.prpt'],
+          entries: [
+            {
+              kind: 'report',
+              path: '/public/Sales/Orders by region.prpt',
+              owner: 'admin',
+              uses: [
+                { target: '/public/etl/orders.ktr', state: 'PATH', rows: true, job: false, via: null, exists: true },
+                { target: '${dir}/customers.ktr', state: 'COMPUTED', rows: true, job: false, via: null, exists: null },
+              ],
+            },
+            { kind: 'cda', path: '/public/dash/sales.cda', owner: 'suzy', uses: [{ target: '/public/etl/gone.ktr', state: 'PATH', rows: true, job: false, via: null, exists: false }] },
+            { kind: 'dashboard', path: '/public/dash/sales.wcdf', owner: 'suzy', uses: [{ target: '/public/dash/sales.cda', state: 'PATH', rows: true, job: false, via: 'cda', exists: true }] },
+          ],
+        },
+      };
+    },
     getConfig: async () => {
       await wait();
       return config;
@@ -139,25 +174,82 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       const points = id === metricsJson.workerId ? fold(minutes.filter((p) => Date.parse(p.at) >= from.getTime()), step) : [];
       return { workerId: id, step, points };
     },
-    listRuns: async (filter, cursor) => {
+    listRuns: async (query, cursor) => {
       if (failing) return fail();
       await wait();
       if (mode === 'empty') return { runs: [], nextCursor: null };
-      const matching = runs.filter((r) => (!filter.state || r.state === filter.state) && (!filter.workerId || r.workerId === filter.workerId));
+      const matching = runs.filter((r) => (!query.state || r.state === query.state) && (!query.workerId || r.workerId === query.workerId) && (!query.from || Date.parse(r.startedAt ?? '') >= Date.parse(query.from)));
       const start = cursor ? Number(cursor) : 0;
-      const page = matching.slice(start, start + 50);
-      return { runs: page, nextCursor: start + 50 < matching.length ? String(start + 50) : null };
+      const limit = query.limit ?? 50;
+      return { runs: matching.slice(start, start + limit), nextCursor: start + limit < matching.length ? String(start + limit) : null };
     },
-    // The log's end, then one more line as the run ends.
+    // The contract's log under the run's own name. One still going ends with the second part.
     getRunLog: async (workerId, carteId, fromLine) => {
       if (failing) return fail();
       await wait();
-      if (!runs.some((r) => r.workerId === workerId && r.carteId === carteId)) {
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) {
         throw new ApiError(404, '/tray/runs/log', 'Tray knows no such run on this worker.', 'unknown_run');
       }
-      const first = runLogSchema.parse(runLogJson);
-      if (fromLine === 0) return first;
-      return { ...first, text: '2026/12/08 10:03:55 - load_dw - Job execution finished\n', nextLine: fromLine + 1, running: false };
+      const sample = runLogSchema.parse(runLogJson);
+      const first = { ...sample, text: sample.text.replaceAll('load_dw', run.name) };
+      const end = run.state === 'failed'
+        ? `2026/12/08 10:03:55 - ${run.name} - ERROR (version 10.1.0.2-301, build 10.1.0.2-301) : ${run.error ?? 'Errors detected'}\n`
+        : `2026/12/08 10:03:55 - ${run.name} - Execution finished\n`;
+      if (!isActiveRun(run)) return { ...first, text: first.text + end, nextLine: first.nextLine + 1, running: false };
+      return fromLine === 0 ? first : { ...first, text: end, nextLine: fromLine + 1, running: false };
+    },
+    getKeptLog: async (workerId, carteId) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, '/tray/runs/kept', 'Tray knows no such run on this worker.', 'unknown_run');
+      const nothing = { shortened: false, truncated: false, details: false, retentionDays: 14 };
+      if (keptLogs === 'off') return { ...nothing, state: 'off', reason: 'no_key' };
+      if (isActiveRun(run) || !run.endedAt) return { ...nothing, state: 'none' };
+      const worker = workers.find((w) => w.workerId === workerId);
+      if (!worker?.capabilities?.includes('run-log')) return { ...nothing, state: 'unavailable', reason: 'run_log_unsupported' };
+      return { ...nothing, state: 'kept', details: true, keptAt: run.endedAt, expiresAt: new Date(Date.parse(run.endedAt) + 14 * 86_400_000).toISOString() };
+    },
+    getKeptLogText: (workerId, carteId, _from, signal) => source.getRunLog(workerId, carteId, 0, signal),
+    getKeptDetails: (workerId, carteId, path, signal) => source.getRunDetails(workerId, carteId, path, undefined, signal),
+    // The contract's job, and its transformation for every transformation and every entry that opens.
+    getRunDetails: async (workerId, carteId, path, layoutId) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, '/tray/runs/details', 'Tray knows no such run on this worker.', 'unknown_run');
+      const job = run.kind === 'job' && path.length === 0;
+      const sample = runDetailsSchema.parse(rebase(job ? jobDetailsJson : transDetailsJson, shift));
+      const step = path.at(-1)?.name;
+      const ended = !isActiveRun(run) || step === 'stg_orders';
+      const bad = run.state === 'failed' && !step;
+      if (layoutId === sample.layoutId) delete sample.layout;
+      if (path.length === 0) delete sample.execution;
+      if (!ended && run.state === 'paused') {
+        return { ...sample, state: 'paused', steps: sample.steps?.map((s) => (s.state === 'running' ? { ...s, state: 'paused' } : s)) };
+      }
+      if (!ended) return sample;
+      const end = run.state === 'stopped' && !step ? 'stopped' : bad ? 'failed' : 'finished';
+      const last = <T extends { state: TrayRun['state'] }>(x: T): T => (x.state === 'running' ? { ...x, state: end } : x);
+      return {
+        ...sample,
+        state: end,
+        steps: sample.steps?.map((s, i) => (i === 1 ? { ...last(s), errors: bad ? 1 : 0 } : { ...s, state: s.state === 'running' ? 'finished' : s.state })),
+        entries: sample.entries?.map((e) => (e.state === 'running' ? { ...last(e), ended: e.started, ms: 79_000, result: !bad, errors: bad ? 1 : 0 } : e)),
+      };
+    },
+    // Says "stopping", as Carte does; the next look at the run shows it stopped.
+    controlRun: async (workerId, carteId, action) => {
+      if (failing) return fail();
+      await wait();
+      const run = runs.find((r) => r.workerId === workerId && r.carteId === carteId);
+      if (!run) throw new ApiError(404, `/tray/runs/${action}`, 'Tray knows no such run on this worker.', 'unknown_run');
+      const from = { stop: ['running', 'paused'], pause: ['running'], resume: ['paused'] }[action];
+      if (!from.includes(run.state)) return { applied: false, state: run.state, jobCancelled: false };
+      const state = ({ stop: 'stopped', pause: 'paused', resume: 'running' } as const)[action];
+      runs = runs.map((r) => (r === run ? { ...r, state, endedAt: action === 'stop' ? new Date(now).toISOString() : r.endedAt } : r));
+      return { applied: true, state: action === 'stop' ? 'stopping' : state, jobCancelled: action === 'stop' && !!run.trayJobId };
     },
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),
@@ -180,6 +272,7 @@ export function createFixtureTraySource({ mode = 'normal', now = Date.now(), del
       return detail;
     },
   };
+  return source;
 }
 
 /** Folds 1-minute points into coarser steps the way Tray does: averages of averages are close enough for a mock. */

@@ -36,4 +36,13 @@ public interface IAclAwarePentahoMetadataDomainRepositoryImporter extends IPenta
   RepositoryFileAcl getAclFor( String domainId );
 
   boolean hasAccessFor( String domainId );
+
+  /**
+   * Before a domain is replaced, changed or removed: that takes write permission on the domain. A domain without
+   * permissions of its own, and one that doesn't exist, pass.
+   *
+   * @throws org.pentaho.platform.repository2.unified.DataSourceFileRefusedException if the user lacks that permission
+   */
+  default void checkMayChange( String domainId ) {
+  }
 }

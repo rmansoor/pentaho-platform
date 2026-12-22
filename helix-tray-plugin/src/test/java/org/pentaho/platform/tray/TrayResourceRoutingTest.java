@@ -119,13 +119,16 @@ public class TrayResourceRoutingTest extends JerseyTest {
   }
 
   @Test
-  public void routesARunLogToTrayAndRefusesAnEncodedPath() {
+  public void routesARunsLogAndDetailsToTrayAndRefusesAnEncodedPath() {
     assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/log" ).queryParam( "fromLine", "7" ).queryParam( "x", "1" )
       .request().get().getStatus() );
     assertEquals( List.of( "GET /api/v1/runs/w1/b2c1/log?fromLine=7" ), List.copyOf( seen ) );
+    assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/details" ).queryParam( "path", "0:a b", "1:c" ).request().get()
+      .getStatus() );
+    assertEquals( "GET /api/v1/runs/w1/b2c1/details?path=0%3Aa+b&path=1%3Ac", List.copyOf( seen ).get( 1 ) );
     assertEquals( 400, target( "helix-tray/api/runs/w1" ).path( "{id}/log" ).resolveTemplate( "id", "%2e%2e", false )
       .request().get().getStatus() );
-    assertEquals( 1, seen.size() );
+    assertEquals( 2, seen.size() );
   }
 
   @Test
@@ -148,6 +151,17 @@ public class TrayResourceRoutingTest extends JerseyTest {
     assertEquals( List.of( "GET /api/v1/jobs?state=QUEUED&state=RUNNING&limit=50", "GET /api/v1/jobs/" + JOB,
       "GET /api/v1/jobs/" + JOB + "/placement", "GET /api/v1/jobs/" + JOB + "/attempts",
       "POST /api/v1/jobs/" + JOB + "/cancel" ), seen );
+  }
+
+  @Test
+  public void routesStopPauseAndResumeOfARunAndNothingElse() {
+    for ( String action : List.of( "stop", "pause", "resume" ) ) {
+      assertEquals( 200, target( "helix-tray/api/runs/w1/b2c1/" + action ).request().post( Entity.text( "" ) ).getStatus() );
+    }
+    assertEquals( 404, target( "helix-tray/api/runs/w1/b2c1/kill" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 405, target( "helix-tray/api/runs/w1/b2c1/stop" ).request().get().getStatus() );
+    assertEquals( List.of( "POST /api/v1/runs/w1/b2c1/stop", "POST /api/v1/runs/w1/b2c1/pause",
+      "POST /api/v1/runs/w1/b2c1/resume" ), seen );
   }
 
   @Test

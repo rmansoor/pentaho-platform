@@ -179,8 +179,8 @@ export function problems(form: DatasetForm, hasNewFile: boolean): FormProblems {
       if (!form.ktrStep) p.ktrStep = 'datasets.editor.remote.problems.ktrStep';
       if (form.ktrMode === 'LIVE' && !form.ktrConnection) p.ktrConnection = 'datasets.editor.remote.problems.ktrConnection';
     } else if (form.origin === 'CLOUD') {
+      // An empty folder is the connection's root (CWBA-515).
       if (!form.remoteConnection) p.remoteConnection = 'datasets.editor.remote.problems.connection';
-      if (!form.remoteFolder.trim()) p.remoteFolder = 'datasets.editor.remote.problems.folder';
     } else if (form.origin === 'API') {
       if (!form.apiConnection) p.apiConnection = 'datasets.editor.remote.problems.apiConnection';
       if (!form.apiPath.trim() || /:\/\/|^\/\//.test(form.apiPath.trim())) p.apiPath = 'datasets.editor.remote.problems.apiPath';

@@ -665,7 +665,8 @@ public class FileServiceIT {
 
     verify( fileService.repository, times( 1 ) ).getFile( nullable( String.class ) );
     verify( mockWhiteList, times( 1 ) ).accept( nullable( String.class ) );
-    verify( fileService, times( 2 ) ).getRepository();
+    // once more for the data source's permissions, which the file's content follows under /etc/mondrian and /etc/metadata
+    verify( fileService, times( 3 ) ).getRepository();
     verify( fileService.repository, times( 1 ) ).getDataForRead( any( Serializable.class ), any( Class.class ) );
     verify( mockData, times( 1 ) ).getInputStream();
 
@@ -681,7 +682,7 @@ public class FileServiceIT {
     wrapper = fileService.doGetFileAsInline( "test" );
 
     verify( fileService.repository, times( 1 ) ).getFileById( nullable( String.class ) );
-    verify( fileService, times( 4 ) ).getRepository();
+    verify( fileService, times( 6 ) ).getRepository();
 
     assertEquals( mockRepoFile, wrapper.getRepositoryFile() );
     assertEquals( mockStreamingOutput, wrapper.getOutputStream() );

@@ -14,7 +14,6 @@
 
 package org.pentaho.platform.plugin.services.pluginmgr;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOCase;
 import org.apache.commons.io.filefilter.NameFileFilter;
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +43,6 @@ import org.pentaho.platform.util.xml.XMLParserFactoryProducer;
 import org.pentaho.platform.util.xml.dom4j.XmlDom4JHelper;
 import org.pentaho.ui.xul.impl.DefaultXulOverlay;
 
-import com.cronutils.utils.VisibleForTesting;
 
 import java.io.File;
 import java.io.FilenameFilter;
@@ -53,8 +51,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * An implementation of {@link IPluginProvider} that searches for plugin.xml files in the Pentaho system path and
@@ -65,7 +61,6 @@ import java.util.regex.Pattern;
 public class SystemPathXmlPluginProvider implements IPluginProvider {
 
   public static final String CLASS_PROPERRTY = "class";
-  private static final Pattern PLUGIN_DATE_STAMP_REGEX = Pattern.compile( "([\\w\\-]+)-2\\d{3}-[\\d\\-]+" );
   private static final org.slf4j.Logger log = LoggerFactory.getLogger( SystemPathXmlPluginProvider.class );
 
   /**
@@ -89,7 +84,8 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
     Arrays.sort( kids );  // default sort is by name, which is what we want
     // look at each child to see if it is a folder
     for ( File kid : kids ) {
-      if ( kid.isDirectory() ) {
+      // [helix] dot-folders (.plugin-manager and the like) are never plugins (CWBA-558)
+      if ( kid.isDirectory() && !kid.getName().startsWith( "." ) ) {
         try {
           processDirectory( plugins, kid, session );
         } catch ( Throwable t ) {
@@ -117,12 +113,10 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
     if ( kids == null || kids.length == 0 ) {
       return;
     }
-    // if the folder is marked for deletion, then delete it 
-    FilenameFilter deleteFilter = new NameFileFilter( ".plugin-manager-delete", IOCase.SENSITIVE ); //$NON-NLS-1$
-    kids = folder.listFiles( deleteFilter );
-    if ( kids != null && kids.length > 0 ) {
-      log.debug( "Deleting plugin directory marked for deletion: {}", folder.getAbsolutePath() );
-      deleteFolder( folder );
+    // [helix] a folder the old Marketplace marked for deletion is skipped, never deleted (CWBA-558)
+    if ( new File( folder, ".plugin-manager-delete" ).exists() ) {
+      log.warn( "Skipping {}: the old Marketplace marked it for deletion. Delete the folder or the "
+        + ".plugin-manager-delete file in it.", folder.getAbsolutePath() );
       return;
     }
     // see if we should ignore this plugin because it is marked to be ignored
@@ -133,7 +127,9 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
       return;
     }
 
-    folder = cleanUpUninstalledPlugins( folder, deleteFilter, ignoreFilter );
+    // [helix] The old Marketplace's rules (delete a folder holding .plugin-manager-delete, rename a folder named like
+    // name-2026-12-10) are gone: nothing writes those markers any more, and the rename hit hand-made backups. A marked
+    // folder is only skipped (above). The Plugin Manager applies its changes before plugins load (CWBA-558).
 
     boolean hasLib = false;
     filter = new NameFileFilter( "lib", IOCase.SENSITIVE ); //$NON-NLS-1$
@@ -175,83 +171,6 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
       throw new PlatformPluginRegistrationException( Messages.getInstance().getErrorString(
         "PluginManager.ERROR_0005_CANNOT_PROCESS_PLUGIN_XML", path ) ); //$NON-NLS-1$
     }
-  }
-
-  /*
-   * This method ensures that if a plugin folder was uninstalled by the plugin manager, we delete it.
-   * If a plugin was newly installed by the plugin manager (still has a date stamp on the end of the name),
-   * we rename it to the base folder name without the date stamp.
-   */
-  private File cleanUpUninstalledPlugins( File folder, FilenameFilter deleteFilter, FilenameFilter ignoreFilter ) {
-    // strip off any datestamp left from the plugin manager to leave only the base folder name
-    log.debug( "Checking for datestamp on plugin folder: {}", folder.getAbsolutePath() );
-    String newFolderName = stripDateStampFromFolderName( folder.getName() );
-    if ( !folder.getName().equals( newFolderName ) ) {
-      // The plugin folder had a date stamp on the end of the name which was removed.
-      // Check if a folder with the new name already exists
-      File parent = folder.getParentFile();
-      FilenameFilter newFolderFilter = new NameFileFilter( newFolderName, IOCase.SENSITIVE );
-      File[] matchingFolders = parent.listFiles( newFolderFilter );
-      boolean canRenameFolder = false;
-      if ( matchingFolders != null && matchingFolders.length == 1 ) { //it either matches or it doesn't
-        // folder already exists; check whether it is marked to be ignored and deleted by the plugin manager
-        File oldPluginFolder = matchingFolders[ 0 ];
-        File[] ignoreFiles = oldPluginFolder.listFiles( ignoreFilter );
-        File[] deleteFiles = oldPluginFolder.listFiles( deleteFilter );
-        if ( null != ignoreFiles && ignoreFiles.length == 1 && null != deleteFiles && deleteFiles.length == 1 ) {
-          // we can and should delete this folder before we rename the other one
-          log.debug( "Deleting old plugin folder marked for deletion: {}", oldPluginFolder.getAbsolutePath() );
-          deleteFolder( oldPluginFolder );
-          canRenameFolder = true;
-        } else {
-          // log an error since we can't get rid of the old plugin to allow the new one to load correctly
-          String msg = Messages.getInstance().getErrorString(
-            "PluginManager.ERROR_0030_CANNOT_DELETE_CONFLICTING_PLUGIN_FOLDER", oldPluginFolder.getName(), folder
-              .getName() );
-          Logger.error( getClass().toString(), msg );
-          canRenameFolder = false;
-        }
-      } else {
-        canRenameFolder = true;
-      }
-      if ( !canRenameFolder || !folder.renameTo( new File( parent, newFolderName ) ) ) {
-        String msg = Messages.getInstance().getErrorString(
-          "PluginManager.ERROR_0028_CANNOT_RENAME_PLUGIN_FOLDER", folder.getName(), newFolderName );
-        Logger.error( getClass().toString(), msg );
-        PluginMessageLogger.add( msg );
-      } else {
-        // rename was successful, so we can continue processing the plugin
-        folder = new File( parent, newFolderName );
-      }
-    }
-    return folder;
-  }
-
-  private void deleteFolder( File folder ) {
-    // delete the folder and its contents
-    try {
-      FileUtils.deleteDirectory( folder );
-      log.debug( "Deleted plugin directory: {}", folder.getAbsolutePath() );
-      String msg = Messages.getInstance().getString(
-        "PluginManager.PLUGIN_FOLDER_DELETED", folder.getAbsolutePath() );
-      Logger.info( getClass().toString(), msg );
-      PluginMessageLogger.add( msg );
-    } catch ( Exception e ) {
-      String msg = Messages.getInstance().getErrorString(
-        "PluginManager.ERROR_0029_CANNOT_DELETE_PLUGIN_FOLDER", folder.getAbsolutePath() );
-      Logger.error( getClass().toString(), msg, e );
-      PluginMessageLogger.add( msg );
-    }
-  }
-
-  @VisibleForTesting
-  protected String stripDateStampFromFolderName( String folderName ) {
-    if ( null == folderName ) {
-      return null;
-    }
-    Matcher matcher = PLUGIN_DATE_STAMP_REGEX.matcher( folderName );
-
-    return matcher.matches() ? matcher.group( 1 ) : folderName;
   }
 
   protected PlatformPlugin createPlugin( Document doc, IPentahoSession session, String folder, boolean hasLib ) {

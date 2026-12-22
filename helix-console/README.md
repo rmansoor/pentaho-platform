@@ -44,11 +44,12 @@ helix-console/
   the Files page. New > Database connection opens the connection editor (below).
 - **Database connections:** New / Edit on Data sources (and New > Database connection). Types from
   `GET /plugin/data-access/api/dialect/getDatabaseTypes` (default port per type); Native (JDBC) or
-  JNDI. Test is `PUT /plugin/data-access/api/connection/test`: 200 with a sentence on success, 500
-  with an HTML error page on failure, so the console shows its own message. Save is
+  JNDI. Test is `POST /plugin/data-access/api/v2/connections/test` (CWBA-438): `{connected, reason?}`, and the
+  console has a message for each reason. It saves nothing. Save is
   `PUT …/datasource/jdbc/connection/{name}` (204; adds or updates). The server never returns the
-  password; a blank password on save or test keeps the saved one. Fields the form doesn't edit
-  (pooling, extra options, attributes) are passed back unchanged.
+  password; a blank password on save or test stands for the saved one, and a test of a changed address
+  or option asks for it (422 at `password`). Fields the form doesn't edit (pooling, extra options,
+  attributes) are passed back unchanged.
 - **Command palette:** Ctrl+K / ⌘K, or the search box in the top bar. It jumps to areas and Trash,
   opens favorites, and toggles the menu; type to filter, arrows to move, Enter to run.
 
@@ -153,6 +154,10 @@ ACL quirks on the server (`GET/PUT /repo/files/{id}/acl`):
 in plain words, next and last run, owner and state, with search and owner/state filters. Row actions:
 run now, pause/resume, delete (confirmed). A status pill shows whether the scheduler as a whole is
 running; administrators can pause or start it, and a banner warns while it is paused.
+
+A schedule's owner sees a note under its name when the last run's rows may not match the screen (CWBA-446). The
+Studio plugins keep it in the owner's user setting `studio.schedule-notes`, by `lineage-id`, until a run without the
+problem (`src/features/schedules/schedule-notes.ts`).
 
 It talks to the scheduler plugin's **v1** API (`/pentaho/plugin/scheduler-plugin/api/scheduler`).
 The server logs v1 as deprecated in favour of `/api/v2/scheduler`, but 11.1 doesn't ship v2 (404), so

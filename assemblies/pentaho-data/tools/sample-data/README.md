@@ -1,20 +1,24 @@
-# Healthcare and SaaS sample data
+# Healthcare, SaaS and retail sample data
 
-Two synthetic data sets for Analytics Studio, Studio Reporting and Studio Dashboards, alongside SteelWheels.
+Three synthetic data sets for Analytics Studio, Studio Reporting and Studio Dashboards, alongside SteelWheels.
 Everything here is generated: no real patients, providers, companies or people.
 
 | Database | Connection | Mondrian catalog | Metadata domain | Studio samples |
 |---|---|---|---|---|
 | `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
 | `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
+| `retail` (Larkfield Outfitters, a home, garden and outdoor retailer; working name) | `Retail` (`jdbc/Retail`) | to follow | to follow | to follow |
 
-Both cover January 2022 to November 2026.
+All three cover January 2022 to November 2026.
 
 ## What's in them
 
 **healthcare:** 3,000 patients, 26 facilities in 17 states, 658 providers, about 26,000 encounters (outpatient,
 telehealth, emergency, observation, inpatient, day surgery), 50,000 diagnoses (ICD-10-CM), 38,000 procedures,
 68,000 lab results, 32,000 medication orders, and claim financials on every encounter.
+
+`AGG_LAB_RESULT_MONTH` holds the lab results summed by month and test (1,163 rows). It is for an analysis model that
+shows aggregate tables; the `Healthcare` catalog doesn't use it. Servers get it at their next start, like the other tables.
 
 The data has realistic shapes to find:
 - winter respiratory peaks, and COVID-19 visits falling after 2022
@@ -36,10 +40,24 @@ The data has realistic shapes to find:
 - enterprise seat expansion
 - churn tied to low usage, poor support and low NPS
 
+**retail** (CWBA-525): 3,000 customers in four regions, 132 products in 20 categories and 6 departments, 10 stores,
+3 warehouses, 29 promotions, about 9,100 orders with 18,500 order lines (stores and a web shop), 1,200 returns and
+monthly stock by product and warehouse (23,000 rows). The script is held under 6 MB: `generate.py` stops when it is
+bigger (3.3 MB now).
+
+The data has realistic shapes to find:
+- a November-December peak and a spring garden season
+- the web shop growing from 23% of orders in 2022 to 40% in 2026
+- a 6% price increase in March 2023
+- promotions that lift orders and cut margin; Black Friday week has the deepest discount (25%) and the largest lift
+- returns higher online (8.0% of lines) than in stores (5.5%)
+- a patio-heater supply gap in August-October 2023: stockouts and lost sales, then a slow restart
+- loyalty tiers: Platinum customers spend about ten times as much as plain members
+
 ## Regenerating
 
 ```sh
-python3 generate.py                    # rewrites ../../src/main/resources/data/hsqldb/{healthcare,saas}.script
+python3 generate.py                    # rewrites ../../src/main/resources/data/hsqldb/{healthcare,saas,retail}.script
 python3 generate.py --csv /some/dir    # also writes one CSV per table
 python3 studio_samples.py              # rewrites the Studio samples and their exportManifest.xml entries
 ```
@@ -60,15 +78,43 @@ java -cp "$W/lib/*:/tmp/spec" MetadataBuilder /tmp/spec/healthcare.json ../../..
 java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .../healthcare.xmi jdbc:hsqldb:file:/path/healthcaredb
 ```
 
+## Reports made in the web Report Designer
+
+The seven `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/Reports` were made in the web Report
+Designer, on the metadata domains. `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
+stops when one is missing. To change one, edit it in the designer, download it and replace the file here.
+
+- **Description:** set it under Report properties in the designer. The importer takes a report's title and description
+  from the file, not from the manifest; keep the text in `PRPTS` the same.
+- **Dates:** give a date parameter a default value formula such as `=DATE(2026;10;1)`. A plain default is saved as a
+  moment in the author's time zone, so it can be another day on a server elsewhere.
+
+## Who can read the metadata models
+
+Everyone signed in can read the models of both domains, and administrators can change them
+(`MetadataBuilder.java`). A model without this setting is for administrators only, and reports on it fail for everyone
+else with "Failed to parse query".
+
+## Servers that already exist
+
+Nothing is added to an existing server by itself. An administrator can import `samples.zip` without overwriting: that adds
+what is missing and leaves every file that is there as it is. It also leaves the two metadata domains as they are, and
+in servers set up before CWBA-445 those are for administrators only. To let others run the reports, import
+`healthcare.xmi` and `saas.xmi` again as metadata data sources and replace the old ones (changes made to them are lost),
+or give the roles access in the models.
+
 ## How the seed scripts load
 
 `HsqldbStartupListener` runs `data/hsqldb/<db>.script` on every server start and skips only "already exists" and
 key-violation errors. So every table has a primary key, rows go in multi-row INSERTs, and foreign keys are added after
 the data. On a restart the first duplicate key fails each INSERT at once: nothing is appended, and the re-run takes
-under a second. The standalone `start_hypersonic` scripts keep both databases in memory and load them with SqlTool.
+under a second. The standalone `start_hypersonic` scripts keep the sample databases in memory and load them with SqlTool.
 
 ## Notes
 
+- `SET DATABASE SQL AVG SCALE 4` in both scripts gives averages four decimals. Without it HSQLDB cuts the average of a
+  whole-number column (scores, waits, days) off to a whole number. It runs on every start, so databases that already
+  exist get it too.
 - The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the
   domain is `healthcare.xmi`, like `steel-wheels`), so Studio reports reference `healthcare.xmi` and `saas.xmi`.
 

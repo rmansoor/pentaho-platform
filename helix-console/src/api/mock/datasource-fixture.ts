@@ -1,4 +1,4 @@
-import { connectionFormFrom, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
+import { connectionFormFrom, describeTest, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
 
 /** The sample install's data sources (matches a fresh Pentaho Server 11.1). */
 const SAMPLE: DataSource[] = [
@@ -44,8 +44,8 @@ export function createFixtureDataSourceSource(
     async testConnection(body) {
       const c = JSON.parse(body) as Record<string, unknown>;
       return c.hostname === 'db.example.com' || c.accessType === 'JNDI'
-        ? { ok: true, message: `Connection to database [ ${String(c.databaseName)} ] succeeded` }
-        : { ok: false, message: '' };
+        ? describeTest(c, 200, { connected: true })
+        : describeTest(c, 200, { connected: false, reason: 'unreachable' });
     },
     async saveConnection(name, body) {
       const c = JSON.parse(body) as Record<string, unknown>;

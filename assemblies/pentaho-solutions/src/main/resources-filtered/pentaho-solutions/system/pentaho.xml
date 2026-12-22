@@ -13,16 +13,16 @@
   <waitSeconds>30</waitSeconds>
 
   <!--
-    The login-show-users-list setting when set to true, will show a drop-down list of the default
-    sample pentaho users (admin,suzy,pat,tiffany) in the login dialog which is shown when a user attemps
-    to login to the Pentaho User Console (PUC).
+    The login-show-users-list setting, when true, shows a drop-down list of users in the sign-in dialog. Off since
+    CWBA-525: a server ships with no sample users to list, and the sign-in page names nobody.
   -->
-  <login-show-users-list>true</login-show-users-list>
+  <login-show-users-list>false</login-show-users-list>
 
   <!--
-    If true, show hint about sample users. Ultimately, should replace login-show-users-list.
+    If true, show a hint about sample users. Off for the same reason: the sample users are made by an administrator
+    (Administration > Users > Sample users) with passwords of their own, so there is nothing to hint at.
   -->
-  <login-show-sample-users-hint>true</login-show-sample-users-hint>
+  <login-show-sample-users-hint>false</login-show-sample-users-hint>
 
   <!--
     The download-roles defines user/roles that have download action permissions.
@@ -236,5 +236,21 @@
     false = do not send scheduler-level failure emails
   -->
   <scheduler.failure.email.enabled>false</scheduler.failure.email.enabled>
+
+  <!--
+    Where the transformations and jobs of schedules run.
+
+    use-run-service
+      true  = they are handed to the pipeline run service, which runs them on workers. They never run
+              in this server instead: without the service, the schedule's run fails and says why.
+      false = they run in this server, as before
+    overlapping-schedule-runs (only with use-run-service)
+      true  = a schedule starts its next run even if its earlier one hasn't ended
+      false = that run is skipped, and the schedule goes on
+  -->
+  <pipelines>
+    <use-run-service>false</use-run-service>
+    <overlapping-schedule-runs>false</overlapping-schedule-runs>
+  </pipelines>
 
 </pentaho-system>

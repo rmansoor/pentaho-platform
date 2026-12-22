@@ -102,6 +102,8 @@ class Script:
             f.write('CREATE USER "pentaho_user" PASSWORD \'password\';\n')
             f.write('CREATE USER "pentaho_admin" PASSWORD \'password\';\n')
             f.write('GRANT DBA TO "pentaho_admin";\n')
+            # CWBA-437: HSQLDB's average of a whole-number column is a whole number (9.857 comes out as 9) unless this is set
+            f.write("SET DATABASE SQL AVG SCALE 4;\n")
             for t in self.tables:
                 f.write(t.ddl() + "\n")
             for t, cols in self.indexes:

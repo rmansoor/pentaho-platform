@@ -45,10 +45,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -63,7 +65,9 @@ import java.util.regex.Pattern;
  * <p>
  * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
  * with the user, worker, run and position, never the text: Tray itself only sees the admin token. Every change to a
- * worker or job is written there too.
+ * worker or job is written there too. A run's details (CWDI-247) are asked for every few seconds, so they get one line
+ * for each user and run, and another after ten minutes. What Tray keeps of an ended run (CWDI-250) is audited before
+ * Tray is even asked: without that line nobody gets it.
  * <p>
  * Errors: 403 {@code forbidden}; 503 {@code tray_disabled} when Tray isn't configured; 502 {@code tray_unreachable}
  * when Tray can't be reached, and {@code tray_auth_failed} when it refuses the admin token (never a 401, which the
@@ -87,6 +91,11 @@ public class TrayResource {
   private static final Pattern WORKER_ID = Pattern.compile( "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" );
   /** Carte object ids are UUIDs; anything that could change the path is refused. */
   private static final Pattern CARTE_ID = WORKER_ID;
+  /** An entry's copy number and name, and how deep a sub-run can be (CWDI-247). */
+  private static final Pattern PATH_PART = Pattern.compile( "^[0-9]{1,6}:.{1,200}$", Pattern.DOTALL );
+  private static final int MAX_PATH = 20;
+  private static final Pattern LAYOUT_ID = Pattern.compile( "^[A-Za-z0-9_-]{1,64}$" );
+  private static final List<String> DETAILS_PARAMS = List.of( "path", "layoutId" );
   private static final Pattern LINE = Pattern.compile( "^[0-9]{1,10}$" );
   /** Tray job ids are UUIDs (CWDI-187). */
   private static final Pattern JOB_ID =
@@ -97,6 +106,7 @@ public class TrayResource {
   private static final List<String> RUN_FILTERS = List.of( "worker", "status", "kind", "from", "to", "limit", "cursor" );
   private static final List<String> JOB_FILTERS = List.of( "state", "limit" );
 
+  private static final OncePer OPENED = new OncePer( Duration.ofMinutes( 10 ), Clock.systemUTC(), 10_000 );
   private static volatile HttpClient sharedHttp;
   private static volatile CachedConfig cachedConfig;
 
@@ -105,6 +115,8 @@ public class TrayResource {
   private final Supplier<String> userName;
   private final HttpClient http;
   private final Consumer<String> audit;
+  private final BooleanSupplier auditOn;
+  private final OncePer opened;
 
   public TrayResource() {
     this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
@@ -113,16 +125,76 @@ public class TrayResource {
 
   TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
                 HttpClient http ) {
-    this( config, policy, userName, http, LogFactory.getLog( AUDIT )::info );
+    this( config, policy, userName, http, LogFactory.getLog( AUDIT )::info, LogFactory.getLog( AUDIT )::isInfoEnabled,
+      OPENED );
   }
 
   TrayResource( Supplier<TrayProxyConfig> config, Supplier<IAuthorizationPolicy> policy, Supplier<String> userName,
-                HttpClient http, Consumer<String> audit ) {
+                HttpClient http, Consumer<String> audit, BooleanSupplier auditOn, OncePer opened ) {
     this.config = config;
     this.policy = policy;
     this.userName = userName;
     this.http = http;
     this.audit = audit;
+    this.auditOn = auditOn;
+    this.opened = opened;
+  }
+
+  // ---------------------------------------------------------------- what reads rows from a transformation (CWDI-331)
+
+  /** The last scan of the person asking, while the server runs: {"state": "none" | "running" | "done", "result": …}. */
+  private static final java.util.Map<String, Object> SCANS = new java.util.concurrent.ConcurrentHashMap<>();
+  private static final java.util.concurrent.atomic.AtomicBoolean SCANNING = new java.util.concurrent.atomic.AtomicBoolean();
+
+  @GET
+  @Path( "/pipeline-readers" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getPipelineReaders() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    Object last = SCANS.get( userName.get() );
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "state", last == null ? ( SCANNING.get() ? "busy" : "none" ) : last instanceof String s ? s : "done" );
+    if ( last instanceof PipelineReadersScan.Result r ) {
+      out.put( "result", r );
+    }
+    return json( 200, out );
+  }
+
+  /**
+   * Starts a scan as the person asking; one at a time on the server. 202 when it started, 409 while another runs. Reads
+   * files, changes nothing.
+   */
+  @POST
+  @Path( "/pipeline-readers/scan" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response scanPipelineReaders() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    if ( !SCANNING.compareAndSet( false, true ) ) {
+      return json( 409, Map.of( "error", "scan_running" ) );
+    }
+    String user = userName.get();
+    SCANS.put( user, "running" );
+    audit.accept( "user=" + user + " action=pipeline-readers-scan" );
+    Thread scan = new Thread( () -> {
+      try {
+        org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo =
+          PentahoSystem.get( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
+        int all = org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsSystem( () -> PipelineReadersScan.count( repo ) );
+        SCANS.put( user, org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsUser( user, () -> PipelineReadersScan.scan( repo, all ) ) );
+      } catch ( Exception | LinkageError e ) {
+        logger.error( "The scan for reports that read from transformations failed", e );
+        SCANS.put( user, "failed" );
+      } finally {
+        SCANNING.set( false );
+      }
+    }, "pipeline-readers-scan" );
+    scan.setDaemon( true );
+    scan.start();
+    return json( 202, Map.of( "state", "running" ) );
   }
 
   /** {@code {"enabled": false}}, or the Tray URL and whether the settings are complete. Never the token. */
@@ -205,6 +277,127 @@ public class TrayResource {
     return response;
   }
 
+  /**
+   * A run's steps or entries with their figures, and its layout (CWDI-247). {@code path} (copy:name, more than once)
+   * opens what an entry of a job ran; with the {@code layoutId} the page has, the layout comes only when it differs.
+   */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/details" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getRunDetails( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                                 @Context UriInfo uriInfo ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    if ( !validPath( uriInfo ) ) {
+      return badPath();
+    }
+    List<String> layoutId = uriInfo.getQueryParameters().getOrDefault( "layoutId", List.of() );
+    if ( layoutId.size() > 1 || !layoutId.stream().allMatch( l -> LAYOUT_ID.matcher( l ).matches() ) ) {
+      return error( 400, "invalid_request", "Not a valid layout id." );
+    }
+    Response response = forward( "GET", "/runs/" + workerId + "/" + carteId + "/details", uriInfo, DETAILS_PARAMS,
+      MIN_LOG_TIMEOUT_MS );
+    // Who opened the run, as this server saw it: nothing the browser sends has a say. A refusal doesn't hide that the
+    // run was opened later.
+    boolean read = response.getStatus() == 200;
+    if ( opened.isNew( List.of( auditUser(), workerId, carteId, read ) ) ) {
+      audit.accept( "run details read: user=" + auditUser() + " worker=" + workerId + " run=" + carteId + " -> HTTP "
+        + response.getStatus() );
+    }
+    return response;
+  }
+
+  private static boolean validPath( UriInfo uriInfo ) {
+    List<String> path = uriInfo.getQueryParameters().getOrDefault( "path", List.of() );
+    return path.size() <= MAX_PATH && path.stream().allMatch( p -> PATH_PART.matcher( p ).matches() );
+  }
+
+  private static Response badPath() {
+    return error( 400, "invalid_request", "path must be an entry's copy number, a colon and its name." );
+  }
+
+  /** Whether Tray keeps the log of an ended run, until when, and if not, why (CWDI-250). Nothing of the log itself. */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/kept" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getKeptLog( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    return forward( "GET", "/runs/" + workerId + "/" + carteId + "/kept", null, List.of() );
+  }
+
+  /** Part of the log that Tray keeps of an ended run: from its start, or from the last answer's {@code nextLine}. */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/kept/log" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getKeptLogText( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                                  @QueryParam( "from" ) String from ) {
+    String at = from == null ? "0" : from;
+    if ( !LINE.matcher( at ).matches() || Long.parseLong( at ) > Integer.MAX_VALUE ) {
+      return error( 400, "invalid_request", "from must be a whole number of at least 0." );
+    }
+    return readKept( "log", workerId, carteId, "?from=" + at, " from=" + at, null );
+  }
+
+  /** The final figures and the diagram of an ended run, or of what an entry of it ran, as Tray keeps them. */
+  @GET
+  @Path( "/runs/{workerId}/{carteId}/kept/details" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getKeptDetails( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                                  @Context UriInfo uriInfo ) {
+    return validPath( uriInfo ) ? readKept( "details", workerId, carteId, "", "", uriInfo ) : badPath();
+  }
+
+  /**
+   * Audited first, refused attempts too. If that fails, or the audit log is turned off, nobody gets anything. (A line
+   * that the log file loses later can't be noticed here.)
+   */
+  private Response readKept( String what, String workerId, String carteId, String query, String more, UriInfo uriInfo ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    if ( !isAdmin() ) {
+      audit.accept( "kept run " + what + " refused: user=" + auditUser() + " worker=" + workerId + " run=" + carteId );
+      return forbidden();
+    }
+    if ( !auditOn.getAsBoolean() ) {
+      return error( 503, "audit_off", "This server's audit log is turned off, so it shows no kept logs. Set the logger "
+        + AUDIT + " to INFO in log4j2.xml." );
+    }
+    audit.accept( "kept run " + what + " read: user=" + auditUser() + " worker=" + workerId + " run=" + carteId + more );
+    return forward( "GET", "/runs/" + workerId + "/" + carteId + "/kept/" + what + query, uriInfo,
+      uriInfo == null ? List.of() : List.of( "path" ), MIN_LOG_TIMEOUT_MS );
+  }
+
+  /**
+   * Stops, pauses or resumes a run, whoever started it (CWDI-247). The answer says what the worker did. Waits as long
+   * as for a log: giving up earlier would leave it open whether the run was stopped.
+   */
+  @POST
+  @Path( "/runs/{workerId}/{carteId}/{action: stop|pause|resume}" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response controlRun( @PathParam( "workerId" ) String workerId, @PathParam( "carteId" ) String carteId,
+                              @PathParam( "action" ) String action ) {
+    if ( !validId( workerId ) ) {
+      return badId();
+    }
+    if ( carteId == null || !CARTE_ID.matcher( carteId ).matches() ) {
+      return error( 400, "invalid_request", "Not a valid run id." );
+    }
+    return change( "POST", "/runs/" + workerId + "/" + carteId + "/" + action, MIN_LOG_TIMEOUT_MS );
+  }
+
   /** The queue: jobs, optionally by state (CWDI-191). */
   @GET
   @Path( "/jobs" )
@@ -277,9 +470,13 @@ public class TrayResource {
     return forward( method, trayPath, uriInfo, allowedParams, 0 );
   }
 
-  /** A change to a worker or job. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
+  /** A change to a worker, job or run. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
   private Response change( String method, String trayPath ) {
-    Response response = forward( method, trayPath, null, List.of() );
+    return change( method, trayPath, 0 );
+  }
+
+  private Response change( String method, String trayPath, int minTimeoutMs ) {
+    Response response = forward( method, trayPath, null, List.of(), minTimeoutMs );
     audit.accept( "change: user=" + auditUser() + " " + method + " " + trayPath + " -> HTTP " + response.getStatus() );
     return response;
   }

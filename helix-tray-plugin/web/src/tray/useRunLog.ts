@@ -6,6 +6,9 @@ export const LOG_POLL_MS = 5_000;
 /** What the panel keeps: the newest lines, within both limits (a single line can be long). */
 export const MAX_LINES = 5_000;
 export const MAX_CHARS = 2_000_000;
+/** A kept log is shown whole: Tray has shortened it to 5 MB already, unless it was told to keep more. */
+export const MAX_KEPT_LINES = 200_000;
+export const MAX_KEPT_CHARS = 12_000_000;
 
 export interface RunLog {
   lines: string[];
@@ -22,14 +25,14 @@ export interface RunLog {
 const EMPTY = { lines: [] as string[], dropped: false, truncated: false };
 
 /** The newest lines of `old` followed by `text`, within the limits. */
-export function appendLines(old: string[], text: string): { lines: string[]; dropped: boolean } {
+export function appendLines(old: string[], text: string, maxLines = MAX_LINES, maxChars = MAX_CHARS): { lines: string[]; dropped: boolean } {
   if (!text) return { lines: old, dropped: false };
   const lines = old.concat((text.endsWith('\n') ? text.slice(0, -1) : text).split('\n'));
-  let start = Math.max(0, lines.length - MAX_LINES);
+  let start = Math.max(0, lines.length - maxLines);
   let chars = 0;
   for (let i = lines.length - 1; i >= start; i--) {
     chars += lines[i]!.length + 1;
-    if (chars > MAX_CHARS) start = Math.min(i + 1, lines.length - 1);
+    if (chars > maxChars) start = Math.min(i + 1, lines.length - 1);
   }
   return { lines: start ? lines.slice(start) : lines, dropped: start > 0 };
 }
@@ -37,9 +40,9 @@ export function appendLines(old: string[], text: string): { lines: string[]; dro
 /**
  * Reads a run's log and follows it while the run is going (CWDI-230): the next part at once while there is more, then
  * every LOG_POLL_MS. It stops when the run ends, on an error, and when the component unmounts, and it waits while the
- * browser tab is hidden. The text lives only in this component's state: not in the query cache, not in storage.
+ * browser tab is hidden. A kept log (CWDI-250) comes from Tray itself, from its start, and doesn't change any more. The text lives only in this component's state: not in the query cache, not in storage.
  */
-export function useRunLog(workerId: string, carteId: string): RunLog {
+export function useRunLog(workerId: string, carteId: string, kept = false): RunLog {
   const source = useTraySource();
   const [log, setLog] = useState(EMPTY);
   const [status, setStatus] = useState<RunLog['status']>('loading');
@@ -50,7 +53,7 @@ export function useRunLog(workerId: string, carteId: string): RunLog {
   useEffect(() => {
     next.current = 0;
     setLog(EMPTY);
-  }, [source, workerId, carteId]);
+  }, [source, workerId, carteId, kept]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -63,12 +66,12 @@ export function useRunLog(workerId: string, carteId: string): RunLog {
         return;
       }
       try {
-        const part = await source.getRunLog(workerId, carteId, next.current, abort.signal);
+        const part = await (kept ? source.getKeptLogText : source.getRunLog)(workerId, carteId, next.current, abort.signal);
         if (abort.signal.aborted) return;
         const moved = part.nextLine !== next.current;
         next.current = part.nextLine;
         setLog((old) => {
-          const { lines, dropped } = appendLines(old.lines, part.text);
+          const { lines, dropped } = appendLines(old.lines, part.text, ...(kept ? [MAX_KEPT_LINES, MAX_KEPT_CHARS] : []));
           return { lines, dropped: old.dropped || dropped, truncated: old.truncated || part.truncated };
         });
         if (part.more && moved) {
@@ -101,7 +104,7 @@ export function useRunLog(workerId: string, carteId: string): RunLog {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [source, workerId, carteId, attempt]);
+  }, [source, workerId, carteId, kept, attempt]);
 
   const resume = useCallback(() => setAttempt((n) => n + 1), []);
   return { ...log, status, error, resume };

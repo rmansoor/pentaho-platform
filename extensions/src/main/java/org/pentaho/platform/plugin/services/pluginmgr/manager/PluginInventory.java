@@ -1,0 +1,231 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.services.pluginmgr.manager;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.pentaho.helix.plugins.PackageRefusedException;
+import org.pentaho.helix.plugins.manifest.Manifest;
+import org.pentaho.helix.plugins.manifest.ManifestReader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * What is installed in a server's system folder, for the Plugin Manager API v1 (CWBA-555). Read-only: it changes
+ * nothing. A plugin is a folder in system/ with a plugin.xml. Plugins the Plugin Manager installed have their manifest
+ * in .plugin-manager/installed/&lt;id&gt;/ and their history in .plugin-manager/state.json; every other plugin is
+ * listed as built-in.
+ */
+public class PluginInventory {
+
+  private static final Logger log = LoggerFactory.getLogger( PluginInventory.class );
+  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final Pattern VERSION = Pattern.compile( "^[0-9A-Za-z.+-]{1,64}$" );
+  /** Markers that make the plugin scan skip a folder (SystemPathXmlPluginProvider). */
+  private static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete" );
+
+  private final PluginManagerFolders folders;
+  private final Supplier<? extends Collection<String>> registered;
+  private final Supplier<List<String>> loadMessages;
+
+  /**
+   * @param systemFolder pentaho-solutions/system
+   * @param registered   the ids of the plugins the plugin manager loaded
+   * @param loadMessages the messages of the last plugin load
+   */
+  public PluginInventory( Path systemFolder, Supplier<? extends Collection<String>> registered,
+                          Supplier<List<String>> loadMessages ) {
+    this.folders = new PluginManagerFolders( systemFolder );
+    this.registered = registered;
+    this.loadMessages = loadMessages;
+  }
+
+  /** Every plugin, sorted by id. */
+  public List<InstalledPlugin> list() throws IOException {
+    Set<String> running = Set.copyOf( registered.get() );
+    List<String> messages = loadMessages.get();
+    Map<String, JsonNode> state = state();
+    Map<String, InstalledPlugin> out = new TreeMap<>();
+    try ( Stream<Path> kids = Files.list( folders.system() ) ) {
+      for ( Path dir : (Iterable<Path>) kids.sorted()::iterator ) {
+        String folder = dir.getFileName().toString();
+        if ( folder.startsWith( "." ) || !Files.isDirectory( dir ) || !Files.isRegularFile( dir.resolve( "plugin.xml" ) ) ) {
+          continue;
+        }
+        String[] idAndTitle = pluginXml( dir );
+        String id = idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : folder;
+        Manifest manifest = manifest( folder );
+        JsonNode s = state.get( folder );
+        InstalledPlugin.Status status;
+        String reason = null;
+        if ( pending( folder ) ) {
+          status = InstalledPlugin.Status.RESTART_NEEDED;
+        } else if ( SKIP_MARKERS.stream().anyMatch( m -> Files.exists( dir.resolve( m ) ) ) ) {
+          status = InstalledPlugin.Status.DISABLED;
+        } else if ( running.contains( id ) ) {
+          status = InstalledPlugin.Status.RUNNING;
+        } else {
+          status = InstalledPlugin.Status.FAILED;
+          reason = reason( messages, id, dir );
+        }
+        String name = manifest != null ? manifest.name() : idAndTitle[ 1 ] != null ? idAndTitle[ 1 ] : id;
+        String version = manifest != null ? manifest.version().toString() : versionXml( dir );
+        out.put( folder, new InstalledPlugin( folder, name, version,
+          manifest != null ? manifest.vendor() : null,
+          manifest != null ? manifest.kind().json() : null,
+          manifest != null ? manifest.license() : null,
+          manifest == null, status, reason,
+          text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ) ) );
+      }
+    }
+    // plugins staged for their first install: nothing in system/ yet
+    if ( Files.isDirectory( folders.pending() ) ) {
+      try ( Stream<Path> staged = Files.list( folders.pending() ) ) {
+        for ( Path p : (Iterable<Path>) staged.sorted()::iterator ) {
+          String id = p.getFileName().toString().replaceFirst( "\\.json$", "" );
+          if ( !id.startsWith( "." ) && !out.containsKey( id ) ) {
+            Manifest m = stagedManifest( id );
+            out.put( id, new InstalledPlugin( id, m != null ? m.name() : id, m != null ? m.version().toString() : null,
+              m != null ? m.vendor() : null, m != null ? m.kind().json() : null, m != null ? m.license() : null,
+              m == null, InstalledPlugin.Status.RESTART_NEEDED, null, null, null, null, null ) );
+          }
+        }
+      }
+    }
+    return List.copyOf( out.values() );
+  }
+
+  /** True when a change waits for the next start. */
+  public boolean restartNeeded() throws IOException {
+    if ( !Files.isDirectory( folders.pending() ) ) {
+      return false;
+    }
+    try ( Stream<Path> s = Files.list( folders.pending() ) ) {
+      return s.anyMatch( p -> !p.getFileName().toString().startsWith( "." ) );
+    }
+  }
+
+  private boolean pending( String id ) {
+    return Files.exists( folders.pending().resolve( id ) ) || Files.exists( folders.pending().resolve( id + ".json" ) );
+  }
+
+  private Manifest manifest( String id ) {
+    Path file = folders.manifest( id );
+    if ( !Files.isRegularFile( file ) ) {
+      return null;
+    }
+    try ( InputStream in = Files.newInputStream( file ) ) {
+      return ManifestReader.read( in );
+    } catch ( IOException | PackageRefusedException e ) {
+      log.warn( "Plugin Manager: the manifest of {} can't be read ({}); it is listed as built-in", id, e.getMessage() );
+      return null;
+    }
+  }
+
+  /** The manifest saved with a staged plugin (CWBA-557), if it can be read. */
+  private Manifest stagedManifest( String id ) {
+    Path file = folders.action( id );
+    if ( !Files.isRegularFile( file ) ) {
+      return null;
+    }
+    try {
+      return ManifestReader.read( JSON.readTree( file.toFile() ).path( "manifest" ) );
+    } catch ( IOException | PackageRefusedException e ) {
+      return null;
+    }
+  }
+
+  private Map<String, JsonNode> state() {
+    Map<String, JsonNode> map = new TreeMap<>();
+    Path file = folders.state();
+    if ( Files.isRegularFile( file ) ) {
+      try {
+        JsonNode plugins = JSON.readTree( file.toFile() ).path( "plugins" );
+        plugins.fields().forEachRemaining( e -> map.put( e.getKey(), e.getValue() ) );
+      } catch ( IOException e ) {
+        log.warn( "Plugin Manager: {} can't be read: {}", file, e.getMessage() );
+      }
+    }
+    return map;
+  }
+
+  private static String text( JsonNode node, String field ) {
+    return node == null || !node.path( field ).isTextual() ? null : node.path( field ).asText();
+  }
+
+  /** The last message of the last plugin load that names this plugin or its folder. */
+  static String reason( List<String> messages, String id, Path dir ) {
+    String path = dir.toAbsolutePath().toString();
+    Pattern word = Pattern.compile( "(^|[^A-Za-z0-9_-])" + Pattern.quote( id ) + "($|[^A-Za-z0-9_-])" );
+    String found = null;
+    for ( String m : messages ) {
+      if ( m != null && ( m.contains( path ) || word.matcher( m ).find() ) ) {
+        found = m;
+      }
+    }
+    return found != null ? found : "The plugin did not load. The server log from the last start says why.";
+  }
+
+  /** The id (name attribute) and title from plugin.xml; nulls when absent or unreadable. */
+  static String[] pluginXml( Path dir ) {
+    try ( InputStream in = Files.newInputStream( dir.resolve( "plugin.xml" ) ) ) {
+      DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+      f.setFeature( XMLConstants.FEATURE_SECURE_PROCESSING, true );
+      f.setFeature( "http://apache.org/xml/features/disallow-doctype-decl", true );
+      f.setExpandEntityReferences( false );
+      Document doc = f.newDocumentBuilder().parse( in );
+      Element root = doc.getDocumentElement();
+      return new String[] { blank( root.getAttribute( "name" ) ), blank( root.getAttribute( "title" ) ) };
+    } catch ( Exception e ) {
+      return new String[] { null, null };
+    }
+  }
+
+  /** The version in a plugin's version.xml (&lt;version&gt;0.1.0-SNAPSHOT&lt;/version&gt;), if it has one. */
+  static String versionXml( Path dir ) {
+    Path file = dir.resolve( "version.xml" );
+    if ( !Files.isRegularFile( file ) ) {
+      return null;
+    }
+    try ( InputStream in = Files.newInputStream( file ) ) {
+      DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+      f.setFeature( XMLConstants.FEATURE_SECURE_PROCESSING, true );
+      f.setFeature( "http://apache.org/xml/features/disallow-doctype-decl", true );
+      String v = f.newDocumentBuilder().parse( in ).getDocumentElement().getTextContent().trim();
+      return VERSION.matcher( v ).matches() ? v : null;
+    } catch ( Exception e ) {
+      return null;
+    }
+  }
+
+  private static String blank( String s ) {
+    return s == null || s.isBlank() ? null : s;
+  }
+}

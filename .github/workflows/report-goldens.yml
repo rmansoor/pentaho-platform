@@ -1,0 +1,184 @@
+# Report export golden files (CWBA-51): sample reports rendered in every format the server offers, compared with
+# the goldens in helix-console/quality/golden/expected, and their key figures checked against SQL.
+#
+# Like console-e2e.yml it builds no server: it starts the server zip pentaho-server-ce.yml published last (the
+# pre-release helix-rebrand-latest) and tests the same commit.
+#
+# The goldens are made here and nowhere else: pictures and page breaks depend on fonts and the system, so the image is
+# pinned (ubuntu-24.04, the packages below, Java and Node versions) and the installed versions must match
+# quality/golden/IMAGE.txt. "update" writes new goldens as an artifact, to be reviewed and committed by hand.
+# "clock_offset" runs with the machine's clock moved (date -s, time sync off; put back afterwards), to show no report
+# depends on today's date. libfaketime isn't used: it hangs the JVM's timers.
+#
+# Nightly: master's console-e2e-nightly.yml calls this file on helix-rebrand, as it calls console-e2e.yml.
+name: report-goldens
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: 'Write new goldens (an artifact to review and commit), instead of comparing'
+        type: boolean
+        default: false
+      clock_offset:
+        description: 'Move the clock, as date -d understands it, e.g. +30 days; empty for the real date'
+        type: string
+        default: ''
+  pull_request:
+    paths:
+      - 'helix-console/quality/golden/**'
+      - 'helix-console/playwright.golden.config.ts'
+      - '.github/workflows/report-goldens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-goldens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  goldens:
+    name: report goldens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPDATE: ${{ inputs.update && '1' || '' }}
+      CLOCK_OFFSET: ${{ inputs.clock_offset }}
+    steps:
+      - name: Download the latest server build
+        id: build
+        run: |
+          WORK="$RUNNER_TEMP/golden-server"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          for try in 1 2 3; do
+            rm -rf "$WORK" && mkdir -p "$WORK/zip" "$WORK/plugins"
+            sha=$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish) \
+              && gh release download helix-rebrand-latest -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/zip" \
+              && [ "$sha" = "$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" ] \
+              && break
+            [ "$try" != 3 ] || { echo "::error title=No server build::Could not download the helix-rebrand-latest pre-release"; exit 1; }
+            sleep 60
+          done
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Server build: [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v5
+        with:
+          # The nightly run (called from master) tests the commit the server was built from; any other run, its own branch.
+          ref: ${{ github.ref_name == 'master' && steps.build.outputs.sha || github.ref }}
+          sparse-checkout: |
+            .github
+            helix-console
+
+      # The pinned image: what renders the pictures. A different version means new goldens, made on purpose.
+      - name: Install the fonts and tools the goldens are made with
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils fonts-dejavu-core fonts-liberation2
+          dpkg-query -W -f='${Package} ${Version}\n' poppler-utils fonts-dejavu-core fonts-liberation2 > "$RUNNER_TEMP/image.txt"
+          cat "$RUNNER_TEMP/image.txt"
+          # (no IMAGE.txt yet on the first run, which makes the goldens)
+          if [ -z "$UPDATE" ] && [ -f helix-console/quality/golden/IMAGE.txt ] \
+            && ! diff -u helix-console/quality/golden/IMAGE.txt "$RUNNER_TEMP/image.txt"; then
+            echo "::error title=Image changed::The fonts or poppler differ from quality/golden/IMAGE.txt: make new goldens (update) on purpose."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21.0.9'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          package-manager-cache: false
+
+      - name: Install the tests
+        working-directory: helix-console
+        run: npm ci --no-audit --no-fund
+      # Playwright's own Chromium, whose version the lockfile pins (not the runner's Chrome, which changes with the image)
+      - name: Install Chromium
+        working-directory: helix-console
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Move the clock
+        if: ${{ inputs.clock_offset != '' }}
+        run: |
+          # the real time, and the uptime then, to put the clock back to the real time later
+          echo "REAL_CLOCK=$(date +%s) $(cut -d. -f1 /proc/uptime)" >> "$GITHUB_ENV"
+          sudo timedatectl set-ntp false
+          sudo date -s "@$(date -d "$CLOCK_OFFSET" +%s)" > /dev/null
+          echo "Clock moved by $CLOCK_OFFSET: $(date -u)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the server (UTC, en-US)
+        env:
+          PENTAHO_SMOKE_KEEP: '1'
+          JAVA_TOOL_OPTIONS: -Duser.timezone=UTC -Duser.language=en -Duser.country=US -Dfile.encoding=UTF-8
+        run: |
+          bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" reporting
+
+      # No goldens yet (the first pull request): make them as an artifact to review and commit, and fail until then.
+      - name: Make goldens if there are none yet
+        run: |
+          if [ ! -d helix-console/quality/golden/expected ]; then
+            echo "UPDATE=1" >> "$GITHUB_ENV"; echo "FIRST=1" >> "$GITHUB_ENV"
+            echo "No goldens yet: this run makes them (artifact report-goldens) to be reviewed and committed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Compare with the goldens, and check the figures against SQL
+        id: goldens
+        working-directory: helix-console
+        env:
+          GOLDEN_CI: '1'
+          GOLDEN_URL: http://localhost:8080
+          GOLDEN_SERVER_HOME: ${{ runner.temp }}/golden-server/run/pentaho-server
+          GOLDEN_HSQLDB_PORT: '9001'
+        run: |
+          if [ -n "$UPDATE" ]; then
+            rm -rf quality/golden/expected
+            npm run golden -- --update-snapshots=all
+            cp "$RUNNER_TEMP/image.txt" quality/golden/IMAGE.txt
+          else
+            npm run golden
+          fi
+
+      - name: Put the clock back
+        if: ${{ always() && env.REAL_CLOCK != '' }}
+        run: |
+          read -r real up <<< "$REAL_CLOCK"
+          sudo date -s "@$(( real + $(cut -d. -f1 /proc/uptime) - up ))" > /dev/null
+          sudo timedatectl set-ntp true
+          date -u
+
+      - name: Keep the new goldens
+        if: ${{ success() && env.UPDATE == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-goldens
+          path: |
+            helix-console/quality/golden/expected/
+            helix-console/quality/golden/IMAGE.txt
+          retention-days: 14
+      - name: Fail until the first goldens are committed
+        if: ${{ env.FIRST == '1' }}
+        run: |
+          echo "::error title=No goldens yet::Review the report-goldens artifact and commit it as helix-console/quality/golden/expected."
+          exit 1
+      - name: Keep the differences
+        if: ${{ failure() && steps.goldens.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-goldens-diff
+          path: helix-console/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Keep the server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs
+          path: ${{ runner.temp }}/golden-server/run/pentaho-server/tomcat/logs
+          retention-days: 7
+          if-no-files-found: ignore

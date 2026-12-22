@@ -99,6 +99,10 @@ export const files = {
     replace: 'Replace',
     keepBoth: 'Keep both',
   },
+  details: {
+    show: 'Show the details panel',
+    hide: 'Hide the details panel',
+  },
   applyChildren: {
     action: 'Apply to everything inside…',
     hint: 'Items inside that have their own permissions go back to using this folder’s. Nothing changes until you confirm.',
@@ -301,6 +305,10 @@ export const files = {
     noTabs: "Names can't contain tabs",
   },
   upload: {
+    more: 'More import options',
+    charset: 'Character encoding',
+    logLevel: 'Import log',
+    logLevels: { ERROR: 'Errors only', WARN: 'Warnings too', INFO: 'Each file imported', DEBUG: 'Everything (for support)' },
     title: 'Upload files',
     to: 'To {folder}',
     choose: 'Choose files to upload',

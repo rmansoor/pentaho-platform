@@ -122,7 +122,7 @@ export interface DataSourceSource {
   remove(source: DataSource): Promise<void>;
   databaseTypes(signal?: AbortSignal): Promise<DatabaseType[]>;
   getConnection(name: string, signal?: AbortSignal): Promise<ConnectionForm>;
-  /** Tries the connection on the server; never throws for a failed connection. */
+  /** Tries the connection on the server without saving it; never throws for a failed connection. `message` is for people. */
   testConnection(body: string): Promise<{ ok: boolean; message: string }>;
   saveConnection(name: string, body: string): Promise<void>;
   /**
@@ -163,6 +163,40 @@ export const metadataDesignerUrl = (domainId: string): string =>
 // counts as editable, and Studio Models still checks on save)
 const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
   z.object({ [key]: z.array(z.object({ [id]: z.string(), canSave: z.boolean().optional() }).passthrough()) });
+
+const testAnswerSchema = z.object({ connected: z.boolean().optional(), reason: z.string().optional(), path: z.string().optional() });
+
+/** What a connection test's answer means (CWBA-438). The server sends a reason, never the database's own text. */
+export function describeTest(
+  connection: Record<string, unknown>,
+  status: number,
+  answer: { connected?: boolean; reason?: string; path?: string },
+): { ok: boolean; message: string } {
+  const database = String(connection.databaseName ?? '');
+  const server = [connection.hostname, connection.databasePort].filter(Boolean).join(':') || database;
+  if (status === 200 && answer.connected) return { ok: true, message: t('datasources.connection.connected', { database }) };
+  const failed = (message: string) => ({ ok: false, message });
+  if (status === 200) {
+    switch (answer.reason) {
+      case 'sign-in':
+        return failed(t('datasources.connection.failed.signIn'));
+      case 'database':
+        return failed(t('datasources.connection.failed.database', { database }));
+      case 'unreachable':
+        return failed(t('datasources.connection.failed.unreachable', { server }));
+      case 'timeout':
+        return failed(t('datasources.connection.failed.timeout', { server }));
+      case 'driver':
+        return failed(t('datasources.connection.failed.driver'));
+      default:
+        return failed(t('datasources.connection.failed.other'));
+    }
+  }
+  if (status === 422 && answer.path === 'password') return failed(t('datasources.connection.failed.password'));
+  if (status === 429) return failed(t('datasources.connection.failed.busy'));
+  if (status === 403) return failed(t('datasources.connection.failed.forbidden'));
+  return failed(t('datasources.connection.failed.notRun'));
+}
 
 export const httpDataSourceSource: DataSourceSource = {
   async list(signal) {
@@ -215,10 +249,9 @@ export const httpDataSourceSource: DataSourceSource = {
     return connectionFormFrom((await getJson(`${BASE}/jdbc/connection/${enc(name)}`, z.record(z.string(), z.unknown()), signal)) as Record<string, unknown>);
   },
   async testConnection(body) {
-    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/connection/test`, { body, contentType: 'application/json', accept: 'text/plain' });
-    const text = (await response.text()).trim();
-    // Success is a sentence; failure is the server's generic HTML error page.
-    return response.ok ? { ok: true, message: text || t('common.connected') } : { ok: false, message: '' };
+    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/connections/test`, { body, contentType: 'application/json', accept: 'application/json' });
+    const answer = testAnswerSchema.safeParse(await response.json().catch(() => null));
+    return describeTest(JSON.parse(body) as Record<string, unknown>, response.status, answer.success ? answer.data : {});
   },
   async saveConnection(name, body) {
     const response = await send('PUT', `${BASE}/jdbc/connection/${enc(name)}`, { body, contentType: 'application/json' });

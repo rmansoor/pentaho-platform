@@ -37,7 +37,7 @@
   <!--
     The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
     META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
-    SaaS) follow it at start-up, so a second server on the same machine needs only this changed.
+    SaaS, Retail) follow it at start-up, so a second server on the same machine needs only this changed.
   -->
   <context-param>
     <param-name>hsqldb-port</param-name>
@@ -54,7 +54,7 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb</param-value>
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   
@@ -138,6 +138,13 @@
     <filter-class>org.pentaho.platform.web.http.filters.ConsolePageFilter</filter-class>
   </filter>
 
+  <!-- [helix] The server's own Carte (/kettle/*) can run any transformation or job: administrators only, and a browser
+       gets only its pages that show something. The second check, after the rules in
+       applicationContext-spring-security.xml. -->
+  <filter>
+    <filter-name>Kettle Access Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.KettleAccessFilter</filter-class>
+  </filter>
   <!-- [helix] A schedule's output folder must be one its owner can write to (CWBA-374): checked before
        the scheduler plugin creates or changes the schedule -->
   <filter>
@@ -207,8 +214,23 @@
          the path (";jsessionid", "//", "/job/", case, encoding) gets past it -->
     <url-pattern>/plugin/*</url-pattern>
   </filter-mapping>
+  <!-- mapped to the servlet, not to an address: no spelling of the address gets past it -->
+  <filter-mapping>
+    <filter-name>Kettle Access Filter</filter-name>
+    <servlet-name>Carte</servlet-name>
+    <dispatcher>REQUEST</dispatcher>
+    <dispatcher>FORWARD</dispatcher>
+    <dispatcher>INCLUDE</dispatcher>
+    <dispatcher>ASYNC</dispatcher>
+  </filter-mapping>
   <!-- insert additional filter-mappings -->
 
+
+  <!-- [helix] Plugin Manager: applies staged plugin changes before anything reads a plugin folder (CWBA-558).
+       Must stay the first listener. -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.PluginApplyListener</listener-class>
+  </listener>
 
   <!-- sets System properties used by the Spring context -->
   <listener>

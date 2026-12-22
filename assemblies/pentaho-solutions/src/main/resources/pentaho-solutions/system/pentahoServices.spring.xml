@@ -176,6 +176,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.RepositoryImportResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerResource" scope="request"/>
+  <!-- Plugin Manager API v1 (CWBA-555) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerV1Resource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemUsersResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRolesResource" scope="request"/>
@@ -188,6 +190,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.AuthenticationMethodsResource" scope="request"/>
   <!-- [helix] GET /api/helix/bootstrap: what the Helix console needs to start, for the current session (CWBA-9) -->
   <bean class="org.pentaho.platform.web.http.api.resources.ConsoleBootstrapResource" scope="request"/>
+  <!-- [helix] GET /api/helix/pdi/jobs/{id}/details: the entries of a job on this server, for administrators (CWDI-248) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.PdiJobEntriesResource" scope="request"/>
   <!-- [helix] Administrators change who schedules run as (CWBA-373) -->
   <bean class="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.GeneratorStreamingOutputProvider" scope="singleton"/>

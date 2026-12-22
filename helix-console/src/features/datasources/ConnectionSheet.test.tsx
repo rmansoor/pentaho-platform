@@ -31,7 +31,7 @@ describe('Database connection editor', () => {
     await user.type(within(sheet).getByLabelText('Password'), 's3cret');
 
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
-    expect(await within(sheet).findByText('Connection to database [ dw ] succeeded')).toBeInTheDocument();
+    expect(await within(sheet).findByText('Connected to "dw".')).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
     expect(await screen.findByText('Created connection "Warehouse"')).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('Database connection editor', () => {
     await user.type(within(sheet).getByLabelText('Connection name'), 'Broken');
     await user.type(within(sheet).getByLabelText('Database name'), 'x');
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
-    expect(await within(sheet).findByText(/Couldn't connect/)).toBeInTheDocument();
+    expect(await within(sheet).findByText("Couldn't connect: no database answers at localhost:9001. Check the server and port.")).toBeInTheDocument();
   });
 
   it('edits a JNDI connection, keeping fields the form does not show', async () => {

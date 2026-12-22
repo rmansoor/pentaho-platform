@@ -61,7 +61,7 @@ echo "Starting HSQLDB Server..."
 
 # Persistent (file-based) data directory for HSQLDB databases.
 # hibernate and quartz are file-backed so user changes survive server restarts.
-# sampledata, healthcare and saas stay in-memory (read-only demo data, re-seeded on every start).
+# sampledata, healthcare, saas and retail stay in-memory (read-only demo data, re-seeded on every start).
 DATA_DIR="$DIR/../data/hsqldb"
 
 # Detect first run for each persistent database, BEFORE the server creates the files.
@@ -81,6 +81,7 @@ if [ ! -f "$DATA_DIR/jackrabbitdb.properties" ]; then JACKRABBIT_NEEDS_INIT=true
   -database.3 file:"$DATA_DIR/jackrabbitdb" -dbname.3 jackrabbit \
   -database.4 mem:healthcare -dbname.4 healthcare \
   -database.5 mem:saas -dbname.5 saas \
+  -database.6 mem:retail -dbname.6 retail \
   -port 9001 &
 
 SERVER_PID=$!
@@ -114,6 +115,14 @@ if [ $? -eq 0 ]; then
   echo "saas loaded successfully"
 else
   echo "Error loading saas"
+fi
+
+echo "Loading retail..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/retail,user=SA,password= "$DIR_REL"/../data/hsqldb/retail.script
+if [ $? -eq 0 ]; then
+  echo "retail loaded successfully"
+else
+  echo "Error loading retail"
 fi
 
 if [ "$HIBERNATE_NEEDS_INIT" = "true" ]; then

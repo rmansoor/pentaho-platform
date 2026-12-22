@@ -71,6 +71,11 @@
       <directory>${project.build.directory}/pentaho-solutions/system/dialects/hsqldb</directory>
       <outputDirectory>pentaho-solutions/system</outputDirectory>
     </fileSet>
+    <!-- what the server provides, for the Plugin Manager (CWBA-554) -->
+    <fileSet>
+      <directory>${helix.provides.directory}</directory>
+      <outputDirectory>.</outputDirectory>
+    </fileSet>
     <!-- license -->
     <fileSet>
       <directory>${project.basedir}/../..</directory>

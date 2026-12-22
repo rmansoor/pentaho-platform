@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './http';
-import { environmentSchema, heartbeatLate, httpTraySource, trayErrorCode, usesSharedLogin, workerDetailSchema, workerSchema } from './tray';
+import { environmentSchema, findRun, heartbeatLate, httpTraySource, trayErrorCode, usesSharedLogin, workerDetailSchema, workerSchema, type TrayRun, type TraySource } from './tray';
 import environmentJson from './mock/tray/environment.json';
 import workersJson from './mock/tray/workers.json';
+import detailsJobJson from './mock/tray/run-details-job.json';
 import detailsJson from './mock/tray/worker-details.json';
 
 afterEach(() => vi.restoreAllMocks());
@@ -24,6 +25,16 @@ describe('Tray API', () => {
     spy.mockResolvedValue(json(Object.values(detailsJson)[0]));
     await httpTraySource.getWorker('carte-worker-7f9c');
     expect(spy.mock.calls[1]![0]).toBe('/pentaho/plugin/helix-tray/api/workers/carte-worker-7f9c');
+  });
+
+  it('sends each entry of a path as its own parameter (CWDI-247)', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(detailsJobJson));
+    await httpTraySource.getRunDetails('w1', 'c1', [], undefined);
+    await httpTraySource.getRunDetails('w1', 'c1', [{ name: 'Load, then & check', copy: 0 }, { name: 'x', copy: 2 }], 'abc');
+    const asked = spy.mock.calls.map((c) => new URL(String(c[0]), 'http://x'));
+    expect(asked[0]!.pathname).toBe('/pentaho/plugin/helix-tray/api/runs/w1/c1/details');
+    expect([...asked[0]!.searchParams]).toEqual([]);
+    expect([...asked[1]!.searchParams]).toEqual([['path', '0:Load, then & check'], ['path', '2:x'], ['layoutId', 'abc']]);
   });
 
   it("keeps the proxy's error code and message", async () => {
@@ -61,3 +72,41 @@ describe('usesSharedLogin', () => {
   });
 });
 
+
+describe('finding one run (CWDI-246)', () => {
+  const run = (carteId: string, state: TrayRun['state'] = 'finished'): TrayRun => ({ workerId: 'w1', carteId, kind: 'trans', name: carteId, state, status: state });
+  const sourceOf = (listRuns: TraySource['listRuns']) => ({ ...httpTraySource, listRuns });
+
+  it('looks through the pages until it is there', async () => {
+    const listRuns = vi.fn<TraySource['listRuns']>(async (_q, cursor) => (cursor ? { runs: [run('b')] } : { runs: [run('a')], nextCursor: 'p2' }));
+    expect((await findRun(sourceOf(listRuns), 'w1', 'b'))?.carteId).toBe('b');
+    expect(listRuns.mock.calls.map((c) => [c[0], c[1]])).toEqual([
+      [{ workerId: 'w1', limit: 500 }, null],
+      [{ workerId: 'w1', limit: 500 }, 'p2'],
+    ]);
+    expect(await findRun(sourceOf(listRuns), 'w1', 'none')).toBeNull();
+  });
+
+  it('gives up after a fixed number of pages', async () => {
+    const listRuns = vi.fn<TraySource['listRuns']>(async () => ({ runs: [], nextCursor: 'more' }));
+    expect(await findRun(sourceOf(listRuns), 'w1', 'x')).toBeNull();
+    expect(listRuns).toHaveBeenCalledTimes(10);
+  });
+
+  it('asks only for runs in its last state while that still fits, then for all', async () => {
+    const listRuns = vi.fn<TraySource['listRuns']>(async (q) => ({ runs: q.state ? [] : [run('a', 'failed')] }));
+    expect((await findRun(sourceOf(listRuns), 'w1', 'a', run('a', 'running')))?.state).toBe('failed');
+    expect(listRuns.mock.calls[0]![0]).toMatchObject({ state: 'running' });
+    listRuns.mockClear();
+    listRuns.mockResolvedValue({ runs: [run('a', 'running')] });
+    await findRun(sourceOf(listRuns), 'w1', 'a', run('a', 'running'));
+    expect(listRuns).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the filters under the names Tray uses', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ runs: [] }));
+    await httpTraySource.listRuns({ state: 'failed', workerId: 'w1', from: '2026-12-07T10:05:00.000Z' }, null);
+    const url = new URL(String(fetch.mock.calls[0]![0]), 'http://x');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ limit: '50', status: 'failed', worker: 'w1', from: '2026-12-07T10:05:00.000Z' });
+  });
+});

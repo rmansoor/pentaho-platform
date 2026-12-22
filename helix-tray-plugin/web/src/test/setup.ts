@@ -14,7 +14,16 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+// jsdom has no layout, so nothing ever changes size. The diagram only asks to be told.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 afterEach(() => {
   cleanup();
   useToasts.setState({ toasts: [] });
+  // The open worker or run is in the address: the next test starts with none.
+  window.history.replaceState(null, '', '/');
 });
