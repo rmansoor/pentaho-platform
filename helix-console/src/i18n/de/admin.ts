@@ -2,7 +2,22 @@ import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: 'Verwaltung',
-  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'PDI-Status', mail: 'Mailserver', sso: 'Single Sign-on' },
+  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'PDI-Status', plugins: 'Plugins', mail: 'Mailserver', sso: 'Single Sign-on' },
+  plugins: {
+    loading: 'Plugins werden geladen…',
+    caption: 'Installierte Plugins',
+    intro: 'Die Plugins auf diesem Server. Plugins installieren, aktualisieren und entfernen kommt in einer späteren Version.',
+    restartNeeded: 'Eine Änderung wartet auf den nächsten Start des Servers.',
+    none: 'Es sind keine Plugins installiert.',
+    columns: { name: 'Plugin', version: 'Version', from: 'Herkunft', status: 'Status' },
+    builtIn: 'Mitgeliefert',
+    installed: 'Plugin-Manager',
+    installedBy: 'Installiert von {user} am {date}',
+    checksum: 'SHA-256 {sum}',
+    noVersion: '—',
+    status: { running: 'Läuft', failed: 'Fehlgeschlagen', disabled: 'Ausgeschaltet', 'restart-needed': 'Neustart nötig' },
+    forbidden: 'Nur Administratoren sehen die Plugins.',
+  },
   pdi: {
     loading: 'PDI-Status wird geladen…',
     server: 'PDI auf diesem Server',

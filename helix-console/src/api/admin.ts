@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ApiError, getJson, getText, PLUGIN_ROOT, send, sendOk } from './http';
 import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath, type PdiRun, type PdiRunDetails, type PdiStatus } from './pdi-status';
+import { installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH, type InstalledPlugins } from './plugin-manager';
 import { EMPTY_PRESET, isEntraMultiTenant, toProviderKind, type SsoPreset, type SsoProviderKind } from './sso-providers';
 import { t } from '../i18n';
 
@@ -500,6 +501,8 @@ export interface AdminSource {
   listTokensOf(user: string, signal?: AbortSignal): Promise<AccessTokenInfo[]>;
   /** Transformations and jobs registered with the server's Carte servlet, and JVM figures. */
   getPdiStatus(signal?: AbortSignal): Promise<PdiStatus>;
+  /** The installed plugins and their status, from the Plugin Manager API v1. */
+  getInstalledPlugins(signal?: AbortSignal): Promise<InstalledPlugins>;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
@@ -577,6 +580,7 @@ export const httpAdminSource: AdminSource = {
     return mailTestResult(await response.text());
   },
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
+  getInstalledPlugins: (signal) => getJson(PLUGIN_MANAGER_INSTALLED_PATH, installedPluginsSchema, signal),
   async getPdiRun(run, from, signal) {
     try {
       const [xml, job] = await Promise.all([
@@ -688,6 +692,7 @@ export const adminKeys = {
   mail: ['admin', 'mail'] as const,
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
+  installedPlugins: ['admin', 'installed-plugins'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
   ssoSettings: ['admin', 'sso-settings'] as const,
   myTokens: ['admin', 'my-tokens'] as const,
@@ -769,6 +774,11 @@ export function useMailConfig() {
 export function usePdiStatus() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.pdiStatus, queryFn: ({ signal }) => s.getPdiStatus(signal), refetchInterval: 10_000 });
+}
+
+export function useInstalledPlugins() {
+  const s = useAdminSource();
+  return useQuery({ queryKey: adminKeys.installedPlugins, queryFn: ({ signal }) => s.getInstalledPlugins(signal) });
 }
 
 export function useRolePermissions() {
