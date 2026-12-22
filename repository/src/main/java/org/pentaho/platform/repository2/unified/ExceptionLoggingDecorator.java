@@ -69,7 +69,7 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
   private final EtcWrites etc;
   /** Every caller, plugins included, goes by the permissions of the data source that a file belongs to. */
   private final DataSourceFiles dataSources;
-  // Each change is counted in SharedObjectsGeneration once it is done (CWDI-367): a made or changed file when it is
+  // Each change is counted in SharedObjectsGeneration once it is done (CWDI-367): a file made in a folder, or changed,
   // under /etc/pdi, and every delete, move, copy, restore and undelete, whose path isn't looked up.
 
   private final Map<String, ExceptionConverter> exceptionConverterMap;
@@ -113,7 +113,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return SharedObjectsGeneration.written( delegatee.createFile( parentFolderId, file, data, versionMessage ) );
+        boolean shared = sharedObjects( parentFolderId );
+        return counted( shared, delegatee.createFile( parentFolderId, file, data, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor ); //$NON-NLS-1$
   }
@@ -125,7 +126,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return SharedObjectsGeneration.written( delegatee.createFolder( parentFolderId, file, versionMessage ) );
+        boolean shared = sharedObjects( parentFolderId );
+        return counted( shared, delegatee.createFolder( parentFolderId, file, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
   }
@@ -544,7 +546,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkFile( file );
         etc.checkId( file.getId() );
         dataSources.checkWrite( file.getId() );
-        return SharedObjectsGeneration.written( delegatee.updateFile( file, data, versionMessage ) );
+        boolean shared = sharedObjects( file.getId() );
+        return counted( shared, delegatee.updateFile( file, data, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.updateFile", file != null ? file.getId() : null ), exceptionConstructor ); //$NON-NLS-1$
   }
@@ -578,7 +581,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return SharedObjectsGeneration.written( delegatee.createFile( parentFolderId, file, data, acl, versionMessage ) );
+        boolean shared = sharedObjects( parentFolderId );
+        return counted( shared, delegatee.createFile( parentFolderId, file, data, acl, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFile", file.getName() ), exceptionConstructor  ); //$NON-NLS-1$
   }
@@ -590,7 +594,8 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkNew( parentFolderId, file.getName() );
         etc.checkNew( parentFolderId, file.getName() );
         dataSources.checkWrite( parentFolderId );
-        return SharedObjectsGeneration.written( delegatee.createFolder( parentFolderId, file, acl, versionMessage ) );
+        boolean shared = sharedObjects( parentFolderId );
+        return counted( shared, delegatee.createFolder( parentFolderId, file, acl, versionMessage ) );
       }
     }, Messages.getInstance().getString( "ExceptionLoggingDecorator.createFolder", file.getName() ) ); //$NON-NLS-1$
   }
@@ -851,10 +856,35 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
         kept.checkWhole( folder.getId() );
         etc.checkId( folder.getId() );
         dataSources.checkWrite( folder.getId() );
-        return SharedObjectsGeneration.written( delegatee.updateFolder( folder, versionMessage ) );
+        boolean shared = sharedObjects( folder.getId() );
+        return counted( shared, delegatee.updateFolder( folder, versionMessage ) );
       }
     }, Messages.getInstance()
         .getString( "ExceptionLoggingDecorator.updateFile", folder != null ? folder.getId() : null ) ); //$NON-NLS-1$
   }
 
+  /**
+   * Whether a write in this folder, or to this file, may change PDI's shared objects (CWDI-367). Decided before the
+   * write from a lookup of its own: the file that a write gives back is never read here, since it may be a proxy that
+   * loads itself later, and reading it now would fix its path while the file still exists. Not known counts.
+   */
+  private boolean sharedObjects( Serializable fileId ) {
+    if ( fileId == null ) {
+      return true;
+    }
+    try {
+      RepositoryFile file = delegatee.getFileById( fileId );
+      return file == null || SharedObjectsGeneration.isSharedObjects( file.getPath() );
+    } catch ( RuntimeException e ) {
+      return true;
+    }
+  }
+
+  /** After a write that worked: counts it when it may have changed shared objects. */
+  private static <T> T counted( boolean shared, T written ) {
+    if ( shared ) {
+      SharedObjectsGeneration.changed();
+    }
+    return written;
+  }
 }

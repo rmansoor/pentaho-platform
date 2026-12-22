@@ -41,14 +41,6 @@ public final class SharedObjectsGeneration {
     GENERATION.incrementAndGet();
   }
 
-  /** After a file was made or changed: counts it when it is under {@code /etc/pdi}, or when its path isn't known. */
-  static RepositoryFile written( RepositoryFile file ) {
-    if ( file == null || isSharedObjects( file.getPath() ) ) {
-      changed();
-    }
-    return file;
-  }
-
   /** Under {@code /etc/pdi}, or not known. */
   static boolean isSharedObjects( String path ) {
     return path == null || path.equals( SHARED_OBJECTS ) || path.startsWith( SHARED_OBJECTS + RepositoryFile.SEPARATOR )

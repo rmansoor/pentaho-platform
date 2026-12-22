@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** CWDI-367: what the repository counts as a possible change of PDI's shared objects, and when. */
@@ -50,6 +51,8 @@ public class SharedObjectsGenerationTest {
     IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
     when( policy.isAllowed( anyString() ) ).thenReturn( true );
     PentahoSystem.registerObject( policy );
+    // In these tests a file's id is its path.
+    when( stored.getFileById( any() ) ).thenAnswer( call -> at( call.getArgument( 0 ).toString() ) );
   }
 
   @After
@@ -112,6 +115,29 @@ public class SharedObjectsGenerationTest {
     assertEquals( 0, counted( () -> repository.createFile( "/home/admin", report, null, null ) ) );
     assertEquals( 0, counted( () -> repository.updateFile( report, null, null ) ) );
     assertEquals( 0, counted( () -> repository.createFolder( "/home/admin", at( "/home/admin/q4" ), null ) ) );
+  }
+
+  @Test
+  public void aFileMadeInAFolderThatIsNotKnownIsCounted() {
+    when( stored.getFileById( "gone" ) ).thenReturn( null );
+    RepositoryFile report = at( "/home/admin/sales.prpt" );
+    when( stored.createFile( any(), any(), any(), nullable( String.class ) ) ).thenReturn( report );
+
+    assertEquals( 1, counted( () -> repository.createFile( "gone", report, null, null ) ) );
+  }
+
+  @Test
+  public void theFileAWriteGivesBackIsNotRead() {
+    // It may be a proxy that loads itself later: reading it at once would fix its path while the file still exists.
+    RepositoryFile given = mock( RepositoryFile.class );
+    when( stored.createFile( any(), any(), any(), nullable( String.class ) ) ).thenReturn( given );
+    when( stored.updateFile( any(), any(), nullable( String.class ) ) ).thenReturn( given );
+    when( stored.createFolder( any(), any(), nullable( String.class ) ) ).thenReturn( given );
+
+    repository.createFile( "/etc/pdi/databases", at( "/etc/pdi/databases/warehouse.kdb" ), null, null );
+    repository.updateFile( at( "/etc/pdi/databases/warehouse.kdb" ), null, null );
+    repository.createFolder( "/etc/pdi", at( "/etc/pdi/slaveServers" ), null );
+    verifyNoInteractions( given );
   }
 
   @Test
