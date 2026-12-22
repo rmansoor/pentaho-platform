@@ -175,6 +175,7 @@ public class TrayResourceTest {
     r.drain( "w1" );
     r.resume( "w1" );
     r.approve( "w1" );
+    r.clearRest( "w1" );
     r.remove( "w1" );
     List<String> calls = seen.stream().map( s -> s.method + " " + s.uri ).collect( java.util.stream.Collectors.toList() );
     assertEquals( List.of(
@@ -185,6 +186,7 @@ public class TrayResourceTest {
       "POST /api/v1/workers/w1/drain",
       "POST /api/v1/workers/w1/resume",
       "POST /api/v1/workers/w1/approve",
+      "POST /api/v1/workers/w1/clear-rest",
       "DELETE /api/v1/workers/w1?force=true" ), calls );
   }
 
@@ -291,6 +293,7 @@ public class TrayResourceTest {
     r.drain( "w1" );
     r.resume( "w1" );
     r.approve( "w1" );
+    r.clearRest( "w1" );
     r.cancelJob( job );
     trayAnswers( 409, "{\"error\":\"invalid_state\"}" );
     r.remove( "w1" );
@@ -299,6 +302,7 @@ public class TrayResourceTest {
       "change: user=suzy POST /workers/w1/drain -> HTTP 200",
       "change: user=suzy POST /workers/w1/resume -> HTTP 200",
       "change: user=suzy POST /workers/w1/approve -> HTTP 200",
+      "change: user=suzy POST /workers/w1/clear-rest -> HTTP 200",
       "change: user=suzy POST /jobs/" + job + "/cancel -> HTTP 200",
       "change: user=suzy DELETE /workers/w1?force=true -> HTTP 409",
       "change: user=eve??change: user=suzy POST /workers/w1/drain -> HTTP 409" ), audit );
@@ -330,10 +334,13 @@ public class TrayResourceTest {
     auditedResource( "suzy" ).drain( "w1" );
     when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
     auditedResource( "joe" ).approve( "w1" );
+    assertEquals( 403, auditedResource( "joe" ).clearRest( "w1" ).getStatus() );
     auditedResource( "joe" ).getWorkers( uri() );
     auditedResource( "joe" ).drain( "../w1" );
+    assertEquals( 400, auditedResource( "joe" ).clearRest( "../w1" ).getStatus() );
     assertEquals( List.of( "change: user=suzy POST /workers/w1/drain -> HTTP 502",
-      "change: user=joe POST /workers/w1/approve -> HTTP 403" ), audit );
+      "change: user=joe POST /workers/w1/approve -> HTTP 403",
+      "change: user=joe POST /workers/w1/clear-rest -> HTTP 403" ), audit );
   }
 
   @Test

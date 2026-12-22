@@ -224,6 +224,12 @@ export const en = {
       rejectDo: 'Reject worker',
       keep: 'Keep as is',
       failed: 'That didn’t work: {message}',
+      resting: 'Resting until {until} after {count, plural, one {# failed run} other {# failed runs}}',
+      restingHint: 'Tray sends it new jobs only when no other worker can take them. A run that finishes here ends the rest.',
+      restingLast: 'Last: {failure}',
+      clearRest: 'Clear',
+      clearRestHint: 'End the rest now, for instance after fixing the worker.',
+      restingBadge: 'Resting',
     },
     givenUp: {
       restarted: 'The worker restarted before it reported how this run ended.',
