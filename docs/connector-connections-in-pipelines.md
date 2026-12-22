@@ -1,0 +1,69 @@
+# Connector connections in transformations and jobs
+
+For administrators and pipeline authors. [Deutsch](connector-connections-in-pipelines.de.md)
+
+Connector connections are the connections an administrator makes under **Data sources** with an installed connector plugin. This page explains how transformations and jobs use them: in the Helix server, in the PDI designer, and on Tray and Carte workers. A transformation never keeps a connection's password or other secret. It keeps only the connection's name.
+
+## Two kinds of connector
+
+- **JDBC connectors** (for example a database driver packaged as a connector plugin) appear in Kettle as a database type named after the connector. Table input, Table output, Execute SQL and the other database steps use them like any database connection.
+- **Native connectors** (no JDBC driver, for example an API or a file service) have two steps of their own:
+  - **Connector input** reads a table of the connection. You can choose the columns and a row limit.
+  - **Connector output** writes the incoming rows to a table: appended, replacing the table's rows, or upserted on key columns, as far as the connector allows. The rows pass on unchanged.
+
+## Where a run gets the connection
+
+| Where the transformation runs | Where the connection comes from | Who must be allowed to use it |
+|---|---|---|
+| In the Helix server (Studio Pipelines, a schedule run in the server) | The server's saved connection | The user the run runs as; a schedule uses its owner |
+| In the PDI designer signed in to the Helix repository | The server, asked as the signed-in user | The signed-in user |
+| On a Tray or Carte worker, for a run the Helix server sent | The server, through the run's grant (see below) | The run's owner |
+| Anywhere else | Only a JDBC connection: its own host, database and settings in the file | — |
+
+For a native connection, "allowed" means the connection is shared with that user or one of their roles: **Read** for Connector input, **Write** for Connector output. For a JDBC connection, the user needs the usual right to use the connection.
+
+## Set up
+
+1. **On the server:** install the connector plugin with the Plugin Manager. Then make the connection under **Data sources → Connector connections** and share it with the people and roles who need it.
+2. **In the PDI designer and on every Tray or Carte worker:**
+   1. Unzip `helix-connectors-kettle-<version>-plugin.zip` into Kettle's `plugins` folder.
+   2. Install the connector plugin's PDI part next to it, in `plugins/<plugin>/connectors/<id>/`.
+   3. The connector must be the same one as on the server. Nothing goes into Kettle's `lib` folder.
+3. **Customer-supplied drivers** go into the folder named by `HELIX_CONNECTOR_DRIVERS` (a system property or environment variable). By default that is `connector-drivers` next to the plugins folder, with one folder per connector id.
+
+## "Usable by workers"
+
+Every connector connection, JDBC or native, has a **Usable by workers** switch. It is on by default.
+
+- **On:** Tray and Carte workers and the PDI designer may use the connection, for people who are allowed to use it.
+- **Off:** the connection works only inside the server. On a worker or in the designer, the step stops with *the connection … is kept on the server*.
+
+Turning the switch off or on doesn't ask for the connection's secrets again.
+
+Pipelines that run on workers can change data with a connection. For real read-only access, give the connection a read-only account at the source.
+
+## Runs on workers: run grants
+
+When the server hands a run to a worker, it gives the run one or two **run grants**. A grant lets the worker ask the server for the connections that run uses, as the run's owner:
+
+- `HELIX_RUN_GRANT` covers connector connections (JDBC and native). A run gets it only when its pipelines use one.
+- `HELIX_RUN_GRANT_VFS` covers VFS connections (`vfsc://`). A run gets it only when its pipelines use one.
+
+Each grant:
+
+- covers only the connections the run's pipelines name. When a pipeline names a connection through a variable, the server decides when the run asks for it;
+- can be bound only once. After that, each call is signed with a key the worker made for that run;
+- never appears in the run's log, its history, its saved XML or the worker service's job record;
+- ends when the run ends, however it ends. **Restarting the Helix server ends every grant,** so runs that are still going lose access to their connections.
+
+The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the run carries). Nothing else needs to be set up on the worker.
+
+## When something goes wrong
+
+| Message | What it means | What to do |
+|---|---|---|
+| *There is no connector connection named X that you can use for reading/writing* | The connection doesn't exist, or isn't shared with the user (or the run's owner) for that access | Share the connection for Read or Write, or check the name |
+| *the connection … is kept on the server* | The connection's **Usable by workers** switch is off | Turn it on, or run the pipeline in the server |
+| *The connector connection X needs a Helix server* | The step runs outside the server, but no grant or signed-in repository was found | Run it from the Helix server, or sign in to the Helix repository in the designer |
+| *The connector Y of the connection X isn't installed here*, or the database type is missing | The connector plugin's PDI part isn't installed there | Install it next to `helix-connectors-kettle` |
+| Runs fail right after a server restart | Their grants ended with the restart | Run them again |
