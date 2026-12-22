@@ -21,6 +21,7 @@ import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
+import org.pentaho.platform.api.repository2.unified.webservices.DataNodeDto;
 import org.pentaho.platform.api.repository2.unified.webservices.DataPropertyDto;
 import org.pentaho.platform.api.repository2.unified.webservices.NodeRepositoryFileDataDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileDto;
@@ -33,6 +34,7 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -180,5 +182,114 @@ public class SharedConnectionPasswordsTest {
     allowed();
     when( repository.getDataForRead( any(), eq( NodeRepositoryFileData.class ) ) ).thenAnswer( call -> connection( null ) );
     assertNull( password( saved( null ) ) );
+  }
+
+  private static final String SLAVE = "s1";
+  private static final String WITH_OPTIONS = "c2";
+  private static final String STORED_OPTION = "Encrypted 2be98afc86aa7f2e4cb79ce10be86a4c8";
+
+  /** A connection with extra options and attributes, some of which hold secrets. */
+  private static NodeRepositoryFileData withOptions( String password, String optionPassword ) {
+    NodeRepositoryFileData data = connection( password );
+    DataNode extra = data.getNode().addNode( "extraOptions" );
+    extra.setProperty( "EXTRA_OPTION_MYSQL.useSSL", "true" );
+    if ( optionPassword != null ) {
+      extra.setProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword", optionPassword );
+    }
+    DataNode attributes = data.getNode().addNode( "attributes" );
+    attributes.setProperty( "PORT_NUMBER", "3306" );
+    attributes.setProperty( "SECRET_ACCESS_KEY", "stored-key" );
+    return data;
+  }
+
+  private static DataNodeDto node( NodeRepositoryFileDataDto data, String name ) {
+    return data.getNode().getChildNodes().stream().filter( n -> name.equals( n.getName() ) ).findFirst().orElse( null );
+  }
+
+  private static String value( DataNodeDto node, String name ) {
+    return node == null || node.getChildProperties() == null ? null : node.getChildProperties().stream()
+      .filter( p -> name.equals( p.getName() ) ).map( DataPropertyDto::getValue ).findFirst().orElse( null );
+  }
+
+  private void optionsStored() {
+    file( WITH_OPTIONS, "/etc/pdi/databases/secure.kdb" );
+    when( repository.getDataForRead( eq( WITH_OPTIONS ), eq( NodeRepositoryFileData.class ) ) )
+      .thenAnswer( call -> withOptions( STORED, STORED_OPTION ) );
+  }
+
+  @Test
+  public void aSlaveServerComesWithoutItsPasswordAndASaveKeepsIt() {
+    allowed();
+    file( SLAVE, "/etc/pdi/slaveServers/worker.kss" );
+    assertNull( password( service.getDataAsNodeForRead( SLAVE ) ) );
+    RepositoryFileDto slave = dto( SLAVE );
+    service.updateFile( slave, new NodeRepositoryFileDataAdapter().marshal( connection( null ) ), null );
+    ArgumentCaptor<NodeRepositoryFileData> data = ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+    verify( repository ).updateFile( any(), data.capture(), any() );
+    assertEquals( STORED, password( data.getValue() ) );
+  }
+
+  @Test
+  public void withoutThePermissionSecretOptionsAreLeftOutAndOthersKept() {
+    allowed();
+    optionsStored();
+    NodeRepositoryFileDataDto data = service.getDataAsNodeForRead( WITH_OPTIONS );
+    assertNull( password( data ) );
+    assertEquals( "true", value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.useSSL" ) );
+    assertNull( value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ) );
+    assertEquals( "3306", value( node( data, "attributes" ), "PORT_NUMBER" ) );
+    assertNull( value( node( data, "attributes" ), "SECRET_ACCESS_KEY" ) );
+  }
+
+  @Test
+  public void withThePermissionSecretOptionsComeAsStored() {
+    allowed( UseSharedConnectionsAction.NAME );
+    optionsStored();
+    NodeRepositoryFileDataDto data = service.getDataAsNodeForRead( WITH_OPTIONS );
+    assertEquals( STORED_OPTION,
+      value( node( data, "extraOptions" ), "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ) );
+    assertEquals( "stored-key", value( node( data, "attributes" ), "SECRET_ACCESS_KEY" ) );
+  }
+
+  @Test
+  public void aSaveWithoutSecretOptionsKeepsTheStoredOnesAndNewOnesAreStored() {
+    allowed();
+    optionsStored();
+    NodeRepositoryFileData sent = withOptions( null, "Encrypted " );
+    sent.getNode().getNode( "attributes" ).setProperty( "SECRET_ACCESS_KEY", "new-key" );
+    service.updateFile( dto( WITH_OPTIONS ), new NodeRepositoryFileDataAdapter().marshal( sent ), null );
+    ArgumentCaptor<NodeRepositoryFileData> data = ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+    verify( repository ).updateFile( any(), data.capture(), any() );
+    DataNode saved = data.getValue().getNode();
+    assertEquals( STORED, saved.getProperty( "PASSWORD" ).getString() );
+    assertEquals( STORED_OPTION,
+      saved.getNode( "extraOptions" ).getProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ).getString() );
+    assertEquals( "new-key", saved.getNode( "attributes" ).getProperty( "SECRET_ACCESS_KEY" ).getString() );
+  }
+
+  @Test
+  public void aSaveWithoutTheOptionsNodeGetsTheStoredSecretsBack() {
+    allowed();
+    optionsStored();
+    service.updateFile( dto( WITH_OPTIONS ), new NodeRepositoryFileDataAdapter().marshal( connection( null ) ), null );
+    ArgumentCaptor<NodeRepositoryFileData> data = ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+    verify( repository ).updateFile( any(), data.capture(), any() );
+    DataNode saved = data.getValue().getNode();
+    assertTrue( saved.hasNode( "extraOptions" ) );
+    assertEquals( STORED_OPTION,
+      saved.getNode( "extraOptions" ).getProperty( "EXTRA_OPTION_MYSQL.trustCertificateKeyStorePassword" ).getString() );
+    assertTrue( !saved.getNode( "extraOptions" ).hasProperty( "EXTRA_OPTION_MYSQL.useSSL" ) );
+  }
+
+  @Test
+  public void secretNamesAreRecognised() {
+    for ( String name : List.of( "EXTRA_OPTION_MYSQL.password", "sslKeyPassword", "EXTRA_OPTION_SNOWFLAKE.private_key",
+      "apiKey", "oauthToken", "clientSecret", "pwd" ) ) {
+      assertTrue( name, SharedConnectionPasswords.isSecret( name ) );
+    }
+    for ( String name : List.of( "EXTRA_OPTION_MYSQL.useSSL", "PORT_NUMBER", "SUPPORTS_BOOLEAN_DATA_TYPE",
+      "PRESERVE_RESERVED_WORD_CASE" ) ) {
+      assertTrue( name, !SharedConnectionPasswords.isSecret( name ) );
+    }
   }
 }
