@@ -246,12 +246,14 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
               <button
                 type="button"
                 onClick={c.run}
-                className="flex w-full items-center gap-3 rounded-card bg-surface p-3.5 text-left font-semibold text-fg shadow-card hover:ring-2 hover:ring-accent-soft"
+                title={c.label}
+                className="flex h-full w-full items-center gap-3 rounded-card bg-surface p-3.5 text-left font-semibold text-fg shadow-card hover:ring-2 hover:ring-accent-soft"
               >
                 <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
                   <c.Icon size={19} strokeWidth={1.9} />
                 </span>
-                <span className="min-w-0 truncate">{c.label}</span>
+                {/* CWBA-732: long labels (German, French, qps) wrap to a second line instead of being cut. */}
+                <span className="line-clamp-2 min-w-0 leading-snug [overflow-wrap:anywhere]">{c.label}</span>
               </button>
             </li>
           ))}
