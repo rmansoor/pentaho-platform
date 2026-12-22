@@ -34,6 +34,7 @@ export const KIND_KEY = {
   SKIPPED_PAUSED: 'skippedPaused',
   RAN: 'ran',
   RECOVERED: 'recovered',
+  INTERRUPTED: 'interrupted',
   OTHER: 'other',
 } as const satisfies Record<ScheduleEvent['kind'], string>;
 

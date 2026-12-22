@@ -21,10 +21,12 @@ export type JobState = 'active' | 'paused' | 'complete' | 'error' | 'blocked' | 
 
 /**
  * What happened at one due time of a schedule (CWBA-608, scheduler cluster): skipped because its previous run was
- * still going, missed (no server ran it in time), skipped while paused for all servers. RAN and RECOVERED (ran
- * again on another server after a crash) come with the run journal (CWBA-606).
+ * still going, missed (no server ran it in time), skipped while paused for all servers; from the run journal
+ * (CWBA-606): RAN (server: the one that ran it; detail RUNNING, DONE or FAILED), RECOVERED (cut off when its server
+ * stopped and run again; server: the one that ran it again; detail: the one it was cut off on) and INTERRUPTED (cut
+ * off and not run again; server: the one it was cut off on). `at` is always the due time.
  */
-export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED';
+export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED' | 'INTERRUPTED';
 export interface ScheduleEvent {
   /** The due time. */
   at: Date;

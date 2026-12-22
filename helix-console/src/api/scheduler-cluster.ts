@@ -11,7 +11,7 @@ import type { ClusterHealth, HoldReason, ScheduleEvent, ScheduleEventKind } from
  * health is for administrators (403 otherwise): both mean "nothing to show". zod/mini, as in the first download (quality/README.md).
  */
 
-const EVENT_KINDS: readonly ScheduleEventKind[] = ['SKIPPED_OVERLAP', 'MISSED', 'SKIPPED_PAUSED', 'RAN', 'RECOVERED'];
+const EVENT_KINDS: readonly ScheduleEventKind[] = ['SKIPPED_OVERLAP', 'MISSED', 'SKIPPED_PAUSED', 'RAN', 'RECOVERED', 'INTERRUPTED'];
 const HOLD_REASONS: readonly HoldReason[] = ['CLOCK', 'VERSION', 'PAUSED_FOR_ALL'];
 const CLOCK_STATES = ['OK', 'WARN', 'STOPPED', 'UNKNOWN'] as const;
 
