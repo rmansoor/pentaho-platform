@@ -28,6 +28,7 @@ import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
 import { PluginsTab } from './PluginsTab';
 import { SampleUsersDialog } from './SampleUsersDialog';
+import { ClusterWarnings } from './ClusterWarnings';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { SettingsTab } from './SettingsTab';
 import { SsoTab } from './SsoTab';
@@ -75,6 +76,7 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   return (
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
+      <ClusterWarnings />
       <Tabs
         label={t('admin.title')}
         tabs={[

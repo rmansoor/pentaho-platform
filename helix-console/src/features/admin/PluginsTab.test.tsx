@@ -83,7 +83,7 @@ describe('Plugins tab', () => {
   });
 
   it('is in German too', async () => {
-    applyLanguage('de_DE');
+    await applyLanguage('de_DE');
     await openPluginsTab(createFixtureAdminSource(), 'Plugins');
     const table = await screen.findByRole('table', { name: 'Installierte Plugins' });
     expect(within(rowOf(table, 'Community Data Access')).getByText('Läuft')).toBeInTheDocument();
