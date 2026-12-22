@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -28,6 +30,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
@@ -38,6 +42,8 @@ import java.util.function.Supplier;
  * Read and written as the system user: sign-ins and scheduled runs happen without an admin session.
  */
 public class RepositoryFederatedUserPersistence implements FederatedUserPersistence {
+
+  private static final Log logger = LogFactory.getLog( RepositoryFederatedUserPersistence.class );
 
   static final String ETC = "/etc";
   static final String ROOT = ETC + "/helix-sso";
@@ -59,6 +65,9 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   }
 
   private final Supplier<IUnifiedRepository> repository;
+  private final RecordSeal seal;
+  /** Files already reported as refused, so that each is logged once. */
+  private final Set<String> refused = ConcurrentHashMap.newKeySet();
   private final SystemRunner system;
 
   public RepositoryFederatedUserPersistence() {
@@ -68,12 +77,13 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
         ISecurityHelper helper = SecurityHelper.getInstance();
         return helper.runAsSystem( work );
       }
-    } );
+    }, RecordSeal.forPlatform() );
   }
 
-  RepositoryFederatedUserPersistence( Supplier<IUnifiedRepository> repository, SystemRunner system ) {
+  RepositoryFederatedUserPersistence( Supplier<IUnifiedRepository> repository, SystemRunner system, RecordSeal seal ) {
     this.repository = repository;
     this.system = system;
+    this.seal = seal;
   }
 
   @Override
@@ -91,7 +101,7 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
           continue;
         }
         NodeRepositoryFileData data = repo.getDataForRead( file.getId(), NodeRepositoryFileData.class );
-        FederatedUser user = data == null ? null : fromNode( data.getNode() );
+        FederatedUser user = data == null ? null : accepted( file, data.getNode() );
         if ( user != null ) {
           out.add( user );
         }
@@ -100,11 +110,35 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     } );
   }
 
+  /**
+   * The record in a file, if this server sealed it: the repository's permissions don't keep others from writing
+   * here, so a file is taken only with a seal that holds. Anything else is refused and logged once.
+   */
+  private FederatedUser accepted( RepositoryFile file, DataNode node ) {
+    if ( !seal.holds( node ) ) {
+      return refuse( file, "it is not sealed by this server" );
+    }
+    FederatedUser record = fromNode( node );
+    return record;
+  }
+
+  private FederatedUser refuse( RepositoryFile file, String why ) {
+    if ( refused.add( String.valueOf( file.getId() ) ) ) {
+      logger.warn( "Ignored the user file " + file.getPath() + " (" + file.getId() + "): " + why );
+    }
+    return null;
+  }
+
+  /** The ids of the files refused so far. */
+  Set<String> refused() {
+    return Set.copyOf( refused );
+  }
+
   @Override
   public void save( FederatedUser user ) throws Exception {
     system.run( () -> {
       IUnifiedRepository repo = repo();
-      NodeRepositoryFileData data = new NodeRepositoryFileData( toNode( user ) );
+      NodeRepositoryFileData data = new NodeRepositoryFileData( seal.seal( toNode( user ) ) );
       RepositoryFile existing = repo.getFile( USERS + RepositoryFile.SEPARATOR + fileName( user.getName() ) );
       if ( existing == null ) {
         RepositoryFile folder = folder( repo );
