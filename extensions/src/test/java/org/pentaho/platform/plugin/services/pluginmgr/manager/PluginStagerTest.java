@@ -187,14 +187,16 @@ public class PluginStagerTest {
   }
 
   @Test
-  public void goingBackIsOnlyToTheKeptPreviousVersion() throws Exception {
+  public void anOlderVersionIsRefusedEvenWhenSignedAndKeptAsPrevious() throws Exception {
     installed( "sales", "1.2.0" );
     assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    // the kept previous version comes back only through roll back (CWBA-559), never through upgrade
     Files.createDirectories( folders.previous() );
     Files.writeString( folders.previousManifest( "sales" ), "{\"manifestVersion\":1,\"id\":\"sales\",\"name\":\"sales\","
       + "\"version\":\"1.1.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\"}" );
-    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
-    stage( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
   }
 
   @Test

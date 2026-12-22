@@ -179,12 +179,9 @@ public class PluginStager {
           throw refused( Reason.CLASH, who + " is already installed" );
         }
         if ( c < 0 ) {
-          Optional<Version> previous = manifestVersion( folders.previousManifest( id ) );
-          if ( previous.isEmpty() || !previous.get().equals( m.version() ) ) {
-            throw refused( Reason.CLASH, who + " is older than the installed " + current.get()
-              + "; a plugin can only go back to its kept previous version"
-              + previous.map( v -> " (" + v + ")" ).orElse( ", and none is kept" ) );
-          }
+          // never by install or upgrade, even for a signed package: going back is the roll back action (CWBA-559)
+          throw refused( Reason.CLASH, who + " is older than the installed " + current.get()
+            + "; going back to an older version is only possible with Roll back" );
         }
       }
     }

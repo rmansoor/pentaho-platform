@@ -102,7 +102,7 @@ public class PluginManagerV1Resource {
     return stage( file, info, PluginStager.Action.INSTALL );
   }
 
-  /** Stages a newer version of an installed plugin, or its kept previous version (CWBA-557). */
+  /** Stages a newer version of an installed plugin (CWBA-557). An older version is refused: that is roll back. */
   @POST
   @Path( "/upgrade" )
   @Consumes( MediaType.MULTIPART_FORM_DATA )

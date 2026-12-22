@@ -44,7 +44,7 @@ paths:
         "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
   /upgrade:
     post:
-      summary: Stage a newer version of an installed plugin, or its kept previous version (CWBA-557)
+      summary: Stage a newer version of an installed plugin (CWBA-557); an older version is refused (that is roll back, CWBA-559)
       requestBody:
         required: true
         content:
