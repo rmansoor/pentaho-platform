@@ -182,6 +182,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.ConnectorsResource" scope="request"/>
   <!-- CWBA-623: customer-supplied connector drivers, for administrators who may manage plugins -->
   <bean class="org.pentaho.platform.web.http.api.resources.ConnectorDriversResource" scope="request"/>
+  <!-- CWBA-624c: a saved connection's details for the PDI designer, as the signed-in user -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ConnectorConnectionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemUsersResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRolesResource" scope="request"/>
