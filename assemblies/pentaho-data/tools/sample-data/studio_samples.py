@@ -384,7 +384,7 @@ def retail_docs():
         "than eight times as much as members, in more orders of about the same size.", C, "Sales", [lvl("Loyalty Tier", "Loyalty Tier")],
         [mea("Customers", fmt=NUM0), mea("Sales per Customer", fmt=USD0), mea("Average Order Value", fmt=USD0)], "table")
 
-    # The three Quick reports are .prpt files saved from the report editor (CWBA-525, CWBA-707): see RETAIL_PRPTS.
+    # The three Quick reports are .prpt files saved from the report editor (CWBA-525, CWBA-707): see their entries in PRPTS.
 
     docs[base + "/Retail Overview.xboard"] = dashboard(
         "%s Overview" % retail.COMPANY, "Sales, channels, promotions, returns and supply at a glance.", "light", [
