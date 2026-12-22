@@ -319,7 +319,7 @@ export const schedules = {
     missedSpan: '{count, plural, one {Missed once} other {Missed # times}}, from {from} to {to}',
     onServer: 'Server: {server}',
     cutOffOn: 'Cut off on {server}',
-    ranStatus: { RUNNING: 'Running', DONE: 'Finished', FAILED: 'Failed' },
+    ranStatus: { RUNNING: 'Running', DONE: 'Finished', FAILED: 'Failed', WAITING: 'Put back: its owner already had their limit of runs going' },
     kind: {
       skippedOverlap: 'Skipped: the previous run was still going',
       missed: 'Missed: no server ran it in time',
