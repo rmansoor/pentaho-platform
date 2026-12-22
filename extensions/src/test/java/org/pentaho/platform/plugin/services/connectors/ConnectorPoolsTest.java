@@ -1,0 +1,214 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
+package org.pentaho.platform.plugin.services.connectors;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.sql.DataSource;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.database.DatabaseDialectException;
+import org.pentaho.database.IDatabaseDialect;
+import org.pentaho.database.model.DatabaseAccessType;
+import org.pentaho.database.model.DatabaseConnection;
+import org.pentaho.database.model.IDatabaseType;
+import org.pentaho.database.service.DatabaseDialectService;
+import org.pentaho.database.service.IDatabaseDialectService;
+import org.pentaho.database.util.DatabaseTypeHelper;
+import org.pentaho.platform.api.data.IDBDatasourceService;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
+import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceHelper;
+import org.pentaho.test.platform.engine.core.MicroPlatform;
+
+/**
+ * CWBA-619: a connector plugin's connection type is in the platform's type list, and pools and data sources of that
+ * type get connections from the connector's own driver, loaded in its own class loader (an H2 test connector; H2 is
+ * also on the test class path, which shows that the connector's copy is the one used).
+ */
+public class ConnectorPoolsTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  private MicroPlatform mp;
+  private DatabaseDialectService dialects;
+  private java.sql.Driver classPathH2;
+
+  @Before
+  public void setUp() throws Exception {
+    Path system = tmp.newFolder( "system" ).toPath();
+    Path folder = Files.createDirectories( system.resolve( "connector-h2/connectors/h2" ) );
+    Files.writeString( folder.resolve( "connector.json" ), """
+      {"descriptorVersion":1,"id":"h2","name":"H2 (test connector)","category":"database","kind":"jdbc",
+       "jdbc":{"driverClass":"org.h2.Driver","urlTemplate":"jdbc:h2:mem:{database}","urlPrefixes":["jdbc:h2:mem:"],
+               "validationQuery":"SELECT 1"},
+       "properties":[{"name":"database","label":"Database","type":"string","required":true},
+                     {"name":"user","label":"User","type":"string"},
+                     {"name":"password","label":"Password","type":"string","secret":true}],
+       "capabilities":["read","write","test"]}
+      """ );
+    Path h2 = Paths.get( org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    Files.createDirectories( folder.resolve( "lib" ) );
+    Files.copy( h2, folder.resolve( "lib/h2.jar" ) );
+    // the class path's H2 registers with DriverManager first, so only a pool that asks the connector itself gets the
+    // connector's driver
+    classPathH2 = new org.h2.Driver();
+    java.sql.DriverManager.registerDriver( classPathH2 );
+    assertNotNull( Connectors.start( system ) );
+
+    dialects = new DatabaseDialectService( true );
+    mp = new MicroPlatform( "src/test/resources/solution" );
+    mp.defineInstance( IDatabaseDialectService.class, dialects );
+    mp.start();
+  }
+
+  @After
+  public void tearDown() throws Exception {
+    Connectors.stop();
+    java.sql.DriverManager.deregisterDriver( classPathH2 );
+    if ( mp != null ) {
+      mp.stop();
+    }
+  }
+
+  private DatabaseConnection connection( String database ) {
+    IDatabaseType type = new DatabaseTypeHelper( dialects.getDatabaseTypes() ).getDatabaseTypeByShortName( "CONNECTOR_H2" );
+    assertNotNull( "the connector's type is in the platform's list", type );
+    DatabaseConnection c = new DatabaseConnection();
+    c.setId( "h2-test" );
+    c.setName( "h2-test" );
+    c.setAccessType( DatabaseAccessType.NATIVE );
+    c.setDatabaseType( type );
+    c.setDatabaseName( database );
+    c.setUsername( "sa" );
+    c.setPassword( "" );
+    // the pool's settings (a test platform has no system settings for the defaults)
+    Map<String, String> pool = new HashMap<>();
+    pool.put( IDBDatasourceService.MAX_IDLE_KEY, "2" );
+    pool.put( IDBDatasourceService.MIN_IDLE_KEY, "0" );
+    pool.put( IDBDatasourceService.MAX_ACTIVE_KEY, "4" );
+    pool.put( IDBDatasourceService.MAX_WAIT_KEY, "5000" );
+    pool.put( IDBDatasourceService.TEST_WHILE_IDLE, "false" );
+    pool.put( IDBDatasourceService.TEST_ON_BORROW, "true" );
+    pool.put( IDBDatasourceService.TEST_ON_RETURN, "false" );
+    pool.put( IDBDatasourceService.QUERY_KEY, "SELECT 1" );
+    c.setConnectionPoolingProperties( pool );
+    c.setAttributes( new HashMap<>( pool ) );
+    return c;
+  }
+
+  /**
+   * The connection is H2's, but not from the H2 on the test class path: it came from the connector's copy, whose
+   * driver the registry loaded on first use.
+   */
+  private static void assertConnectorsDriver( Connection con ) throws Exception {
+    assertEquals( "H2", con.getMetaData().getDatabaseProductName() );
+    assertFalse( "not the class path's H2", con.isWrapperFor( org.h2.jdbc.JdbcConnection.class ) );
+    java.sql.Driver shim = Connectors.registry().orElseThrow().connector( "h2" ).orElseThrow().driver().orElseThrow();
+    assertEquals( "the connector's driver was loaded and used", 2, shim.getMajorVersion() );
+  }
+
+  @Test
+  public void theTypeListHasOneTypePerConnector() {
+    List<IDatabaseType> types = dialects.getDatabaseTypes();
+    IDatabaseType type = types.stream().filter( t -> "CONNECTOR_H2".equals( t.getShortName() ) ).findFirst()
+      .orElseThrow();
+    assertEquals( "H2 (test connector)", type.getName() );
+    assertEquals( List.of( DatabaseAccessType.NATIVE ), type.getSupportedAccessTypes() );
+    IDatabaseDialect d = dialects.getDialect( type );
+    assertTrue( d instanceof IConnectorDialect );
+    assertEquals( "org.h2.Driver", d.getNativeDriver() );
+  }
+
+  @Test
+  public void aPoolUsesTheConnectorsOwnDriver() throws Exception {
+    DataSource ds = PooledDatasourceHelper.setupPooledDataSource( connection( "pooltest" ), false );
+    try ( Connection con = ds.getConnection(); Statement s = con.createStatement() ) {
+      assertConnectorsDriver( con );
+      s.execute( "create table t(id int)" );
+      s.execute( "insert into t values (1), (2), (3)" );
+      try ( ResultSet rs = s.executeQuery( "select count(*) from t" ) ) {
+        assertTrue( rs.next() );
+        assertEquals( 3, rs.getInt( 1 ) );
+      }
+    }
+  }
+
+  @Test
+  public void aPlainDataSourceUsesTheConnectorsOwnDriver() throws Exception {
+    DataSource ds = PooledDatasourceHelper.convert( connection( "plaintest" ) );
+    try ( Connection con = ds.getConnection(); Statement s = con.createStatement();
+          ResultSet rs = s.executeQuery( "select 42" ) ) {
+      assertConnectorsDriver( con );
+      assertTrue( rs.next() );
+      assertEquals( 42, rs.getInt( 1 ) );
+    }
+  }
+
+  @Test
+  public void settingsCannotAddOptionsToTheUrl() {
+    IDatabaseDialect d = dialects.getDialect( connection( "x" ).getDatabaseType() );
+    for ( String bad : List.of( "x;INIT=RUNSCRIPT FROM 'http://h/x.sql'", "x?a=b", "x/../y", "x y", "x;MODE=MySQL",
+      "x'", "{x}" ) ) {
+      DatabaseDialectException e = assertThrows( DatabaseDialectException.class, () -> d.getURL( connection( bad ) ) );
+      assertTrue( e.getMessage().contains( "Database" ) );
+    }
+    assertThrows( DatabaseDialectException.class, () -> d.getURL( connection( "" ) ) );
+    assertThrows( Exception.class, () -> PooledDatasourceHelper.convert( connection( "x;INIT=X" ) ) );
+  }
+
+  @Test
+  public void extraOptionsNeverReachTheUrl() throws Exception {
+    DatabaseConnection c = connection( "opts" );
+    Map<String, String> extra = new HashMap<>();
+    extra.put( "H2.INIT", "RUNSCRIPT FROM 'x'" );
+    c.setExtraOptions( extra );
+    assertEquals( "jdbc:h2:mem:opts", dialects.getDialect( c.getDatabaseType() ).getURLWithExtraOptions( c ) );
+  }
+
+  @Test
+  public void whenTheConnectorIsGoneItsConnectionsFailClosed() throws Exception {
+    DatabaseConnection c = connection( "gone" );
+    IDatabaseDialect d = dialects.getDialect( c.getDatabaseType() );
+    Connectors.stop();
+    assertFalse( ( (IConnectorDialect) d ).isUsable() );
+    assertNull( dialects.getDialect( c.getDatabaseType() ) );
+    assertTrue( dialects.getDatabaseTypes().stream().noneMatch( t -> "CONNECTOR_H2".equals( t.getShortName() ) ) );
+    assertThrows( Exception.class, () -> PooledDatasourceHelper.setupPooledDataSource( c, false ) );
+  }
+
+  @Test
+  public void theDialectIsTheSameObjectWhileTheConnectorsStay() {
+    IDatabaseType type = connection( "same" ).getDatabaseType();
+    assertSame( dialects.getDialect( type ), dialects.getDialect( type ) );
+  }
+}
