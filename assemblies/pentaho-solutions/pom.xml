@@ -25,6 +25,8 @@
   <properties>
     <prepared.samples.directory>${project.build.directory}/dependency/plugin-samples</prepared.samples.directory>
     <prepared.plugins.directory>${project.build.directory}/dependency/plugins</prepared.plugins.directory>
+    <!-- the Guava companion the PDI plugins get with ${guava.version} (CWBA-663) -->
+    <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
     <prepared.kettle.plugins.directory>${project.build.directory}/dependency/pdi-plugins</prepared.kettle.plugins.directory>
     <replacer.version>1.5.2</replacer.version>
   </properties>
@@ -131,6 +133,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
+                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>com.pentaho.di.plugins</groupId>
@@ -287,6 +291,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
+                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
@@ -294,6 +300,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
+                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
@@ -575,6 +583,56 @@
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.plugins.directory}/scheduler-plugin/lib</outputDirectory>
                   <destFileName>pentaho-scheduler-core-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <!-- CWBA-663: the PDI plugin zips above are prebuilt with the parent POM's Guava (32.1.2-jre, GHSA-xxph-c9ww-hj94).
+               Their own Guava and failureaccess are left out when unpacking; they get the server's ${guava.version}.
+               Rebuilding and publishing these zips instead is the 1.1 follow-up. -->
+          <execution>
+            <id>pdi-plugins-guava</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>guava</artifactId>
+                  <version>${guava.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>failureaccess</artifactId>
+                  <version>${pdi-plugins.failureaccess.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>guava</artifactId>
+                  <version>${guava.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-jms-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>failureaccess</artifactId>
+                  <version>${pdi-plugins.failureaccess.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-jms-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>guava</artifactId>
+                  <version>${guava.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-mqtt-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>failureaccess</artifactId>
+                  <version>${pdi-plugins.failureaccess.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-mqtt-plugin/lib</outputDirectory>
                 </artifactItem>
               </artifactItems>
             </configuration>
