@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk } from './http';
+import { z } from 'zod/mini';
+import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk, type Schema } from './http';
 import { toPathId } from './repo';
 import { currentLocale, t, type MessageKey } from '../i18n';
 
@@ -53,7 +53,7 @@ export interface ScheduledJob {
   };
 }
 
-const loose = z.union([z.string(), z.number()]).nullish();
+const loose = z.nullish(z.union([z.string(), z.number()]));
 const asNumber = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? undefined : Number(v));
 const asDate = (v: string | number | null | undefined) => {
   if (v === null || v === undefined || v === '') return null;
@@ -61,41 +61,34 @@ const asDate = (v: string | number | null | undefined) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const triggerSchema = z
-  .object({
-    '@type': z.string().nullish(),
-    uiPassParam: z.string().nullish(),
-    cronString: z.string().nullish(),
-    cronDescription: z.string().nullish(),
-    repeatInterval: loose,
-    repeatCount: loose,
-    startTime: loose,
-    endTime: loose,
-    timeZone: z.string().nullish(),
-    duration: loose,
-  })
-  .passthrough();
+const triggerSchema = z.looseObject({
+  '@type': z.nullish(z.string()),
+  uiPassParam: z.nullish(z.string()),
+  cronString: z.nullish(z.string()),
+  cronDescription: z.nullish(z.string()),
+  repeatInterval: loose,
+  repeatCount: loose,
+  startTime: loose,
+  endTime: loose,
+  timeZone: z.nullish(z.string()),
+  duration: loose,
+});
 
 const paramSchema = z.object({ name: z.string(), value: z.unknown() });
 
 const jobSchema = z.object({
   jobId: z.string(),
-  jobName: z.string().nullish(),
-  userName: z.string().nullish(),
-  state: z.string().nullish(),
+  jobName: z.nullish(z.string()),
+  userName: z.nullish(z.string()),
+  state: z.nullish(z.string()),
   nextRun: loose,
   lastRun: loose,
-  jobTrigger: triggerSchema.nullish(),
-  jobParams: z
-    .object({ jobParams: z.union([paramSchema, z.array(paramSchema)]).nullish() })
-    .nullish(),
+  jobTrigger: z.nullish(triggerSchema),
+  jobParams: z.nullish(z.object({ jobParams: z.nullish(z.union([paramSchema, z.array(paramSchema)])) })),
 });
 
 const jobsSchema = z.object({
-  job: z
-    .union([jobSchema, z.array(jobSchema)])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  job: z.pipe(z.nullish(z.union([jobSchema, z.array(jobSchema)])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 const STATE: Record<string, JobState> = {
@@ -281,7 +274,7 @@ export type OwnerChangeResult = { jobId: string; ok: true; newJobId: string } | 
 
 const OWNER_PATH = '/helix/schedules/owner';
 /** GET from data-access's cloud-output API; an error carries the server's own explanation (`{ code, message }`). */
-async function getCloudJson<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+async function getCloudJson<T>(path: string, schema: Schema<T>, signal?: AbortSignal): Promise<T> {
   const response = await getResponse(path, signal);
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
@@ -303,7 +296,7 @@ export interface CloudOutputTarget {
 }
 
 const cloudTargetsSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), type: z.string(), bucket: z.string(), prefix: z.string().nullish().transform((v) => v ?? undefined) }),
+  z.object({ id: z.string(), name: z.string(), type: z.string(), bucket: z.string(), prefix: z.pipe(z.nullish(z.string()), z.transform((v) => v ?? undefined)) }),
 );
 
 const ownerQuery = (owner?: string) => (owner ? `owner=${encodeURIComponent(owner)}` : '');
@@ -339,8 +332,7 @@ export const httpSchedulerSource: SchedulerSource = {
       const text = (await response.text().catch(() => '')).trim();
       throw new ApiError(response.status, OWNER_PATH, text && !text.startsWith('<') ? text : t('common.errors.scheduleRefused', { status: response.status }));
     }
-    const body = z
-      .object({ results: z.array(z.object({ jobId: z.string(), ok: z.boolean(), newJobId: z.string().nullish(), problem: z.string().nullish() })) })
+    const body = z.object({ results: z.array(z.object({ jobId: z.string(), ok: z.boolean(), newJobId: z.nullish(z.string()), problem: z.nullish(z.string()) })) })
       .parse(await response.json());
     return body.results.map((r) =>
       r.ok ? { jobId: r.jobId, ok: true as const, newJobId: r.newJobId ?? r.jobId } : { jobId: r.jobId, ok: false as const, problem: r.problem ?? '' },
