@@ -80,7 +80,7 @@ public class ServerConnectionResolverTest {
     session = mock( IPentahoSession.class );
     when( session.getName() ).thenReturn( "ann" );
     saved = mock( IDatasourceMgmtService.class );
-    resolver = new ServerConnectionResolver( () -> session, s -> saved, s -> dialects );
+    resolver = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> dialects );
   }
 
   @After
@@ -133,14 +133,27 @@ public class ServerConnectionResolverTest {
     assertTrue( "another type", resolver.resolve( "h2", "other" ).isEmpty() );
     assertTrue( "not readable by the user", resolver.resolve( "h2", "hidden" ).isEmpty() );
     assertTrue( resolver.resolve( "h2", " " ).isEmpty() );
-    assertTrue( new ServerConnectionResolver( () -> null, s -> saved, s -> dialects ).resolve( "h2", "x" ).isEmpty() );
+    assertTrue( new ServerConnectionResolver( () -> null, () -> "system-admin", s -> saved, s -> dialects ).resolve( "h2", "x" ).isEmpty() );
   }
 
   @Test
   public void aConnectionWhoseConnectorIsGoneSaysSo() throws Exception {
     when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
-    ServerConnectionResolver noDialect = new ServerConnectionResolver( () -> session, s -> saved, s -> null );
+    ServerConnectionResolver noDialect = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> null );
     ConnectorException e = assertThrows( ConnectorException.class, () -> noDialect.resolve( "h2", "warehouse" ) );
     assertEquals( "its connector h2 isn't loaded on the server", e.getMessage() );
+  }
+
+  @Test
+  public void aSystemSessionIsRefusedNeverResolvedWithTheSystemsRights() throws Exception {
+    when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
+    IPentahoSession system = mock( IPentahoSession.class );
+    when( system.getName() ).thenReturn( "system-admin" );
+    ServerConnectionResolver asSystem = new ServerConnectionResolver( () -> system, () -> "system-admin", s -> saved,
+      s -> dialects );
+    ConnectorException e = assertThrows( ConnectorException.class, () -> asSystem.resolve( "h2", "warehouse" ) );
+    assertEquals( ConnectorException.Reason.AUTH, e.reason() );
+    // the owner's session resolves
+    assertTrue( resolver.resolve( "h2", "warehouse" ).isPresent() );
   }
 }

@@ -42,25 +42,35 @@ import org.slf4j.LoggerFactory;
  * <p>The connection is read as the user of the current session, who must be able to read it, as when a report uses
  * it. Without a session, or when there is no such connection of that connector, there is nothing to resolve and Kettle
  * uses the transformation's own settings.
+ *
+ * <p>Runs without a signed-in user resolve as the user they belong to, never as the system: a scheduled run is
+ * started by the scheduler inside a session of the schedule's owner ({@code SecurityHelper.runAsUser}), and the run's
+ * threads inherit that session. The system session ({@code SecurityHelper.runAsSystem}, named after the reserved
+ * repository administrator, which no one can sign in as) is refused outright, so a run that lost its owner fails
+ * instead of reading connections with the system's rights. Tray and Carte workers never come here: they use run grants
+ * minted for the run's owner (CWBA-624d).
  */
 public class ServerConnectionResolver implements ConnectionResolver {
 
   private static final Logger log = LoggerFactory.getLogger( ServerConnectionResolver.class );
 
   private final Supplier<IPentahoSession> session;
+  private final Supplier<String> systemUser;
   private final Function<IPentahoSession, IDatasourceMgmtService> connections;
   private final Function<IPentahoSession, IDatabaseDialectService> dialects;
 
   public ServerConnectionResolver() {
     this( PentahoSessionHolder::getSession,
+      () -> PentahoSystem.get( String.class, "singleTenantAdminUserName", null ),
       s -> PentahoSystem.get( IDatasourceMgmtService.class, s ),
       s -> PentahoSystem.get( IDatabaseDialectService.class, s ) );
   }
 
-  ServerConnectionResolver( Supplier<IPentahoSession> session,
+  ServerConnectionResolver( Supplier<IPentahoSession> session, Supplier<String> systemUser,
                             Function<IPentahoSession, IDatasourceMgmtService> connections,
                             Function<IPentahoSession, IDatabaseDialectService> dialects ) {
     this.session = session;
+    this.systemUser = systemUser;
     this.connections = connections;
     this.dialects = dialects;
   }
@@ -70,6 +80,13 @@ public class ServerConnectionResolver implements ConnectionResolver {
     IPentahoSession s = session.get();
     if ( s == null || connectionName == null || connectionName.isBlank() ) {
       return Optional.empty();
+    }
+    String system = systemUser.get();
+    if ( system != null && system.equals( s.getName() ) ) {
+      log.warn( "Connectors: the connection {} was asked for in a system session; it is only resolved for the user a "
+        + "run belongs to", connectionName );
+      throw new ConnectorException( ConnectorException.Reason.AUTH,
+        "connections are only resolved for the user a run belongs to, not for the system" );
     }
     IDatasourceMgmtService service = connections.apply( s );
     if ( service == null ) {
