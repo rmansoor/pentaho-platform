@@ -1,0 +1,254 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.services.pluginmgr.manager;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.helix.plugins.PackageRefusedException;
+import org.pentaho.helix.plugins.Refusal.Reason;
+import org.pentaho.helix.plugins.pkg.Limits;
+import org.pentaho.helix.plugins.sign.TrustedKeys;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+public class PluginStagerTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  static final ObjectMapper JSON = new ObjectMapper();
+  static final Clock CLOCK = Clock.fixed( Instant.parse( "2026-12-22T10:00:00Z" ), ZoneOffset.UTC );
+
+  Path system;
+  Path uploads;
+  PluginManagerFolders folders;
+  KeyPair key;
+  TrustedKeys trusted;
+
+  @Before
+  public void setUp() throws Exception {
+    system = tmp.newFolder( "system" ).toPath();
+    uploads = tmp.newFolder( "uploads" ).toPath();
+    folders = new PluginManagerFolders( system );
+    key = TestHpk.newKey();
+    Files.createDirectories( folders.root() );
+    Files.writeString( folders.trustedKeys(), TestHpk.trustedKeysJson( "test-key", key ) );
+    trusted = TrustedKeys.read( folders.trustedKeys() );
+    provides( "1.0.0" );
+  }
+
+  void provides( String helix ) throws Exception {
+    Files.writeString( folders.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"" + helix
+      + "\",\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
+  }
+
+  PluginStager stager( boolean allowUnsigned ) {
+    return new PluginStager( folders, trusted, allowUnsigned, Limits.DEFAULT, CLOCK );
+  }
+
+  PluginStager.Staged stage( TestHpk p, PluginStager.Action action ) throws Exception {
+    return stager( false ).stage( p.write( uploads ), p.fileName(), action, "admin", "upload:" + p.fileName() );
+  }
+
+  Reason refusal( TestHpk p, PluginStager.Action action, boolean allowUnsigned ) throws Exception {
+    Path file = p.write( uploads );
+    PackageRefusedException e = assertThrows( PackageRefusedException.class,
+      () -> stager( allowUnsigned ).stage( file, p.fileName(), action, "admin", "upload" ) );
+    return e.refusals().get( 0 ).reason();
+  }
+
+  void installed( String id, String version ) throws Exception {
+    Path dir = Files.createDirectories( system.resolve( id ) );
+    Files.writeString( dir.resolve( "plugin.xml" ), "<plugin name=\"" + id + "\"/>" );
+    Files.createDirectories( folders.manifest( id ).getParent() );
+    Files.writeString( folders.manifest( id ), "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"" + id
+      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\"}}" );
+  }
+
+  void assertNothingStaged() throws Exception {
+    if ( Files.isDirectory( folders.pending() ) ) {
+      try ( Stream<Path> s = Files.list( folders.pending() ) ) {
+        assertEquals( List.of(), s.toList() );
+      }
+    }
+  }
+
+  @Test
+  public void stagesASignedPackageWithoutTouchingTheLiveFolder() throws Exception {
+    PluginStager.Staged s = stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    assertEquals( "sales", s.id() );
+    assertEquals( "test-key", s.signedBy() );
+    assertFalse( Files.exists( system.resolve( "sales" ) ) );
+    assertTrue( Files.isRegularFile( folders.pending( "sales" ).resolve( "plugin.xml" ) ) );
+    assertTrue( Files.isRegularFile( folders.pending( "sales" ).resolve( "lib/sales.jar" ) ) );
+
+    JsonNode a = JSON.readTree( folders.action( "sales" ).toFile() );
+    assertEquals( "install", a.get( "action" ).asText() );
+    assertEquals( "1.0.0", a.get( "pluginVersion" ).asText() );
+    assertEquals( "admin", a.get( "stagedBy" ).asText() );
+    assertEquals( "2026-12-22T10:00:00Z", a.get( "stagedAt" ).asText() );
+    assertEquals( "test-key", a.get( "signedBy" ).asText() );
+    assertEquals( s.sha256(), a.get( "sha256" ).asText() );
+    assertEquals( "Plugin sales", a.get( "manifest" ).get( "name" ).asText() );
+
+    JsonNode history = JSON.readTree( folders.state().toFile() ).get( "history" );
+    assertEquals( 1, history.size() );
+    assertEquals( "stage-install", history.get( 0 ).get( "action" ).asText() );
+    assertEquals( "upload:sales-1.0.0.hpk", history.get( 0 ).get( "source" ).asText() );
+    // the staged plugin is listed as waiting for a restart, with its manifest's name
+    InstalledPlugin listed = new PluginInventory( system, List::of, List::of ).list().get( 0 );
+    assertEquals( InstalledPlugin.Status.RESTART_NEEDED, listed.status() );
+    assertEquals( "Plugin sales", listed.name() );
+  }
+
+  @Test
+  public void historyIsOnlyAppendedTo() throws Exception {
+    stage( TestHpk.server( "alpha", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    stage( TestHpk.server( "bravo", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    JsonNode history = JSON.readTree( folders.state().toFile() ).get( "history" );
+    assertEquals( List.of( "alpha", "bravo" ), List.of( history.get( 0 ).get( "id" ).asText(), history.get( 1 ).get( "id" ).asText() ) );
+  }
+
+  @Test
+  public void unsignedPackagesAreRefusedUnlessAllowed() throws Exception {
+    assertEquals( Reason.UNSIGNED, refusal( TestHpk.server( "sales", "1.0.0" ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
+    PluginStager.Staged s = stager( true ).stage( TestHpk.server( "sales", "1.0.0" ).write( uploads ),
+      "sales-1.0.0.hpk", PluginStager.Action.INSTALL, "admin", "upload" );
+    assertNull( s.signedBy() );
+    assertFalse( JSON.readTree( folders.action( "sales" ).toFile() ).has( "signedBy" ) );
+  }
+
+  @Test
+  public void aSignatureByAnUntrustedKeyIsRefusedEvenWhenUnsignedIsAllowed() throws Exception {
+    TestHpk p = TestHpk.server( "sales", "1.0.0" ).signedBy( TestHpk.newKey() );
+    assertEquals( Reason.SIGNATURE, refusal( p, PluginStager.Action.INSTALL, true ) );
+    assertNothingStaged();
+  }
+
+  @Test
+  public void aTamperedPackageIsRefused() throws Exception {
+    TestHpk p = TestHpk.server( "sales", "1.0.0" ).signedBy( key );
+    p.text( "server/lib/sales.jar", "changed after signing" );
+    // the sums are made again from the files, so the signature over them no longer checks
+    assertEquals( Reason.SIGNATURE, refusal( p, PluginStager.Action.INSTALL, false ) );
+  }
+
+  @Test
+  public void installNeedsTheIdToBeFreeAndUpgradeNeedsItInstalled() throws Exception {
+    installed( "sales", "1.0.0" );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertEquals( Reason.MISSING_PLUGIN, refusal( TestHpk.server( "other", "1.0.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+  }
+
+  @Test
+  public void upgradeTakesANewerVersionAndRefusesTheSameOne() throws Exception {
+    installed( "sales", "1.0.0" );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    PluginStager.Staged s = stage( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE );
+    assertEquals( PluginStager.Action.UPGRADE, s.action() );
+    assertEquals( "upgrade", JSON.readTree( folders.action( "sales" ).toFile() ).get( "action" ).asText() );
+  }
+
+  @Test
+  public void aBuiltInPluginIsUpgradedFromItsVersionXml() throws Exception {
+    Path dir = Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( dir.resolve( "plugin.xml" ), "<plugin name=\"sales\"/>" );
+    Files.writeString( dir.resolve( "version.xml" ), "<version>1.2.0</version>" );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    stage( TestHpk.server( "sales", "1.3.0" ).signedBy( key ), PluginStager.Action.UPGRADE );
+  }
+
+  @Test
+  public void anOlderVersionIsRefusedEvenWhenSignedAndKeptAsPrevious() throws Exception {
+    installed( "sales", "1.2.0" );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    // the kept previous version comes back only through roll back (CWBA-559), never through upgrade
+    Files.createDirectories( folders.previous() );
+    Files.writeString( folders.previousManifest( "sales" ), "{\"manifestVersion\":1,\"id\":\"sales\",\"name\":\"sales\","
+      + "\"version\":\"1.1.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0\"}}" );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.1.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
+  }
+
+  @Test
+  public void oneChangeAtATimePerPlugin() throws Exception {
+    stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );
+    assertEquals( Reason.CLASH, refusal( TestHpk.server( "sales", "1.0.1" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+  }
+
+  @Test
+  public void theServersRequirementsAreChecked() throws Exception {
+    provides( "2.0.0" );
+    assertEquals( Reason.HELIX_VERSION, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
+  }
+
+  @Test
+  public void withoutProvidesJsonNothingIsStaged() throws Exception {
+    Files.delete( folders.provides() );
+    assertEquals( Reason.HELIX_VERSION, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL, false ) );
+    assertNothingStaged();
+  }
+
+  @Test
+  public void anUnreadableInstalledManifestBlocksAnUpgrade() throws Exception {
+    installed( "sales", "1.2.0" );
+    Files.writeString( folders.manifest( "sales" ), "{broken" );
+    assertEquals( Reason.BAD_MANIFEST, refusal( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.UPGRADE, false ) );
+  }
+
+  @Test
+  public void aPdiOnlyPackageIsNotForTheServer() throws Exception {
+    TestHpk p = TestHpk.of( "steps", "1.0.0", "pdi" ).text( "pdi/steps.jar", "jar" ).signedBy( key );
+    assertEquals( Reason.BAD_MANIFEST, refusal( p, PluginStager.Action.INSTALL, false ) );
+  }
+
+  @Test
+  public void theFileNameMustAgreeWithTheManifest() throws Exception {
+    TestHpk p = TestHpk.server( "sales", "1.0.0" ).signedBy( key );
+    Path file = p.write( uploads );
+    PackageRefusedException e = assertThrows( PackageRefusedException.class,
+      () -> stager( false ).stage( file, "other-1.0.0.hpk", PluginStager.Action.INSTALL, "admin", "upload" ) );
+    assertEquals( Reason.WRONG_ID, e.refusals().get( 0 ).reason() );
+  }
+
+  @Test
+  public void configReadsTrustedKeysAndAllowUnsigned() throws Exception {
+    PluginManagerConfig c = PluginManagerConfig.load( folders );
+    assertEquals( 1, c.trusted().active().size() );
+    assertFalse( c.allowUnsigned() );
+    Files.writeString( folders.settings(), "allow-unsigned = true\n" );
+    assertTrue( PluginManagerConfig.load( folders ).allowUnsigned() );
+    Files.writeString( folders.trustedKeys(), "{broken" );
+    assertTrue( PluginManagerConfig.load( folders ).trusted().active().isEmpty() );
+  }
+}

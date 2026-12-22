@@ -17,6 +17,7 @@ package org.pentaho.platform.plugin.services.importexport.legacy;
 import org.apache.commons.io.IOUtils;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.repository2.unified.MondrianSchemaAnnotator;
 import org.pentaho.platform.repository2.unified.fs.FileSystemBackedUnifiedRepository;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
@@ -29,6 +30,7 @@ import java.io.InputStream;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
 
 public class MondrianCatalogRepositoryHelperIT {
   @BeforeClass
@@ -40,6 +42,10 @@ public class MondrianCatalogRepositoryHelperIT {
         return new java.io.SequenceInputStream( schemaInputStream, annotationsInputStream );
       }
     } );
+    // Reading a model's files checks its data source's permissions as the system, which needs the system's user name
+    // and the user and role list that every server has.
+    platform.defineInstance( IUserRoleListService.class, mock( IUserRoleListService.class ) );
+    platform.defineInstance( "singleTenantAdminUserName", "admin" );
     platform.start();
   }
 

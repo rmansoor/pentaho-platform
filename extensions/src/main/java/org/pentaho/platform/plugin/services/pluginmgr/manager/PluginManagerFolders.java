@@ -42,6 +42,36 @@ public final class PluginManagerFolders {
     return root().resolve( "pending" );
   }
 
+  /** The manifest of the kept previous version: previous/&lt;id&gt;.json (written by the apply step, CWBA-558). */
+  public Path previousManifest( String id ) {
+    return previous().resolve( id + ".json" );
+  }
+
+  /** The staged plugin folder, ready to become system/&lt;id&gt;/ at the next start. */
+  public Path pending( String id ) {
+    return pending().resolve( id );
+  }
+
+  /** What to do with a staged plugin, and who asked: pending/&lt;id&gt;.json. */
+  public Path action( String id ) {
+    return pending().resolve( id + ".json" );
+  }
+
+  /** Uploads being received, before they are checked. */
+  public Path uploads() {
+    return root().resolve( "uploads" );
+  }
+
+  /** The public keys plugin packages are checked against (CWBA-553). */
+  public Path trustedKeys() {
+    return root().resolve( "trusted-keys.json" );
+  }
+
+  /** The Plugin Manager's own settings, such as allow-unsigned. */
+  public Path settings() {
+    return root().resolve( "plugin-manager.properties" );
+  }
+
   /** The kept previous version of each plugin: previous/&lt;id&gt;/. */
   public Path previous() {
     return root().resolve( "previous" );

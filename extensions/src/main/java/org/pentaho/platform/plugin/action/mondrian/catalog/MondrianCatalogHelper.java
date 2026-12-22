@@ -130,8 +130,8 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     "MondrianCatalogHelper.ERROR_0001_INVALID_DATASOURCE_CONFIG";
   private static final String ERROR_MESSAGE_FAILED_TO_PARSE_DATASOURCE_CONFIG =
     "MondrianCatalogHelper.ERROR_0002_FAILED_TO_PARSE_DATASOURCE_CONFIG";
-  private static final String ERROR_MESSAGE_INSUFFICIENT_PERMISSIONS =
-    "MondrianCatalogHelper.ERROR_0003_INSUFFICIENT_PERMISSION";
+  private static final String ERROR_MESSAGE_REPLACE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0020_REPLACE_NOT_ALLOWED";
+  private static final String ERROR_MESSAGE_DELETE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0021_DELETE_NOT_ALLOWED";
   private static final String ERROR_MESSAGE_ALREADY_EXISTS = "MondrianCatalogHelper.ERROR_0004_ALREADY_EXISTS";
   private static final String ERROR_MESSAGE_RESOURCE_NOT_AVAILABLE =
     "MondrianCatalogHelper.ERROR_0005_RESOURCE_NOT_AVAILABLE";
@@ -745,8 +745,16 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
         Reason.XMLA_SCHEMA_NAME_EXISTS );
     }
 
-    // Save the schema definition to the repository
     MondrianCatalogRepositoryHelper helper = getMondrianCatalogRepositoryHelper();
+    // replacing a catalog takes its earlier schema away: that needs the right to delete it too
+    if ( helper.getMondrianCatalogFile( catalog.getName() ) != null
+      && !( hasAccess( catalog, RepositoryFilePermission.WRITE )
+      && hasAccess( catalog, RepositoryFilePermission.DELETE ) ) ) {
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_REPLACE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+    }
+
+    // Save the schema definition to the repository
     try {
       helper.addHostedCatalog( schemaInputStream, catalog.getName(), catalog.getDataSourceInfo() );
     } catch ( Exception e ) {
@@ -755,20 +763,24 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
         Reason.valueOf( e.getMessage() ) );
     }
 
+    // Without a permission list, the one the catalog has stays as it is; setAclFor( name, null ) takes it off. A new
+    // list is set before the catalog is loaded.
+    if ( acl != null ) {
+      try {
+        setAclFor( catalog.getName(), acl );
+      } catch ( MondrianException e ) {
+        helper.deleteHostedCatalog( catalog.getName() );
+        reInit( pentahoSession );
+        throw e;
+      }
+    }
+
     // Load the catalog into the cache. The overload with the 'overwrite' flag is used here
     // to ensure that existing cache entries are replaced if 'overwrite' is true.
     loadCatalogIntoCache( catalog.getName(), pentahoSession, overwrite );
 
-    try {
-      setAclFor( catalog.getName(), acl );
-
-      if ( catalogExistsWithSameDatasource || catalogExistsWithDifferentDatasource ) {
-        flushCacheForCatalog( catalog.getName(), pentahoSession );
-      }
-    } catch ( MondrianException e ) {
-      helper.deleteHostedCatalog( catalog.getName() );
-      reInit( pentahoSession );
-      throw e;
+    if ( catalogExistsWithSameDatasource || catalogExistsWithDifferentDatasource ) {
+      flushCacheForCatalog( catalog.getName(), pentahoSession );
     }
   }
 
@@ -806,6 +818,9 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
 
     for ( RepositoryFile catalog : mondrianCatalogs ) {
       String catalogName = catalog.getName();
+      if ( MondrianCatalogRepositoryHelper.isBeingRemoved( catalogName ) ) {
+        continue;
+      }
 
       var catalogFromRepo = getMondrianCatalogRepositoryHelper().getHostedCatalogInfo( catalogName );
       if ( catalogFromRepo != null ) {
@@ -1226,7 +1241,7 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
    * This method removes a mondrian catalog from the JCR repository.
    */
   @Override
-  public void removeCatalog( final String catalogName, final IPentahoSession pentahoSession )
+  public synchronized void removeCatalog( final String catalogName, final IPentahoSession pentahoSession )
     throws MondrianCatalogServiceException {
 
     //
@@ -1247,19 +1262,23 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     // do an access check first
     //
 
-    if ( !hasAccess( catalog, RepositoryFilePermission.WRITE ) ) {
+    if ( !hasAccess( catalog, RepositoryFilePermission.DELETE ) ) {
       if ( MondrianCatalogHelper.logger.isDebugEnabled() ) {
         MondrianCatalogHelper.logger.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       }
-      throw new MondrianCatalogServiceException( Messages.getInstance().getErrorString(
-        ERROR_MESSAGE_INSUFFICIENT_PERMISSIONS ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_DELETE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
     }
     flushCacheForCatalog( catalog.getName(), pentahoSession );
 
-    getAclHelper().removeAclFor( getMondrianCatalogRepositoryHelper().getMondrianCatalogFile( catalog.getName() ) );
-
     RepositoryFile deletingFile = unifiedRepository.getFile( RepositoryFile.SEPARATOR + "etc" //$NON-NLS-1$
         + RepositoryFile.SEPARATOR + "mondrian" + RepositoryFile.SEPARATOR + catalog.getName() ); //$NON-NLS-1$
+    // The settings have to go before the file they refer to. Until then the file gets another name, so that whoever
+    // still has the catalog in a list finds no file, rather than one without its settings.
+    unifiedRepository.moveFile( deletingFile.getId(), RepositoryFile.SEPARATOR + "etc" //$NON-NLS-1$
+      + RepositoryFile.SEPARATOR + "mondrian" + RepositoryFile.SEPARATOR
+      + MondrianCatalogRepositoryHelper.nameWhileRemoved(), "" ); //$NON-NLS-1$
+    getAclHelper().removeAclFor( deletingFile );
     unifiedRepository.deleteFile( deletingFile.getId(), true, "" ); //$NON-NLS-1$
     MondrianCatalogCache mondrianCatalogCache =
       (MondrianCatalogCache) PentahoSystem.getCacheManager( pentahoSession ).getFromRegionCache(

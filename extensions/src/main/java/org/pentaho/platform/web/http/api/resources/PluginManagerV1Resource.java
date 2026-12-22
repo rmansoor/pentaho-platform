@@ -14,22 +14,40 @@ package org.pentaho.platform.web.http.api.resources;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.codehaus.enunciate.Facet;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
+import org.glassfish.jersey.media.multipart.FormDataParam;
+import org.pentaho.helix.plugins.PackageRefusedException;
+import org.pentaho.helix.plugins.Refusal;
+import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPluginManager;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
 import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +91,116 @@ public class PluginManagerV1Resource {
     }
   }
 
+  /** Stages a new plugin from an uploaded .hpk for the next start of the server (CWBA-557). */
+  @POST
+  @Path( "/install" )
+  @Consumes( MediaType.MULTIPART_FORM_DATA )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response install( @FormDataParam( "file" ) InputStream file,
+                           @FormDataParam( "file" ) FormDataContentDisposition info ) {
+    return stage( file, info, PluginStager.Action.INSTALL );
+  }
+
+  /** Stages a newer version of an installed plugin (CWBA-557). An older version is refused: that is roll back. */
+  @POST
+  @Path( "/upgrade" )
+  @Consumes( MediaType.MULTIPART_FORM_DATA )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response upgrade( @FormDataParam( "file" ) InputStream file,
+                           @FormDataParam( "file" ) FormDataContentDisposition info ) {
+    return stage( file, info, PluginStager.Action.UPGRADE );
+  }
+
+  Response stage( InputStream file, FormDataContentDisposition info, PluginStager.Action action ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String fileName = info == null ? null : java.nio.file.Path.of( String.valueOf( info.getFileName() ) )
+      .getFileName().toString();
+    if ( file == null || fileName == null || fileName.isBlank() ) {
+      return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
+    }
+    PluginManagerFolders folders = folders();
+    java.nio.file.Path upload = null;
+    try {
+      Files.createDirectories( folders.uploads() );
+      upload = folders.uploads().resolve( UUID.randomUUID() + ".hpk" );
+      if ( !receive( file, upload, Limits.DEFAULT.packageBytes() ) ) {
+        return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
+          fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
+      }
+      PluginManagerConfig config = PluginManagerConfig.load( folders );
+      PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(), Limits.DEFAULT,
+        Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
+      log.info( "Plugin Manager: {} staged {} {} {} for the next start (sha256 {}, {})", user(), action.json(),
+        staged.id(), staged.version(), staged.sha256(),
+        staged.signedBy() == null ? "unsigned" : "signed by " + staged.signedBy() );
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "id", staged.id() );
+      body.put( "name", staged.name() );
+      body.put( "version", staged.version() );
+      body.put( "action", action.json() );
+      body.put( "sha256", staged.sha256() );
+      body.put( "signedBy", staged.signedBy() );
+      body.put( "warnings", staged.warnings() );
+      body.put( "restartNeeded", true );
+      return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
+    } catch ( PackageRefusedException e ) {
+      log.warn( "Plugin Manager: {} was refused for {}: {}", fileName, user(), e.getMessage() );
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: {} could not be staged", fileName, e );
+      return Response.serverError().build();
+    } finally {
+      if ( upload != null ) {
+        try {
+          Files.deleteIfExists( upload );
+        } catch ( IOException e ) {
+          log.warn( "Plugin Manager: {} could not be deleted: {}", upload, e.getMessage() );
+        }
+      }
+    }
+  }
+
+  /** Copies at most {@code max} bytes; false when there was more. */
+  static boolean receive( InputStream in, java.nio.file.Path to, long max ) throws IOException {
+    byte[] buf = new byte[ 64 * 1024 ];
+    long total = 0;
+    try ( OutputStream out = Files.newOutputStream( to ) ) {
+      for ( int n; ( n = in.read( buf ) ) > 0; ) {
+        total += n;
+        if ( total > max ) {
+          return false;
+        }
+        out.write( buf, 0, n );
+      }
+    }
+    return true;
+  }
+
+  private static Response refusedResponse( List<Refusal> refusals ) {
+    List<Map<String, String>> list = new ArrayList<>();
+    for ( Refusal r : refusals ) {
+      list.add( Map.of( "reason", r.reason().name(), "message", r.message() ) );
+    }
+    try {
+      return Response.status( 422 ).type( APPLICATION_JSON )
+        .entity( JSON.writeValueAsString( Map.of( "refusals", list ) ) ).build();
+    } catch ( IOException e ) {
+      return Response.status( 422 ).build();
+    }
+  }
+
+  protected String user() {
+    return PentahoSessionHolder.getSession() == null ? null : PentahoSessionHolder.getSession().getName();
+  }
+
+  protected PluginManagerFolders folders() {
+    return new PluginManagerFolders( Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ) );
+  }
+
   protected boolean allowed() {
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
     return policy != null && policy.isAllowed( AdministerSecurityAction.NAME );
@@ -80,7 +208,7 @@ public class PluginManagerV1Resource {
 
   protected PluginInventory inventory() {
     IPluginManager pm = PentahoSystem.get( IPluginManager.class );
-    return new PluginInventory( Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ),
+    return new PluginInventory( folders().system(),
       () -> pm == null ? List.of() : pm.getRegisteredPlugins(), PluginLoadReport::messages );
   }
 }

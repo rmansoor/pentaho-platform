@@ -81,6 +81,15 @@ if %ERRORLEVEL% equ 0 (
   echo Error loading saas
 )
 
+echo Loading retail...
+"%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/retail,user=SA,password= "%~dp0..\data\hsqldb\retail.script"
+
+if %ERRORLEVEL% equ 0 (
+  echo retail loaded successfully
+) else (
+  echo Error loading retail
+)
+
 if /I "%HIBERNATE_NEEDS_INIT%"=="true" (
   echo Initializing hibernate database ^(first run^)...
   "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= "%~dp0..\data\hsqldb\hibernate.script"
