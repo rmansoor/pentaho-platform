@@ -13,7 +13,7 @@ import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { ScheduleSheet } from './ScheduleSheet';
 import { BlockoutsCard } from './BlockoutsCard';
-import { FailedOnceCard, LastFailureMark } from './LastFailure';
+import { FailedOnceCard, LastFailureMark, WaitingMark } from './LastFailure';
 import { describeNote, useScheduleNotes } from './schedule-notes';
 import { lazySheet } from '../../shell/lazy-sheet';
 import { lastSkipKey, lastSkipOf } from './schedule-events';
@@ -305,7 +305,10 @@ export function SchedulesPage() {
                       </span>
                     </th>
                     <td className="px-3 py-2.5">{job.recurrence}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-fg-soft">{job.state === 'paused' ? '—' : (formatDateTime(job.nextRun) ?? '—')}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-fg-soft">
+                      {job.state === 'paused' ? '—' : (formatDateTime(job.nextRun) ?? '—')}
+                      <WaitingMark job={job} />
+                    </td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-fg-muted">
                       {formatDateTime(job.lastRun) ?? t('schedules.notYet')}
                       <LastSkip job={job} />
