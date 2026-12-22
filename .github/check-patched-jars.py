@@ -43,6 +43,10 @@ FIXES = {
          'Method followRows:'),
         ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
          'Method endsInsideWord:'),
+        ('CWBA-531 a sub-report export under its own name', 'org/pentaho/reporting/engine/classic/core/states/datarow/ImportedVariablesDataRow',
+         'Method org/pentaho/reporting/engine/classic/core/ParameterMapping.getName:'),
+        ('CWBA-471 CSV keeps the whole value of a narrow field', 'org/pentaho/reporting/engine/classic/core/modules/output/table/csv/CSVPrinter',
+         f'Method {CORE}output/table/base/DefaultTextExtractor.setWholeText:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
