@@ -111,8 +111,8 @@ public final class WantedStartup {
   private static List<Map<String, Object>> apply( PluginManagerFolders folders, WantedState wanted, Clock clock )
     throws IOException {
     Path system = folders.system();
-    Stager stager = new Stager( Layout.server( system ), clock );
-    List<Manifest> installed = stager.installed();
+    // plugins in system/ and plugins with only a pdi/ part in the server's Kettle plugins (CWBA-589)
+    List<Manifest> installed = PluginParts.installed( system, clock );
     Set<String> managed = new HashSet<>();
     installed.forEach( m -> managed.add( m.id() ) );
     Set<String> builtIn = new HashSet<>();
@@ -121,7 +121,7 @@ public final class WantedStartup {
         .filter( n -> !n.startsWith( "." ) && !managed.contains( n ) ).forEach( builtIn::add );
     }
     Set<String> pending = new HashSet<>();
-    stager.pending().forEach( c -> pending.add( c.id() ) );
+    PluginParts.pending( system, clock ).forEach( c -> pending.add( c.id() ) );
     List<WantedPlan.Available> available = wanted.packages().isPresent()
       ? WantedPlan.scan( wanted.packages().get() ) : List.of();
     WantedPlan plan = WantedPlan.compute( wanted, installed, builtIn, pending,
@@ -161,7 +161,7 @@ public final class WantedStartup {
                 + "it has connectors, so it is removed at the next start only if no connection uses them", step.id() );
               break;
             }
-            stager.stageRemove( step.id(), false, USER );
+            PluginParts.stageRemove( system, step.id(), false, USER, clock );
             PluginAudit.line( "wanted-stage-remove", step.id(), step.from(), USER, "not listed; remove-others" );
             log.info( "Plugin Manager: plugins.yaml: remove {} staged (remove-others); its data is kept; it applies "
               + "now", step.id() );

@@ -50,7 +50,8 @@ import java.util.zip.ZipFile;
  * (helix-plugin-core), then the server's requirements, then the rules for install and upgrade. A package that passes
  * is unpacked into {@code .plugin-manager/pending/<id>/} with {@code pending/<id>.json} saying what to do and who
  * asked. Nothing in the live {@code system/} folder changes, and no plugin code runs: the apply step at the next start
- * (CWBA-558) moves it into place.
+ * (CWBA-558) moves it into place. A package's pdi/ part is staged the same way in the server's Kettle plugins folder
+ * (CWBA-589, {@link PluginParts}), so a package of kind pdi or both gives the server the same steps as the workers.
  */
 public class PluginStager {
 
@@ -107,22 +108,54 @@ public class PluginStager {
         String id = m.id();
         List<String> warnings = check( pkg, action );
 
-        // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558)
-        Stager.Staged done = new Stager( Layout.server( folders.system() ), clock )
-          .stage( pkg, verified, action == Action.INSTALL ? org.pentaho.helix.plugins.stage.Action.INSTALL
-            : org.pentaho.helix.plugins.stage.Action.UPGRADE, user, source );
-        String signedBy = done.signedBy();
+        // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558);
+        // each part in its own place (CWBA-589), and if the second refuses, the first is taken back
+        List<Layout> done = new ArrayList<>();
+        String signedBy = null;
+        try {
+          for ( Layout layout : places( pkg ) ) {
+            // install or upgrade per place: a new version may add a part the installed one did not have
+            boolean there = layout.kind() == Layout.Kind.SERVER ? Files.isDirectory( folders.system().resolve( id ) )
+              : PluginParts.pdiInstalled( folders.system(), id );
+            Stager.Staged s = new Stager( layout, clock ).stage( pkg, verified, action == Action.UPGRADE && there
+              ? org.pentaho.helix.plugins.stage.Action.UPGRADE : org.pentaho.helix.plugins.stage.Action.INSTALL, user,
+              source );
+            done.add( layout );
+            signedBy = s.signedBy();
+          }
+        } catch ( PackageRefusedException | IOException | RuntimeException e ) {
+          PluginParts.undo( done, id, user, clock );
+          throw e;
+        }
         return new Staged( id, m.name(), m.version().toString(), action, pkg.sha256(), signedBy, List.copyOf( warnings ) );
       }
     }
   }
 
-  /** The checks of {@link #stage} after the signature: the server part, the action, the requirements. */
+  /** Where the package's parts go: the server part into system/, the pdi part into the server's Kettle plugins. */
+  private List<Layout> places( PluginPackage pkg ) {
+    List<Layout> out = new ArrayList<>();
+    if ( pkg.hasPart( PluginPackage.SERVER ) ) {
+      out.add( PluginParts.server( folders.system() ) );
+    }
+    if ( pkg.hasPart( PluginPackage.PDI ) ) {
+      out.add( PluginParts.pdi( folders.system() ) );
+    }
+    return out;
+  }
+
+  /** True when the plugin is on this server: its server part in system/, or its pdi part in Kettle's plugins. */
+  private boolean installed( String id ) {
+    return Files.isDirectory( folders.system().resolve( id ) ) || PluginParts.pdiInstalled( folders.system(), id );
+  }
+
+  /** The checks of {@link #stage} after the signature: the parts, the action, the requirements. */
   private List<String> check( PluginPackage pkg, Action action ) throws PackageRefusedException, IOException {
     Manifest m = pkg.manifest();
     String who = m.name() + " " + m.version();
-    if ( !pkg.hasPart( PluginPackage.SERVER ) ) {
-      throw refused( Reason.BAD_MANIFEST, who + " has nothing for a Helix server (no server/ part); it is for PDI" );
+    if ( places( pkg ).isEmpty() ) {
+      throw refused( Reason.BAD_MANIFEST, who + " has nothing to install on a Helix server (no server/ or pdi/ part)"
+        + ( m.kind() == Manifest.Kind.LIBRARY ? "; it is a library: the plugins that use it carry their own copy" : "" ) );
     }
     checkAction( m, action, who );
     List<String> warnings = new ArrayList<>();
@@ -149,7 +182,7 @@ public class PluginStager {
       SignatureVerifier.Verified verified = SignatureVerifier.verify( pkg, trusted, allowUnsigned );
       Manifest m = pkg.manifest();
       String id = m.id();
-      Action action = Files.isDirectory( folders.system().resolve( id ) ) ? Action.UPGRADE : Action.INSTALL;
+      Action action = installed( id ) ? Action.UPGRADE : Action.INSTALL;
       List<String> warnings = check( pkg, action );
       Manifest.Requires r = m.requires();
       List<String> requires = new ArrayList<>();
@@ -171,10 +204,10 @@ public class PluginStager {
 
   private void checkAction( Manifest m, Action action, String who ) throws PackageRefusedException {
     String id = m.id();
-    if ( Files.exists( folders.pending( id ) ) || Files.exists( folders.action( id ) ) ) {
+    if ( PluginParts.waiting( folders.system(), id ) ) {
       throw refused( Reason.CLASH, id + " already has a change waiting for the next start of the server" );
     }
-    boolean installed = Files.isDirectory( folders.system().resolve( id ) );
+    boolean installed = installed( id );
     if ( action == Action.INSTALL && installed ) {
       throw refused( Reason.CLASH, id + " is already installed; upgrade it instead" );
     }
@@ -202,19 +235,13 @@ public class PluginStager {
     }
   }
 
-  /** The server to check against: its provides.json, and the other plugins the manager installed. */
+  /**
+   * The server to check against: its provides.json, and the other plugins the manager installed, in system/ and in
+   * the server's Kettle plugins (so two plugins can't claim one Kettle plugin folder).
+   */
   private Resolver.Target target( String id, List<String> warnings ) throws IOException, PackageRefusedException {
-    List<Manifest> others = new ArrayList<>();
-    Path installed = folders.root().resolve( "installed" );
-    if ( Files.isDirectory( installed ) ) {
-      try ( Stream<Path> dirs = Files.list( installed ) ) {
-        for ( Path d : (Iterable<Path>) dirs.sorted()::iterator ) {
-          if ( !d.getFileName().toString().equals( id ) ) {
-            manifest( d.resolve( PluginPackage.MANIFEST ) ).ifPresent( others::add );
-          }
-        }
-      }
-    }
+    List<Manifest> others = PluginParts.installed( folders.system(), clock ).stream()
+      .filter( o -> !o.id().equals( id ) ).toList();
     if ( !Files.isRegularFile( folders.provides() ) ) {
       // a server built before the Plugin Manager (CWBA-554): nothing to check the plugin against
       throw refused( Reason.HELIX_VERSION, "This server has no " + PluginManagerFolders.ROOT
@@ -223,9 +250,13 @@ public class PluginStager {
     return Resolver.Target.server( ServerFacts.read( folders.system() ), List.copyOf( others ) );
   }
 
-  /** The installed version: the manager's manifest, else the folder's version.xml. */
+  /** The installed version: the manager's manifest (server part, else pdi part), else the folder's version.xml. */
   private Optional<Version> installedVersion( String id ) {
     Optional<Version> v = manifestVersion( folders.manifest( id ) );
+    if ( v.isPresent() ) {
+      return v;
+    }
+    v = PluginParts.installed( folders.system(), id ).map( Manifest::version );
     if ( v.isPresent() ) {
       return v;
     }

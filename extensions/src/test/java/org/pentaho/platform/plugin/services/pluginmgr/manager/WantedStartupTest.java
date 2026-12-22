@@ -93,6 +93,17 @@ public class WantedStartupTest {
   }
 
   @Test
+  public void aWantedPdiPluginGoesIntoTheServersKettlePluginsAndThenStaysInPlace() throws Exception {
+    // CWBA-589
+    TestHpk.pdi( "steps", "1.0.0", false ).signedBy( key ).write( packages );
+    wanted( "plugins:\n  steps: '*'\n" );
+    assertEquals( 1, PluginStartup.apply( system, CLOCK ).size() );
+    assertTrue( Files.isRegularFile( system.resolve( "kettle/plugins/steps/steps-steps.jar" ) ) );
+    assertTrue( "it is known as installed, so nothing is staged again", PluginStartup.apply( system, CLOCK ).isEmpty() );
+    assertEquals( "keep", reportSteps().get( 0 ).get( "kind" ) );
+  }
+
+  @Test
   public void aRefusedPackageOrABadFileIsReportedAndTheRestGoesAhead() throws Exception {
     pkg( "sales", "1.0.0", false );
     pkg( "hr", "1.0.0", true );

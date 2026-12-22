@@ -47,6 +47,20 @@ final class TestHpk {
       .text( "server/lib/" + id + ".jar", "jar bytes " + version );
   }
 
+  /** A package with a pdi/ part, for Kettle 11.1 (CWBA-589): kind pdi, or both with a server/ part too. */
+  static TestHpk pdi( String id, String version, boolean withServerPart ) {
+    TestHpk p = new TestHpk( id, version );
+    p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id
+      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"" + ( withServerPart ? "both" : "pdi" )
+      + "\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\",\"kettle\":[\"11.1\"]}}" );
+    p.text( "sbom.json", "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\",\"components\":[]}" );
+    p.text( "pdi/" + id + "-steps.jar", "step jar bytes " + version );
+    if ( withServerPart ) {
+      p.text( "server/plugin.xml", "<plugin name=\"" + id + "\"/>" ).text( "server/lib/" + id + ".jar", "jar bytes " + version );
+    }
+    return p;
+  }
+
   static TestHpk of( String id, String version, String kind ) {
     TestHpk p = new TestHpk( id, version );
     p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id
