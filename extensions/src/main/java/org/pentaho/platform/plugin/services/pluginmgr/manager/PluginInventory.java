@@ -82,7 +82,8 @@ public class PluginInventory {
           continue;
         }
         String[] idAndTitle = pluginXml( dir );
-        String id = idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : folder;
+        // the id the platform loads it under: name, else title (SystemPathXmlPluginProvider), else the folder (CWBA-687)
+        String id = idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : idAndTitle[ 1 ] != null ? idAndTitle[ 1 ] : folder;
         Manifest manifest = manifest( folder );
         JsonNode s = state.get( folder );
         InstalledPlugin.Status status;
