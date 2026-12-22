@@ -190,6 +190,10 @@ public class WantedStartupTest {
     assertTrue( Files.exists( folders.action( "hr" ) ) );
     PluginStartup.apply( system, CLOCK );
     assertFalse( Files.exists( system.resolve( "hr" ) ) );
+    // CWBA-712: the plan saw the staged removal before it applied, and says so without a warning
+    step = reportSteps().stream().filter( s -> "hr".equals( s.get( "id" ) ) ).findFirst().orElseThrow();
+    assertEquals( "keep", step.get( "kind" ) );
+    assertEquals( "isn't listed; its staged removal applies at this start", step.get( "message" ) );
     assertEquals( "1.0.0", installedVersion( system, "sales" ) );
   }
 
