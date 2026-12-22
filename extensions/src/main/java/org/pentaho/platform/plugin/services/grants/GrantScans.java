@@ -53,7 +53,12 @@ public final class GrantScans {
   static final Set<String> READ_ONLY_STEPS = Set.of( "TableInput", "DBLookup", "DBJoin" );
   static final String CONNECTOR_TYPE = "CONNECTOR_";
 
-  private static final List<Hook> HOOKS = new CopyOnWriteArrayList<>( List.of( GrantScans::jdbc ) );
+  /** The "Connector input" and "Connector output" steps of native connectors (CWBA-624e), and what they need. */
+  static final Map<String, GrantScope.Access> NATIVE_STEPS = Map.of( "HelixConnectorInput", GrantScope.Access.READ,
+    "HelixConnectorOutput", GrantScope.Access.WRITE );
+
+  private static final List<Hook> HOOKS = new CopyOnWriteArrayList<>( List.of( GrantScans::jdbc,
+    GrantScans::nativeSteps ) );
 
   private GrantScans() {
   }
@@ -97,6 +102,24 @@ public final class GrantScans {
     f.setExpandEntityReferences( false );
     DocumentBuilder b = f.newDocumentBuilder();
     return b.parse( new InputSource( new StringReader( xml ) ) );
+  }
+
+  /** Native connections, by the steps that read or write through them. */
+  static void nativeSteps( Document doc, Consumer<GrantScope.Entry> entries, Consumer<String> asks ) {
+    NodeList steps = doc.getDocumentElement().getElementsByTagName( "step" );
+    for ( int i = 0; i < steps.getLength(); i++ ) {
+      Element s = (Element) steps.item( i );
+      GrantScope.Access a = NATIVE_STEPS.get( child( s, "type" ) );
+      String used = child( s, "connection" );
+      if ( a == null || used == null || used.isBlank() ) {
+        continue;
+      }
+      if ( used.contains( "${" ) || used.contains( "%%" ) ) {
+        asks.accept( "the connection of the step " + child( s, "name" ) + " is named by a variable" );
+        continue;
+      }
+      entries.accept( new GrantScope.Entry( GrantScope.Kind.NATIVE, used, a ) );
+    }
   }
 
   /** Connector JDBC connections, and whether the steps that use them only read. */

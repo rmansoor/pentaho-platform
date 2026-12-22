@@ -44,6 +44,7 @@ import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
 import org.pentaho.platform.plugin.services.grants.GrantScans;
 import org.pentaho.platform.plugin.services.grants.RunGrantsTestAccess;
@@ -284,5 +285,53 @@ public class RunGrantsResourceTest {
     assertEquals( 401, resolve( cid, "sales" ).getStatus() );
     key = KeyPairGenerator.getInstance( "Ed25519" ).generateKeyPair();
     assertEquals( 401, resolve( vid, "sales" ).getStatus() );
+  }
+
+  @Test
+  public void aNativeConnectionIsGivenForTheAccessItsStepsNeedAsTheOwner() throws Exception {
+    List<String> asked = new ArrayList<>();
+    resource = new RunGrantsResource( grants, ( owner, connector, name ) -> Optional.empty(), ( owner, name, access ) -> {
+      asked.add( owner + ":" + name + ":" + access );
+      return switch ( name ) {
+        case "lake" -> Optional.of( new NativeConnectionResolver.Resolved( "memkit", Map.of( "store", "s" ),
+          Map.of( "token", "tok" ) ) );
+        case "vault" -> throw new ServerConnectionResolver.ServerOnlyException();
+        default -> Optional.empty();
+      };
+    }, clock );
+    String ktr = """
+      <transformation>
+        <step><name>in</name><type>HelixConnectorInput</type><connection>lake</connection></step>
+        <step><name>out</name><type>HelixConnectorOutput</type><connection>sink</connection></step>
+        <step><name>kept</name><type>HelixConnectorInput</type><connection>vault</connection></step>
+        <step><name>dyn</name><type>HelixConnectorOutput</type><connection>${LAKE}</connection></step>
+      </transformation>""";
+    GrantScope scope = GrantScans.scan( List.of( ktr ) );
+    assertTrue( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.READ ) );
+    assertFalse( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.WRITE ) );
+    assertTrue( scope.covers( GrantScope.Kind.NATIVE, "sink", GrantScope.Access.WRITE ) );
+    assertEquals( 1, scope.asks().size() );
+    String id = bind( grants.mint( "run-n", "suzy", RunGrants.Family.CONNECTORS, scope ) );
+
+    Response ok = nativeCall( id, "lake", "READ" );
+    assertEquals( (String) ok.getEntity(), 200, ok.getStatus() );
+    assertEquals( "memkit", JSON.readTree( (String) ok.getEntity() ).get( "connector" ).asText() );
+    assertEquals( "tok", JSON.readTree( (String) ok.getEntity() ).get( "secrets" ).get( "token" ).asText() );
+    assertTrue( ok.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertEquals( List.of( "suzy:lake:READ" ), asked );
+
+    assertEquals( "NOT_COVERED", code( nativeCall( id, "lake", "WRITE" ) ) );
+    assertEquals( "SERVER_ONLY", code( nativeCall( id, "vault", "READ" ) ) );
+    assertEquals( 404, nativeCall( id, "sink", "WRITE" ).getStatus() );
+    assertEquals( "NOT_COVERED", code( nativeCall( id, "payroll", "READ" ) ) );
+  }
+
+  private Response nativeCall( String grantId, String name, String access ) throws Exception {
+    byte[] body = json( Map.of( "name", name, "access", access ) );
+    return resource.resolveNative( body, request( "connections/native", body, null, grantId, key ) );
+  }
+
+  private static String code( Response r ) throws Exception {
+    return JSON.readTree( (String) r.getEntity() ).get( "code" ).asText();
   }
 }
