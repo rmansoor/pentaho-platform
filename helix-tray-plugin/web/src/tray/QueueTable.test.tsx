@@ -52,15 +52,36 @@ describe('Tray queue', () => {
     const table = await screen.findByRole('table', { name: 'Queue' });
 
     const known = rowFor(table, 'refresh_marts');
-    const time = within(known).getByText('Usually 2 min 30 s, at most 10 min');
+    const time = within(known).getByText('Usually 2 min 30 s, usually at most 10 min');
     expect(time).toHaveAttribute('title', 'From the last 12 finished runs of this pipeline');
     expect(known).toHaveTextContent('Estimate: 512 MB memory, 42 s processor time');
 
     const timeOnly = rowFor(table, 'sync_crm');
-    expect(timeOnly).toHaveTextContent('Usually 8 s, at most 20 s');
+    expect(timeOnly).toHaveTextContent('Usually 8 s, usually at most 20 s');
     expect(timeOnly).not.toHaveTextContent('Estimate:');
 
     expect(rowFor(table, 'score_risk')).not.toHaveTextContent('Usually');
+  });
+
+  it('shows how long a queued job will probably wait, as a range', async () => {
+    const source = createFixtureTraySource();
+    const list = source.listJobs.bind(source);
+    const waits: Record<string, unknown> = {
+      refresh_marts: { minMs: 0, maxMs: 0, unknownAhead: 0, basis: 'estimate' },
+      export_claims: { minMs: 120_000, maxMs: 360_000, unknownAhead: 0, basis: 'estimate' },
+      nightly_close: { minMs: 300_000, maxMs: null, unknownAhead: 2, basis: 'estimate' },
+      sync_crm: { minMs: 0, maxMs: null, unknownAhead: 1, basis: 'estimate' },
+      score_risk: { minMs: 60_000, maxMs: 60_000, unknownAhead: 0, basis: 'estimate' },
+    };
+    source.listJobs = async (states) => (await list(states)).map((j) => (waits[j.name] ? { ...j, expectedWait: waits[j.name] as never } : j));
+    await renderPage(source);
+    const table = await screen.findByRole('table', { name: 'Queue' });
+    expect(rowFor(table, 'refresh_marts')).toHaveTextContent('Probably starts on the next free slot');
+    const range = within(rowFor(table, 'export_claims')).getByText('Probably starts in 2 min to 6 min');
+    expect(range).toHaveAttribute('title', expect.stringContaining('An estimate'));
+    expect(rowFor(table, 'nightly_close')).toHaveTextContent('Probably starts in at least 5 min');
+    expect(rowFor(table, 'sync_crm')).not.toHaveTextContent('Probably');
+    expect(rowFor(table, 'score_risk')).toHaveTextContent('Probably starts in about 1 min');
   });
 
   it('says the same in German', async () => {
@@ -75,7 +96,7 @@ describe('Tray queue', () => {
       );
     await renderPage(source);
     const row = rowFor(await screen.findByRole('table', { name: 'Warteschlange' }), 'refresh_marts');
-    expect(row).toHaveTextContent('Meist 8 s, höchstens 20 s');
+    expect(row).toHaveTextContent('Meist 8 s, meist höchstens 20 s');
     expect(row).toHaveTextContent('Schätzung: 1 MB Speicher, 2 s Rechenzeit');
   });
 
