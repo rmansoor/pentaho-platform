@@ -22,15 +22,21 @@ name: patched-libraries
 #
 # Run it after a merge to any helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand), then run
 # pentaho-server-ce. It also runs when this file changes on helix-rebrand.
+# Dispatched from any other branch (--ref <branch>), it only downloads and compares by sha256: a dry run.
 
 on:
   push:
     branches: [ helix-rebrand ]
-    paths: [ '.github/workflows/patched-libraries.yml' ]
+    paths: [ '.github/workflows/patched-libraries.yml', '.github/patched-libraries-download.sh' ]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
+  # streaming JMS and MQTT zips join it once that build makes them.
+  PLUGIN_ZIPS: pdi-core-plugins
 
 concurrency:
   group: patched-libraries
@@ -50,9 +56,6 @@ jobs:
       PACKAGES_READ_TOKEN: ${{ github.token }}
       REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
       VERSION: 11.1.0.0-SNAPSHOT
-      # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
-      # streaming JMS and MQTT zips join it once that build makes them.
-      PLUGIN_ZIPS: pdi-core-plugins
     steps:
       - uses: actions/checkout@v5
         with:
@@ -70,23 +73,7 @@ jobs:
       # All downloads come first, so nothing is published when any branch has no green build.
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
-        run: |
-          for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-scheduler-plugin; do
-            head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
-            # event=push: a pull request's build is not published, whatever its branch is called
-            id=$(gh api "repos/rmansoor/$repo/actions/workflows/server-jars.yml/runs?event=push&status=success&head_sha=$head" \
-              --jq '[.workflow_runs[] | select(.head_branch == "helix/11.1")][0].id // empty')
-            [ -n "$id" ] || { echo "::error::rmansoor/$repo has no green server-jars build of helix/11.1 at $head"; exit 1; }
-            gh run download "$id" -R "rmansoor/$repo" -n server-jars -D jars
-            echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
-          done
-          ls -l jars
-          for a in classic-core classic-extensions-olap4j legacy-charts libdocbundle pentaho-metadata mondrian kettle-engine pdi-pur-plugin-core pentaho-scheduler-core; do
-            [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
-          done
-          for z in $PLUGIN_ZIPS; do
-            [ -s "jars/$z.zip" ] && [ -s "jars/$z.pom" ] || { echo "::error::$z is missing from the builds"; exit 1; }
-          done
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
 
       - name: Publish
         working-directory: ${{ runner.temp }}
@@ -153,3 +140,42 @@ jobs:
             fi
           done
           exit $fail
+
+  # A dispatch from any other branch: the same downloads, then what the registry serves now next to what would be
+  # published, by sha256. Reads only; publishes nothing.
+  dry-run:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/helix-rebrand'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACKAGES_READ_TOKEN: ${{ github.token }}
+      REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
+      VERSION: 11.1.0.0-SNAPSHOT
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Maven settings
+        run: bash .github/ci-maven-settings.sh
+      - name: Download the green build of each helix/11.1 head
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
+      - name: Would publish (built) and the registry serves now
+        working-directory: ${{ runner.temp }}
+        run: |
+          echo "Dry run: nothing published. built = would be published; served = the registry now" >> "$GITHUB_STEP_SUMMARY"
+          for z in $PLUGIN_ZIPS; do
+            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.di.plugins:$z:$VERSION:zip" -Dtransitive=false
+            served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+            echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "$z Guava: built $(unzip -Z1 "jars/$z.zip" | grep -E '/guava-[^/]*\.jar$' || echo none), served $(unzip -Z1 "$served" | grep -E '/guava-[^/]*\.jar$' || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
