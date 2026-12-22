@@ -297,7 +297,7 @@ export const schedules: Catalog['schedules'] = {
     table: 'Table',
     chooseTable: 'Choisissez une table',
     tableHint: 'La table doit déjà exister ; ses colonnes doivent correspondre à celles du rapport.',
-    tablesFailed: 'Impossible de lister les tables : saisissez le nom de la table, par exemple schema.table.',
+    tablesFailed: 'Saisissez le nom de la table, par exemple schema.table. Le serveur vérifie la table à l’enregistrement.',
     mode: 'Chaque exécution',
     modes: { APPEND: 'Ajoute ses lignes', REPLACE: 'Remplace les lignes de la table' },
     modeHints: {

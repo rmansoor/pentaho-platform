@@ -294,7 +294,7 @@ export const schedules = {
     table: 'Table',
     chooseTable: 'Choose a table',
     tableHint: 'The table must already exist; its columns should match the report’s.',
-    tablesFailed: 'The tables couldn’t be listed: type the table’s name, such as schema.table.',
+    tablesFailed: 'Type the table’s name, such as schema.table. The server checks the table when you save.',
     mode: 'Each run',
     modes: { APPEND: 'Adds its rows', REPLACE: 'Replaces the table’s rows' },
     modeHints: {

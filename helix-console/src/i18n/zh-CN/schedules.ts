@@ -297,7 +297,7 @@ export const schedules: Catalog['schedules'] = {
     table: '表',
     chooseTable: '选择表',
     tableHint: '表必须已存在；其列应与报表的列一致。',
-    tablesFailed: '无法列出表：请输入表名，例如 schema.table。',
+    tablesFailed: '请输入表名，例如 schema.table。保存时服务器会检查该表。',
     mode: '每次运行',
     modes: { APPEND: '追加其行', REPLACE: '替换表中的行' },
     modeHints: {

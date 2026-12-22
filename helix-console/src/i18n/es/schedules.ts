@@ -297,7 +297,7 @@ export const schedules: Catalog['schedules'] = {
     table: 'Tabla',
     chooseTable: 'Elija una tabla',
     tableHint: 'La tabla ya debe existir; sus columnas deben coincidir con las del informe.',
-    tablesFailed: 'No se pudieron listar las tablas: escriba el nombre de la tabla, como esquema.tabla.',
+    tablesFailed: 'Escriba el nombre de la tabla, como esquema.tabla. El servidor comprueba la tabla al guardar.',
     mode: 'Cada ejecución',
     modes: { APPEND: 'Añade sus filas', REPLACE: 'Reemplaza las filas de la tabla' },
     modeHints: {

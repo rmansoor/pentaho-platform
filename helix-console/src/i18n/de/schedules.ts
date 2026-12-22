@@ -296,7 +296,7 @@ export const schedules: Catalog['schedules'] = {
     table: 'Tabelle',
     chooseTable: 'Tabelle wählen',
     tableHint: 'Die Tabelle muss bereits existieren; ihre Spalten sollten zu denen des Berichts passen.',
-    tablesFailed: 'Die Tabellen konnten nicht aufgelistet werden: Geben Sie den Namen der Tabelle ein, etwa schema.tabelle.',
+    tablesFailed: 'Geben Sie den Namen der Tabelle ein, etwa schema.tabelle. Der Server prüft die Tabelle beim Speichern.',
     mode: 'Jeder Lauf',
     modes: { APPEND: 'Fügt seine Zeilen an', REPLACE: 'Ersetzt die Zeilen der Tabelle' },
     modeHints: {
