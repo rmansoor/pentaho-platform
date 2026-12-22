@@ -170,6 +170,12 @@ public class PluginManagerV1ResourceTest {
 
       @Override
       protected List<org.pentaho.database.model.IDatabaseConnection> connections() {
+        // the caller can't read connections whose names start with "secret"
+        return allConnections().stream().filter( c -> !c.getName().startsWith( "secret" ) ).toList();
+      }
+
+      @Override
+      protected List<org.pentaho.database.model.IDatabaseConnection> allConnections() {
         asked[ 0 ] = true;
         List<org.pentaho.database.model.IDatabaseConnection> out = new java.util.ArrayList<>();
         for ( String[] c : saved ) {
@@ -223,6 +229,33 @@ public class PluginManagerV1ResourceTest {
     saved.removeIf( c -> c[ 1 ].startsWith( "CONNECTOR_" ) );
     assertEquals( 200, r.remove( "connector-acme", null ).getStatus() );
     assertTrue( Files.exists( f.action( "connector-acme" ) ) );
+  }
+
+  /** CWBA-704: connections the caller can't read still count, but aren't named. */
+  @Test
+  public void connectionsTheCallerCantReadCountButArentNamed() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-cwba704" ).toPath();
+    connectorPlugin( system, "connector-acme", "acme-db" );
+    List<String[]> saved = new java.util.ArrayList<>();
+    saved.add( new String[] { "secret-payroll", "CONNECTOR_ACME_DB" } );
+    saved.add( new String[] { "secret-hr", "CONNECTOR_ACME_DB" } );
+    boolean[] asked = { false };
+    PluginManagerV1Resource r = withConnections( system, saved, asked );
+
+    Response onlyHidden = r.remove( "connector-acme", null );
+    assertEquals( 409, onlyHidden.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) onlyHidden.getEntity() );
+    String message = body.get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "used by 2 connections: 2 connections you can't see." ) );
+    assertFalse( message, message.contains( "secret" ) );
+    assertEquals( 0, body.get( "connections" ).size() );
+    assertEquals( 2, body.get( "hiddenConnections" ).asInt() );
+
+    saved.add( new String[] { "Sales", "CONNECTOR_ACME_DB" } );
+    message = new ObjectMapper().readTree( (String) r.remove( "connector-acme", null ).getEntity() )
+      .get( "refusals" ).get( 0 ).get( "message" ).asText();
+    assertTrue( message, message.contains( "used by 3 connections: Sales and 2 connections you can't see." ) );
+    assertFalse( Files.exists( new PluginManagerFolders( system ).action( "connector-acme" ) ) );
   }
 
   @Test

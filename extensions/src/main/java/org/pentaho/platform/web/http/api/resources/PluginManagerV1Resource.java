@@ -650,45 +650,62 @@ public class PluginManagerV1Resource {
 
   /**
    * A plugin whose connectors saved connections use isn't removed (CWBA-632): the answer (409, IN_USE) names the
-   * connections and suggests turning the plugin off instead. Removing a plugin never deletes connections.
+   * connections and suggests turning the plugin off instead. Removing a plugin never deletes connections. The
+   * connections are counted with system rights, so ones the caller can't read count too, but only the ones the caller
+   * may read are named (CWBA-704).
    */
   private Response connectorsInUse( String id ) {
     java.nio.file.Path plugin = folders().system().resolve( id );
     if ( !ConnectorUse.hasConnectors( plugin ) ) {
       return null;
     }
-    List<String> names;
+    List<String> all;
+    List<String> named;
     try {
       java.util.Set<String> ids = ConnectorUse.connectorIds( plugin );
-      names = ids.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, connections() );
-    } catch ( IOException | DatasourceMgmtServiceException | RuntimeException e ) {
+      all = ids.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, allConnections() );
+      named = all.isEmpty() ? List.of() : ConnectorUse.connectionsUsing( ids, connections() );
+    } catch ( Exception e ) {
       log.error( "Plugin Manager: could not check which connections use the connectors of {}", id, e );
       return Response.serverError().build();
     }
-    if ( names.isEmpty() ) {
+    if ( all.isEmpty() ) {
       return null;
     }
-    PluginAudit.line( "remove-refused-in-use", id, null, user(), names.size() + " connection(s)" );
-    String message = id + " can't be removed: its connectors are used by " + names.size()
-      + ( names.size() == 1 ? " connection: " : " connections: " ) + ConnectorUse.list( names, 20 )
+    // what the caller may read, out of what the system sees: a name the system doesn't see isn't counted twice
+    java.util.Set<String> allSet = new java.util.TreeSet<>( String.CASE_INSENSITIVE_ORDER );
+    allSet.addAll( all );
+    named = named.stream().filter( allSet::contains ).toList();
+    int hidden = all.size() - named.size();
+    PluginAudit.line( "remove-refused-in-use", id, null, user(), all.size() + " connection(s)" );
+    String message = id + " can't be removed: its connectors are used by " + all.size()
+      + ( all.size() == 1 ? " connection: " : " connections: " ) + ConnectorUse.list( named, 20, hidden )
       + ". Change or delete those connections first, or turn the plugin off instead (its connections then stop"
       + " working until it is turned on again).";
     try {
-      return Response.status( Response.Status.CONFLICT ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString(
-        Map.of( "refusals", List.of( Map.of( "reason", "IN_USE", "message", message ) ), "connections", names ) ) )
-        .build();
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "refusals", List.of( Map.of( "reason", "IN_USE", "message", message ) ) );
+      body.put( "connections", named );
+      body.put( "hiddenConnections", hidden );
+      return Response.status( Response.Status.CONFLICT ).type( APPLICATION_JSON )
+        .entity( JSON.writeValueAsString( body ) ).build();
     } catch ( IOException e ) {
       return Response.status( Response.Status.CONFLICT ).build();
     }
   }
 
-  /** The saved connections (CWBA-632). */
+  /** The saved connections the caller may read (CWBA-632). */
   protected List<IDatabaseConnection> connections() throws DatasourceMgmtServiceException {
     IDatasourceMgmtService service = PentahoSystem.get( IDatasourceMgmtService.class );
     if ( service == null ) {
       throw new DatasourceMgmtServiceException( "no data source service" );
     }
     return service.getDatasources();
+  }
+
+  /** All saved connections, read with system rights (CWBA-704). */
+  protected List<IDatabaseConnection> allConnections() throws Exception {
+    return ConnectorUse.allConnections();
   }
 
   protected String user() {

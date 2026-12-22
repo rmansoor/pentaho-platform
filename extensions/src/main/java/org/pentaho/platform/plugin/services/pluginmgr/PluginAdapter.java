@@ -46,6 +46,12 @@ public class PluginAdapter implements IPentahoSystemListener, IPentahoPublisher 
     } catch ( RuntimeException e ) {
       Logger.error( getClass().toString(), "Plugin Manager: the plugin health check failed", e );
     }
+    // connector plugins plugins.yaml asked to remove: only if no connection uses them (CWBA-704)
+    if ( !org.pentaho.platform.plugin.services.pluginmgr.manager.WantedStartup.deferredRemovals().isEmpty() ) {
+      org.pentaho.platform.plugin.services.pluginmgr.manager.WantedStartup.checkDeferredRemovals(
+        java.nio.file.Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ),
+        java.time.Clock.systemUTC(), org.pentaho.platform.plugin.services.connectors.ConnectorUse::allConnections );
+    }
     return true;
   }
 
