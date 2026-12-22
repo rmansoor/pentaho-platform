@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, type PdiRunDetails, type PdiStep } from '../pdi-status';
+import type { InstalledPlugins } from '../plugin-manager';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
   name, copy: 0, status, read: rows, written: rows, input: 0, output: 0, updated: 0, rejected: 0, errors: 0, seconds, speed: seconds ? String(Math.round(rows / seconds)) : '-', ...more,
@@ -144,8 +145,30 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
  * domains and multi-tenant Entra its allowed tenants.
  * `tokens`: the signed-in user's name when the plugin offers access tokens (off by default).
  */
+/** What a server with Studio Reporting from the Plugin Manager, a failed plugin and a pending change lists. */
+export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
+  restartNeeded: true,
+  plugins: [
+    { id: 'cda', name: 'Community Data Access', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running' },
+    { id: 'old-reports', name: 'old-reports', version: null, builtIn: true, status: 'disabled' },
+    {
+      id: 'sales-widgets', name: 'sales-widgets', builtIn: true, status: 'failed',
+      reason: 'PluginManager.ERROR_0011 sales-widgets: class org.example.SalesWidget not found',
+    },
+    {
+      id: 'studio-pipelines', name: 'Studio Pipelines', version: '0.3.0', vendor: 'Helix', kind: 'both', license: 'none',
+      builtIn: false, status: 'restart-needed',
+    },
+    {
+      id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
+      builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk',
+      sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
+    },
+  ],
+};
+
 export function createFixtureAdminSource(
-  options: { sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   savedMail: () => MailConfig;
@@ -264,6 +287,7 @@ export function createFixtureAdminSource(
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
     getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    getInstalledPlugins: async () => structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
     getPdiRun: async (run, from) => samplePdiRun(run.id, from),
     refreshed,
     // A path with "broken" in it fails, like a cache whose plugin errors.

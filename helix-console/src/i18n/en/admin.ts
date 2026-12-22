@@ -1,6 +1,21 @@
 export const admin = {
   title: 'Administration',
-  tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'PDI status', mail: 'Mail server', sso: 'Single sign-on' },
+  tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'PDI status', plugins: 'Plugins', mail: 'Mail server', sso: 'Single sign-on' },
+  plugins: {
+    loading: 'Loading plugins…',
+    caption: 'Installed plugins',
+    intro: 'The plugins on this server. Installing, updating and removing plugins comes in a later version.',
+    restartNeeded: 'A change waits for the next start of the server.',
+    none: 'No plugins are installed.',
+    columns: { name: 'Plugin', version: 'Version', from: 'From', status: 'Status' },
+    builtIn: 'Built in',
+    installed: 'Plugin Manager',
+    installedBy: 'Installed by {user} on {date}',
+    checksum: 'SHA-256 {sum}',
+    noVersion: '—',
+    status: { running: 'Running', failed: 'Failed', disabled: 'Turned off', 'restart-needed': 'Restart needed' },
+    forbidden: 'Only administrators can see the plugins.',
+  },
   pdi: {
     loading: 'Loading PDI status…',
     server: 'PDI on this server',
