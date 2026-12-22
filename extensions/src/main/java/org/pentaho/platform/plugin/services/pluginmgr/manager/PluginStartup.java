@@ -30,8 +30,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * The Plugin Manager's start-up step (CWBA-558): applies the changes staged in {@code system/.plugin-manager/pending/}
@@ -42,9 +40,6 @@ import java.util.stream.Stream;
 public final class PluginStartup {
 
   private static final Logger log = LoggerFactory.getLogger( PluginStartup.class );
-  /** Folders the old Marketplace named while installing, such as cda-2019-05-12; left alone, now only reported. */
-  private static final Pattern OLD_DATE_STAMP = Pattern.compile( "[\\w\\-]+-2\\d{3}-[\\d\\-]+" );
-  private static final String OLD_DELETE_MARKER = ".plugin-manager-delete";
 
   private static volatile List<Applier.Result> appliedThisStart = List.of();
 
@@ -53,8 +48,12 @@ public final class PluginStartup {
 
   /** Runs once per start of the web application, before Spring and the plugins. */
   public static List<Applier.Result> apply( Path system, Clock clock ) {
-    oldMarketplaceLeftovers( system, clock );
     Layout layout = Layout.server( system );
+    appliedThisStart = List.of();
+    if ( !Files.isDirectory( layout.root() ) ) {
+      // the Plugin Manager was never used on this server: nothing is read or written
+      return List.of();
+    }
     try {
       Applier applier = new Applier( layout, clock );
       if ( !applier.hasWork() ) {
@@ -110,42 +109,5 @@ public final class PluginStartup {
     }
     appliedThisStart = List.of();
     return failed;
-  }
-
-  /**
-   * The old Marketplace marked folders for deletion and named new ones with a date. The plugin scan no longer acts on
-   * either (it deleted and renamed folders, hand-made backups included). A marked folder is moved, never deleted, to
-   * .plugin-manager/removed/; a date-named one is left where it is. Both are logged.
-   */
-  static void oldMarketplaceLeftovers( Path system, Clock clock ) {
-    if ( !Files.isDirectory( system ) ) {
-      return;
-    }
-    try ( Stream<Path> kids = Files.list( system ) ) {
-      for ( Path dir : (Iterable<Path>) kids.sorted()::iterator ) {
-        String name = dir.getFileName().toString();
-        if ( name.startsWith( "." ) || !Files.isDirectory( dir ) ) {
-          continue;
-        }
-        if ( Files.exists( dir.resolve( OLD_DELETE_MARKER ) ) ) {
-          Path to = system.resolve( Layout.ROOT ).resolve( "removed" )
-            .resolve( name + "-" + Instant.now( clock ).toString().replace( ':', '-' ) );
-          try {
-            Files.createDirectories( to.getParent() );
-            Files.move( dir, to );
-            log.warn( "Plugin Manager: {} was marked for deletion by the old Marketplace; it was moved to {}, not deleted",
-              dir, to );
-          } catch ( IOException e ) {
-            log.warn( "Plugin Manager: {} is marked for deletion by the old Marketplace and could not be moved: {}",
-              dir, e.getMessage() );
-          }
-        } else if ( OLD_DATE_STAMP.matcher( name ).matches() ) {
-          log.warn( "Plugin Manager: {} is named like an old Marketplace install; it is no longer renamed and loads under"
-            + " that name", dir );
-        }
-      }
-    } catch ( IOException e ) {
-      log.warn( "Plugin Manager: {} could not be listed: {}", system, e.getMessage() );
-    }
   }
 }

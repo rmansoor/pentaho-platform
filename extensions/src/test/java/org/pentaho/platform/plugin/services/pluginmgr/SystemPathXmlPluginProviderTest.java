@@ -72,10 +72,9 @@ public class SystemPathXmlPluginProviderTest {
     File pluginDir = tempFolder.newFolder( "deletePlugin" );
     new File( pluginDir, "plugin.xml" ).createNewFile();
     new File( pluginDir, ".plugin-manager-delete" ).createNewFile();
-    new File( pluginDir, ".kettle-ignore" ).createNewFile();
     List<IPlatformPlugin> plugins = new ArrayList<>();
     systemPathXmlPluginProvider.processDirectory( plugins, pluginDir, Mockito.mock( IPentahoSession.class ) );
-    // [helix] the folder stays (CWBA-558); .kettle-ignore still keeps it from loading
+    // [helix] the folder stays and is skipped (CWBA-558)
     assertTrue( pluginDir.exists() );
     assertTrue( plugins.isEmpty() );
   }

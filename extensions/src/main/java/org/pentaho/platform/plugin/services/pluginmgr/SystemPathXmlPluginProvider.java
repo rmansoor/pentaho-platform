@@ -113,6 +113,12 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
     if ( kids == null || kids.length == 0 ) {
       return;
     }
+    // [helix] a folder the old Marketplace marked for deletion is skipped, never deleted (CWBA-558)
+    if ( new File( folder, ".plugin-manager-delete" ).exists() ) {
+      log.warn( "Skipping {}: the old Marketplace marked it for deletion. Delete the folder or the "
+        + ".plugin-manager-delete file in it.", folder.getAbsolutePath() );
+      return;
+    }
     // see if we should ignore this plugin because it is marked to be ignored
     FilenameFilter ignoreFilter = new NameFileFilter( ".kettle-ignore", IOCase.SENSITIVE ); //$NON-NLS-1$
     kids = folder.listFiles( ignoreFilter );
@@ -122,8 +128,8 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
     }
 
     // [helix] The old Marketplace's rules (delete a folder holding .plugin-manager-delete, rename a folder named like
-    // name-2026-12-10) are gone: nothing writes those markers any more, and the rename hit hand-made backups. The
-    // Plugin Manager applies its changes before plugins load (PluginApplyListener, CWBA-558).
+    // name-2026-12-10) are gone: nothing writes those markers any more, and the rename hit hand-made backups. A marked
+    // folder is only skipped (above). The Plugin Manager applies its changes before plugins load (CWBA-558).
 
     boolean hasLib = false;
     filter = new NameFileFilter( "lib", IOCase.SENSITIVE ); //$NON-NLS-1$

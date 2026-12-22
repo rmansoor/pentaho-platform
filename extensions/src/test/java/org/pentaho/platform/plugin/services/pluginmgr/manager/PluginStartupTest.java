@@ -112,18 +112,17 @@ public class PluginStartupTest {
   }
 
   @Test
-  public void oldMarketplaceMarkersAreMovedNotDeletedAndDateNamesAreLeft() throws Exception {
-    Path marked = Files.createDirectories( system.resolve( "old-plugin" ) );
-    Files.writeString( marked.resolve( "plugin.xml" ), "<plugin name=\"old-plugin\"/>" );
+  public void withoutAPluginManagerFolderNothingIsReadOrWritten() throws Exception {
+    Path bare = tmp.newFolder( "bare-system" ).toPath();
+    Path cda = Files.createDirectories( bare.resolve( "cda" ) );
+    Files.writeString( cda.resolve( "plugin.xml" ), "<plugin name=\"cda\"/>" );
+    Path marked = Files.createDirectories( bare.resolve( "old-plugin" ) );
     Files.writeString( marked.resolve( ".plugin-manager-delete" ), "" );
-    Path dated = Files.createDirectories( system.resolve( "cda-2019-05-12" ) );
-    PluginStartup.apply( system, CLOCK );
-    assertFalse( Files.exists( marked ) );
-    assertTrue( Files.isDirectory( dated ) );
-    try ( Stream<Path> removed = Files.list( folders.root().resolve( "removed" ) ) ) {
-      Path kept = removed.findFirst().orElseThrow();
-      assertTrue( kept.getFileName().toString().startsWith( "old-plugin-" ) );
-      assertTrue( Files.isRegularFile( kept.resolve( "plugin.xml" ) ) );
+    assertEquals( List.of(), PluginStartup.apply( bare, CLOCK ) );
+    assertEquals( List.of(), PluginStartup.checkHealth( bare, List.of(), CLOCK ) );
+    try ( Stream<Path> kids = Files.list( bare ) ) {
+      assertEquals( List.of( "cda", "old-plugin" ), kids.map( p -> p.getFileName().toString() ).sorted().toList() );
     }
+    assertTrue( Files.exists( marked.resolve( ".plugin-manager-delete" ) ) );
   }
 }
