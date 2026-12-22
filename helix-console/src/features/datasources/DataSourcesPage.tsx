@@ -16,6 +16,7 @@ import {
 } from '../../api/datasources';
 import { QueryError } from '../files/QueryError';
 import { ConnectionSheet, type ConnectionTarget } from './ConnectionSheet';
+import { ConnectorConnectionsCard } from './ConnectorConnectionsCard';
 import { t } from '../../i18n';
 import { entryState } from '../../api/plugin-extensions';
 
@@ -189,6 +190,8 @@ export function DataSourcesPage() {
           </ul>
         )}
       </Card>
+
+      <ConnectorConnectionsCard />
 
       <ConnectionSheet target={editing} onClose={() => setEditing(null)} />
       <Dialog

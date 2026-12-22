@@ -1,4 +1,5 @@
 import { connectionFormFrom, describeTest, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
+import { createFixtureConnectorConnections, SHOP_CONNECTOR } from './connector-connections-fixture';
 
 /** The sample install's data sources (matches a fresh Pentaho Server 11.1). */
 const SAMPLE: DataSource[] = [
@@ -24,6 +25,7 @@ export function createFixtureDataSourceSource(
   const saved: Array<Record<string, unknown>> = [];
   return {
     saved,
+    connectorConnections: createFixtureConnectorConnections(),
     async modelDesigner() {
       return designer;
     },
@@ -46,6 +48,7 @@ export function createFixtureDataSourceSource(
           name: 'H2 (test connector)',
           description: 'An in-memory database for tests.',
           category: 'database',
+          kind: 'jdbc',
           type: 'CONNECTOR_H2',
           icon: 'connectors/v1/h2/icon',
           capabilities: ['read', 'write', 'test'],
@@ -58,6 +61,7 @@ export function createFixtureDataSourceSource(
             { name: 'trace', label: 'Trace', type: 'bool', required: false, secret: false, default: false, values: null, group: 'advanced', showWhen: null, help: null },
           ],
         },
+        SHOP_CONNECTOR,
       ];
     },
     async getConnection(name) {

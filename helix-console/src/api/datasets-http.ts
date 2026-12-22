@@ -295,7 +295,7 @@ const loadJobSchema = z.object({
 });
 const refreshSchema = z.object({
   id: z.string(),
-  mode: z.enum(['LOAD', 'REPLACE', 'APPEND']),
+  mode: z.enum(['LOAD', 'REPLACE', 'APPEND', 'WRITE']),
   trigger: z.enum(['USER', 'SCHEDULE']),
   user: optionalString,
   file: optionalString,
@@ -549,6 +549,9 @@ export const httpDatasetSource: DatasetSource = {
         .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
     });
     return (await getJson(`${PLUGIN_ROOT}/data-access/api/datasource/jdbc/connection`, items, signal)).Item.sort((a, b) => a.localeCompare(b));
+  },
+  async writeToConnector(id) {
+    return read(await send('POST', `${BASE}/${enc(id)}/connector-output`, { accept: 'application/json' }), refreshSchema);
   },
   async pull(id, version, onlyNew) {
     const response = await send('POST', `${BASE}/${enc(id)}/pull${onlyNew ? '?onlyNew=true' : ''}`, {
