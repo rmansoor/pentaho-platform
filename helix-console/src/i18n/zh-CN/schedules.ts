@@ -330,8 +330,12 @@ export const schedules: Catalog['schedules'] = {
       ran: '已运行',
       recovered: '被中断后在另一台服务器上重新运行',
       interrupted: '已中断：其服务器已停止，且未重新运行',
+      queued: '排队中',
       other: '未运行',
     },
+    // CWBA-612：运行在队列中等待的原因
+    queuedOwner: '{count, plural, one {等待中：其所有者已有 # 个运行正在进行} other {等待中：其所有者已有 # 个运行正在进行}}',
+    queuedServer: '正在等待空闲服务器',
   },
   lastSkipped: {
     skippedOverlap: '已跳过：上一次运行仍在进行',
@@ -339,6 +343,7 @@ export const schedules: Catalog['schedules'] = {
     skippedPaused: '已跳过：所有服务器均已暂停',
     recovered: '中断后已重新运行',
     interrupted: '已中断：其服务器已停止',
+    queued: '排队中',
     other: '未运行',
     when: '{label}，{when}',
   },
