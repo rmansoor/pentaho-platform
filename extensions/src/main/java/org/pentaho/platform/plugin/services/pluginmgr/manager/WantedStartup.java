@@ -120,8 +120,8 @@ public final class WantedStartup {
       s.filter( p -> Files.isDirectory( p, LinkOption.NOFOLLOW_LINKS ) ).map( p -> p.getFileName().toString() )
         .filter( n -> !n.startsWith( "." ) && !managed.contains( n ) ).forEach( builtIn::add );
     }
-    Set<String> pending = new HashSet<>();
-    PluginParts.pending( system, clock ).forEach( c -> pending.add( c.id() ) );
+    // what each waiting change does: one that already does what the file wants applies at this start (CWBA-712)
+    List<org.pentaho.helix.plugins.stage.Stager.Change> pending = PluginParts.pending( system, clock );
     List<WantedPlan.Available> available = wanted.packages().isPresent()
       ? WantedPlan.scan( wanted.packages().get() ) : List.of();
     WantedPlan plan = WantedPlan.compute( wanted, installed, builtIn, pending,
