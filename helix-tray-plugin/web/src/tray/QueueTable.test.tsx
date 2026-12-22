@@ -37,6 +37,48 @@ describe('Tray queue', () => {
     expect(within(summary).getByText('Queued jobs').nextSibling).toHaveTextContent('7');
   });
 
+  it('shows what Tray expects of a job from its past runs, memory and processor time as an estimate', async () => {
+    const source = createFixtureTraySource();
+    const list = source.listJobs.bind(source);
+    source.listJobs = async (states) =>
+      (await list(states)).map((j) =>
+        j.name === 'refresh_marts'
+          ? { ...j, expected: { durationMs: 150_000, p90DurationMs: 600_000, basedOnRuns: 12, heapBytes: 512 * 1024 * 1024, cpuMs: 42_000, usageBasedOnRuns: 9, basis: 'estimate' } }
+          : j.name === 'sync_crm'
+            ? { ...j, expected: { durationMs: 8_000, p90DurationMs: 20_000, basedOnRuns: 3, usageBasedOnRuns: 1, basis: 'estimate' } }
+            : j,
+      );
+    await renderPage(source);
+    const table = await screen.findByRole('table', { name: 'Queue' });
+
+    const known = rowFor(table, 'refresh_marts');
+    const time = within(known).getByText('Usually 2 min 30 s, at most 10 min');
+    expect(time).toHaveAttribute('title', 'From the last 12 finished runs of this pipeline');
+    expect(known).toHaveTextContent('Estimate: 512 MB memory, 42 s processor time');
+
+    const timeOnly = rowFor(table, 'sync_crm');
+    expect(timeOnly).toHaveTextContent('Usually 8 s, at most 20 s');
+    expect(timeOnly).not.toHaveTextContent('Estimate:');
+
+    expect(rowFor(table, 'score_risk')).not.toHaveTextContent('Usually');
+  });
+
+  it('says the same in German', async () => {
+    await applyLanguage('de');
+    const source = createFixtureTraySource();
+    const list = source.listJobs.bind(source);
+    source.listJobs = async (states) =>
+      (await list(states)).map((j) =>
+        j.name === 'refresh_marts'
+          ? { ...j, expected: { durationMs: 8_000, p90DurationMs: 20_000, basedOnRuns: 3, heapBytes: 1024 * 1024, cpuMs: 2_000, usageBasedOnRuns: 3, basis: 'estimate' } }
+          : j,
+      );
+    await renderPage(source);
+    const row = rowFor(await screen.findByRole('table', { name: 'Warteschlange' }), 'refresh_marts');
+    expect(row).toHaveTextContent('Meist 8 s, höchstens 20 s');
+    expect(row).toHaveTextContent('Schätzung: 1 MB Speicher, 2 s Rechenzeit');
+  });
+
   it('shows why a queued job is still waiting', async () => {
     const source = createFixtureTraySource();
     const list = source.listJobs.bind(source);

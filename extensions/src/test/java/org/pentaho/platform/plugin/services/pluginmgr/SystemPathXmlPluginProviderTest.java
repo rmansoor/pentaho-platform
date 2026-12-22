@@ -95,6 +95,17 @@ public class SystemPathXmlPluginProviderTest {
   }
 
   @Test
+  public void aPluginTurnedOffWithThePluginManagerIsSkipped() throws Exception {
+    File pluginDir = tempFolder.newFolder( "offPlugin" );
+    new File( pluginDir, "plugin.xml" ).createNewFile();
+    new File( pluginDir, ".helix-disabled" ).createNewFile();
+    List<IPlatformPlugin> plugins = new ArrayList<>();
+    systemPathXmlPluginProvider.processDirectory( plugins, pluginDir, Mockito.mock( IPentahoSession.class ) );
+    assertTrue( pluginDir.exists() );
+    assertTrue( plugins.isEmpty() );
+  }
+
+  @Test
   public void testProcessDirectory_withIgnoreMarker() throws Exception {
     File pluginDir = tempFolder.newFolder( "ignorePlugin" );
     File pluginXml = new File( pluginDir, "plugin.xml" );

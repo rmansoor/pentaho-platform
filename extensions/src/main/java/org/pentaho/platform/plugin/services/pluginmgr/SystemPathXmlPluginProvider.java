@@ -119,6 +119,11 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
         + ".plugin-manager-delete file in it.", folder.getAbsolutePath() );
       return;
     }
+    // [helix] turned off with the Plugin Manager (CWBA-560): files kept, not loaded
+    if ( new File( folder, ".helix-disabled" ).exists() ) {
+      log.info( "Skipping {}: turned off with the Plugin Manager", folder.getAbsolutePath() );
+      return;
+    }
     // see if we should ignore this plugin because it is marked to be ignored
     FilenameFilter ignoreFilter = new NameFileFilter( ".kettle-ignore", IOCase.SENSITIVE ); //$NON-NLS-1$
     kids = folder.listFiles( ignoreFilter );

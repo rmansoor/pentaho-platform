@@ -27,6 +27,7 @@ import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
@@ -201,6 +202,98 @@ public class PluginManagerV1Resource {
       return refusedResponse( e.refusals() );
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the roll back of {} could not be staged", id, e );
+      return Response.serverError().build();
+    }
+  }
+
+  /** Turns a plugin off from the next start; its files and data stay (CWBA-560). */
+  @POST
+  @Path( "/plugins/{id}/disable" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response disable( @PathParam( "id" ) String id ) {
+    return toggle( id, false );
+  }
+
+  /** Turns a turned-off plugin on again from the next start (CWBA-560). */
+  @POST
+  @Path( "/plugins/{id}/enable" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response enable( @PathParam( "id" ) String id ) {
+    return toggle( id, true );
+  }
+
+  private Response toggle( String id, boolean enabled ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      boolean changed = PluginToggles.set( folders().system(), id, enabled, user(), Clock.systemUTC() );
+      if ( changed ) {
+        PluginAudit.line( enabled ? "enable" : "disable", id, null, "by " + user() + ", from the next start" );
+      }
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "id", id );
+      body.put( "action", enabled ? "enable" : "disable" );
+      body.put( "changed", changed );
+      body.put( "restartNeeded", PluginToggles.changedSinceStart( id ) );
+      return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
+    } catch ( java.nio.file.NoSuchFileException e ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: {} could not be turned {}", id, enabled ? "on" : "off", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * Takes a plugin out at the next start (CWBA-560). Its folder is kept as the previous version, so it can be rolled
+   * back, and the data folders its manifest names stay unless {@code removeData} is true and {@code confirm} repeats
+   * the plugin id. Refused while another installed plugin needs it. Body: {@code {"removeData":false,"confirm":""}}.
+   */
+  @POST
+  @Path( "/plugins/{id}/remove" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response remove( @PathParam( "id" ) String id, String body ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    boolean removeData;
+    try {
+      com.fasterxml.jackson.databind.JsonNode req = body == null || body.isBlank()
+        ? JSON.createObjectNode() : JSON.readTree( body );
+      removeData = req.path( "removeData" ).asBoolean( false );
+      if ( removeData && !id.equals( req.path( "confirm" ).asText( "" ) ) ) {
+        return refusedResponse( List.of( new Refusal( Refusal.Reason.CLASH,
+          "To remove the data of " + id + " too, type the plugin id to confirm" ) ) );
+      }
+    } catch ( IOException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).build();
+    }
+    try {
+      Stager.Staged staged = new Stager( Layout.server( folders().system() ), Clock.systemUTC() )
+        .stageRemove( id, removeData, user() );
+      PluginAudit.line( removeData ? "stage-remove-with-data" : "stage-remove", id, staged.version(), "by " + user() );
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put( "id", id );
+      out.put( "version", staged.version() );
+      out.put( "action", "remove" );
+      out.put( "removeData", removeData );
+      out.put( "restartNeeded", true );
+      return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
+    } catch ( PackageRefusedException e ) {
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the removal of {} could not be staged", id, e );
       return Response.serverError().build();
     }
   }

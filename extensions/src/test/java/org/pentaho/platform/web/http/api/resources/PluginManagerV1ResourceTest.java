@@ -126,6 +126,36 @@ public class PluginManagerV1ResourceTest {
   }
 
   @Test
+  public void removeKeepsDataUnlessConfirmedWithTheId() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system7" ).toPath();
+    Files.createDirectories( system.resolve( "sales" ) );
+    Files.writeString( system.resolve( "sales/plugin.xml" ), "<plugin name=\"sales\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    PluginManagerV1Resource r = uploader( system );
+    assertEquals( 422, r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sale\"}" ).getStatus() );
+    assertFalse( Files.exists( f.action( "sales" ) ) );
+    Response ok = r.remove( "sales", "{\"removeData\":true,\"confirm\":\"sales\"}" );
+    assertEquals( 200, ok.getStatus() );
+    JsonNode a = new ObjectMapper().readTree( f.action( "sales" ).toFile() );
+    assertEquals( "remove", a.get( "action" ).asText() );
+    assertTrue( a.get( "removeData" ).asBoolean() );
+    assertEquals( 204, r.cancel( "sales" ).getStatus() );
+    assertEquals( 200, r.remove( "sales", "" ).getStatus() );
+    assertFalse( new ObjectMapper().readTree( f.action( "sales" ).toFile() ).get( "removeData" ).asBoolean() );
+    assertTrue( Files.exists( system.resolve( "sales/plugin.xml" ) ) ); // nothing moves before the restart
+  }
+
+  @Test
+  public void removeOrToggleOfWhatIsNotInstalledIs404Or422() throws Exception {
+    PluginManagerV1Resource r = uploader( tmp.newFolder( "system8" ).toPath() );
+    assertEquals( 422, r.remove( "nothing", null ).getStatus() );
+    assertEquals( 404, r.disable( "nothing" ).getStatus() );
+    assertEquals( 404, r.enable( "../x" ).getStatus() );
+    assertEquals( 403, resource( false, null ).disable( "sales" ).getStatus() );
+    assertEquals( 403, resource( false, null ).remove( "sales", null ).getStatus() );
+  }
+
+  @Test
   public void receiveStopsAtTheLimit() throws Exception {
     java.nio.file.Path to = tmp.newFile().toPath();
     assertTrue( PluginManagerV1Resource.receive( new ByteArrayInputStream( new byte[ 10 ] ), to, 10 ) );
