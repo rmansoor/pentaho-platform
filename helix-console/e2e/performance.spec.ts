@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
  * sign-in page. The sign-in project has already signed in once, so the server is warm; the budget is the median of
  * three sign-ins, so one slow garbage collection doesn't decide it.
  */
-const BUDGET_MS = 1500;
+const BUDGET_MS = 100;
 const RUNS = 3;
 
 test('The console is ready within 1.5 s of signing in', { tag: ['@PERF-01'] }, async ({ browser }, info) => {
