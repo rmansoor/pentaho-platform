@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import org.junit.Test;
 
 import java.security.SecureRandom;

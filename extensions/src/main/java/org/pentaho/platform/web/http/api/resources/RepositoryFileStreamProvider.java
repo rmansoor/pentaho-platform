@@ -95,8 +95,10 @@ public class RepositoryFileStreamProvider implements IBackgroundExecutionStreamP
     String tempOutputFilePath = getTempOutputFilePath();
     checkCanWrite( tempOutputFilePath );
 
+    // CWBA-484: the folder must still be there when the output is saved. A folder deleted while the report ran isn't
+    // made again: the run fails, saying why (checkCanWrite already requires the folder when the run starts).
     RepositoryFileOutputStream outputStream =
-        new RepositoryFileOutputStream( tempOutputFilePath, autoCreateUniqueFilename, true );
+        new RepositoryFileOutputStream( tempOutputFilePath, autoCreateUniqueFilename, false );
     outputStream.addListener( this );
     outputStream.forceFlush( false );
     return outputStream;

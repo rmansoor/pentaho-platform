@@ -196,6 +196,20 @@ public class PentahoXmlaServletTest {
   }
 
   @Test
+  public void requestsGoThroughTheDetailRowsHandler() throws Exception {
+    ISecurityHelper securityHelper = mock( ISecurityHelper.class );
+    SecurityHelper.setMockInstance( securityHelper );
+    when( securityHelper.runAsSystem( any( ( Callable.class ) ) ) ).thenReturn( DATASOURCE_XML );
+
+    PentahoXmlaServlet xmlaServlet = new PentahoXmlaServlet();
+    xmlaServlet.createConnectionFactory( mock( ServletConfig.class ) );
+
+    XmlaHandler handler = xmlaServlet.getXmlaHandler();
+    assertTrue( handler instanceof DetailRowsXmlaHandler );
+    assertEquals( handler, xmlaServlet.getXmlaHandler() );
+  }
+
+  @Test
   public void testIfConnectionIsXMLANotEnabled() throws Exception {
     OlapConnection connection = mock( OlapConnection.class );
     RolapConnection rc = mock( RolapConnection.class );
