@@ -3,7 +3,7 @@ name: helix-console
 # The Helix React console (helix-console/): typecheck, unit tests and the production build.
 # The same steps the module's Maven build runs (npm ci, build, test), without the rest of the
 # platform build, so it is quick and needs no Pentaho artifact repository.
-# Plus the quality gates in helix-console/quality/README.md: bundle budget and accessibility.
+# Plus the quality gates in helix-console/quality/README.md: hard-coded UI strings, bundle budget and accessibility.
 
 on:
   pull_request:
@@ -47,6 +47,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Hard-coded UI strings (new ones fail; the baseline's are warnings)
+        run: node quality/ui-strings.mjs --list
 
       - name: Typecheck
         run: npm run typecheck

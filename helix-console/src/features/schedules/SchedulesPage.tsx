@@ -120,14 +120,17 @@ export function SchedulesPage() {
               <span aria-hidden="true" className={cn('size-1.5 rounded-full', paused ? 'bg-danger-fg' : 'bg-success-fg')} />
               {paused ? t('schedules.scheduler.paused') : t('schedules.scheduler.running')}
             </span>
-            <Button
-              size="sm"
-              icon={paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-              onClick={() => setScheduler.mutate(paused)}
-              aria-disabled={setScheduler.isPending}
-            >
-              {paused ? t('schedules.scheduler.start') : t('schedules.scheduler.pause')}
-            </Button>
+            {/* CWBA-397: pausing or starting the scheduler is an administrator's action; others only see its state */}
+            {admin && (
+              <Button
+                size="sm"
+                icon={paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+                onClick={() => setScheduler.mutate(paused)}
+                aria-disabled={setScheduler.isPending}
+              >
+                {paused ? t('schedules.scheduler.start') : t('schedules.scheduler.pause')}
+              </Button>
+            )}
           </div>
         )}
       </header>

@@ -18,6 +18,7 @@
     "gate:axe": "npm run build:sample && playwright test -c playwright.gates.config.ts axe",
     "gate:visual": "npm run build:sample && VISUAL=1 playwright test -c playwright.gates.config.ts visual",
     "gate:scroll": "npm run build:sample && playwright test -c playwright.gates.config.ts scroll",
+    "lint:strings": "node quality/ui-strings.mjs --list",
     "gate:bundle": "vite build && node quality/bundle-budget.mjs",
     "e2e": "playwright test",
     "golden": "playwright test -c playwright.golden.config.ts",
