@@ -4,7 +4,14 @@
 # oak.store=segment, CWBA-181). PENTAHO_SMOKE_BACKEND=jackrabbit2 sets what an administrator staying on Jackrabbit 2
 # would: since CWBA-182 the server must refuse to start, say why and how to move to Oak, and touch no repository.
 #
-#   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugin zips> <work folder> [plugin id ...]
+#   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugins> <work folder> [plugin id ...]
+#
+# The plugins folder holds plugin zips, unzipped into pentaho-solutions/system, and Helix plugin packages (.hpk,
+# CWBA-571), installed the way an administrator does it: with the zip's own helix-plugins.sh while the server is
+# stopped, so the Plugin Manager applies them at the start. The CI packages are not signed yet (decision A5), so this
+# throwaway server gets allow-unsigned=true when there are any. With PENTAHO_SMOKE_RESTART=1 the server is then
+# stopped and started again, and must start as cleanly with the plugins in place, and the manager must have nothing
+# waiting and nothing failed.
 #
 # Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
 # account). Once both "Server startup in" (Tomcat) and the Pentaho start-up line are logged,
@@ -35,6 +42,23 @@ for p in "$PLUGINS"/*.zip; do
   unzip -q -o "$p" -d "$SRV/pentaho-solutions/system" || fail "cannot unzip $p"
 done
 
+# CWBA-571: packages through the Plugin Manager's command line in the zip (CWBA-564); exit code 3 = staged, applied at
+# the next start. Every package must stage: a refused one fails the smoke with the command line's reason.
+PACKAGES=()
+if compgen -G "$PLUGINS/*.hpk" >/dev/null; then
+  [ -x "$SRV/helix-plugins.sh" ] || fail "the zip has no helix-plugins.sh to install the plugin packages with (CWBA-564)"
+  printf '# the smoke test only: its plugin packages are not signed yet (decision A5)\nallow-unsigned=true\n' \
+    > "$SRV/pentaho-solutions/system/.plugin-manager/plugin-manager.properties" || fail "cannot write plugin-manager.properties"
+  for p in "$PLUGINS"/*.hpk; do
+    echo "Plugin package: $(basename "$p")"
+    out=$("$SRV/helix-plugins.sh" install --yes "$(cd "$(dirname "$p")" && pwd)/$(basename "$p")" 2>&1); code=$?
+    grep -v 'DEBUG' <<< "$out"
+    [ "$code" = 3 ] || fail "helix-plugins.sh install $(basename "$p") exited $code, not 3 (staged): see above"
+    PACKAGES+=( "$(basename "$p")" )
+  done
+  "$SRV/helix-plugins.sh" plan 2>/dev/null
+fi
+
 PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"
 BACKEND=${PENTAHO_SMOKE_BACKEND:-oak}
 if [ "$BACKEND" = oak ]; then
@@ -63,32 +87,37 @@ fi
 
 LOGS="$SRV/tomcat/logs"
 export JAVA_XMS=1024m JAVA_XMX=${JAVA_XMX:-4096m}
-( cd "$SRV" && ./start-pentaho.sh ) || fail "start-pentaho.sh failed"
 
 stop() { ( cd "$SRV" && ./stop-pentaho.sh >/dev/null 2>&1 ); }
-trap stop EXIT
 
-ready=""
-for (( i = 0; i < TIMEOUT; i += 5 )); do
-  if grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null; then
-    break
-  fi
-  # the server logs through log4j2 (pentaho.log); with another SLF4J provider it never writes the line waited on
-  if grep -q 'SLF4J(I): Actual provider is of type \[' "$LOGS/catalina.out" 2>/dev/null \
-    && ! grep -q 'SLF4J(I): Actual provider is of type \[org.apache.logging.slf4j' "$LOGS/catalina.out"; then
-    grep -n 'SLF4J' "$LOGS/catalina.out" | head -10
-    fail "SLF4J chose a provider other than log4j2 (above), so the server does not log to pentaho.log: a second SLF4J binding is in WEB-INF/lib or a plugin's lib"
-  fi
-  # New builds log "Helix BI Platform started in …"; a server published before that change still logs "The system has
-  # finished initializing". Accept either, so this works against both. Drop the old one once a build with the new line
-  # is the published helix-rebrand server.
-  if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
-    && grep -qE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
-    ready=yes
-    break
-  fi
-  sleep 5
-done
+# Starts the server and waits, in the logs only, until it started or failed: sets ready=yes when it started.
+start_and_wait() {
+  ( cd "$SRV" && ./start-pentaho.sh ) || fail "start-pentaho.sh failed"
+  ready=""
+  for (( i = 0; i < TIMEOUT; i += 5 )); do
+    if grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null; then
+      break
+    fi
+    # the server logs through log4j2 (pentaho.log); with another SLF4J provider it never writes the line waited on
+    if grep -q 'SLF4J(I): Actual provider is of type \[' "$LOGS/catalina.out" 2>/dev/null \
+      && ! grep -q 'SLF4J(I): Actual provider is of type \[org.apache.logging.slf4j' "$LOGS/catalina.out"; then
+      grep -n 'SLF4J' "$LOGS/catalina.out" | head -10
+      fail "SLF4J chose a provider other than log4j2 (above), so the server does not log to pentaho.log: a second SLF4J binding is in WEB-INF/lib or a plugin's lib"
+    fi
+    # New builds log "Helix BI Platform started in …"; a server published before that change still logs "The system has
+    # finished initializing". Accept either, so this works against both. Drop the old one once a build with the new line
+    # is the published helix-rebrand server.
+    if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
+      && grep -qE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
+      ready=yes
+      break
+    fi
+    sleep 5
+  done
+}
+
+start_and_wait
+trap stop EXIT
 
 if [ "$BACKEND" = jackrabbit2 ]; then
   # CWBA-182: Jackrabbit 2 is retired. The webapp must stop with the message that says how to move to Oak, having
@@ -107,25 +136,28 @@ if [ "$BACKEND" = jackrabbit2 ]; then
   exit 0
 fi
 
-errors=0
-# Tomcat's SEVERE lines and Pentaho's ERROR/FATAL lines written while starting
-sev=$(grep -n 'SEVERE' "$LOGS/catalina.out" 2>/dev/null | head -40)
-if [ -n "$sev" ]; then
-  echo "== SEVERE in catalina.out"; echo "$sev"; errors=1
-fi
-if [ -f "$LOGS/pentaho.log" ]; then
-  end=$(grep -nE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
-  err=$(head -n "${end:-999999}" "$LOGS/pentaho.log" | grep -nE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' | head -40)
-  if [ -n "$err" ]; then
-    echo "== ERROR/FATAL in pentaho.log while starting"; echo "$err"; errors=1
+check_started() {
+  local errors=0 sev err end
+  # Tomcat's SEVERE lines and Pentaho's ERROR/FATAL lines written while starting
+  sev=$(grep -n 'SEVERE' "$LOGS/catalina.out" 2>/dev/null | head -40)
+  if [ -n "$sev" ]; then
+    echo "== SEVERE in catalina.out"; echo "$sev"; errors=1
   fi
-fi
-if [ -z "$ready" ]; then
-  echo "== catalina.out (last 80 lines)"; tail -80 "$LOGS/catalina.out" 2>/dev/null
-  echo "== pentaho.log (last 80 lines)"; tail -80 "$LOGS/pentaho.log" 2>/dev/null
-  fail "the server did not finish starting within ${TIMEOUT}s"
-fi
-[ "$errors" = 0 ] || fail "errors while starting (above)"
+  if [ -f "$LOGS/pentaho.log" ]; then
+    end=$(grep -nE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
+    err=$(head -n "${end:-999999}" "$LOGS/pentaho.log" | grep -nE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' | head -40)
+    if [ -n "$err" ]; then
+      echo "== ERROR/FATAL in pentaho.log while starting"; echo "$err"; errors=1
+    fi
+  fi
+  if [ -z "$ready" ]; then
+    echo "== catalina.out (last 80 lines)"; tail -80 "$LOGS/catalina.out" 2>/dev/null
+    echo "== pentaho.log (last 80 lines)"; tail -80 "$LOGS/pentaho.log" 2>/dev/null
+    fail "the server did not finish starting within ${TIMEOUT}s"
+  fi
+  [ "$errors" = 0 ] || fail "errors while starting (above)"
+}
+check_started
 
 if [ "$BACKEND" = oak ]; then
   # on Oak's file store, not Jackrabbit 2
@@ -137,14 +169,17 @@ fi
 
 # one request, after startup: the registered plugins. The fresh server's own default administrator; the
 # password goes in the Authorization header, never in the URL.
-ids=$(curl -sS --fail -u admin:password -H 'Accept: application/json' \
-  "http://localhost:$PORT/pentaho/api/plugin-manager/ids") || fail "the plugin list request failed"
-echo "Registered plugins: $ids"
-missing=()
-for id in "${EXPECTED[@]}"; do
-  grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
-done
-[ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
+check_registered() {
+  local ids missing=()
+  ids=$(curl -sS --fail -u admin:password -H 'Accept: application/json' \
+    "http://localhost:$PORT/pentaho/api/plugin-manager/ids") || fail "the plugin list request failed"
+  echo "Registered plugins: $ids"
+  for id in "${EXPECTED[@]}"; do
+    grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
+  done
+  [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
+}
+check_registered
 # CWBA-340/58: the Helix console ships in the zip at /pentaho/console/, and the GWT console doesn't
 console=""
 if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
@@ -170,7 +205,45 @@ if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
   console="; Helix console loads at /pentaho/console/ ($script)"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console"
+# CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
+managed=""
+if [ ${#PACKAGES[@]} -gt 0 ]; then
+  out=$("$SRV/helix-plugins.sh" status 2>/dev/null); code=$?
+  [ "$code" = 2 ] || { echo "$out"; fail "after the start the Plugin Manager still has changes waiting or failed (status exit $code, above)"; }
+  listed=$("$SRV/helix-plugins.sh" list 2>/dev/null) || fail "helix-plugins.sh list failed"
+  echo "$listed"
+  for p in "${PACKAGES[@]}"; do
+    id=${p%-[0-9]*.hpk}
+    # "<id>  <version>  <name>" for a plugin the manager installed ("-" and "not installed by ..." otherwise)
+    grep -qE "^$id +[0-9]" <<< "$listed" || fail "helix-plugins.sh list does not show $id from $p as installed by the Plugin Manager"
+  done
+  managed="; packages installed through the Plugin Manager: ${PACKAGES[*]}"
+fi
+
+# CWBA-571: a second start with the plugins in place must be as clean as the first.
+restarted=""
+if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
+  stop
+  for (( i = 0; i < 120; i += 2 )); do
+    (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null || break
+    sleep 2
+  done
+  (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null && fail "the server still answers on port $PORT 120s after stop-pentaho.sh"
+  for f in catalina.out pentaho.log; do
+    [ -f "$LOGS/$f" ] && mv "$LOGS/$f" "$LOGS/$f.first-start"
+  done
+  echo "Restarting"
+  start_and_wait
+  check_started
+  check_registered
+  if [ ${#PACKAGES[@]} -gt 0 ]; then
+    "$SRV/helix-plugins.sh" status >/dev/null 2>&1; code=$?
+    [ "$code" = 2 ] || fail "after the restart the Plugin Manager has changes waiting or failed (status exit $code)"
+  fi
+  restarted="; restarted cleanly"
+fi
+
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$managed$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.
