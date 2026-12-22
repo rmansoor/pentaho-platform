@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Palette, Rows3, Clock, FilePlus2, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { cn } from '@helix/ui';
@@ -49,15 +49,24 @@ export function CommandPalette() {
   const listId = useId();
 
   useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setActive(0);
+  }, [open]);
+
+  // As in @helix/ui's Dialog (CWBA-398): never left modal while hidden or unmounted, since a modal
+  // <dialog> makes the rest of the page inert.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setQuery('');
-      setActive(0);
+    if (!dialog || !open) return;
+    if (!dialog.open) {
       dialog.showModal();
       // The input mounts before the dialog opens, so autoFocus alone can miss; focus it now.
       inputRef.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
+    }
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   const commands = useMemo<Command[]>(() => {
