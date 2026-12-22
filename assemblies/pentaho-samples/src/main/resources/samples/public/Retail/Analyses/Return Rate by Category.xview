@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Return Rate by Category",
+  "description": "Share of order lines returned, by category, in stores and on the web.",
+  "catalog": "Retail",
+  "cube": "Sales",
+  "rows": [
+    {
+      "level": "[Product].[Category]",
+      "hierarchy": "[Product]",
+      "caption": "Category"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Channel].[Channel]",
+      "hierarchy": "[Channel]",
+      "caption": "Channel"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m44",
+      "kind": "base",
+      "base": "[Measures].[Return Rate]",
+      "caption": "Return Rate",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-gyr"
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

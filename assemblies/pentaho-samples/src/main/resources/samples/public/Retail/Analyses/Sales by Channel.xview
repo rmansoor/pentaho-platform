@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Sales by Channel",
+  "description": "Net sales by quarter, stores and web shop: the November-December peak and the web shop's growing share.",
+  "catalog": "Retail",
+  "cube": "Sales",
+  "rows": [
+    {
+      "level": "[Date].[Year]",
+      "hierarchy": "[Date]",
+      "caption": "Year"
+    },
+    {
+      "level": "[Date].[Quarter]",
+      "hierarchy": "[Date]",
+      "caption": "Quarter"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Channel].[Channel]",
+      "hierarchy": "[Channel]",
+      "caption": "Channel"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m40",
+      "kind": "base",
+      "base": "[Measures].[Net Sales]",
+      "caption": "Net Sales",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    }
+  ],
+  "filters": [],
+  "view": "stackedColumn",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

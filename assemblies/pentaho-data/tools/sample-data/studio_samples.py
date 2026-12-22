@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the starter Studio documents (.xview analyses, .xtable reports, .xboard dashboards) for the healthcare and
-saas sample data, and registers them in the samples exportManifest.xml.
+"""Writes the starter Studio documents (.xview analyses, .xtable reports, .xboard dashboards) for the healthcare,
+saas and retail sample data, and registers them in the samples exportManifest.xml.
 
     python3 studio_samples.py          # writes into assemblies/pentaho-samples/src/main/resources/samples
 
@@ -13,6 +13,8 @@ one in Studio adds it, which scheduling needs.
 import json
 import os
 import re
+
+import retail
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "pentaho-samples", "src", "main", "resources", "samples"))
@@ -347,6 +349,95 @@ def saas_docs():
     return docs
 
 
+RETAIL = "public/Retail"   # CWBA-525: the folder says "Retail", never the company's working name (retail.NAME)
+
+
+def retail_docs():
+    base = RETAIL
+    a, r = base + "/Analyses", base + "/Reports"
+    C = "Retail"
+    docs = {}
+    docs[a + "/Sales by Channel.xview"] = analysis(
+        "Sales by Channel", "Net sales by quarter, stores and web shop: the November-December peak and the web shop's "
+        "growing share.", C, "Sales", [lvl("Date", "Year"), lvl("Date", "Quarter")], [mea("Net Sales", fmt=USD0)],
+        "stackedColumn", columns=[lvl("Channel", "Channel")])
+    docs[a + "/Promotions and Margin.xview"] = analysis(
+        "Promotions and Margin", "Each promotion's net sales, discount and gross margin: the deeper the discount, "
+        "the thinner the margin.", C, "Sales", [lvl("Promotion", "Promotion")],
+        [mea("Net Sales", fmt=USD0, sort="DESC"), mea("Discount %", fmt=PCT), mea("Gross Margin %", fmt=PCT, cond="scale-ryg")],
+        "table")
+    docs[a + "/Return Rate by Category.xview"] = analysis(
+        "Return Rate by Category", "Share of order lines returned, by category, in stores and on the web.", C, "Sales",
+        [lvl("Product", "Category")], [mea("Return Rate", fmt=PCT, cond="scale-gyr")], "table",
+        columns=[lvl("Channel", "Channel")])
+    docs[a + "/Patio Heater Supply.xview"] = analysis(
+        "Patio Heater Supply", "Patio heaters sold and stock-out days by month, 2022-2024: the autumn 2023 supply gap.",
+        C, "Stock", [lvl("Month", "Year"), lvl("Month", "Month")],
+        [mea("Units Sold", fmt=NUM0), mea("Stock-out Days", fmt=NUM0)], "combo",
+        filters=[members("Product", "Category", ["[Product].[Outdoor Living].[Patio Heaters]"]),
+                 members("Month", "Year", ["2022", "2023", "2024"])])
+    docs[a + "/Sales by State.xview"] = analysis(
+        "Sales by State", "Where the customers are: net sales by customer state on a US map.", C, "Sales",
+        [lvl("Customer", "State")], [mea("Net Sales", fmt=USD0), mea("Customers", fmt=NUM0)], "usmap")
+    docs[a + "/Loyalty Tiers.xview"] = analysis(
+        "Loyalty Tiers", "Customers and net sales per customer by loyalty tier: Platinum customers are few and spend more "
+        "than eight times as much as members, in more orders of about the same size.", C, "Sales", [lvl("Loyalty Tier", "Loyalty Tier")],
+        [mea("Customers", fmt=NUM0), mea("Sales per Customer", fmt=USD0), mea("Average Order Value", fmt=USD0)], "table")
+
+    D = "retail.xmi"
+    S = "SALES"
+    docs[r + "/Top Products.xtable"] = report(
+        "Top Products", "Products by net sales within each department: units, net sales, margin and returns.", D, S,
+        "Sales", [
+            rc(S, "PRODUCT", "CATEGORY_NAME", "Category", "STRING", category="Product"),
+            rc(S, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
+            rc(S, "PRODUCT", "BRAND", "Brand", "STRING", category="Product"),
+            rc(S, "ORDER_LINE", "QUANTITY", "Units", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0),
+            rc(S, "ORDER_LINE", "LINE_TOTAL", "Net Sales", "NUMERIC", "SUM", "SUM", category="Measures", fmt=USD0,
+               sort="DESC"),
+            rc(S, "ORDER_LINE", "LINE_COST", "Cost", "NUMERIC", "SUM", "SUM", category="Measures", fmt=USD0),
+            rc(S, "ORDER_LINE", "RETURNED", "Returned Lines", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0)],
+        groups=[rg(S, "PRODUCT", "DEPARTMENT", "Department", "Product")], landscape=True)
+    K = "STOCK"
+    docs[r + "/Stock-outs.xtable"] = report(
+        "Stock-outs", "Months in which a product ran out in a warehouse, by warehouse: days out and units sold.", D, K,
+        "Stock", [
+            rc(K, "DIM_MONTH", "YEAR_MONTH", "Month", "STRING", category="Month", sort="ASC"),
+            rc(K, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
+            rc(K, "PRODUCT", "CATEGORY_NAME", "Category", "STRING", category="Product"),
+            rc(K, "STOCK_MONTH", "STOCKOUT_DAYS", "Stock-out Days", "NUMERIC", "SUM", "SUM", category="Measures",
+               fmt=NUM0),
+            rc(K, "STOCK_MONTH", "SOLD", "Units Sold", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0)],
+        groups=[rg(K, "WAREHOUSE", "WAREHOUSE_NAME", "Warehouse", "Warehouse")],
+        filters=[rf(K, "STOCK_MONTH", "STOCKOUT_DAYS", "Stock-out Days in Month", "Stock Month", "GT", ["0"],
+                    data_type="NUMERIC")],
+        template="compact")
+    R = "RETURNS"
+    docs[r + "/Returns by Reason.xtable"] = report(
+        "Returns by Reason", "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
+        D, R, "Returns", [
+            rc(R, "DIM_DATE", "FULL_DATE", "Returned", "DATE", category="Return Date", sort="DESC"),
+            rc(R, "PRODUCT", "PRODUCT_NAME", "Product", "STRING", category="Product", width=240),
+            rc(R, "RETURN_LINE", "CHANNEL", "Channel", "STRING", category="Return"),
+            rc(R, "RETURN_LINE", "RESTOCKED", "Restocked", "STRING", category="Return"),
+            rc(R, "RETURN_LINE", "REFUND_AMOUNT", "Refund", "NUMERIC", "SUM", "SUM", category="Measures",
+               fmt={"category": "currency", "decimals": 2, "currencySymbol": "$"})],
+        groups=[rg(R, "RETURN_LINE", "REASON", "Return Reason", "Return")])
+
+    docs[base + "/Retail Overview.xboard"] = dashboard(
+        "%s Overview" % retail.COMPANY, "Sales, channels, promotions, returns and supply at a glance.", "light", [
+            widget(1, "text", "About", 0, 0, 12, 2, text="%s: a synthetic home, garden and outdoor retailer with stores "
+                   "and a web shop, January 2022 to November 2026." % retail.COMPANY),
+            widget(2, "analysis", "Sales by channel", 0, 2, 8, 8, a + "/Sales by Channel.xview"),
+            widget(3, "analysis", "Loyalty tiers", 8, 2, 4, 8, a + "/Loyalty Tiers.xview"),
+            widget(4, "analysis", "Promotions and margin", 0, 10, 6, 8, a + "/Promotions and Margin.xview"),
+            widget(5, "analysis", "Return rate by category", 6, 10, 6, 8, a + "/Return Rate by Category.xview"),
+            widget(6, "analysis", "Patio heater supply", 0, 18, 6, 8, a + "/Patio Heater Supply.xview"),
+            widget(7, "analysis", "Sales by state", 6, 18, 6, 8, a + "/Sales by State.xview"),
+        ])
+    return docs
+
+
 # ====================================================================== manifest
 
 def entity(path, title, folder, description=None):
@@ -374,6 +465,7 @@ def xml_attr(s):
 FOLDER_DESC = {
     "public/Meridian Health": "Sample analyses, reports and a dashboard on synthetic health system data (Healthcare connection).",
     "public/Flowboard SaaS": "Sample analyses, reports and a dashboard on synthetic SaaS company data (SaaS connection).",
+    RETAIL: "Sample analyses, reports and a dashboard on synthetic retail data (Retail connection).",
 }
 
 
@@ -401,6 +493,7 @@ def main():
     docs = {}
     docs.update(healthcare_docs())
     docs.update(saas_docs())
+    docs.update(retail_docs())
     folders = set()
     for path, doc in docs.items():
         full = os.path.join(SAMPLES, *path.split("/"))
