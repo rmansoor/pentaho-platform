@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { PLUGIN_ROOT } from './http';
-import type { PdiRun, PdiRunDetails, PdiStatus } from './pdi-status';
+import type { PdiRun, PdiRunAction, PdiRunDetails, PdiStatus } from './pdi-status';
 import type { InstalledPlugins, PluginActions } from './plugin-manager';
 import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
@@ -378,6 +378,8 @@ export interface AdminSource {
   pluginActions: PluginActions;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
+  /** Stops, pauses, resumes or removes a run on this server (CWBA-169); PdiRunRefused when the list was out of date. */
+  controlPdiRun(run: Pick<PdiRun, 'kind' | 'id'>, action: PdiRunAction): Promise<void>;
   /** The Single sign-on settings; null when the SSO plugin is not installed. */
   getSsoSettings(signal?: AbortSignal): Promise<SsoSettings | null>;
   /** Saves them; the server checks them first and applies them at once. */

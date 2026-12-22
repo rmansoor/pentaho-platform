@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError, getJson, getText, send, sendOk } from './http';
-import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunPath } from './pdi-status';
+import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, refusalOf } from './pdi-status';
 import { httpPluginActions, installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH } from './plugin-manager';
 import { EMPTY_PRESET, toProviderKind } from './sso-providers';
 import { t } from '../i18n';
@@ -199,6 +199,15 @@ export const httpAdminSource: AdminSource = {
   getPdiStatus: async (signal) => parsePdiStatus(await getText(PDI_STATUS_PATH, signal, 'text/xml')),
   getInstalledPlugins: (signal) => getJson(PLUGIN_MANAGER_INSTALLED_PATH, installedPluginsSchema, signal),
   pluginActions: httpPluginActions,
+  async controlPdiRun(run, action) {
+    const path = pdiRunActionPath(run, action);
+    const response = await send('POST', path, { accept: 'application/json' });
+    if (response.ok) return;
+    const body = (await response.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
+    const message = typeof body.message === 'string' ? body.message : `${response.status} ${response.statusText}`.trim();
+    if (response.status === 404 || response.status === 409) throw new PdiRunRefused(response.status, path, refusalOf(body.error), message);
+    throw new ApiError(response.status, path, message);
+  },
   async getPdiRun(run, from, signal) {
     try {
       const [xml, job] = await Promise.all([

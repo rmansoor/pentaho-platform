@@ -2,7 +2,7 @@ import { ApiError } from '../http';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
-import { parsePdiStatus, type PdiRunDetails, type PdiStep } from '../pdi-status';
+import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
 import type { InstalledPlugins, PluginActions } from '../plugin-manager';
 import { createFixturePluginActions } from './plugin-fixture';
 
@@ -185,6 +185,8 @@ export function createFixtureAdminSource(
   refreshed: string[];
 } {
   const refreshed: string[] = [];
+  // CWBA-169: runs stopped, paused, resumed (a changed part) or removed (null)
+  const pdiChanged = new Map<string, Partial<PdiRun> | null>();
   let ssoSettings = options.ssoSettings == null ? null : structuredClone(options.ssoSettings);
   let ssoVersion = 1;
   const ssoSecrets = new Map<string, string>();
@@ -294,7 +296,35 @@ export function createFixtureAdminSource(
         : config.smtpHost === 'smtp.example.com'
         ? { ok: true }
         : { ok: false, reason: `Couldn't connect to host, port: ${config.smtpHost}, ${config.smtpPort}; timeout -1` },
-    getPdiStatus: async () => parsePdiStatus(SAMPLE_PDI_STATUS_XML),
+    async getPdiStatus() {
+      const status = parsePdiStatus(SAMPLE_PDI_STATUS_XML);
+      status.runs = status.runs.flatMap((r) => {
+        const changed = pdiChanged.get(r.id);
+        return changed === null ? [] : [{ ...r, ...changed }];
+      });
+      return status;
+    },
+    // CWBA-169: the server's rules
+    async controlPdiRun(run, action) {
+      const path = pdiRunActionPath(run, action);
+      const now = (await this.getPdiStatus()).runs.find((r) => r.id === run.id);
+      if (!now) throw new PdiRunRefused(404, path, 'run_gone', 'This server has no such run any more.');
+      const ended = pdiRunEnded(now);
+      if (action === 'remove') {
+        if (!ended) throw new PdiRunRefused(409, path, 'run_active', 'The run hasn’t ended yet. Stop it first.');
+        pdiChanged.set(run.id, null);
+      } else if (ended) {
+        throw new PdiRunRefused(409, path, 'run_ended', 'The run has already ended.');
+      } else if (action === 'stop') {
+        pdiChanged.set(run.id, { status: 'Stopped', state: 'stopped', paused: false });
+      } else if (action === 'pause') {
+        if (now.paused) throw new PdiRunRefused(409, path, 'already_paused', 'The run is already paused.');
+        pdiChanged.set(run.id, { status: 'Paused', paused: true });
+      } else {
+        if (!now.paused) throw new PdiRunRefused(409, path, 'not_paused', 'The run isn’t paused.');
+        pdiChanged.set(run.id, { status: 'Running', paused: false });
+      }
+    },
     getInstalledPlugins: async () => structuredClone(pluginState.current),
     pluginActions,
     getPdiRun: async (run, from) => samplePdiRun(run.id, from),
