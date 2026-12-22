@@ -296,29 +296,39 @@ export const httpDataSourceSource: DataSourceSource = {
     return describeTest(JSON.parse(body) as Record<string, unknown>, response.status, answer.success ? answer.data : {});
   },
   async connectors(signal) {
+    // Lenient: a field the console doesn't know as given falls back rather than failing the whole list.
+    const or = <T,>(schema: z.ZodMiniType<T>, fallback: T) => z.catch(schema, fallback);
+    const nullable = <T,>(schema: z.ZodMiniType<T>) =>
+      or(
+        z.pipe(
+          z.nullable(z.optional(schema)),
+          z.transform((v) => v ?? null),
+        ),
+        null,
+      ) as z.ZodMiniType<T | null>;
     const property = z.object({
       name: z.string(),
       label: z.string(),
-      type: z.enum(['string', 'int', 'bool', 'enum', 'file', 'text']).catch('string'),
-      required: z.boolean().catch(false),
-      secret: z.boolean().catch(false),
-      default: z.union([z.string(), z.number(), z.boolean()]).nullable().catch(null),
-      values: z.array(z.string()).nullable().catch(null),
-      group: z.enum(['basic', 'auth', 'advanced']).catch('basic'),
-      showWhen: z.object({ property: z.string(), equals: z.array(z.unknown()) }).nullable().catch(null),
-      help: z.string().nullable().catch(null),
+      type: or(z.enum(['string', 'int', 'bool', 'enum', 'file', 'text']), 'string'),
+      required: or(z.boolean(), false),
+      secret: or(z.boolean(), false),
+      default: nullable(z.union([z.string(), z.number(), z.boolean()])),
+      values: nullable(z.array(z.string())),
+      group: or(z.enum(['basic', 'auth', 'advanced']), 'basic'),
+      showWhen: nullable(z.object({ property: z.string(), equals: z.array(z.unknown()) })),
+      help: nullable(z.string()),
     });
     const schema = z.object({
       connectors: z.array(
         z.object({
           id: z.string(),
           name: z.string(),
-          description: z.string().nullable().catch(null),
+          description: nullable(z.string()),
           category: z.string(),
-          type: z.string().nullable().catch(null),
-          icon: z.string().nullable().catch(null),
+          type: nullable(z.string()),
+          icon: nullable(z.string()),
           properties: z.array(property),
-          capabilities: z.array(z.string()).catch([]),
+          capabilities: or(z.array(z.string()), []),
         }),
       ),
     });

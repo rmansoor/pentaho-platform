@@ -72,3 +72,36 @@ describe('testing a connection (CWBA-438)', () => {
     expect((await answer(status, body)).result).toEqual({ ok: false, message });
   });
 });
+
+describe('the installed connectors (CWBA-622)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads the list, falling back for fields it does not know as given', async () => {
+    const body = {
+      connectors: [
+        {
+          id: 'h2',
+          name: 'H2',
+          description: null,
+          category: 'database',
+          kind: 'jdbc',
+          type: 'CONNECTOR_H2',
+          plugin: 'connector-h2',
+          icon: null,
+          properties: [
+            { name: 'database', label: 'Database', type: 'string', required: true, secret: false, default: null, values: null, group: 'basic', showWhen: null, help: null },
+            { name: 'x', label: 'X', type: 'colour', secret: true, group: 'elsewhere' },
+          ],
+          auth: [],
+          capabilities: ['read', 'test'],
+        },
+      ],
+    };
+    const fetch = vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetch);
+    const [h2] = await httpDataSourceSource.connectors!();
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/\/api\/connectors\/v1\/installed$/);
+    expect(h2).toMatchObject({ id: 'h2', type: 'CONNECTOR_H2', icon: null, capabilities: ['read', 'test'] });
+    expect(h2!.properties[1]).toEqual({ name: 'x', label: 'X', type: 'string', required: false, secret: true, default: null, values: null, group: 'basic', showWhen: null, help: null });
+  });
+});
