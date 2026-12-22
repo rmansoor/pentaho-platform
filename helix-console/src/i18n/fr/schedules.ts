@@ -330,8 +330,12 @@ export const schedules: Catalog['schedules'] = {
       ran: 'Exécutée',
       recovered: 'Interrompue, puis relancée sur un autre serveur',
       interrupted: 'Interrompue : son serveur s’est arrêté et elle n’a pas été relancée',
+      queued: 'En file d’attente',
       other: 'Non exécutée',
     },
+    // CWBA-612 : pourquoi une exécution attend dans la file
+    queuedOwner: '{count, plural, one {En attente : son propriétaire a déjà # exécution en cours} other {En attente : son propriétaire a déjà # exécutions en cours}}',
+    queuedServer: 'En attente d’un serveur libre',
   },
   lastSkipped: {
     skippedOverlap: 'Ignorée : exécution précédente encore en cours',
@@ -339,6 +343,7 @@ export const schedules: Catalog['schedules'] = {
     skippedPaused: 'Ignorée : suspendue pour tous les serveurs',
     recovered: 'Relancée après une interruption',
     interrupted: 'Interrompue : son serveur s’est arrêté',
+    queued: 'En file d’attente',
     other: 'Non exécutée',
     when: '{label}, {when}',
   },
