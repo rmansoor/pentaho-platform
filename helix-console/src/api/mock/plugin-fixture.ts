@@ -1,5 +1,5 @@
 import { ApiError } from '../http';
-import { PluginRefusedError, type InstalledPlugins, type PluginActions, type PluginPreview } from '../plugin-manager';
+import { PluginRefusedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type PluginActions, type PluginPreview, type ScriptToken } from '../plugin-manager';
 
 const refuse = (reason: string, message: string) => new PluginRefusedError([{ reason, message }]);
 
@@ -24,6 +24,8 @@ export function createFixturePluginActions(state: { current: InstalledPlugins },
   const calls: string[] = [];
   const tickets = new Set<string>();
   let ticketSeq = 0;
+  const tokens: ScriptToken[] = [];
+  let tokenSeq = 0;
   const pending = () => (state.current.pending ??= []);
   const find = (id: string) => state.current.plugins.find((p) => p.id === id);
   const waiting = (id: string) => pending().some((c) => c.id === id);
@@ -111,6 +113,28 @@ export function createFixturePluginActions(state: { current: InstalledPlugins },
       const ticket = `ticket-${++ticketSeq}`;
       tickets.add(ticket);
       return ticket;
+    },
+    async listTokens() {
+      return tokens.map((x) => ({ ...x })).reverse();
+    },
+    async createToken(account, name, days) {
+      calls.push(`create-token ${account} ${name} ${days}`);
+      if (!SCRIPT_ACCOUNT.test(account) || !name.trim() || days < 1 || days > SCRIPT_TOKEN_MAX_DAYS) {
+        throw refuse('TOKEN', 'A token needs a script account, a name and 1 to 366 days.');
+      }
+      const created = new Date(Date.UTC(2026, 11, 22, 10, tokens.length));
+      const token: ScriptToken = {
+        id: `pm-${++tokenSeq}`, account, name: name.trim(), created: created.toISOString(),
+        expires: new Date(created.getTime() + days * 86_400_000).toISOString(), lastUsed: null,
+      };
+      tokens.push(token);
+      return { token: { ...token }, secret: `hpm_fixture-${tokenSeq}` };
+    },
+    async revokeToken(id) {
+      calls.push(`revoke-token ${id}`);
+      const i = tokens.findIndex((x) => x.id === id);
+      if (i < 0) throw new ApiError(404, id, '404 Not Found');
+      tokens.splice(i, 1);
     },
   };
   return Object.assign(actions, { calls });

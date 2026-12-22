@@ -696,6 +696,7 @@ export const adminKeys = {
   permissions: ['admin', 'permissions'] as const,
   pdiStatus: ['admin', 'pdi-status'] as const,
   installedPlugins: ['admin', 'installed-plugins'] as const,
+  pluginTokens: ['admin', 'plugin-tokens'] as const,
   ssoUsers: ['admin', 'sso-users'] as const,
   ssoSettings: ['admin', 'sso-settings'] as const,
   myTokens: ['admin', 'my-tokens'] as const,
