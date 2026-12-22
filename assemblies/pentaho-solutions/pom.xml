@@ -75,6 +75,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                  <!-- CWBA-693: its Rhino is replaced by the server's (execution cgg-rhino) -->
+                  <excludes>*/lib/rhino-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
@@ -636,6 +638,25 @@
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
                   <destFileName>libdocbundle-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <!-- CWBA-693: the CGG plugin zip above is prebuilt with Rhino 1.7.13 (CVE-2025-66453). Its own Rhino is left out
+               when unpacking; it gets the server's ${rhino.version}, as the web app and pdi-core-plugins have. -->
+          <execution>
+            <id>cgg-rhino</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.mozilla</groupId>
+                  <artifactId>rhino</artifactId>
+                  <version>${rhino.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/cgg/lib</outputDirectory>
                 </artifactItem>
               </artifactItems>
             </configuration>
