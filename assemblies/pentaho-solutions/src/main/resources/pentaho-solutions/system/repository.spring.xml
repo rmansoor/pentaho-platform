@@ -33,14 +33,16 @@
     SpringSecurityLoginModule and SpringSecurityPrincipalProvider (pentaho-third-party-security project)
   -->
 
-  <!-- An access decision manager used by the business objects. -->
-  <bean id="businessAccessDecisionManager" class="org.springframework.security.access.vote.UnanimousBased">
+  <!-- What the business objects' methods need (CWBA-719): every attribute of a rule is asked of each check on its own;
+       any refusal refuses, and a rule nobody has a say on is refused. The checks, in the order they're asked; this
+       was a UnanimousBased access decision manager with these voters, in this order:
+         1. authorizationPolicyVoter (AuthorizationPolicyVoter) -->
+  <bean id="businessAccessDecisionManager" class="org.pentaho.platform.engine.security.authorization.EveryAttributeGranted">
     <constructor-arg>
       <list>
         <ref bean="authorizationPolicyVoter"/>
       </list>
     </constructor-arg>
-    <property name="allowIfAllAbstainDecisions" value="false"/>
   </bean>
 
   <!-- 
@@ -108,66 +110,68 @@
   	This bean is used by spring aop to add method level security to the real unified repository implementation.
   -->
   <bean id="unifiedRepositoryMethodInterceptor"
-        class="org.springframework.security.access.intercept.aopalliance.MethodSecurityInterceptor">
-    <property name="validateConfigAttributes">
-      <value>true</value>
-    </property>
-    <property name="authenticationManager">
-      <ref bean="authenticationManager"/>
-    </property>
-    <property name="accessDecisionManager">
-      <ref bean="businessAccessDecisionManager"/>
-    </property>
-    <property name="securityMetadataSource">
-      <sec:method-security-metadata-source>
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getFileAtVersion" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getFileById" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataForRead" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataForReadInBatch" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataAtVersionForRead" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataForExecute" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataForExecuteInBatch" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDataAtVersionForExecute" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.createFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.createFolder" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.updateFolder" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getChildren" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.updateFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getAcl" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.hasAccess" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getEffectiveAces" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.updateAcl" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.lockFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.unlockFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.canUnlockFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.restoreFileAtVersion" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getVersionSummary" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getVersionSummaryInBatch" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getVersionSummaries" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.deleteFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.deleteFileAtVersion" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.undeleteFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDeletedFiles" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getDeletedFiles" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.moveFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.copyFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getTree" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getReferrers" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.setFileMetadata" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getFileMetadata" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getAvailableLocalesForFileById" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getAvailableLocalesForFileByPath" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getAvailableLocalesForFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getLocalePropertiesForFileById" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getLocalePropertiesForFileByPath" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.getLocalePropertiesForFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.setLocalePropertiesForFileById" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.setLocalePropertiesForFileByPath" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.setLocalePropertiesForFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-        <sec:protect method="org.pentaho.platform.api.repository2.unified.IUnifiedRepository.deleteLocalePropertiesForFile" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
-      </sec:method-security-metadata-source>
-    </property>
+        class="org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor">
+    <!-- CWBA-719: was a MethodSecurityInterceptor; a method not listed here runs without a check -->
+    <constructor-arg>
+      <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
+    </constructor-arg>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+        <constructor-arg ref="businessAccessDecisionManager"/>
+        <constructor-arg ref="authenticationManager"/>
+        <constructor-arg value="org.pentaho.platform.api.repository2.unified.IUnifiedRepository"/>
+        <constructor-arg>
+          <util:map map-class="java.util.LinkedHashMap">
+            <entry key="getFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getFileAtVersion" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getFileById" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataForRead" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataForReadInBatch" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataAtVersionForRead" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataForExecute" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataForExecuteInBatch" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDataAtVersionForExecute" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="createFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="createFolder" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="updateFolder" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getChildren" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="updateFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getAcl" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="hasAccess" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getEffectiveAces" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="updateAcl" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="lockFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="unlockFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="canUnlockFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="restoreFileAtVersion" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getVersionSummary" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getVersionSummaryInBatch" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getVersionSummaries" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="deleteFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="deleteFileAtVersion" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="undeleteFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getDeletedFiles" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getDeletedFiles" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="moveFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="copyFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getTree" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getReferrers" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="setFileMetadata" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="getFileMetadata" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getAvailableLocalesForFileById" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getAvailableLocalesForFileByPath" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getAvailableLocalesForFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getLocalePropertiesForFileById" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getLocalePropertiesForFileByPath" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getLocalePropertiesForFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="setLocalePropertiesForFileById" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="setLocalePropertiesForFileByPath" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="setLocalePropertiesForFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+            <entry key="deleteLocalePropertiesForFile" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.create" />
+          </util:map>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
   </bean>
 
   <!-- 
@@ -231,30 +235,32 @@
 
 
   <bean id="tenantManagerMethodInterceptor"
-        class="org.springframework.security.access.intercept.aopalliance.MethodSecurityInterceptor">
-    <property name="validateConfigAttributes">
-      <value>true</value>
-    </property>
-    <property name="authenticationManager">
-      <ref bean="authenticationManager"/>
-    </property>
-    <property name="accessDecisionManager">
-      <ref bean="businessAccessDecisionManager"/>
-    </property>
-    <property name="securityMetadataSource">
-      <sec:method-security-metadata-source>
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.createTenant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.getChildTenants" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.updateTentant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.deleteTenant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.enableTenant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.isSubTenant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.getTenantRootFolder" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.getTenant" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.createUserHomeFolder" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.mt.ITenantManager.getUserHomeFolder" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-      </sec:method-security-metadata-source>
-    </property>
+        class="org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor">
+    <!-- CWBA-719: was a MethodSecurityInterceptor; a method not listed here runs without a check -->
+    <constructor-arg>
+      <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
+    </constructor-arg>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+        <constructor-arg ref="businessAccessDecisionManager"/>
+        <constructor-arg ref="authenticationManager"/>
+        <constructor-arg value="org.pentaho.platform.api.mt.ITenantManager"/>
+        <constructor-arg>
+          <util:map map-class="java.util.LinkedHashMap">
+            <entry key="createTenant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getChildTenants" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="updateTentant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="deleteTenant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="enableTenant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="isSubTenant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getTenantRootFolder" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getTenant" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="createUserHomeFolder" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getUserHomeFolder" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+          </util:map>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
   </bean>
 
   <!-- 
@@ -362,33 +368,35 @@
     This bean is used by spring aop to add method level security to the real user role dao implementation.
   -->
   <bean id="userRoleDaoMethodInterceptor"
-        class="org.springframework.security.access.intercept.aopalliance.MethodSecurityInterceptor">
-    <property name="validateConfigAttributes">
-      <value>true</value>
-    </property>
-    <property name="authenticationManager">
-      <ref bean="authenticationManager"/>
-    </property>
-    <property name="accessDecisionManager">
-      <ref bean="businessAccessDecisionManager"/>
-    </property>
-    <property name="securityMetadataSource">
-      <sec:method-security-metadata-source>
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.createUser" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.setPassword" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.setUserDescription" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.deleteUser" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.getUsers" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.createRole" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.setRoleDescription" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.deleteRole" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.getRole" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.getRoles" access="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.setRoleMembers" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.setUserRoles" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.getRoleMembers" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-      </sec:method-security-metadata-source>
-    </property>
+        class="org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor">
+    <!-- CWBA-719: was a MethodSecurityInterceptor; a method not listed here runs without a check -->
+    <constructor-arg>
+      <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
+    </constructor-arg>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+        <constructor-arg ref="businessAccessDecisionManager"/>
+        <constructor-arg ref="authenticationManager"/>
+        <constructor-arg value="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao"/>
+        <constructor-arg>
+          <util:map map-class="java.util.LinkedHashMap">
+            <entry key="createUser" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="setPassword" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="setUserDescription" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="deleteUser" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getUsers" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="createRole" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="setRoleDescription" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="deleteRole" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getRole" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="getRoles" value="VOTE_AUTHZ_POLICY_org.pentaho.repository.read" />
+            <entry key="setRoleMembers" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="setUserRoles" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="getRoleMembers" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+          </util:map>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
   </bean>
 
   <!-- 
@@ -928,28 +936,31 @@
   	This bean is used by spring aop to add method level security to the real role binding dao implementation.
   -->
   <bean id="roleAuthorizationPolicyRoleBindingDaoMethodInterceptor"
-        class="org.springframework.security.access.intercept.aopalliance.MethodSecurityInterceptor">
-    <property name="validateConfigAttributes">
-      <value>true</value>
-    </property>
-    <property name="authenticationManager">
-      <ref bean="authenticationManager"/>
-    </property>
-    <property name="accessDecisionManager">
-      <ref bean="businessAccessDecisionManager"/>
-    </property>
-    <property name="securityMetadataSource">
-      <sec:method-security-metadata-source>
-        <sec:protect method="org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao.getRoleBindingStruct" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-        <sec:protect method="org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao.setRoleBindings" access="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
-      </sec:method-security-metadata-source>
-    </property>
+        class="org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor">
+    <!-- CWBA-719: was a MethodSecurityInterceptor; a method not listed here runs without a check -->
+    <constructor-arg>
+      <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
+    </constructor-arg>
+    <constructor-arg>
+      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+        <constructor-arg ref="businessAccessDecisionManager"/>
+        <constructor-arg ref="authenticationManager"/>
+        <constructor-arg value="org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao"/>
+        <constructor-arg>
+          <util:map map-class="java.util.LinkedHashMap">
+            <entry key="getRoleBindingStruct" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+            <entry key="setRoleBindings" value="VOTE_AUTHZ_POLICY_org.pentaho.security.administerSecurity" />
+          </util:map>
+        </constructor-arg>
+      </bean>
+    </constructor-arg>
   </bean>
 
-  <!-- An access decision voter that reads VOTE_AUTHZ_POLICY_* configuration settings
+  <!-- A check that reads VOTE_AUTHZ_POLICY_* configuration settings: a rule naming a permission is allowed when the
+       authorization policy allows that action (CWBA-719: was the voter AuthorizationPolicyVoter)
 -->
   <bean id="authorizationPolicyVoter"
-        class="org.pentaho.platform.security.policy.rolebased.springsecurity.AuthorizationPolicyVoter">
+        class="org.pentaho.platform.engine.security.authorization.PermissionCheck">
     <constructor-arg ref="authorizationPolicy"/>
     <constructor-arg value="VOTE_AUTHZ_POLICY_"/>
   </bean>
