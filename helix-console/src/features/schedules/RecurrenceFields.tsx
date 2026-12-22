@@ -67,7 +67,7 @@ export function RecurrenceFields({
                   max={value.repeat === 'hours' ? 23 : 59}
                   value={value.interval}
                   onChange={(e) => onChange({ interval: Number(e.target.value) })}
-                  className="w-full w-28"
+                  className="w-28"
                 />
               )}
             </Field>
@@ -123,7 +123,7 @@ export function RecurrenceFields({
                   value={value.dayOfMonth}
                   onFocus={() => onChange({ monthlyBy: 'day' })}
                   onChange={(e) => onChange({ monthlyBy: 'day', dayOfMonth: Number(e.target.value) })}
-                  className="w-full w-24"
+                  className="w-24"
                 />
               </label>
               <label className="flex flex-wrap items-center gap-2">
@@ -133,7 +133,7 @@ export function RecurrenceFields({
                   aria-label={t('schedules.form.whichWeek')}
                   value={value.monthWeek ?? 1}
                   onChange={(e) => onChange({ monthlyBy: 'weekday', monthWeek: Number(e.target.value) })}
-                  size="md" className="w-full w-auto"
+                  size="md" className="w-auto"
                 >
                   {WEEKS.map((w) => (
                     <option key={w} value={w}>
@@ -145,7 +145,7 @@ export function RecurrenceFields({
                   aria-label={t('schedules.form.whichDay')}
                   value={value.monthWeekday ?? 2}
                   onChange={(e) => onChange({ monthlyBy: 'weekday', monthWeekday: Number(e.target.value) })}
-                  size="md" className="w-full w-auto"
+                  size="md" className="w-auto"
                 >
                   {WEEKDAYS.map((d) => (
                     <option key={d.value} value={d.value}>
@@ -161,7 +161,7 @@ export function RecurrenceFields({
             <div className="flex flex-wrap gap-3">
               <Field label={t('schedules.form.month')}>
                 {(id) => (
-                  <Select id={id} value={value.month ?? 1} onChange={(e) => onChange({ month: Number(e.target.value) })} size="md" className="w-full w-44">
+                  <Select id={id} value={value.month ?? 1} onChange={(e) => onChange({ month: Number(e.target.value) })} size="md" className="w-44">
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>
                         {monthName(m)}
@@ -171,7 +171,7 @@ export function RecurrenceFields({
                 )}
               </Field>
               <Field label={t('schedules.form.dayOfMonth')}>
-                {(id) => <Input id={id} type="number" min={1} max={31} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} className="w-full w-24" />}
+                {(id) => <Input id={id} type="number" min={1} max={31} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} className="w-24" />}
               </Field>
             </div>
           )}
@@ -185,7 +185,7 @@ export function RecurrenceFields({
           {timeOnly ? (
             value.repeat !== 'cron' && (
               <Field label={at}>
-                {(id) => <Input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className="w-full w-36" />}
+                {(id) => <Input id={id} type="time" value={value.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className="w-36" />}
               </Field>
             )
           ) : (
@@ -202,7 +202,7 @@ export function RecurrenceFields({
 
           {value.repeat !== 'once' && !timeOnly && (
             <Field label={t('schedules.form.ending')}>
-              {(id) => <Input id={id} type="date" value={value.endDate} min={value.startDate} onChange={(e) => onChange({ endDate: e.target.value })} className="w-full w-48" />}
+              {(id) => <Input id={id} type="date" value={value.endDate} min={value.startDate} onChange={(e) => onChange({ endDate: e.target.value })} className="w-48" />}
             </Field>
           )}
 
