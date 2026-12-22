@@ -201,6 +201,12 @@ class SystemFolders {
 
   /** Looked up as the system: a file the user can't see is still where it is. */
   private String pathOf( Serializable fileId ) {
+    // As the user first: a file the user sees is where it is. Only one the user can't see is looked up as the system,
+    // so that it can't hide where it is; most calls then need no session of the system's.
+    RepositoryFile seen = repository.getFileById( fileId );
+    if ( seen != null ) {
+      return normalize( seen.getPath() );
+    }
     try {
       RepositoryFile file = SecurityHelper.getInstance().runAsSystem(
         (Callable<RepositoryFile>) () -> repository.getFileById( fileId ) );

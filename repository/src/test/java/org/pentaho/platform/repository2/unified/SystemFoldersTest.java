@@ -343,6 +343,36 @@ public class SystemFoldersTest {
     repository.getTree( "/etc", -1, "*", true );
   }
 
+  /**
+   * A file the user can see by its id, say because its own permissions let the user read it, is found without the
+   * system's help, and its path is still checked against the folders of the system.
+   */
+  @Test
+  public void aFileTheUserSeesByIdIsStillCheckedByItsPath() throws Exception {
+    administrator( false );
+    ISecurityHelper noSystem = mock( ISecurityHelper.class );
+    when( noSystem.runAsSystem( any() ) ).thenThrow( new AssertionError( "the system is not needed for a file the user sees" ) );
+    SecurityHelper.setMockInstance( noSystem );
+    RepositoryFile token = stored.getFile( TOKEN );
+    Map<String, Call> byId = new LinkedHashMap<>();
+    byId.put( "file by id", () -> repository.getFileById( TOKEN ) );
+    byId.put( "read", () -> repository.getDataForRead( TOKEN, NODE ) );
+    byId.put( "permissions", () -> repository.getAcl( TOKEN ) );
+    byId.put( "update", () -> repository.updateFile( token, null, null ) );
+    byId.put( "create in", () -> repository.createFile( TOKENS, new RepositoryFile.Builder( "token-c" ).build(), null, null ) );
+    byId.put( "remove", () -> {
+      repository.deleteFile( TOKEN, null );
+      return null;
+    } );
+    byId.put( "move away", () -> {
+      repository.moveFile( TOKEN, "/home/pub", null );
+      return null;
+    } );
+    for ( Map.Entry<String, Call> call : byId.entrySet() ) {
+      assertThrows( call.getKey(), SystemFolderRefusedException.class, () -> call.getValue().call() );
+    }
+  }
+
   private static List<String> names( List<RepositoryFile> files ) {
     return files.stream().map( RepositoryFile::getName ).toList();
   }
