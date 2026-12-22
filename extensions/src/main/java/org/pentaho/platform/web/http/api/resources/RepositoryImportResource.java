@@ -249,6 +249,38 @@ public class RepositoryImportResource {
    * @param fileNameOverride
    * @return
    */
+  /**
+   * The names the uploaded files are stored under (CWBA-699): those in {@code fileNameOverride}, comma-separated and
+   * URL-encoded, one per file; without it, the uploaded file's own name, which names one file only.
+   *
+   * @throws IllegalArgumentException when the request doesn't name its files
+   */
+  static List<String> fileNames( String fileNameOverride, FormDataContentDisposition fileInfo, int uploads, String charSet )
+    throws UnsupportedEncodingException {
+    if ( uploads <= 0 ) {
+      throw new IllegalArgumentException( "fileUpload is missing" );
+    }
+    if ( StringUtils.isBlank( fileNameOverride ) ) {
+      String own = fileInfo == null ? null : fileInfo.getFileName();
+      if ( StringUtils.isBlank( own ) ) {
+        throw new IllegalArgumentException( "Name the file: fileNameOverride, or a file name on fileUpload" );
+      }
+      if ( uploads > 1 ) {
+        throw new IllegalArgumentException( "fileNameOverride must name each of the " + uploads + " files" );
+      }
+      return List.of( own );
+    }
+    List<String> names = new java.util.ArrayList<>();
+    for ( String n : fileNameOverride.split( "," ) ) {
+      // URL-decode the filename to restore original name with special characters
+      names.add( java.net.URLDecoder.decode( n, charSet ) );
+    }
+    if ( names.size() > uploads ) {
+      throw new IllegalArgumentException( "fileNameOverride names " + names.size() + " files, but " + uploads + " were sent" );
+    }
+    return names;
+  }
+
   private Response doPostImportCommon( String importDir, List<InputStream> fileUploads, String overwriteFile,
                                        String overwriteAclPermissions, String applyAclPermission, String retainOwnership,
                                        String charSet, String logLevel, FormDataContentDisposition fileInfo,
@@ -264,6 +296,14 @@ public class RepositoryImportResource {
     try {
       clearBowlCache();
       validateImportAccess( importDir );
+
+      // CWBA-699: the stored names, decided before anything is logged or imported
+      List<String> fileNames;
+      try {
+        fileNames = fileNames( fileNameOverride, fileInfo, fileUploads == null ? 0 : fileUploads.size(), charSet );
+      } catch ( IllegalArgumentException e ) {
+        return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
+      }
 
       boolean overwriteFileFlag = ( "false".equals( overwriteFile ) ? false : true );
       boolean overwriteAclSettingsFlag = ( "true".equals( overwriteAclPermissions ) ? true : false );
@@ -294,13 +334,9 @@ public class RepositoryImportResource {
       importLogger.startJob( importLoggerStream, importDir, level );
       logJobStarted = true; // from here on it has to end, or the thread's next import writes to this one's log
 
-      List<String> fileNameOverrides = Arrays.asList( fileNameOverride.split( "," ) );
-
-      for ( int i = 0; i < fileNameOverrides.size(); i++ ) {
+      for ( int i = 0; i < fileNames.size(); i++ ) {
         InputStream fileUpload = fileUploads.get( i );
-
-        // URL-decode the filename to restore original name with special characters
-        String fileName = java.net.URLDecoder.decode( fileNameOverrides.get( i ), charSet );
+        String fileName = fileNames.get( i );
 
         RepositoryFileImportBundle.Builder bundleBuilder = new RepositoryFileImportBundle.Builder();
         bundleBuilder.input( fileUpload );

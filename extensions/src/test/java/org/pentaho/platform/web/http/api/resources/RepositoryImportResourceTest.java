@@ -217,4 +217,29 @@ public class RepositoryImportResourceTest {
     importResource.doPostImport( IMPORT_DIR, mockInputStream, "true", "true", "true", "true", "UTF-8", "WARN", formDataContentDisposition, "" );
     verify( importResource ).clearBowlCache();
   }
+
+  /** CWBA-699: without fileNameOverride the uploaded file's own name is used; a request that names no file gets a 400, not a 500. */
+  @Test
+  public void fileNamesWithoutAnOverride() throws Exception {
+    FormDataContentDisposition named = mock( FormDataContentDisposition.class );
+    when( named.getFileName() ).thenReturn( "Sales 100%.prpt" );
+    Assert.assertEquals( java.util.List.of( "Sales 100%.prpt" ), RepositoryImportResource.fileNames( null, named, 1, "UTF-8" ) );
+    Assert.assertEquals( java.util.List.of( "Sales 100%.prpt" ), RepositoryImportResource.fileNames( " ", named, 1, "UTF-8" ) );
+    // an override is URL-decoded, one name per file, as before
+    Assert.assertEquals( java.util.List.of( "a b.prpt", "c.prpt" ), RepositoryImportResource.fileNames( "a%20b.prpt,c.prpt", named, 2, "UTF-8" ) );
+    Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( null, mock( FormDataContentDisposition.class ), 1, "UTF-8" ) );
+    Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( null, null, 1, "UTF-8" ) );
+    Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( null, named, 2, "UTF-8" ) );
+    Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( "a.prpt,b.prpt", named, 1, "UTF-8" ) );
+    Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( "a.prpt", named, 0, "UTF-8" ) );
+  }
+
+  @Test
+  public void anImportThatNamesNoFileIsABadRequest() {
+    when( policy.isAllowed( nullable( String.class ) ) ).thenAnswer( (Answer<Boolean>) invocation -> true );
+    RepositoryImportResource importResource = new RepositoryImportResource();
+    InputStream upload = mock( InputStream.class );
+    jakarta.ws.rs.core.Response got = importResource.doPostImport( IMPORT_DIR, upload, "true", "true", "true", "true", "UTF-8", "WARN", mock( FormDataContentDisposition.class ), null );
+    Assert.assertEquals( 400, got.getStatus() );
+  }
 }
