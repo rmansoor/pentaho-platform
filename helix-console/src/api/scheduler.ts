@@ -1,7 +1,7 @@
 import { z } from 'zod/mini';
 import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk, type Schema } from './http';
 import { toPathId } from './repo';
-import { fetchClusterHealth, fetchJobEvents } from './scheduler-cluster';
+import { fetchClusterHealth, fetchFailedOnce, fetchJobEvents } from './scheduler-cluster';
 import { currentLocale, t, type MessageKey } from '../i18n';
 
 /*
@@ -72,6 +72,11 @@ export interface ScheduledJob {
   recurrence: string;
   /** The latest due time no server ran (CWBA-608; scheduler cluster only): skipped or missed, and when. */
   lastSkipped?: { kind: ScheduleEventKind; at: Date } | null;
+  /**
+   * CWBA-504: the last run, when it failed. `reason` is the action's own sentence for people; null when it gave none,
+   * or when the reader is neither the schedule's owner nor an administrator (the server leaves it out).
+   */
+  lastFailure?: { at: Date; reason: string | null } | null;
   /** Folder the output is written to, from the stream provider parameter. */
   outputFolder?: string;
   /** Set for system jobs that run an action class instead of a file (e.g. the content cleaner). */
@@ -129,6 +134,7 @@ const jobSchema = z.object({
   jobTrigger: z.nullish(triggerSchema),
   // CWBA-608: never let a field the list doesn't need break it
   lastSkipped: z.catch(z.nullish(z.object({ kind: z.string(), at: z.number() })), null),
+  lastFailure: z.catch(z.nullish(z.object({ at: z.number(), reason: z.nullish(z.string()) })), null),
   jobParams: z.nullish(z.object({ jobParams: z.nullish(z.union([paramSchema, z.array(paramSchema)])) })),
 });
 
@@ -234,6 +240,7 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
       lastRun: asDate(job.lastRun),
       recurrence: describeRecurrence(job.jobTrigger),
       lastSkipped: job.lastSkipped ? { kind: job.lastSkipped.kind as ScheduleEventKind, at: new Date(job.lastSkipped.at) } : null,
+      lastFailure: job.lastFailure ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null } : null,
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,
       params: Object.fromEntries(
@@ -309,6 +316,23 @@ export interface SchedulerSource {
   jobEvents(jobId: string, signal?: AbortSignal): Promise<ScheduleEvent[] | null>;
   /** CWBA-608: the scheduler cluster's health (administrators). null when the server can't say or won't (403/404). */
   clusterHealth(signal?: AbortSignal): Promise<ClusterHealth | null>;
+  /**
+   * CWBA-504: one-time schedules whose run failed (gone from the list once run): the reader's own, all for
+   * administrators. Empty when the server doesn't keep them (404).
+   */
+  failedOnce(signal?: AbortSignal): Promise<FailedOnce[]>;
+  /** CWBA-504: dismisses a failed one-time schedule. */
+  dismissFailedOnce(jobId: string): Promise<void>;
+}
+
+/** CWBA-504: a one-time schedule whose run failed. */
+export interface FailedOnce {
+  jobId: string;
+  name: string;
+  owner: string;
+  inputFile?: string;
+  at: Date;
+  reason: string | null;
 }
 
 async function postJob(path: string, request: object): Promise<string> {
@@ -372,6 +396,8 @@ export const httpSchedulerSource: SchedulerSource = {
   // CWBA-608. The query form of jobs/{jobId}/events: Tomcat refuses an encoded / in a path, and a name may hold one.
   jobEvents: (jobId, signal) => fetchJobEvents(`${BASE}/jobEvents?jobId=${encodeURIComponent(jobId)}&limit=50`, signal),
   clusterHealth: (signal) => fetchClusterHealth(`${BASE}/cluster/health`, signal),
+  failedOnce: (signal) => fetchFailedOnce(`${BASE}/failedOnce`, signal),
+  dismissFailedOnce: (jobId) => sendOk('DELETE', `${BASE}/failedOnce?jobId=${encodeURIComponent(jobId)}`, { accept: 'application/json' }),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
   async cloudOutputTargets(owner, signal) {
