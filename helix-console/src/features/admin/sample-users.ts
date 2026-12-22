@@ -15,13 +15,21 @@ export interface SampleUser {
 
 /** The role of the user for the row security sample: a role that sees only part of the data. */
 export const SAMPLE_ROLE = 'Regional Analyst';
+/**
+ * Roles the example models restrict data by (CWBA-700): Meridian Regions and Meridian Secure in the sample data, as
+ * chapter 4 of the Studio Models guide makes them. They carry no permissions: what their members may do comes from
+ * their other roles; these only decide which rows and members they see.
+ */
+export const DATA_ROLES = ['Regional Manager West', 'Regional Manager Midwest', 'Finance'] as const;
+/** Every role the sample users bring, made on demand and removed with them. */
+export const SAMPLE_ROLES: readonly string[] = [SAMPLE_ROLE, ...DATA_ROLES];
 /** The role whose permissions {@link SAMPLE_ROLE} starts with. */
 export const SAMPLE_ROLE_LIKE = 'Business Analyst';
 
 export const SAMPLE_USERS: readonly SampleUser[] = [
-  { name: 'power', roles: ['Power User'] },
-  { name: 'analyst', roles: ['Business Analyst'] },
-  { name: 'author', roles: ['Report Author'] },
+  { name: 'power', roles: ['Power User', 'Regional Manager West'] },
+  { name: 'analyst', roles: ['Business Analyst', 'Regional Manager Midwest'] },
+  { name: 'author', roles: ['Report Author', 'Finance'] },
   // Only what everybody signed in may do: read what is shared.
   { name: 'viewer', roles: [] },
   { name: 'regional', roles: [SAMPLE_ROLE] },
@@ -95,7 +103,7 @@ export async function createSampleUsers(
   serverRoles: readonly string[],
 ): Promise<string[]> {
   const needed = [...new Set(todo.flatMap((u) => u.roles))];
-  const missing = needed.filter((r) => r !== SAMPLE_ROLE && !serverRoles.includes(r));
+  const missing = needed.filter((r) => !SAMPLE_ROLES.includes(r) && !serverRoles.includes(r));
   if (missing.length) throw new MissingRolesError(missing);
   for (const u of todo) {
     const pw = passwords[u.name];
@@ -107,6 +115,8 @@ export async function createSampleUsers(
     const like = (await source.getRolePermissions()).roles.find((r) => r.name === SAMPLE_ROLE_LIKE);
     if (like?.granted.length) await source.setRolePermissions(SAMPLE_ROLE, like.granted);
   }
+  // a data role the server has already (made by hand, say for the guide) is used as it is
+  for (const r of DATA_ROLES) if (needed.includes(r) && !serverRoles.includes(r)) await source.createRole(r);
   const made: string[] = [];
   for (const u of todo) {
     await source.createUser(u.name, passwords[u.name]!);
@@ -117,7 +127,7 @@ export async function createSampleUsers(
 }
 
 /**
- * Removes the sample users that exist (never `me`), and the sample role when nobody else has it. Their files and
+ * Removes the sample users that exist (never `me`), and each sample role that nobody else has. Their files and
  * schedules stay in the repository, as for any deleted user.
  *
  * @returns the names removed
@@ -125,6 +135,9 @@ export async function createSampleUsers(
 export async function removeSampleUsers(source: AdminSource, present: readonly SampleUser[], me: string | null): Promise<string[]> {
   const names = present.map((u) => u.name).filter((n) => n !== me);
   if (names.length) await source.deleteUsers(names);
-  if ((await source.listRoles()).includes(SAMPLE_ROLE) && !(await source.membersOf(SAMPLE_ROLE)).length) await source.deleteRoles([SAMPLE_ROLE]);
+  const roles = await source.listRoles();
+  const unused: string[] = [];
+  for (const r of SAMPLE_ROLES) if (roles.includes(r) && !(await source.membersOf(r)).length) unused.push(r);
+  if (unused.length) await source.deleteRoles(unused);
   return names;
 }

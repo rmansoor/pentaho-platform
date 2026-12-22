@@ -235,7 +235,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   samples: {
     open: 'Beispielbenutzer…',
     title: 'Beispielbenutzer',
-    intro: 'Fünf Benutzer, je einer für eine Art, die Beispiele zu nutzen. Es gibt keinen, bis Sie sie hier mit Passwörtern Ihrer Wahl anlegen; der Server liefert kein Passwort mit.',
+    intro: 'Fünf Benutzer, je einer für eine Art, die Beispiele zu nutzen. Es gibt keinen, bis Sie sie hier mit Passwörtern Ihrer Wahl anlegen; der Server liefert kein Passwort mit. power, analyst und author erhalten außerdem die Rollen, nach denen die Beispielmodelle Daten einschränken (Regional Manager West, Regional Manager Midwest, Finance); diese Rollen gewähren keine Berechtigungen.',
     list: 'Beispielbenutzer',
     who: {
       power: 'Schreibt und veröffentlicht Inhalte',
@@ -262,7 +262,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     missingRoles: 'Auf diesem Server gibt es keine Rolle {roles}, daher lassen sich die Beispielbenutzer nicht anlegen.',
     remove: 'Beispielbenutzer entfernen',
     removeTitle: 'Beispielbenutzer entfernen?',
-    removeDescription: 'Diese Benutzer werden entfernt: {names}. Prüfen Sie, dass es die Beispielbenutzer sind und keine Personen mit gleichen Namen. Ihre Dateien und Zeitpläne bleiben im Repository. Die Rolle {role} wird mit entfernt, wenn niemand sonst sie hat.',
+    removeDescription: 'Diese Benutzer werden entfernt: {names}. Prüfen Sie, dass es die Beispielbenutzer sind und keine Personen mit gleichen Namen. Ihre Dateien und Zeitpläne bleiben im Repository. Die Rollen {role} werden mit entfernt, jede, wenn niemand sonst sie hat.',
     removed: '{count, plural, one {# Beispielbenutzer} other {# Beispielbenutzer}} entfernt',
   },
   dialog: {
