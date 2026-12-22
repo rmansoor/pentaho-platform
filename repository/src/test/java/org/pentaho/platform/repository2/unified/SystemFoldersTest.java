@@ -338,7 +338,8 @@ public class SystemFoldersTest {
     repository.getDataForRead( "/etc/other/file", NODE );
     repository.createFile( "/home/pub", new RepositoryFile.Builder( "y" ).build(), null, null );
     repository.copyFile( "/home/pub/token-b", "/home/pub/z", null );
-    repository.moveFile( "/home/pub/token-b", "/etc/other/token-b", null );
+    // a folder users publish to: elsewhere under /etc, only administrators change files (EtcWrites)
+    repository.moveFile( "/home/pub/token-b", "/etc/pdi/token-b", null );
     repository.getChildren( "/etc" );
     repository.getTree( "/etc", -1, "*", true );
   }

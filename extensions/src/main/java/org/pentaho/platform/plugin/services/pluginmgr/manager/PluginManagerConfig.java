@@ -31,9 +31,11 @@ import java.util.Properties;
  *   <li>{@code .plugin-manager/plugin-manager.properties}: {@code allow-unsigned=true} lets unsigned packages in
  *   (for development servers; off unless set). A package with a signature that doesn't check is refused either
  *   way.</li>
+ *   <li>{@code auto-rollback=true} in the same file: an upgrade whose plugin does not load is rolled back to the kept
+ *   previous version at the next start (CWBA-559; off unless set).</li>
  * </ul>
  */
-public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned ) {
+public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned, boolean autoRollback ) {
 
   private static final Logger log = LoggerFactory.getLogger( PluginManagerConfig.class );
 
@@ -48,15 +50,17 @@ public record PluginManagerConfig( TrustedKeys trusted, boolean allowUnsigned ) 
       }
     }
     boolean unsigned = false;
+    boolean rollback = false;
     if ( Files.isRegularFile( folders.settings() ) ) {
       Properties p = new Properties();
       try ( InputStream in = Files.newInputStream( folders.settings() ) ) {
         p.load( in );
         unsigned = Boolean.parseBoolean( p.getProperty( "allow-unsigned", "false" ).trim() );
+        rollback = Boolean.parseBoolean( p.getProperty( "auto-rollback", "false" ).trim() );
       } catch ( IOException e ) {
         log.error( "Plugin Manager: {} can't be read: {}", folders.settings(), e.getMessage() );
       }
     }
-    return new PluginManagerConfig( keys, unsigned );
+    return new PluginManagerConfig( keys, unsigned, rollback );
   }
 }

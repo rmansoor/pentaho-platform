@@ -169,6 +169,9 @@
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
         <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
+        <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
+        <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
+        <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
         <!-- [helix] Sample datasets (data-access, CWBA-525): off or on at start, each one installed or skipped, waiting for an administrator -->
