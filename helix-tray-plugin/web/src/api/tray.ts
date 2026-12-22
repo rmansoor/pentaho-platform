@@ -145,6 +145,14 @@ export const jobSchema = z.object({
     })
     .passthrough()
     .nullish(),
+  /**
+   * How long a queued job will probably wait for a worker (CWDI-336): a range, never a promise. maxMs is null when
+   * work ahead has no history yet, so the high end is open.
+   */
+  expectedWait: z
+    .object({ minMs: z.number(), maxMs: z.number().nullish(), unknownAhead: z.number(), basis: z.string() })
+    .passthrough()
+    .nullish(),
 });
 export type TrayJob = z.infer<typeof jobSchema>;
 export type JobExpectation = NonNullable<TrayJob['expected']>;

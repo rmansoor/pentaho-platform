@@ -11,6 +11,7 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import org.junit.Test;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;

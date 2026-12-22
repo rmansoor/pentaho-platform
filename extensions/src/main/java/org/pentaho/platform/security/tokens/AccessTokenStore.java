@@ -9,7 +9,7 @@
  *
  * Change Date: 2030-06-15
  ******************************************************************************/
-package org.pentaho.platform.security.sso;
+package org.pentaho.platform.security.tokens;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -40,11 +40,12 @@ import java.util.Map;
  */
 public class AccessTokenStore {
 
+  /** helix-sso's prefix, the default. */
   public static final String PREFIX = "hlx_";
 
-  static final Duration RELOAD_EVERY = Duration.ofMinutes( 1 );
-  static final Duration RELOAD_ON_MISS_AFTER = Duration.ofSeconds( 5 );
-  static final Duration TOUCH_EVERY = Duration.ofHours( 1 );
+  public static final Duration RELOAD_EVERY = Duration.ofMinutes( 1 );
+  public static final Duration RELOAD_ON_MISS_AFTER = Duration.ofSeconds( 5 );
+  public static final Duration TOUCH_EVERY = Duration.ofHours( 1 );
 
   private static final Log logger = LogFactory.getLog( AccessTokenStore.class );
   private static final Base64.Encoder URL = Base64.getUrlEncoder().withoutPadding();
@@ -61,6 +62,7 @@ public class AccessTokenStore {
   }
 
   private final AccessTokenPersistence persistence;
+  private final String prefix;
   private final Clock clock;
   private final SecureRandom random;
   private final Map<String, AccessToken> byId = new HashMap<>();
@@ -68,11 +70,24 @@ public class AccessTokenStore {
   private Instant loadedAt;
 
   public AccessTokenStore( AccessTokenPersistence persistence ) {
-    this( persistence, Clock.systemUTC(), new SecureRandom() );
+    this( persistence, PREFIX );
   }
 
-  AccessTokenStore( AccessTokenPersistence persistence, Clock clock, SecureRandom random ) {
+  /** A store whose tokens start with {@code prefix} (e.g. {@code hlx_}); each kind of token has its own. */
+  public AccessTokenStore( AccessTokenPersistence persistence, String prefix ) {
+    this( persistence, prefix, Clock.systemUTC(), new SecureRandom() );
+  }
+
+  public AccessTokenStore( AccessTokenPersistence persistence, Clock clock, SecureRandom random ) {
+    this( persistence, PREFIX, clock, random );
+  }
+
+  public AccessTokenStore( AccessTokenPersistence persistence, String prefix, Clock clock, SecureRandom random ) {
+    if ( prefix == null || !prefix.matches( "[a-z]{2,8}_" ) ) {
+      throw new IllegalArgumentException( "A token prefix is a few lower-case letters and '_': " + prefix );
+    }
     this.persistence = persistence;
+    this.prefix = prefix;
     this.clock = clock;
     this.random = random;
   }
@@ -90,7 +105,7 @@ public class AccessTokenStore {
     load( false );
     byte[] secretBytes = new byte[ 32 ];
     random.nextBytes( secretBytes );
-    String secret = PREFIX + URL.encodeToString( secretBytes );
+    String secret = prefix + URL.encodeToString( secretBytes );
     byte[] idBytes = new byte[ 9 ];
     random.nextBytes( idBytes );
     Instant now = clock.instant();
@@ -100,6 +115,11 @@ public class AccessTokenStore {
     put( token );
     logger.info( "Access token '" + name + "' (" + token.getId() + ") created for " + user );
     return new Created( token, secret );
+  }
+
+  /** What this store's tokens start with. */
+  public String prefix() {
+    return prefix;
   }
 
   /** The user's tokens, newest first. */
@@ -158,7 +178,7 @@ public class AccessTokenStore {
    * Not token-shaped (no {@code hlx_} prefix): null without looking.
    */
   public synchronized AccessToken authenticate( String user, String presented ) {
-    if ( user == null || presented == null || !presented.startsWith( PREFIX ) ) {
+    if ( user == null || presented == null || !presented.startsWith( prefix ) ) {
       return null;
     }
     load( false );
@@ -213,7 +233,7 @@ public class AccessTokenStore {
     }
   }
 
-  static String hash( String secret ) {
+  public static String hash( String secret ) {
     try {
       return HexFormat.of().formatHex( MessageDigest.getInstance( "SHA-256" ).digest( secret.getBytes( StandardCharsets.UTF_8 ) ) );
     } catch ( NoSuchAlgorithmException e ) {

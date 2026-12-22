@@ -150,9 +150,16 @@ export const de: Catalog = {
       runningFor: 'Läuft seit {time}',
       nextPass: 'Wird beim nächsten Verteilungsdurchlauf platziert',
       expected: {
-        time: 'Meist {typical}, höchstens {most}',
+        time: 'Meist {typical}, meist höchstens {most}',
         usage: 'Schätzung: {memory} Speicher, {cpu} Rechenzeit',
         basis: 'Aus den letzten {runs} beendeten Läufen dieser Pipeline',
+      },
+      wait: {
+        now: 'Startet voraussichtlich beim nächsten freien Platz',
+        range: 'Startet voraussichtlich in {min} bis {max}',
+        about: 'Startet voraussichtlich in etwa {time}',
+        atLeast: 'Startet voraussichtlich in frühestens {min}',
+        basis: 'Eine Schätzung aus den letzten Läufen jeder Pipeline davor. Sie ändert sich, wenn weitere Arbeit kommt.',
       },
       attemptsOf: '{done} von {max}',
       before: 'Davor: {error}',

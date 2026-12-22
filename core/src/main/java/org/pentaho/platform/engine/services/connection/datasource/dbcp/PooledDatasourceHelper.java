@@ -16,6 +16,7 @@ package org.pentaho.platform.engine.services.connection.datasource.dbcp;
 
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.dbcp2.ConnectionFactory;
+import org.apache.commons.dbcp2.DriverConnectionFactory;
 import org.apache.commons.dbcp2.DriverManagerConnectionFactory;
 import org.apache.commons.dbcp2.PoolableConnection;
 import org.apache.commons.dbcp2.PoolableConnectionFactory;
@@ -40,6 +41,7 @@ import org.pentaho.platform.engine.services.messages.Messages;
 import org.pentaho.platform.plugin.action.kettle.PoolingManagedDataSource;
 import org.pentaho.platform.util.logging.Logger;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.transaction.annotation.Isolation;
 
 import javax.naming.Context;
@@ -191,7 +193,9 @@ public class PooledDatasourceHelper {
      * ConnectionFactory creates connections on behalf of the pool. Here, we use the DriverManagerConnectionFactory
      * because that essentially uses DriverManager as the source of connections.
      */
-    ConnectionFactory factory = getConnectionFactory( databaseConnection, url );
+    ConnectionFactory factory = dialect instanceof IConnectorDialect connector
+      ? getConnectorConnectionFactory( databaseConnection, connector, url )
+      : getConnectionFactory( databaseConnection, url );
     /*
      * Puts pool-specific wrappers on factory connections. For clarification: "[PoolableConnection]Factory," not
      * "Poolable[ConnectionFactory]."
@@ -263,6 +267,26 @@ public class PooledDatasourceHelper {
     throw new DBDatasourceServiceException( Messages.getInstance().getErrorString( errorString, dbName ) );
   }
 
+  /**
+   * A connection type from a connector plugin (CWBA-619): connections come from the connector's own driver, not from
+   * {@link java.sql.DriverManager}, so no other driver that accepts the same URL can answer.
+   */
+  static ConnectionFactory getConnectorConnectionFactory( IDatabaseConnection databaseConnection,
+                                                          IConnectorDialect connector, String url ) {
+    return new DriverConnectionFactory( connector.connectorDriver(), url, connectionProperties( databaseConnection ) );
+  }
+
+  private static Properties connectionProperties( IDatabaseConnection databaseConnection ) {
+    Properties props = new Properties();
+    if ( databaseConnection.getUsername() != null ) {
+      props.put( "user", StringEscapeUtils.unescapeHtml4( databaseConnection.getUsername() ) );
+    }
+    if ( databaseConnection.getPassword() != null ) {
+      props.put( "password", StringEscapeUtils.unescapeHtml4( databaseConnection.getPassword() ) );
+    }
+    return props;
+  }
+
   protected static ConnectionFactory getConnectionFactory( IDatabaseConnection databaseConnection, String url ) {
     Properties props = new Properties();
     props.put( "user", StringEscapeUtils.unescapeHtml4( databaseConnection.getUsername() ) );
@@ -294,6 +318,24 @@ public class PooledDatasourceHelper {
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CREATE_ERROR_NO_DIALECT", databaseConnection.getName() ) );
     }
 
+    if ( dialect instanceof IConnectorDialect connector ) {
+      // CWBA-619: the connector's own driver; no Class.forName, no DriverManager
+      if ( !connector.isUsable() ) {
+        throw new DriverNotInitializedException( Messages.getInstance()
+          .getErrorString( "PooledDatasourceHelper.ERROR_0009_UNABLE_TO_POOL_DATASOURCE_CANT_INITIALIZE",
+            databaseConnection.getName(), connector.connectorId() ) );
+      }
+      String url;
+      try {
+        url = dialect.getURLWithExtraOptions( databaseConnection );
+      } catch ( DatabaseDialectException e ) {
+        throw new DBDatasourceServiceException( e.getMessage(), e );
+      }
+      SimpleDriverDataSource ds = new SimpleDriverDataSource( connector.connectorDriver(), url );
+      ds.setUsername( databaseConnection.getUsername() );
+      ds.setPassword( databaseConnection.getPassword() );
+      return ds;
+    }
     if ( databaseConnection.getDatabaseType().getShortName().equals( "GENERIC" ) ) { //$NON-NLS-1$
       String driverClassName =
           databaseConnection.getAttributes().get( GenericDatabaseDialect.ATTRIBUTE_CUSTOM_DRIVER_CLASS );

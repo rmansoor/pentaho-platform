@@ -9,7 +9,7 @@
  *
  * Change Date: 2030-06-15
  ******************************************************************************/
-package org.pentaho.platform.security.sso;
+package org.pentaho.platform.security.tokens;
 
 
 import org.apache.commons.logging.Log;
@@ -38,8 +38,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A seal on the plugin's records in the repository (access tokens, SSO users): an HMAC-SHA256 over the record, under a
- * key that lives only on the server, in {@code system/helix-sso/record.key}, never in the repository. A record that
+ * A seal on records kept in the repository (access tokens, SSO users): an HMAC-SHA256 over the record, under a key
+ * that lives only on the server, in {@code <system folder>/record.key} (helix-sso: {@code system/helix-sso}), never in
+ * the repository. Each kind of record has its own key, so a record sealed for one is not accepted by another. A record that
  * someone wrote without the key, or changed afterwards, doesn't hold, whatever the repository's permissions allowed.
  * Servers that share a repository need the same key file.
  */
@@ -62,11 +63,11 @@ public final class RecordSeal {
     this.source = source;
   }
 
-  /** The server's own key file, made at first use. */
-  public static RecordSeal forPlatform() {
+  /** The server's own key file in a folder of pentaho-solutions (e.g. {@code system/helix-sso}), made at first use. */
+  public static RecordSeal forPlatform( String systemFolder ) {
     return new RecordSeal( () -> {
       IApplicationContext context = PentahoSystem.getApplicationContext();
-      String folder = context == null ? null : context.getSolutionPath( "system/helix-sso" );
+      String folder = context == null ? null : context.getSolutionPath( systemFolder );
       if ( folder == null || folder.isBlank() ) {
         throw new IOException( "The server's system folder is not known yet" );
       }
@@ -75,7 +76,7 @@ public final class RecordSeal {
   }
 
   /** A key file: read if it is there, else made, for its owner only. Never logged. */
-  static KeySource keyFile( Path file ) {
+  public static KeySource keyFile( Path file ) {
     return () -> {
       if ( !Files.exists( file ) ) {
         byte[] fresh = new byte[ 32 ];
@@ -83,7 +84,7 @@ public final class RecordSeal {
         try {
           Files.createDirectories( file.getParent() );
           Files.write( createForOwner( file ), Base64.getEncoder().encode( fresh ) );
-          logger.info( "Made the key that seals access tokens and SSO users: " + file
+          logger.info( "Made the key that seals records in the repository: " + file
             + ". Servers that share this repository need a copy of it." );
         } catch ( FileAlreadyExistsException e ) {
           // another start made it first: use that one

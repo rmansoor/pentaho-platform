@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.RepositoryAccessTokenPersistence;
 import org.junit.Test;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -38,7 +40,7 @@ public class RepositoryAccessTokenPersistenceTest {
     Instant.parse( "2027-03-07T12:00:00Z" ), null, "keycloak|sub-1" );
 
   private final IUnifiedRepository repo = mock( IUnifiedRepository.class );
-  private final RepositoryAccessTokenPersistence persistence = new RepositoryAccessTokenPersistence( () -> repo,
+  private final RepositoryAccessTokenPersistence persistence = new RepositoryAccessTokenPersistence( "/etc/helix-sso/tokens", () -> repo,
     new RepositoryFederatedUserPersistence.SystemRunner() {
       @Override
       public <T> T run( Callable<T> work ) throws Exception {
