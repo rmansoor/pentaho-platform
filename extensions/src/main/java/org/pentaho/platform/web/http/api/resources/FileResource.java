@@ -258,6 +258,7 @@ public class FileResource extends AbstractJaxRSResource {
   @Consumes( {MediaType.WILDCARD} )
   @StatusCodes( {
       @ResponseCode( code = 200, condition = "Successfully moved file to trash." ),
+      @ResponseCode( code = 409, condition = "A scheduled run is writing into the folder; nothing was moved. Try again." ),
       @ResponseCode( code = 500, condition = "Failure move the file to the trash." )} )
   public Response doDeleteFiles( String params ) {
     try {
@@ -266,6 +267,8 @@ public class FileResource extends AbstractJaxRSResource {
 
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( FileService.RepositoryBusyException e ) {
+      return buildBusyResponse( e );
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -297,6 +300,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildOkResponse();
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( FileService.RepositoryBusyException e ) {
+      return buildBusyResponse( e );
     } catch ( Throwable t ) {
       t.printStackTrace();
       return buildServerErrorResponse( t );
@@ -2545,6 +2550,11 @@ public class FileResource extends AbstractJaxRSResource {
   /** A file of a data source that the user may not use this way: the message says what is missing. */
   private Response buildRefusedResponse( DataSourceFileRefusedException e ) {
     return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
+  }
+
+  /** CWBA-484: a scheduled run is writing into the folder; nothing was deleted, and a moment later it works. */
+  private Response buildBusyResponse( FileService.RepositoryBusyException e ) {
+    return Response.status( Response.Status.CONFLICT ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
   }
 
   protected Response buildServerErrorResponse( Throwable t ) {
