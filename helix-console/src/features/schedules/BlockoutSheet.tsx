@@ -105,7 +105,7 @@ function BlockoutBody({ target, onClose }: { target: BlockoutTarget; onClose: ()
                 aria-label={t('schedules.blockouts.hours')}
                 value={form.hours}
                 onChange={(e) => setDuration('hours', e.target.value)}
-                className="w-full w-24"
+                className="w-24"
               />
               <span className="text-fg-soft">{t('schedules.blockouts.hoursUnit')}</span>
             </label>
@@ -118,7 +118,7 @@ function BlockoutBody({ target, onClose }: { target: BlockoutTarget; onClose: ()
                 aria-label={t('schedules.blockouts.minutes')}
                 value={form.minutes}
                 onChange={(e) => setDuration('minutes', e.target.value)}
-                className="w-full w-24"
+                className="w-24"
               />
               <span className="text-fg-soft">{t('schedules.blockouts.minutesUnit')}</span>
             </label>
