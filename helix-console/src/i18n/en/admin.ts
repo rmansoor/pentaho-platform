@@ -106,6 +106,10 @@ export const admin = {
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
     },
+    wanted: {
+      title: "plugins.yaml couldn't be matched at the last start",
+      next: 'The server started with the plugins it has. Fix the file or add the packages; the next start tries again.',
+    },
     tokens: {
       title: 'Tokens for scripts',
       intro: "Scripts and the helix-plugins command line sign in with a script account and a token. A token works on the Plugin Manager only: it can't sign in anywhere else, make tokens or check a local administrator sign-in.",

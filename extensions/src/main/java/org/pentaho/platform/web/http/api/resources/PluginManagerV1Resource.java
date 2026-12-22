@@ -106,6 +106,7 @@ public class PluginManagerV1Resource {
       body.put( "restartNeeded", inventory.restartNeeded() );
       body.put( "plugins", plugins );
       body.put( "pending", inventory.pendingChanges() );
+      inventory.wanted().ifPresent( w -> body.put( "wanted", w ) );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the installed plugins can't be listed", e );

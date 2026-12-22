@@ -210,6 +210,23 @@ components:
               version: { type: string, nullable: true }
               stagedBy: { type: string, nullable: true }
               stagedAt: { type: string, format: date-time, nullable: true }
+        wanted:
+          type: object
+          description: "The last start's plugins.yaml result (CWBA-566); absent when the server has no such file"
+          properties:
+            file: { type: string }
+            checkedAt: { type: string, format: date-time }
+            error: { type: string, nullable: true, description: The file could not be used }
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  kind: { type: string, enum: [keep, install, upgrade, remove, problem] }
+                  id: { type: string }
+                  from: { type: string, nullable: true }
+                  to: { type: string, nullable: true }
+                  message: { type: string, nullable: true }
     Plugin:
       type: object
       required: [id, name, builtIn, status]

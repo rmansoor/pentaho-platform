@@ -57,6 +57,8 @@ public final class PluginStartup {
   public static List<Applier.Result> apply( Path system, Clock clock ) {
     Layout layout = Layout.server( system );
     appliedThisStart = List.of();
+    // plugins.yaml first (CWBA-566), so what it stages applies in this start; it never throws
+    WantedStartup.stage( system, clock, System.getenv() );
     if ( !Files.isDirectory( layout.root() ) ) {
       // the Plugin Manager was never used on this server: nothing is read or written
       return List.of();

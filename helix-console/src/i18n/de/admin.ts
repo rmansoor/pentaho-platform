@@ -108,6 +108,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
     },
+    wanted: {
+      title: "plugins.yaml konnte beim letzten Start nicht umgesetzt werden",
+      next: 'Der Server ist mit den vorhandenen Plugins gestartet. Korrigieren Sie die Datei oder ergänzen Sie die Pakete; der nächste Start versucht es erneut.',
+    },
     tokens: {
       title: 'Token für Skripte',
       intro: 'Skripte und die Befehlszeile helix-plugins melden sich mit einem Skriptkonto und einem Token an. Ein Token gilt nur für den Plugin-Manager: Es kann sich nirgends sonst anmelden, keine Token erstellen und keine Anmeldung eines lokalen Administrators prüfen.',
