@@ -37,7 +37,7 @@
   <!--
     The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
     META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
-    SaaS) follow it at start-up, so a second server on the same machine needs only this changed.
+    SaaS, Retail) follow it at start-up, so a second server on the same machine needs only this changed.
   -->
   <context-param>
     <param-name>hsqldb-port</param-name>
@@ -54,7 +54,7 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb</param-value>
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   

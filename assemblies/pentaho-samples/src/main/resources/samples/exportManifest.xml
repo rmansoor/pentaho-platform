@@ -5496,4 +5496,32 @@
         <usingConnectionPool>true</usingConnectionPool>
         <usingDoubleDecimalAsSchemaTableSeparator>false</usingDoubleDecimalAsSchemaTableSeparator>
     </ExportManifestDatasource>
+    <ExportManifestDatasource>
+        <name>Retail</name>
+        <accessType>NATIVE</accessType>
+        <accessTypeValue>NATIVE</accessTypeValue>
+        <attributes/>
+        <changed>false</changed>
+        <connectionPoolingProperties/>
+        <databaseName>retail</databaseName>
+        <databasePort>9001</databasePort>
+        <ns2:databaseType>
+            <defaultDatabasePort>9001</defaultDatabasePort>
+            <name>Hypersonic</name>
+            <shortName>HYPERSONIC</shortName>
+        </ns2:databaseType>
+        <extraOptions/>
+        <forcingIdentifiersToLowerCase>false</forcingIdentifiersToLowerCase>
+        <forcingIdentifiersToUpperCase>false</forcingIdentifiersToUpperCase>
+        <hostname>localhost</hostname>
+        <initialPoolSize>0</initialPoolSize>
+        <maximumPoolSize>20</maximumPoolSize>
+        <partitioned>false</partitioned>
+        <password>password</password>
+        <quoteAllFields>false</quoteAllFields>
+        <streamingResults>false</streamingResults>
+        <username>pentaho_user</username>
+        <usingConnectionPool>true</usingConnectionPool>
+        <usingDoubleDecimalAsSchemaTableSeparator>false</usingDoubleDecimalAsSchemaTableSeparator>
+    </ExportManifestDatasource>
 </ns2:ExportManifest>

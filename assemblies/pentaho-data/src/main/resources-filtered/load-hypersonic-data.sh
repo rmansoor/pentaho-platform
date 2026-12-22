@@ -81,6 +81,14 @@ else
   echo "Error loading saas"
 fi
 
+echo "Loading retail..."
+"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/retail,user=SA,password= "$DIR_REL"/../data/hsqldb/retail.script
+if [ $? -eq 0 ]; then
+  echo "retail loaded successfully"
+else
+  echo "Error loading retail"
+fi
+
 # Load hibernate script
 echo "Loading hibernate..."
 "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= "$DIR_REL"/../data/hsqldb/hibernate.script

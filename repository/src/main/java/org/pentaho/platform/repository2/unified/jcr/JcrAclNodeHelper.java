@@ -24,6 +24,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileAce;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNodeRef;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
@@ -56,13 +57,25 @@ public class JcrAclNodeHelper implements IAclNodeHelper {
   public JcrAclNodeHelper( IUnifiedRepository unifiedRepository) {
     this.unifiedRepository = unifiedRepository;
   }
-  // Set to protected for test access
+
+  /**
+   * Finds the node that holds the permissions of a file.
+   * <p/>
+   * Set to protected for test access
+   *
+   * @return the node, or null if the file has no permissions of its own
+   * @throws UnifiedRepositoryException if the repository can't tell. This isn't the same as "no permissions of its own"
+   */
   protected RepositoryFile getAclNode( final RepositoryFile file ) {
     try {
       return SecurityHelper.getInstance().runAsSystem( new Callable<RepositoryFile>() {
         @Override public RepositoryFile call() throws Exception {
 
           List<RepositoryFile> referrers = unifiedRepository.getReferrers( file.getId() );
+
+          if ( referrers == null ) {
+            return null;
+          }
 
           // Loop through nodes referring to the target file, return the first one designated as an ACL node
           int i = referrers.size();
@@ -79,11 +92,12 @@ public class JcrAclNodeHelper implements IAclNodeHelper {
           return null;
         }
       } );
-    } catch ( Exception e ) {
-      logger.error( "Error retrieving ACL Node", e );
+    } catch ( UnsupportedOperationException e ) {
+      // a repository without permissions for single files, such as one in the file system
       return null;
+    } catch ( Exception e ) {
+      throw new UnifiedRepositoryException( "Error retrieving ACL Node of " + file.getPath(), e );
     }
-
   }
 
   @Override public boolean canAccess( final RepositoryFile repositoryFile,
@@ -93,34 +107,26 @@ public class JcrAclNodeHelper implements IAclNodeHelper {
       return false;
     }
 
-    // Obtain a reference to ACL node as "system", guaranteed access
-    final RepositoryFile aclNode = getAclNode( repositoryFile );
-    
-    // If no ACL node is present, it's a public resource
-    // Removed redundant call to getAclNode via BISERVER-12780
-    if ( aclNode == null ) {
-      return true;
-    }
-
-    boolean notFound;
     try {
-      // Check to see if user has READ access to file, this will return null if not.
-      notFound = ( unifiedRepository.getFileById( aclNode.getId() ) == null );
-    } catch ( Exception e ) {
-      if ( logger.isWarnEnabled() ) {
-        logger.warn( "Error checking access for file", e );
+      // Obtain a reference to ACL node as "system", guaranteed access
+      final RepositoryFile aclNode = getAclNode( repositoryFile );
+
+      // If no ACL node is present, it's a public resource
+      // Removed redundant call to getAclNode via BISERVER-12780
+      if ( aclNode == null ) {
+        return true;
       }
-      notFound = true;
-    }
-    if ( notFound ) {
+
+      // Check to see if user has READ access to file, this will return null if not.
+      // If read passed, check the other permissions
+      return unifiedRepository.getFileById( aclNode.getId() ) != null
+        && unifiedRepository.hasAccess( aclNode.getPath(), permissions );
+    } catch ( Exception e ) {
+      logger.warn( "No access to " + repositoryFile.getPath() + ", because its permissions can't be read: " + e );
+      logger.debug( "Error checking access for file", e );
       return false;
     }
-
-    // if read passed, check the other permissions
-    return unifiedRepository.hasAccess( aclNode.getPath(), permissions );
-
   }
-
 
   /**
    * {@inheritDoc}
@@ -132,7 +138,13 @@ public class JcrAclNodeHelper implements IAclNodeHelper {
     }
 
     // Obtain a reference to ACL node as "system", guaranteed access
-    final RepositoryFile aclNode = getAclNode( repositoryFile );
+    final RepositoryFile aclNode;
+    try {
+      aclNode = getAclNode( repositoryFile );
+    } catch ( UnifiedRepositoryException e ) {
+      logger.error( "Error retrieving ACL Node", e );
+      return null;
+    }
 
     // If no ACL node is present, it's a public resource
     // Removed redundant call to getAclNode via BISERVER-12780

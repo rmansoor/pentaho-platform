@@ -90,6 +90,9 @@ public class UserRoleMapperIT {
     microPlatform.define( IDBDatasourceService.class, JndiDatasourceService.class, Scope.GLOBAL );
     microPlatform.define( IUserRoleListService.class, TestUserRoleListService.class, Scope.GLOBAL );
     microPlatform.define( UserDetailsService.class, TestUserDetailsService.class, Scope.GLOBAL );
+    // Reading a schema through a solution: address checks its permissions as the system, which needs the system's
+    // user name, as every server has; without it the permissions can't be read and the schema counts as closed.
+    microPlatform.defineInstance( "singleTenantAdminUserName", "admin" );
     FileSystemBackedUnifiedRepository repo =
         (FileSystemBackedUnifiedRepository) PentahoSystem.get( IUnifiedRepository.class );
     repo.setRootDir( new File( TestResourceLocation.TEST_RESOURCES + "/solution" ) );
