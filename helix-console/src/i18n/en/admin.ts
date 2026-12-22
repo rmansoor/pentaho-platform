@@ -232,7 +232,7 @@ export const admin = {
   samples: {
     open: 'Sample users…',
     title: 'Sample users',
-    intro: 'Five users, one for each way people use the samples. None exists until you make them here with passwords you choose; no password is shipped with the server.',
+    intro: 'Five users, one for each way people use the samples. None exists until you make them here with passwords you choose; no password is shipped with the server. power, analyst and author also get the roles the example models limit data by (Regional Manager West, Regional Manager Midwest, Finance); those roles grant no permissions.',
     list: 'Sample users',
     who: {
       power: 'Writes and publishes content',
@@ -259,7 +259,7 @@ export const admin = {
     missingRoles: "This server has no {roles} role, so the sample users can't be made.",
     remove: 'Remove sample users',
     removeTitle: 'Remove the sample users?',
-    removeDescription: 'These users go: {names}. Check that they are the sample users and not people with the same names. Their files and schedules stay in the repository. The {role} role goes too when nobody else has it.',
+    removeDescription: 'These users go: {names}. Check that they are the sample users and not people with the same names. Their files and schedules stay in the repository. The roles {role} go too, each when nobody else has it.',
     removed: 'Removed {count, plural, one {# sample user} other {# sample users}}',
   },
   dialog: {

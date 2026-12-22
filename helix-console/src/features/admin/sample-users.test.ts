@@ -3,7 +3,9 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import {
   MIN_PASSWORD_LENGTH,
   MissingRolesError,
+  DATA_ROLES,
   SAMPLE_ROLE,
+  SAMPLE_ROLES,
   SAMPLE_USERS,
   createSampleUsers,
   passwordProblem,
@@ -39,9 +41,9 @@ describe('Sample users (CWBA-525)', () => {
     const admin = createFixtureAdminSource();
     const made = await createSampleUsers(admin, SAMPLE_USERS, everyone(), await admin.listRoles());
     expect(made).toEqual(['power', 'analyst', 'author', 'viewer', 'regional']);
-    expect(await admin.rolesOf('power')).toEqual(['Power User']);
-    expect(await admin.rolesOf('analyst')).toEqual(['Business Analyst']);
-    expect(await admin.rolesOf('author')).toEqual(['Report Author']);
+    expect(await admin.rolesOf('power')).toEqual(['Power User', 'Regional Manager West']);
+    expect(await admin.rolesOf('analyst')).toEqual(['Business Analyst', 'Regional Manager Midwest']);
+    expect(await admin.rolesOf('author')).toEqual(['Report Author', 'Finance']);
     expect(await admin.rolesOf('viewer')).toEqual([]);
     expect(await admin.rolesOf('regional')).toEqual([SAMPLE_ROLE]);
     const permissions = await admin.getRolePermissions();
@@ -49,6 +51,17 @@ describe('Sample users (CWBA-525)', () => {
     expect(like.length).toBeGreaterThan(0);
     expect(permissions.roles.find((r) => r.name === SAMPLE_ROLE)!.granted).toEqual(like);
     expect([...made].every((n) => admin.passwords.get(n) === GOOD)).toBe(true);
+    // the roles the example models limit data by (CWBA-700) grant nothing
+    for (const r of DATA_ROLES) expect(permissions.roles.find((x) => x.name === r)?.granted ?? []).toEqual([]);
+  });
+
+  it('uses a data role the server has already, as it is (CWBA-700)', async () => {
+    const admin = createFixtureAdminSource();
+    await admin.createRole('Finance');
+    await admin.setRolePermissions('Finance', ['org.pentaho.repository.read']);
+    await createSampleUsers(admin, SAMPLE_USERS, everyone(), await admin.listRoles());
+    expect(await admin.rolesOf('author')).toEqual(['Report Author', 'Finance']);
+    expect((await admin.getRolePermissions()).roles.find((r) => r.name === 'Finance')!.granted).toEqual(['org.pentaho.repository.read']);
   });
 
   it('can give each user a password of their own', async () => {
@@ -76,7 +89,7 @@ describe('Sample users (CWBA-525)', () => {
     expect(error).toBeInstanceOf(MissingRolesError);
     expect((error as MissingRolesError).roles).toEqual(['Power User']);
     expect(await admin.listUsers()).not.toContain('analyst');
-    expect(await admin.listRoles()).not.toContain(SAMPLE_ROLE);
+    for (const r of SAMPLE_ROLES) expect(await admin.listRoles()).not.toContain(r);
   });
 
   it('makes nothing when a password is not good enough', async () => {
@@ -111,6 +124,17 @@ describe('Sample users (CWBA-525)', () => {
     await admin.removeRoles('suzy', [SAMPLE_ROLE]);
     await removeSampleUsers(admin, sampleState(await admin.listUsers()).present, null);
     expect(await admin.listUsers()).toEqual(expect.not.arrayContaining(SAMPLE_USERS.map((u) => u.name)));
-    expect(await admin.listRoles()).not.toContain(SAMPLE_ROLE);
+    expect(await admin.listRoles()).toEqual(expect.not.arrayContaining([...SAMPLE_ROLES]));
+  });
+
+  it('keeps a data role someone else has when removing the sample users (CWBA-700)', async () => {
+    const admin = createFixtureAdminSource();
+    await createSampleUsers(admin, SAMPLE_USERS, everyone(), await admin.listRoles());
+    await admin.assignRoles('suzy', ['Finance']);
+    await removeSampleUsers(admin, sampleState(await admin.listUsers()).present, null);
+    const roles = await admin.listRoles();
+    expect(roles).toContain('Finance');
+    expect(roles).not.toContain('Regional Manager West');
+    expect(roles).not.toContain(SAMPLE_ROLE);
   });
 });
