@@ -92,6 +92,17 @@ FIXES = {
         ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
          'applyInboundSharedObjects'),
     ],
+    # Oak's shaded Guava, rebuilt with Guava 33.7.2 by the patched-libraries workflow (CWBA-666). Nothing in it is
+    # ours to find with javap, so the jar is checked by checksum (SHA256) and by the Guava it embeds.
+    'oak-shaded-guava': [],
+}
+# jar name -> sha256 of the one published build, and the Guava version the jar must embed (CWBA-666). Drop both
+# when an Oak release ships Guava 33.7.2 or newer and the server goes back to Apache's jar.
+SHA256 = {
+    'oak-shaded-guava': 'PENDING-PUBLISH',
+}
+EMBEDDED_GUAVA = {
+    'oak-shaded-guava': '33.7.2-jre',
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
@@ -123,6 +134,16 @@ def copies(root):
 
 def missing(jar, name):
     """The fixes the jar doesn't have."""
+    if name in SHA256:
+        with open(jar, 'rb') as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        if digest != SHA256[name]:
+            yield f'the published build (sha256 {SHA256[name][:16]}, got {digest[:16]})'
+        with zipfile.ZipFile(jar) as z:
+            props = z.read('META-INF/maven/com.google.guava/guava/pom.properties').decode() \
+                if 'META-INF/maven/com.google.guava/guava/pom.properties' in z.namelist() else ''
+        if f'version={EMBEDDED_GUAVA[name]}' not in props.splitlines():
+            yield f'Guava {EMBEDDED_GUAVA[name]} inside'
     for fix, cls, expected in FIXES[name]:
         p = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
         found = expected.search(p.stdout) if isinstance(expected, re.Pattern) else expected in p.stdout
