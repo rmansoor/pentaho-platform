@@ -103,7 +103,7 @@ FIXES = {
 # jar name -> sha256 of the one published build, and the Guava version the jar must embed (CWBA-666). Drop both
 # when an Oak release ships Guava 33.7.2 or newer and the server goes back to Apache's jar.
 SHA256 = {
-    'oak-shaded-guava': 'PENDING-PUBLISH',
+    'oak-shaded-guava': '265ad5f7f6b074eef5e219dd3b12c73a9432df03ad26b9b2a4371ebb242da94d',
 }
 EMBEDDED_GUAVA = {
     'oak-shaded-guava': '33.7.2-jre',
