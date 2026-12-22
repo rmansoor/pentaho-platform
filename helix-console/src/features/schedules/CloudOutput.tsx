@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUp, Folder } from 'lucide-react';
-import { Button, cn } from '@helix/ui';
+import { Button, Input, Select } from '@helix/ui';
 import { useSchedulerSource } from '../../api/scheduler-context';
 import type { CloudOutputTarget } from '../../api/scheduler';
 import { ApiError } from '../../api/http';
 import { TreeItem, type TreeState } from '../files/FolderTree';
-import { Field, inputClass } from './RecurrenceFields';
+import { Field } from './RecurrenceFields';
 import { t } from '../../i18n';
 
 /*
@@ -165,7 +165,7 @@ export function CloudTargetField({
     <div className="flex flex-col gap-3">
       <Field label={t('schedules.cloud.connection')}>
         {(id) => (
-          <select id={id} value={parsed.connectionId} onChange={(e) => set({ connectionId: e.target.value, folder: '' })} className={inputClass}>
+          <Select id={id} value={parsed.connectionId} onChange={(e) => set({ connectionId: e.target.value, folder: '' })} size="md" className="w-full">
             <option value="" disabled>
               {targets.isLoading ? t('common.loading') : t('schedules.cloud.chooseConnection')}
             </option>
@@ -176,7 +176,7 @@ export function CloudTargetField({
             ))}
             {/* the stored target, kept until another is chosen, though the owner may no longer use it */}
             {targets.isSuccess && parsed.connectionId && !known && <option value={parsed.connectionId}>{t('schedules.cloud.unavailable')}</option>}
-          </select>
+          </Select>
         )}
       </Field>
       {targets.isSuccess && parsed.connectionId && !known && (
@@ -189,12 +189,12 @@ export function CloudTargetField({
           <Field label={t('schedules.cloud.folder')} hint={folderProblem ? undefined : t('schedules.cloud.folderHint')}>
             {(id) => (
               <div className="flex gap-2">
-                <input
+                <Input
                   id={id}
                   value={parsed.folder}
                   onChange={(e) => set({ folder: e.target.value })}
                   placeholder={t('schedules.cloud.root')}
-                  className={cn(inputClass, 'flex-1 font-mono')}
+                  className="w-full flex-1 font-mono"
                   spellCheck={false}
                 />
                 {onBrowse && (
