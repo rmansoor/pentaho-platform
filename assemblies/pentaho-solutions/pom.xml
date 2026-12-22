@@ -664,6 +664,14 @@
                   <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
                   <destFileName>legacy-charts-${project.version}.jar</destFileName>
                 </artifactItem>
+                <!-- PDI data sources: the server decides which transformations a report may run (CWBA-747) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-extensions-kettle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-extensions-kettle-${project.version}.jar</destFileName>
+                </artifactItem>
                 <!-- XPath parsing (CWBA-738) -->
                 <artifactItem>
                   <groupId>org.pentaho.reporting.engine</groupId>
