@@ -26,9 +26,7 @@ import org.pentaho.di.core.bowl.Bowl;
 import org.pentaho.di.core.bowl.DefaultBowl;
 import org.pentaho.di.core.vfs.IKettleVFS;
 import org.pentaho.di.core.vfs.KettleVFS;
-import org.pentaho.di.repository.Repository;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.api.engine.PentahoAccessControlException;
@@ -709,7 +707,7 @@ public class FileService {
 
   public DownloadFileWrapper doGetFileOrDirAsDownload( String userAgent, String pathId, String strWithManifest )
       throws Throwable {
-    clearBowlCache();
+    clearBowlCacheIfChanged();
 
     // if no path is sent, return bad request
     if ( StringUtils.isEmpty( pathId ) ) {
@@ -767,7 +765,7 @@ public class FileService {
    */
   // have to accept anything for browsers to work
   public RepositoryFileToStreamWrapper doGetFileAsInline( String pathId ) throws FileNotFoundException {
-    clearBowlCache();
+    clearBowlCacheIfChanged();
     String path = null;
     RepositoryFile repositoryFile = null;
     // Check if the path is actually and ID
@@ -896,7 +894,7 @@ public class FileService {
    * @throws FileNotFoundException, IllegalArgumentException
    */
   public RepositoryFileToStreamWrapper doGetFileOrDir( String pathId ) throws FileNotFoundException {
-    clearBowlCache();
+    clearBowlCacheIfChanged();
 
     String path = idToPath( pathId );
 
@@ -1568,18 +1566,21 @@ public class FileService {
    * @return <code>boolean</code>
    */
   protected void clearBowlCache() {
-    getBowl().clearCache();
+    BowlCaches.clear( getBowl() );
     // Also clear the PDI repository bowl for this session. .ktr/.kjb file converters (StreamToTransNodeConverter,
     // StreamToJobNodeConverter) obtain a per-session Repository from the "pdi-repository-cache" ICacheManager region
     // and call repository.getBowl() to resolve shared objects. If that bowl is stale the export will use cached data.
-    IPentahoSession session = getSession();
-    ICacheManager cacheManager = PentahoSystem.getCacheManager( session );
-    if ( cacheManager != null && session != null ) {
-      Repository pdiRepository = (Repository) cacheManager.getFromRegionCache( "pdi-repository-cache", session.getName() );
-      if ( pdiRepository != null ) {
-        pdiRepository.getBowl().clearCache();
-      }
-    }
+    BowlCaches.clear( BowlCaches.sessionRepositoryBowl( getSession() ) );
+  }
+
+  /**
+   * As {@link #clearBowlCache()}, but only when shared objects may have changed on this server since the bowl was last
+   * cleared (CWDI-367). For reads, such as downloads: they would otherwise reload every shared object for every file.
+   * A change made on another server sharing the repository isn't seen until a bowl is cleared for another reason.
+   */
+  protected void clearBowlCacheIfChanged() {
+    BowlCaches.clearIfChanged( getBowl() );
+    BowlCaches.clearIfChanged( BowlCaches.sessionRepositoryBowl( getSession() ) );
   }
 
   public boolean doCanAdminister() {

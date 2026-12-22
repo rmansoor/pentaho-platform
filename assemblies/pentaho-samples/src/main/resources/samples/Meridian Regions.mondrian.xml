@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Meridian Regions">
+  <Dimension name="Facility">
+    <Hierarchy hasAll="true" primaryKey="FACILITY_ID" allMemberName="All Facilities">
+      <Table name="FACILITY" schema="PUBLIC"/>
+      <Level name="Region" column="REGION" uniqueMembers="true"/>
+      <Level name="State" column="STATE_NAME"/>
+      <Level name="Facility" column="FACILITY_NAME"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Time" type="TimeDimension">
+    <Hierarchy hasAll="true" primaryKey="DATE_KEY">
+      <Table name="DIM_DATE" schema="PUBLIC"/>
+      <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears"/>
+      <Level name="Quarter" column="QTR_NAME" levelType="TimeQuarters"/>
+      <Level name="Month" column="MONTH_ID" type="Integer" levelType="TimeMonths" nameColumn="MONTH_NAME" ordinalColumn="MONTH_ID"/>
+    </Hierarchy>
+  </Dimension>
+  <Cube name="Finance">
+    <Table name="ENCOUNTER" schema="PUBLIC"/>
+    <DimensionUsage name="Time" source="Time" foreignKey="ADMIT_DATE_KEY"/>
+    <DimensionUsage name="Facility" source="Facility" foreignKey="FACILITY_ID"/>
+    <Measure name="Allowed Amount" column="ALLOWED_AMOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Direct Cost" column="DIRECT_COST" aggregator="sum" formatString="$#,##0"/>
+  </Cube>
+  <Cube name="Clinical">
+    <Table name="ENCOUNTER" schema="PUBLIC"/>
+    <DimensionUsage source="Facility" name="Facility" foreignKey="FACILITY_ID"/>
+    <DimensionUsage source="Time" name="Time" foreignKey="ADMIT_DATE_KEY"/>
+    <Measure name="Nights" column="LENGTH_OF_STAY" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Visits" column="ENCOUNTER_COUNT" aggregator="sum" formatString="#,##0"/>
+  </Cube>
+  <Role name="Administrator">
+    <SchemaGrant access="all"/>
+  </Role>
+  <Role name="Finance">
+    <SchemaGrant access="none">
+      <CubeGrant cube="Finance" access="all"/>
+    </SchemaGrant>
+  </Role>
+  <Role name="Regional Manager West">
+    <SchemaGrant access="none">
+      <CubeGrant cube="Finance" access="all">
+        <HierarchyGrant hierarchy="[Facility]" access="custom" rollupPolicy="partial">
+          <MemberGrant member="[Facility].[West]" access="all"/>
+        </HierarchyGrant>
+      </CubeGrant>
+      <CubeGrant cube="Clinical" access="all">
+        <HierarchyGrant hierarchy="[Facility]" access="custom" rollupPolicy="partial">
+          <MemberGrant member="[Facility].[West]" access="all"/>
+        </HierarchyGrant>
+      </CubeGrant>
+    </SchemaGrant>
+  </Role>
+  <Role name="Regional Manager Midwest">
+    <SchemaGrant access="none">
+      <CubeGrant cube="Finance" access="all">
+        <HierarchyGrant hierarchy="[Facility]" access="custom" rollupPolicy="full">
+          <MemberGrant member="[Facility].[Midwest]" access="all"/>
+          <MemberGrant member="[Facility].[Midwest].[Ohio]" access="none"/>
+        </HierarchyGrant>
+      </CubeGrant>
+    </SchemaGrant>
+  </Role>
+  <Role name="Board">
+    <SchemaGrant access="none">
+      <CubeGrant cube="Finance" access="all">
+        <HierarchyGrant hierarchy="[Facility]" access="custom" rollupPolicy="partial" bottomLevel="[Facility].[State]"/>
+      </CubeGrant>
+    </SchemaGrant>
+  </Role>
+</Schema>

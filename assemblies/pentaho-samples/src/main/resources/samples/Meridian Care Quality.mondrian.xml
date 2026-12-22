@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Meridian Care Quality">
+  <Cube name="Visits">
+    <Table name="ENCOUNTER" schema="PUBLIC"/>
+    <Dimension name="Time" foreignKey="ADMIT_DATE_KEY" type="TimeDimension">
+      <Hierarchy hasAll="true" primaryKey="DATE_KEY">
+        <Table name="DIM_DATE" schema="PUBLIC"/>
+        <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears"/>
+        <Level name="Quarter" column="QTR_NAME" levelType="TimeQuarters"/>
+        <Level name="Month" column="MONTH_ID" type="Integer" levelType="TimeMonths" nameColumn="MONTH_NAME" ordinalColumn="MONTH_ID"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Facility" foreignKey="FACILITY_ID">
+      <Hierarchy hasAll="true" primaryKey="FACILITY_ID">
+        <Table name="FACILITY" schema="PUBLIC"/>
+        <Level name="Region" column="REGION" uniqueMembers="true"/>
+        <Level name="State" column="STATE_NAME"/>
+        <Level name="Facility" column="FACILITY_NAME"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Department" foreignKey="DEPARTMENT_ID">
+      <Hierarchy hasAll="true" primaryKey="DEPARTMENT_ID">
+        <Table name="DEPARTMENT" schema="PUBLIC"/>
+        <Level name="Department" column="DEPARTMENT_NAME" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Payer" foreignKey="PAYER_ID">
+      <Hierarchy hasAll="true" primaryKey="PAYER_ID">
+        <Table name="PAYER" schema="PUBLIC"/>
+        <Level name="Payer Type" column="PAYER_TYPE" uniqueMembers="true"/>
+        <Level name="Payer" column="PAYER_NAME"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Length Of Stay" column="LENGTH_OF_STAY" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Allowed Amount" column="ALLOWED_AMOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Direct Cost" column="DIRECT_COST" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Visits" column="ENCOUNTER_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Denied Claims" aggregator="sum" formatString="#,##0">
+      <MeasureExpression>
+        <SQL dialect="generic">CASE WHEN CLAIM_STATUS = 'Denied' THEN 1 ELSE 0 END</SQL>
+      </MeasureExpression>
+    </Measure>
+    <Measure name="Overnight Stays" aggregator="sum" formatString="#,##0">
+      <MeasureExpression>
+        <SQL dialect="generic">CASE WHEN LENGTH_OF_STAY &gt; 0 THEN 1 ELSE 0 END</SQL>
+      </MeasureExpression>
+    </Measure>
+    <CalculatedMember name="Average Length of Stay" dimension="Measures" formatString="0.0">
+      <Formula>
+        IIf([Measures].[Overnight Stays] = 0, NULL,
+        [Measures].[Length Of Stay] / [Measures].[Overnight Stays])
+      </Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Denial Rate" dimension="Measures">
+      <Formula>IIf([Measures].[Visits] = 0, NULL, [Measures].[Denied Claims] / [Measures].[Visits])</Formula>
+      <CalculatedMemberProperty name="FORMAT_STRING" expression="IIf([Measures].[Denial Rate] &gt; 0.06, &quot;|0.0%|style=red&quot;, &quot;|0.0%|style=green&quot;)"/>
+    </CalculatedMember>
+    <CalculatedMember name="Share of Visits" dimension="Measures" formatString="0.0%">
+      <Formula>
+        IIf(([Measures].[Visits], [Facility].DefaultMember) = 0, NULL,
+        [Measures].[Visits] / ([Measures].[Visits], [Facility].DefaultMember))
+      </Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Visits vs Last Year" dimension="Measures" formatString="0.0%">
+      <Formula>
+        IIf(([Measures].[Visits], ParallelPeriod([Time].[Year], 1, [Time].CurrentMember)) = 0, NULL,
+        [Measures].[Visits] / ([Measures].[Visits], ParallelPeriod([Time].[Year], 1, [Time].CurrentMember)) - 1)
+      </Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Visits This Year" dimension="Measures" formatString="#,##0">
+      <Formula>Sum(PeriodsToDate([Time].[Year], [Time].CurrentMember), [Measures].[Visits])</Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Margin" dimension="Measures" formatString="$#,##0;-$#,##0">
+      <Formula>[Measures].[Allowed Amount] - [Measures].[Direct Cost]</Formula>
+    </CalculatedMember>
+    <NamedSet name="Top 5 Facilities">
+      <Formula>TopCount([Facility].[Facility].Members, 5, [Measures].[Visits])</Formula>
+    </NamedSet>
+  </Cube>
+</Schema>

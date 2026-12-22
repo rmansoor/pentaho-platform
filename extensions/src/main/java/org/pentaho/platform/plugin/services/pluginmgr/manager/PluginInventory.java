@@ -72,6 +72,11 @@ public class PluginInventory {
     this.loadMessages = loadMessages;
   }
 
+  /** The result of the last start's plugins.yaml (CWBA-566), when there is one. */
+  public java.util.Optional<Map<String, Object>> wanted() {
+    return WantedStartup.lastReport( folders.system() );
+  }
+
   /** Every plugin, sorted by id. */
   public List<InstalledPlugin> list() throws IOException {
     Set<String> running = Set.copyOf( registered.get() );
