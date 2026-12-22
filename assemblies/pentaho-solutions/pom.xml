@@ -595,6 +595,21 @@
                   <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
                   <destFileName>classic-core-${project.version}.jar</destFileName>
                 </artifactItem>
+                <!-- the limit on what a report unpacks to (CWBA-546) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.library</groupId>
+                  <artifactId>libdocbundle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>libdocbundle-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.library</groupId>
+                  <artifactId>libdocbundle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
+                  <destFileName>libdocbundle-${project.version}.jar</destFileName>
+                </artifactItem>
               </artifactItems>
             </configuration>
           </execution>

@@ -107,6 +107,28 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     protected boolean overwriteFile;
     protected List<IRepositoryFileBundle> files = new ArrayList<>();
     protected boolean isPerformingRestore;
+    /** CWBA-546: the zip was over an unpacked-size limit; the import stops with this. */
+    protected UnpackLimit.TooLarge refused;
+  }
+
+  /** Administrator setting (CWBA-546): the largest unpacked size of an imported zip file, in MB. */
+  public static final String ZIP_UNPACKED_MB = "helix.import.maxUnpackedMB";
+  /** Administrator setting: the most files an imported zip file may hold. */
+  public static final String ZIP_ENTRIES = "helix.import.maxEntries";
+  /** Administrator setting: how many times larger one file in an imported zip file may get when unpacked. */
+  public static final String ZIP_RATIO = "helix.import.maxRatio";
+  /*
+   * The defaults fit a full repository export with room to spare. Measured: the server's samples unpack to 4.9 MB in
+   * 185 files, a QA regression repository to 19.6 MB in 2,020 files, a FoodMart repository with 500 reports to 40 MB
+   * in 3,785 files; no file over 1 MB unpacks to more than 27 times its packed size.
+   */
+  static final int ZIP_MAX_UNPACKED_MB = 10 * 1024;
+  static final int ZIP_MAX_ENTRIES = 1_000_000;
+  static final int ZIP_MAX_RATIO = 100;
+
+  static UnpackLimit zipLimits() {
+    return UnpackLimit.configured( "zip file", ZIP_UNPACKED_MB, ZIP_MAX_UNPACKED_MB, ZIP_ENTRIES, ZIP_MAX_ENTRIES,
+      ZIP_RATIO, ZIP_MAX_RATIO );
   }
 
   private List<IImportHelper> importHelpers = new ArrayList<>();
@@ -161,6 +183,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       getLogger().debug( " Start:  pre processing files and folder from the bundle" );
     }
     if ( !processZip( bundle.getInputStream(), importState ) ) {
+      if ( importState.refused != null ) {
+        // over a limit on what the zip unpacks to: say so, rather than import nothing quietly (CWBA-546)
+        throw importState.refused;
+      }
       // Something went wrong, do not proceed!
       return;
     }
@@ -904,10 +930,13 @@ public class SolutionImportHandler implements IPlatformImportHandler {
     if ( importState.isPerformingRestore ) {
       getLogger().info( Messages.getInstance().getString( "SolutionImportHandler.INFO_START_IMPORT_REPOSITORY_OBJECT" ) );
     }
-    try ( ZipInputStream zipInputStream = new ZipInputStream( inputStream ) ) {
+    UnpackLimit limit = zipLimits();
+    List<File> unpacked = new ArrayList<>();
+    try ( ZipInputStream zipInputStream = limit.open( inputStream ) ) {
       FileService fileService = new FileService();
       ZipEntry entry = zipInputStream.getNextEntry();
       while ( entry != null ) {
+        limit.entry( entry );
         final String entryName = RepositoryFilenameUtils.separatorsToRepository( entry.getName() );
         getLogger().debug( Messages.getInstance().getString( "ZIPFILE.ProcessingEntry", entryName ) );
         final String decodedEntryName = ExportFileNameEncoder.decodeZipFileName( entryName );
@@ -918,6 +947,7 @@ public class SolutionImportHandler implements IPlatformImportHandler {
             getLogger().warn( Messages.getInstance().getString(
                 "SolutionImportHandler.WARN_SKIPPED_UNREGISTERED_MIME", decodedEntryName ) );
             importState.skippedFiles.add( decodedEntryName );
+            limit.skip( zipInputStream );
             zipInputStream.closeEntry();
             entry = zipInputStream.getNextEntry();
             importState.partialImport = true;
@@ -933,8 +963,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
 
           tempFile = File.createTempFile( "zip", null );
           tempFile.deleteOnExit();
+          unpacked.add( tempFile );
           try ( FileOutputStream fos = new FileOutputStream( tempFile ) ) {
-            IOUtils.copy( zipInputStream, fos );
+            limit.copy( zipInputStream, fos );
           }
         } else {
           if ( !fileService.isValidFileName( entryName ) ) {
@@ -964,6 +995,13 @@ public class SolutionImportHandler implements IPlatformImportHandler {
         zipInputStream.closeEntry();
         entry = zipInputStream.getNextEntry();
       }
+    } catch ( UnpackLimit.TooLarge e ) {
+      getLogger().error( Messages.getInstance().getErrorString( "ZIPFILE.ExceptionOccurred", e.getLocalizedMessage() ) );
+      importState.refused = e;
+      // the files unpacked so far aren't used
+      unpacked.forEach( File::delete );
+      importState.files.clear();
+      return false;
     } catch ( IOException | PlatformImportException e ) {
       getLogger().error( Messages.getInstance()
           .getErrorString( "ZIPFILE.ExceptionOccurred", e.getLocalizedMessage() ), e );
