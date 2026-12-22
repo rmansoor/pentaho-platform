@@ -553,6 +553,16 @@ export type { Session } from './bootstrap';
 // The file endpoints take a comma-separated list of ids as a plain-text body.
 const idList = (ids: string[]) => ({ body: ids.join(','), contentType: 'text/plain' });
 
+/**
+ * A delete (to the trash or for good). 409: a scheduled report was saving its output in the folder at that moment
+ * and the server's retries didn't get through (CWBA-484). Nothing was deleted, and a moment later it works.
+ */
+async function deleteOk(path: string, ids: string[]): Promise<void> {
+  const response = await send('PUT', path, idList(ids));
+  if (response.status === 409) throw new ApiError(409, response.url || path, t('files.actions.busy'));
+  if (!response.ok) throw new ApiError(response.status, response.url || path, `${response.status} ${response.statusText}`.trim());
+}
+
 export const httpRepoSource: RepoSource = {
   async listFolder(path, signal, options) {
     const query = `depth=1&showHidden=${options?.showHidden === true}&filter=*`;
@@ -588,7 +598,7 @@ export const httpRepoSource: RepoSource = {
     return parseTrashResponse(await getJson('/repo/files/deleted', z.unknown(), signal));
   },
   async moveToTrash(ids) {
-    await sendOk('PUT', '/repo/files/delete', idList(ids));
+    await deleteOk('/repo/files/delete', ids);
   },
   async restore(ids, mode) {
     const query = mode === undefined ? '' : `?overwriteMode=${mode}`;
@@ -600,7 +610,7 @@ export const httpRepoSource: RepoSource = {
     throw new Error(t('common.errors.restoreFailed', { status: response.status }));
   },
   async deletePermanently(ids) {
-    await sendOk('PUT', '/repo/files/deletepermanent', idList(ids));
+    await deleteOk('/repo/files/deletepermanent', ids);
   },
   async getAcl(path, signal) {
     return parseAclResponse(await getJson(`/repo/files/${toPathId(path)}/acl`, z.unknown(), signal));

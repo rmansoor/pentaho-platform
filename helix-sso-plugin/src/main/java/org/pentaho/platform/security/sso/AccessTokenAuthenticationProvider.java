@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;

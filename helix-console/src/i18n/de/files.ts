@@ -96,6 +96,7 @@ export const files: Catalog['files'] = {
     restoreFailed: 'Wiederherstellen fehlgeschlagen: {message}',
     trashFailed: 'Verschieben in den Papierkorb fehlgeschlagen: {message}',
     deleteFailed: 'Löschen fehlgeschlagen: {message}',
+    busy: 'Ein geplanter Bericht speichert gerade seine Ausgabe in diesem Ordner. Versuchen Sie es gleich noch einmal, oder pausieren Sie den Zeitplan.',
   },
   trashPage: {
     restore: 'Wiederherstellen',

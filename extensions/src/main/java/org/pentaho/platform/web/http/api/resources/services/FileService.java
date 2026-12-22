@@ -297,13 +297,74 @@ public class FileService {
    */
   public void doDeleteFiles( String params ) throws Exception {
     String[] sourceFileIds = FileUtils.convertCommaSeparatedStringToArray( params );
-    try {
-      for ( int i = 0; i < sourceFileIds.length; i++ ) {
-        getRepoWs().deleteFile( sourceFileIds[ i ], null );
-      }
-    } catch ( Exception e ) {
-      throw e;
+    for ( String id : sourceFileIds ) {
+      deleteRetried( id, () -> getRepoWs().deleteFile( id, null ) );
     }
+  }
+
+  /**
+   * A delete refused because a scheduled run was writing into the same folder at that moment (CWBA-484): it was tried
+   * again and still met the run. Nothing was deleted; trying again a moment later works.
+   */
+  public static class RepositoryBusyException extends Exception {
+    public RepositoryBusyException( String message, Throwable cause ) {
+      super( message, cause );
+    }
+  }
+
+  interface RepositoryChange {
+    void run() throws Exception;
+  }
+
+  /** How often a delete that meets a writing run is tried, and the first wait between tries (it doubles). */
+  static int busyTries = 5;
+  static long busyWaitMs = 200;
+
+  /**
+   * CWBA-484: a delete and a scheduled run that writes into the same folder change the same items, and the repository
+   * refuses the later of the two (a version or item-state conflict). Such a delete is tried again a few times; one
+   * repository change either happens whole or not at all, so nothing is left half deleted. Once the file is gone,
+   * the delete counts as done.
+   */
+  void deleteRetried( String id, RepositoryChange delete ) throws Exception {
+    long wait = busyWaitMs;
+    for ( int attempt = 1; ; attempt++ ) {
+      try {
+        delete.run();
+        return;
+      } catch ( Exception e ) {
+        if ( !isWriteConflict( e ) ) {
+          throw e;
+        }
+        if ( getRepository().getFileById( id ) == null ) {
+          return;
+        }
+        if ( attempt >= busyTries ) {
+          logger.warn( "A delete met a run writing into the same folder " + attempt + " times; nothing was deleted", e );
+          throw new RepositoryBusyException( "A scheduled report is saving its output in this folder right now. "
+            + "Try again in a moment, or pause the schedule.", e );
+        }
+        Thread.sleep( wait );
+        wait *= 2;
+      }
+    }
+  }
+
+  /** A version or item-state conflict with another change, as Jackrabbit and Oak report it through Spring. */
+  static boolean isWriteConflict( Throwable t ) {
+    for ( Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause() ) {
+      for ( Class<?> k = c.getClass(); k != null; k = k.getSuperclass() ) {
+        String n = k.getName();
+        if ( n.equals( "org.springframework.dao.ConcurrencyFailureException" ) || n.equals( "javax.jcr.InvalidItemStateException" )
+          || n.equals( "javax.jcr.version.VersionException" ) ) {
+          return true;
+        }
+      }
+      if ( c.getMessage() != null && c.getMessage().contains( "OakState0001" ) ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -317,9 +378,11 @@ public class FileService {
   public void doDeleteFilesPermanent( String params ) throws Exception {
     String[] sourceFileIds = FileUtils.convertCommaSeparatedStringToArray( params ); //$NON-NLS-1$
     try {
-      for ( int i = 0; i < sourceFileIds.length; i++ ) {
-        getRepoWs().deleteFileWithPermanentFlag( sourceFileIds[ i ], true, null );
+      for ( String id : sourceFileIds ) {
+        deleteRetried( id, () -> getRepoWs().deleteFileWithPermanentFlag( id, true, null ) );
       }
+    } catch ( RepositoryBusyException e ) {
+      throw e;
     } catch ( Exception e ) {
       logger.error( Messages.getInstance().getString( "SystemResource.GENERAL_ERROR" ), e );
       throw e;

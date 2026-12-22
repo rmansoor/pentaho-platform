@@ -82,3 +82,18 @@ describe('getItem', () => {
     await expect(httpRepoSource.getItem('/public/secret')).rejects.toMatchObject({ name: 'ApiError', status: 403 });
   });
 });
+
+describe('deleting while a schedule writes into the folder (CWBA-484)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says so, for the trash and for good', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('busy', { status: 409 })));
+    await expect(httpRepoSource.moveToTrash(['f1'])).rejects.toMatchObject({ name: 'ApiError', status: 409, message: expect.stringContaining('Try again in a moment') });
+    await expect(httpRepoSource.deletePermanently(['f1'])).rejects.toMatchObject({ status: 409, message: expect.stringContaining('pause the schedule') });
+  });
+
+  it('keeps other failures as they are', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 500 })));
+    await expect(httpRepoSource.moveToTrash(['f1'])).rejects.toMatchObject({ name: 'ApiError', status: 500 });
+  });
+});

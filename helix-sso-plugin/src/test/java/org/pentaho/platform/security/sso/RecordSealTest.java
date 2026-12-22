@@ -11,6 +11,7 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.RecordSeal;
 
 import org.junit.Rule;
 import org.junit.Test;

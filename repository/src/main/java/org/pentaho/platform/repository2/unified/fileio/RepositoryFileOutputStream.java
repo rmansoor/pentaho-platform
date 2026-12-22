@@ -229,7 +229,9 @@ public class RepositoryFileOutputStream extends ByteArrayOutputStream implements
           }
         } else {
           if ( parentFolder == null ) {
-            throw new FileNotFoundException();
+            // CWBA-484: e.g. the folder was deleted while a scheduled report was running
+            throw new FileNotFoundException( MessageFormat.format( "Can''t save {0}: the folder {1} doesn''t exist (any more).",
+              path, RepositoryFilenameUtils.getFullPathNoEndSeparator( path ) ) );
           }
         }
         file = buildRepositoryFile( RepositoryFilenameUtils.getName( path ), extension, baseFileName );
