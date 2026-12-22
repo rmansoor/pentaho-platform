@@ -1,0 +1,55 @@
+import { useQuery } from '@tanstack/react-query';
+import { Dialog } from '@helix/ui';
+import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
+import type { ScheduledJob } from '../../api/scheduler';
+import { formatDateTime } from '../files/format';
+import { historyRows, KIND_KEY } from './schedule-events';
+import { t } from '../../i18n';
+
+/** CWBA-608: a schedule's due times in the last 30 days that no server ran (skipped, missed) or ran again elsewhere. */
+export function ScheduleHistorySheet({ target, onClose }: { target: ScheduledJob | null; onClose: () => void }) {
+  return (
+    <Dialog
+      variant="sheet"
+      open={target !== null}
+      onClose={onClose}
+      title={target ? t('schedules.history.title', { name: target.name }) : ''}
+      description={t('schedules.history.description')}
+      actions={null}
+    >
+      {target && <HistoryBody key={target.id} job={target} />}
+    </Dialog>
+  );
+}
+
+function HistoryBody({ job }: { job: ScheduledJob }) {
+  const source = useSchedulerSource();
+  const events = useQuery({
+    queryKey: [...schedulerKeys.all, 'events', job.id],
+    queryFn: ({ signal }) => source.jobEvents(job.id, signal),
+    retry: false,
+  });
+  if (events.isPending) return <p className="text-fg-muted">{t('schedules.history.loading')}</p>;
+  if (events.isError) return <p role="alert" className="text-danger-fg">{t('schedules.history.failed', { message: events.error.message })}</p>;
+  if (events.data === null) return <p className="text-fg-muted">{t('schedules.history.unavailable')}</p>;
+  const rows = historyRows(events.data);
+  if (!rows.length) return <p className="text-fg-muted">{t('schedules.history.none')}</p>;
+  return (
+    <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t('schedules.history.title', { name: job.name })}>
+      {rows.map((row) => (
+        <li key={`${row.kind}-${row.at.getTime()}`} className="rounded-control border border-divider px-3 py-2">
+          <div className="font-semibold">
+            {row.count > 1
+              ? t('schedules.history.missedSpan', { count: row.count, from: formatDateTime(row.from ?? row.at) ?? '', to: formatDateTime(row.at) ?? '' })
+              : t(`schedules.history.kind.${KIND_KEY[row.kind]}`)}
+          </div>
+          <div className="text-[12.5px] text-fg-muted">
+            {row.count === 1 && t('schedules.history.due', { when: formatDateTime(row.at) ?? '' })}
+            {row.server && <span className="ml-2">{t('schedules.history.onServer', { server: row.server })}</span>}
+          </div>
+          {row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
+        </li>
+      ))}
+    </ol>
+  );
+}
