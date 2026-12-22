@@ -43,6 +43,18 @@
       sign-out can also end the identity provider session). In the API chains it sits before Basic
       authentication, for plugins that accept other credentials there.
   -->
+  <!--
+      [helix] Cross-site request protection (CWBA-746), second in every chain. A state-changing request (not GET, HEAD,
+      OPTIONS or TRACE) that a browser's session cookie authenticates must carry the session's CSRF token (header
+      X-CSRF-TOKEN or parameter _csrf); else 403 with X-CSRF-REJECTED. Requests with an Authorization header (Basic,
+      Bearer: PDI, scripts, SOAP clients) and the exempt paths are not checked. Settings in system.properties:
+      csrf-enforce (default true; false turns it off, for one release only) and csrf-exempt-paths.
+  -->
+  <bean id="csrfProtectionFilter" class="org.pentaho.platform.web.http.security.CsrfProtectionFilter">
+    <property name="enforce" value="${system.csrf-enforce:true}" />
+    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check}" />
+  </bean>
+
   <bean id="authenticationExtensionFilter" class="org.pentaho.platform.web.http.security.AuthenticationExtensionFilter" />
 
   <!--
@@ -53,10 +65,12 @@
     <constructor-arg>
       <util:list>
         <sec:filter-chain pattern="/api/csrf/token"
-                          filters="webSecurityExtensionFilter" />
+                          filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter" />
 
         <sec:filter-chain pattern="/webservices/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
@@ -72,6 +86,7 @@
 
         <sec:filter-chain pattern="/api/repos/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
@@ -89,6 +104,7 @@
 
         <sec:filter-chain pattern="/api/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
@@ -105,6 +121,7 @@
 
         <sec:filter-chain pattern="/plugin/reporting/api/jobs/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
@@ -124,12 +141,14 @@
              session, so this chain has no session filters. What they may reach is decided by filterInvocationInterceptorForWS. -->
         <sec:filter-chain pattern="/plugin/studio-pipelines/api/v1/worker/runs/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    anonymousProcessingFilter,
                                    exceptionTranslationFilter,
                                    filterInvocationInterceptorForWS" />
 
         <sec:filter-chain pattern="/plugin/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilterForWS,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
@@ -146,6 +165,7 @@
 
         <sec:filter-chain pattern="/**"
                           filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
                                    securityContextHolderAwareRequestFilter,
                                    httpSessionPentahoSessionContextIntegrationFilter,
                                    httpSessionContextIntegrationFilter,
