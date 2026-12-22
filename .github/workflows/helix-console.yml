@@ -93,6 +93,10 @@ jobs:
       - name: axe on every screen
         run: npm run gate:axe
 
+      # The same sample build as the axe step.
+      - name: Scrolling budget
+        run: npx playwright test -c playwright.gates.config.ts scroll
+
       - name: Keep the traces of failed checks
         if: failure()
         uses: actions/upload-artifact@v4

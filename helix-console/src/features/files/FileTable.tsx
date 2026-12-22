@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@helix/ui';
 import type { RepoItem } from '../../api/repo';
@@ -42,6 +42,88 @@ export interface FileTableProps {
   draggable?: boolean;
 }
 
+/** From this many rows on, only the rows in view (and a few around them) are drawn. */
+export const WINDOW_FROM = 300;
+/** Rows drawn above and below the ones in view, so a fast scroll doesn't show blank space first. */
+const OVERSCAN = 12;
+/** The window moves when fewer spare rows than this are left above or below the rows in view. */
+const MIN_SPARE = 4;
+/** A row's height until one is measured: 30 px icon, 2 × 10 px padding, 1 px border. */
+const ROW_GUESS = 51;
+
+/**
+ * The element that scrolls the table: the nearest ancestor that scrolls vertically, else the page. It must be
+ * taller inside than out: `overflow-x: auto` (a wide table's wrapper) makes `overflow-y` compute to auto too.
+ */
+function scrollParent(el: HTMLElement | null): HTMLElement {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return document.scrollingElement as HTMLElement;
+}
+
+/**
+ * Which rows to draw (CWBA-705): all of them for a short list, else a window around the rows in view. The rows
+ * have one height, measured from the first one drawn, so the window follows from the scroll position alone;
+ * spacers above and below keep the scroll height of the whole list. The window moves only when its spare rows
+ * on one side run low, so a scroll redraws the table every few frames, not every frame.
+ */
+function useRowWindow(count: number, bodyRef: RefObject<HTMLDivElement | null>) {
+  const on = count >= WINDOW_FROM;
+  const [win, setWin] = useState({ first: 0, last: 2 * OVERSCAN + 20 });
+  const rowHeight = useRef(ROW_GUESS);
+  const viewHeight = useRef(800);
+  const scroller = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!on) return;
+    const body = bodyRef.current;
+    const el = scrollParent(body);
+    scroller.current = el;
+    const page = el === document.scrollingElement;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (!body) return;
+      const row = body.querySelector<HTMLElement>('[role="row"]');
+      if (row && row.offsetHeight > 0) rowHeight.current = row.offsetHeight;
+      const h = rowHeight.current;
+      viewHeight.current = page ? window.innerHeight : el.clientHeight;
+      // where the view starts, counted from the first row
+      const top = (page ? 0 : el.getBoundingClientRect().top) - body.getBoundingClientRect().top;
+      const from = Math.max(0, Math.floor(top / h));
+      const to = Math.ceil((top + viewHeight.current) / h);
+      setWin((w) => {
+        const shortAbove = w.first > 0 && from - w.first < MIN_SPARE;
+        const shortBelow = w.last < count && w.last - to < MIN_SPARE;
+        return shortAbove || shortBelow ? { first: Math.max(0, from - OVERSCAN), last: to + OVERSCAN } : w;
+      });
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    const target = page ? window : el;
+    target.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+    return () => {
+      target.removeEventListener('scroll', later);
+      window.removeEventListener('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [on, bodyRef, count]);
+
+  /** Draws the window around row `index` now, rather than after the scroll event that follows. */
+  const showRow = (index: number) => {
+    const half = Math.ceil(viewHeight.current / rowHeight.current / 2);
+    setWin({ first: Math.max(0, index - half - OVERSCAN), last: index + half + OVERSCAN });
+  };
+  const height = rowHeight.current;
+  if (!on) return { first: 0, last: count, rowHeight: height, scroller, showRow };
+  const first = Math.min(win.first, Math.max(0, count - 1));
+  return { first, last: Math.max(first + 1, Math.min(count, win.last)), rowHeight: height, scroller, showRow };
+}
+
 /** Keeps keys and clicks inside a row's menu or name editor from reaching the row's own handlers. */
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
@@ -70,6 +152,9 @@ export function FileTable({
 }: FileTableProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const { selected, anchor } = selection;
+  const rows = useRowWindow(items.length, bodyRef);
+  // a row to focus once it is drawn (the arrow keys can move past the rows in view)
+  const [pendingFocus, setPendingFocus] = useState<number | null>(null);
   const template = { gridTemplateColumns: [...columns.map((c) => c.track), ...(rowMenu ? ['36px'] : [])].join(' ') };
   const select = (ids: Iterable<string>, nextAnchor: string | null) =>
     onSelectionChange({ selected: new Set(ids), anchor: nextAnchor });
@@ -96,9 +181,33 @@ export function FileTable({
   }
 
   function focusRow(index: number) {
-    const rows = bodyRef.current?.querySelectorAll<HTMLElement>('[role="row"]');
-    rows?.item(Math.max(0, Math.min(index, rows.length - 1)))?.focus();
+    const target = Math.max(0, Math.min(index, items.length - 1));
+    const row = bodyRef.current?.querySelector<HTMLElement>(`[data-index="${target}"]`);
+    if (row) {
+      row.focus();
+      return;
+    }
+    // not drawn: scroll it into view, and focus it once it is
+    const el = rows.scroller.current;
+    const body = bodyRef.current;
+    if (el && body) {
+      const page = el === document.scrollingElement;
+      const bodyTop = body.getBoundingClientRect().top - (page ? 0 : el.getBoundingClientRect().top) + el.scrollTop;
+      const viewHeight = page ? window.innerHeight : el.clientHeight;
+      el.scrollTop = Math.max(0, bodyTop + target * rows.rowHeight - viewHeight / 2);
+    }
+    rows.showRow(target);
+    setPendingFocus(target);
   }
+
+  useEffect(() => {
+    if (pendingFocus === null) return;
+    const row = bodyRef.current?.querySelector<HTMLElement>(`[data-index="${pendingFocus}"]`);
+    if (row) {
+      row.focus();
+      setPendingFocus(null);
+    }
+  });
 
   function onRowKeyDown(e: KeyboardEvent, item: RepoItem, index: number) {
     switch (e.key) {
@@ -173,8 +282,10 @@ export function FileTable({
     onContextMenu(item, at ?? { x: box.left + 24, y: box.top + box.height });
   }
 
-  // One tab stop: the anchor row, else the first.
-  const tabStop = items.some((i) => i.id === anchor) ? anchor : items[0]?.id;
+  // One tab stop: the anchor row, else the first; when that row isn't drawn, the first row that is.
+  const shown = items.slice(rows.first, rows.last);
+  const wanted = items.some((i) => i.id === anchor) ? anchor : items[0]?.id;
+  const tabStop = shown.some((i) => i.id === wanted) ? wanted : shown[0]?.id;
 
   return (
     <div role="grid" aria-label={label} aria-multiselectable="true" aria-rowcount={items.length + 1} className="min-w-[560px]">
@@ -213,12 +324,15 @@ export function FileTable({
       </div>
 
       <div role="rowgroup" ref={bodyRef}>
-        {items.map((item, index) => {
+        {rows.first > 0 && <div aria-hidden="true" style={{ height: rows.first * rows.rowHeight }} />}
+        {shown.map((item, i) => {
+          const index = rows.first + i;
           const isSelected = selected.has(item.id);
           return (
             <div
               key={item.id}
               role="row"
+              data-index={index}
               aria-rowindex={index + 2}
               aria-selected={isSelected}
               tabIndex={item.id === tabStop ? 0 : -1}
@@ -265,6 +379,7 @@ export function FileTable({
             </div>
           );
         })}
+        {rows.last < items.length && <div aria-hidden="true" style={{ height: (items.length - rows.last) * rows.rowHeight }} />}
       </div>
     </div>
   );

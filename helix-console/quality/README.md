@@ -7,6 +7,7 @@ None needs a server, and none retries.
 |---|---|---|
 | Bundle budget | the initial JavaScript is over the budget in `budgets.json` | `npm run gate:bundle` |
 | Accessibility | axe finds a WCAG 2.0–2.2 A or AA violation that isn't in `axe-baseline.json` | `npm run gate:axe` |
+| Scrolling | a 10,000-item folder scrolls with frames more than 25 ms apart at the 95th percentile, or any more than 50 ms apart | `npm run gate:scroll` |
 | Visual snapshots | a screen in `screens.ts` doesn't match its picture in `snapshots/`, light or dark | CI only (`visual` job) |
 | Only shrinks | a pull request adds to the baseline or raises the JavaScript budget | `node quality/only-shrinks.mjs <base commit>` |
 | Route coverage (unit test) | a route in `src/app/router.tsx` has no entry in `screens.ts` | `npm test` |
@@ -17,12 +18,15 @@ None needs a server, and none retries.
 |---|---|---|
 | Initial JavaScript, gzip | 250 KB (1 KB = 1000 bytes) | every pull request |
 | Console ready after sign-in | 1.5 s, median of three sign-ins | `e2e/performance.spec.ts` in console-e2e (nightly, and pull requests that change the e2e tests), against a real server on the job's runner, which is the reference machine |
-| Scrolling a 10,000-item folder | no dropped frames | not yet: the file table draws every row, so a 10,000-item folder can't meet it (see below) |
+| Scrolling a 10,000-item folder | a frame every 25 ms at the 95th percentile, none more than 50 ms apart | `quality/scroll.gate.ts`, every pull request that changes the console |
 
-**Scrolling** was measured on 2026-12-22 on the sample-data build, in Chrome on a developer machine, with a
-10,000-item folder sorted by size so that every page loads. Loading all the pages took about 2.5 minutes, and
-scrolling drew a frame every 83 ms at the 95th percentile, against the 17 ms a smooth scroll needs. The table
-has to draw only the rows in view before this budget can be checked.
+**Scrolling** is measured on the sample-data build with a 10,000-item folder sorted by size, so that every
+page loads; then the page scrolls 120 px a frame for three seconds. Smooth is a frame every 16.7 ms; the 25 ms
+limit leaves room for a busy CI runner. The file table draws only the rows in view, and some spare rows, once
+a folder has 300 items or more (CWBA-705); spacers keep the scroll height. Before that, on 2026-12-22, loading
+all the pages took about 2.5 minutes and scrolling drew a frame every 83 ms at the 95th percentile. After it,
+on the same machine: 22 s, of which 12.5 s is the sample data's own 250 ms a page, and 16.7 ms. The gate opens
+the page without `openScreen`, whose fixed clock would distort the frame times.
 
 **Initial JavaScript** is every script `index.html` loads or preloads, plus what those import
 statically. Code behind `import()` isn't counted. The job summary lists every file. A user whose
