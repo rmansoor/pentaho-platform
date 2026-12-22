@@ -104,18 +104,6 @@ public final class ConnectorUse {
   }
 
   /**
-   * The saved connections, read as the caller. For code that already runs as the system, such as a system listener at
-   * start-up, where {@link #allConnections()} must not be used (CWBA-704).
-   */
-  public static List<IDatabaseConnection> connectionsAsCaller() throws DatasourceMgmtServiceException {
-    IDatasourceMgmtService service = PentahoSystem.get( IDatasourceMgmtService.class );
-    if ( service == null ) {
-      throw new DatasourceMgmtServiceException( "no data source service" );
-    }
-    return service.getDatasources();
-  }
-
-  /**
    * {@link #list(List, int)}, and then "N you can't see" for {@code hidden} connections the caller may not read
    * (CWBA-704).
    */
