@@ -7,7 +7,8 @@
 #   3. a saved connection on it, browsed through the server's pooled data source      -> v2 connections/{name}/tables
 #   4. Mondrian runs a small cube on it                                               -> XMLA Execute
 #   5. a report reads it by name, under the server's JDBC rules                       -> generatedContent as CSV
-#   6. its password shows in no server log
+#   6. a second connector plugin, installed while the server runs, is usable with no restart (CWBA-633)
+#   7. its password shows in no server log
 #   Kettle (Table input and output on the connector) waits for the Kettle bridge, CWBA-624, and is reported as skipped.
 #
 # The connector is H2's driver packaged as a connector plugin (built here with helix-plugin-core's PackageWriter,
@@ -70,24 +71,29 @@ done
 java -cp "$H2_JAR" org.h2.tools.RunScript -url "jdbc:h2:tcp://127.0.0.1:$H2_PORT/mem:kit;DB_CLOSE_DELAY=-1" \
   -user kit -password "$PASSWORD" -script "$HERE/fixture.sql" || fail "could not load the fixture into H2"
 
-# --- the connector plugin -------------------------------------------------------------------------------------------
-step "the connector plugin $ID"
-B="$WORK/build"
-mkdir -p "$B/server/connectors/h2kit/lib" "$WORK/packages"
-cp "$HERE/connector.json" "$B/server/connectors/h2kit/"
-cp "$H2_JAR" "$B/server/connectors/h2kit/lib/"
-printf '<plugin name="%s" title="H2 connector (e2e)"/>\n' "$ID" > "$B/server/plugin.xml"
+# --- the connector plugins -----------------------------------------------------------------------------------------
+# connector_package <plugin id> <connector id> <name>: H2's driver as a connector plugin; prints the .hpk path
 H2_VERSION=$(basename "$H2_JAR" .jar | sed 's/^h2-//')
-printf '{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library","name":"h2","version":"%s"}]}\n' \
-  "$H2_VERSION" > "$B/sbom.json"
-cat > "$B/helix-plugin.json" <<EOF
-{"manifestVersion": 1, "id": "$ID", "name": "H2 connector (e2e)", "version": "1.0.0", "vendor": "Helix",
+connector_package() {
+  local id=$1 cid=$2 name=$3 b="$WORK/build-$1"
+  mkdir -p "$b/server/connectors/$cid/lib" "$WORK/packages"
+  jq --arg id "$cid" --arg name "$name" '.id = $id | .name = $name' "$HERE/connector.json" \
+    > "$b/server/connectors/$cid/connector.json" || return 1
+  cp "$H2_JAR" "$b/server/connectors/$cid/lib/"
+  printf '<plugin name="%s" title="%s"/>\n' "$id" "$name" > "$b/server/plugin.xml"
+  printf '{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library","name":"h2","version":"%s"}]}\n' \
+    "$H2_VERSION" > "$b/sbom.json"
+  cat > "$b/helix-plugin.json" <<EOF
+{"manifestVersion": 1, "id": "$id", "name": "$name", "version": "1.0.0", "vendor": "Helix",
  "kind": "server", "license": "none", "requires": {"helix": ">=1.0.0-0 <2.0.0"},
- "provides": {"connectors": ["h2kit"]}}
+ "provides": {"connectors": ["$cid"]}}
 EOF
-HPK=$(java -cp "$SRV/plugin-manager/lib/helix-plugins.jar" org.pentaho.helix.plugins.pkg.PackageWriter \
-  --manifest "$B/helix-plugin.json" --server "$B/server" --sbom "$B/sbom.json" --out "$WORK/packages") \
-  || fail "could not build the connector package"
+  java -cp "$SRV/plugin-manager/lib/helix-plugins.jar" org.pentaho.helix.plugins.pkg.PackageWriter \
+    --manifest "$b/helix-plugin.json" --server "$b/server" --sbom "$b/sbom.json" --out "$WORK/packages"
+}
+
+step "the connector plugin $ID"
+HPK=$(connector_package "$ID" h2kit "H2 (connector e2e)") || fail "could not build the connector package"
 echo "$HPK"
 
 # --- server control -------------------------------------------------------------------------------------------------
@@ -125,8 +131,9 @@ start() {
 }
 
 get() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/$1"; }
-connection() {  # <password>
-  printf '{"name":"%s","databaseType":{"name":"H2 (connector e2e)","shortName":"CONNECTOR_H2KIT"},"accessType":"NATIVE",' "$CONN"
+connection() {  # <password> [<connection name> <connector id>]
+  local name=${2:-$CONN} cid=${3:-H2KIT}
+  printf '{"name":"%s","databaseType":{"name":"H2 (connector e2e)","shortName":"CONNECTOR_%s"},"accessType":"NATIVE",' "$name" "$cid"
   printf '"hostname":"127.0.0.1","databasePort":"%s","databaseName":"kit","username":"kit","password":"%s",' "$H2_PORT" "$1"
   printf '"attributes":{}}'
 }
@@ -223,12 +230,40 @@ done
 step "Kettle"
 echo "::notice title=Connector e2e::Kettle Table input/output on the connector is skipped: it waits for the Kettle bridge (CWBA-624)"
 
-# --- 6. the password in the logs ------------------------------------------------------------------------------------
-step "6. the password shows in no server log"
+# --- 6. a connector added while the server runs ---------------------------------------------------------------------
+# CWBA-633: a new plugin that only brings connectors is applied and loaded when it is installed, with no restart.
+step "6. install connector-h2live while the server runs, and use it at once"
+LIVE_HPK=$(connector_package connector-h2live h2live "H2 (added live)") || fail "could not build connector-h2live"
+JAR="$WORK/cookies"
+curl -sS -o /dev/null -c "$JAR" -b "$JAR" -u admin:password "$BASE/api/csrf/token?url=$BASE/api/plugin-manager/v1/install" \
+  -D "$WORK/csrf.headers" || fail "could not ask for a CSRF token"
+CSRF_HEADER=$(tr -d '\r' < "$WORK/csrf.headers" | sed -n 's/^[Xx]-[Cc][Ss][Rr][Ff]-[Hh][Ee][Aa][Dd][Ee][Rr]: *//p')
+CSRF_TOKEN=$(tr -d '\r' < "$WORK/csrf.headers" | sed -n 's/^[Xx]-[Cc][Ss][Rr][Ff]-[Tt][Oo][Kk][Ee][Nn]: *//p')
+csrf=()
+[ -n "$CSRF_HEADER" ] && [ -n "$CSRF_TOKEN" ] && csrf=(-H "$CSRF_HEADER: $CSRF_TOKEN")
+installed=$(curl -sS -c "$JAR" -b "$JAR" -u admin:password "${csrf[@]}" -H 'Accept: application/json' \
+  -F "file=@$LIVE_HPK;type=application/octet-stream" "$BASE/api/plugin-manager/v1/install") \
+  || fail "installing connector-h2live failed"
+echo "$installed" | jq -c . || fail "the install answered: $installed"
+[ "$(jq -r .restartNeeded <<< "$installed")" = false ] && [ "$(jq -r .appliedNow <<< "$installed")" = true ] \
+  || fail "connector-h2live was not applied at once: $installed"
+get api/connectors/v1/installed | grep -q '"h2live"' || fail "h2live isn't among the loaded connectors"
+get api/plugin-manager/v1/installed | jq -e '.plugins[] | select(.id == "connector-h2live") | (.status | ascii_downcase) == "running"' \
+  >/dev/null || fail "the Plugins page doesn't show connector-h2live as running"
+code=$(curl -sS -o "$WORK/put-live.out" -w '%{http_code}' -u admin:password -H 'Content-Type: application/json' -X PUT \
+  "$BASE/plugin/data-access/api/datasource/jdbc/connection/LiveConnector" -d "$(connection "$PASSWORD" LiveConnector H2LIVE)")
+[ "$code" = 204 ] || [ "$code" = 200 ] || fail "saving LiveConnector answered $code: $(cat "$WORK/put-live.out")"
+tables=$(get "plugin/data-access/api/v2/connections/LiveConnector/tables") || fail "listing LiveConnector's tables failed"
+grep -q 'QUADRANT_ACTUALS' <<< "$tables" || fail "LiveConnector's tables don't include QUADRANT_ACTUALS: $tables"
+echo "LiveConnector browses the test database through h2live, with no restart"
+
+# --- 7. the password in the logs ------------------------------------------------------------------------------------
+step "7. the password shows in no server log"
 if grep -rlF "$PASSWORD" "$LOGS" 2>/dev/null; then
   fail "the test database's password is in the server logs above"
 fi
 
 stop
 echo
-echo "Connector e2e passed: install, Test connection, a pooled connection, Mondrian and a report on a connector plugin"
+echo "Connector e2e passed: install, Test connection, a pooled connection, Mondrian, a report, and a connector added"
+echo "without a restart, on connector plugins"
