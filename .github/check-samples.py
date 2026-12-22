@@ -6,8 +6,8 @@ The samples' connections have one definition, in exportManifest.xml. Transformat
   check-samples.py                    the samples in this checkout (assemblies/pentaho-samples)
   check-samples.py <server zip>       the samples a new server imports from a built server zip: every .ktr and .kjb
                                       in the zips under system/default-content (such as plugin-samples.zip with the
-                                      CDF, CDE and CDA samples) and under pentaho-solutions/plugin-samples. Files the
-                                      server never imports, such as a Kettle plugin's own samples, aren't checked.
+                                      CDF, CDE and CDA samples) and under pentaho-solutions/plugin-samples, and the
+                                      samples folders of the Kettle plugins under system/kettle/plugins (CWDI-370)
 """
 import io
 import sys
@@ -43,12 +43,13 @@ IMPORTED = ("/system/default-content/", "/pentaho-solutions/plugin-samples/")
 
 
 def walk(archive, prefix, found):
-    """Every .ktr and .kjb that is imported: inside a default-content zip, or in plugin-samples. A default-content zip
-    can carry a date after .zip."""
+    """Every sample .ktr and .kjb: inside a default-content zip, in plugin-samples, or in a Kettle plugin's samples
+    folder. A default-content zip can carry a date after .zip."""
     for name in archive.namelist():
         lower = name.lower()
         if lower.endswith(KINDS):
-            if prefix or any(part in "/" + lower for part in IMPORTED):
+            if prefix or any(part in "/" + lower for part in IMPORTED) or (
+                    "/system/kettle/plugins/" in "/" + lower and "/samples/" in lower):
                 found[prefix + name] = archive.read(name)
         elif (lower.endswith(".zip") or ".zip." in lower.rsplit("/", 1)[-1]) and (
                 prefix or "/system/default-content/" in "/" + lower):
