@@ -31,7 +31,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /** Builds .hpk packages for tests. Keys are made at run time; none is stored anywhere. */
-final class TestHpk {
+public final class TestHpk {
 
   final Map<String, byte[]> files = new LinkedHashMap<>();
   final String id;
@@ -65,7 +65,7 @@ final class TestHpk {
    * A plugin that only brings one JDBC connector (CWBA-633): the H2 jar given as its driver, a bare plugin.xml and
    * nothing else.
    */
-  static TestHpk connector( String id, String version, String connectorId, byte[] driverJar ) {
+  public static TestHpk connector( String id, String version, String connectorId, byte[] driverJar ) {
     TestHpk p = new TestHpk( id, version );
     p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id
       + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\","
@@ -91,12 +91,12 @@ final class TestHpk {
     return p;
   }
 
-  TestHpk text( String path, String content ) {
+  public TestHpk text( String path, String content ) {
     files.put( path, content.getBytes( StandardCharsets.UTF_8 ) );
     return this;
   }
 
-  String fileName() {
+  public String fileName() {
     return id + "-" + version + ".hpk";
   }
 
@@ -111,7 +111,7 @@ final class TestHpk {
   }
 
   /** Signs SHA256SUMS as cosign sign-blob does: base64 of the DER signature. */
-  TestHpk signedBy( KeyPair k ) throws Exception {
+  public TestHpk signedBy( KeyPair k ) throws Exception {
     Signature s = Signature.getInstance( "SHA256withECDSA" ); // P-256 keys, from newKey()
     s.initSign( k.getPrivate() );
     s.update( sums() );
@@ -119,7 +119,7 @@ final class TestHpk {
     return this;
   }
 
-  Path write( Path dir ) throws IOException {
+  public Path write( Path dir ) throws IOException {
     Path file = dir.resolve( fileName() );
     try ( OutputStream o = Files.newOutputStream( file ); ZipOutputStream z = new ZipOutputStream( o ) ) {
       byte[] sums = sums();
@@ -135,14 +135,14 @@ final class TestHpk {
     return file;
   }
 
-  static KeyPair newKey() throws Exception {
+  public static KeyPair newKey() throws Exception {
     KeyPairGenerator g = KeyPairGenerator.getInstance( "EC" );
     g.initialize( new ECGenParameterSpec( "secp256r1" ) );
     return g.generateKeyPair();
   }
 
   /** trusted-keys.json text with one active key, made from a key pair generated in the test. */
-  static String trustedKeysJson( String keyId, KeyPair k ) {
+  public static String trustedKeysJson( String keyId, KeyPair k ) {
     return "{\"version\":1,\"keys\":[{\"id\":\"" + keyId + "\",\"status\":\"active\",\"publicKey\":\""
       + Base64.getEncoder().encodeToString( k.getPublic().getEncoded() ) + "\"}]}";
   }

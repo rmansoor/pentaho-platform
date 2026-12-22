@@ -21,6 +21,8 @@ import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.TestHpk;
+import org.pentaho.platform.plugin.services.connectors.Connectors;
 
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
@@ -440,6 +442,110 @@ public class PluginManagerV1ResourceTest {
     assertEquals( "/plugin-manager/v1", PluginManagerV1Resource.class.getAnnotation( Path.class ).value() );
     for ( String m : List.of( "getOverlays", "getPluginPerpectives", "getPluginIds", "getPluginSetting", "getPluginSettings" ) ) {
       assertTrue( m, java.util.Arrays.stream( PluginManagerResource.class.getMethods() ).anyMatch( x -> x.getName().equals( m ) ) );
+    }
+  }
+
+  // ---- CWBA-633: a connector added at once passes exactly the checks of a staged install ----
+
+  PluginManagerV1Resource asCaller( java.nio.file.Path system, boolean mayManagePlugins ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return mayManagePlugins;
+      }
+
+      @Override
+      protected String user() {
+        return "someone";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return new PluginManagerFolders( system );
+      }
+    };
+  }
+
+  java.nio.file.Path liveSystem( String name, java.security.KeyPair trusted ) throws Exception {
+    java.nio.file.Path system = tmp.newFolder( name ).toPath();
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.root() );
+    Files.writeString( f.provides(), "{\"schema\":1,\"product\":\"helix-server\",\"helix\":\"1.0.0\","
+      + "\"platform\":\"11.1.0.0\",\"kettle\":\"11.1.0.0\",\"libraries\":[]}" );
+    Files.writeString( f.trustedKeys(), TestHpk.trustedKeysJson( "test-key", trusted ) );
+    // allow-unsigned is off: no plugin-manager.properties
+    Connectors.start( system );
+    return system;
+  }
+
+  TestHpk h2Connector( String id, String connectorId ) throws Exception {
+    byte[] h2 = Files.readAllBytes( java.nio.file.Paths.get( org.h2.Driver.class.getProtectionDomain().getCodeSource()
+      .getLocation().toURI() ) );
+    return TestHpk.connector( id, "1.0.0", connectorId, h2 );
+  }
+
+  Response install( PluginManagerV1Resource r, TestHpk p ) throws Exception {
+    java.nio.file.Path file = p.write( tmp.newFolder().toPath() );
+    try ( var in = Files.newInputStream( file ) ) {
+      return r.install( in, file( p.fileName() ) );
+    }
+  }
+
+  void nothingApplied( java.nio.file.Path system, String id, String connectorId ) {
+    assertFalse( "not put in place", Files.exists( system.resolve( id ) ) );
+    assertFalse( "not staged", Files.exists( new PluginManagerFolders( system ).action( id ) ) );
+    assertTrue( "not loaded", Connectors.registry().orElseThrow().connector( connectorId ).isEmpty() );
+  }
+
+  @Test
+  public void anUnsignedConnectorPluginNeverAppliesAtOnce() throws Exception {
+    try {
+      java.nio.file.Path system = liveSystem( "live-unsigned", TestHpk.newKey() );
+      Response r = install( asCaller( system, true ), h2Connector( "connector-unsigned", "h2unsigned" ) );
+      assertEquals( 422, r.getStatus() );
+      assertTrue( (String) r.getEntity(), ( (String) r.getEntity() ).contains( "UNSIGNED" ) );
+      nothingApplied( system, "connector-unsigned", "h2unsigned" );
+
+      // signed by a key that isn't trusted: refused the same way
+      Response other = install( asCaller( system, true ), h2Connector( "connector-other", "h2other" )
+        .signedBy( TestHpk.newKey() ) );
+      assertEquals( 422, other.getStatus() );
+      nothingApplied( system, "connector-other", "h2other" );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  @Test
+  public void anInstallWithoutManagePluginsNeverAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-denied", key );
+      Response r = install( asCaller( system, false ), h2Connector( "connector-denied", "h2denied" ).signedBy( key ) );
+      assertEquals( 403, r.getStatus() );
+      nothingApplied( system, "connector-denied", "h2denied" );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  @Test
+  public void aSignedConnectorPluginFromAnAdministratorAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-ok", key );
+      Response r = install( asCaller( system, true ), h2Connector( "connector-ok", "h2ok" ).signedBy( key ) );
+      assertEquals( (String) r.getEntity(), 200, r.getStatus() );
+      JsonNode body = new ObjectMapper().readTree( (String) r.getEntity() );
+      assertEquals( "test-key", body.get( "signedBy" ).asText() );
+      assertTrue( body.get( "appliedNow" ).asBoolean() );
+      assertFalse( body.get( "restartNeeded" ).asBoolean() );
+      assertTrue( Connectors.registry().orElseThrow().connector( "h2ok" ).isPresent() );
+      // the install was recorded like any staged one: staged by the caller, then applied
+      String state = Files.readString( new PluginManagerFolders( system ).state() );
+      assertTrue( state, state.contains( "stage-install" ) && state.contains( "someone" ) );
+    } finally {
+      Connectors.stop();
     }
   }
 }
