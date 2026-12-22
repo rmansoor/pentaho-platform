@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="Flowboard Customer 360">
+  <Dimension name="Account">
+    <Hierarchy hasAll="true" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT" schema="PUBLIC"/>
+      <Level name="Segment" column="SEGMENT" uniqueMembers="true"/>
+      <Level name="Account" column="ACCOUNT_NAME"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Time" type="TimeDimension">
+    <Hierarchy hasAll="true" primaryKey="DATE_KEY" primaryKeyTable="DIM_DATE">
+      <Join leftAlias="DIM_DATE" leftKey="MONTH_KEY" rightAlias="DIM_MONTH" rightKey="MONTH_KEY">
+        <Table name="DIM_DATE" schema="PUBLIC"/>
+        <Table name="DIM_MONTH" schema="PUBLIC"/>
+      </Join>
+      <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears" table="DIM_MONTH"/>
+      <Level name="Quarter" column="QTR_NAME" levelType="TimeQuarters" table="DIM_MONTH"/>
+      <Level name="Month" column="MONTH_KEY" type="Integer" levelType="TimeMonths" nameColumn="MONTH_NAME" ordinalColumn="MONTH_KEY" table="DIM_MONTH"/>
+      <Level name="Day" column="DATE_KEY" type="Integer" levelType="TimeDays" table="DIM_DATE" nameColumn="DAY_OF_MONTH"/>
+    </Hierarchy>
+  </Dimension>
+  <Cube name="Support">
+    <Table name="SUPPORT_TICKET" schema="PUBLIC"/>
+    <DimensionUsage name="Account" source="Account" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Time" source="Time" foreignKey="CREATED_DATE_KEY"/>
+    <Measure name="Average Resolution Hours" column="RESOLUTION_HOURS" aggregator="avg" formatString="0.0"/>
+    <Measure name="Tickets" column="TICKET_COUNT" aggregator="sum" formatString="#,##0"/>
+  </Cube>
+  <Cube name="Revenue">
+    <Table name="MRR_MONTHLY" schema="PUBLIC"/>
+    <DimensionUsage source="Account" name="Account" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage source="Time" name="Time" foreignKey="MONTH_KEY" level="Month"/>
+    <Dimension name="Plan" foreignKey="PLAN_ID">
+      <Hierarchy hasAll="true" primaryKey="PLAN_ID">
+        <Table name="PLAN" schema="PUBLIC"/>
+        <Level name="Plan" column="PLAN_NAME" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="MRR" column="MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Active Accounts" column="IS_ACTIVE" aggregator="sum" formatString="#,##0"/>
+  </Cube>
+  <Cube name="Product Usage">
+    <Table name="USAGE_MONTHLY" schema="PUBLIC"/>
+    <DimensionUsage source="Account" name="Account" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage source="Time" name="Time" foreignKey="MONTH_KEY" level="Month"/>
+    <Measure name="Sessions" column="SESSIONS" aggregator="sum" formatString="#,##0"/>
+  </Cube>
+  <Cube name="Survey">
+    <Table name="NPS_RESPONSE" schema="PUBLIC"/>
+    <DimensionUsage source="Account" name="Account" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage source="Time" name="Time" foreignKey="RESPONSE_DATE_KEY"/>
+    <Measure name="Survey Answers" column="RESPONSE_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Promoters" aggregator="sum" formatString="#,##0">
+      <MeasureExpression>
+        <SQL dialect="generic">CASE WHEN SCORE &gt;= 9 THEN 1 ELSE 0 END</SQL>
+      </MeasureExpression>
+    </Measure>
+    <Measure name="Detractors" aggregator="sum" formatString="#,##0">
+      <MeasureExpression>
+        <SQL dialect="generic"><![CDATA[CASE WHEN SCORE <= 6 THEN 1 ELSE 0 END]]></SQL>
+      </MeasureExpression>
+    </Measure>
+    <CalculatedMember name="NPS" dimension="Measures" formatString="0">
+      <Formula>
+        IIf([Measures].[Survey Answers] = 0, NULL,
+        100 * ([Measures].[Promoters] - [Measures].[Detractors]) / [Measures].[Survey Answers])
+      </Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Passives" dimension="Measures" formatString="#,##0">
+      <Formula>[Measures].[Survey Answers] - [Measures].[Promoters] - [Measures].[Detractors]</Formula>
+    </CalculatedMember>
+  </Cube>
+  <VirtualCube name="Customer 360">
+    <CubeUsages>
+      <CubeUsage cubeName="Support" ignoreUnrelatedDimensions="true"/>
+      <CubeUsage cubeName="Revenue"/>
+      <CubeUsage cubeName="Product Usage" ignoreUnrelatedDimensions="true"/>
+      <CubeUsage cubeName="Survey" ignoreUnrelatedDimensions="true"/>
+    </CubeUsages>
+    <VirtualCubeDimension name="Account"/>
+    <VirtualCubeDimension name="Time"/>
+    <VirtualCubeDimension cubeName="Revenue" name="Plan"/>
+    <VirtualCubeMeasure cubeName="Support" name="[Measures].[Average Resolution Hours]"/>
+    <VirtualCubeMeasure cubeName="Support" name="[Measures].[Tickets]"/>
+    <VirtualCubeMeasure cubeName="Revenue" name="[Measures].[MRR]"/>
+    <VirtualCubeMeasure cubeName="Revenue" name="[Measures].[Active Accounts]"/>
+    <VirtualCubeMeasure cubeName="Product Usage" name="[Measures].[Sessions]"/>
+    <VirtualCubeMeasure cubeName="Survey" name="[Measures].[Survey Answers]"/>
+    <VirtualCubeMeasure cubeName="Survey" name="[Measures].[Promoters]"/>
+    <VirtualCubeMeasure cubeName="Survey" name="[Measures].[Detractors]"/>
+    <VirtualCubeMeasure cubeName="Survey" name="[Measures].[NPS]"/>
+    <VirtualCubeMeasure cubeName="Survey" name="[Measures].[Passives]"/>
+    <CalculatedMember name="MRR at Period End" dimension="Measures" formatString="$#,##0">
+      <Formula>
+        ([Measures].[MRR],
+        Tail(Filter(Descendants([Time].CurrentMember, [Time].[Month]),
+          NOT IsEmpty([Measures].[MRR])), 1).Item(0))
+      </Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Monthly Sessions per Account" dimension="Measures" formatString="#,##0.0">
+      <Formula>
+        IIf([Measures].[Active Accounts] = 0, NULL,
+        [Measures].[Sessions] / [Measures].[Active Accounts])
+      </Formula>
+    </CalculatedMember>
+  </VirtualCube>
+</Schema>
