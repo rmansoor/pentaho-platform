@@ -257,7 +257,10 @@ components:
         sha256: { type: string }
         signedBy: { type: string, nullable: true, description: "Id of the trusted key; null when unsigned packages are allowed" }
         warnings: { type: array, items: { type: string } }
-        restartNeeded: { type: boolean }
+        restartNeeded: { type: boolean, description: "False when a new connector-only plugin was applied at once (CWBA-633)" }
+        appliedNow: { type: boolean, description: "Present and true when the install applied at once, with no restart (CWBA-633)" }
+        connectors: { type: array, items: { type: string }, description: "With appliedNow: the connector ids now loaded" }
+        connectorProblems: { type: array, items: { type: string }, description: "With appliedNow: connectors that could not be used, and why" }
     Refused:
       type: object
       properties:

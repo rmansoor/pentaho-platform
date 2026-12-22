@@ -61,6 +61,27 @@ final class TestHpk {
     return p;
   }
 
+  /**
+   * A plugin that only brings one JDBC connector (CWBA-633): the H2 jar given as its driver, a bare plugin.xml and
+   * nothing else.
+   */
+  static TestHpk connector( String id, String version, String connectorId, byte[] driverJar ) {
+    TestHpk p = new TestHpk( id, version );
+    p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id
+      + "\",\"version\":\"" + version + "\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\","
+      + "\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},\"provides\":{\"connectors\":[\"" + connectorId + "\"]}}" );
+    p.text( "sbom.json", "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\",\"components\":[]}" );
+    p.text( "server/plugin.xml", "<plugin name=\"" + id + "\" title=\"Plugin " + id + "\"/>" );
+    p.text( "server/connectors/" + connectorId + "/connector.json", "{\"descriptorVersion\":1,\"id\":\"" + connectorId
+      + "\",\"name\":\"H2 " + connectorId + "\",\"category\":\"database\",\"kind\":\"jdbc\","
+      + "\"jdbc\":{\"driverClass\":\"org.h2.Driver\",\"urlTemplate\":\"jdbc:h2:mem:{database}\","
+      + "\"urlPrefixes\":[\"jdbc:h2:mem:\"]},"
+      + "\"properties\":[{\"name\":\"database\",\"label\":\"Database\",\"type\":\"string\",\"required\":true}],"
+      + "\"capabilities\":[\"read\"]}" );
+    p.files.put( "server/connectors/" + connectorId + "/lib/h2.jar", driverJar );
+    return p;
+  }
+
   static TestHpk of( String id, String version, String kind ) {
     TestHpk p = new TestHpk( id, version );
     p.text( "helix-plugin.json", "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id

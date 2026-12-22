@@ -81,6 +81,8 @@ public class PluginInventory {
   /** Every plugin, sorted by id. */
   public List<InstalledPlugin> list() throws IOException {
     Set<String> running = Set.copyOf( registered.get() );
+    // connector plugins installed while the server runs: their connectors are in use, the platform loads them at start
+    Set<String> addedLive = org.pentaho.platform.plugin.services.connectors.Connectors.addedLive();
     List<String> messages = loadMessages.get();
     Map<String, JsonNode> state = state();
     Map<String, InstalledPlugin> out = new TreeMap<>();
@@ -101,7 +103,7 @@ public class PluginInventory {
           status = InstalledPlugin.Status.RESTART_NEEDED;
         } else if ( SKIP_MARKERS.stream().anyMatch( m -> Files.exists( dir.resolve( m ) ) ) ) {
           status = InstalledPlugin.Status.DISABLED;
-        } else if ( running.contains( id ) ) {
+        } else if ( running.contains( id ) || addedLive.contains( folder ) ) {
           status = InstalledPlugin.Status.RUNNING;
         } else {
           status = InstalledPlugin.Status.FAILED;
