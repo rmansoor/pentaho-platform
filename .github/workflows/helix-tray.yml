@@ -106,7 +106,10 @@ jobs:
       - name: Build the platform modules it uses
         run: mvn $MAVEN_ARGS -pl core -am install -DskipTests
       - name: Plugin zip (with the page)
-        run: mvn $MAVEN_ARGS -pl helix-tray-plugin package -DskipTests
+        # Node and npm from their public sites, as pentaho-server-ce.yml does (the settings' mirror answers 401 for them)
+        run: >
+          mvn $MAVEN_ARGS -pl helix-tray-plugin package -DskipTests
+          -DnodeDownloadRoot=https://nodejs.org/dist/ -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/
       - name: Package contents
         id: parts
         run: |
