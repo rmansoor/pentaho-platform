@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiError, getJson, getText, send, sendOk } from './http';
 import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, PDI_RUN_STATES_PATH, pdiRunStatesSchema, refusalOf, withServerStates } from './pdi-status';
 import { httpPluginActions, installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH } from './plugin-manager';
+import { httpDriversApi } from './connector-drivers';
 import { EMPTY_PRESET, toProviderKind } from './sso-providers';
 import { t } from '../i18n';
 import { encodePassword, mailConfigBody, mailTestResult, parseMailConfig, parseRolePermissions, SECRET_MOVED, ssoSettingsBody, SSO_SETTINGS, SSO_USERS, TOKENS } from './admin';
@@ -214,6 +215,7 @@ export const httpAdminSource: AdminSource = {
     if (response.status === 404 || response.status === 409) throw new PdiRunRefused(response.status, path, refusalOf(body.error), message);
     throw new ApiError(response.status, path, message);
   },
+  connectorDrivers: httpDriversApi,
   async getPdiRun(run, from, signal) {
     try {
       const [xml, job] = await Promise.all([

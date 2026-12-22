@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react';
 import { RefreshCw, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Checkbox, Dialog, IconButton, cn, toast } from '@helix/ui';
@@ -14,6 +14,9 @@ import {
 import { QueryError } from '../files/QueryError';
 import { ScriptTokens } from './ScriptTokens';
 import { t } from '../../i18n';
+
+/** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
+const ConnectorDriversCard = lazy(() => import('./ConnectorDriversCard'));
 
 const STATUS_TONE: Record<PluginStatus, string> = {
   running: 'bg-success-bg text-success-fg',
@@ -163,6 +166,9 @@ export function PluginsTab() {
         )}
       </Card>
       <ScriptTokens errorText={errorText} />
+      <Suspense fallback={null}>
+        {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
+      </Suspense>
       {preview && (
         <PreviewDialog
           preview={preview.preview}

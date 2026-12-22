@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { PLUGIN_ROOT } from './http';
 import type { PdiRun, PdiRunAction, PdiRunDetails, PdiStatus } from './pdi-status';
 import type { InstalledPlugins, PluginActions } from './plugin-manager';
+import type { DriversApi } from './connector-drivers';
 import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
 /*
@@ -376,6 +377,8 @@ export interface AdminSource {
   getInstalledPlugins(signal?: AbortSignal): Promise<InstalledPlugins>;
   /** Install, upgrade, roll back, turn off/on, remove and cancel; each applies at the next start (CWBA-563). */
   pluginActions: PluginActions;
+  /** Customer-supplied connector drivers (CWBA-623); absent where the server has none to offer. */
+  connectorDrivers?: DriversApi;
   /** One of them, with the log after line `from`. Not for React Query: log text must not stay in a cache. */
   getPdiRun(run: Pick<PdiRun, 'kind' | 'name' | 'id'>, from: number, signal?: AbortSignal): Promise<PdiRunDetails>;
   /** Stops, pauses, resumes or removes a run on this server (CWBA-169); PdiRunRefused when the list was out of date. */
@@ -404,11 +407,17 @@ const http = () => import('./admin-http').then((m) => m.httpAdminSource);
 const pluginActions = new Proxy({} as PluginActions, {
   get: (_, name) => (...args: unknown[]) => http().then((source) => (source.pluginActions[name as keyof PluginActions] as (...a: unknown[]) => unknown)(...args)),
 });
+const connectorDrivers = new Proxy({} as DriversApi, {
+  get: (_, name) => (...args: unknown[]) =>
+    http().then((source) => (source.connectorDrivers![name as keyof DriversApi] as (...a: unknown[]) => unknown)(...args)),
+});
 export const httpAdminSource = new Proxy({} as AdminSource, {
   get: (_, name) =>
     name === 'pluginActions'
       ? pluginActions
-      : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
+      : name === 'connectorDrivers'
+        ? connectorDrivers
+        : (...args: unknown[]) => http().then((source) => (source[name as keyof AdminSource] as (...a: unknown[]) => unknown)(...args)),
 });
 
 const Context = createContext<AdminSource>(httpAdminSource);

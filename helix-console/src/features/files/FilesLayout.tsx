@@ -76,11 +76,7 @@ function ViewMenu() {
     <Menu
       items={[
         ...view.map(toMenuItem),
-        {
-          label: details.open ? t('files.details.hide') : t('files.details.show'),
-          icon: <Info size={15} aria-hidden="true" />,
-          onSelect: details.toggle,
-        },
+        { label: t('files.details.panel'), type: 'checkbox', checked: details.open, icon: <Info size={15} aria-hidden="true" />, onSelect: details.toggle },
       ]}
       trigger={(props) => (
         <Button size="sm" icon={<SlidersHorizontal size={15} aria-hidden="true" />} {...props}>
