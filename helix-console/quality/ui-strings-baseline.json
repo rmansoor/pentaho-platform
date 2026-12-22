@@ -1,0 +1,56 @@
+{
+  "about": "Hard-coded UI strings allowed for now (CWBA-8); see quality/ui-strings.mjs. Only shrinks.",
+  "strings": {
+    "src/features/admin/MailTab.tsx": {
+      "smtp.example.com": 1,
+      "SMTP": 1,
+      "SMTPS": 1
+    },
+    "src/features/admin/ScriptTokens.tsx": {
+      "deploy-bot": 1
+    },
+    "src/features/admin/SsoTab.tsx": {
+      "helix-analysts": 1,
+      "https://idp.example.com/realms/helix": 1,
+      "HELIX_SSO_SECRET": 1,
+      "example.com": 1,
+      "example.com, example.de": 1
+    },
+    "src/features/datasets/ApiConnectionsCard.tsx": {
+      "shop": 1,
+      "https://api.example.com/v1": 1,
+      "Authorization": 1
+    },
+    "src/features/datasets/AssistantSettingsCard.tsx": {
+      "http://llm.internal:11434/v1": 1
+    },
+    "src/features/datasets/CalculatedColumns.tsx": {
+      "LINE_TOTAL": 1,
+      "[QUANTITYORDERED] * [PRICEEACH]": 1
+    },
+    "src/features/datasets/DatasetEditorPage.tsx": {
+      "data.items[*]": 1,
+      "analytics": 1,
+      "orders_copy": 1,
+      "/public/etl/orders.ktr": 1,
+      "/v1/orders?status=open": 1,
+      "sales/daily": 1,
+      "orders-*.csv": 1
+    },
+    "src/features/datasets/ModelStep.tsx": {
+      "[Profit] / [Sales]": 1
+    },
+    "src/features/datasets/RowSecurityEditor.tsx": {
+      "region": 1
+    },
+    "src/features/datasets/TablePicker.tsx": {
+      "SHIP_DATE": 1
+    },
+    "src/features/files/FolderPickerDialog.tsx": {
+      "/public/Team Reports": 1
+    },
+    "src/shell/CommandPalette.tsx": {
+      "Esc": 1
+    }
+  }
+}
