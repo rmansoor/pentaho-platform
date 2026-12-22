@@ -61,6 +61,8 @@ FIXES = {
     'mondrian': [
         ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
          'Method desubstitute:'),
+        ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
+         'Method isRefused:'),
     ],
     # The scheduler plugin's core, from rmansoor/pentaho-scheduler-plugin. Both methods are new with the fix.
     'pentaho-scheduler-core': [
