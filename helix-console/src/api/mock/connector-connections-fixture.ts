@@ -58,7 +58,7 @@ export function createFixtureConnectorConnections(): ConnectorConnectionsApi & {
     for (const [k, v] of Object.entries(change.secrets)) if (v) kept[k] = v;
     if (!kept.token) throw new DatasetError(422, 'validation-failed', 'Enter the API token', 'secrets.token');
     secrets.set(id, kept);
-    return { id, name: change.name.trim(), connector: change.connector, installed: true, settings: { ...change.settings }, secrets: {}, shares: structuredClone(change.shares) };
+    return { id, name: change.name.trim(), connector: change.connector, installed: true, settings: { ...change.settings }, secrets: {}, shares: structuredClone(change.shares), usableByWorkers: change.usableByWorkers };
   };
   return {
     sent,

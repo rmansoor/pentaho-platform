@@ -37,6 +37,8 @@ export interface ConnectorConnection {
   /** Which secrets are set; never their values. */
   secrets: Record<string, boolean>;
   shares: ConnectorShare[];
+  /** Whether Tray and Carte workers and the PDI designer may use it (CWBA-624e); absent from older servers means yes. */
+  usableByWorkers?: boolean;
   createdBy?: string;
   created?: string;
   changedBy?: string;
@@ -50,6 +52,7 @@ export interface ConnectorConnectionChange {
   settings: Record<string, string>;
   secrets: Record<string, string>;
   shares: ConnectorShare[];
+  usableByWorkers: boolean;
 }
 
 /** A connection shared with the caller. */
