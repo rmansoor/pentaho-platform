@@ -213,11 +213,13 @@ public class CloudScheduleFilterTest {
     assertEquals( 200, res.getStatus() );
     assertEquals( "suzy\tSales\tnew", res.getContentAsString() );
 
+    verify( scheduler ).removeJob( "temp" );
+    verify( target ).check( eq( "c1" ), eq( "reports" ), eq( "suzy" ) );
+
     // CWBA-541: a report's HTML is saved too
     res = refused( as( "suzy", false ), post( "/job", schedule( "cloud:c1/reports", "table/html;page-mode=page" ) ) );
     assertEquals( 200, res.getStatus() );
-    verify( scheduler ).removeJob( "temp" );
-    verify( target ).check( eq( "c1" ), eq( "reports" ), eq( "suzy" ) );
+    assertEquals( "suzy\tSales\tnew", res.getContentAsString() );
   }
 
   @Test
