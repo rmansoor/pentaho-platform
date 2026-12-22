@@ -341,6 +341,24 @@ public class OlapServiceImpl implements IOlapService {
   }
 
   /**
+   * Opens a catalog to read what is in it for the shared cache, without any Mondrian role. The cache is built once, by
+   * the server itself, for everybody; opening the catalog with the roles of whoever builds it would leave out a catalog
+   * that has none of their roles (CWBA-544). Who may use a catalog is decided when it is listed and opened.
+   */
+  OlapConnection openForCache( String catalogName ) throws IOlapServiceException {
+    if ( getHelper().getOlap4jServers().contains( catalogName ) ) {
+      return makeOlap4jConnection( catalogName );
+    }
+    final Properties properties = new Properties();
+    properties.put( RolapConnectionProperties.Locale.name(), getLocale().toString() );
+    try {
+      return getServer().getConnection( DATASOURCE_NAME, catalogName, null, properties );
+    } catch ( Exception e ) {
+      throw new IOlapServiceException( e );
+    }
+  }
+
+  /**
    * Adds a catalog and its children to the cache.
    * Do not use directly. This must be called with a write lock
    * on the cache.
@@ -356,8 +374,7 @@ public class OlapServiceImpl implements IOlapService {
 
     try {
 
-      connection =
-        getConnection( catalogName, session );
+      connection = openForCache( catalogName );
 
       for ( org.olap4j.metadata.Schema schema4j : connection.getOlapSchemas() ) {
 
@@ -661,17 +678,79 @@ public class OlapServiceImpl implements IOlapService {
     initCache( session );
     final List<Catalog> cache = getCache( session );
 
+    final List<IOlapService.Catalog> readable;
     final Lock readLock = cacheLock.readLock();
     try {
       readLock.lock();
 
-      return cache.stream()
+      readable = cache.stream()
         .filter( catalog -> hasAccess( catalog.name, EnumSet.of( RepositoryFilePermission.READ ), session ) )
         .collect( Collectors.toList() );
 
     } finally {
       readLock.unlock();
     }
+
+    // The cache is made by the server itself, without roles, so it names every cube. A cube that the user's Mondrian
+    // roles refuse (a CubeGrant with access none, or one whose limits are lost) would be listed, then fail to open.
+    final List<IOlapService.Catalog> out = new ArrayList<>();
+    for ( IOlapService.Catalog catalog : readable ) {
+      out.add( limitToRoles( catalog, session ) );
+    }
+    return out;
+  }
+
+  /** The catalog with the cubes the session's roles can use; as it is when no role applies or the roles can't be read. */
+  private IOlapService.Catalog limitToRoles( IOlapService.Catalog catalog, IPentahoSession session ) {
+    if ( session == null || this.role != null || getHelper().getOlap4jServers().contains( catalog.name ) ) {
+      return catalog;
+    }
+    try {
+      if ( mondrianRoles( catalog.name, session ).length == 0 ) {
+        return catalog; // no role: Mondrian gives every cube
+      }
+      final IOlapService.Catalog limited = new IOlapService.Catalog( catalog.name, new ArrayList<>() );
+      try ( OlapConnection connection = getConnection( catalog.name, session ) ) {
+        for ( IOlapService.Schema schema : catalog.schemas ) {
+          final IOlapService.Schema copy = new IOlapService.Schema( schema.name, limited, new ArrayList<>(), schema.roleNames );
+          final org.olap4j.metadata.Schema schema4j = connection.getOlapSchemas().get( schema.name );
+          for ( IOlapService.Cube cube : schema.cubes ) {
+            if ( schema4j != null && schema4j.getCubes().get( cube.name ) != null ) {
+              copy.cubes.add( new IOlapService.Cube( cube.name, cube.caption, copy ) );
+            }
+          }
+          limited.schemas.add( copy );
+        }
+      }
+      return limited;
+    } catch ( Exception e ) {
+      // opening a cube goes through the roles anyway, so a list that can't be limited stays as it was
+      final String key = session.getName() + "\u0000" + catalog.name;
+      final long now = System.currentTimeMillis();
+      final Long last = limitWarnings.get( key );
+      if ( last == null || now - last >= LIMIT_WARNING_INTERVAL_MS ) {
+        limitWarnings.put( key, now );
+        LOG.warn( "Could not limit the cubes of catalog " + catalog.name + " to the roles of " + session.getName()
+          + "; listing all of them (opening one still goes through the roles): " + e.getMessage() );
+      }
+      return catalog;
+    }
+  }
+
+  /** A failed {@link #limitToRoles} is logged at most once a minute for each user and catalog. */
+  static final long LIMIT_WARNING_INTERVAL_MS = 60_000L;
+  private final java.util.Map<String, Long> limitWarnings = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** The Mondrian roles of a session for a catalog, as the role mapper gives them; none without a mapper. */
+  @VisibleForTesting
+  String[] mondrianRoles( String catalogName, IPentahoSession session ) throws PentahoAccessControlException {
+    final IConnectionUserRoleMapper mapper =
+      PentahoSystem.get( IConnectionUserRoleMapper.class, MDXConnection.MDX_CONNECTION_MAPPER_KEY, null );
+    if ( session == null || mapper == null ) {
+      return new String[ 0 ];
+    }
+    final String[] roles = mapper.mapConnectionRoles( session, catalogName );
+    return roles == null ? new String[ 0 ] : roles;
   }
 
   public List<IOlapService.Schema> getSchemas(
@@ -750,34 +829,11 @@ public class OlapServiceImpl implements IOlapService {
       roleMonikor = getServer().getLockBox().register( this.role );
       roleName.append( roleMonikor.getMoniker() );
     } else {
-      final IConnectionUserRoleMapper mapper =
-          PentahoSystem.get(
-              IConnectionUserRoleMapper.class,
-              MDXConnection.MDX_CONNECTION_MAPPER_KEY,
-              null ); // Don't use the user session here yet.
-
-      String[] effectiveRoles = new String[0];
-
-      /*
-       * If Catalog/Schema are null (this happens with high level metadata requests,
-       * like DISCOVER_DATASOURCES) we can't use the role mapper, even if it
-       * is present and configured.
-       */
-      if ( session != null
-        && mapper != null ) {
-        // Use the role mapper.
-        try {
-          effectiveRoles =
-              mapper
-              .mapConnectionRoles(
-                  session,
-                  catalogName );
-          if ( effectiveRoles == null ) {
-            effectiveRoles = new String[0];
-          }
-        } catch ( PentahoAccessControlException e ) {
-          throw new IOlapServiceException( e );
-        }
+      String[] effectiveRoles;
+      try {
+        effectiveRoles = mondrianRoles( catalogName, session );
+      } catch ( PentahoAccessControlException e ) {
+        throw new IOlapServiceException( e );
       }
 
       // Now we tokenize that list.
@@ -859,7 +915,7 @@ public class OlapServiceImpl implements IOlapService {
     }
   }
 
-  private synchronized MondrianServer getServer() {
+  synchronized MondrianServer getServer() {
     if ( server == null ) {
       server =
         MondrianServerRegistry.INSTANCE.createWithRepository(
