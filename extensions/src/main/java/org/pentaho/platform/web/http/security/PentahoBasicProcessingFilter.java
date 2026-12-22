@@ -77,27 +77,35 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
       // Expired session detected.
 
       if ( isBasicAuthRequest( request ) ) {
-        // Session is expired and a Basic-Auth request is coming in.
+        if ( isBrowserRequest( request ) ) {
+          // Session is expired and a browser re-sends (possibly cached) Basic-Auth credentials.
+          // [helix] CWBA-703: only browsers are re-prompted. A script with a stale session cookie (a cookie jar, a
+          // session that timed out, another server's cookie) sends credentials it means to use; they are checked as
+          // if no cookie had been sent, which is what the same request without the cookie already gets.
 
-        // Clear any session-flushed cookie.
-        clearSessionFlushedCookie( request, response );
+          // Clear any session-flushed cookie.
+          clearSessionFlushedCookie( request, response );
 
-        // Ignore provided credentials, and force the prompt for (new) credentials.
-        getAuthenticationEntryPoint()
-          .commence( request, response, new BadCredentialsException( "Clearing Basic-Auth" ) );
-        return;
+          // Ignore provided credentials, and force the prompt for (new) credentials.
+          getAuthenticationEntryPoint()
+            .commence( request, response, new BadCredentialsException( "Clearing Basic-Auth" ) );
+          return;
+        }
+        // Not a browser: check the credentials below, as for a request without the session cookie.
+      } else {
+        // Check that this definitely is a browser with an expired session.
+        Cookie[] cookies = request.getCookies();
+        boolean hasExpiredSessionCookie = cookies != null && Arrays.stream( cookies )
+          .anyMatch( cookie -> SESSION_ID_COOKIE_NAME.equals( cookie.getName() ) );
+
+        if ( hasExpiredSessionCookie ) {
+          // Session is expired but this request does not include basic-auth,
+          // drop a cookie to keep track that session had expired.
+          response.addCookie( createSessionFlushedCookie( request ) );
+        }
       }
-
-      // Check that this definitely is a browser with an expired session.
-      boolean hasExpiredSessionCookie = Arrays.stream( request.getCookies() )
-        .anyMatch( cookie -> SESSION_ID_COOKIE_NAME.equals( cookie.getName() ) );
-
-      if ( hasExpiredSessionCookie ) {
-        // Session is expired but this request does not include basic-auth,
-        // drop a cookie to keep track that session had expired.
-        response.addCookie( createSessionFlushedCookie( request ) );
-      }
-    } else if ( isBasicAuthRequest( request ) && SecurityContextHolder.getContext().getAuthentication() == null ) {
+    } else if ( isBasicAuthRequest( request ) && isBrowserRequest( request )
+      && SecurityContextHolder.getContext().getAuthentication() == null ) {
       // Session is valid, not authenticated, and Basic-auth is supplied.
       // Check to see if the session-flushed cookie we created is present, and, if so, force reauthentication for
       // the Pentaho realm.
@@ -130,6 +138,21 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
   protected boolean isBasicAuthRequest( @NonNull HttpServletRequest request ) {
     String header = request.getHeader( "Authorization" );
     return header != null && header.indexOf( "Basic" ) == 0;
+  }
+
+  /**
+   * [helix] CWBA-703: whether the request comes from a web browser, the only kind of client that caches Basic-Auth
+   * credentials and re-sends them on its own, which the forced re-prompt above exists for. Browsers send
+   * {@code Sec-Fetch-*} headers (secure contexts) and a {@code User-Agent} starting with {@code Mozilla/}. This is
+   * not a security check: a client that is not taken for a browser only gets its credentials checked, as it
+   * would by leaving the session cookie out.
+   */
+  protected boolean isBrowserRequest( @NonNull HttpServletRequest request ) {
+    if ( request.getHeader( "Sec-Fetch-Mode" ) != null || request.getHeader( "Sec-Fetch-Dest" ) != null ) {
+      return true;
+    }
+    String userAgent = request.getHeader( "User-Agent" );
+    return userAgent != null && userAgent.startsWith( "Mozilla/" );
   }
 
   @NonNull

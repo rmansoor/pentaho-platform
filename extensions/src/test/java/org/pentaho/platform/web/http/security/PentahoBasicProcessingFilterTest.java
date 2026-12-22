@@ -19,6 +19,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,12 +33,18 @@ import jakarta.servlet.SessionCookieConfig;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -68,6 +75,12 @@ public class PentahoBasicProcessingFilterTest {
     when( requestMock.getRequestedSessionId() ).thenReturn( "SESSION_ID_1_INVALID" );
     when( requestMock.isRequestedSessionIdValid() ).thenReturn( false );
 
+    return requestMock;
+  }
+
+  private HttpServletRequest configureRequestMockAsBrowser( @NonNull HttpServletRequest requestMock ) {
+    when( requestMock.getHeader( "User-Agent" ) )
+      .thenReturn( "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)" );
     return requestMock;
   }
 
@@ -155,6 +168,7 @@ public class PentahoBasicProcessingFilterTest {
     throws ServletException, IOException {
 
     configureRequestMockWithInvalidRequestedSessionId( requestMock );
+    configureRequestMockAsBrowser( requestMock );
     configureRequestMockWithBasicHttpAuthPresent( requestMock );
 
     Cookie sessionFlushedCookieMock = createSessionFlushedCookieMock();
@@ -181,6 +195,7 @@ public class PentahoBasicProcessingFilterTest {
     throws ServletException, IOException {
 
     configureRequestMockWithInvalidRequestedSessionId( requestMock );
+    configureRequestMockAsBrowser( requestMock );
     configureRequestMockWithBasicHttpAuthPresent( requestMock );
 
     HttpServletResponse responseMock = mock( HttpServletResponse.class );
@@ -265,6 +280,7 @@ public class PentahoBasicProcessingFilterTest {
   public void testWhenSessionIdValidAndBasicAuthPresentAndSessionIsNotAuthenticatedAndSessionFlushedIsPresentThenConfiguresAndClearsIt()
     throws ServletException, IOException {
 
+    configureRequestMockAsBrowser( requestMock );
     configureRequestMockWithBasicHttpAuthPresent( requestMock );
 
     Cookie sessionFlushedCookieMock = createSessionFlushedCookieMock();
@@ -290,6 +306,7 @@ public class PentahoBasicProcessingFilterTest {
   public void testWhenSessionIdValidAndBasicAuthPresentAndSessionIsNotAuthenticatedAndSessionFlushedIsPresentThenDelegatesToAuthenticationEntryPoint()
     throws ServletException, IOException {
 
+    configureRequestMockAsBrowser( requestMock );
     configureRequestMockWithBasicHttpAuthPresent( requestMock );
 
     Cookie sessionFlushedCookieMock = createSessionFlushedCookieMock();
@@ -379,5 +396,94 @@ public class PentahoBasicProcessingFilterTest {
   }
   // endregion
 
+  // endregion
+
+  // region [helix] CWBA-703: valid credentials win over a stale session cookie for clients that are not browsers
+  @Test
+  public void testWhenSessionIdInvalidAndBasicAuthPresentAndNotABrowserThenProceedsToBaseClass()
+    throws ServletException, IOException {
+
+    // A script (curl) sends valid credentials and a session cookie the server no longer knows.
+    configureRequestMockWithInvalidRequestedSessionId( requestMock );
+    when( requestMock.getHeader( "Authorization" ) ).thenReturn(
+      "Basic " + Base64.getEncoder().encodeToString( "admin:password".getBytes( StandardCharsets.UTF_8 ) ) );
+    when( requestMock.getHeader( "User-Agent" ) ).thenReturn( "curl/8.7.1" );
+    Cookie sessionIdCookieMock = createSessionIdCookieMock();
+    when( requestMock.getCookies() ).thenReturn( new Cookie[] { sessionIdCookieMock } );
+    when( requestMock.getSession() ).thenReturn( mock( HttpSession.class ) );
+    when( authenticationManagerMock.authenticate( any() ) ).thenReturn(
+      UsernamePasswordAuthenticationToken.authenticated( "admin", null, Collections.emptyList() ) );
+
+    HttpServletResponse responseMock = mock( HttpServletResponse.class );
+    FilterChain filterChainMock = mock( FilterChain.class );
+    PentahoBasicProcessingFilter filterSpy = spy( createBasicProcessingFilter() );
+
+    filterSpy.doFilter( requestMock, responseMock, filterChainMock );
+
+    // The credentials are checked and win: the request goes on, signed in, with no 401 prompt.
+    verify( authenticationManagerMock, times( 1 ) ).authenticate( any() );
+    verify( authenticationEntryPointMock, never() ).commence( any(), any(), any() );
+    verify( filterChainMock, times( 1 ) ).doFilter( requestMock, responseMock );
+    // and no session-flushed cookie is left on a script
+    verify( responseMock, never() ).addCookie( any() );
+  }
+
+  @Test
+  public void testWhenSessionIdInvalidAndBasicAuthPresentAndNoUserAgentThenProceedsToBaseClass()
+    throws ServletException, IOException {
+
+    configureRequestMockWithInvalidRequestedSessionId( requestMock );
+    configureRequestMockWithBasicHttpAuthPresent( requestMock );
+
+    HttpServletResponse responseMock = mock( HttpServletResponse.class );
+    FilterChain filterChainMock = mock( FilterChain.class );
+    PentahoBasicProcessingFilter filterSpy = spy( createBasicProcessingFilter() );
+    doNothing().when( filterSpy ).doFilterInternalSuper( any(), any(), any() );
+
+    filterSpy.doFilter( requestMock, responseMock, filterChainMock );
+
+    verify( authenticationEntryPointMock, never() ).commence( any(), any(), any() );
+    verify( filterSpy, times( 1 ) ).doFilterInternalSuper( requestMock, responseMock, filterChainMock );
+  }
+
+  @Test
+  public void testWhenSessionIdValidAndBasicAuthPresentAndSessionFlushedIsPresentAndNotABrowserThenProceedsToBaseClass()
+    throws ServletException, IOException {
+
+    configureRequestMockWithBasicHttpAuthPresent( requestMock );
+    when( requestMock.getHeader( "User-Agent" ) ).thenReturn( "Java-http-client/21" );
+    Cookie sessionFlushedCookieMock = createSessionFlushedCookieMock();
+    when( requestMock.getCookies() ).thenReturn( new Cookie[] { sessionFlushedCookieMock } );
+
+    HttpServletResponse responseMock = mock( HttpServletResponse.class );
+    FilterChain filterChainMock = mock( FilterChain.class );
+    PentahoBasicProcessingFilter filterSpy = spy( createBasicProcessingFilter() );
+    doNothing().when( filterSpy ).doFilterInternalSuper( any(), any(), any() );
+
+    filterSpy.doFilter( requestMock, responseMock, filterChainMock );
+
+    verify( authenticationEntryPointMock, never() ).commence( any(), any(), any() );
+    verify( filterSpy, times( 1 ) ).doFilterInternalSuper( requestMock, responseMock, filterChainMock );
+  }
+
+  @Test
+  public void testWhenSessionIdInvalidAndBasicAuthPresentAndSecFetchHeaderPresentThenDelegatesToAuthenticationEntryPoint()
+    throws ServletException, IOException {
+
+    configureRequestMockWithInvalidRequestedSessionId( requestMock );
+    configureRequestMockWithBasicHttpAuthPresent( requestMock );
+    // A browser that does not say Mozilla/ is still a browser when it sends Sec-Fetch-* headers.
+    when( requestMock.getHeader( "User-Agent" ) ).thenReturn( "SomeBrowser/1.0" );
+    when( requestMock.getHeader( "Sec-Fetch-Mode" ) ).thenReturn( "navigate" );
+
+    HttpServletResponse responseMock = mock( HttpServletResponse.class );
+    FilterChain filterChainMock = mock( FilterChain.class );
+    PentahoBasicProcessingFilter filterSpy = spy( createBasicProcessingFilter() );
+
+    filterSpy.doFilter( requestMock, responseMock, filterChainMock );
+
+    verify( authenticationEntryPointMock, times( 1 ) ).commence( eq( requestMock ), eq( responseMock ), any() );
+    verify( filterSpy, never() ).doFilterInternalSuper( requestMock, responseMock, filterChainMock );
+  }
   // endregion
 }
