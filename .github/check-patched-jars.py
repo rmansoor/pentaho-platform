@@ -76,6 +76,14 @@ FIXES = {
         ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
          'Method isRefused:'),
     ],
+    # Kettle's core, from rmansoor/pentaho-kettle. StagedPluginChanges is new with CWDI-361, so a stock jar lacks the
+    # class and javap fails for it; vfsc's VFS options (CWBA-741) are the "vfsc" next to "pvfs" in getFileSystemOptions.
+    'kettle-core': [
+        ('CWDI-361 the Plugin Manager\'s staged changes are applied at start-up', 'org/pentaho/di/core/plugins/StagedPluginChanges',
+         'public static void apply(org.pentaho.di.core.logging.LogChannelInterface);'),
+        ('CWBA-741 vfsc:// files get the step\'s variables', 'org/pentaho/di/core/vfs/KettleVFSImpl',
+         '// String vfsc'),
+    ],
     # Kettle's engine, from rmansoor/pentaho-kettle. Both methods are new with the fix.
     'kettle-engine': [
         ('CWDI-342 shared object managers take the repository lock first', 'org/pentaho/di/shared/BaseSharedObjectsManager',
@@ -101,6 +109,17 @@ FIXES = {
         ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
          'org/pentaho/reporting/platform/plugin/ReportContentGenerator$ReportFailedException."<init>":'),
     ],
+    # Oak's shaded Guava, rebuilt with Guava 33.7.2 by the patched-libraries workflow (CWBA-666). Nothing in it is
+    # ours to find with javap, so the jar is checked by checksum (SHA256) and by the Guava it embeds.
+    'oak-shaded-guava': [],
+}
+# jar name -> sha256 of the one published build, and the Guava version the jar must embed (CWBA-666). Drop both
+# when an Oak release ships Guava 33.7.2 or newer and the server goes back to Apache's jar.
+SHA256 = {
+    'oak-shaded-guava': '265ad5f7f6b074eef5e219dd3b12c73a9432df03ad26b9b2a4371ebb242da94d',
+}
+EMBEDDED_GUAVA = {
+    'oak-shaded-guava': '33.7.2-jre',
 }
 # where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
 # webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
@@ -167,6 +186,16 @@ def copies(root):
 
 def missing(jar, name):
     """The fixes the jar doesn't have."""
+    if name in SHA256:
+        with open(jar, 'rb') as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        if digest != SHA256[name]:
+            yield f'the published build (sha256 {SHA256[name][:16]}, got {digest[:16]})'
+        with zipfile.ZipFile(jar) as z:
+            props = z.read('META-INF/maven/com.google.guava/guava/pom.properties').decode() \
+                if 'META-INF/maven/com.google.guava/guava/pom.properties' in z.namelist() else ''
+        if f'version={EMBEDDED_GUAVA[name]}' not in props.splitlines():
+            yield f'Guava {EMBEDDED_GUAVA[name]} inside'
     for fix, cls, expected in FIXES[name]:
         p = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
         found = expected.search(p.stdout) if isinstance(expected, re.Pattern) else expected in p.stdout

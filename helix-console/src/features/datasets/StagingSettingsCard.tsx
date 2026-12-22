@@ -4,6 +4,7 @@ import { Button, Card, toast } from '@helix/ui';
 import { datasetKeys, describeError, useConnectionNames, useDatasetSource } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
+import { StagingMovePanel } from './StagingMovePanel';
 
 const inputClass = 'h-10 rounded-control border border-border-strong bg-surface px-3 text-fg';
 
@@ -76,10 +77,11 @@ export function StagingSettingsCard() {
             </Button>
           </div>
           <p className="m-0 text-[12.5px] text-fg-muted">
-            {(connection || defaults?.connection) === 'Hibernate'
+            {['hibernate', 'quartz', 'jackrabbit'].includes((connection || defaults?.connection || '').toLowerCase())
               ? t('datasets.staging.repositoryWarning')
               : t('datasets.staging.moveNote')}
           </p>
+          <StagingMovePanel connections={connections.data ?? []} moved={state.data.moved ?? 0} />
         </>
       )}
     </Card>

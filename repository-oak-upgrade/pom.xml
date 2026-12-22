@@ -65,36 +65,51 @@
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-api</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-core-spi</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-core</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-store-spi</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-store-document</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-segment-tar</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <!-- CWBA-666: Oak 2.8.0's shaded Guava, rebuilt with Guava 33.7.2 (CVE-2026-102554) and published by the
+           patched-libraries workflow; every Oak dependency here excludes Apache's. Drop it, and the exclusions,
+           once an Oak release ships Guava 33.7.2 or newer. -->
+      <groupId>org.pentaho.helix.patched</groupId>
+      <artifactId>oak-shaded-guava</artifactId>
       <version>${oak.version}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-security-spi</artifactId>
       <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
       <!-- the old segment store, as oak-upgrade has it -->

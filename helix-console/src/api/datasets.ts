@@ -516,6 +516,54 @@ export interface StagingSettings {
 export interface StagingState extends StagingSettings {
   saved: StagingSettings;
   defaults: StagingSettings;
+  /** For administrators: datasets moved to another database whose old tables are kept until the move is undone or finished (CWBA-413). */
+  moved?: number;
+}
+
+export type StagingMoveItemState = 'READY' | 'MOVED' | 'SKIPPED' | 'FAILED';
+
+/** One dataset in a move of uploaded data (CWBA-413). */
+export interface StagingMoveItem {
+  id: string;
+  name?: string;
+  connection?: string;
+  table?: string;
+  rows?: number;
+  appended: number;
+  /** False: a file it was loaded from is gone, so it can't be loaded again (its data still moves). */
+  reloadable?: boolean;
+  published: boolean;
+  canMove: boolean;
+  reason?: string;
+  state?: StagingMoveItemState;
+  movedTo?: string;
+  error?: string;
+  warning?: string;
+}
+
+/** A dry run, or a move running or done. */
+export interface StagingMove {
+  to: string;
+  schema?: string;
+  state: 'DRY_RUN' | 'RUNNING' | 'DONE';
+  by?: string;
+  started?: string;
+  finished?: string;
+  moved: number;
+  failed: number;
+  left: number;
+  datasets: StagingMoveItem[];
+  /** Data Source Wizard models from uploaded files that weren't upgraded to datasets; they stay where they are. */
+  wizardModels: string[];
+}
+
+/** What undo or finish did with one moved dataset. */
+export interface StagingMoveOutcome {
+  id: string;
+  name?: string;
+  state: 'MOVED' | 'SKIPPED' | 'FAILED';
+  reason?: string;
+  warning?: string;
 }
 
 /** A report that uses a dataset (CWBA-80): directly, or a dashboard showing one that does (`via`). */
@@ -916,6 +964,16 @@ export interface DatasetSource {
   staging(signal?: AbortSignal): Promise<StagingState>;
   /** Administrators: change where uploaded files are loaded; empty values go back to the server's defaults. */
   setStaging(settings: StagingSettings): Promise<StagingState>;
+  /** Administrators: what moving the data of datasets loaded from files to `to` would do; nothing changes (CWBA-413). */
+  planStagingMove(to: string, schema?: string): Promise<StagingMove>;
+  /** Administrators: start that move in the background; from then on uploaded files load into `to`. */
+  startStagingMove(to: string, schema?: string): Promise<StagingMove>;
+  /** Administrators: the move running now or the last one; undefined when none ran since the server started. */
+  stagingMove(signal?: AbortSignal): Promise<StagingMove | undefined>;
+  /** Administrators: move back what a move moved, except datasets loaded again since. */
+  undoStagingMove(): Promise<StagingMoveOutcome[]>;
+  /** Administrators: drop the old tables a move kept; undo is no longer possible. */
+  finishStagingMove(): Promise<StagingMoveOutcome[]>;
 }
 
 /** The HTTP implementation, loaded with the first call (CWBA-597: it isn't needed for the first screen). */
@@ -947,6 +1005,7 @@ export const datasetKeys = {
   connections: ['datasets', 'connections'] as const,
   tables: (connection: string) => ['datasets', 'tables', connection] as const,
   staging: ['datasets', 'staging'] as const,
+  stagingMove: ['datasets', 'staging', 'move'] as const,
   assistant: ['datasets', 'assistant'] as const,
   suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
   lineage: (id: string) => ['datasets', 'lineage', id] as const,

@@ -94,12 +94,15 @@ function useSettled<T>(value: T, ms: number): T {
   return settled;
 }
 
-/** Repository or cloud connection: where the generated content goes. */
-export function OutputKindChoice({ cloud, onChange }: { cloud: boolean; onChange: (cloud: boolean) => void }) {
+/** Where a schedule's output goes: the repository, a cloud connection, or (reports only) a connector table. */
+export type OutputKind = 'repository' | 'cloud' | 'connector';
+
+/** Repository or cloud connection, or a connector table when `connector` is offered: where the generated content goes. */
+export function OutputKindChoice({ kind, onChange, connector = false }: { kind: OutputKind; onChange: (kind: OutputKind) => void; connector?: boolean }) {
   const name = useId();
-  const option = (value: boolean, label: string) => (
+  const option = (value: OutputKind, label: string) => (
     <label className="flex min-h-6 cursor-pointer items-center gap-2 text-[13.5px]">
-      <input type="radio" name={name} checked={cloud === value} onChange={() => onChange(value)} className="size-4 accent-[var(--hx-accent)]" />
+      <input type="radio" name={name} checked={kind === value} onChange={() => onChange(value)} className="size-4 accent-[var(--hx-accent)]" />
       {label}
     </label>
   );
@@ -107,8 +110,9 @@ export function OutputKindChoice({ cloud, onChange }: { cloud: boolean; onChange
     <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
       <legend className="mb-1 p-0 text-[13px] font-semibold text-fg-soft">{t('schedules.cloud.saveIn')}</legend>
       <div className="flex flex-wrap gap-x-5 gap-y-1">
-        {option(false, t('schedules.cloud.repository'))}
-        {option(true, t('schedules.cloud.cloud'))}
+        {option('repository', t('schedules.cloud.repository'))}
+        {option('cloud', t('schedules.cloud.cloud'))}
+        {connector && option('connector', t('schedules.connector.kind'))}
       </div>
     </fieldset>
   );

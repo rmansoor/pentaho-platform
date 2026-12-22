@@ -19,6 +19,7 @@ import {
   type Sample,
   type Sharing,
   type StagingState,
+  type StagingMove,
   type StagedTable,
   type Stored,
   type JoinSuggestion,
@@ -182,6 +183,9 @@ export type FixtureDatasetSource = DatasetSource & {
   shares: Map<string, Sharing>;
   /** The Data Source Wizard's sources still on the server. */
   wizard: WizardSource[];
+  /** CWBA-413: the move of uploaded data running or last run, and the datasets moved whose old tables are kept. */
+  move?: StagingMove;
+  movedFrom: Map<string, { connection: string; table: string }>;
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
   /** Profiles to answer with, by dataset id; others are worked out from the sample. */
@@ -404,12 +408,49 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     return { table: staged, version, republished: d.legacy?.domainId ? true : undefined };
   };
   let staging: StagingState = { connection: 'Hibernate', saved: {}, defaults: { connection: 'Hibernate' } };
+  const planMove = (to: string, schema: string | undefined, state: StagingMove['state']): StagingMove => {
+    if (['hibernate', 'quartz', 'jackrabbit'].includes(to.toLowerCase())) {
+      throw new DatasetError(422, 'validation-failed', `"${to}" is one of the server's own databases; uploaded data goes in a database of its own, such as Datasets`, 'to');
+    }
+    const datasets = [...stored.values()]
+      .map((e) => e.definition)
+      .filter((d) => d.source?.type === 'FILE' && d.source.file?.stagingTable && d.source.connection)
+      .map((d) => {
+        const moved = source.movedFrom.has(d.id!);
+        const same = d.source!.connection === to;
+        return {
+          id: d.id!,
+          name: d.name,
+          connection: d.source!.connection,
+          table: d.source!.file!.stagingTable,
+          rows: moved || same ? undefined : 1200,
+          appended: 0,
+          reloadable: d.source!.file!.path !== 'inventory.csv',
+          published: Boolean(d.legacy?.domainId),
+          canMove: !moved && !same,
+          reason: moved ? 'Moved before: undo or finish that move first' : same ? `Already on ${to}` : undefined,
+          state: moved || same ? ('SKIPPED' as const) : ('READY' as const),
+        };
+      });
+    return {
+      to,
+      schema,
+      state,
+      by: 'admin',
+      moved: 0,
+      failed: 0,
+      left: datasets.filter((i) => i.canMove).length,
+      datasets,
+      wizardModels: source.wizard.filter((w) => w.kind === 'CSV' && w.status !== 'UPGRADED').map((w) => w.name ?? w.domainId),
+    };
+  };
   const source: FixtureDatasetSource = {
     calls: [],
     stored,
     loadSteps: 0,
     shares: new Map(),
     wizard: structuredClone(WIZARD_SOURCES),
+    movedFrom: new Map(),
     history: new Map(),
     schedules: new Map(),
     canCertify: false,
@@ -1268,7 +1309,57 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return source.assistantTestError ? { ok: false, error: source.assistantTestError } : { ok: true };
     },
     async staging() {
-      return structuredClone(staging);
+      return structuredClone({ ...staging, moved: source.movedFrom.size });
+    },
+    async planStagingMove(to, schema) {
+      source.calls.push(`plan move ${to}`);
+      return planMove(to, schema, 'DRY_RUN');
+    },
+    async startStagingMove(to, schema) {
+      source.calls.push(`start move ${to}`);
+      source.move = planMove(to, schema, 'RUNNING');
+      return structuredClone(source.move);
+    },
+    async stagingMove() {
+      const move = source.move;
+      if (move?.state === 'RUNNING') {
+        // the first look after the start finds it done
+        for (const item of move.datasets.filter((i) => i.canMove)) {
+          const entry = stored.get(item.id)!;
+          source.movedFrom.set(item.id, { connection: entry.definition.source!.connection!, table: entry.definition.source!.file!.stagingTable! });
+          entry.definition.source!.connection = move.to;
+          item.state = 'MOVED';
+          item.movedTo = `DS_${item.id.toUpperCase()}_MOVED`;
+          entry.definition.source!.file!.stagingTable = item.movedTo;
+        }
+        move.moved = move.datasets.filter((i) => i.state === 'MOVED').length;
+        move.left = 0;
+        move.state = 'DONE';
+        move.finished = new Date().toISOString();
+        const saved = { connection: move.to };
+        staging = { ...saved, saved, defaults: staging.defaults };
+      }
+      return move ? structuredClone(move) : undefined;
+    },
+    async undoStagingMove() {
+      source.calls.push('undo move');
+      const out = [...source.movedFrom].map(([id, from]) => {
+        const d = stored.get(id)!.definition;
+        d.source!.connection = from.connection;
+        d.source!.file!.stagingTable = from.table;
+        return { id, name: d.name, state: 'MOVED' as const };
+      });
+      source.movedFrom.clear();
+      source.move = undefined;
+      staging = { connection: staging.defaults.connection, saved: {}, defaults: staging.defaults };
+      return out;
+    },
+    async finishStagingMove() {
+      source.calls.push('finish move');
+      const out = [...source.movedFrom.keys()].map((id) => ({ id, name: stored.get(id)!.definition.name, state: 'MOVED' as const }));
+      source.movedFrom.clear();
+      source.move = undefined;
+      return out;
     },
     async setStaging(settings) {
       source.calls.push(`staging ${settings.connection ?? '-'} ${settings.schema ?? '-'}`);

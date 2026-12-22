@@ -93,6 +93,10 @@ public class AccessDecisionRecordTest {
     { "/plugin/studio-pipelines/api/v1/worker/runs" + RUN + "/claim", null, "x=1" },
     { "/plugin/studio-pipelines/api/v1/worker/runs" + RUN + "/cancel", null, null },
     { "/plugin/studio-pipelines/api/v1/worker/runs/0E9F0C4C-1B2A-4C3D-8E9F-0A1B2C3D4E5F/claim", null, null },
+    // CWBA-624d: workers' run grant calls, without a session
+    { "/api/grants/v1/bind", null, null }, { "/api/grants/v1/renew", null, null },
+    { "/api/grants/v1/connections/resolve", null, null }, { "/api/grants/v1/bind", null, "x=1" },
+    { "/api/grants/v1/revoke", null, null }, { "/api/grants/v1/connections/resolvex", null, null },
     { "/content/common-ui/resources/web/a/b.js", null, null }, { "/content/common-ui/resources/web/b.js", null, "v=1" },
     { "/content/common-ui/resources/web/b.css", null, null },
     { "/js/require-js-cfg.js", null, null }, { "/js/require-js-cfg.js", null, "x=1" }, { "/js/require-js-cfg.jsx", null, null },
