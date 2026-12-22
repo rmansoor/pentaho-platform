@@ -77,7 +77,9 @@ Or into Oak's file store (one server, no database: `oak.store=segment`), instead
 
 `--source-driver`/`--source-url` are the database behind `jdbc/jackrabbit` (the configuration reaches it through
 JNDI, which the tool does not have). `--check` runs the pre-flight only. Exit code 0: done and verified; 1: errors in
-the report (nothing is copied when the pre-flight finds errors).
+the report (nothing is copied when the pre-flight finds errors); 2: refused or not confirmed; 3: nothing to migrate,
+the source home has no Jackrabbit 2 repository (`workspaces/<name>/workspace.xml`), as on a server that never ran on
+Jackrabbit 2 (nothing is read or written).
 
 The target database must be one Oak supports: H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2 (not HSQLDB).
 

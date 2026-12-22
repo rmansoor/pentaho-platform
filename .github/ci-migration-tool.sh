@@ -3,7 +3,8 @@
 # part of the server zip. Checks, against the server zip it goes with:
 #   1. the server zip has neither the tool nor Apache's oak-upgrade fat jar;
 #   2. the tool zip unzips into the server folder as documented, and its jars carry no other library's classes;
-#   3. the tool starts on the server's own libraries (migrate-repository.sh --check on the fresh server);
+#   3. the tool starts on the server's own libraries: migrate-repository.sh --check on the fresh server says there is
+#      nothing to migrate and exits 3;
 #   4. the migration tests (a Jackrabbit 2 repository copied into Oak's both stores, verified) pass on the classpath the
 #      script builds: migrate-repository/lib, then the server's WEB-INF/lib and tomcat/lib. Not Maven's classpath.
 # Usage: ci-migration-tool.sh <server zip> <tool zip> <work dir>
@@ -45,7 +46,11 @@ echo "exit code $code"
 if grep -qE 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|LinkageError|SLF4J\(W\): No SLF4J' <<< "$out"; then
   fail "migrate-repository.sh --check: a class is missing or clashes on the server's classpath"
 fi
-[ "$code" -le 2 ] || fail "migrate-repository.sh --check ended with $code"
+# a new server has no Jackrabbit 2 repository: one clear line and exit code 3 (nothing to migrate), no stack trace
+[ "$code" -eq 3 ] || fail "migrate-repository.sh --check on a new server ended with $code, not 3 (nothing to migrate)"
+grep -q 'No Jackrabbit 2 repository in .*nothing to migrate' <<< "$out" \
+  || fail "migrate-repository.sh --check on a new server did not say there is nothing to migrate"
+! grep -q 'Exception' <<< "$out" || fail "migrate-repository.sh --check on a new server printed an exception"
 
 echo "== 4. the migration tests on that classpath"
 mod=repository-oak-migration
