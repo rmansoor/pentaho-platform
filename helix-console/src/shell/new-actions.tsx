@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Database, FilePlus2, FolderPlus, Upload, type LucideIcon } from 'lucide-react';
 import { usePluginNewItems } from '../api/plugin-menu';
+import { newItemCantSendCsrf } from '../api/csrf-legacy';
 import { useSession } from '../api/repo-context';
 import type { Permissions } from '../api/bootstrap';
 import { useLayoutStore } from './layout-store';
@@ -49,8 +50,9 @@ export function useNewActions(target: string): NewActionItem[] {
     ...(canUploadTo(p, session.userName, target) ? [{ id: 'upload', label: t('shell.uploadFiles'), Icon: Upload, run: () => setAction('upload') }] : []),
     // A data source needs both Manage Data Sources (hasDataAccess) and Create Content.
     ...(p.hasDataAccess && p.canCreate ? [{ id: 'connection', label: t('shell.databaseConnection'), Icon: Database, run: () => setAction('connection') }] : []),
-    // Plugins' New items stay as their plugins declare them; the plugin checks what it needs.
-    ...pluginItems.map((item) => ({
+    // Plugins' New items stay as their plugins declare them; the plugin checks what it needs. While the server checks
+    // for the CSRF token, editors that can't send it are left out (CWBA-746).
+    ...pluginItems.filter((item) => !(session.csrfEnforced && newItemCantSendCsrf(item.url))).map((item) => ({
       id: `plugin:${item.url}`,
       label: item.label,
       Icon: FilePlus2,

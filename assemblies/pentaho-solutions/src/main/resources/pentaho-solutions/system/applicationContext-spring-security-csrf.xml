@@ -156,15 +156,16 @@
 
   <!-- region CSRF Services -->
 
-  <!-- [helix] Enforcement moved out of CE: the CsrfGateFilter is in the optional Helix Security Web plugin
-       (helix-security-web-plugin), which picks up the configuration published here. Without the
-       plugin this file only declares configuration and nothing is enforced. -->
+  <!-- [helix] CE checks every state-changing request signed in by the session cookie: csrfProtectionFilter in
+       applicationContext-spring-security.xml, settings csrf-enforce and csrf-exempt-paths (CWBA-746). The optional Helix
+       Security Web plugin's CsrfGateFilter, which uses the configuration published here, checks its endpoint list
+       as well. Both use the same session token. -->
 
   <!-- JAX-RS Resource for obtaining a CSRF token.
 
     Has to be declared in the separate app context of `pentahoServices.spring.xml`,
     so that it gets exposed under /api/csrf/token.
-    Returns 204 with no token headers unless the plugin's CsrfGateFilter is installed and enabled.
+    Returns 204 with the token headers, which csrfProtectionFilter (on its chain) provides.
     Should not require authentication, so that a token can be obtained for login.
 
     <bean class="org.pentaho.platform.security.web.jaxrs.csrf.CsrfTokenService" scope="request" />

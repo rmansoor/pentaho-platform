@@ -111,6 +111,11 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     String version();
 
     String systemSetting( String name );
+
+    /** A system.properties setting ({@code system.<name>}), or "" when unset. */
+    default String systemProperty( String name ) {
+      return "";
+    }
   }
 
   private final Sources sources;
@@ -267,6 +272,9 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     for ( String name : List.of( "documentation-url", "startup-perspective", "show-only-perspective" ) ) {
       out.put( name, read( "system setting " + name, () -> sources.systemSetting( name ), "" ) );
     }
+    // Cross-site request protection (CWBA-746): the console hides editors that can't send the token while it is on.
+    String enforce = read( "system property csrf-enforce", () -> sources.systemProperty( "csrf-enforce" ), "" );
+    out.put( "csrf-enforce", "false".equalsIgnoreCase( enforce == null ? "" : enforce.trim() ) ? "false" : "true" );
     return out;
   }
 
@@ -371,6 +379,13 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     @Override
     public String systemSetting( String name ) {
       return PentahoSystem.getSystemSetting( name, "" );
+    }
+
+    @Override
+    public String systemProperty( String name ) {
+      ISystemConfig config = PentahoSystem.get( ISystemConfig.class );
+      String value = config == null ? null : config.getProperty( "system." + name );
+      return value == null ? "" : value;
     }
   }
 }
