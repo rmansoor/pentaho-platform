@@ -37,7 +37,9 @@ import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import jakarta.servlet.http.HttpServletRequest;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
 
 /** CWBA-624c: the PDI designer gets a JDBC connection's details by name, as the signed-in user, never cached. */
 public class ConnectorConnectionsResourceTest {
@@ -47,7 +49,9 @@ public class ConnectorConnectionsResourceTest {
 
   private ConnectorRegistry registry;
   private IPentahoSession session;
-  private final Set<String> granted = new HashSet<>( Set.of( "org.pentaho.repository.create" ) );
+  private final Set<String> granted = new HashSet<>( Set.of( "org.pentaho.repository.create",
+    "org.pentaho.repository.use-shared-connections" ) );
+  private HttpServletRequest request;
   private final List<String> asked = new ArrayList<>();
   private ConnectionResolver resolver;
 
@@ -68,12 +72,15 @@ public class ConnectorConnectionsResourceTest {
     session = mock( IPentahoSession.class );
     when( session.isAuthenticated() ).thenReturn( true );
     when( session.getName() ).thenReturn( "suzy" );
+    request = mock( HttpServletRequest.class );
+    when( request.getRemoteAddr() ).thenReturn( "10.0.0.7" );
     resolver = ( connector, name ) -> {
       asked.add( connector + "/" + name );
       return switch ( name ) {
         case "sales" -> Optional.of( new ConnectionResolver.Resolved( "jdbc:h2:mem:sales",
           Map.of( "user", "sa", "password", "pw" ) ) );
         case "locked" -> throw new ConnectorException( ConnectorException.Reason.AUTH, "you may not use it" );
+        case "vault" -> throw new ServerConnectionResolver.ServerOnlyException();
         case "broken" -> throw new ConnectorException( ConnectorException.Reason.CONFIG, "its secret settings can't be read" );
         default -> Optional.empty();
       };
@@ -87,7 +94,7 @@ public class ConnectorConnectionsResourceTest {
 
   private Response ask( String body ) {
     return new ConnectorConnectionsResource( () -> session, () -> Optional.of( registry ), () -> resolver,
-      granted::contains ).resolve( body );
+      granted::contains ).resolve( body, request );
   }
 
   private static JsonNode json( Response r ) throws Exception {
@@ -143,5 +150,42 @@ public class ConnectorConnectionsResourceTest {
     assertEquals( 400, ask( "{\"connector\":\"h2\"}" ).getStatus() );
     assertEquals( 400, ask( "{\"connector\":\"h2\",\"name\":7}" ).getStatus() );
     assertEquals( 400, ask( "not json" ).getStatus() );
+  }
+
+  @Test
+  public void withoutUseSharedConnectionsTheAnswerIsTheNotFoundBody() throws Exception {
+    Response missing = ask( "{\"connector\":\"h2\",\"name\":\"nobody\"}" );
+    granted.remove( "org.pentaho.repository.use-shared-connections" );
+    Response refused = ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" );
+    assertEquals( 404, missing.getStatus() );
+    assertEquals( 403, refused.getStatus() );
+    assertEquals( missing.getEntity(), refused.getEntity() );
+    assertEquals( List.of( "h2/nobody" ), asked );
+    // administrators may, as the repository unmasks passwords for them
+    granted.add( "org.pentaho.security.administerSecurity" );
+    assertEquals( 200, ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" ).getStatus() );
+    String cache = refused.getHeaderString( "Cache-Control" );
+    assertTrue( cache, cache.contains( "no-store" ) );
+  }
+
+  @Test
+  public void withUseSharedConnectionsItResolves() {
+    assertEquals( 200, ask( "{\"connector\":\"h2\",\"name\":\"sales\"}" ).getStatus() );
+  }
+
+  @Test
+  public void aConnectionKeptOnTheServerIsRefused() throws Exception {
+    Response r = ask( "{\"connector\":\"h2\",\"name\":\"vault\"}" );
+    assertEquals( 403, r.getStatus() );
+    assertEquals( "SERVER_ONLY", json( r ).get( "code" ).asText() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+  }
+
+  @Test
+  public void theAuditNamesTheClientSafely() {
+    assertEquals( "10.0.0.7", ConnectorConnectionsResource.client( request ) );
+    when( request.getRemoteAddr() ).thenReturn( "1.2.3.4\nforged=1" );
+    assertEquals( "1.2.3.4_forged_1", ConnectorConnectionsResource.client( request ) );
+    assertEquals( "unknown", ConnectorConnectionsResource.client( null ) );
   }
 }

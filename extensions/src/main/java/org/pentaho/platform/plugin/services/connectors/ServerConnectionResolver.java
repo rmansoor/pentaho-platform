@@ -52,12 +52,26 @@ import org.slf4j.LoggerFactory;
  */
 public class ServerConnectionResolver implements ConnectionResolver {
 
+  /**
+   * The connection attribute behind "Usable by workers" (CWBA-624d): {@code N} keeps the connection on the server, so
+   * its details never go to a worker or the PDI designer. Absent or anything else means usable (the default).
+   */
+  public static final String USABLE_BY_WORKERS = "HELIX_USABLE_BY_WORKERS";
+
+  /** Refused because the connection is kept on the server. */
+  public static final class ServerOnlyException extends ConnectorException {
+    public ServerOnlyException() {
+      super( ConnectorException.Reason.AUTH, "the connection is kept on the server" );
+    }
+  }
+
   private static final Logger log = LoggerFactory.getLogger( ServerConnectionResolver.class );
 
   private final Supplier<IPentahoSession> session;
   private final Supplier<String> systemUser;
   private final Function<IPentahoSession, IDatasourceMgmtService> connections;
   private final Function<IPentahoSession, IDatabaseDialectService> dialects;
+  private boolean outsideServer;
 
   public ServerConnectionResolver() {
     this( PentahoSessionHolder::getSession,
@@ -73,6 +87,22 @@ public class ServerConnectionResolver implements ConnectionResolver {
     this.systemUser = systemUser;
     this.connections = connections;
     this.dialects = dialects;
+  }
+
+  /**
+   * The same resolver for a client outside the server (the PDI designer): a connection whose "Usable by workers"
+   * switch is off is refused with {@link ServerOnlyException}.
+   */
+  public ServerConnectionResolver outsideServer() {
+    this.outsideServer = true;
+    return this;
+  }
+
+  /** Whether a connection's details may leave the server: on unless its switch says {@code N}. */
+  public static boolean usableOutsideServer( IDatabaseConnection connection ) {
+    java.util.Map<String, String> a = connection.getAttributes();
+    String v = a == null ? null : a.get( USABLE_BY_WORKERS );
+    return v == null || !( "N".equalsIgnoreCase( v.trim() ) || "false".equalsIgnoreCase( v.trim() ) );
   }
 
   @Override
@@ -103,6 +133,9 @@ public class ServerConnectionResolver implements ConnectionResolver {
     if ( connection == null || connection.getDatabaseType() == null
       || !ConnectorDialect.shortName( connectorId ).equals( connection.getDatabaseType().getShortName() ) ) {
       return Optional.empty();
+    }
+    if ( outsideServer && !usableOutsideServer( connection ) ) {
+      throw new ServerOnlyException();
     }
     IDatabaseDialectService dialectService = dialects.apply( s );
     IDatabaseDialect dialect = dialectService == null ? null : dialectService.getDialect( connection );
