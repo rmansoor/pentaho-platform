@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<layout xmlns="http://reporting.pentaho.org/namespaces/engine/classic/bundle/layout/1.0" 
+        xmlns:xml="http://www.w3.org/XML/1998/namespace" 
+        xmlns:style="http://reporting.pentaho.org/namespaces/engine/classic/bundle/style/1.0" 
+        xmlns:core="http://reporting.pentaho.org/namespaces/engine/attributes/core" 
+        xmlns:html="http://reporting.pentaho.org/namespaces/engine/attributes/html" 
+        xmlns:swing="http://reporting.pentaho.org/namespaces/engine/attributes/swing" 
+        xmlns:pdf="http://reporting.pentaho.org/namespaces/engine/attributes/pdf" 
+        xmlns:wizard="http://reporting.pentaho.org/namespaces/engine/attributes/wizard">
+  <html:extra-raw-header-content><![CDATA[<link rel="shortcut icon" href="/pentaho-style/favicon.ico" />]]></html:extra-raw-header-content>
+
+  <report-header>
+    <root-level-content>
+      <rectangle>
+        <style:element-style>
+          <style:content-styles draw-shape="false" fill-shape="true" scale="true" keep-aspect-ratio="false" dynamic-height="false" color="#0000cc" stroke-weight="1" stroke-style="solid"/>
+          <style:spatial-styles x="0" y="0" min-width="100%" min-height="50"/>
+        </style:element-style>
+      </rectangle>
+      <label>
+        <style:element-style>
+          <style:common-styles alignment="center" vertical-alignment="middle"/>
+          <style:content-styles color="white"/>
+          <style:text-styles font-face="Arial" bold="true" italic="false" font-size="18"/>
+          <style:spatial-styles x="0" y="0" min-width="100%" min-height="50"/>
+        </style:element-style>
+        <core:value>Exciting Quadrant Data</core:value>
+      </label>
+      <text-field core:field="PARAMETER_TITLE">
+        <style:element-style>
+          <style:common-styles alignment="left" vertical-alignment="middle"/>
+          <style:content-styles color="black"/>
+          <style:text-styles font-face="Arial" bold="true" italic="false" font-size="12"/>
+          <style:spatial-styles x="0" y="50" min-width="100%" min-height="50"/>
+        </style:element-style>
+      </text-field>
+    </root-level-content>
+  </report-header>
+  <group>
+    <fields>
+    </fields>
+    <group-header>
+      <root-level-content>
+      </root-level-content>
+    </group-header>
+    <group-body>
+      <group core:name="RegionGroup">
+        <fields>
+          <field>REGION</field>
+        </fields>
+        <group-header>
+          <root-level-content>
+            <style:element-style>
+              <style:text-styles font-face="Arial" bold="true" italic="false" font-size="18"/>
+            </style:element-style>
+            <text-field core:field="REGION">
+              <style:element-style>
+                <style:content-styles color="#009999"/>
+                <style:spatial-styles x="0" y="0" min-width="310" min-height="23"/>
+              </style:element-style>
+            </text-field>
+          </root-level-content>
+        </group-header>
+        <group-body>
+          <group core:name="DepartmentGroup">
+            <fields>
+              <field>DEPARTMENT</field>
+              <field>REGION</field>
+            </fields>
+            <group-header>
+              <root-level-content>
+                <style:element-style>
+                  <style:text-styles font-face="Arial" bold="true" italic="false" font-size="11"/>
+                </style:element-style>
+                <rectangle>
+                  <style:element-style>
+                    <style:content-styles draw-shape="false" fill-shape="true" scale="true" keep-aspect-ratio="false" dynamic-height="false" color="#ff6600" stroke-weight="1" stroke-style="solid"/>
+                    <style:spatial-styles x="0" y="0" min-width="100%" min-height="100%"/>
+                  </style:element-style>
+                </rectangle>
+                <message>
+                  <style:element-style>
+                    <style:content-styles color="white"/>
+                    <style:text-styles font-size="12"/>
+                    <style:spatial-styles x="0" y="4" min-width="100%" min-height="18"/>
+                  </style:element-style>
+                  <core:value>Department: $(DEPARTMENT)</core:value>
+                </message>
+                <label>
+                  <style:element-style>
+                    <style:spatial-styles x="19" y="25" min-width="227" min-height="14"/>
+                  </style:element-style>
+                  <core:value>Position</core:value>
+                </label>
+                <label>
+                  <style:element-style>
+                    <style:spatial-styles x="246" y="25" min-width="98" min-height="14"/>
+                  </style:element-style>
+                  <core:value>Actual</core:value>
+                </label>
+                <label>
+                  <style:element-style>
+                    <style:spatial-styles x="344" y="25" min-width="98" min-height="14"/>
+                  </style:element-style>
+                  <core:value>Budget</core:value>
+                </label>
+                <label>
+                  <style:element-style>
+                    <style:spatial-styles x="442" y="25" min-width="98" min-height="14"/>
+                  </style:element-style>
+                  <core:value>Variance</core:value>
+                </label>
+              </root-level-content>
+            </group-header>
+            <data-body>
+              <details-header>
+              </details-header>
+              <details>
+                <root-level-content>
+                  <style:element-style>
+                    <style:text-styles font-face="Arial" font-size="10"/>
+                  </style:element-style>
+                  <text-field core:field="POSITIONTITLE">
+                    <style:element-style>
+                      <style:spatial-styles x="19" y="0" min-width="227" min-height="12"/>
+                    </style:element-style>
+                  </text-field>
+                  <number-field core:field="ACTUAL" core:format-string="$#,##0">
+                    <style:element-style>
+                      <style:common-styles alignment="right"/>
+                      <style:spatial-styles x="246" y="0" min-width="98" min-height="12"/>
+                    </style:element-style>
+                  </number-field>
+                  <number-field core:field="BUDGET" core:format-string="$#,##0">
+                    <style:element-style>
+                      <style:common-styles alignment="right"/>
+                      <style:spatial-styles x="344" y="0" min-width="98" min-height="12"/>
+                    </style:element-style>
+                  </number-field>
+                  <number-field core:field="VARIANCE" core:format-string="$#,##0" core:name="Variance Field">
+                    <style:element-style>
+                      <style:common-styles alignment="right"/>
+                      <style:spatial-styles x="442" y="0" min-width="98" min-height="12"/>
+                    </style:element-style>
+                    <style-expression style-key="paint" formula="report:IF([VARIANCE] &lt; 0; &quot;red&quot;;&quot;black&quot;)"/>
+                  </number-field>
+                </root-level-content>
+              </details>
+              <no-data>
+                <root-level-content>
+                </root-level-content>
+              </no-data>
+              <details-footer>
+              </details-footer>
+            </data-body>
+            <group-footer>
+              <root-level-content>
+                <style:element-style>
+                  <style:text-styles font-face="Arial" bold="true" italic="false" font-size="11"/>
+                  <style:spatial-styles min-height="24"/>
+                </style:element-style>
+                <rectangle>
+                  <style:element-style>
+                    <style:content-styles draw-shape="true" fill-shape="true" scale="true" keep-aspect-ratio="false" dynamic-height="false" color="#66ff66" stroke-weight="1" stroke-style="solid"/>
+                    <style:spatial-styles x="19" y="0" min-width="100%" min-height="14"/>
+                  </style:element-style>
+                </rectangle>
+                <label>
+                  <style:element-style>
+                    <style:spatial-styles x="19" y="0" min-width="227" min-height="14"/>
+                  </style:element-style>
+                  <core:value>Total</core:value>
+                </label>
+                <number-field core:field="DepartmentActual" core:format-string="$#,##0">
+                  <style:element-style>
+                    <style:common-styles alignment="right"/>
+                    <style:spatial-styles x="246" y="0" min-width="98" min-height="14"/>
+                  </style:element-style>
+                </number-field>
+                <number-field core:field="DepartmentBudget" core:format-string="$#,##0">
+                  <style:element-style>
+                    <style:common-styles alignment="right"/>
+                    <style:spatial-styles x="344" y="0" min-width="98" min-height="14"/>
+                  </style:element-style>
+                </number-field>
+                <number-field core:field="DepartmentVariance" core:format-string="$#,##0" core:name="Variance Department Field">
+                  <style:element-style>
+                    <style:common-styles alignment="right"/>
+                    <style:spatial-styles x="442" y="0" min-width="98" min-height="14"/>
+                  </style:element-style>
+                  <style-expression style-key="paint" formula="report:IF([DepartmentVariance] &lt; 0; &quot;red&quot;;&quot;black&quot;)"/>
+                </number-field>
+              </root-level-content>
+            </group-footer>
+          </group>
+        </group-body>
+        <group-footer>
+          <root-level-content>
+            <style:element-style>
+              <style:band-styles pagebreak-after="true"/>
+              <style:text-styles font-face="Arial" bold="true" italic="false" font-size="12"/>
+            </style:element-style>
+            <rectangle>
+              <style:element-style>
+                <style:content-styles draw-shape="false" fill-shape="true" scale="true" keep-aspect-ratio="false" dynamic-height="false" color="#009999" stroke-weight="1" stroke-style="solid"/>
+                <style:spatial-styles x="0" y="0" min-width="100%" min-height="100%"/>
+              </style:element-style>
+            </rectangle>
+            <message>
+              <style:element-style>
+                <style:content-styles color="white"/>
+                <style:spatial-styles x="0" y="0" min-width="246" min-height="15"/>
+              </style:element-style>
+              <core:value>$(REGION) Total</core:value>
+            </message>
+            <number-field core:field="RegionActual" core:format-string="$#,##0">
+              <style:element-style>
+                <style:common-styles alignment="right"/>
+                <style:spatial-styles x="246" y="0" min-width="98" min-height="15"/>
+              </style:element-style>
+            </number-field>
+            <number-field core:field="RegionBudget" core:format-string="$#,##0">
+              <style:element-style>
+                <style:common-styles alignment="right"/>
+                <style:spatial-styles x="344" y="0" min-width="98" min-height="15"/>
+              </style:element-style>
+            </number-field>
+            <number-field core:field="RegionVariance" core:format-string="$#,##0" core:name="Variance Region Field">
+              <style:element-style>
+                <style:common-styles alignment="right"/>
+                <style:spatial-styles x="442" y="0" min-width="98" min-height="15"/>
+              </style:element-style>
+              <style-expression style-key="paint" formula="report:IF([RegionVariance] &lt; 0; &quot;red&quot;;&quot;black&quot;)"/>
+            </number-field>
+          </root-level-content>
+        </group-footer>
+      </group>
+    </group-body>
+    <group-footer>
+      <root-level-content>
+      </root-level-content>
+    </group-footer>
+  </group>
+  <report-footer>
+    <root-level-content>
+    </root-level-content>
+  </report-footer>
+</layout>
