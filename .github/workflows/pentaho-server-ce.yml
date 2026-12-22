@@ -191,6 +191,37 @@ jobs:
   # A stable public download for other builds (the Studio plugins compile against its jars). Not held back by the
   # smoke job: the smoke uses the plugins' builds, and those builds use this zip, so a red smoke flags the run
   # without stopping the plugins' CI.
+  # CWBA-591: the Plugin Manager end to end on a fresh server from this zip: install, upgrade, an upgrade that can't
+  # load, roll back and remove, staged with the zip's helix-plugins.sh and checked through the API. Its test plugin is
+  # built in the job, so it needs no other repository.
+  plugin-manager-e2e:
+    needs: build
+    name: Plugin Manager e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - name: Install, upgrade, a failed start, roll back and remove
+        run: bash .github/ci-plugin-manager-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/pm-e2e"
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-manager-e2e-logs
+          path: ${{ runner.temp }}/pm-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
+
   publish:
     needs: build
     if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)
