@@ -22,6 +22,14 @@ no handle, there are no connections and nothing can be saved.
 Which datasets read from a connection (checked before a rename or delete), and the names PDI file connections already
 take, come from data-access's `IVfsConnectionUsage`.
 
+## Why the manifest doesn't require data-access
+
+`helix-plugin.json` has no `requires.plugins: data-access`. data-access is not a managed package (it has no
+`helix-plugin.json`), so the Plugin Manager could never satisfy that requirement and would refuse this plugin
+everywhere. Two guards stand in for it: the plugin doesn't register its service or output target when another one is
+registered already (an older data-access), and without the handle from a data-access that grants it there are no
+connections and nothing can be saved.
+
 ## Build
 
     mvn -pl helix-cloud-storage-plugin -am install
