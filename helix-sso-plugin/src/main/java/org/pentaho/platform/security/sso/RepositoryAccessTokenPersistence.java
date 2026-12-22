@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -24,19 +26,26 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
 /**
- * Access tokens in the repository: one hidden file per token under {@code /etc/helix-sso/tokens}
- * (admin-only, like the rest of {@code /etc}), holding the token's SHA-256 hash, never the token.
- * Read and written as the system user.
+ * Access tokens in the repository: one hidden file per token under {@code /etc/helix-sso/tokens}, holding the
+ * token's SHA-256 hash, never the token, and sealed with this server's key ({@link RecordSeal}). Read and written as
+ * the system user; only sealed tokens with an expiry are taken.
  */
 public class RepositoryAccessTokenPersistence implements AccessTokenPersistence {
+
+  private static final Log logger = LogFactory.getLog( RepositoryAccessTokenPersistence.class );
 
   static final String TOKENS = RepositoryFederatedUserPersistence.ROOT + "/tokens";
 
   private final Supplier<IUnifiedRepository> repository;
+  private final RecordSeal seal;
+  /** Files already reported as refused, so that each is logged once. */
+  private final Set<String> refused = ConcurrentHashMap.newKeySet();
   private final RepositoryFederatedUserPersistence.SystemRunner system;
 
   public RepositoryAccessTokenPersistence() {
@@ -46,12 +55,13 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
         ISecurityHelper helper = SecurityHelper.getInstance();
         return helper.runAsSystem( work );
       }
-    } );
+    }, RecordSeal.forPlatform() );
   }
 
-  RepositoryAccessTokenPersistence( Supplier<IUnifiedRepository> repository, RepositoryFederatedUserPersistence.SystemRunner system ) {
+  RepositoryAccessTokenPersistence( Supplier<IUnifiedRepository> repository, RepositoryFederatedUserPersistence.SystemRunner system, RecordSeal seal ) {
     this.repository = repository;
     this.system = system;
+    this.seal = seal;
   }
 
   @Override
@@ -69,7 +79,7 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
           continue;
         }
         NodeRepositoryFileData data = repo.getDataForRead( file.getId(), NodeRepositoryFileData.class );
-        AccessToken token = data == null ? null : fromNode( data.getNode() );
+        AccessToken token = data == null ? null : accepted( file, data.getNode() );
         if ( token != null ) {
           out.add( token );
         }
@@ -78,11 +88,38 @@ public class RepositoryAccessTokenPersistence implements AccessTokenPersistence 
     } );
   }
 
+  /**
+   * The record in a file, if this server sealed it: the repository's permissions don't keep others from writing
+   * here, so a file is taken only with a seal that holds. Anything else is refused and logged once.
+   */
+  private AccessToken accepted( RepositoryFile file, DataNode node ) {
+    if ( !seal.holds( node ) ) {
+      return refuse( file, "it is not sealed by this server" );
+    }
+    AccessToken record = fromNode( node );
+    if ( record != null && record.getExpires() == null ) {
+      return refuse( file, "it has no expiry" );
+    }
+    return record;
+  }
+
+  private AccessToken refuse( RepositoryFile file, String why ) {
+    if ( refused.add( String.valueOf( file.getId() ) ) ) {
+      logger.warn( "Ignored the token file " + file.getPath() + " (" + file.getId() + "): " + why );
+    }
+    return null;
+  }
+
+  /** The ids of the files refused so far. */
+  Set<String> refused() {
+    return Set.copyOf( refused );
+  }
+
   @Override
   public void save( AccessToken token ) throws Exception {
     system.run( () -> {
       IUnifiedRepository repo = repo();
-      NodeRepositoryFileData data = new NodeRepositoryFileData( toNode( token ) );
+      NodeRepositoryFileData data = new NodeRepositoryFileData( seal.seal( toNode( token ) ) );
       RepositoryFile existing = repo.getFile( TOKENS + RepositoryFile.SEPARATOR + fileName( token.getId() ) );
       if ( existing == null ) {
         repo.createFile( folder( repo ).getId(),

@@ -99,6 +99,10 @@ jobs:
       - name: Check that the zip has our library fixes
         run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-554: the server states its versions and patched libraries for the Plugin Manager; the file must match the zip.
+      - name: Check the server's provides.json
+        run: python3 .github/check-provides.py "${{ steps.zip.outputs.path }}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
