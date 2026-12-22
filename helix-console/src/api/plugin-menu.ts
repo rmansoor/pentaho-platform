@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod/mini';
 import { CONTEXT_ROOT, getJson, getText } from './http';
-import { currentLocale } from '../i18n';
+import { currentLocale, isPseudo, pseudo } from '../i18n';
 
 /*
  * What plugins add to the New menu, read from what they already declare for PUC, so a plugin shows
@@ -358,8 +358,12 @@ export function usePluginNewItems() {
   const source = useContext(Context);
   const locale = currentLocale();
   return useQuery({
-    queryKey: ['plugin-menu', 'new', locale],
-    queryFn: ({ signal }) => pluginNewItems(source, locale, signal).catch(() => [] as PluginNewItem[]),
+    queryKey: ['plugin-menu', 'new', locale, isPseudo()],
+    queryFn: ({ signal }) =>
+      pluginNewItems(source, locale, signal)
+        // the pseudo-locale (CWBA-54) covers the plugins' labels too, so a clipped one shows in a layout check
+        .then((items) => (isPseudo() ? items.map((i) => ({ ...i, label: pseudo(i.label) })) : items))
+        .catch(() => [] as PluginNewItem[]),
     staleTime: Infinity,
   });
 }

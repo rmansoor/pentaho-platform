@@ -66,6 +66,13 @@
 
   <!-- insert additional context-params -->
 
+  <!-- [helix] CWBA-725: frame-ancestors 'self' (and X-Frame-Options SAMEORIGIN) on every response, unless a page sends
+       its own frame-ancestors policy (the Studio Dashboards view does, for its listed embed hosts). -->
+  <filter>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.FrameAncestorsFilter</filter-class>
+  </filter>
+
   <filter> <!-- This must be the first filter listed in the web.xml -->
     <filter-name>Set Character Encoding Filter</filter-name>
     <filter-class>org.pentaho.platform.web.http.filters.PentahoAwareCharacterEncodingFilter</filter-class>
@@ -153,6 +160,11 @@
   </filter>
 
   <!-- insert additional filters -->
+
+  <filter-mapping>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
 
   <filter-mapping>
     <filter-name>Pentaho Path Decoding Filter</filter-name>
