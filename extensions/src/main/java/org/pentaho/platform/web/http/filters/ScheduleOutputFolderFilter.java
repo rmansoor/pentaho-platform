@@ -337,13 +337,6 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Choose the cloud connection for the output." );
       return;
     }
-    for ( JsonNode p : root.path( "jobParameters" ) ) {
-      if ( "output-target".equals( p.path( "name" ).asText() ) && p.path( "stringValue" ).toString().toLowerCase( Locale.ROOT ).contains( "html" ) ) {
-        refuse( res, HttpServletResponse.SC_BAD_REQUEST,
-          "HTML output can't be saved to a cloud connection: choose PDF, Excel or CSV for this report." );
-        return;
-      }
-    }
     org.pentaho.platform.api.scheduler2.ICloudOutputTarget target = platform.cloudOutput();
     org.pentaho.platform.api.scheduler2.IScheduler scheduler = platform.scheduler();
     if ( target == null || scheduler == null ) {
@@ -366,6 +359,21 @@ public class ScheduleOutputFolderFilter implements Filter {
       runAs = replacing.getUserName();
       if ( !runAs.equals( me ) && !platform.isAdministrator() ) {
         refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only " + runAs + " or an administrator can change this schedule." );
+        return;
+      }
+    }
+    // CWBA-541: HTML only for a report (.prpt), saved as one page with its pictures in it
+    String input = root.path( "inputFile" ).asText( "" );
+    if ( input.isBlank() && replacing != null && replacing.getJobParams() != null ) {
+      Object kept = replacing.getJobParams().get( org.pentaho.platform.util.ActionUtil.QUARTZ_STREAMPROVIDER_INPUT_FILE );
+      input = kept == null ? "" : String.valueOf( kept );
+    }
+    boolean report = input.toLowerCase( Locale.ROOT ).endsWith( ".prpt" );
+    for ( JsonNode p : root.path( "jobParameters" ) ) {
+      if ( !report && "output-target".equals( p.path( "name" ).asText() )
+        && p.path( "stringValue" ).toString().toLowerCase( Locale.ROOT ).contains( "html" ) ) {
+        refuse( res, HttpServletResponse.SC_BAD_REQUEST,
+          "HTML output can be saved to a cloud connection only for a report (.prpt): choose PDF, Excel or CSV for this file." );
         return;
       }
     }

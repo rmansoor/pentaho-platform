@@ -305,7 +305,7 @@ export const schedules: Catalog['schedules'] = {
     noSubfolders: 'Hier gibt es keine Ordner',
     foldersFailed: 'Die Ordner konnten nicht aufgelistet werden: {message}',
     badFolder: 'Ein Ordner darf nicht mit / beginnen und kein .. , \\ oder % enthalten',
-    note: 'Gespeichert als PDF, Excel oder CSV (nicht HTML). In eine VFS-Verbindung gespeicherte Ausgaben werden nicht an E-Mails angehängt.',
+    note: 'Gespeichert als PDF, Excel, CSV oder bei einem Bericht auch als HTML: eine Seite mit den Bildern darin. Links im Bericht zurück zum Server funktionieren aus der Verbindung heraus nicht. In eine VFS-Verbindung gespeicherte Ausgaben werden nicht an E-Mails angehängt.',
   },
   // CWBA-608: Fälligkeiten, die kein Server ausgeführt hat (Scheduler-Cluster)
   history: {

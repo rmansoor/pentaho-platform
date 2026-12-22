@@ -54,6 +54,10 @@ public class CloudRunActionInvoker implements IActionInvoker {
       return delegate.invokeAction( action, user, params );
     }
     cloud.beginRun();
+    if ( params != null ) {
+      // CWBA-541: a report's HTML as one page whose pictures can be put into it
+      cloud.prepareHtmlPage( params );
+    }
     IActionInvokeStatus status;
     try {
       status = delegate.invokeAction( action, user, params );

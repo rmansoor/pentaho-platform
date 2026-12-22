@@ -106,7 +106,11 @@ public class CloudScheduleFilterTest {
   }
 
   private static String schedule( String output, String outputTarget ) {
-    return "{\"jobName\":\"Sales\",\"inputFile\":\"/public/Sales.prpt\",\"outputFile\":\"" + output + "\","
+    return schedule( "/public/Sales.prpt", output, outputTarget );
+  }
+
+  private static String schedule( String input, String output, String outputTarget ) {
+    return "{\"jobName\":\"Sales\",\"inputFile\":\"" + input + "\",\"outputFile\":\"" + output + "\","
       + "\"simpleJobTrigger\":{\"uiPassParam\":\"RUN_ONCE\",\"repeatCount\":0,\"repeatInterval\":0},\"jobParameters\":["
       + ( outputTarget != null ? "{\"name\":\"output-target\",\"type\":\"string\",\"stringValue\":[\"" + outputTarget + "\"]}," : "" )
       + "{\"name\":\"ActionAdapterQuartzJob-ActionUser\",\"type\":\"string\",\"stringValue\":[\"suzy\"]}]}";
@@ -125,9 +129,11 @@ public class CloudScheduleFilterTest {
     ScheduleOutputFolderFilter suzy = as( "suzy", false );
     String ok = schedule( "cloud:c1/reports", "pageable/pdf" );
 
-    MockHttpServletResponse res = refused( suzy, post( "/job", schedule( "cloud:c1/reports", "table/html;page-mode=page" ) ) );
+    // CWBA-541: HTML only for a report (.prpt)
+    MockHttpServletResponse res = refused( suzy, post( "/job", schedule( "/public/Sales.xanalyzer", "cloud:c1/reports", "table/html;page-mode=page" ) ) );
     assertEquals( 400, res.getStatus() );
-    assertEquals( "HTML output can't be saved to a cloud connection: choose PDF, Excel or CSV for this report.", res.getContentAsString() );
+    assertEquals( "HTML output can be saved to a cloud connection only for a report (.prpt): choose PDF, Excel or CSV for this file.",
+      res.getContentAsString() );
 
     when( target.check( "c1", "reports", "suzy" ) ).thenReturn( ICloudOutputTarget.Check.NOT_SHARED );
     res = refused( suzy, post( "/job", ok ) );
@@ -206,6 +212,10 @@ public class CloudScheduleFilterTest {
 
     assertEquals( 200, res.getStatus() );
     assertEquals( "suzy\tSales\tnew", res.getContentAsString() );
+
+    // CWBA-541: a report's HTML is saved too
+    res = refused( as( "suzy", false ), post( "/job", schedule( "cloud:c1/reports", "table/html;page-mode=page" ) ) );
+    assertEquals( 200, res.getStatus() );
     verify( scheduler ).removeJob( "temp" );
     verify( target ).check( eq( "c1" ), eq( "reports" ), eq( "suzy" ) );
   }
