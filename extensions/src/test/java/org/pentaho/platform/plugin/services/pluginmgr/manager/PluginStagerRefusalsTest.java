@@ -186,6 +186,8 @@ public class PluginStagerRefusalsTest {
       () -> needsNewerHelix( "sales", "1.1.0" ).signedBy( key ), null, in, false ) );
     b.append( run( "downgrade + needs newer helix", () -> installed( "sales", "1.2.0" ),
       () -> needsNewerHelix( "sales", "1.1.0" ).signedBy( key ), null, up, false ) );
+    b.append( run( "library carrying server files", none, () -> TestHpk.of( "common", "1.0.0", "library" )
+      .text( "server/plugin.xml", "<plugin name=\"common\"/>" ).signedBy( key ), null, in, false ) );
     b.append( run( "library + installed", () -> installed( "common", "1.0.0" ),
       () -> TestHpk.of( "common", "1.1.0", "library" ).signedBy( key ), null, in, false ) );
     b.append( run( "waiting + no provides.json", () -> {

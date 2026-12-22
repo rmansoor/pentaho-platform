@@ -42,6 +42,8 @@ installed + needs newer helix | stage INSTALL | CLASH: sales is already installe
 installed + needs newer helix | preview | HELIX_VERSION: Plugin sales 1.1.0 needs Helix >=3.0.0; this server is Helix 1.0.0
 downgrade + needs newer helix | stage UPGRADE | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
 downgrade + needs newer helix | preview | CLASH: Plugin sales 1.1.0 is older than the installed 1.2.0; going back to an older version is only possible with Roll back
+library carrying server files | stage INSTALL | ok
+library carrying server files | preview | ok
 library + installed | stage INSTALL | BAD_MANIFEST: Plugin common 1.1.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
 library + installed | preview | BAD_MANIFEST: Plugin common 1.1.0 has nothing to install on a Helix server (no server/ or pdi/ part); it is a library: the plugins that use it carry their own copy
 waiting + no provides.json | stage INSTALL | CLASH: sales already has a change waiting for the next start of the server
