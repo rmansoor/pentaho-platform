@@ -7,7 +7,7 @@ Everything here is generated: no real patients, providers, companies or people.
 |---|---|---|---|---|
 | `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
 | `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
-| `retail` (Larkfield Outfitters, a home, garden and outdoor retailer; working name) | `Retail` (`jdbc/Retail`) | to follow | to follow | to follow |
+| `retail` (a home, garden and outdoor retailer; its name is a working name, see below) | `Retail` (`jdbc/Retail`) | `Retail` | `retail.xmi` | `/public/Retail` |
 
 All three cover January 2022 to November 2026.
 
@@ -42,8 +42,9 @@ The data has realistic shapes to find:
 
 **retail** (CWBA-525): 3,000 customers in four regions, 132 products in 20 categories and 6 departments, 10 stores,
 3 warehouses, 29 promotions, about 9,100 orders with 18,500 order lines (stores and a web shop), 1,200 returns and
-monthly stock by product and warehouse (23,000 rows). The script is held under 6 MB: `generate.py` stops when it is
-bigger (3.3 MB now).
+monthly stock by product and warehouse (23,000 rows). The order lines and returns repeat their order's keys
+(customer, channel, store, promotion, product), so the cubes, models and datasets need no join to the order. The
+script is held under 6 MB: `generate.py` stops when it is bigger (3.8 MB now).
 
 The data has realistic shapes to find:
 - a November-December peak and a spring garden season
@@ -52,7 +53,17 @@ The data has realistic shapes to find:
 - promotions that lift orders and cut margin; Black Friday week has the deepest discount (25%) and the largest lift
 - returns higher online (8.0% of lines) than in stores (5.5%)
 - a patio-heater supply gap in August-October 2023: stockouts and lost sales, then a slow restart
-- loyalty tiers: Platinum customers spend about ten times as much as plain members
+- loyalty tiers: a Platinum customer who buys spends more than eight times as much as a member who buys, in more
+  orders of about the same size
+
+## The retail company's name
+
+The retail company's name is a working name until the owner confirms it (CWBA-525). It is written in one place, `NAME` in
+`retail.py`: the company (`COMPANY`), its private-label brand and its store names come from it, and so do the metadata
+domain's name and the dashboard's title. Identifiers never use it: the database, connection, Mondrian catalog, metadata
+domain id, Studio folder (`/public/Retail`) and dataset ids say "retail", and SKUs and order numbers start with `RT-`.
+To rename it, change `NAME` and run `generate.py --only retail`, `metadata_spec.py` with `MetadataBuilder.java`, and
+`studio_samples.py`.
 
 ## Regenerating
 
@@ -66,7 +77,7 @@ The output is the same every time for a given `--seed`, and only the Python 3 st
 The generator stops on a duplicate primary key or a foreign key with no parent row, because the server's startup
 loader would otherwise drop the whole batch without saying so.
 
-The metadata domains (`samples/healthcare.xmi`, `samples/saas.xmi`) are built from `metadata_spec.py` by
+The metadata domains (`samples/healthcare.xmi`, `samples/saas.xmi`, `samples/retail.xmi`) are built from `metadata_spec.py` by
 `MetadataBuilder.java`, against a Pentaho server's own jars:
 
 ```sh
@@ -77,6 +88,18 @@ java -cp "$W/lib/*:/tmp/spec" MetadataBuilder /tmp/spec/healthcare.json ../../..
 # check every model: generates SQL with SqlGenerator and runs it against a loaded copy of the database
 java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .../healthcare.xmi jdbc:hsqldb:file:/path/healthcaredb
 ```
+
+`MondrianCheck.java` checks a Mondrian schema against its seed script: it loads the script into an in-memory HSQLDB and
+runs every visible measure of every cube against every level of every dimension of that cube (505 queries for
+`Retail`, 709 for `SaaS`):
+
+```sh
+javac -proc:none -d /tmp/mc -cp "$W/lib/*:<sqltool.jar>" MondrianCheck.java
+java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck ../../src/main/resources/data/hsqldb/retail.script \
+  ../../../pentaho-samples/src/main/resources/samples/Retail.mondrian.xml "Orders/Avg Delivery Days/Store"
+```
+
+The last argument names a pair that is empty by design: store orders have no delivery time.
 
 ## Reports made in the web Report Designer
 
@@ -91,7 +114,7 @@ stops when one is missing. To change one, edit it in the designer, download it a
 
 ## Who can read the metadata models
 
-Everyone signed in can read the models of both domains, and administrators can change them
+Everyone signed in can read the models of all three domains, and administrators can change them
 (`MetadataBuilder.java`). A model without this setting is for administrators only, and reports on it fail for everyone
 else with "Failed to parse query".
 
@@ -112,7 +135,7 @@ under a second. The standalone `start_hypersonic` scripts keep the sample databa
 
 ## Notes
 
-- `SET DATABASE SQL AVG SCALE 4` in both scripts gives averages four decimals. Without it HSQLDB cuts the average of a
+- `SET DATABASE SQL AVG SCALE 4` in the seed scripts gives averages four decimals. Without it HSQLDB cuts the average of a
   whole-number column (scores, waits, days) off to a whole number. It runs on every start, so databases that already
   exist get it too.
 - The platform stores imported metadata domain ids with `.xmi` appended (the manifest says `healthcare`, the

@@ -14,7 +14,7 @@ const open = (admin = createFixtureAdminSource(), path = '/home') =>
 async function openTokens(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await within(rail()).findByRole('button', { name: 'Account: admin' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Access tokens' }));
-  return screen.getByRole('dialog', { name: 'Access tokens' });
+  return screen.findByRole('dialog', { name: 'Access tokens' });
 }
 
 describe('Access tokens (CWBA-293)', () => {

@@ -21,7 +21,7 @@ describe('Upload progress', () => {
     await screen.findByRole('grid', { name: 'Files in Reports' }, { timeout: 3000 });
     await user.click(screen.getByRole('button', { name: /^New/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Upload files' }));
-    const dialog = screen.getByRole('dialog', { name: 'Upload files' });
+    const dialog = await screen.findByRole('dialog', { name: 'Upload files' });
     await user.upload(within(dialog).getByLabelText(/Drop files here/), [new File(['PK'], 'Big archive.zip', { type: 'application/zip' })]);
     await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
 
