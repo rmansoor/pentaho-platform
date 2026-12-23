@@ -15,6 +15,7 @@ export const home = {
   open: 'Open {name}',
   justNow: 'just now',
   create: 'Create',
+  createGroups: { present: 'Analyse and present', data: 'Prepare data', files: 'Files' },
   moreFor: 'More for {name}',
   showInFolder: 'Show in folder',
   showInFolderNamed: 'Show {name} in its folder',

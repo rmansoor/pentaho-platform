@@ -60,7 +60,8 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
           items={actions.map((a, i) => ({
             label: a.label,
             icon: <a.Icon size={15} aria-hidden="true" />,
-            separatorBefore: !!a.plugin && !actions[i - 1]?.plugin && i > 0,
+            // a line between the groups: make something, prepare data, files (CWBA-785, H2)
+            separatorBefore: i > 0 && actions[i - 1]!.group !== a.group,
             onSelect: a.run,
           }))}
           trigger={(props) => (

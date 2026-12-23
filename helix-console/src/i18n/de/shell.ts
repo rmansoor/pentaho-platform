@@ -20,6 +20,7 @@ export const shell: Catalog['shell'] = {
   newFolder: 'Neuer Ordner',
   uploadFiles: 'Dateien hochladen',
   databaseConnection: 'Datenbankverbindung',
+  newDataset: 'Datensatz',
   notFound: 'Seite nicht gefunden',
   notFoundHint: 'Diese Adresse gehört zu keinem Bereich der Konsole.',
   tabs: {

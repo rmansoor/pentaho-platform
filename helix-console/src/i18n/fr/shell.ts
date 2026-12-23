@@ -21,6 +21,7 @@ export const shell: Catalog['shell'] = {
   newFolder: 'Nouveau dossier',
   uploadFiles: 'Téléverser des fichiers',
   databaseConnection: 'Connexion à une base de données',
+  newDataset: 'Jeu de données',
   notFound: 'Page introuvable',
   notFoundHint: 'Cette adresse ne correspond à aucune partie de la console.',
   tabs: {

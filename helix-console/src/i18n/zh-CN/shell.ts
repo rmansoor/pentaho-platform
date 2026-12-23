@@ -21,6 +21,7 @@ export const shell: Catalog['shell'] = {
   newFolder: '新建文件夹',
   uploadFiles: '上传文件',
   databaseConnection: '数据库连接',
+  newDataset: '数据集',
   notFound: '未找到页面',
   notFoundHint: '此地址与控制台的任何部分都不匹配。',
   tabs: {

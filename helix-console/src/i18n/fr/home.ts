@@ -18,6 +18,7 @@ export const home: Catalog['home'] = {
   open: 'Ouvrir {name}',
   justNow: 'à l’instant',
   create: 'Créer',
+  createGroups: { present: 'Analyser et présenter', data: 'Préparer les données', files: 'Fichiers' },
   moreFor: 'Plus pour {name}',
   showInFolder: 'Afficher dans le dossier',
   showInFolderNamed: 'Afficher {name} dans son dossier',
