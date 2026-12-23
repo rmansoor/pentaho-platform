@@ -38,7 +38,13 @@ case "${1:-}" in
     gh run download "$id" -R "$REPO" -n "data-access-plugin-$sha" -D "$STATE/dl"
     zip=$(find "$STATE/dl" -name 'data-access-plugin-*.zip' | head -1)
     [ -f "$zip" ] || { echo "::error::No data-access-plugin zip in run $id"; exit 1; }
-    version=$(.github/ci-mvn.sh -B -ntp -q -N help:evaluate -Dexpression=project.version -DforceStdout | tail -1)
+    # Maven prints its errors to stdout too: keep the output, so a failure here says why instead of exiting silently
+    if ! .github/ci-mvn.sh -B -ntp -q -N help:evaluate -Dexpression=project.version -DforceStdout > "$STATE/version.out" 2>&1; then
+      tail -60 "$STATE/version.out"
+      echo "::error::Could not read the project version (help:evaluate failed, output above)"
+      exit 1
+    fi
+    version=$(tail -1 "$STATE/version.out")
     .github/ci-mvn.sh -B -ntp -N install:install-file -Dfile="$zip" -DgroupId=pentaho -DartifactId=data-access-plugin \
       -Dversion="$version" -Dpackaging=zip -DgeneratePom=true
     jar_sum "$zip" "$JAR_IN_ZIP" > "$STATE/jar.sha256"
