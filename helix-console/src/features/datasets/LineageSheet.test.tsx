@@ -9,6 +9,12 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
 import type { LineageReport } from '../../api/datasets';
 
+/** Opens a dataset row's More menu and picks an action (CWBA-785 D2). */
+async function rowAction(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
+  await user.click(await screen.findByRole('button', { name: `More actions for ${name}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+
 const open = (path: string, datasets: FixtureDatasetSource) =>
   renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets);
 
@@ -27,7 +33,7 @@ describe('Dataset lineage (CWBA-80)', () => {
     await open('/datasets', datasets);
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Lineage of Orders' }));
+    await rowAction(user, 'Orders', 'Lineage');
     const sheet = await screen.findByRole('dialog', { name: 'Lineage of Orders' });
     expect(await within(sheet).findByText('SampleData')).toBeInTheDocument();
     const list = within(sheet).getByRole('list', { name: 'Reports that use it' });
@@ -49,7 +55,7 @@ describe('Dataset lineage (CWBA-80)', () => {
     await open('/datasets', datasets);
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Delete Orders' }));
+    await rowAction(user, 'Orders', 'Delete…');
     const dialog = await screen.findByRole('dialog', { name: /Orders/ });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByText('3 reports use this dataset and stop working when it is deleted.')).toBeInTheDocument();
@@ -104,7 +110,7 @@ describe('Dataset lineage (CWBA-80)', () => {
     const tag = within(list).getByText('Independent model');
     expect(tag).toHaveAttribute('title', 'Made independent in Models: publishing no longer replaces the model for analyses');
 
-    await user.click(screen.getByRole('button', { name: 'Lineage of Orders' }));
+    await rowAction(user, 'Orders', 'Lineage');
     const sheet = await screen.findByRole('dialog', { name: 'Lineage of Orders' });
     expect(await within(sheet).findByText(/^Model for analyses Orders, since .*\(suzy\)$/)).toBeInTheDocument();
     expect(within(sheet).queryByText(/^Model for reports/)).toBeNull();

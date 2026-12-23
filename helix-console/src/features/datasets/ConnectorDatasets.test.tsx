@@ -125,7 +125,8 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     const datasets = createFixtureDatasetSource();
     datasets.stored.get('regional-sales')!.definition.connectorOutput = { nativeConnection: 'Shop', nativeTable: { namespace: ['analytics'], name: 'sales' }, mode: 'APPEND' };
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Refresh data of Regional sales' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for Regional sales' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Refresh data…' }));
     const sheet = await screen.findByRole('dialog', { name: 'Refresh "Regional sales"' });
     await user.click(await within(sheet).findByRole('button', { name: 'Write to Shop: analytics.sales now' }));
     expect(await screen.findByText('Wrote 2 rows to analytics.sales')).toBeInTheDocument();

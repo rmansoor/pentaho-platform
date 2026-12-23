@@ -9,6 +9,12 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
 import { DatasetError } from '../../api/datasets';
 
+/** Opens a dataset row's More menu and picks an action (CWBA-785 D2). */
+async function rowAction(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
+  await user.click(await screen.findByRole('button', { name: `More actions for ${name}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+
 const open = (path: string, datasets: FixtureDatasetSource = createFixtureDatasetSource()) =>
   renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets).then(
     (r) => ({ ...r, datasets }),
@@ -60,16 +66,18 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
-    let dialog = await screen.findByRole('dialog');
+    await rowAction(user, 'Orders', 'Certify…');
+    let dialog = await screen.findByRole('dialog', { name: 'Certification of "Orders"' });
     expect(dialog).toHaveTextContent('Not certified.');
+    // CWBA-785 D6: certifying and handing over are separate dialogs
+    expect(within(dialog).queryByLabelText('New owner')).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent('Only people with the Certify Datasets permission can certify datasets.');
     expect(within(dialog).queryByRole('button', { name: 'Certify' })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     datasets.canCertify = true;
     await user.click(screen.getByRole('button', { name: 'Refresh' }));
-    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    await rowAction(user, 'Orders', 'Certify…');
     dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Certify' })).toBeInTheDocument());
     await user.type(within(dialog).getByLabelText('Note'), 'Checked against finance');
@@ -79,7 +87,7 @@ describe('Datasets', () => {
     expect(datasets.stored.get('orders')!.definition.certification).toMatchObject({ note: 'Checked against finance' });
     await waitFor(() => expect(items()[0]).toHaveTextContent('Certified'));
 
-    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    await rowAction(user, 'Orders', 'Certify…');
     dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Certified by admin');
     await user.click(within(dialog).getByRole('button', { name: 'Withdraw certification' }));
@@ -91,8 +99,9 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
-    const dialog = await screen.findByRole('dialog');
+    await rowAction(user, 'Orders', 'Change owner…');
+    const dialog = await screen.findByRole('dialog', { name: 'Owner of "Orders"' });
+    expect(dialog).not.toHaveTextContent('Certification');
     await user.type(within(dialog).getByLabelText('New owner'), 'suzy');
     await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
     await waitFor(() => expect(datasets.stored.get('orders')!.definition.owner).toBe('suzy'));
@@ -163,10 +172,17 @@ describe('Datasets', () => {
     const row = items().find((i) => i.textContent!.startsWith('Inventory'))!;
     // Not published: until then reports keep running on the wizard source.
     expect(row).toHaveTextContent('InventoryNot publishedUpgraded');
-    expect(within(row).getByRole('link', { name: 'Download the wizard source Inventory was upgraded from' })).toHaveAttribute(
-      'href',
-      '/fixture/datasets/inventory/wizard-original',
-    );
+    const click = HTMLAnchorElement.prototype.click;
+    let fetched = '';
+    HTMLAnchorElement.prototype.click = function () {
+      fetched = this.getAttribute('href') ?? '';
+    };
+    try {
+      await rowAction(user, 'Inventory', 'Download the wizard source');
+      expect(fetched).toBe('/fixture/datasets/inventory/wizard-original');
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+    }
     const wizard = screen.getByRole('list', { name: 'From the Data Source Wizard' });
     expect(within(wizard).getAllByRole('listitem')[0]).toHaveTextContent('InventoryUpgraded');
     await user.click(within(wizard).getByRole('button', { name: 'Open the dataset Inventory was upgraded to' }));
@@ -257,7 +273,7 @@ describe('Datasets', () => {
     try {
       await open('/datasets');
       await screen.findByRole('list', { name: 'Datasets' });
-      await user.click(screen.getByRole('button', { name: 'Export Orders' }));
+      await rowAction(user, 'Orders', 'Export definition');
       await waitFor(() => expect(downloaded).toBe('orders-dataset.zip'));
       // The fixture's "zip" is the portable dataset.json: no owner, which is this server's.
       const exported = JSON.parse(await urls[0]!.text());
@@ -274,7 +290,7 @@ describe('Datasets', () => {
     const { datasets } = await open('/datasets');
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Delete Orders' }));
+    await rowAction(user, 'Orders', 'Delete…');
     const dialog = screen.getByRole('dialog', { name: 'Delete "Orders"?' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(items()).toHaveLength(1));
@@ -595,7 +611,7 @@ describe('Datasets', () => {
     await open('/datasets', datasets);
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Versions of Orders' }));
+    await rowAction(user, 'Orders', 'Versions');
     const sheet = await screen.findByRole('dialog', { name: 'Versions of Orders' });
     const versions = await within(sheet).findByRole('list', { name: 'Published versions' });
     expect(within(versions).getAllByRole('listitem').map((i) => i.getAttribute('aria-label'))).toEqual(['Version 2', 'Version 1']);

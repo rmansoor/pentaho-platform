@@ -11,7 +11,8 @@ import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api
 const open = async (datasets: FixtureDatasetSource = createFixtureDatasetSource()) => {
   const user = userEvent.setup();
   await renderApp('/datasets', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets);
-  await user.click(await screen.findByRole('button', { name: 'Refresh data of Regional sales' }));
+  await user.click(await screen.findByRole('button', { name: 'More actions for Regional sales' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Refresh data…' }));
   const sheet = await screen.findByRole('dialog', { name: 'Refresh "Regional sales"' });
   await within(sheet).findByText('Loaded from Regional sales.csv');
   return { user, datasets, sheet };
@@ -23,8 +24,13 @@ describe('Refreshing a file dataset', () => {
   it('is offered for file datasets only', async () => {
     await renderApp('/datasets', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(), createFixtureDatasetSource());
     await screen.findByRole('list', { name: 'Datasets' });
-    expect(screen.getByRole('button', { name: 'Refresh data of Regional sales' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Refresh data of Orders' })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More actions for Regional sales' }));
+    expect(await screen.findByRole('menuitem', { name: 'Refresh data…' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'More actions for Orders' }));
+    await screen.findByRole('menuitem', { name: 'Versions' });
+    expect(screen.queryByRole('menuitem', { name: 'Refresh data…' })).not.toBeInTheDocument();
   });
 
   it('adds a file after the dataset\'s files, and records it', async () => {
