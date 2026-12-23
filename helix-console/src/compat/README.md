@@ -24,7 +24,7 @@ This page lists every function the classic console exported: what Helix does wit
 | `mantle_fireEvent(type, params)` | Supported | Calls every handler of that type; a failing handler is logged and doesn't stop the others. | reporting, data-access |
 | `addGlassPaneListener(listener)` | Supported | Calls `glassPaneShown` / `glassPaneHidden` while a modal dialog is open. Returns an id. | reporting, data-access |
 | `removeGlassPaneListenerById(id)` | Supported | Removes the listener. | reporting, data-access |
-| `mantle_notifyGlasspaneListeners(isShown)` | Supported | A plugin reports its own modal opening or closing. Counted, so nested dialogs work. | common-ui `Glasspane.js` |
+| `mantle_notifyGlasspaneListeners(isShown)` | Supported | A plugin reports its own modal opening or closing. Counted, so nested dialogs work. While a plugin's dialog is open the console dims its own chrome (top bar, menu, tabs, the page header) and makes it inert; the frame stays live (CWBA-829). The count resets when the page leaves the frame or the session ends. | common-ui `Glasspane.js` |
 | `mantle_loadOverlay(id)` | Accepted | Recorded. A loaded overlay's menu items that open a page join the command palette (CWBA-41). Menus aren't changed otherwise. | data-access (`startup.dataaccess`) |
 | `mantle_removeOverlay(id)` | Accepted | Forgets the overlay. | — |
 | `registerContentOverlay(id)` | Supported | The overlay's commands show on that page's toolbar. | plugin content pages with toolbar overlays |

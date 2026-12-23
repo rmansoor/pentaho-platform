@@ -60,7 +60,7 @@ export function AdminNav({
           if (!inGroup.length) return null;
           return (
             <div key={g} className="mt-3">
-              <h2 className="m-0 px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.06em] text-fg-muted">{groupLabel(g)}</h2>
+              <h2 className="m-0 px-2.5 pb-1 pt-2 text-[12px] font-bold uppercase tracking-[0.06em] text-fg-muted">{groupLabel(g)}</h2>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {inGroup.map((p) => (
                   <li key={p.id}>

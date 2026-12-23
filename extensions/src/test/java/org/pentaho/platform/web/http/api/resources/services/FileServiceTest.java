@@ -119,6 +119,28 @@ public class FileServiceTest {
     }
   }
 
+  /** CWBA-832: a Report Designer draft isn't shared: its author saves it in a folder first. */
+  @Test
+  public void aReportDesignerDraftsAclIsntChanged() throws Exception {
+    DefaultUnifiedRepositoryWebService repoWs = fileService.getRepoWs();
+    org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto acl =
+      new org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto();
+    try {
+      fileService.setFileAcls( ":home:suzy:.drafts:0f8fad5b-d9cb-469f-a165-70867728950e.prpt", acl );
+      fail( "shared" );
+    } catch ( org.pentaho.platform.repository2.unified.DataSourceFileRefusedException e ) {
+      assertTrue( e.getMessage(), e.getMessage().contains( "unsaved report" ) );
+    }
+    verify( repoWs, never() ).updateAcl( any() );
+    // a saved report's ACL is changed as before
+    RepositoryFileDto saved = new RepositoryFileDto();
+    saved.setId( "id-1" );
+    doReturn( saved ).when( repoWs ).getFile( "/home/suzy/Sales.prpt" );
+    fileService.setFileAcls( ":home:suzy:Sales.prpt", acl );
+    verify( repoWs ).updateAcl( acl );
+    assertEquals( "id-1", acl.getId() );
+  }
+
   @Test( expected = FileService.InvalidNameException.class )
   public void testCreateFile_Forbidden_ControlCharactersFound() throws Exception {
     InputStream inputStream = mock( InputStream.class );

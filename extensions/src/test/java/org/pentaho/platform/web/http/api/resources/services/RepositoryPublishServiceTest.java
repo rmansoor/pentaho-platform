@@ -67,6 +67,30 @@ public class RepositoryPublishServiceTest {
     verify( repositoryPublishService.platformImporter, times( 1 ) ).importFile( mockRepositoryFileImportBundle );
   }
 
+  /** CWBA-832: nothing is published over a Report Designer draft; other paths publish as before. */
+  @Test
+  public void nothingIsPublishedOverAReportDesignerDraft() throws Exception {
+    doReturn( true ).when( repositoryPublishService.policy ).isAllowed( nullable( String.class ) );
+    doReturn( repositoryPublishService.policy ).when( repositoryPublishService ).getPolicy();
+    String draft = "/home/suzy/.drafts/0f8fad5b-d9cb-469f-a165-70867728950e.prpt";
+    try {
+      repositoryPublishService.publishFile( draft, IOUtils.toInputStream( "x" ), java.util.Optional.of( new java.util.Properties() ) );
+      org.junit.Assert.fail( "published" );
+    } catch ( org.pentaho.platform.repository2.unified.DataSourceFileRefusedException e ) {
+      org.junit.Assert.assertTrue( e.getMessage(), e.getMessage().contains( "unsaved report" ) );
+    }
+    try {
+      repositoryPublishService.writeFile( draft, IOUtils.toInputStream( "x" ), true );
+      org.junit.Assert.fail( "written" );
+    } catch ( org.pentaho.platform.repository2.unified.DataSourceFileRefusedException e ) {
+      org.junit.Assert.assertTrue( e.getMessage(), e.getMessage().contains( "unsaved report" ) );
+    }
+    verify( repositoryPublishService.platformImporter, never() ).importFile( any() );
+
+    repositoryPublishService.publishFile( "/home/suzy/.drafts/Sales.prpt", IOUtils.toInputStream( "x" ), java.util.Optional.of( new java.util.Properties() ) );
+    verify( repositoryPublishService.platformImporter, times( 1 ) ).importFile( any() );
+  }
+
   @Test
   public void testWriteFileException() throws Exception {
     String pathId = "path:to:file";

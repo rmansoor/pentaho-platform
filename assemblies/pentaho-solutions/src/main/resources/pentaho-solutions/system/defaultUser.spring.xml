@@ -61,7 +61,7 @@
 	</bean>
 
 	<!-- Only the first administrator is made at start-up (CWBA-525). A server ships with no sample user and no published
-	     password for one: an administrator makes the sample users (Administration > Users > Sample users) and chooses their
+	     password for one: an administrator makes the sample users (Administration > Server > Maintenance > Sample users) and chooses their
 	     passwords. Users that earlier versions made stay; this list never deletes anyone. -->
 	<util:map id="defaultUserRoleMappings">
 		<entry key-ref="singleTenantAdminUserName">

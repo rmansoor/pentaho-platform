@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { resetPluginModal } from '../compat/plugin-modal';
 import { useMutation } from '@tanstack/react-query';
 import { KeyRound, KeySquare, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
@@ -59,6 +60,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
               } catch {
                 /* storage blocked: no notice */
               }
+              resetPluginModal(); // CWBA-829: nothing stays blocked while signing out
               window.location.assign(LOGOUT_URL);
             },
           },

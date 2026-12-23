@@ -1,6 +1,7 @@
 import { useEffect, useId } from 'react';
 import type { MantleEvent } from '../../compat/mantle-bridge';
 import { resetContentState } from '../../compat/content-state';
+import { resetPluginModal } from '../../compat/plugin-modal';
 
 /**
  * The single frame that shows plugin content. Gives the frame an id and, when it goes away,
@@ -10,9 +11,14 @@ import { resetContentState } from '../../compat/content-state';
 export function ContentFrame({ src, title, onLoad }: { src: string; title: string; /** Each time a page has loaded in the frame. */ onLoad?: (frame: HTMLIFrameElement) => void }) {
   const id = `helix-content-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // A new page starts with no Edit or Save until it asks for them (enableContentEdit, enableSave).
+  // Nor any open dialog (CWBA-829): the console never stays blocked by a page that went away.
   useEffect(() => {
     resetContentState();
-    return resetContentState;
+    resetPluginModal();
+    return () => {
+      resetContentState();
+      resetPluginModal();
+    };
   }, [src]);
   useEffect(
     () => () => {

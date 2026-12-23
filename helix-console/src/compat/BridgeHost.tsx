@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { asConsole } from './plugin-modal';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
@@ -110,7 +111,8 @@ export function BridgeHost() {
   useEffect(() => {
     if (modalOpen === reportedOpen.current) return;
     reportedOpen.current = modalOpen;
-    (window as unknown as { mantle_notifyGlasspaneListeners?: (shown: boolean) => void }).mantle_notifyGlasspaneListeners?.(modalOpen);
+    // asConsole: the console's own dialogs don't count as plugin dialogs (CWBA-829).
+    asConsole(() => (window as unknown as { mantle_notifyGlasspaneListeners?: (shown: boolean) => void }).mantle_notifyGlasspaneListeners?.(modalOpen));
   }, [modalOpen]);
 
   const answer = (ok: boolean) => {

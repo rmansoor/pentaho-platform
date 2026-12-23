@@ -59,6 +59,18 @@ export const SCREENS: Screen[] = [
   adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('main').getByRole('textbox', { name: 'Mail server (SMTP host)' }).waitFor()),
   { name: 'report', route: '/view', url: `/view?path=${REPORT}`, ready: text('How many') },
   { name: 'content', route: '/content', url: '/content?url=/pentaho/plugin/sample/page&title=Sample', ready: heading('Sample') },
+  // CWBA-829: the plugin in the frame has a dialog open, so the console's chrome is dimmed and inert.
+  {
+    name: 'content-plugin-dialog',
+    route: '/content',
+    url: '/content?url=/pentaho/plugin/sample/page&title=Sample',
+    ready: async (page) => {
+      await heading('Sample')(page);
+      await page.waitForFunction(() => 'mantle_notifyGlasspaneListeners' in window);
+      await page.evaluate(() => (window as unknown as { mantle_notifyGlasspaneListeners: (shown: boolean) => void }).mantle_notifyGlasspaneListeners(true));
+      await page.getByTestId('console-dim').first().waitFor();
+    },
+  },
   // The sample session has no plugin areas, so this is the route's "not found" state. Its loaded
   // state is the same header and frame as `content`.
   { name: 'plugin-area', route: '/p/$id', url: '/p/sample', ready: heading('Not found') },
