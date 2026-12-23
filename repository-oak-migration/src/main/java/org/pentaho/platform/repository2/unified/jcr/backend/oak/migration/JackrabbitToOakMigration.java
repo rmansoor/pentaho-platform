@@ -233,6 +233,9 @@ public class JackrabbitToOakMigration {
    * Or --install &lt;Pentaho server folder&gt; (what migrate-repository.sh/.bat pass, CWBA-282): every option not
    * given is read from that install ({@link InstallDefaults}), passwords included; it asks before starting unless
    * --yes is given.
+   * <p>
+   * Exit codes: 0 done (and verified), 1 errors in the report, 2 refused or not confirmed, 3 nothing to migrate (no
+   * Jackrabbit 2 repository in the source home; nothing read or written).
    */
   public static void main( String[] args ) throws Exception {
     Map<String, String> opts = new HashMap<>();
@@ -255,6 +258,8 @@ public class JackrabbitToOakMigration {
         System.err.println( e.getMessage() );
         System.exit( 2 );
       }
+      // before describing the run and asking: a new install has nothing to migrate
+      exitIfNothingToMigrate( opts );
       install.describe( opts );
       if ( !opts.containsKey( "check" ) && !opts.containsKey( "yes" ) && !confirmed() ) {
         System.err.println( "Nothing done." );
@@ -267,6 +272,7 @@ public class JackrabbitToOakMigration {
         System.exit( 2 );
       }
     }
+    exitIfNothingToMigrate( opts );
     if ( !opts.containsKey( "check" ) && opts.containsKey( "target-url" ) == opts.containsKey( "target-segment" ) ) {
       System.err.println( "Give one target: --target-url (database) or --target-segment (directory)" );
       System.exit( 2 );
@@ -293,6 +299,35 @@ public class JackrabbitToOakMigration {
       install.nextSteps( opts );
     }
     System.exit( report.hasErrors() ? 1 : 0 );
+  }
+
+  /** Exit code when the source holds no Jackrabbit 2 repository: nothing was read or written. */
+  static final int NOTHING_TO_MIGRATE = 3;
+
+  /**
+   * Why there is nothing to migrate from {@code home}, or null when it holds a Jackrabbit 2 repository. Every Jackrabbit
+   * 2 repository that has run has {@code workspaces/<name>/workspace.xml} in its home, also when its content is in a
+   * database; a server that never ran Jackrabbit 2 (a new install) has none. Checked before Jackrabbit is opened, which
+   * would otherwise fail on its lock file with a stack trace.
+   */
+  static String noJackrabbit2( File home ) {
+    File[] workspaces = new File( home, "workspaces" ).listFiles( f -> new File( f, "workspace.xml" ).isFile() );
+    if ( workspaces != null && workspaces.length > 0 ) {
+      return null;
+    }
+    return "No Jackrabbit 2 repository in " + home.getAbsolutePath() + " (no workspaces/<name>/workspace.xml): "
+      + "nothing to migrate. A server that never ran on Jackrabbit 2 needs no migration; it starts on Oak as it is. "
+      + "If the Jackrabbit 2 repository is elsewhere, give its home with --source-home and its repository.xml with "
+      + "--source-config.";
+  }
+
+  /** Says why and exits with {@link #NOTHING_TO_MIGRATE} when the source home holds no Jackrabbit 2 repository. */
+  private static void exitIfNothingToMigrate( Map<String, String> opts ) {
+    String nothing = opts.containsKey( "source-home" ) ? noJackrabbit2( new File( opts.get( "source-home" ) ) ) : null;
+    if ( nothing != null ) {
+      System.err.println( nothing );
+      System.exit( NOTHING_TO_MIGRATE );
+    }
   }
 
   private static boolean confirmed() {

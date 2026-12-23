@@ -20,10 +20,12 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.springframework.util.Assert;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Holder of information relating to the mappings between Pentaho Metadata Domain IDs, Locales, and the repository
@@ -35,7 +37,14 @@ class PentahoMetadataInformationMap {
   private static final Log log = LogFactory.getLog( PentahoMetadataInformationMap.class );
 
   private Map<String, Map<String, RepositoryFile>> mapping = new HashMap<String, Map<String, RepositoryFile>>();
+  private final Map<String, Set<RepositoryFile>> unusedFiles = new HashMap<>();
   private static final String DOMAIN_ID_KEY = "domain-id";
+  private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+
+  /** The lock for this mapping, which several {@link PentahoMetadataDomainRepository} objects may share. */
+  public ReentrantReadWriteLock getLock() {
+    return lock;
+  }
 
   public Collection<String> getDomainIds() {
     return mapping.keySet();
@@ -43,6 +52,7 @@ class PentahoMetadataInformationMap {
 
   public void reset() {
     mapping.clear();
+    unusedFiles.clear();
   }
 
   public RepositoryFile getDomainFile( final String domainId ) {
@@ -60,6 +70,7 @@ class PentahoMetadataInformationMap {
     if ( null != details ) {
       files.addAll( details.values() );
     }
+    files.addAll( unusedFiles.getOrDefault( domainId, Collections.emptySet() ) );
     return files;
   }
 
@@ -69,6 +80,12 @@ class PentahoMetadataInformationMap {
       log.warn( "Adding domain when one already exists" ); // TODO I18N
     }
     details.put( DOMAIN_ID_KEY, child );
+  }
+
+  /** Sets the file to use for a domain that is stored twice; the other one is kept in mind for its removal. */
+  public void replaceDomain( final String domainId, final RepositoryFile used, final RepositoryFile unused ) {
+    getDetails( domainId, true ).put( DOMAIN_ID_KEY, used );
+    unusedFiles.computeIfAbsent( domainId, id -> new HashSet<>() ).add( unused );
   }
 
   public void addLocale( final String domainId, final String locale, final RepositoryFile child ) {
@@ -101,6 +118,7 @@ class PentahoMetadataInformationMap {
 
   public void deleteDomain( final String domainId ) {
     mapping.remove( domainId );
+    unusedFiles.remove( domainId );
   }
 
   private Map<String, RepositoryFile> getDetails( final String domainId, final boolean create ) {

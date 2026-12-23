@@ -31,7 +31,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     datasets.assistantSettings = { enabled: true, provider: 'ON_PREM', endpoint: 'http://llm.internal/v1', apiKeySet: false, sendsData: false };
     const user = await toModelStep(datasets);
     const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
-    expect(panel).toHaveTextContent("your organization's own language model");
+    expect(panel).toHaveTextContent('Descriptions come from the language model at llm.internal:');
     expect(datasets.calls.some((c) => c.startsWith('suggestions'))).toBe(false);
 
     await user.click(within(panel).getByRole('button', { name: 'Suggest' }));
@@ -52,6 +52,15 @@ describe('Modeling assistant (CWBA-79)', () => {
       expect(columns.find((c) => c.name === 'ORDERNUMBER')!.description).toBe('What ORDERNUMBER holds.');
       expect(columns.find((c) => c.name === 'ORDERDATE')!.description).toBeUndefined();
     });
+  });
+
+  it('names the provider that descriptions come from (CWBA-751)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'AZURE_OPENAI', apiKeySet: true, sendsData: true };
+    await toModelStep(datasets);
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).toHaveTextContent('Descriptions come from Azure OpenAI:');
+    expect(panel).toHaveTextContent('are sent to your Azure OpenAI resource.');
   });
 
   it('is not offered when an administrator turned it off', async () => {
@@ -76,7 +85,7 @@ describe('Modeling assistant setting', () => {
     const { user, datasets, card } = await openSettings();
     await user.selectOptions(await within(card).findByLabelText('Language model'), 'CLAUDE');
     expect(card).toHaveTextContent("sent to Anthropic's API");
-    expect(card).toHaveTextContent('Claude needs an API key');
+    expect(card).toHaveTextContent('Enter the API key');
     await user.type(within(card).getByLabelText('API key'), 'sk-ant-secret');
     await user.click(within(card).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(datasets.calls).toContain('assistant on CLAUDE'));
@@ -84,6 +93,83 @@ describe('Modeling assistant setting', () => {
     await waitFor(() => expect(within(card).getByLabelText('API key')).toHaveValue(''));
     expect(within(card).getByLabelText('API key')).toHaveAttribute('placeholder', 'Saved; type to replace');
     expect(within(card).getByLabelText('Model')).toHaveValue('claude-opus-5-5');
+  });
+
+  it('offers OpenAI, Azure OpenAI, Google Gemini and other OpenAI-compatible endpoints (CWBA-751)', async () => {
+    const { user, card } = await openSettings();
+    const select = await within(card).findByLabelText('Language model');
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'None (rules on this server only)',
+      'Claude (Anthropic API)',
+      'OpenAI',
+      'Azure OpenAI',
+      'Google Gemini',
+      'Other OpenAI-compatible endpoint',
+    ]);
+    // Each provider that sends data shows the same note, naming where it goes.
+    for (const [p, who] of [['CLAUDE', "Anthropic's API"], ['OPENAI', "OpenAI's API"], ['AZURE_OPENAI', 'your Azure OpenAI resource'], ['GEMINI', "Google's Gemini API"], ['ON_PREM', 'the endpoint you name']]) {
+      await user.selectOptions(select, p!);
+      expect(card).toHaveTextContent(`Column names, types, simple statistics and up to three values the author may see are sent to ${who} for descriptions. Row security applies.`);
+    }
+    expect(within(select).getByRole('option', { name: 'Other OpenAI-compatible endpoint' })).toBeInTheDocument();
+    expect(select).toHaveAccessibleDescription(/Mistral, Groq, OpenRouter, Ollama or vLLM/);
+    expect(card).toHaveTextContent('If the endpoint is a hosted service, these facts leave your network.');
+  });
+
+  it('saves OpenAI with a key and model, and the key is not handed to the next provider', async () => {
+    const { user, datasets, card } = await openSettings();
+    await user.selectOptions(await within(card).findByLabelText('Language model'), 'OPENAI');
+    await user.type(within(card).getByLabelText('API key'), 'sk-test-openai');
+    expect(card).toHaveTextContent('Enter the model');
+    await user.type(within(card).getByLabelText('Model'), 'gpt-test');
+    await user.click(within(card).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('assistant on OPENAI'));
+    expect(datasets.apiKey).toBe('sk-test-openai');
+    expect(datasets.assistantSettings).toMatchObject({ provider: 'OPENAI', model: 'gpt-test', apiKeySet: true, sendsData: true });
+    await waitFor(() => expect(within(card).getByLabelText('API key')).toHaveAttribute('placeholder', 'Saved; type to replace'));
+    // Gemini doesn't show OpenAI's key as saved, and needs its own.
+    await user.selectOptions(within(card).getByLabelText('Language model'), 'GEMINI');
+    expect(within(card).getByLabelText('API key')).toHaveAttribute('placeholder', '');
+    expect(within(card).queryByRole('button', { name: 'Remove the saved key' })).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Enter the API key');
+  });
+
+  it('saves Azure OpenAI with its endpoint, deployment and API version', async () => {
+    const { user, datasets, card } = await openSettings();
+    await user.selectOptions(await within(card).findByLabelText('Language model'), 'AZURE_OPENAI');
+    expect(within(card).queryByLabelText('Model')).not.toBeInTheDocument();
+    await user.type(within(card).getByLabelText('Resource endpoint'), 'https://sales.openai.azure.com');
+    expect(card).toHaveTextContent('Enter the deployment name');
+    await user.type(within(card).getByLabelText('Deployment'), 'sales-gpt');
+    await user.type(within(card).getByLabelText('API version'), '2024-10-21');
+    await user.type(within(card).getByLabelText('API key'), 'azure-test-key');
+    await user.click(within(card).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('assistant on AZURE_OPENAI'));
+    expect(datasets.assistantSettings).toMatchObject({
+      provider: 'AZURE_OPENAI',
+      endpoint: 'https://sales.openai.azure.com',
+      deployment: 'sales-gpt',
+      apiVersion: '2024-10-21',
+      apiKeySet: true,
+      sendsData: true,
+    });
+  });
+
+  it('tests the form as it stands and shows the provider\'s error', async () => {
+    const { user, datasets, card } = await openSettings();
+    await user.selectOptions(await within(card).findByLabelText('Language model'), 'GEMINI');
+    expect(within(card).getByRole('button', { name: 'Test' })).toHaveAttribute('aria-disabled', 'true');
+    await user.type(within(card).getByLabelText('API key'), 'gemini-test-key');
+    await user.type(within(card).getByLabelText('Model'), 'gemini-test');
+    expect(card).toHaveTextContent('The test sends one made-up column, not your data, and saves nothing.');
+    datasets.assistantTestError = 'Gemini answered 400: API key not valid. Please pass a valid API key.';
+    await user.click(within(card).getByRole('button', { name: 'Test' }));
+    expect(await within(card).findByRole('status')).toHaveTextContent("It doesn't work: Gemini answered 400: API key not valid. Please pass a valid API key.");
+    datasets.assistantTestError = undefined;
+    await user.click(within(card).getByRole('button', { name: 'Test' }));
+    await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('It works: the language model answered.'));
+    expect(datasets.calls.filter((c) => c === 'assistant test GEMINI')).toHaveLength(2);
+    expect(datasets.assistantSettings.provider).toBe('NONE');
   });
 
   it('turns the assistant off', async () => {

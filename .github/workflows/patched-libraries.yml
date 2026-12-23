@@ -4,10 +4,25 @@ name: patched-libraries
 # read (CWBA-400). Without this they build with the stock jars uploaded on 2026-11-29, and lose the fixes.
 #
 #   rmansoor/pentaho-reporting helix/11.1   classic-core, classic-extensions-olap4j, legacy-charts
-#                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436)
+#                                           (CWBA-297, CWBA-298, CWBA-400, CWBA-436), libdocbundle (CWBA-546),
+#                                           classic-extensions-xpath (CWBA-738 XPath parsing),
+#                                           classic-extensions-kettle (CWBA-747 PDI data sources)
 #   rmansoor/pentaho-metadata  helix/11.1   pentaho-metadata (CWBA-339)
 #   rmansoor/mondrian          helix/11.1   mondrian (CWBA-439)
-#   rmansoor/pentaho-kettle    helix/11.1   pdi-pur-plugin-core (PUR shared-object import/export rule)
+#   rmansoor/pentaho-kettle    helix/11.1   kettle-core (CWDI-361 staged plugin changes, CWBA-741 vfsc VFS options),
+#                                           pdi-pur-plugin-core (PUR shared-object import/export rule),
+#                                           republished as org.pentaho.helix.patched:pdi-pur-plugin-core (see Publish);
+#                                           kettle-engine (CWDI-342 lock order in the shared object managers);
+#                                           the server's PDI core plugins zip pdi-core-plugins, built with its Guava
+#                                           (CWBA-689; the streaming JMS and MQTT zips come later)
+#   .github/patched-libraries/oak-shaded-guava     Oak's oak-shaded-guava 2.8.0 rebuilt with Guava 33.7.2 (CWBA-666),
+#                                           built here from Oak's pom and published as
+#                                           org.pentaho.helix.patched:oak-shaded-guava (drop once Oak ships it)
+#   rmansoor/pentaho-scheduler-plugin helix/11.1   pentaho-scheduler-core (CWBA-503 scheduled run lost when another
+#                                           schedule ends at the same moment); the server build puts it in the
+#                                           scheduler plugin's lib folder
+#   rmansoor/pentaho-platform-plugin-reporting helix/11.1   classic-core-platform-plugin (CWBA-688 a report that fails
+#                                           before sending anything answers an error status, not 200)
 #
 # The jars are built and tested in those repositories (their server-jars workflow). This one takes the green build of
 # each branch's newest commit and publishes it. It runs here because a workflow's own token can publish Maven packages
@@ -15,18 +30,27 @@ name: patched-libraries
 #
 # Run it after a merge to any helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand), then run
 # pentaho-server-ce. It also runs when this file changes on helix-rebrand.
+# Dispatched from any other branch (--ref <branch>), it only downloads and compares by sha256: a dry run.
 
 on:
   push:
     branches: [ helix-rebrand ]
-    paths: [ '.github/workflows/patched-libraries.yml' ]
+    paths: [ '.github/workflows/patched-libraries.yml', '.github/patched-libraries-download.sh',
+             '.github/patched-libraries-oak-shaded-guava.sh', '.github/patched-libraries/**' ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
+  # streaming JMS and MQTT zips join it once that build makes them.
+  PLUGIN_ZIPS: pdi-core-plugins
+
 concurrency:
-  group: patched-libraries
+  # One group for the publish on helix-rebrand, one per other branch for dry runs: GitHub keeps only the newest pending
+  # run of a group, so a dry run sharing the publish's group cancelled a waiting publish (2026-12-22).
+  group: patched-libraries-${{ github.ref == 'refs/heads/helix-rebrand' && 'publish' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -60,28 +84,71 @@ jobs:
       # All downloads come first, so nothing is published when any branch has no green build.
       - name: Download the green build of each helix/11.1 head
         working-directory: ${{ runner.temp }}
-        run: |
-          for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle; do
-            head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
-            # event=push: a pull request's build is not published, whatever its branch is called
-            id=$(gh api "repos/rmansoor/$repo/actions/workflows/server-jars.yml/runs?event=push&status=success&head_sha=$head" \
-              --jq '[.workflow_runs[] | select(.head_branch == "helix/11.1")][0].id // empty')
-            [ -n "$id" ] || { echo "::error::rmansoor/$repo has no green server-jars build of helix/11.1 at $head"; exit 1; }
-            gh run download "$id" -R "rmansoor/$repo" -n server-jars -D jars
-            echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
-          done
-          ls -l jars
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian pdi-pur-plugin-core; do
-            [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
-          done
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
+      - name: Build oak-shaded-guava with Guava 33.7.2 (CWBA-666)
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-oak-shaded-guava.sh"
 
       - name: Publish
         working-directory: ${{ runner.temp }}
         run: |
-          for a in classic-core classic-extensions-olap4j legacy-charts pentaho-metadata mondrian pdi-pur-plugin-core; do
-            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
-              -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"
+          # The repository plugin is published under a Helix-owned groupId. Its upstream coordinates
+          # (org.pentaho.di.plugins:pdi-pur-plugin-core) name a GitHub Packages Maven package already bound to
+          # another repository, which refuses a second owner with 422. Only the project groupId is added here;
+          # artifactId, version, the jar bytes and the pom's dependencies are unchanged (CWBA-400).
+          if ! grep -q '<groupId>org.pentaho.helix.patched</groupId>' jars/pdi-pur-plugin-core.pom; then
+            perl -0pi -e 's{(\n\s*<artifactId>pdi-pur-plugin-core</artifactId>)}{\n  <groupId>org.pentaho.helix.patched</groupId>$1}' jars/pdi-pur-plugin-core.pom
+          fi
+          # Deploy one jar at a time; if one fails, name the jars that already went out this run, so a
+          # half-published state is never silent (the pur 422 on 2026-12-20 left five jars out with no such line).
+          published=''
+          for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-core kettle-engine pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
+            if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"; then
+              echo "::error::deploy of $a failed; already published this run:${published:- (none)}"
+              exit 1
+            fi
+            published="$published $a"
           done
+          # CWBA-666: Oak's shaded Guava, rebuilt here; the pom carries org.pentaho.helix.patched (see the build script).
+          # 2.8.0 is a release version, which GitHub Packages refuses to take twice (409), so it is deployed only when
+          # the registry has no jar yet. The build is reproducible: a served jar that differs from this build is an
+          # error, never overwritten.
+          # Its pom says packaging "bundle", which deploy-file would take as the file's extension; builds ask for .jar.
+          osg="$REGISTRY/org/pentaho/helix/patched/oak-shaded-guava/2.8.0/oak-shaded-guava-2.8.0"
+          code=$(curl -sL -u "x-access-token:$GH_TOKEN" -o served-oak-shaded-guava.jar -w '%{http_code}' "$osg.jar")
+          if [ "$code" = 200 ]; then
+            if ! cmp -s served-oak-shaded-guava.jar jars/oak-shaded-guava.jar; then
+              echo "::error::The registry serves another oak-shaded-guava 2.8.0 (sha256 $(sha256sum < served-oak-shaded-guava.jar | cut -c1-16)) than this build ($(sha256sum < jars/oak-shaded-guava.jar | cut -c1-16)); a release version is not overwritten. Already published this run:${published:- (none)}"
+              exit 1
+            fi
+            echo "oak-shaded-guava 2.8.0: already published, the same bytes; not deployed again"
+            echo "- oak-shaded-guava 2.8.0 already published (same bytes)" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$code" = 404 ]; then
+            if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/oak-shaded-guava.jar" -DpomFile="$PWD/jars/oak-shaded-guava.pom" \
+                -Dpackaging=jar; then
+              echo "::error::deploy of oak-shaded-guava failed; already published this run:${published:- (none)}"
+              exit 1
+            fi
+            published="$published oak-shaded-guava"
+          else
+            echo "::error::The registry answered $code for oak-shaded-guava 2.8.0; already published this run:${published:- (none)}"
+            exit 1
+          fi
+          # CWBA-689: the server's PDI plugin zips, built from pentaho-kettle helix/11.1 with its Guava. Same
+          # coordinates as the stock uploads (org.pentaho.di.plugins, zip, no classifier), whose packages already
+          # belong to this repository.
+          for z in $PLUGIN_ZIPS; do
+            if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$z.zip" -DpomFile="$PWD/jars/$z.pom" \
+                -Dpackaging=zip; then
+              echo "::error::deploy of $z failed; already published this run:${published:- (none)}"
+              exit 1
+            fi
+            published="$published $z"
+          done
+          echo "Published this run:$published" >> "$GITHUB_STEP_SUMMARY"
 
       # Resolve them again the way a build does, into an empty repository.
       - name: Check what the registry now serves
@@ -89,8 +156,11 @@ jobs:
         run: |
           fail=0
           for ga in org.pentaho.reporting.engine:classic-core org.pentaho.reporting.engine:classic-extensions-olap4j \
-                    org.pentaho.reporting.engine:legacy-charts org.pentaho:pentaho-metadata pentaho:mondrian \
-                    org.pentaho.di.plugins:pdi-pur-plugin-core; do
+                    org.pentaho.reporting.engine:classic-extensions-xpath org.pentaho.reporting.engine:classic-extensions-kettle \
+                    org.pentaho.reporting.engine:legacy-charts org.pentaho.reporting.library:libdocbundle \
+                    org.pentaho:pentaho-metadata pentaho:mondrian pentaho-kettle:kettle-core pentaho-kettle:kettle-engine \
+                    org.pentaho.helix.patched:pdi-pur-plugin-core pentaho:pentaho-scheduler-core \
+                    org.pentaho.reporting.plugin:classic-core-platform-plugin; do
             a=${ga##*:}
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
               -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$ga:$VERSION" -Dtransitive=false
@@ -101,4 +171,95 @@ jobs:
               echo "::error::The registry serves another $a than the one published"; fail=1
             fi
           done
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.helix.patched:oak-shaded-guava:2.8.0" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "oak-shaded-guava-2.8.0.jar" -path "*/org/pentaho/helix/patched/*")
+          if cmp "$served" jars/oak-shaded-guava.jar; then
+            echo "- org.pentaho.helix.patched:oak-shaded-guava:2.8.0 \`$(sha256sum < jars/oak-shaded-guava.jar | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The registry serves another oak-shaded-guava than the one published"; fail=1
+          fi
+          for z in $PLUGIN_ZIPS; do
+            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.di.plugins:$z:$VERSION:zip" -Dtransitive=false
+            served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+            if cmp "$served" "jars/$z.zip"; then
+              echo "- org.pentaho.di.plugins:$z:$VERSION:zip \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::The registry serves another $z than the one published"; fail=1
+            fi
+          done
           exit $fail
+
+  # A dispatch from any other branch: the same downloads, then what the registry serves now next to what would be
+  # published, by sha256. Reads only; publishes nothing.
+  dry-run:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/helix-rebrand'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACKAGES_READ_TOKEN: ${{ github.token }}
+      REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
+      VERSION: 11.1.0.0-SNAPSHOT
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Maven settings
+        run: bash .github/ci-maven-settings.sh
+      - name: Download the green build of each helix/11.1 head
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-download.sh"
+      - name: Build oak-shaded-guava with Guava 33.7.2 (CWBA-666)
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/patched-libraries-oak-shaded-guava.sh"
+      - name: Would publish (built) and the registry serves now
+        working-directory: ${{ runner.temp }}
+        run: |
+          echo "Dry run: nothing published. built = would be published; served = the registry now" >> "$GITHUB_STEP_SUMMARY"
+          if "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.helix.patched:oak-shaded-guava:2.8.0" -Dtransitive=false; then
+            served=$(find "$RUNNER_TEMP/check" -name "oak-shaded-guava-2.8.0.jar" -path "*/org/pentaho/helix/patched/*" | xargs sha256sum | cut -c1-16)
+          else
+            served="not published yet"
+          fi
+          echo "- oak-shaded-guava built \`$(sha256sum < jars/oak-shaded-guava.jar | cut -c1-16)\` served \`$served\`" >> "$GITHUB_STEP_SUMMARY"
+          # what the publish job would do with it (a release version is deployed once, never overwritten)
+          code=$(curl -sL -u "x-access-token:$GH_TOKEN" -o served-oak-shaded-guava.jar -w '%{http_code}' \
+            "$REGISTRY/org/pentaho/helix/patched/oak-shaded-guava/2.8.0/oak-shaded-guava-2.8.0.jar")
+          if [ "$code" = 200 ] && cmp -s served-oak-shaded-guava.jar jars/oak-shaded-guava.jar; then would="skip: already published, the same bytes"
+          elif [ "$code" = 200 ]; then would="FAIL: the registry serves other bytes"
+          elif [ "$code" = 404 ]; then would="deploy"
+          else would="FAIL: the registry answered $code"; fi
+          echo "oak-shaded-guava 2.8.0, the publish would: $would" | tee -a "$GITHUB_STEP_SUMMARY"
+          # the jars, built next to served; a jar the registry doesn't have yet is "not published yet"
+          for ga in pentaho-kettle:kettle-core pentaho-kettle:kettle-engine; do
+            a=${ga##*:}
+            if "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -q -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+                -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$ga:$VERSION" -Dtransitive=false; then
+              served=$(find "$RUNNER_TEMP/check" -name "$a-$VERSION.jar" -path "*/$a/*" | xargs sha256sum | cut -c1-16)
+            else
+              served="not published yet"
+            fi
+            echo "- $ga built \`$(sha256sum < "jars/$a.jar" | cut -c1-16)\` served \`$served\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # the fixes in the jars that would be published, checked as the server build checks them
+          mkdir -p would/tomcat/webapps/pentaho/WEB-INF/lib
+          cp jars/kettle-core.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-core-$VERSION.jar
+          cp jars/kettle-engine.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-engine-$VERSION.jar
+          python3 "$GITHUB_WORKSPACE/.github/check-patched-jars.py" would 2>&1 | grep -E '^(ok|MISSING)' | tee -a "$GITHUB_STEP_SUMMARY"
+          for z in $PLUGIN_ZIPS; do
+            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.di.plugins:$z:$VERSION:zip" -Dtransitive=false
+            served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+            echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "$z Guava: built $(unzip -Z1 "jars/$z.zip" | grep -E '/guava-[^/]*\.jar$' || echo none), served $(unzip -Z1 "$served" | grep -E '/guava-[^/]*\.jar$' || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

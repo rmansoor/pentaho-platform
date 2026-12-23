@@ -123,6 +123,27 @@ export async function postApiJson<T>(url: string, schema: z.ZodType<T>): Promise
   return schema.parse(await response.json());
 }
 
+/** PUT or DELETE with the CSRF handshake, like {@link postApiJson}, with an optional JSON body; validates the JSON answer. */
+export async function sendApiJson<T>(method: 'PUT' | 'DELETE', url: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  const attempt = async (refresh: boolean) =>
+    doFetch(url, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(await csrfHeaders(url, refresh)),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  let response = await attempt(false);
+  if (response.status === 403) {
+    const retry = await attempt(true);
+    if (retry.status !== 403) response = retry;
+  }
+  if (!response.ok) throw await errorFrom(response, url);
+  return schema.parse(await response.json());
+}
+
 /** DELETE with the CSRF handshake, like {@link postApiJson}; for calls that answer 204 with no body. */
 export async function deleteApi(url: string): Promise<void> {
   const attempt = async (refresh: boolean) =>

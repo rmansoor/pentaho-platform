@@ -30,4 +30,15 @@
 		driverClassName="org.postgresql.Driver" url="jdbc:postgresql://localhost:5432/jackrabbit"
 		validationQuery="select 1"/>
 
+	<!-- CWBA-413: data from files uploaded to datasets, in a database of its own. Create the database and its
+	     user with data/postgresql/create_datasets_postgresql.sql (it asks for the password; none is written in it), put that password
+	     here, and remove the comment marks. Until then uploaded files are staged as before, and the server says so at
+	     start-up. See docs/datasets-database.md.
+	<Resource name="jdbc/Datasets" auth="Container" type="javax.sql.DataSource"
+		factory="org.pentaho.di.core.database.util.DecryptingDataSourceFactory" maxActive="20" minIdle="0" maxIdle="5" initialSize="0"
+		maxWait="10000" username="datasets_user" password="THE PASSWORD YOU CHOSE"
+		driverClassName="org.postgresql.Driver" url="jdbc:postgresql://localhost:5432/datasets"
+		validationQuery="select 1"/>
+	-->
+
 </Context>

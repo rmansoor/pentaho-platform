@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, CheckCircle2, FileUp, History, RotateCw, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowUpFromLine, CalendarClock, CheckCircle2, FileUp, History, RotateCw, XCircle } from 'lucide-react';
 import { Button, Dialog, toast } from '@helix/ui';
 import {
   DatasetError,
@@ -116,7 +116,17 @@ export function RefreshSheet({ dataset, onClose }: { dataset: DatasetSummary | n
     onSettled: () => queryClient.invalidateQueries({ queryKey: datasetKeys.schedule(id!) }),
   });
 
-  const busy = run.isPending || saveSchedule.isPending || removeSchedule.isPending;
+  // CWBA-628: the loaded rows written to the dataset's connector table now; the write is listed in the history.
+  const output = stored.data?.definition.connectorOutput;
+  const outputTable = output ? [...(output.nativeTable.namespace ?? []), output.nativeTable.name].join('.') : '';
+  const write = useMutation({
+    mutationFn: () => api.writeToConnector(id!),
+    onSuccess: (r) => toast(t('datasets.refresh.write.written', { rows: r.rows ?? 0, table: outputTable })),
+    onError: (e: Error) => toast(t('datasets.refresh.write.failed', { table: outputTable, message: describeError(e) }), { tone: 'danger' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: datasetKeys.refreshes(id!) }),
+  });
+
+  const busy = run.isPending || saveSchedule.isPending || removeSchedule.isPending || write.isPending;
   const editingProblem = editing ? recurrenceProblem(editing) : null;
 
   return (
@@ -268,10 +278,17 @@ export function RefreshSheet({ dataset, onClose }: { dataset: DatasetSummary | n
           </section>
 
           <section aria-labelledby={`${fileId}-history`} className="flex flex-col gap-3 border-t border-divider pt-5">
-            <h3 id={`${fileId}-history`} className="m-0 flex items-center gap-2 text-[15px] font-bold">
-              <History size={16} aria-hidden="true" className="text-accent" />
-              {t('datasets.refresh.history')}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 id={`${fileId}-history`} className="m-0 flex flex-1 items-center gap-2 text-[15px] font-bold">
+                <History size={16} aria-hidden="true" className="text-accent" />
+                {t('datasets.refresh.history')}
+              </h3>
+              {output && (
+                <Button size="sm" disabled={busy || !loaded} onClick={() => write.mutate()} icon={<ArrowUpFromLine size={14} aria-hidden="true" />}>
+                  {write.isPending ? t('datasets.refresh.write.writing') : t('datasets.refresh.write.now', { table: `${output.nativeConnection}: ${outputTable}` })}
+                </Button>
+              )}
+            </div>
             {history.isPending ? (
               <p className="m-0 text-fg-muted">{t('datasets.loading')}</p>
             ) : history.isError ? (

@@ -59,6 +59,14 @@ public class CloudSchedules {
   static final String ACTION_ID = "ActionAdapterQuartzJob-ActionId";
   /** Marks the plugin's temporary job, so one left by a server that stopped mid-save can be removed. */
   static final String TEMPORARY = "helix-cloud-temporary";
+  /**
+   * When the temporary job was made (milliseconds since 1970). Servers that share one schedule store remove only
+   * leftovers older than {@link #LEFTOVER_AGE}, so a server starting up doesn't remove the temporary job of a save
+   * another server is making right now (CWBA-605).
+   */
+  static final String TEMPORARY_SINCE = "helix-cloud-temporary-since";
+  /** A temporary job lives for the seconds a save takes; one this old was left by a server that stopped. */
+  static final java.time.Duration LEFTOVER_AGE = java.time.Duration.ofHours( 1 );
   /** The temporary job's start: it must never fire. */
   static final Date NEVER = Date.from( ZonedDateTime.of( 2999, 1, 1, 0, 0, 0, 0, ZoneId.of( "UTC" ) ).toInstant() );
 
@@ -93,24 +101,41 @@ public class CloudSchedules {
    */
   public String save( JsonNode request, String owner, String ownerHome, String connectionId, String folder, IJob replacing )
     throws Refused {
+    // the output's options: the request's own; when it says nothing, an edit keeps the schedule's and a
+    // new schedule never overwrites (losing a file is worse than a failed run)
+    Boolean requested = overwriteOf( request );
+    String requestedFormat = dateFormatOf( request );
+    Object kept = replacing != null && replacing.getJobParams() != null
+      ? replacing.getJobParams().get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) : null;
+    Boolean overwrite = requested != null ? requested
+      : kept instanceof RepositoryFileStreamProvider old ? !old.autoCreateUniqueFilename() : Boolean.FALSE;
+    String dateFormat = requestedFormat != null ? requestedFormat
+      : kept instanceof RepositoryFileStreamProvider old && old.getAppendDateFormat() != null ? old.getAppendDateFormat() : "";
+    return save( request, owner, ownerHome, replacing,
+      ( temp, trigger ) -> copy( temp, owner, null, trigger, connectionId, folder, overwrite, dateFormat ) );
+  }
+
+  /**
+   * Saves a schedule whose output is a table of a connector connection (CWBA-729), as {@link #save(JsonNode, String,
+   * String, String, String, IJob)} saves one for a cloud connection.
+   */
+  public String saveConnector( JsonNode request, String owner, String ownerHome, ConnectorOutputStreamProvider.Target target,
+                               IJob replacing ) throws Refused {
+    return save( request, owner, ownerHome, replacing, ( temp, trigger ) -> copyToConnector( temp, owner, null, trigger, target ) );
+  }
+
+  /** Makes the real schedule from the plugin's temporary job, with the request's trigger; answers its id. */
+  @FunctionalInterface
+  interface Copier {
+    String copy( IJob temporary, IJobTrigger trigger ) throws Exception;
+  }
+
+  private String save( JsonNode request, String owner, String ownerHome, IJob replacing, Copier copier ) throws Refused {
     IJobTrigger trigger = trigger( request );
     String temp = createTemporary( request, owner, ownerHome );
     String copy;
     try {
-      // the output's options: the request's own; when it says nothing, an edit keeps the schedule's and a
-      // new schedule never overwrites (losing a file is worse than a failed run)
-      Boolean overwrite = overwriteOf( request );
-      String dateFormat = dateFormatOf( request );
-      Object kept = replacing != null && replacing.getJobParams() != null
-        ? replacing.getJobParams().get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) : null;
-      if ( overwrite == null ) {
-        overwrite = kept instanceof RepositoryFileStreamProvider old ? !old.autoCreateUniqueFilename() : Boolean.FALSE;
-      }
-      if ( dateFormat == null ) {
-        dateFormat = kept instanceof RepositoryFileStreamProvider old && old.getAppendDateFormat() != null
-          ? old.getAppendDateFormat() : "";
-      }
-      copy = copy( scheduler.getJob( temp ), owner, null, trigger, connectionId, folder, overwrite, dateFormat );
+      copy = copier.copy( scheduler.getJob( temp ), trigger );
     } catch ( Refused e ) {
       removeOrLog( temp, "temporary" );
       throw e;
@@ -157,6 +182,39 @@ public class CloudSchedules {
    */
   public String copy( IJob job, String owner, String ownerHome, IJobTrigger trigger, String connectionId, String folder,
                       Boolean overwrite, String appendDateFormat ) throws Refused, Exception {
+    Map<String, Serializable> params = paramsOf( job, owner, "a cloud connection" );
+    RepositoryFileStreamProvider repo = (RepositoryFileStreamProvider) params.remove( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
+    Serializable actionId = params.get( ACTION_ID );
+    String path = pathOf( repo, ownerHome );
+    boolean unique = overwrite != null ? !overwrite : repo.autoCreateUniqueFilename();
+    String dateFormat = overwrite != null || appendDateFormat != null ? appendDateFormat : repo.getAppendDateFormat();
+    CloudOutputStreamProvider cloud = new CloudOutputStreamProvider( repo.getInputFilePath(), path,
+      unique, dateFormat == null || dateFormat.isBlank() ? null : dateFormat, connectionId, folder, job.getJobName() );
+    Map<String, Object> asObjects = new HashMap<>( params );
+    IJob created = scheduler.createJob( job.getJobName(), actionId.toString(), asObjects, trigger, cloud );
+    return created.getJobId();
+  }
+
+  /**
+   * Copies {@code job} to run as {@code owner}, with {@code trigger}, writing its rows to a connector table (CWBA-729),
+   * and returns the copy's id. The original stays; the caller removes it.
+   */
+  public String copyToConnector( IJob job, String owner, String ownerHome, IJobTrigger trigger,
+                                 ConnectorOutputStreamProvider.Target target ) throws Refused, Exception {
+    Map<String, Serializable> params = paramsOf( job, owner, "a connector table" );
+    RepositoryFileStreamProvider repo = (RepositoryFileStreamProvider) params.remove( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
+    Serializable actionId = params.get( ACTION_ID );
+    ConnectorOutputStreamProvider connector = new ConnectorOutputStreamProvider( repo.getInputFilePath(),
+      pathOf( repo, ownerHome ), target.connectionId(), target.table(), target.mode(), job.getJobName() );
+    IJob created = scheduler.createJob( job.getJobName(), actionId.toString(), new HashMap<>( params ), trigger, connector );
+    return created.getJobId();
+  }
+
+  /**
+   * A job's parameters for its copy, to run as {@code owner}: the stream provider (a repository one, which the copy
+   * replaces) stays in them; the temporary job's marks don't.
+   */
+  private static Map<String, Serializable> paramsOf( IJob job, String owner, String what ) throws Refused {
     Map<String, Serializable> params = new HashMap<>();
     if ( job.getJobParams() != null ) {
       job.getJobParams().forEach( ( k, v ) -> {
@@ -165,27 +223,26 @@ public class CloudSchedules {
         }
       } );
     }
-    Object old = params.remove( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER );
-    if ( !( old instanceof RepositoryFileStreamProvider repo ) ) {
-      throw new Refused( 400, "This schedule has no output to send to a cloud connection." );
+    if ( !( params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) instanceof RepositoryFileStreamProvider ) ) {
+      throw new Refused( 400, "This schedule has no output to send to " + what + "." );
     }
     Serializable actionId = params.get( ACTION_ID );
     if ( actionId == null || actionId.toString().isBlank() ) {
-      throw new Refused( 400, "Output from this kind of content can't be sent to a cloud connection." );
+      throw new Refused( 400, "Output from this kind of content can't be sent to " + what + "." );
     }
     params.put( ACTION_USER, owner );
     params.remove( TEMPORARY );
+    params.remove( TEMPORARY_SINCE );
+    return params;
+  }
+
+  /** The output path the copy names (never written): the job's, or its name in {@code ownerHome} when given. */
+  private static String pathOf( RepositoryFileStreamProvider repo, String ownerHome ) {
     String path = repo.getOutputFilePath();
     if ( ownerHome != null && path != null ) {
       path = ownerHome + path.substring( path.lastIndexOf( '/' ) );
     }
-    boolean unique = overwrite != null ? !overwrite : repo.autoCreateUniqueFilename();
-    String dateFormat = overwrite != null || appendDateFormat != null ? appendDateFormat : repo.getAppendDateFormat();
-    CloudOutputStreamProvider cloud = new CloudOutputStreamProvider( repo.getInputFilePath(), path,
-      unique, dateFormat == null || dateFormat.isBlank() ? null : dateFormat, connectionId, folder, job.getJobName() );
-    Map<String, Object> asObjects = new HashMap<>( params );
-    IJob created = scheduler.createJob( job.getJobName(), actionId.toString(), asObjects, trigger, cloud );
-    return created.getJobId();
+    return path;
   }
 
   /** The plugin builds a job from the request that can never fire, writing (never) to the owner's home. */
@@ -217,6 +274,8 @@ public class CloudSchedules {
     }
     params.add( ScheduleOwnerResource.param( scheduler, ACTION_USER, "string", List.of( owner ) ) );
     params.add( ScheduleOwnerResource.param( scheduler, TEMPORARY, "string", List.of( "true" ) ) );
+    params.add( ScheduleOwnerResource.param( scheduler, TEMPORARY_SINCE, "string",
+      List.of( String.valueOf( System.currentTimeMillis() ) ) ) );
     temp.setJobParameters( params );
     if ( request.path( "pdiParameters" ).isObject() ) {
       Map<String, String> pdi = new HashMap<>();
@@ -287,7 +346,7 @@ public class CloudSchedules {
       trigger = scheduler.createSimpleJobTrigger( new Date(), null, 0, 0 );
       trigger.setUiPassParam( "RUN_ONCE" );
     } else {
-      throw new Refused( 400, "Output to a cloud connection needs a schedule that runs once, repeats, or follows a cron expression." );
+      throw new Refused( 400, "Output to a cloud connection or a connector table needs a schedule that runs once, repeats, or follows a cron expression." );
     }
     if ( source != request && source.hasNonNull( "uiPassParam" ) ) {
       trigger.setUiPassParam( source.path( "uiPassParam" ).asText() );
@@ -353,13 +412,19 @@ public class CloudSchedules {
 
   /**
    * Removes temporary jobs a server left when it stopped between making one and removing it (they never
-   * fire, but would show in the schedule list); says how many.
+   * fire, but would show in the schedule list); says how many. Only those older than {@link #LEFTOVER_AGE}: with
+   * several servers on one schedule store, a younger one belongs to a save in progress on another server.
    */
   public int removeLeftovers() {
+    return removeLeftovers( System.currentTimeMillis() );
+  }
+
+  int removeLeftovers( long now ) {
     int removed = 0;
     try {
       List<IJob> left = scheduler.getJobs( job -> job.getJobParams() != null
-        && "true".equals( String.valueOf( job.getJobParams().get( TEMPORARY ) ) ) );
+        && "true".equals( String.valueOf( job.getJobParams().get( TEMPORARY ) ) )
+        && isLeftover( job.getJobParams().get( TEMPORARY_SINCE ), now ) );
       for ( IJob job : left == null ? List.<IJob>of() : left ) {
         try {
           scheduler.removeJob( job.getJobId() );
@@ -373,6 +438,19 @@ public class CloudSchedules {
       logger.warn( "Couldn't look for leftover temporary jobs: " + e.getMessage() );
     }
     return removed;
+  }
+
+  /** No time (made before CWBA-605) or an unreadable one counts as left over, as all temporary jobs did before. */
+  static boolean isLeftover( Object since, long now ) {
+    if ( since == null ) {
+      return true;
+    }
+    String text = String.valueOf( since instanceof List<?> list && list.size() == 1 ? list.get( 0 ) : since ).trim();
+    try {
+      return now - Long.parseLong( text ) >= LEFTOVER_AGE.toMillis();
+    } catch ( NumberFormatException e ) {
+      return true;
+    }
   }
 
   private void removeOrLog( String jobId, String what ) {

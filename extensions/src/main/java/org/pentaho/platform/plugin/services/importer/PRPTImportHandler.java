@@ -102,9 +102,12 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
    *
    * @param bytes
    * @return
-   * @throws PlatformImportException if we are failed to create metadata from input data
+   * @throws PlatformImportException if we are failed to create metadata from input data, or the report is over the
+   *                                 unpacked size limit ({@link PrptUnpackLimit})
    */
   protected DocumentMetaData extractMetaData( byte[] bytes ) throws PlatformImportException {
+    // the engine unpacks the whole file into memory: bound that first (CWBA-528)
+    PrptUnpackLimit.check( bytes );
     try {
       ResourceManager mgr = new ResourceManager();
       MasterReport report = (MasterReport) mgr.createDirectly( bytes, MasterReport.class ).getResource();

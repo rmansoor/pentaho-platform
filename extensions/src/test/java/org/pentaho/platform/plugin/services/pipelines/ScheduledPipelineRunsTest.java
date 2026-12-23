@@ -97,6 +97,7 @@ public class ScheduledPipelineRunsTest {
   private static final class FakeRuns implements IPipelineRunService {
     final List<PipelineRunRequest> requests = new ArrayList<>();
     final List<PipelineRun> all = new ArrayList<>();
+    final Map<String, String> requestIds = new HashMap<>();
     PipelineRunRefused refusal;
 
     @Override
@@ -104,6 +105,13 @@ public class ScheduledPipelineRunsTest {
       requests.add( r );
       if ( refusal != null ) {
         throw refusal;
+      }
+      for ( int i = 0; r.requestId() != null && i < requests.size() - 1; i++ ) {
+        if ( r.requestId().equals( requests.get( i ).requestId() ) ) {
+          String first = requests.get( i ).requestId();
+          PipelineRun same = all.stream().filter( run -> first.equals( requestIds.get( run.id() ) ) ).findFirst().orElseThrow();
+          return new PipelineRunSubmission( same, PipelineRunSubmission.Outcome.REPEATED );
+        }
       }
       if ( r.skipIfUnfinished() ) {
         for ( PipelineRun run : all ) {
@@ -114,6 +122,7 @@ public class ScheduledPipelineRunsTest {
       }
       PipelineRun run = run( "r" + ( all.size() + 1 ), r.originId(), PipelineRunState.WAITING );
       all.add( run );
+      requestIds.put( run.id(), r.requestId() );
       return new PipelineRunSubmission( run, PipelineRunSubmission.Outcome.QUEUED );
     }
 
@@ -282,6 +291,47 @@ public class ScheduledPipelineRunsTest {
     assertTrue( r.skipIfUnfinished() );
     assertEquals( ScheduledRunEndListener.ID, r.endListener() );
     assertTrue( "nothing is recorded before the run ends", audit.isEmpty() && setting.isEmpty() );
+  }
+
+  @Test
+  public void theSameDueTimeRunAgainGivesTheFirstRunAndNoSecond() throws Exception {
+    // CWBA-607: the scheduler runs a due time again on another server after the first one died
+    Map<String, Object> params = schedule();
+    params.put( ScheduledPipeline.DUE_TIME, "1797937200000" );
+    params.put( "_SCH_EMAIL_TO", "ann@example.com" );
+    assertTrue( invoker.invokeAction( new PdiAction(), "suzy", new HashMap<>( params ) ).isExecutionSuccessful() );
+    assertTrue( invoker.invokeAction( new PdiAction(), "suzy", new HashMap<>( params ) ).isExecutionSuccessful() );
+
+    assertEquals( 1, runs.all.size() );
+    assertEquals( "schedule:L1@1797937200000", runs.requests.get( 0 ).requestId() );
+    assertEquals( runs.requests.get( 0 ).requestId(), runs.requests.get( 1 ).requestId() );
+    assertTrue( "not a skip: no note", setting.isEmpty() && audit.isEmpty() );
+    String kept = java.nio.file.Files.readString( kept() );
+    assertEquals( "only the first run's recipients are kept", 1, kept.split( "ann@example.com", -1 ).length - 1 );
+
+    params.put( ScheduledPipeline.DUE_TIME, "1797940800000" );
+    invoker.invokeAction( new PdiAction(), "suzy", new HashMap<>( params ) );
+    assertEquals( "schedule:L1@1797940800000", runs.requests.get( 2 ).requestId() );
+  }
+
+  @Test
+  public void withoutADueTimeOrALineageThereIsNoRequestId() {
+    assertNull( ScheduledPipeline.of( schedule() ).request( false, null ).requestId() );
+    Map<String, Object> params = schedule();
+    params.put( ScheduledPipeline.DUE_TIME, "1797937200000" );
+    params.remove( "lineage-id" );
+    assertNull( ScheduledPipeline.of( params ).request( false, null ).requestId() );
+    params.put( "lineage-id", "L1" );
+    params.put( ScheduledPipeline.DUE_TIME, "soon" );
+    assertNull( ScheduledPipeline.of( params ).request( false, null ).requestId() );
+    params.put( ScheduledPipeline.DUE_TIME, 1797937200000L );
+    assertEquals( "schedule:L1@1797937200000", ScheduledPipeline.of( params ).request( false, null ).requestId() );
+    assertFalse( "never a variable", ScheduledPipeline.of( params ).request( false, null ).variables()
+      .containsKey( ScheduledPipeline.DUE_TIME ) );
+  }
+
+  private java.nio.file.Path kept() {
+    return kept;
   }
 
   @Test

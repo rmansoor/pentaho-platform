@@ -1,0 +1,181 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.plugin.services.pluginmgr.manager;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+public class PluginInventoryTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  Path system;
+  List<String> running;
+  List<String> messages;
+
+  @Before
+  public void setUp() throws Exception {
+    system = tmp.newFolder( "system" ).toPath();
+    running = List.of( "cda", "studio-reporting" );
+    messages = List.of();
+  }
+
+  Path plugin( String folder, String xml ) throws Exception {
+    Path dir = Files.createDirectories( system.resolve( folder ) );
+    Files.writeString( dir.resolve( "plugin.xml" ), xml );
+    return dir;
+  }
+
+  Map<String, InstalledPlugin> list() throws Exception {
+    return new PluginInventory( system, () -> running, () -> messages ).list().stream()
+      .collect( Collectors.toMap( InstalledPlugin::id, Function.identity() ) );
+  }
+
+  static final String MANIFEST = "{\"manifestVersion\":1,\"id\":\"studio-reporting\",\"name\":\"Studio Reporting\","
+    + "\"version\":\"0.2.0\",\"vendor\":\"Helix\",\"kind\":\"server\",\"license\":\"helix.studio-reporting\","
+    + "\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"}}";
+
+  @Test
+  public void listsBuiltInPluginsWithTheirVersionXml() throws Exception {
+    Path cda = plugin( "cda", "<plugin name=\"cda\" title=\"Community Data Access\"/>" );
+    Files.writeString( cda.resolve( "version.xml" ), "<!-- c -->\n<version branch=\"x\">11.1.0.0-SNAPSHOT</version>" );
+    Files.createDirectories( system.resolve( "kettle" ) ); // not a plugin: no plugin.xml
+    Files.writeString( system.resolve( "pentaho.xml" ), "<x/>" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( List.of( "cda" ), List.copyOf( all.keySet() ) );
+    InstalledPlugin p = all.get( "cda" );
+    assertTrue( p.builtIn() );
+    assertEquals( "Community Data Access", p.name() );
+    assertEquals( "11.1.0.0-SNAPSHOT", p.version() );
+    assertEquals( InstalledPlugin.Status.RUNNING, p.status() );
+    assertNull( p.vendor() );
+    assertNull( p.sha256() );
+  }
+
+  @Test
+  public void listsManagerInstalledPluginsFromTheirManifestAndState() throws Exception {
+    plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.manifest( "studio-reporting" ).getParent() );
+    Files.writeString( f.manifest( "studio-reporting" ), MANIFEST );
+    Files.writeString( f.state(), "{\"version\":1,\"plugins\":{\"studio-reporting\":{\"source\":\"upload:studio-reporting-0.2.0.hpk\","
+      + "\"sha256\":\"" + "a".repeat( 64 ) + "\",\"installedAt\":\"2026-12-22T10:00:00Z\",\"installedBy\":\"admin\"}}}" );
+    InstalledPlugin p = list().get( "studio-reporting" );
+    assertFalse( p.builtIn() );
+    assertEquals( "Studio Reporting", p.name() );
+    assertEquals( "0.2.0", p.version() );
+    assertEquals( "server", p.kind() );
+    assertEquals( "helix.studio-reporting", p.license() );
+    assertEquals( "upload:studio-reporting-0.2.0.hpk", p.source() );
+    assertEquals( "a".repeat( 64 ), p.sha256() );
+    assertEquals( "admin", p.installedBy() );
+  }
+
+  @Test
+  public void aBrokenManifestIsListedAsBuiltInNotAsAnError() throws Exception {
+    plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.manifest( "studio-reporting" ).getParent() );
+    Files.writeString( f.manifest( "studio-reporting" ), "{not json" );
+    Files.writeString( f.state(), "also not json" );
+    InstalledPlugin p = list().get( "studio-reporting" );
+    assertTrue( p.builtIn() );
+    assertEquals( InstalledPlugin.Status.RUNNING, p.status() );
+  }
+
+  @Test
+  public void aPluginThatDidNotLoadIsFailedWithTheReason() throws Exception {
+    Path dir = plugin( "broken", "<plugin name=\"broken\"/>" );
+    plugin( "quiet", "<plugin name=\"quiet\"/>" );
+    messages = List.of( "Plugin other loaded", "Failed to process plugin in folder " + dir.toAbsolutePath(),
+      "PluginManager.ERROR_0011 broken: class org.example.Missing not found" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( InstalledPlugin.Status.FAILED, all.get( "broken" ).status() );
+    assertEquals( "PluginManager.ERROR_0011 broken: class org.example.Missing not found", all.get( "broken" ).reason() );
+    assertEquals( InstalledPlugin.Status.FAILED, all.get( "quiet" ).status() );
+    assertTrue( all.get( "quiet" ).reason().contains( "server log" ) );
+  }
+
+  @Test
+  public void theIdComesFromPluginXmlAndAnIdInsideAnotherWordDoesNotCount() throws Exception {
+    plugin( "cda-folder", "<plugin name=\"cda\"/>" );
+    plugin( "da", "<plugin name=\"da\"/>" );
+    messages = List.of( "something about cda failed" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( InstalledPlugin.Status.RUNNING, all.get( "cda-folder" ).status() );
+    assertTrue( all.get( "da" ).reason().contains( "server log" ) );
+  }
+
+  @Test
+  public void aPluginXmlWithoutANameIsLoadedUnderItsTitle() throws Exception {
+    // default-plugin: the platform uses the title as the id when there is no name (CWBA-687)
+    plugin( "default-plugin", "<plugin title=\"BI Server default plugin\"/>" );
+    running = List.of( "BI Server default plugin" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( InstalledPlugin.Status.RUNNING, all.get( "default-plugin" ).status() );
+    assertEquals( "BI Server default plugin", all.get( "default-plugin" ).name() );
+  }
+
+  @Test
+  public void skippedFoldersAreDisabledAndStagedOnesNeedARestart() throws Exception {
+    Path off = plugin( "old-plugin", "<plugin name=\"old-plugin\"/>" );
+    Files.writeString( off.resolve( ".kettle-ignore" ), "" );
+    plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.pending().resolve( "studio-reporting" ) );
+    Files.createDirectories( f.pending().resolve( "brand-new" ) );
+    PluginInventory inv = new PluginInventory( system, () -> running, () -> messages );
+    Map<String, InstalledPlugin> all = inv.list().stream()
+      .collect( Collectors.toMap( InstalledPlugin::id, Function.identity() ) );
+    assertEquals( InstalledPlugin.Status.DISABLED, all.get( "old-plugin" ).status() );
+    assertEquals( InstalledPlugin.Status.RESTART_NEEDED, all.get( "studio-reporting" ).status() );
+    assertEquals( InstalledPlugin.Status.RESTART_NEEDED, all.get( "brand-new" ).status() );
+    assertTrue( inv.restartNeeded() );
+  }
+
+  @Test
+  public void noPendingFolderMeansNoRestart() throws Exception {
+    plugin( "cda", "<plugin name=\"cda\"/>" );
+    assertFalse( new PluginInventory( system, () -> running, () -> messages ).restartNeeded() );
+  }
+
+  @Test
+  public void theManagersOwnFolderIsNeverAPlugin() throws Exception {
+    Path pm = Files.createDirectories( system.resolve( ".plugin-manager" ) );
+    Files.writeString( pm.resolve( "plugin.xml" ), "<plugin name=\"x\"/>" );
+    assertTrue( list().isEmpty() );
+  }
+
+  @Test
+  public void pluginXmlWithADoctypeIsNotParsed() throws Exception {
+    plugin( "evil", "<?xml version=\"1.0\"?><!DOCTYPE p [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+      + "<plugin name=\"evil\" title=\"&x;\"/>" );
+    InstalledPlugin p = list().get( "evil" );
+    assertEquals( "evil", p.name() );
+  }
+}

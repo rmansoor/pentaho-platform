@@ -254,6 +254,48 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),
     resumeWorker: async (id) => setState(id, 'ONLINE', ['ONLINE', 'DRAINING', 'STALE']),
+    clearWorkerRest: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
+      const changed = { ...w, resting: undefined };
+      workerList = workerList.map((x) => (x.workerId === id ? changed : x));
+      if (details[id]) details[id] = { ...details[id]!, resting: undefined };
+      return changed;
+    },
+    approveServerRuns: async (id, fingerprint) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
+      const want = (w.serverRuns?.fingerprint ?? '').replace(/\s/g, '').toLowerCase();
+      if (w.serverRuns?.state !== 'needs_approval' || want !== fingerprint.replace(/\s/g, '').toLowerCase()) {
+        throw new ApiError(409, `/tray/workers/${id}/server-runs`, "The fingerprint doesn't match the worker's keys.", 'fingerprint_mismatch');
+      }
+      const changed = { ...w, serverRuns: { state: 'approved', fingerprint: w.serverRuns.fingerprint, approvedBy: 'admin', approvedAt: new Date().toISOString() } };
+      workerList = workerList.map((x) => (x.workerId === id ? changed : x));
+      if (details[id]) details[id] = { ...details[id]!, serverRuns: changed.serverRuns };
+      return changed;
+    },
+    endServerRuns: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
+      if (!w.serverRuns) return w;
+      const ended = {
+        state: 'needs_approval',
+        reason: "An administrator approves runs of the Pentaho Server on this worker after comparing the fingerprint of its keys with the worker's log.",
+        fingerprint: w.serverRuns.fingerprint,
+      };
+      workerList = workerList.map((x) => (x.workerId === id ? { ...w, serverRuns: ended } : x));
+      if (details[id]) details[id] = { ...details[id]!, serverRuns: ended };
+      const stillGoing = jobs
+        .filter((j) => j.workerId === id && j.source.type === 'server' && (j.state === 'DISPATCHED' || j.state === 'RUNNING'))
+        .map((j) => ({ jobId: j.jobId, name: j.name, ownerName: j.submittedBy, state: j.state.toLowerCase(), since: j.startedAt ?? j.dispatchedAt }));
+      return { ...w, serverRuns: { ...ended, stillGoing } };
+    },
     removeWorker: async (id) => {
       if (failing) return fail();
       await wait();

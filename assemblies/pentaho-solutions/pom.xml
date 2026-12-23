@@ -25,7 +25,11 @@
   <properties>
     <prepared.samples.directory>${project.build.directory}/dependency/plugin-samples</prepared.samples.directory>
     <prepared.plugins.directory>${project.build.directory}/dependency/plugins</prepared.plugins.directory>
+    <!-- the Guava companion the PDI plugins get with ${guava.version} (CWBA-663) -->
+    <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
     <prepared.kettle.plugins.directory>${project.build.directory}/dependency/pdi-plugins</prepared.kettle.plugins.directory>
+    <!-- CWBA-624b-2: the Kettle side of connector plugins, from rmansoor/helix-connectors-kettle (snapshots) -->
+    <helix-connectors-kettle.version>0.1.0-SNAPSHOT</helix-connectors-kettle.version>
     <replacer.version>1.5.2</replacer.version>
   </properties>
   <dependencies>
@@ -75,6 +79,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                  <!-- CWBA-693: its Rhino is replaced by the server's (execution cgg-rhino) -->
+                  <excludes>*/lib/rhino-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
@@ -104,6 +110,15 @@
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
                 </artifactItem>
+                <!-- CWBA-573: cloud storage connections and scheduled output, moved out of data-access; data-access
+                     reads datasets from these connections through the service this plugin publishes -->
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>helix-cloud-storage-plugin</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
                   <artifactId>pentaho-scheduler-plugin</artifactId>
@@ -125,12 +140,25 @@
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
                 </artifactItem>
+                <!-- CWBA-624b-2: a Kettle database type per connector the server loads, opened with the connector's own
+                     driver; helix-plugin-core comes from the server (WEB-INF/lib), so its copy is left out -->
+                <artifactItem>
+                  <groupId>org.pentaho.helix</groupId>
+                  <artifactId>helix-connectors-kettle</artifactId>
+                  <version>${helix-connectors-kettle.version}</version>
+                  <classifier>plugin</classifier>
+                  <type>zip</type>
+                  <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <excludes>*/lib/helix-plugin-core-*.jar</excludes>
+                </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>pdi-core-plugins</artifactId>
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-689: built from pentaho-kettle helix/11.1 with its Guava and published by patched-libraries;
+                       taken as it is -->
                 </artifactItem>
                 <artifactItem>
                   <groupId>com.pentaho.di.plugins</groupId>
@@ -287,6 +315,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
+                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
@@ -294,6 +324,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-663: their Guava is replaced by the server's (execution pdi-plugins-guava) -->
+                  <excludes>*/lib/guava-*.jar,*/lib/failureaccess-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
@@ -552,6 +584,72 @@
               <overWriteSnapshots>true</overWriteSnapshots>
             </configuration>
           </execution>
+          <!-- The scheduler plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock
+               pentaho-scheduler-core, which can lose a scheduled run when another schedule ends at the same moment
+               (CWBA-503). Overwrite it with the patched jar from rmansoor/pentaho-scheduler-plugin helix/11.1
+               (published by patched-libraries.yml), under the same name, so there stays exactly one. Runs at
+               generate-resources, after unpack-plugins (process-sources). .github/check-patched-jars.py checks the
+               result. -->
+          <execution>
+            <id>patched-scheduler-plugin</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-scheduler-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/scheduler-plugin/lib</outputDirectory>
+                  <destFileName>pentaho-scheduler-core-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <!-- CWBA-663: the streaming JMS and MQTT plugin zips above are prebuilt with the parent POM's Guava (32.1.2-jre,
+               GHSA-xxph-c9ww-hj94). Their own Guava and failureaccess are left out when unpacking; they get the server's
+               ${guava.version}. pdi-core-plugins no longer needs this (CWBA-689); building these two the same way is
+               CWBA-736. -->
+          <execution>
+            <id>pdi-plugins-guava</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>guava</artifactId>
+                  <version>${guava.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-jms-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>failureaccess</artifactId>
+                  <version>${pdi-plugins.failureaccess.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-jms-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>guava</artifactId>
+                  <version>${guava.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-mqtt-plugin/lib</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>com.google.guava</groupId>
+                  <artifactId>failureaccess</artifactId>
+                  <version>${pdi-plugins.failureaccess.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-streaming-mqtt-plugin/lib</outputDirectory>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
           <!-- The Pentaho Reporting Output step (pentaho-reporting-plugins) and Automatic Documentation (pdi-core-plugins)
                bring their own reporting engine, and prefer it to the server's. Their zips are prebuilt with the stock
                engine, without the JDBC policy (CWBA-298): give them the server's jars (CWBA-400).
@@ -588,12 +686,90 @@
                   <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
                   <destFileName>legacy-charts-${project.version}.jar</destFileName>
                 </artifactItem>
+                <!-- PDI data sources: the server decides which transformations a report may run (CWBA-747) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-extensions-kettle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-extensions-kettle-${project.version}.jar</destFileName>
+                </artifactItem>
+                <!-- XPath parsing (CWBA-738) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.engine</groupId>
+                  <artifactId>classic-extensions-xpath</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>classic-extensions-xpath-${project.version}.jar</destFileName>
+                </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.reporting.engine</groupId>
                   <artifactId>classic-core</artifactId>
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
                   <destFileName>classic-core-${project.version}.jar</destFileName>
+                </artifactItem>
+                <!-- the limit on what a report unpacks to (CWBA-546) -->
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.library</groupId>
+                  <artifactId>libdocbundle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pentaho-reporting-plugins/lib</outputDirectory>
+                  <destFileName>libdocbundle-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.reporting.library</groupId>
+                  <artifactId>libdocbundle</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
+                  <destFileName>libdocbundle-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <!-- CWBA-693: the CGG plugin zip above is prebuilt with Rhino 1.7.13 (CVE-2025-66453). Its own Rhino is left out
+               when unpacking; it gets the server's ${rhino.version}, as the web app and pdi-core-plugins have. -->
+          <execution>
+            <id>cgg-rhino</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.mozilla</groupId>
+                  <artifactId>rhino</artifactId>
+                  <version>${rhino.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/cgg/lib</outputDirectory>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <!-- The PUR plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock pdi-pur-plugin-core,
+               without the shared-object import/export rule. Overwrite it with the server's patched jar (CWBA-400),
+               under the same name, so there stays exactly one. Runs at generate-resources, after unpack-plugins
+               (process-sources). .github/check-patched-jars.py checks the result.
+               The patched jar is published under org.pentaho.helix.patched (its upstream coordinates
+               org.pentaho.di.plugins:pdi-pur-plugin-core name a package bound to another repo; see
+               patched-libraries.yml); same artifactId/version/jar, so destFileName is unchanged. -->
+          <execution>
+            <id>patched-pur-plugin</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.pentaho.helix.patched</groupId>
+                  <artifactId>pdi-pur-plugin-core</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pdi-pur-plugin</outputDirectory>
+                  <destFileName>pdi-pur-plugin-core-${project.version}.jar</destFileName>
                 </artifactItem>
               </artifactItems>
             </configuration>
@@ -650,6 +826,33 @@
                 </replacement>
               </replacements>
               <regex>true</regex>
+              <quiet>true</quiet>
+            </configuration>
+          </execution>
+          <!-- CWDI-370: five samples of the prebuilt platform-utils Kettle plugin define "AgileBI", a MonetDB connection on
+               localhost:50006 that no step of theirs uses. Take the definition out of the unpacked copy (as CWDI-339 does
+               for the CDF and CDE samples). -->
+          <execution>
+            <id>platform-utils-samples-no-connection</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${prepared.kettle.plugins.directory}</basedir>
+              <includes>
+                <include>platform-utils-plugin/samples/*.ktr</include>
+              </includes>
+              <replacements>
+                <replacement>
+                  <token>&lt;connection&gt;\s*&lt;name&gt;AgileBI&lt;/name&gt;.*?&lt;/connection&gt;\s*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+              <regex>true</regex>
+              <regexFlags>
+                <regexFlag>DOTALL</regexFlag>
+              </regexFlags>
               <quiet>true</quiet>
             </configuration>
           </execution>

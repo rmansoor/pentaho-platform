@@ -72,6 +72,8 @@ public class RepositoryBackendSpringLoaderTest {
       org.junit.Assert.assertTrue( message, message.contains( "\"jackrabbit2\"" ) );
       org.junit.Assert.assertTrue( message, message.contains( "available: other." ) );
       org.junit.Assert.assertTrue( message, message.contains( "./migrate-repository.sh" ) );
+      // CWBA-661: the tool is a separate download
+      org.junit.Assert.assertTrue( message, message.contains( "helix-repository-migration-" ) );
       org.junit.Assert.assertTrue( message, message.contains( "set backend=oak" ) );
     }
   }

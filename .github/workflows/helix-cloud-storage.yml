@@ -1,0 +1,96 @@
+# Helix cloud storage CI (CWBA-573): the optional helix-cloud-storage plugin's tests, its plugin zip, and the plugin
+# package (.hpk) for the Plugin Manager, built as an artifact only (nothing is published, unsigned until signing is
+# set up).
+#
+# Dependencies as in pentaho-server-ce.yml (.github/ci-maven-settings.sh): Maven Central, and Pentaho's 11.1 artifacts
+# from rmansoor's GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
+name: Helix Cloud Storage
+
+on:
+  push:
+    branches: [ 'helix-rebrand' ]
+  pull_request:
+    paths: [ 'helix-cloud-storage-plugin/**', 'api/src/main/java/org/pentaho/platform/api/vfs/**',
+             'api/src/main/java/org/pentaho/platform/api/engine/security/ISecureSettings*.java',
+             'api/src/main/java/org/pentaho/platform/api/scheduler2/ICloudOutputTarget.java',
+             '.mvn/**', 'pom.xml', '.github/workflows/helix-cloud-storage.yml', '.github/ci-maven-settings.sh',
+             '.github/ci-mvn.sh', '.github/actions/**' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+  MAVEN_ARGS: -B -ntp
+  MAVEN_OPTS: -Xmx3g
+
+jobs:
+  cloud-storage:
+    name: helix-cloud-storage plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/maven
+        with:
+          java-version: '17'
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: Build
+        id: build
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin -am install -DskipTests
+      - name: Plugin tests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin test
+      - name: Plugin zip
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helix-cloud-storage-plugin
+          path: helix-cloud-storage-plugin/target/helix-cloud-storage-plugin-*.zip
+          if-no-files-found: error
+      - name: Package contents
+        id: parts
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/hpk-cloud-storage"
+          mkdir -p "$dir"
+          unzip -q helix-cloud-storage-plugin/target/helix-cloud-storage-plugin-*.zip -d "$dir"
+          echo "server=$dir/helix-cloud-storage" >> "$GITHUB_OUTPUT"
+      - name: Bill of materials
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ steps.parts.outputs.server }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/bom.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - id: hpk
+        # the "repository" data root needs helix-plugin-core #25 or later
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@6a12d88937f4134c35929233824e9bf5fe8eede5
+        with:
+          manifest: helix-cloud-storage-plugin/helix-plugin.json
+          version: 1.1.0-ci.${{ github.run_number }}
+          server: ${{ steps.parts.outputs.server }}
+          sbom: ${{ runner.temp }}/bom.json
+          out: helix-cloud-storage-plugin/target/hpk
+      - name: The package keeps the connections file as plugin data
+        run: |
+          unzip -p "${{ steps.hpk.outputs.package }}" helix-plugin.json \
+            | jq -e '.data[] | select(.root == "repository" and .path == "etc/datasets/secure/vfs-connections.json" and .secret)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helix-cloud-storage-hpk
+          path: ${{ steps.hpk.outputs.package }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: helix-cloud-storage-reports
+          path: helix-cloud-storage-plugin/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache

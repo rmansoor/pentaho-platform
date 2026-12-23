@@ -129,6 +129,8 @@
         <Logger name="org.pentaho" level="ERROR"/>
         <!-- [helix] optional SSO plugin: sign-in methods, issuer lookups, refused sign-ins -->
         <Logger name="org.pentaho.platform.security.sso" level="INFO"/>
+        <!-- CWBA-169: who stopped, paused, resumed or removed a PDI run on this server -->
+        <Logger name="org.pentaho.platform.helix.pdi.audit" level="INFO"/>
         <!-- [helix] CWBA-183: refused sign-ins under the reserved repository admin user name -->
         <Logger name="org.pentaho.platform.web.http.security.ReservedUserNameAuthenticationProvider" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.security.ReservedUserNameFilter" level="WARN"/>
@@ -162,6 +164,10 @@
         <Logger name="org.pentaho.platform.scheduler2.action.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerResource" level="WARN"/>
+        <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
+        <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
+        <!-- [helix] Audit: run grants for workers (CWBA-624d): minted, bound, used, refused, renewed, revoked; never the grant -->
+        <Logger name="org.pentaho.helix.audit.grants" level="INFO"/>
         <!-- [helix] Audit: who made a schedule run as someone else, and owner changes (CWBA-373) -->
         <Logger name="org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter" level="INFO"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
@@ -169,12 +175,28 @@
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
         <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
+        <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
+        <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
+        <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
+        <Logger name="org.pentaho.helix.audit.reports" level="INFO"/>
+        <!-- [helix] CWBA-624b-2: the Kettle connector types registered at start (helix-connectors-kettle), one line -->
+        <Logger name="org.pentaho.helix.connectors.kettle" level="INFO"/>
+        <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
+        <!-- [helix] Sample datasets (data-access, CWBA-525): off or on at start, each one installed or skipped, waiting for an administrator -->
+        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasets" level="INFO"/>
+        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasetsStarter" level="INFO"/>
+        <!-- [helix] Where uploaded files are loaded (data-access, CWBA-413): kept beside the datasets loaded before, in one of the server's own databases, or without the Datasets data source -->
+        <Logger name="org.pentaho.platform.dataaccess.dataset.service.StagingPin" level="WARN"/>
+        <Logger name="org.pentaho.platform.dataaccess.dataset.source.StagingDefault" level="WARN"/>
         <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
+
+        <!-- [helix] Audit: moving datasets' uploaded data between databases, and undoing or finishing a move (CWBA-413): user, dataset, from, to, rows, result. -->
+        <Logger name="org.pentaho.platform.datasets.audit" level="INFO"/>
 
         <!-- [helix] Audit of the Tray page (CWDI-230): who read which run's log (user, worker, run, position, result; never the log's text), and who drained, resumed, approved or removed a worker or cancelled a job. -->
         <Logger name="org.pentaho.platform.tray.audit" level="INFO"/>

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Sales by State",
+  "description": "Where the customers are: net sales by customer state on a US map.",
+  "catalog": "Retail",
+  "cube": "Sales",
+  "rows": [
+    {
+      "level": "[Customer].[State]",
+      "hierarchy": "[Customer]",
+      "caption": "State"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m49",
+      "kind": "base",
+      "base": "[Measures].[Net Sales]",
+      "caption": "Net Sales",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m50",
+      "kind": "base",
+      "base": "[Measures].[Customers]",
+      "caption": "Customers",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "filters": [],
+  "view": "usmap",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

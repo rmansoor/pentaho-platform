@@ -1,11 +1,13 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { BookOpen, Info, KeyRound, KeySquare, Languages, LogOut, Palette } from 'lucide-react';
+import { KeyRound, KeySquare, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
-import { AccessTokensDialog } from './AccessTokensDialog';
-import { documentationLink } from './AboutDialog';
+import { lazyDialog } from './lazy-sheet';
+
+const AccessTokensDialog = lazyDialog(() => import('./AccessTokensDialog').then((m) => m.AccessTokensDialog));
+import { pick, toMenuItem, useHelpCommands } from './commands';
 import { useLayoutStore } from './layout-store';
 import { ApiError } from '../api/http';
 import { LOGOUT_URL } from '../api/http';
@@ -26,23 +28,18 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const [changing, setChanging] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
   const setShellDialog = useLayoutStore((s) => s.setShellDialog);
-  // Help › Documentation, as the GWT console had it: pentaho.xml's documentation-url.
-  const docs = documentationLink(session.data?.documentationUrl);
+  // the language, Help › Documentation (pentaho.xml's documentation-url) and About, as the palette has them
+  const help = useHelpCommands();
   // The menu item shows only where the SSO plugin offers access tokens.
   const tokens = useMyTokens();
   const name = session.data?.userName ?? '';
-  const languageName = LANGUAGES.find((l) => l.code === currentLanguage())?.name ?? '';
 
   return (
     <>
       <Menu
         align="start"
         items={[
-          {
-            label: `${t('shell.account.language')}: ${languageName}`,
-            icon: <Languages size={15} aria-hidden="true" />,
-            onSelect: () => setShellDialog('language'),
-          },
+          ...pick(help, ['help:language']).map(toMenuItem),
           { label: t('shell.appearance.menu'), icon: <Palette size={15} aria-hidden="true" />, onSelect: () => setShellDialog('appearance') },
           // Hidden for LDAP and other external user stores (ACC-01); the bootstrap says which.
           ...(session.data?.canChangePassword === false
@@ -51,10 +48,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           ...(tokens.data
             ? [{ label: t('shell.account.accessTokens'), icon: <KeySquare size={15} aria-hidden="true" />, onSelect: () => setTokensOpen(true), disabled: !name }]
             : []),
-          ...(docs
-            ? [{ label: t('shell.account.documentation'), icon: <BookOpen size={15} aria-hidden="true" />, onSelect: () => void window.open(docs, '_blank', 'noopener') }]
-            : []),
-          { label: t('shell.account.about'), icon: <Info size={15} aria-hidden="true" />, onSelect: () => setShellDialog('about') },
+          ...pick(help, ['help:docs', 'help:about']).map(toMenuItem),
           {
             label: t('shell.account.signOut'),
             icon: <LogOut size={15} aria-hidden="true" />,

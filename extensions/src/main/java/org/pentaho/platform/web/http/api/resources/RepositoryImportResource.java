@@ -31,9 +31,6 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.codehaus.enunciate.Facet;
-import org.pentaho.di.repository.Repository;
-import org.pentaho.platform.api.engine.ICacheManager;
-import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.PentahoAccessControlException;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
@@ -45,6 +42,7 @@ import org.pentaho.platform.plugin.services.importer.PlatformImportException;
 import org.pentaho.platform.plugin.services.importer.RepositoryFileImportBundle;
 import org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger;
 import org.pentaho.platform.plugin.services.importexport.ImportSession;
+import org.pentaho.platform.web.http.api.resources.services.BowlCaches;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
@@ -177,15 +175,12 @@ public class RepositoryImportResource {
         retainOwnership, charSet, logLevel, fileInfo, fileNameOverride );
   }
 
+  /**
+   * Clears the session's PDI repository bowl when shared objects may have changed since it was last cleared (CWDI-367).
+   * An import runs on the server that writes, so its own changes are counted here.
+   */
   protected void clearBowlCache() {
-    IPentahoSession session = PentahoSessionHolder.getSession();
-    ICacheManager cacheManager = PentahoSystem.getCacheManager( session );
-    if ( cacheManager != null && session != null ) {
-      Repository pdiRepository = (Repository) cacheManager.getFromRegionCache( "pdi-repository-cache", session.getName() );
-      if ( pdiRepository != null ) {
-        pdiRepository.getBowl().clearCache();
-      }
-    }
+    BowlCaches.clearIfChanged( BowlCaches.sessionRepositoryBowl( PentahoSessionHolder.getSession() ) );
   }
 
   protected void validateImportAccess( String importDir ) throws PentahoAccessControlException {
@@ -249,6 +244,38 @@ public class RepositoryImportResource {
    * @param fileNameOverride
    * @return
    */
+  /**
+   * The names the uploaded files are stored under (CWBA-699): those in {@code fileNameOverride}, comma-separated and
+   * URL-encoded, one per file; without it, the uploaded file's own name, which names one file only.
+   *
+   * @throws IllegalArgumentException when the request doesn't name its files
+   */
+  static List<String> fileNames( String fileNameOverride, FormDataContentDisposition fileInfo, int uploads, String charSet )
+    throws UnsupportedEncodingException {
+    if ( uploads <= 0 ) {
+      throw new IllegalArgumentException( "fileUpload is missing" );
+    }
+    if ( StringUtils.isBlank( fileNameOverride ) ) {
+      String own = fileInfo == null ? null : fileInfo.getFileName();
+      if ( StringUtils.isBlank( own ) ) {
+        throw new IllegalArgumentException( "Name the file: fileNameOverride, or a file name on fileUpload" );
+      }
+      if ( uploads > 1 ) {
+        throw new IllegalArgumentException( "fileNameOverride must name each of the " + uploads + " files" );
+      }
+      return List.of( own );
+    }
+    List<String> names = new java.util.ArrayList<>();
+    for ( String n : fileNameOverride.split( "," ) ) {
+      // URL-decode the filename to restore original name with special characters
+      names.add( java.net.URLDecoder.decode( n, charSet ) );
+    }
+    if ( names.size() > uploads ) {
+      throw new IllegalArgumentException( "fileNameOverride names " + names.size() + " files, but " + uploads + " were sent" );
+    }
+    return names;
+  }
+
   private Response doPostImportCommon( String importDir, List<InputStream> fileUploads, String overwriteFile,
                                        String overwriteAclPermissions, String applyAclPermission, String retainOwnership,
                                        String charSet, String logLevel, FormDataContentDisposition fileInfo,
@@ -264,6 +291,14 @@ public class RepositoryImportResource {
     try {
       clearBowlCache();
       validateImportAccess( importDir );
+
+      // CWBA-699: the stored names, decided before anything is logged or imported
+      List<String> fileNames;
+      try {
+        fileNames = fileNames( fileNameOverride, fileInfo, fileUploads == null ? 0 : fileUploads.size(), charSet );
+      } catch ( IllegalArgumentException e ) {
+        return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
+      }
 
       boolean overwriteFileFlag = ( "false".equals( overwriteFile ) ? false : true );
       boolean overwriteAclSettingsFlag = ( "true".equals( overwriteAclPermissions ) ? true : false );
@@ -282,20 +317,21 @@ public class RepositoryImportResource {
       }
 
       Level level = Level.toLevel( logLevel );
+      if ( level.isMoreSpecificThan( Level.ERROR ) ) {
+        // the answer is 200 also when some of the files weren't imported, so the log always names those
+        level = Level.ERROR;
+      }
       ImportSession.getSession().setAclProperties( applyAclSettingsFlag, retainOwnershipFlag, overwriteAclSettingsFlag );
 
       IPlatformMimeResolver mimeResolver = PentahoSystem.get( IPlatformMimeResolver.class );
       IPlatformImporter importer = PentahoSystem.get( IPlatformImporter.class );
       importLogger = importer.getRepositoryImportLogger();
       importLogger.startJob( importLoggerStream, importDir, level );
+      logJobStarted = true; // from here on it has to end, or the thread's next import writes to this one's log
 
-      List<String> fileNameOverrides = Arrays.asList( fileNameOverride.split( "," ) );
-
-      for ( int i = 0; i < fileNameOverrides.size(); i++ ) {
+      for ( int i = 0; i < fileNames.size(); i++ ) {
         InputStream fileUpload = fileUploads.get( i );
-
-        // URL-decode the filename to restore original name with special characters
-        String fileName = java.net.URLDecoder.decode( fileNameOverrides.get( i ), charSet );
+        String fileName = fileNames.get( i );
 
         RepositoryFileImportBundle.Builder bundleBuilder = new RepositoryFileImportBundle.Builder();
         bundleBuilder.input( fileUpload );
@@ -321,6 +357,10 @@ public class RepositoryImportResource {
         } catch ( PlatformImportException ex ) {
           if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_PARTIAL_UPLOAD ) {
             return Response.ok( "INVALID_MIME_TYPE_PARTIAL", MediaType.TEXT_HTML ).build();
+          } else if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
+            // a single file that the user may not import there; a zip goes on without it, and names it in its log
+            return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE )
+              .entity( ex.getMessage() ).build();
           } else {
             throw ex;
           }
@@ -331,7 +371,6 @@ public class RepositoryImportResource {
       IMondrianCatalogService mondrianCatalogService = PentahoSystem.get( IMondrianCatalogService.class, "IMondrianCatalogService",
           PentahoSessionHolder.getSession() );
       mondrianCatalogService.reInit( PentahoSessionHolder.getSession() );
-      logJobStarted = true;
     } catch ( Exception e ) {
       return Response.serverError().entity( e.toString() ).build();
     } finally {

@@ -1,8 +1,9 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, PlugZap, XCircle } from 'lucide-react';
 import { Button, cn, Dialog, toast } from '@helix/ui';
 import {
+  CONNECTOR_TYPE_PREFIX,
   connectionBody,
   dataSourceKeys,
   useDatabaseTypes,
@@ -12,6 +13,10 @@ import {
 import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
+import { missingSetting, useConnectors } from './connectors';
+
+/** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
+const ConnectorFields = lazy(() => import('./ConnectorFields'));
 
 export type ConnectionTarget = { kind: 'new' } | { kind: 'edit'; name: string };
 
@@ -49,6 +54,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const source = useDataSourceSource();
   const queryClient = useQueryClient();
   const types = useDatabaseTypes();
+  const connectors = useConnectors();
   const existing = useQuery({
     queryKey: ['datasources', 'connection', target.kind === 'edit' ? target.name : ''],
     queryFn: ({ signal }) => source.getConnection((target as { name: string }).name, signal),
@@ -89,17 +95,30 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   if (!form || !types.data) return <p className="m-0 text-fg-muted">{t('common.loading')}</p>;
 
   const type = types.data.find((t) => t.shortName === form.typeShortName);
+  const isConnector = form.typeShortName.startsWith(CONNECTOR_TYPE_PREFIX);
+  const connector = isConnector ? connectors.data?.find((c) => c.type === form.typeShortName) : undefined;
+  // A connector connection whose plugin isn't installed: shown, but not tested or saved
+  const notInstalled = isConnector && (!type || (connectors.data !== undefined && !connector));
   const accessTypes = type?.accessTypes.length ? type.accessTypes : ['NATIVE', 'JNDI'];
   const set = <K extends keyof ConnectionForm>(key: K, value: ConnectionForm[K]) => {
     setForm({ ...form, [key]: value });
     setResult(null);
   };
   const native = form.access === 'NATIVE';
+  const missing = connector ? missingSetting(form, connector, target.kind === 'edit') : null;
   const problem = !form.name.trim()
     ? t('datasources.connection.problems.name')
     : /[/\\:]/.test(form.name)
       ? t('datasources.connection.problems.nameCharacters')
-      : native && !form.host.trim()
+      : notInstalled
+        ? t('datasources.connector.notInstalled')
+        : isConnector
+          ? connector
+            ? missing
+              ? t('datasources.connector.required', { label: missing.label })
+              : null
+            : t('datasources.connector.loading')
+          : native && !form.host.trim()
         ? t('datasources.connection.problems.host')
         : !form.database.trim()
           ? native
@@ -136,11 +155,25 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
               }}
               className={inputClass}
             >
-              {types.data.map((t) => (
-                <option key={t.shortName} value={t.shortName}>
-                  {t.name}
-                </option>
-              ))}
+              {types.data
+                .filter((t) => !t.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
+                .map((t) => (
+                  <option key={t.shortName} value={t.shortName}>
+                    {t.name}
+                  </option>
+                ))}
+              {types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) && (
+                <optgroup label={t('datasources.connector.group')}>
+                  {types.data
+                    .filter((ty) => ty.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
+                    .map((ty) => (
+                      <option key={ty.shortName} value={ty.shortName}>
+                        {ty.name}
+                      </option>
+                    ))}
+                </optgroup>
+              )}
+              {notInstalled && !type && <option value={form.typeShortName}>{form.typeShortName}</option>}
             </select>
           )}
         </Field>
@@ -163,7 +196,29 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           </div>
         </fieldset>
 
-        {native ? (
+        {notInstalled ? (
+          <p role="alert" className="m-0 rounded-card bg-danger-bg px-4 py-3 text-danger-fg">
+            {t('datasources.connector.notInstalled')}
+          </p>
+        ) : isConnector ? (
+          connector ? (
+            <Suspense fallback={<p className="m-0 text-fg-muted">{t('datasources.connector.loading')}</p>}>
+              <ConnectorFields
+                connector={connector}
+                form={form}
+                editing={target.kind === 'edit'}
+                onChange={(next) => {
+                  setForm(next);
+                  setResult(null);
+                }}
+              />
+            </Suspense>
+          ) : connectors.isError ? (
+            <QueryError error={connectors.error} onRetry={() => void connectors.refetch()} />
+          ) : (
+            <p className="m-0 text-fg-muted">{t('datasources.connector.loading')}</p>
+          )
+        ) : native ? (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
               <Field label={t('datasources.connection.host')}>

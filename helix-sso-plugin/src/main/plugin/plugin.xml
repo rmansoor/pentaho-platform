@@ -4,4 +4,12 @@
      restart. -->
 <plugin title="Helix SSO" name="helix-sso">
   <lifecycle-listener class="org.pentaho.platform.security.sso.SsoReadyListener"/>
+
+  <!-- What this plugin adds to the Helix console (CWBA-590): the Administration tab for single sign-on. The console
+       shows it only while this plugin is installed. -->
+  <overlays>
+    <overlay id="helix.console.helix-sso">
+      <admin-tab view="sso"/>
+    </overlay>
+  </overlays>
 </plugin>

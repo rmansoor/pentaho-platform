@@ -68,6 +68,36 @@ describe('Session ended: sign in again in place', () => {
     expect(screen.getByRole('button', { name: 'Account: admin' })).toBeInTheDocument();
   });
 
+  it('leaves no modal open after signing in again, so the page takes clicks at once (CWBA-398)', async () => {
+    const user = userEvent.setup();
+    const { recovered, dialog } = await sessionEnds();
+    await user.type(within(dialog).getByLabelText('Password'), 'password');
+    await user.click(within(dialog).getByRole('button', { name: 'Sign in' }));
+    await expect(recovered).resolves.toBe(true);
+    await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(0));
+    // A click on the page works without reloading it: the account menu opens.
+    const rail = screen.getAllByRole('navigation', { name: 'Areas' })[0]!;
+    await user.click(within(rail).getByRole('button', { name: 'Account: admin' }));
+    expect(await screen.findByRole('menuitem', { name: 'About Helix' })).toBeInTheDocument();
+  });
+
+  it('the full sign-in page brings the person back to where they are now, not where the dialog opened (CWBA-398)', async () => {
+    const user = userEvent.setup();
+    const before = window.location.href;
+    const { dialog } = await sessionEnds();
+    window.history.pushState(null, '', '/pentaho/console/files?path=%2Fpublic');
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener('click', stop);
+    try {
+      const link = within(dialog).getByRole('link', { name: 'Use the full sign-in page instead' });
+      await user.click(link);
+      expect(link).toHaveAttribute('href', `${window.location.origin}/pentaho/console/files?path=%2Fpublic`);
+    } finally {
+      document.removeEventListener('click', stop);
+      window.history.replaceState(null, '', before);
+    }
+  });
+
   it('starts the console over when someone else signs in', async () => {
     const user = userEvent.setup();
     const reload = vi.spyOn(page, 'reload').mockImplementation(() => {});

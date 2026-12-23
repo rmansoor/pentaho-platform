@@ -75,6 +75,57 @@ public class FederatedUserStoreTest {
   }
 
   @Test
+  public void aNameNotKnownIsLookedUpAtOnceAndAMissIsRememberedForAWhile() {
+    // CWBA-607: a schedule runs on this server for someone who signed in on another one a moment ago
+    FederatedUserStore store = store( true );
+    store.record( "alice", List.of( "Authenticated" ), "kc", "sub-a", null );
+    repo.saved.put( "dave", new FederatedUser( "dave", List.of( "Report Author" ), "kc", "sub-d", null, null ) );
+    assertEquals( List.of( "Report Author" ), store.rolesFor( "dave" ) );
+    assertTrue( store.knows( "dave" ) );
+    assertEquals( "sub-d", store.binding( "dave" ).sub );
+    int lookups = repo.lookups;
+    assertTrue( "found once, then answered from memory", store.knows( "dave" ) );
+    assertEquals( lookups, repo.lookups );
+
+    assertFalse( store.knows( "erin" ) );
+    assertFalse( store.knows( "erin" ) );
+    assertEquals( "a miss is looked up once", lookups + 1, repo.lookups );
+    repo.saved.put( "erin", new FederatedUser( "erin", List.of( "Authenticated" ), "kc", "sub-e", null, null ) );
+    assertFalse( store.knows( "erin" ) );
+    clock.advance( FederatedUserStore.MISS_RECHECK.plusSeconds( 1 ) );
+    assertTrue( store.knows( "erin" ) );
+
+    repo.down = true;
+    assertFalse( "a repository failure is a miss, not an error", store.knows( "frank" ) );
+    assertFalse( store( false ).knows( "dave" ) );
+  }
+
+  @Test
+  public void aLookupThatAsksAboutUsersItselfIsAnsweredFromMemory() {
+    FederatedUserStore[] store = new FederatedUserStore[ 1 ];
+    InMemoryPersistence asking = new InMemoryPersistence() {
+      @Override
+      public FederatedUser load( String name ) {
+        // as the repository's permission check does for the system user
+        assertFalse( store[ 0 ].knows( "system-user" ) );
+        return super.load( name );
+      }
+    };
+    store[ 0 ] = new FederatedUserStore( asking, null, true, clock );
+    assertFalse( store[ 0 ].knows( "hank" ) );
+    assertEquals( 1, asking.lookups );
+  }
+
+  @Test
+  public void aSignInHereWinsOverWhatALookupReads() {
+    FederatedUserStore store = store( true );
+    assertFalse( store.knows( "gina" ) );
+    store.record( "gina", List.of( "Administrator" ), "kc", "sub-g", null );
+    assertTrue( "a sign-in clears the remembered miss", store.knows( "gina" ) );
+    assertEquals( List.of( "Administrator" ), store.rolesFor( "gina" ) );
+  }
+
+  @Test
   public void notReadyRepositoryIsRetried() {
     repo.down = true;
     FederatedUserStore store = store( true );

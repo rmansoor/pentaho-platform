@@ -166,6 +166,16 @@ public class ScheduleOutputFolderFilter implements Filter {
       return null;
     }
 
+    /** The connector table target (data-access), or null when this server has none (CWBA-729). */
+    default org.pentaho.platform.api.scheduler2.IConnectorRowTarget connectorOutput() {
+      return null;
+    }
+
+    /** What gives a report's rows (the reporting plugin), or null when this server has none (CWBA-729). */
+    default org.pentaho.platform.api.scheduler2.IReportRowSource reportRows() {
+      return null;
+    }
+
     /** The scheduler, for cloud schedules (CWBA-377). */
     default org.pentaho.platform.api.scheduler2.IScheduler scheduler() {
       return null;
@@ -291,6 +301,19 @@ public class ScheduleOutputFolderFilter implements Filter {
       saveCloud( req, res, root, me, otherOwner ? owner : me, cloud );
       return;
     }
+    // CWBA-729: a connector table as the output, saved the same way
+    org.pentaho.platform.web.http.api.resources.ConnectorOutputStreamProvider.Target connector;
+    try {
+      connector = org.pentaho.platform.web.http.api.resources.ConnectorOutputStreamProvider.parseTarget(
+        root.path( "outputFile" ).isTextual() ? root.path( "outputFile" ).asText() : null );
+    } catch ( IllegalArgumentException e ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, e.getMessage() );
+      return;
+    }
+    if ( connector != null ) {
+      saveConnector( req, res, root, me, otherOwner ? owner : me, connector );
+      return;
+    }
     String folder = outputFolder( root );
     if ( folder != null ) {
       // the output is written as the schedule's owner: their write access is what counts
@@ -337,13 +360,6 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Choose the cloud connection for the output." );
       return;
     }
-    for ( JsonNode p : root.path( "jobParameters" ) ) {
-      if ( "output-target".equals( p.path( "name" ).asText() ) && p.path( "stringValue" ).toString().toLowerCase( Locale.ROOT ).contains( "html" ) ) {
-        refuse( res, HttpServletResponse.SC_BAD_REQUEST,
-          "HTML output can't be saved to a cloud connection: choose PDF, Excel or CSV for this report." );
-        return;
-      }
-    }
     org.pentaho.platform.api.scheduler2.ICloudOutputTarget target = platform.cloudOutput();
     org.pentaho.platform.api.scheduler2.IScheduler scheduler = platform.scheduler();
     if ( target == null || scheduler == null ) {
@@ -366,6 +382,21 @@ public class ScheduleOutputFolderFilter implements Filter {
       runAs = replacing.getUserName();
       if ( !runAs.equals( me ) && !platform.isAdministrator() ) {
         refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only " + runAs + " or an administrator can change this schedule." );
+        return;
+      }
+    }
+    // CWBA-541: HTML only for a report (.prpt), saved as one page with its pictures in it
+    String input = root.path( "inputFile" ).asText( "" );
+    if ( input.isBlank() && replacing != null && replacing.getJobParams() != null ) {
+      Object kept = replacing.getJobParams().get( org.pentaho.platform.util.ActionUtil.QUARTZ_STREAMPROVIDER_INPUT_FILE );
+      input = kept == null ? "" : String.valueOf( kept );
+    }
+    boolean report = input.toLowerCase( Locale.ROOT ).endsWith( ".prpt" );
+    for ( JsonNode p : root.path( "jobParameters" ) ) {
+      if ( !report && "output-target".equals( p.path( "name" ).asText() )
+        && p.path( "stringValue" ).toString().toLowerCase( Locale.ROOT ).contains( "html" ) ) {
+        refuse( res, HttpServletResponse.SC_BAD_REQUEST,
+          "HTML output can be saved to a cloud connection only for a report (.prpt): choose PDF, Excel or CSV for this file." );
         return;
       }
     }
@@ -412,6 +443,101 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, e.status(), e.getMessage() );
     } catch ( RuntimeException e ) {
       logger.error( "Cloud schedule \"" + name + "\" failed for " + me, e );
+      refuse( res, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "The scheduler couldn't save it." );
+    }
+  }
+
+  /**
+   * Saves a schedule whose report writes its rows to a connector table (CWBA-729): checked here, as its owner, then
+   * saved by {@link org.pentaho.platform.web.http.api.resources.CloudSchedules}, never by the plugin as it is.
+   */
+  private void saveConnector( HttpServletRequest req, HttpServletResponse res, JsonNode root, String me, String runAs,
+                              org.pentaho.platform.web.http.api.resources.ConnectorOutputStreamProvider.Target connector )
+    throws IOException {
+    String path = schedulePath( req );
+    String scope = SCOPE.toLowerCase( Locale.ROOT );
+    boolean create = path.equals( scope + "/job" );
+    boolean update = path.equals( scope + "/job/update" );
+    if ( !create && !update ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Only a schedule's output can go to a connector table." );
+      return;
+    }
+    org.pentaho.platform.api.scheduler2.IConnectorRowTarget target = platform.connectorOutput();
+    org.pentaho.platform.api.scheduler2.IReportRowSource rows = platform.reportRows();
+    org.pentaho.platform.api.scheduler2.IScheduler scheduler = platform.scheduler();
+    if ( target == null || rows == null || scheduler == null ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Writing report rows to a connector table isn't available on this server." );
+      return;
+    }
+    org.pentaho.platform.api.scheduler2.IJob replacing = null;
+    if ( update ) {
+      String jobId = root.path( "jobId" ).asText( "" );
+      try {
+        replacing = jobId.isEmpty() ? null : scheduler.getJob( jobId );
+      } catch ( Exception e ) {
+        replacing = null;
+      }
+      if ( replacing == null ) {
+        refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no schedule " + clean( jobId ) + "." );
+        return;
+      }
+      // an edit keeps the schedule's owner, as the scheduler does; only they or an administrator may make it
+      runAs = replacing.getUserName();
+      if ( !runAs.equals( me ) && !platform.isAdministrator() ) {
+        refuse( res, HttpServletResponse.SC_FORBIDDEN, "Only " + runAs + " or an administrator can change this schedule." );
+        return;
+      }
+    }
+    String input = root.path( "inputFile" ).asText( "" );
+    if ( input.isBlank() && replacing != null && replacing.getJobParams() != null ) {
+      Object kept = replacing.getJobParams().get( org.pentaho.platform.util.ActionUtil.QUARTZ_STREAMPROVIDER_INPUT_FILE );
+      input = kept == null ? "" : String.valueOf( kept );
+    }
+    if ( input.isBlank() || !rows.supports( input ) ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, "Only a report's (.prpt) rows can be written to a connector table." );
+      return;
+    }
+    boolean otherOwner = !runAs.equals( me );
+    String where = target.describe( connector.connectionId() );
+    where = "the table " + connector.table() + " of " + ( where == null ? "the connector connection" : "\"" + where + "\"" );
+    org.pentaho.platform.api.scheduler2.IConnectorRowTarget.Check check =
+      target.check( connector.connectionId(), connector.table(), connector.mode(), runAs );
+    if ( check != org.pentaho.platform.api.scheduler2.IConnectorRowTarget.Check.OK ) {
+      String who = otherOwner ? runAs : "you";
+      switch ( check ) {
+        case NO_CONNECTION:
+        case NOT_SHARED:
+          // the same for both: a connection someone can't use isn't confirmed to them by its name
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, "That connector connection doesn't exist or isn't shared with " + who + " for Write." );
+          return;
+        case CANNOT_WRITE:
+          refuse( res, HttpServletResponse.SC_BAD_REQUEST, "The connector of that connection can't write: choose one whose connector can." );
+          return;
+        case MODE_NOT_SAFE:
+          refuse( res, HttpServletResponse.SC_BAD_REQUEST, "The connector of that connection can't replace a table's rows in one transaction: use APPEND." );
+          return;
+        case BAD_TABLE:
+          refuse( res, HttpServletResponse.SC_BAD_REQUEST, clean( where.substring( 0, 1 ).toUpperCase( Locale.ROOT ) + where.substring( 1 ) ) + " doesn't exist." );
+          return;
+        default:
+          refuse( res, HttpServletResponse.SC_FORBIDDEN, "That connector connection can't be used." );
+          return;
+      }
+    }
+    String name = clean( root.path( "jobName" ).asText( "" ) );
+    try {
+      String newId = new org.pentaho.platform.web.http.api.resources.CloudSchedules( scheduler )
+        .saveConnector( root, runAs, platform.home( runAs ), connector, replacing );
+      logger.info( "Audit: " + me + ( update ? " changed" : " scheduled" ) + " \"" + name + "\" to run as " + runAs
+        + " with its rows to " + clean( where ) + " (" + connector.mode() + ")" );
+      res.setStatus( HttpServletResponse.SC_OK );
+      res.setContentType( "text/plain;charset=UTF-8" );
+      res.getWriter().write( newId );
+    } catch ( org.pentaho.platform.web.http.api.resources.CloudSchedules.Refused e ) {
+      logger.warn( "Connector schedule \"" + name + "\" refused for " + me + ": " + clean( e.getMessage() ) );
+      refuse( res, e.status(), e.getMessage() );
+    } catch ( RuntimeException e ) {
+      logger.error( "Connector schedule \"" + name + "\" failed for " + me, e );
       refuse( res, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "The scheduler couldn't save it." );
     }
   }
@@ -545,6 +671,16 @@ public class ScheduleOutputFolderFilter implements Filter {
     @Override
     public org.pentaho.platform.api.scheduler2.ICloudOutputTarget cloudOutput() {
       return PentahoSystem.get( org.pentaho.platform.api.scheduler2.ICloudOutputTarget.class );
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.IConnectorRowTarget connectorOutput() {
+      return PentahoSystem.get( org.pentaho.platform.api.scheduler2.IConnectorRowTarget.class );
+    }
+
+    @Override
+    public org.pentaho.platform.api.scheduler2.IReportRowSource reportRows() {
+      return PentahoSystem.get( org.pentaho.platform.api.scheduler2.IReportRowSource.class );
     }
 
     @Override
