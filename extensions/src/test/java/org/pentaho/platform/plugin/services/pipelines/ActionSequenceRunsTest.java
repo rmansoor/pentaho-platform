@@ -50,7 +50,7 @@ public class ActionSequenceRunsTest {
   }
 
   /** Plays the states in turn, one for each wait. */
-  static final class Script implements IPipelineRunService {
+  static class Script implements IPipelineRunService {
     final Deque<PipelineRun> states = new ArrayDeque<>();
     final List<PipelineRunRequest> submitted = new ArrayList<>();
     final List<PipelineRunControl> controls = new ArrayList<>();
