@@ -119,7 +119,22 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
   };
 
   let readers: import('../tray').PipelineReaders = { state: 'none' };
+  // CWDI-327: an upgraded server that hasn't chosen yet
+  let runsInServer: import('../tray').RunsInServer = {
+    allowed: true,
+    decided: false,
+    source: 'NOT_SET',
+    changedBy: null,
+    changedAt: null,
+    notice: 'Pipelines can still run inside this server, as before this upgrade. Choose whether they run only on workers. The upgrade notes say what changes.',
+  };
   const source: TraySource = {
+    getRunsInServer: async () => (await wait(), runsInServer),
+    setRunsInServer: async (allowed) => {
+      await wait();
+      runsInServer = { allowed, decided: true, source: 'ADMINISTRATOR', changedBy: 'admin', changedAt: new Date(now).toISOString() };
+      return runsInServer;
+    },
     getPipelineReaders: async () => (await wait(), readers),
     scanPipelineReaders: async () => {
       await wait();
