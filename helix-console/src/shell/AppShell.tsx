@@ -13,6 +13,8 @@ import { AreaGuard } from './AreaGuard';
 import { ServerBanner } from './ServerBanner';
 import { ShellDialogs } from './ShellDialogs';
 import { useLoadAppearance } from './appearance';
+import { Blockable } from './Blockable';
+import { usePluginModal } from '../compat/plugin-modal';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -50,6 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      // A plugin dialog is open (CWBA-829): the console's shortcuts wait until it closes.
+      if (usePluginModal.getState().open > 0) return;
       if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
         e.preventDefault();
         setPaletteOpen(true);
@@ -87,9 +91,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t('common.skipToContent')}
       </a>
 
-      <div className="hidden shrink-0 md:block">
+      <Blockable className="hidden shrink-0 md:block">
         <NavRail collapsed={railCollapsed} onToggleCollapsed={toggleRail} />
-      </div>
+      </Blockable>
 
       {drawerOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -111,9 +115,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
-        <ServerBanner />
-        <DocumentTabs />
+        {/* CWBA-829: a plugin's open dialog dims and blocks the console's chrome, not the plugin's frame */}
+        <Blockable>
+          <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
+          <ServerBanner />
+          <DocumentTabs />
+        </Blockable>
         <main
           id="main"
           tabIndex={-1}
