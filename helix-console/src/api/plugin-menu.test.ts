@@ -24,6 +24,18 @@ describe('plugin New-menu entries', () => {
     expect(entriesOf({ id: 'mantle', source: SAMPLE_OVERLAYS[0]!.source })).toEqual([]);
   });
 
+  it('reads the permissions an item says it needs (CWBA-777)', () => {
+    const source =
+      '<overlay><menubar id="newmenu">' +
+      '<menuitem label="Model" helix-requires="canPublish  canCreate" command="mantleXulHandler.openUrl(\'M\',\'M\',\'api/repos/m/new\')"/>' +
+      '<menuitem label="Plain" command="mantleXulHandler.openUrl(\'P\',\'P\',\'api/repos/p/new\')"/>' +
+      '</menubar></overlay>';
+    expect(entriesOf({ id: 'startup.m', source })).toEqual([
+      { label: 'Model', url: '/pentaho/api/repos/m/new', requires: ['canPublish', 'canCreate'] },
+      { label: 'Plain', url: '/pentaho/api/repos/p/new' },
+    ]);
+  });
+
   it('parses .properties files', () => {
     expect(parseProperties('# comment\n! also\na.b = One\nc:Two\\\n   more\nd=caf\\u00e9\\tx\n\ne\n')).toEqual({ 'a.b': 'One', c: 'Twomore', d: 'café\tx', e: '' });
   });
