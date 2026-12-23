@@ -48,6 +48,29 @@ describe('Database connection editor', () => {
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Data sources' })).getByText('Warehouse')).toBeInTheDocument());
   });
 
+  it('marks what is missing at the field when Test or Create is pressed too early (CWBA-785)', async () => {
+    const user = userEvent.setup();
+    const { ds } = await open();
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    const name = within(sheet).getByLabelText('Connection name');
+    expect(name).not.toHaveAttribute('aria-invalid');
+
+    await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveAccessibleDescription('Give the connection a name');
+    expect(name).toHaveFocus();
+
+    await user.type(name, 'Warehouse');
+    await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
+    const database = within(sheet).getByLabelText('Database name');
+    expect(database).toHaveAttribute('aria-invalid', 'true');
+    expect(database).toHaveAccessibleDescription('Enter the database name');
+    expect(database).toHaveFocus();
+    expect(name).not.toHaveAttribute('aria-invalid');
+    expect(ds.saved).toHaveLength(0);
+  });
+
   it('says so in words when the test fails', async () => {
     const user = userEvent.setup();
     await open();
