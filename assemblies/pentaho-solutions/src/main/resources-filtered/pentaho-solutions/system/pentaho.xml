@@ -263,16 +263,16 @@
               refused, and say why; they never run in this server instead.
       An administrator can change it on the Tray page; that choice is kept in
       system/pipelines/server-runs.properties and counts over this value.
-      Missing (a server upgraded from an earlier version): runs inside the server are allowed, and the
-      server says at start and on the Tray page that the choice hasn't been made.
+      Missing (a server upgraded from an earlier version): runs inside the server are not allowed, and
+      the server says at start and on the Tray page that the choice hasn't been made.
       The older use-run-service setting is still read when server-runs is missing: true there means
-      server-runs false.
+      server-runs false; false there decides nothing.
     overlapping-schedule-runs (only while runs go to workers)
       true  = a schedule starts its next run even if its earlier one hasn't ended
       false = that run is skipped, and the schedule goes on
   -->
   <pipelines>
-    <server-runs>true</server-runs>
+    <server-runs>false</server-runs>
     <overlapping-schedule-runs>false</overlapping-schedule-runs>
   </pipelines>
 

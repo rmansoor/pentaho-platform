@@ -260,9 +260,9 @@ public class PipelineRunsResourceTest {
   @Test
   public void theSwitchShowsWhetherItWasSet() throws Exception {
     when( access.isAdministrator() ).thenReturn( true );
-    when( settings.serverRuns() ).thenReturn( new PipelineRunSettings.ServerRuns( true, PipelineRunSettings.Source.NOT_SET, null, null ) );
+    when( settings.serverRuns() ).thenReturn( new PipelineRunSettings.ServerRuns( false, PipelineRunSettings.Source.NOT_SET, null, null ) );
     JsonNode json = body( admin.serverRuns() );
-    assertTrue( json.get( "allowed" ).asBoolean() );
+    assertFalse( json.get( "allowed" ).asBoolean() );
     assertFalse( json.get( "decided" ).asBoolean() );
     assertEquals( "NOT_SET", json.get( "source" ).asText() );
     assertFalse( json.get( "notice" ).asText().isBlank() );

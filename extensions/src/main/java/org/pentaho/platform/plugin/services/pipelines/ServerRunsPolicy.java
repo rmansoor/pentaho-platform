@@ -40,13 +40,13 @@ public class ServerRunsPolicy implements IPipelineServerRuns {
   }
 
   /** What the server log and the audit say when the switch isn't set, at start and in this class's answers. */
-  static final String NOT_SET = "Pipelines may run inside this server because pipelines/server-runs isn't set, as before"
-    + " this setting existed. An administrator should choose on the Tray page whether they run only on workers; see the"
-    + " upgrade notes.";
+  static final String NOT_SET = "Pipelines run only on workers, not inside this server, because pipelines/server-runs isn't"
+    + " set. Schedules, \"Run\", action sequences, Spoon and the designer hand their runs to Tray's workers. An"
+    + " administrator can allow runs inside the server again on the Tray page; see the upgrade notes.";
 
   /** For the Tray page while the switch isn't set. */
-  public static final String NOT_SET_NOTICE = "Pipelines can still run inside this server, as before this upgrade. Choose"
-    + " whether they run only on workers. The upgrade notes say what changes.";
+  public static final String NOT_SET_NOTICE = "Since this upgrade, pipelines run only on workers, not inside this server."
+    + " Check that a worker is connected, or allow runs inside the server again. The upgrade notes say what changes.";
 
   private final PipelineRunSettings settings;
   private final Supplier<String> user;

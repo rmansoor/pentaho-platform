@@ -6,30 +6,30 @@ Zeitpläne, „Im Hintergrund ausführen“, „Ausführen“ bei einer Datei, A
 
 ## Der Schalter
 
-- **Erlaubt** (vorerst die Vorgabe): Pipelines laufen wie bisher im Server. Jeder Lauf im Server steht im Log und im Audit des Servers, mit dem, der ihn gestartet hat, der Datei und dem Weg, auf dem er gestartet wurde.
-- **Nicht erlaubt**: Sie laufen nur auf Workern. Gibt es keinen Dienst für Worker, wird ein Lauf abgelehnt und nennt den Grund. Er läuft nie stattdessen im Server.
+- **Nicht erlaubt** (die Vorgabe): Pipelines laufen nur auf Workern. Der Server bringt Tray und einen eigenen Worker mit. Gibt es keinen Dienst für Worker, wird ein Lauf abgelehnt und nennt den Grund. Er läuft nie stattdessen im Server.
+- **Erlaubt**: Pipelines dürfen im Server laufen, wie in früheren Versionen. Jeder Lauf im Server steht im Log und im Audit des Servers, mit dem, der ihn gestartet hat, der Datei und dem Weg, auf dem er gestartet wurde.
 
-Ein Administrator ändert ihn auf der Tray-Seite oder mit `PUT /pentaho/api/pipeline-runs/server-runs` und `{"allowed": false}`. Dafür braucht er „Sicherheit verwalten“. Die Änderung gilt sofort, ohne Neustart. Jede Änderung steht im Log und im Audit des Servers, mit altem und neuem Wert. Die Wahl liegt in `pentaho-solutions/system/pipelines/server-runs.properties`, die nur das Konto des Servers lesen kann.
+Ein Administrator ändert ihn auf der Tray-Seite oder mit `PUT /pentaho/api/pipeline-runs/server-runs` und `{"allowed": true}` oder `{"allowed": false}`. Dafür braucht er „Sicherheit verwalten“. Die Änderung gilt sofort, ohne Neustart. Jede Änderung steht im Log und im Audit des Servers, mit altem und neuem Wert. Die Wahl liegt in `pentaho-solutions/system/pipelines/server-runs.properties`, die nur das Konto des Servers lesen kann.
 
-Ohne diese Wahl entscheidet `pentaho.xml`:
+Ohne diese Wahl entscheidet `pentaho.xml`. Ein neuer Server wird so ausgeliefert:
 
 ```xml
 <pipelines>
-  <server-runs>true</server-runs>
+  <server-runs>false</server-runs>
   <overlapping-schedule-runs>false</overlapping-schedule-runs>
 </pipelines>
 ```
 
 ### Beim Update
 
-- **`server-runs` fehlt** in der `pentaho.xml` eines aktualisierten Servers. Läufe im Server bleiben wie bisher erlaubt. Der Server sagt das bei jedem Start im Log, und die Tray-Seite zeigt einen Hinweis, bis ein Administrator wählt.
-- **`use-run-service` aus einer früheren Version** wird weiter gelesen, solange `server-runs` fehlt: `true` heißt dort „nicht erlaubt“.
-- **Wenn Sie „nicht erlaubt“ wählen:**
+- **Bestehende Server ohne gespeicherte Wahl führen keine Pipelines mehr im Server aus.** Ein aktualisierter Server behält seine alte `pentaho.xml`, in der `server-runs` fehlt. Hat kein Administrator auf der Tray-Seite eine Wahl gespeichert, gehen seine Zeitpläne, „Ausführen“, Action Sequences, Spoon-Läufe und Läufe aus dem Designer jetzt an Worker. Der Server sagt das bei jedem Start im Log, und die Tray-Seite zeigt einen Hinweis, bis ein Administrator wählt. Öffnen Sie nach dem Update die Tray-Seite und prüfen Sie, dass ein Worker verbunden ist. Sind Sie noch nicht so weit, wählen Sie dort „In diesem Server und auf Workern“ oder setzen Sie `<server-runs>true</server-runs>` in `pentaho.xml`.
+- **`use-run-service` aus einer früheren Version** wird weiter gelesen, solange `server-runs` fehlt: `true` heißt dort „nicht erlaubt“. `false`, wie frühere Versionen es auslieferten, entscheidet nichts; dann gilt die Vorgabe.
+- **Was sich mit „nicht erlaubt“ ändert:**
   - Wer Action Sequences ausführt, die eine gespeicherte Transformation oder einen Job starten, braucht das Recht, Pipelines auszuführen (Ausführen).
   - Alte Links auf eine .ktr oder .kjb fragen, bevor sie etwas ausführen.
   - Eine Ausführungskonfiguration in Spoon, die an den eigenen Carte dieses Servers sendet, darf keine Ressourcen mitschicken.
 
-Schalten Sie zurück auf „erlaubt“, laufen neue Läufe wie zuvor im Server. Läufe, die schon auf Workern sind, gehen weiter, und man kann sie weiterhin sehen und anhalten.
+Schalten Sie auf „erlaubt“, laufen neue Läufe im Server, wie in früheren Versionen. Läufe, die schon auf Workern sind, gehen weiter, und man kann sie weiterhin sehen und anhalten.
 
 ### Was in jedem Fall im Server bleibt
 

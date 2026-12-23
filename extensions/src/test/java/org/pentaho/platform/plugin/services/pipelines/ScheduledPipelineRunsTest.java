@@ -573,8 +573,9 @@ public class ScheduledPipelineRunsTest {
   }
 
   @Test
-  public void bothSettingsAreOffUnlessSet() {
-    assertFalse( new PipelineRunSettings().useRunService() );
+  public void unlessSetRunsGoToWorkersAndDontOverlap() {
+    // CWDI-327: nothing set means runs inside the server aren't allowed
+    assertTrue( new PipelineRunSettings().useRunService() );
     assertFalse( new PipelineRunSettings().overlappingScheduleRuns() );
   }
 

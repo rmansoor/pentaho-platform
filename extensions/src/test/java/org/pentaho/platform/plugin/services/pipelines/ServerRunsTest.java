@@ -62,12 +62,26 @@ public class ServerRunsTest {
   }
 
   @Test
-  public void anUpgradedServerWithoutTheSettingAllowsRunsAsBeforeAndSaysItIsNotSet() {
+  public void anUpgradedServerWithoutTheSettingRunsOnlyOnWorkersAndSaysItIsNotSet() {
     PipelineRunSettings.ServerRuns now = settings.serverRuns();
-    assertTrue( now.allowed() );
+    assertFalse( now.allowed() );
     assertFalse( now.decided() );
     assertEquals( PipelineRunSettings.Source.NOT_SET, now.source() );
-    assertFalse( settings.useRunService() );
+    assertTrue( settings.useRunService() );
+  }
+
+  /** Servers shipped use-run-service false by default: it decides nothing, so an upgraded server runs only on workers. */
+  @Test
+  public void theOlderSwitchOffDecidesNothing() {
+    xml.put( "pipelines/use-run-service", "false" );
+    assertFalse( settings.serverRuns().allowed() );
+    assertEquals( PipelineRunSettings.Source.NOT_SET, settings.serverRuns().source() );
+  }
+
+  @Test
+  public void theWarningSaysRunsGoToWorkers() {
+    assertTrue( ServerRunsPolicy.NOT_SET.startsWith( "Pipelines run only on workers" ) );
+    assertTrue( ServerRunsPolicy.NOT_SET_NOTICE.contains( "only on workers" ) );
   }
 
   @Test
@@ -118,8 +132,9 @@ public class ServerRunsTest {
     List<String> audited = new ArrayList<>();
     ServerRunsPolicy policy = new ServerRunsPolicy( settings, () -> "suzy",
       ( who, what, type, message, value ) -> audited.add( who + "|" + what + "|" + type + "|" + message + "|" + value ) );
+    xml.put( "pipelines/server-runs", "true" );
     assertTrue( policy.allowed() );
-    assertFalse( policy.decided() );
+    assertTrue( policy.decided() );
     policy.record( "schedule", "/public/etl/Load.ktr" );
     policy.recordChange( true, false, "admin" );
     assertEquals( List.of( "suzy|/public/etl/Load.ktr|" + ServerRunsPolicy.OBJECT_TYPE + "|schedule|server",
