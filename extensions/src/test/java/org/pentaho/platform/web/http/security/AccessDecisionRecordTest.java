@@ -107,6 +107,10 @@ public class AccessDecisionRecordTest {
     { "/api/grants/v1/connections/native", null, null }, { "/api/grants/v1/drivers", null, null },
     { "/api/grants/v1/drivers/content", null, "connector=mysql&name=Shop&file=mysql-connector-j-9.5.0.jar" },
     { "/api/grants/v1/drivers/content", null, null },
+    // CWBA-802: a worker fetches a connector the server has installed
+    { "/api/grants/v1/connectors", null, null }, { "/api/grants/v1/connectors", null, "x=1" },
+    { "/api/grants/v1/connectors/content", null, "type=postgresql&file=lib/postgresql-42.7.4.jar" },
+    { "/api/grants/v1/connectors/content", null, null }, { "/api/grants/v1/connectorsx", null, null },
     { "/content/common-ui/resources/web/a/b.js", null, null }, { "/content/common-ui/resources/web/b.js", null, "v=1" },
     { "/content/common-ui/resources/web/b.css", null, null },
     { "/js/require-js-cfg.js", null, null }, { "/js/require-js-cfg.js", null, "x=1" }, { "/js/require-js-cfg.jsx", null, null },
