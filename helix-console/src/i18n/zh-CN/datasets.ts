@@ -622,6 +622,8 @@ export const datasets: Catalog['datasets'] = {
     warnings: '已加载，附带说明',
     done: '完成',
     draftNote: '预览来源后，数据集会立即保存为草稿。',
+    reusedDraft: '已继续使用您的草稿“{name}”，未另存同名草稿。',
+    nameTaken: '已存在名为“{name}”的数据集。请为此数据集另取名称。',
     noColumns: '请至少保留一列。',
     problems: {
       name: '请为数据集命名',

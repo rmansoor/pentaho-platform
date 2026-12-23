@@ -354,14 +354,25 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
    * The id of /etc/pdi/databases, or null when it can't be found. A missing folder means "no connections" for reads,
    * so that the platform still starts (CWBA-759); it is looked up again on the next call, and not cached as missing.
    */
+  /** The missing folder is logged once, not on every call that finds it missing. */
+  private final java.util.concurrent.atomic.AtomicBoolean missingFolderLogged =
+    new java.util.concurrent.atomic.AtomicBoolean();
+
+  /** Whether the missing folder was logged (for tests). */
+  boolean missingFolderLogged() {
+    return missingFolderLogged.get();
+  }
+
   private Serializable getDatabaseParentFolderId() {
     if ( cachedDatabaseParentFolderId == null ) {
       try {
         RepositoryFile f = repository.getFile( getDatabaseParentFolderPath() );
         if ( f == null ) {
-          LOG.warn( "The repository has no " + getDatabaseParentFolderPath() + " folder, so it lists no database "
-            + "connections. It is made when the repository is first set up; a missing one means that set-up did not "
-            + "complete (CWBA-759)." );
+          if ( missingFolderLogged.compareAndSet( false, true ) ) {
+            LOG.warn( "No " + getDatabaseParentFolderPath() + " folder in the repository, or the caller can't read it, "
+              + "so no database connections are listed. The folder is made when the repository is first set up "
+              + "(CWBA-759). Logged once." );
+          }
           return null;
         }
         cachedDatabaseParentFolderId = f.getId();

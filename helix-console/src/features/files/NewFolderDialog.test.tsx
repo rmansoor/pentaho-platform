@@ -49,6 +49,20 @@ describe('New folder', () => {
     expect(screen.getByRole('dialog', { name: 'New folder' })).toBeInTheDocument();
   });
 
+  it('says why when Create is chosen with no name (CWBA-777)', async () => {
+    const user = userEvent.setup();
+    await renderApp('/files?path=/public/Steel Wheels');
+    await screen.findByRole('grid', { name: 'Files in Steel Wheels' });
+
+    const dialog = await openNewFolder(user);
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    const why = within(dialog).getByRole('alert');
+    expect(why).toHaveTextContent(folderNameProblem('')!);
+    expect(within(dialog).getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('dialog', { name: 'New folder' })).toBeInTheDocument();
+  });
+
   it('defaults to the home folder outside Files', async () => {
     const user = userEvent.setup();
     await renderApp('/home');

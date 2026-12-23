@@ -622,6 +622,8 @@ export const datasets: Catalog['datasets'] = {
     warnings: 'Cargado con notas',
     done: 'Listo',
     draftNote: 'El conjunto de datos se guarda como borrador en cuanto se obtiene la vista previa de su origen.',
+    reusedDraft: 'Se continuó con su borrador "{name}" en lugar de guardar otro con el mismo nombre.',
+    nameTaken: 'Ya existe un conjunto de datos llamado "{name}". Dele otro nombre a este.',
     noColumns: 'Conserve al menos una columna.',
     problems: {
       name: 'Asigne un nombre al conjunto de datos',

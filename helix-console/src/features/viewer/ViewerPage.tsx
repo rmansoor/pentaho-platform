@@ -21,6 +21,7 @@ import type { SaveAsTarget } from './SaveAsDialog';
 import { ReportViewer } from './ReportViewer';
 import { RunPanel } from './RunPanel';
 import { pipelineRuns } from '../../api/pipeline-runs';
+import { isStudioPerspective } from './studio-tools';
 import { t } from '../../i18n';
 
 export interface ViewerPageProps {
@@ -127,6 +128,8 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const isPipeline = (ext === 'ktr' || ext === 'kjb') && !!perspective && !inEditor;
   const runs = useQuery({ queryKey: ['pipeline-runs', 'status'], queryFn: ({ signal }) => pipelineRuns.status(signal), enabled: isPipeline, staleTime: 0 });
   const runPanel = isPipeline && (runs.data?.enabled === true || !!runId);
+  // A Studio tool has its own Save, View/Edit and Refresh: no second set here (CWBA-780).
+  const studioTool = isStudioPerspective(ext, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective));
 
   // More actions (CWBA-370): the file's actions that have no button here, as in the file browser.
   // Move, Duplicate and Send to trash need the repository's id: the item itself, loaded.
@@ -167,7 +170,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
           setClassic(!classic);
         } }]
       : []),
-    ...(url ? [{ label: t('files.viewer.newWindow'), icon: <ExternalLink size={15} aria-hidden="true" />, onSelect: () => void window.open(url, '_blank', 'noopener') }] : []),
+    ...(url && !studioTool ? [{ label: t('files.viewer.newWindow'), icon: <ExternalLink size={15} aria-hidden="true" />, onSelect: () => void window.open(url, '_blank', 'noopener') }] : []),
   ];
   const menuItems: MenuItem[] = [...viewItems, ...moreActions.map((m, i) => (i === 0 && viewItems.length > 0 ? { ...m, separatorBefore: true } : m))];
 
@@ -230,7 +233,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
         </div>
         <div className="flex shrink-0 items-center gap-2">
         {/* The built-in report viewer has its own Refresh in its toolbar: one Refresh only. */}
-        {url && !builtIn && !runPanel && (
+        {url && !builtIn && !runPanel && !studioTool && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex items-center gap-2">
             <ContentActions
               frameHost={frameHost}

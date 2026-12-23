@@ -119,6 +119,11 @@ public class SolutionContextListenerTest {
 
     solutionContextListener.contextInitialized( contextEvent );
     assertEquals( "en_CA", LocaleHelper.getLocale().toString() );
+    // CWBA-759: the start is over, either way; work waiting for it goes on
+    org.pentaho.platform.api.engine.IServerStatusProvider.ServerStatus status =
+      org.pentaho.platform.api.engine.IServerStatusProvider.LOCATOR.getProvider().getStatus();
+    assertTrue( status.toString(), status == org.pentaho.platform.api.engine.IServerStatusProvider.ServerStatus.STARTED
+      || status == org.pentaho.platform.api.engine.IServerStatusProvider.ServerStatus.ERROR );
   }
 
   @Test

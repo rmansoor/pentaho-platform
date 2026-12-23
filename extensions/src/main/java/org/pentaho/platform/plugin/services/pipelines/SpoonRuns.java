@@ -42,6 +42,7 @@ import org.pentaho.di.www.WebResult;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.pipelines.IPipelineRunLogAccess;
 import org.pentaho.platform.api.pipelines.IPipelineRunService;
+import org.pentaho.platform.api.pipelines.IPipelineServerRuns;
 import org.pentaho.platform.api.pipelines.PipelineKind;
 import org.pentaho.platform.api.pipelines.PipelineRun;
 import org.pentaho.platform.api.pipelines.PipelineRunControl;
@@ -136,6 +137,9 @@ public class SpoonRuns {
     }
   }
 
+  /** CWDI-327: where a run that stays in the server's own Carte is written down. */
+  private final Supplier<IPipelineServerRuns> serverRuns;
+
   private static final SpoonRuns INSTANCE = new SpoonRuns();
 
   /** The one the server uses: what Spoon sent is kept between its calls. */
@@ -150,6 +154,13 @@ public class SpoonRuns {
 
   SpoonRuns( PipelineRunSettings settings, Supplier<IPipelineRunService> service, PipelineRunAccess access,
              Supplier<IPipelineRunLogAccess> logAccess, Supplier<String> user, Clock clock ) {
+    this( settings, service, access, logAccess, user, clock, () -> PentahoSystem.get( IPipelineServerRuns.class ) );
+  }
+
+  SpoonRuns( PipelineRunSettings settings, Supplier<IPipelineRunService> service, PipelineRunAccess access,
+             Supplier<IPipelineRunLogAccess> logAccess, Supplier<String> user, Clock clock,
+             Supplier<IPipelineServerRuns> serverRuns ) {
+    this.serverRuns = serverRuns;
     this.settings = settings;
     this.service = service;
     this.access = access;
@@ -161,6 +172,37 @@ public class SpoonRuns {
   private static String sessionUser() {
     IPentahoSession session = PentahoSessionHolder.getSession();
     return session == null ? null : session.getName();
+  }
+
+  /** Carte's calls that start a transformation or job in the server itself. */
+  private static final java.util.Set<String> STARTS = java.util.Set.of( "/startExec", "/startTrans", "/startJob", "/runTrans",
+    "/runJob", "/executeTrans", "/executeJob", "/addExport", "/registerPackage" );
+
+  /** CWDI-327: while runs stay in the server, each one started through its Carte is logged and audited. */
+  void recordServerRun( String path, Map<String, String> query ) {
+    if ( !STARTS.contains( path ) ) {
+      return;
+    }
+    try {
+      IPipelineServerRuns runs = serverRuns.get();
+      if ( runs != null ) {
+        runs.record( "spoon", describe( path, query ) );
+      }
+    } catch ( RuntimeException e ) {
+      logger.debug( "A Carte run couldn't be recorded", e );
+    }
+  }
+
+  /** The file, or what Carte knows the run by: Carte's calls name it differently. */
+  private static String describe( String path, Map<String, String> query ) {
+    Map<String, String> q = query == null ? Map.of() : query;
+    for ( String key : new String[] { "trans", "job", "name" } ) {
+      String v = q.get( key );
+      if ( v != null && !v.isBlank() ) {
+        return v.length() > 300 ? v.substring( 0, 300 ) : v;
+      }
+    }
+    return "Carte " + path.substring( 1 );
   }
 
   /** Whether Carte's calls are answered here at all. */
@@ -176,10 +218,11 @@ public class SpoonRuns {
    * @param body  what was posted, or null
    */
   public Optional<Answer> answer( String path, Map<String, String> query, Supplier<String> body ) {
+    String p = path == null ? "" : path.endsWith( "/" ) ? path.substring( 0, path.length() - 1 ) : path;
     if ( !handsOver() ) {
+      recordServerRun( p, query );
       return Optional.empty();
     }
-    String p = path == null ? "" : path.endsWith( "/" ) ? path.substring( 0, path.length() - 1 ) : path;
     switch ( p ) {
       case "/addTrans", "/registerTrans":
         return Optional.of( keep( PipelineKind.TRANSFORMATION, body.get() ) );

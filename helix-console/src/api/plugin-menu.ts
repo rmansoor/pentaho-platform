@@ -38,6 +38,11 @@ export interface PluginNewItem {
   /** Same-origin, under the context root (e.g. /pentaho/api/repos/wcdf/new). */
   url: string;
   priority: number;
+  /**
+   * The permissions it needs (CWBA-777), from the item's `helix-requires` attribute: bootstrap permission names,
+   * space-separated, e.g. helix-requires="canPublish". The console offers it only to users who have them all.
+   */
+  requires?: string[];
 }
 
 /** A cache a plugin lets an administrator clear: a GET of `url` clears it. */
@@ -135,7 +140,7 @@ export function resolveLabel(label: string | null, bundle: Record<string, string
 }
 
 /** The New-menu entries an overlay declares, before labels are resolved. */
-export function entriesOf(overlay: Overlay): Array<{ label: string; url: string }> {
+export function entriesOf(overlay: Overlay): Array<{ label: string; url: string; requires?: string[] }> {
   if (overlay.id === 'launch') return itemsOf(overlay, 'button');
   return overlay.id.startsWith('startup.') ? itemsOf(overlay, 'newmenu') : [];
 }
@@ -146,7 +151,7 @@ export function refreshEntriesOf(overlay: Overlay): Array<{ label: string; url: 
 }
 
 /** The menu items of one <menubar id>, or every <button> for 'button', that open a same-origin URL. */
-function itemsOf(overlay: Overlay, menubar: string): Array<{ label: string; url: string }> {
+function itemsOf(overlay: Overlay, menubar: string): Array<{ label: string; url: string; requires?: string[] }> {
   let doc: Document;
   try {
     doc = new DOMParser().parseFromString(overlay.source, 'text/xml');
@@ -161,7 +166,8 @@ function itemsOf(overlay: Overlay, menubar: string): Array<{ label: string; url:
   return elements.flatMap((e) => {
     const url = urlFromCommand(e.getAttribute('command'));
     const label = e.getAttribute('label');
-    return url && label ? [{ label, url }] : [];
+    const requires = (e.getAttribute('helix-requires') ?? '').split(/\s+/).filter(Boolean);
+    return url && label ? [{ label, url, ...(requires.length ? { requires } : {}) }] : [];
   });
 }
 
@@ -223,7 +229,9 @@ export async function pluginNewItems(source: PluginMenuSource, locale: string, s
       return entries.flatMap((e) => {
         const label = resolveLabel(e.label, bundle);
         // PUC's own File › New entries ("startup.*") win over Home's buttons for the same URL.
-        return label ? [{ label, url: e.url, priority: o.priority ?? 9999, menu: o.id.startsWith('startup.') }] : [];
+        return label
+          ? [{ label, url: e.url, priority: o.priority ?? 9999, menu: o.id.startsWith('startup.'), ...(e.requires ? { requires: e.requires } : {}) }]
+          : [];
       });
     }),
   );
