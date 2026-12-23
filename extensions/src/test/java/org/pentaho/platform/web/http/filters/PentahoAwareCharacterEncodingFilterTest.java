@@ -142,7 +142,7 @@ public class PentahoAwareCharacterEncodingFilterTest {
   @Test
   public void theEmbedAddressesGetNoSessionButTheirNeighboursDo() throws Exception {
     // CWBA-715: Studio Dashboards embedded in another site; exactly these addresses
-    for ( String a : new String[] { "view", "app.js", "app.css", "session", "refresh", "dashboard", "data", "members", "file" } ) {
+    for ( String a : new String[] { "view", "app.js", "app.css", "session", "refresh", "dashboard" } ) {
       MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-dashboards/api/embed/" + a );
       req.setServletPath( "/plugin" );
       req.setPathInfo( "/studio-dashboards/api/embed/" + a );
@@ -151,7 +151,7 @@ public class PentahoAwareCharacterEncodingFilterTest {
       assertNull( a, req.getSession( false ) );
     }
     for ( String a : new String[] { "authorize", "keys/rotate", "view/", "View", "appxjs", "session/x", "sessions", "",
-      "file/../x", "data;x" } ) {
+      "dashboard/../x", "dashboard;x", "data", "members", "file" } ) {
       MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-dashboards/api/embed/" + a );
       req.setServletPath( "/plugin" );
       req.setPathInfo( "/studio-dashboards/api/embed/" + a );
