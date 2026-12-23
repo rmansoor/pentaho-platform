@@ -5,7 +5,7 @@ export const files: Catalog['files'] = {
   kind: {
     folder: 'Carpeta',
     report: 'Informe',
-    'interactive-report': 'Informe interactivo',
+    'interactive-report': 'Informe',
     analysis: 'Análisis',
     dashboard: 'Panel',
     transformation: 'Transformación',

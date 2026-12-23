@@ -2,7 +2,7 @@ import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: 'Verwaltung',
-  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'PDI-Status', plugins: 'Plugins', mail: 'Mailserver', sso: 'Single Sign-on' },
+  tabs: { users: 'Benutzer', roles: 'Rollen', permissions: 'Berechtigungen', settings: 'Einstellungen', pdi: 'Pipeline-Läufe', plugins: 'Plugins', mail: 'Mailserver', sso: 'Single Sign-on' },
   connectorDrivers: {
     title: 'Konnektor-Treiber',
     intro: 'Diese Konnektoren verwenden einen Treiber, den Sie bereitstellen. Laden Sie ihn beim Hersteller herunter und hier hoch. Behalten werden nur Builds, die der Konnektor akzeptiert.',
@@ -42,7 +42,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     showParts: 'Die Teile der Plattform anzeigen ({count})',
     installedBy: 'Installiert von {user} am {date}',
     checksum: 'SHA-256 {sum}',
-    pdiOnly: 'PDI-Schritte, in den Kettle-Plugins des Servers',
+    pdiOnly: 'Pipeline-Schritte, in den Kettle-Plugins des Servers',
     noVersion: '—',
     status: { running: 'Läuft', failed: 'Fehlgeschlagen', disabled: 'Ausgeschaltet', 'restart-needed': 'Neustart nötig' },
     forbidden: 'Sie brauchen die Berechtigung „Plugins verwalten“, um Plugins zu sehen und zu ändern.',
@@ -131,8 +131,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
   },
   pdi: {
-    loading: 'PDI-Status wird geladen…',
-    server: 'PDI auf diesem Server',
+    loading: 'Pipeline-Läufe werden geladen…',
+    server: 'Pipelines auf diesem Server',
     online: 'Online',
     memory: 'Arbeitsspeicher',
     memoryOf: '{used} von {total}',

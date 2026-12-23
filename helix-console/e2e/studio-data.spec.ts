@@ -4,11 +4,14 @@ import { openFolder, REPORT, test } from './support';
 
 /* Studio editors inside the console, a report in every format it offers, and data sources. */
 
-for (const item of ['Studio Report', 'Studio Analysis', 'Studio Dashboard']) {
-  test(`New > ${item} opens in a tab of the console, and Home is one click away`, { tag: ['@TAB-01', '@SHL-02'] }, async ({ page }) => {
+// The New menu's names: Report, Analysis, Dashboard since CWBA-781; older plugin builds still say "Studio …".
+for (const kind of ['Report', 'Analysis', 'Dashboard']) {
+  test(`New > ${kind} opens in a tab of the console, and Home is one click away`, { tag: ['@TAB-01', '@SHL-02'] }, async ({ page }) => {
     await page.goto('/pentaho/console/home');
     await page.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
-    await page.getByRole('menuitem', { name: item, exact: true }).click();
+    const entry = page.getByRole('menuitem', { name: new RegExp(`^(Studio )?${kind}$`) });
+    const item = (await entry.textContent())!.trim();
+    await entry.click();
     await expect(page).toHaveURL(/\/pentaho\/console\/content\?/);
     // the editor itself, not an error page: it has something to press
     await expect(page.frameLocator(`iframe[title="${item}"]`).getByRole('button').first()).toBeVisible({ timeout: 30_000 });

@@ -164,7 +164,8 @@ test('A user without extra roles is offered only what they may do', { tag: ['@SH
     await p.goto(`/pentaho/console/files?path=${encodeURIComponent('/public')}`);
     await expect(p.getByRole('grid', { name: 'Files in Public' })).toBeVisible();
     await p.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
-    await expect(p.getByRole('menuitem', { name: 'Studio Report' })).toBeVisible();
+    // the report designer's item: "Report" since CWBA-781, "Studio Report" in older plugin builds
+    await expect(p.getByRole('menuitem', { name: /^(Studio )?Report$/ })).toBeVisible();
   };
   await newMenu(page);
   for (const name of creating) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
