@@ -35,6 +35,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
@@ -797,13 +798,12 @@ public class PluginManagerV1Resource {
   }
 
   protected List<String> registeredPlugins() {
-    IPluginManager pm = PentahoSystem.get( IPluginManager.class );
-    return pm == null ? List.of() : pm.getRegisteredPlugins();
+    return LoadedPlugins.of( PentahoSystem.get( IPluginManager.class ) );
   }
 
   protected PluginInventory inventory() {
     IPluginManager pm = PentahoSystem.get( IPluginManager.class );
-    return new PluginInventory( folders().system(),
-      () -> pm == null ? List.of() : pm.getRegisteredPlugins(), PluginLoadReport::messages );
+    // a plugin whose registration failed half way shows as failed, not running (CWBA-838)
+    return new PluginInventory( folders().system(), () -> LoadedPlugins.of( pm ), PluginLoadReport::messages );
   }
 }
