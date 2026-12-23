@@ -95,6 +95,9 @@ public class RepositoryPublishResource {
       return buildPlainTextOkResponse( "SUCCESS" );
     } catch ( PentahoAccessControlException e ) {
       return buildStatusResponse( UNAUTHORIZED, PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL );
+    } catch ( org.pentaho.platform.repository2.unified.DataSourceFileRefusedException e ) {
+      // CWBA-832: a Report Designer draft
+      return Response.status( Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
     } catch ( PlatformImportException e ) {
       logger.error( e );
       if ( e.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
@@ -188,6 +191,9 @@ public class RepositoryPublishResource {
       repositoryPublishService.publishFile( decodedPath, fileContents, fileProperties );
     } catch ( PentahoAccessControlException e ) {
       return buildStatusResponse( UNAUTHORIZED, PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL );
+    } catch ( org.pentaho.platform.repository2.unified.DataSourceFileRefusedException e ) {
+      // CWBA-832: a Report Designer draft
+      return Response.status( Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
     } catch ( PlatformImportException e ) {
       logger.error( e );
       if ( e.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {

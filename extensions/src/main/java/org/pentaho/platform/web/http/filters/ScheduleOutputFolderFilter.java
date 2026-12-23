@@ -283,8 +283,15 @@ public class ScheduleOutputFolderFilter implements Filter {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
       return;
     }
-    // CWBA-479: a simple schedule whose start lies in the past starts at its next due time, never with a burst
     String path = schedulePath( req );
+    // CWBA-832: a Report Designer draft is its author's unsaved report; it is saved in a folder before it is scheduled
+    if ( ( path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job" ) || path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job/update" ) )
+      && ( org.pentaho.platform.repository2.unified.StudioDrafts.isStudioDraft( root.path( "inputFile" ).asText( "" ) )
+        || org.pentaho.platform.repository2.unified.StudioDrafts.isStudioDraft( root.path( "outputFile" ).asText( "" ) ) ) ) {
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, org.pentaho.platform.repository2.unified.StudioDrafts.REFUSED );
+      return;
+    }
+    // CWBA-479: a simple schedule whose start lies in the past starts at its next due time, never with a burst
     if ( ( path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job" ) || path.equals( SCOPE.toLowerCase( Locale.ROOT ) + "/job/update" ) )
       && root instanceof ObjectNode object ) {
       ScheduleStartTimes.Moved moved = ScheduleStartTimes.moveForward( object, clock.instant(), ZoneId.systemDefault() );
