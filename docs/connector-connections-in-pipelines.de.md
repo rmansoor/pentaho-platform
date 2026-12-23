@@ -59,7 +59,17 @@ Jede Laufberechtigung:
 - steht nie im Protokoll des Laufs, in seinem Verlauf, in seinem gespeicherten XML oder im Auftrag des Worker-Dienstes;
 - endet mit dem Lauf, wie auch immer er endet. **Ein Neustart des Helix-Servers beendet alle Laufberechtigungen,** laufende Läufe verlieren dann den Zugriff auf ihre Verbindungen.
 
-Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der Lauf mitbringt). Sonst ist auf dem Worker nichts einzurichten.
+Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der Lauf mitbringt). Für die Laufberechtigungen braucht der Worker sonst nichts, aber er muss bereits Läufe des Servers annehmen:
+
+- **Tray** kennt den Server als eigenen Einreicher, mit eigenem Einreich-Token, und kennt die Adresse, von der Worker die Läufe holen:
+  ```properties
+  tray.submitters.helix=<token>
+  tray.server-runs.servers.helix=https://helix.example.com/pentaho
+  ```
+  Die Einstellungen von Studio Pipelines verwenden dieses Token. Die Adresse muss die vollständige URL des Servers sein, dieselbe wie in `server.properties`.
+- **Der Carte-Worker** nimmt nur Läufe des Servers an (`TRAY_SERVER_RUNS_ONLY=Y`) und nennt dieselbe Adresse in `TRAY_PENTAHO_SERVERS`. Die Adresse muss https sein oder auf dem Rechner des Workers liegen.
+- **Ein Administrator gibt den Worker in Tray frei.** Dazu den Fingerabdruck, den der Worker in sein Log schreibt, mit dem in Tray vergleichen und dann freigeben.
+- **Wer ausführen darf:** In Studio Pipelines 1.0 führen nur Administratoren Pipelines auf Workern aus. Ein Zeitplan einer anderen Person wird nicht ausgeführt, und sein Eintrag nennt den Grund.
 
 ## Wenn etwas nicht klappt
 
@@ -70,3 +80,6 @@ Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der L
 | *The connector connection X needs a Helix server* | Der Schritt läuft außerhalb des Servers, aber es gibt weder eine Laufberechtigung noch ein angemeldetes Repository | Aus dem Helix-Server starten oder im Designer am Helix-Repository anmelden |
 | *The connector Y of the connection X isn't installed here*, oder der Datenbanktyp fehlt | Der PDI-Teil des Connector-Plugins ist dort nicht installiert | Ihn neben `helix-connectors-kettle` installieren |
 | Läufe scheitern direkt nach einem Serverneustart | Ihre Laufberechtigungen endeten mit dem Neustart | Sie erneut starten |
+| *Tray doesn't take runs from this server* (im Eintrag des Zeitplans) | Tray hat kein `tray.server-runs.servers.<name>` für das Token, das Studio Pipelines verwendet | Dem Server in Tray einen Einreicher und eine Adresse geben und dessen Token verwenden |
+| Der Lauf wartet in Tray: *takes no runs of the Pentaho Server* | Kein Worker nimmt Läufe des Servers an, oder keiner ist freigegeben | Auf dem Worker `TRAY_SERVER_RUNS_ONLY=Y` setzen und ihn in Tray freigeben |
+| Worker-Log: *the package names a server this worker isn't set up for* | Die Adresse des Servers in Tray weicht von `TRAY_PENTAHO_SERVERS` des Workers ab (etwa `localhost` gegenüber `127.0.0.1`) | In beiden die vollständige URL des Servers verwenden |

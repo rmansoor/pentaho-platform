@@ -59,7 +59,17 @@ Each grant:
 - never appears in the run's log, its history, its saved XML or the worker service's job record;
 - ends when the run ends, however it ends. **Restarting the Helix server ends every grant,** so runs that are still going lose access to their connections.
 
-The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the run carries). Nothing else needs to be set up on the worker.
+The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the run carries). Grants need nothing else on the worker, but the worker must already take runs of the server:
+
+- **Tray** knows the server as a submitter of its own, with its own submit token, and knows the address workers fetch runs from:
+  ```properties
+  tray.submitters.helix=<token>
+  tray.server-runs.servers.helix=https://helix.example.com/pentaho
+  ```
+  Studio Pipelines' settings use that token. The address must be the server's fully qualified URL, the same one as in `server.properties`.
+- **The Carte worker** takes runs of the server only (`TRAY_SERVER_RUNS_ONLY=Y`) and names that same address in `TRAY_PENTAHO_SERVERS`. The address must be https, or on the worker's own machine.
+- **An administrator approves the worker in Tray.** Compare the fingerprint the worker writes in its log with the one Tray shows, then approve it.
+- **Who may run:** in Studio Pipelines 1.0 only administrators run pipelines on workers. A schedule of anyone else isn't run, and its record says why.
 
 ## When something goes wrong
 
@@ -70,3 +80,6 @@ The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the ru
 | *The connector connection X needs a Helix server* | The step runs outside the server, but no grant or signed-in repository was found | Run it from the Helix server, or sign in to the Helix repository in the designer |
 | *The connector Y of the connection X isn't installed here*, or the database type is missing | The connector plugin's PDI part isn't installed there | Install it next to `helix-connectors-kettle` |
 | Runs fail right after a server restart | Their grants ended with the restart | Run them again |
+| *Tray doesn't take runs from this server* (in the schedule's record) | Tray has no `tray.server-runs.servers.<name>` for the token Studio Pipelines uses | Give the server a submitter and an address in Tray, and use that submitter's token |
+| The run waits in Tray: *takes no runs of the Pentaho Server* | No worker takes server runs, or none is approved | Set `TRAY_SERVER_RUNS_ONLY=Y` on the worker and approve it in Tray |
+| Worker log: *the package names a server this worker isn't set up for* | The server's address in Tray differs from the worker's `TRAY_PENTAHO_SERVERS` (for example `localhost` against `127.0.0.1`) | Use the server's fully qualified URL in both |
