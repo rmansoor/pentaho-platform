@@ -1,6 +1,7 @@
-import { z } from 'zod';
-import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk } from './http';
+import { z } from 'zod/mini';
+import { ApiError, getJson, getResponse, getText, PLUGIN_ROOT, send, sendOk, type Schema } from './http';
 import { toPathId } from './repo';
+import { fetchClusterHealth, fetchFailedOnce, fetchJobEvents } from './scheduler-cluster';
 import { currentLocale, t, type MessageKey } from '../i18n';
 
 /*
@@ -18,6 +19,48 @@ const BASE = `${PLUGIN_ROOT}/scheduler-plugin/api/scheduler`;
 
 export type JobState = 'active' | 'paused' | 'complete' | 'error' | 'blocked' | 'unknown';
 
+/**
+ * What happened at one due time of a schedule (CWBA-608, scheduler cluster): skipped because its previous run was
+ * still going, missed (no server ran it in time), skipped while paused for all servers; from the run journal
+ * (CWBA-606): RAN (server: the one that ran it; detail RUNNING, DONE or FAILED), RECOVERED (cut off when its server
+ * stopped and run again; server: the one that ran it again; detail: the one it was cut off on) and INTERRUPTED (cut
+ * off and not run again; server: the one it was cut off on). `at` is always the due time.
+ * QUEUED (CWBA-612): waiting in the run queue; detail `owner:<n>` (its owner has n runs going) or `server` (waiting for a
+ * free server); server: the one it was cut off on, if it was.
+ */
+export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED' | 'INTERRUPTED' | 'QUEUED';
+export interface ScheduleEvent {
+  /** The due time. */
+  at: Date;
+  kind: ScheduleEventKind | 'OTHER';
+  server: string | null;
+  detail: string | null;
+}
+
+/** Why this server has stopped picking up runs (CWBA-608). */
+export type HoldReason = 'CLOCK' | 'VERSION' | 'PAUSED_FOR_ALL';
+/** The scheduler cluster as this server sees it (CWBA-608); `clustered: false` when it runs alone. */
+export interface ClusterHealth {
+  clustered: boolean;
+  checkedAt: Date | null;
+  pausedForAll: boolean;
+  pausedBy: string | null;
+  pausedSince: Date | null;
+  thisServer: {
+    name: string;
+    clockOffsetMs: number | null;
+    clockWarnMs: number | null;
+    clockStopMs: number | null;
+    clockState: 'OK' | 'WARN' | 'STOPPED' | 'UNKNOWN';
+    pickingUpRuns: boolean;
+    holdReasons: HoldReason[];
+    /** CWBA-603: false when this server is set not to run schedules (`scheduler.runSchedules=false`). */
+    runsSchedules: boolean;
+    version: string | null;
+  } | null;
+  servers: Array<{ name: string; version: string | null; sameVersion: boolean }>;
+}
+
 export interface ScheduledJob {
   id: string;
   name: string;
@@ -29,6 +72,13 @@ export interface ScheduledJob {
   lastRun: Date | null;
   /** Plain-language recurrence ("Every day at 6:00 AM"). */
   recurrence: string;
+  /** The latest due time no server ran (CWBA-608; scheduler cluster only): skipped or missed, and when. */
+  lastSkipped?: { kind: ScheduleEventKind; at: Date } | null;
+  /**
+   * CWBA-504: the last run, when it failed. `reason` is the action's own sentence for people; null when it gave none,
+   * or when the reader is neither the schedule's owner nor an administrator (the server leaves it out).
+   */
+  lastFailure?: { at: Date; reason: string | null } | null;
   /** Folder the output is written to, from the stream provider parameter. */
   outputFolder?: string;
   /** Set for system jobs that run an action class instead of a file (e.g. the content cleaner). */
@@ -53,7 +103,7 @@ export interface ScheduledJob {
   };
 }
 
-const loose = z.union([z.string(), z.number()]).nullish();
+const loose = z.nullish(z.union([z.string(), z.number()]));
 const asNumber = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? undefined : Number(v));
 const asDate = (v: string | number | null | undefined) => {
   if (v === null || v === undefined || v === '') return null;
@@ -61,41 +111,37 @@ const asDate = (v: string | number | null | undefined) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const triggerSchema = z
-  .object({
-    '@type': z.string().nullish(),
-    uiPassParam: z.string().nullish(),
-    cronString: z.string().nullish(),
-    cronDescription: z.string().nullish(),
-    repeatInterval: loose,
-    repeatCount: loose,
-    startTime: loose,
-    endTime: loose,
-    timeZone: z.string().nullish(),
-    duration: loose,
-  })
-  .passthrough();
+const triggerSchema = z.looseObject({
+  '@type': z.nullish(z.string()),
+  uiPassParam: z.nullish(z.string()),
+  cronString: z.nullish(z.string()),
+  cronDescription: z.nullish(z.string()),
+  repeatInterval: loose,
+  repeatCount: loose,
+  startTime: loose,
+  endTime: loose,
+  timeZone: z.nullish(z.string()),
+  duration: loose,
+});
 
 const paramSchema = z.object({ name: z.string(), value: z.unknown() });
 
 const jobSchema = z.object({
   jobId: z.string(),
-  jobName: z.string().nullish(),
-  userName: z.string().nullish(),
-  state: z.string().nullish(),
+  jobName: z.nullish(z.string()),
+  userName: z.nullish(z.string()),
+  state: z.nullish(z.string()),
   nextRun: loose,
   lastRun: loose,
-  jobTrigger: triggerSchema.nullish(),
-  jobParams: z
-    .object({ jobParams: z.union([paramSchema, z.array(paramSchema)]).nullish() })
-    .nullish(),
+  jobTrigger: z.nullish(triggerSchema),
+  // CWBA-608: never let a field the list doesn't need break it
+  lastSkipped: z.catch(z.nullish(z.object({ kind: z.string(), at: z.number() })), null),
+  lastFailure: z.catch(z.nullish(z.object({ at: z.number(), reason: z.nullish(z.string()) })), null),
+  jobParams: z.nullish(z.object({ jobParams: z.nullish(z.union([paramSchema, z.array(paramSchema)])) })),
 });
 
 const jobsSchema = z.object({
-  job: z
-    .union([jobSchema, z.array(jobSchema)])
-    .nullish()
-    .transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v])),
+  job: z.pipe(z.nullish(z.union([jobSchema, z.array(jobSchema)])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
 });
 
 const STATE: Record<string, JobState> = {
@@ -195,6 +241,8 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
       nextRun: asDate(job.nextRun),
       lastRun: asDate(job.lastRun),
       recurrence: describeRecurrence(job.jobTrigger),
+      lastSkipped: job.lastSkipped ? { kind: job.lastSkipped.kind as ScheduleEventKind, at: new Date(job.lastSkipped.at) } : null,
+      lastFailure: job.lastFailure ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null } : null,
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,
       params: Object.fromEntries(
@@ -263,6 +311,30 @@ export interface SchedulerSource {
    * Only `totallyBlocked` is reliable enough to show (see features/schedules/blockouts.ts).
    */
   blockStatus(request: object): Promise<{ totallyBlocked: boolean; partiallyBlocked: boolean }>;
+  /**
+   * CWBA-608: a schedule's skipped and missed due times, newest first (kept 30 days). null when the server
+   * doesn't keep them (no scheduler cluster API: 404).
+   */
+  jobEvents(jobId: string, signal?: AbortSignal): Promise<ScheduleEvent[] | null>;
+  /** CWBA-608: the scheduler cluster's health (administrators). null when the server can't say or won't (403/404). */
+  clusterHealth(signal?: AbortSignal): Promise<ClusterHealth | null>;
+  /**
+   * CWBA-504: one-time schedules whose run failed (gone from the list once run): the reader's own, all for
+   * administrators. Empty when the server doesn't keep them (404).
+   */
+  failedOnce(signal?: AbortSignal): Promise<FailedOnce[]>;
+  /** CWBA-504: dismisses a failed one-time schedule. */
+  dismissFailedOnce(jobId: string): Promise<void>;
+}
+
+/** CWBA-504: a one-time schedule whose run failed. */
+export interface FailedOnce {
+  jobId: string;
+  name: string;
+  owner: string;
+  inputFile?: string;
+  at: Date;
+  reason: string | null;
 }
 
 async function postJob(path: string, request: object): Promise<string> {
@@ -281,7 +353,7 @@ export type OwnerChangeResult = { jobId: string; ok: true; newJobId: string } | 
 
 const OWNER_PATH = '/helix/schedules/owner';
 /** GET from data-access's cloud-output API; an error carries the server's own explanation (`{ code, message }`). */
-async function getCloudJson<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+async function getCloudJson<T>(path: string, schema: Schema<T>, signal?: AbortSignal): Promise<T> {
   const response = await getResponse(path, signal);
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
@@ -291,7 +363,8 @@ async function getCloudJson<T>(path: string, schema: z.ZodType<T>, signal?: Abor
   return schema.parse(body);
 }
 
-const CLOUD_OUTPUT = `${PLUGIN_ROOT}/data-access/api/v2/cloud-output/targets`;
+/** CWBA-573: scheduled output to cloud storage, from the cloud storage plugin. */
+const CLOUD_OUTPUT = `${PLUGIN_ROOT}/helix-cloud-storage/api/v1/output/targets`;
 
 /** A cloud connection a schedule may save its output to (data-access, CWBA-377). */
 export interface CloudOutputTarget {
@@ -303,7 +376,7 @@ export interface CloudOutputTarget {
 }
 
 const cloudTargetsSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), type: z.string(), bucket: z.string(), prefix: z.string().nullish().transform((v) => v ?? undefined) }),
+  z.object({ id: z.string(), name: z.string(), type: z.string(), bucket: z.string(), prefix: z.pipe(z.nullish(z.string()), z.transform((v) => v ?? undefined)) }),
 );
 
 const ownerQuery = (owner?: string) => (owner ? `owner=${encodeURIComponent(owner)}` : '');
@@ -323,6 +396,11 @@ export const httpSchedulerSource: SchedulerSource = {
     return text === 'RUNNING' ? 'running' : text === 'PAUSED' ? 'paused' : text === 'STOPPED' ? 'stopped' : 'unknown';
   },
   setStatus: (running) => sendOk('POST', `${BASE}/${running ? 'start' : 'pause'}`, { accept: 'text/plain' }),
+  // CWBA-608. The query form of jobs/{jobId}/events: Tomcat refuses an encoded / in a path, and a name may hold one.
+  jobEvents: (jobId, signal) => fetchJobEvents(`${BASE}/jobEvents?jobId=${encodeURIComponent(jobId)}&limit=50`, signal),
+  clusterHealth: (signal) => fetchClusterHealth(`${BASE}/cluster/health`, signal),
+  failedOnce: (signal) => fetchFailedOnce(`${BASE}/failedOnce`, signal),
+  dismissFailedOnce: (jobId) => sendOk('DELETE', `${BASE}/failedOnce?jobId=${encodeURIComponent(jobId)}`, { accept: 'application/json' }),
   createJob: (request) => postJob(`${BASE}/job`, request),
   updateJob: (request) => postJob(`${BASE}/job/update`, request),
   async cloudOutputTargets(owner, signal) {
@@ -339,8 +417,7 @@ export const httpSchedulerSource: SchedulerSource = {
       const text = (await response.text().catch(() => '')).trim();
       throw new ApiError(response.status, OWNER_PATH, text && !text.startsWith('<') ? text : t('common.errors.scheduleRefused', { status: response.status }));
     }
-    const body = z
-      .object({ results: z.array(z.object({ jobId: z.string(), ok: z.boolean(), newJobId: z.string().nullish(), problem: z.string().nullish() })) })
+    const body = z.object({ results: z.array(z.object({ jobId: z.string(), ok: z.boolean(), newJobId: z.nullish(z.string()), problem: z.nullish(z.string()) })) })
       .parse(await response.json());
     return body.results.map((r) =>
       r.ok ? { jobId: r.jobId, ok: true as const, newJobId: r.newJobId ?? r.jobId } : { jobId: r.jobId, ok: false as const, problem: r.problem ?? '' },

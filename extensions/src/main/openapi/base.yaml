@@ -1,0 +1,12 @@
+# CWBA-3: what the generated description of the platform REST API starts from. The paths come from the JAX-RS
+# resources in org.pentaho.platform.web.http.api.resources, read at build time (swagger-maven-plugin-jakarta).
+openapi: 3.0.1
+info:
+  title: Helix platform REST API
+  description: >-
+    The platform's own REST API under /pentaho/api: repository, users and roles, settings, system, theme, mail and
+    the other resources in pentaho-platform-extensions. Plugin APIs (scheduler, data access, reporting and others)
+    are not in it. Generated from the code at build time; administrators read it at GET /pentaho/api/openapi.json.
+  version: "${project.version}"
+servers:
+  - url: /pentaho/api

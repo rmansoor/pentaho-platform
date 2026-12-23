@@ -1,0 +1,13 @@
+# Transformations that reports may run on this server even when someone without Administer Security can change
+# the report (Pentaho Data Integration data sources in .prpt reports).
+#
+# A transformation runs inside the server with the server's rights. By default a report's transformation runs only
+# when everyone who can change the report file has Administer Security (or, for a report that isn't a repository
+# file, when the person running it has Administer Security).
+#
+# One SHA-256 per line, as the refusal in the audit log (org.pentaho.helix.audit.reports) names it. Text after '#'
+# is a comment. The SHA-256 is of the transformation as the report runs it: a changed transformation needs a new line.
+# Changes are read without a restart.
+#
+# Example:
+# 3f1c...e9a0  # Sales by region: Regional sales cleanup, checked by J. Doe 2026-12-22

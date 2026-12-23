@@ -1,0 +1,83 @@
+import { expect, type Page } from '@playwright/test';
+import { join } from 'node:path';
+import { openAdmin, test } from './support';
+
+/*
+ * Administration > Plugins against the real Plugin Manager (CWBA-555..563): the list, checking a package, staging an
+ * install and cancelling it. Nothing restarts the server here; the restart, rollback and removal at start-up are
+ * covered by .github/ci-plugin-manager-e2e.sh.
+ *
+ * HELIX_E2E_PACKAGES names a folder with the test packages console-e2e.yml builds with the server's own PackageWriter:
+ *   e2e-console-1.0.0.hpk  an unsigned server plugin (the server allows unsigned packages for this run)
+ *   e2e-console-9.0.0.hpk  the same plugin, requiring a Helix that doesn't exist yet
+ * Without it, the tests that need a package are skipped. Every test leaves no change waiting for the next start.
+ */
+
+const PACKAGES = process.env.HELIX_E2E_PACKAGES;
+const NAME = 'E2E console demo';
+const ID = 'e2e-console';
+const API = '/pentaho/api/plugin-manager/v1';
+
+const table = (page: Page) => page.getByRole('table', { name: 'Installed plugins' });
+
+/** Cancels a change to the test plugin left by a run that was cut off. */
+async function cancelLeftover(page: Page) {
+  const installed = await page.request.get(`${API}/installed`, { headers: { Accept: 'application/json' } });
+  expect(installed.ok(), `GET installed: ${installed.status()}`).toBe(true);
+  const pending = ((await installed.json()) as { pending?: Array<{ id: string }> | null }).pending ?? [];
+  if (pending.some((c) => c.id === ID)) {
+    const cancelled = await page.request.delete(`${API}/pending/${ID}`);
+    expect(cancelled.ok(), `DELETE pending: ${cancelled.status()}`).toBe(true);
+  }
+}
+
+async function choosePackage(page: Page, file: string) {
+  await openAdmin(page, 'Plugins');
+  await expect(table(page)).toBeVisible();
+  await page.getByLabel('Plugin package (.hpk)').setInputFiles(join(PACKAGES!, file));
+}
+
+test('Plugins lists the server’s plugins, the built-in ones running', { tag: ['@PM-01'] }, async ({ page }) => {
+  await openAdmin(page, 'Plugins');
+  const rows = table(page).getByRole('row');
+  await expect(rows.filter({ hasText: 'Built in' }).first()).toBeVisible();
+  await expect(rows.filter({ hasText: 'Built in' }).filter({ hasText: 'Running' }).first()).toBeVisible();
+  await expect(table(page).getByText('Failed', { exact: true }), 'no plugin failed to load').toHaveCount(0);
+});
+
+test.describe('with test packages', () => {
+  test.skip(!PACKAGES, 'needs HELIX_E2E_PACKAGES');
+  test.beforeEach(async ({ page }) => cancelLeftover(page));
+  test.afterEach(async ({ page }) => cancelLeftover(page));
+
+  test('Checking a package says what would change and stages nothing', { tag: ['@PM-02'] }, async ({ page }) => {
+    await choosePackage(page, `${ID}-1.0.0.hpk`);
+    const dialog = page.getByRole('dialog', { name: `Install ${NAME}?` });
+    await expect(dialog).toContainText('1.0.0');
+    await expect(dialog).toContainText('Not signed');
+    await expect(dialog).toContainText('Helix');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('status', { name: 'Waiting for the next start' })).toHaveCount(0);
+  });
+
+  test('Install stages the plugin for the next start, and Cancel takes it back', { tag: ['@PM-03'] }, async ({ page }) => {
+    await choosePackage(page, `${ID}-1.0.0.hpk`);
+    const dialog = page.getByRole('dialog', { name: `Install ${NAME}?` });
+    await dialog.getByRole('button', { name: 'Install at the next start' }).click();
+    await expect(page.getByText(`${NAME} 1.0.0 is installed at the next start.`)).toBeVisible();
+    // the staged plugin is listed (restart needed) with its manifest's name, so the waiting list names it too
+    const waiting = page.getByRole('status', { name: 'Waiting for the next start' });
+    await expect(waiting).toContainText(`Install ${NAME} 1.0.0`);
+
+    await waiting.getByRole('button', { name: `Cancel the change to ${NAME}` }).click();
+    await expect(page.getByText(`The change to ${NAME} is cancelled.`)).toBeVisible();
+    await expect(waiting).toHaveCount(0);
+  });
+
+  test('A package for a newer Helix is refused with the reason', { tag: ['@PM-04'] }, async ({ page }) => {
+    await choosePackage(page, `${ID}-9.0.0.hpk`);
+    await expect(page.getByText(new RegExp(`^${ID}-9\\.0\\.0\\.hpk can’t be installed: `))).toBeVisible();
+    await expect(page.getByRole('dialog', { name: `Install ${NAME}?` })).toHaveCount(0);
+  });
+});

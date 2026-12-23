@@ -10,7 +10,7 @@ const report = (name: string) => new File(['PK...'], name, { type: 'application/
 async function openUpload(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /^New/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Upload files' }));
-  return screen.getByRole('dialog', { name: 'Upload files' });
+  return screen.findByRole('dialog', { name: 'Upload files' });
 }
 
 describe('Upload', () => {
@@ -51,7 +51,7 @@ describe('Upload', () => {
     fireEvent.drop(grid, { dataTransfer: { files: [file], types: ['Files'] } });
 
     const dialog = await screen.findByRole('dialog', { name: 'Upload files' });
-    expect(within(dialog).getByText('Dropped.prpt')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Dropped.prpt')).toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { httpRepoSource, type RepoSource } from './repo';
+import { withoutCsrfLegacyEditors } from './csrf-legacy';
 import { useViewSettings } from './view-settings';
 
 const RepoSourceContext = createContext<RepoSource>(httpRepoSource);
@@ -134,7 +135,14 @@ export function useOpeners() {
 /** Extension -> EDIT perspective, for the types that have an editor. */
 export function useEditors() {
   const source = useContext(RepoSourceContext);
-  return useQuery({ queryKey: repoKeys.editors, queryFn: ({ signal }) => source.getEditors(signal), staleTime: Infinity });
+  // CWBA-746: while the server checks for the CSRF token, editors that can't send it have no Edit action.
+  const enforced = !!useSession().data?.csrfEnforced;
+  return useQuery({
+    queryKey: repoKeys.editors,
+    queryFn: ({ signal }) => source.getEditors(signal),
+    staleTime: Infinity,
+    select: enforced ? withoutCsrfLegacyEditors : undefined,
+  });
 }
 
 /** Whether the user may download `path`; the server decides (download role, admin, own home folder). */

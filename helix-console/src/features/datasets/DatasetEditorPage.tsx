@@ -19,7 +19,11 @@ import {
   type StagedTable,
   type Stored,
   type DatasetImpact,
+  type ConnectorOutput,
 } from '../../api/datasets';
+import { useDataSourceSource } from '../../api/datasources';
+import { connectorConnectionKeys, tableLabel, type ConnectorTable, type SharedConnectorConnection } from '../../api/connector-connections';
+import { useConnectors } from '../datasources/connectors';
 import { QueryError } from '../files/QueryError';
 import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
@@ -124,6 +128,17 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const [versionNote, setVersionNote] = useState('');
   const [modelChecked, setModelChecked] = useState(false);
   const [result, setResult] = useState<{ staged?: StagedTable; published?: Published } | null>(null);
+  // Where the loaded rows are written (CWBA-628); null: nowhere.
+  const [output, setOutput] = useState<ConnectorOutput | null>(() => initial?.definition.connectorOutput ?? null);
+  const connectorApi = useDataSourceSource().connectorConnections;
+  // Connector connections you may read from: offered as a source only when there is one (CWBA-627).
+  const readable = useQuery({
+    queryKey: connectorConnectionKeys.shared('READ'),
+    queryFn: ({ signal }) => connectorApi!.shared('READ', signal),
+    enabled: !!connectorApi,
+    retry: false,
+  });
+  const origins: Array<DatasetForm['origin']> = connectorApi && ((readable.data?.length ?? 0) > 0 || form.origin === 'CONNECTOR') ? [...ORIGINS, 'CONNECTOR'] : ORIGINS;
   const [load, setLoad] = useState<LoadJob | null>(null);
   const formId = useId();
   const connections = useConnectionNames(form.sourceType !== 'FILE');
@@ -188,7 +203,9 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const toSave = () => {
     const { security: _stored, ...base } = definitionFrom(form, stored!.definition, [...columnsFrom(rows), ...columnsFromCalcs(calcs)], model ? modelFrom(model) : undefined, relationshipsFrom(joins));
     const security = securityFrom(rules);
-    return { ...base, ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
+    const { connectorOutput: _was, ...rest } = base;
+    const writes = output && form.sourceType === 'FILE' && !isLive(form) ? { connectorOutput: output } : {};
+    return { ...rest, ...writes, ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
   };
 
   const save = useMutation({
@@ -401,7 +418,11 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
 
           {form.sourceType === 'FILE' ? (
             <>
-              <OriginPicker value={form.origin} onChange={(origin) => update(origin === 'API' ? { origin, format: 'JSON' } : origin === 'KTR' ? { origin, format: 'CSV' } : { origin })} />
+              <OriginPicker
+                value={form.origin}
+                origins={origins}
+                onChange={(origin) => update(origin === 'API' ? { origin, format: 'JSON' } : origin === 'KTR' || origin === 'CONNECTOR' ? { origin, format: 'CSV' } : { origin })}
+              />
               {form.origin === 'UPLOAD' ? (
                 <FileFields
                   form={form}
@@ -414,6 +435,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
                   update={update}
                   problem={checked ? found.file : undefined}
                 />
+              ) : form.origin === 'CONNECTOR' ? (
+                <ConnectorSourceFields form={form} update={update} problems={checked ? found : {}} connections={readable.data ?? []} />
               ) : (
                 <RemoteFields form={form} update={update} problems={checked ? found : {}} />
               )}
@@ -585,6 +608,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </dl>
           {form.sourceType === 'FILE' && <p className="m-0 text-[13px] text-fg-muted">{isLive(form) ? t('datasets.editor.summaryLive') : t('datasets.editor.summaryFile')}</p>}
           <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.publishNote')}</p>
+          {connectorApi && form.sourceType === 'FILE' && !isLive(form) && <ConnectorOutputFields value={output} onChange={setOutput} />}
           <label className="flex flex-col gap-1 text-[13px] font-semibold">
             {t('datasets.editor.versionNote')}
             <input value={versionNote} onChange={(e) => setVersionNote(e.target.value)} className={cn(inputClass, 'font-normal')} />
@@ -607,10 +631,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <Button size="sm" onClick={() => setStep(2)} disabled={save.isPending}>
               {t('datasets.editor.previous')}
             </Button>
-            <Button variant="primary" size="sm" onClick={() => (wasPublished ? checkImpact.mutate() : save.mutate({ publish: true }))} disabled={save.isPending || checkImpact.isPending}>
+            <Button variant="primary" size="sm" onClick={() => (wasPublished ? checkImpact.mutate() : save.mutate({ publish: true }))} disabled={save.isPending || checkImpact.isPending || outputIncomplete(output)}>
               {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
-            <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending}>
+            <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending || outputIncomplete(output)}>
               {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
             </Button>
           </div>
@@ -701,13 +725,13 @@ function Notes({ title, notes }: { title: string; notes: string[] }) {
 const ORIGINS: Array<DatasetForm['origin']> = ['UPLOAD', 'CLOUD', 'API', 'KTR'];
 
 /** Where a file dataset's file comes from (CWBA-77). */
-function OriginPicker({ value, onChange }: { value: DatasetForm['origin']; onChange: (origin: DatasetForm['origin']) => void }) {
+function OriginPicker({ value, origins, onChange }: { value: DatasetForm['origin']; origins: Array<DatasetForm['origin']>; onChange: (origin: DatasetForm['origin']) => void }) {
   const id = useId();
   return (
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
       <legend className="mb-1 font-semibold">{t('datasets.editor.remote.origin')}</legend>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {ORIGINS.map((o) => (
+        {origins.map((o) => (
           <label key={o} className="flex items-center gap-2">
             <input type="radio" name={`${id}-origin`} checked={value === o} onChange={() => onChange(o)} className="accent-[var(--hx-accent)]" />
             {t(`datasets.editor.remote.origins.${o}`)}
@@ -715,6 +739,187 @@ function OriginPicker({ value, onChange }: { value: DatasetForm['origin']; onCha
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const tableKey = (t: ConnectorTable) => JSON.stringify([t.namespace, t.name]);
+
+/** A connector connection shared with you for Read, and the table each load reads through it (CWBA-627). */
+function ConnectorSourceFields({
+  form,
+  update,
+  problems,
+  connections,
+}: {
+  form: DatasetForm;
+  update: (patch: Partial<DatasetForm>) => void;
+  problems: FormProblems;
+  connections: SharedConnectorConnection[];
+}) {
+  const api = useDataSourceSource().connectorConnections!;
+  const tables = useQuery({
+    queryKey: connectorConnectionKeys.tables(form.nativeConnection),
+    queryFn: ({ signal }) => api.tables(form.nativeConnection, signal),
+    enabled: !!form.nativeConnection,
+    retry: false,
+  });
+  const chosen: ConnectorTable | null = form.nativeTableName ? { namespace: form.nativeNamespace, name: form.nativeTableName } : null;
+  const columns = useQuery({
+    queryKey: [...connectorConnectionKeys.tables(form.nativeConnection), 'columns', chosen ? tableKey(chosen) : ''],
+    queryFn: ({ signal }) => api.columns(form.nativeConnection, chosen!, signal),
+    enabled: !!form.nativeConnection && !!chosen,
+    retry: false,
+  });
+  // The chosen table stays offered while the list loads, or when the connector no longer lists it.
+  const offered = [...(tables.data ?? [])];
+  if (chosen && !offered.some((t) => tableKey(t) === tableKey(chosen))) offered.unshift(chosen);
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label={t('datasets.editor.connector.connection')} problem={problems.nativeConnection} hint={connections.length === 0 ? t('datasets.editor.connector.noConnections') : undefined}>
+        {(props) => (
+          <select {...props} value={form.nativeConnection} onChange={(e) => update({ nativeConnection: e.target.value, nativeNamespace: [], nativeTableName: '' })} className={inputClass}>
+            <option value="">{t('datasets.editor.chooseConnection')}</option>
+            {connections.map((c) => (
+              <option key={c.id} value={c.name}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {form.nativeConnection && (
+        <Field
+          label={t('datasets.editor.connector.table')}
+          problem={problems.nativeTable}
+          hint={tables.isPending ? t('datasets.editor.connector.loadingTables') : tables.isError ? t('datasets.editor.connector.tablesFailed', { message: describeError(tables.error) }) : undefined}
+        >
+          {(props) => (
+            <select
+              {...props}
+              value={chosen ? tableKey(chosen) : ''}
+              onChange={(e) => {
+                const picked = offered.find((t) => tableKey(t) === e.target.value);
+                update({ nativeNamespace: picked ? [...picked.namespace] : [], nativeTableName: picked?.name ?? '' });
+              }}
+              className={inputClass}
+            >
+              <option value="">{t('datasets.editor.connector.chooseTable')}</option>
+              {offered.map((table) => (
+                <option key={tableKey(table)} value={tableKey(table)}>
+                  {tableLabel(table)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+      {columns.data && columns.data.length > 0 && (
+        <p className="m-0 text-[13px] text-fg-muted">
+          {t('datasets.editor.connector.columns', { count: columns.data.length, list: columns.data.map((c) => c.name).join(', ') })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Whether the connector output is switched on but not filled in yet. */
+const outputIncomplete = (o: ConnectorOutput | null) => !!o && (!o.nativeConnection || !o.nativeTable.name.trim());
+
+/**
+ * Where the loaded rows are also written (CWBA-628): a table of a connector connection shared with you for Write. Only
+ * connectors that replace in one transaction offer REPLACE; the server checks the same, and checks the owner too.
+ */
+function ConnectorOutputFields({ value, onChange }: { value: ConnectorOutput | null; onChange: (o: ConnectorOutput | null) => void }) {
+  const api = useDataSourceSource().connectorConnections!;
+  const id = useId();
+  const writable = useQuery({ queryKey: connectorConnectionKeys.shared('WRITE'), queryFn: ({ signal }) => api.shared('WRITE', signal), retry: false });
+  const connectors = useConnectors();
+  const [namespace, setNamespace] = useState(() => (value?.nativeTable.namespace ?? []).join('.'));
+  const shared = writable.data?.find((c) => c.name === value?.nativeConnection);
+  const caps = connectors.data?.find((c) => c.id === shared?.connector)?.capabilities ?? [];
+  const canReplace = caps.includes('replace') && caps.includes('transactions');
+  const set = (patch: Partial<ConnectorOutput>) => onChange({ ...(value ?? { nativeConnection: '', nativeTable: { name: '' }, mode: 'APPEND', afterLoad: true }), ...patch });
+  const setNamespaceText = (text: string) => {
+    setNamespace(text);
+    const parts = text.split('.').map((p) => p.trim()).filter(Boolean);
+    set({ nativeTable: { ...(parts.length ? { namespace: parts } : {}), name: value?.nativeTable.name ?? '' } });
+  };
+  return (
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-card border border-border p-4">
+      <h3 id={`${id}-title`} className="m-0 text-[15px] font-bold">
+        {t('datasets.editor.output.title')}
+      </h3>
+      <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.output.intro')}</p>
+      <Checkbox
+        label={t('datasets.editor.output.enabled')}
+        checked={!!value}
+        onChange={(on) => (on ? set({}) : onChange(null))}
+      />
+      {value && (
+        <>
+          <Field
+            label={t('datasets.editor.output.connection')}
+            problem={!value.nativeConnection ? 'datasets.editor.output.problems.connection' : undefined}
+            hint={writable.data?.length === 0 ? t('datasets.editor.output.noConnections') : undefined}
+          >
+            {(props) => (
+              <select {...props} value={value.nativeConnection} onChange={(e) => set({ nativeConnection: e.target.value, mode: 'APPEND' })} className={inputClass}>
+                <option value="">{t('datasets.editor.chooseConnection')}</option>
+                {(writable.data ?? []).map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+                {value.nativeConnection && !writable.data?.some((c) => c.name === value.nativeConnection) && <option value={value.nativeConnection}>{value.nativeConnection}</option>}
+              </select>
+            )}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('datasets.editor.output.namespace')} hint={t('datasets.editor.output.namespaceHint')}>
+              {(props) => <input {...props} value={namespace} placeholder="analytics" onChange={(e) => setNamespaceText(e.target.value)} className={cn(inputClass, 'font-mono text-[13px]')} />}
+            </Field>
+            <Field
+              label={t('datasets.editor.output.table')}
+              hint={t('datasets.editor.output.tableHint')}
+              problem={!value.nativeTable.name.trim() ? 'datasets.editor.output.problems.table' : undefined}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  value={value.nativeTable.name}
+                  placeholder="orders_copy"
+                  onChange={(e) => set({ nativeTable: { ...value.nativeTable, name: e.target.value } })}
+                  className={cn(inputClass, 'font-mono text-[13px]')}
+                />
+              )}
+            </Field>
+          </div>
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 font-semibold">{t('datasets.editor.output.mode')}</legend>
+            {(['APPEND', 'REPLACE'] as const).map((m) => (
+              <label key={m} className="flex items-start gap-2">
+                <input
+                  type="radio"
+                  name={`${id}-mode`}
+                  checked={value.mode === m}
+                  disabled={m === 'REPLACE' && !canReplace}
+                  onChange={() => set({ mode: m })}
+                  aria-describedby={`${id}-${m}-hint`}
+                  className="mt-1 accent-[var(--hx-accent)]"
+                />
+                <span className="flex flex-col">
+                  <span>{t(`datasets.editor.output.modes.${m}`)}</span>
+                  <span id={`${id}-${m}-hint`} className="text-[12.5px] text-fg-muted">
+                    {m === 'REPLACE' && !canReplace && value.nativeConnection ? t('datasets.editor.output.replaceUnsupported') : t(`datasets.editor.output.modeHints.${m}`)}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <Checkbox label={t('datasets.editor.output.afterLoad')} checked={value.afterLoad ?? false} onChange={(afterLoad) => set({ afterLoad })} />
+        </>
+      )}
+    </section>
   );
 }
 

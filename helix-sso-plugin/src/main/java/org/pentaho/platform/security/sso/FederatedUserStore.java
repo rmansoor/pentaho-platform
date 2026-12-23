@@ -41,7 +41,9 @@ import java.util.function.Predicate;
  * Kept by a {@link FederatedUserPersistence} (the repository) and answered from memory: role look-ups
  * happen on every scheduled run and permission check. Loaded on first use (the repository is not
  * ready when the plugin starts) and reloaded every few minutes, so servers sharing a repository see
- * each other's sign-ins. Each sign-in is written through at once.
+ * each other's sign-ins. A name that isn't known is also looked up in the repository at once (CWBA-607),
+ * so a schedule runs on server 2 for someone who signed in on server 1 a minute ago; a name found
+ * missing isn't looked up again for {@link #MISS_RECHECK}. Each sign-in is written through at once.
  * <p>
  * Turned off ({@code sso.user-store=none}) the store remembers nobody: for sites whose configured
  * provider (e.g. LDAP) already knows every SSO user and their roles.
@@ -54,6 +56,10 @@ public class FederatedUserStore {
   private static final Log logger = LogFactory.getLog( FederatedUserStore.class );
 
   static final Duration RELOAD_EVERY = Duration.ofMinutes( 5 );
+  /** How long a name found missing in the repository is taken as missing; local users are looked up this often. */
+  static final Duration MISS_RECHECK = Duration.ofSeconds( 30 );
+  /** The most names remembered as missing; the oldest are forgotten first. */
+  static final int MISSES_KEPT = 10_000;
 
   private final FederatedUserPersistence persistence;
   private final Path legacyFile;
@@ -61,6 +67,16 @@ public class FederatedUserStore {
   private final Clock clock;
   private final Map<String, FederatedUser> users = new ConcurrentHashMap<>();
   private volatile Instant loadedAt;
+  /** Set while this thread reads one user: the repository may ask about users itself, and is answered from memory. */
+  private static final ThreadLocal<Boolean> LOOKING_UP = new ThreadLocal<>();
+  /** Names looked up and not found, with when. */
+  private final Map<String, Instant> missing = java.util.Collections.synchronizedMap(
+    new java.util.LinkedHashMap<>( 16, 0.75f, false ) {
+      @Override
+      protected boolean removeEldestEntry( Map.Entry<String, Instant> eldest ) {
+        return size() > MISSES_KEPT;
+      }
+    } );
   /** Which of a user's kept roles count now; asked each time, so the settings apply to everyone at once. */
   private volatile Function<FederatedUser, List<String>> roleFilter = FederatedUser::getRoles;
 
@@ -95,13 +111,48 @@ public class FederatedUserStore {
 
   /** Who a federated name belongs to, or null when the name is not federated (or the store is off). */
   public Binding binding( String user ) {
-    FederatedUser u = user == null ? null : current().get( user );
+    FederatedUser u = find( user );
     return u == null ? null : new Binding( u.getIdp(), u.getSub() );
   }
 
   /** The user of exactly this name, or null. */
   public FederatedUser user( String name ) {
-    return name == null ? null : current().get( name );
+    return find( name );
+  }
+
+  /** From memory; else, for a name not found missing a moment ago, from the repository at once. */
+  private FederatedUser find( String name ) {
+    if ( name == null || !enabled ) {
+      return null;
+    }
+    FederatedUser held = current().get( name );
+    if ( held != null ) {
+      return held;
+    }
+    Instant now = clock.instant();
+    Instant missedAt = missing.get( name );
+    if ( missedAt != null && Duration.between( missedAt, now ).compareTo( MISS_RECHECK ) < 0 ) {
+      return null;
+    }
+    if ( LOOKING_UP.get() != null ) {
+      return null;
+    }
+    LOOKING_UP.set( Boolean.TRUE );
+    try {
+      FederatedUser read = persistence.load( name );
+      if ( read == null ) {
+        missing.put( name, now );
+        return null;
+      }
+      missing.remove( name );
+      // a sign-in here meanwhile wins over what was read
+      return users.merge( name, read, ( mine, theirs ) -> mine );
+    } catch ( Exception e ) {
+      logger.debug( "Could not look up SSO user '" + name + "' in the repository", e );
+      return null;
+    } finally {
+      LOOKING_UP.remove();
+    }
   }
 
   /** The users the filter accepts, in no particular order. */
@@ -136,6 +187,7 @@ public class FederatedUserStore {
     load();
     FederatedUser signedIn = new FederatedUser( user, new ArrayList<>( roles ), idp, sub, tid, oid, email, clock.instant() );
     users.put( user, signedIn );
+    missing.remove( user );
     try {
       persistence.save( signedIn );
     } catch ( Exception e ) {
@@ -159,11 +211,11 @@ public class FederatedUserStore {
   }
 
   public boolean knows( String user ) {
-    return user != null && current().containsKey( user );
+    return find( user ) != null;
   }
 
   public List<String> rolesFor( String user ) {
-    FederatedUser u = user == null ? null : current().get( user );
+    FederatedUser u = find( user );
     return u == null ? List.of() : roleFilter.apply( u );
   }
 

@@ -1,0 +1,281 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderApp } from '../../test/render-app';
+import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
+import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
+import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
+import { createFixtureAdminSource, SAMPLE_INSTALLED_PLUGINS } from '../../api/mock/admin-fixture';
+import { httpAdminSource } from '../../api/admin';
+import { ApiError } from '../../api/http';
+import { PluginRefusedError } from '../../api/plugin-manager';
+import { applyLanguage } from '../../i18n';
+import { admin as de } from '../../i18n/de/admin';
+import { admin as en } from '../../i18n/en/admin';
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await applyLanguage('en');
+});
+
+async function openPluginsTab(admin = createFixtureAdminSource(), tab = 'Plugins') {
+  const user = userEvent.setup();
+  await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
+  await user.click(await screen.findByRole('tab', { name: tab }));
+  return user;
+}
+
+const rowOf = (table: HTMLElement, name: string) => within(table).getByRole('rowheader', { name: new RegExp(name) }).closest('tr')!;
+
+describe('Plugins tab', () => {
+  it('lists built-in and Plugin Manager plugins with version, origin and status', async () => {
+    await openPluginsTab();
+    const table = await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + SAMPLE_INSTALLED_PLUGINS.plugins.length);
+
+    const cda = rowOf(table, 'Community Data Access');
+    expect(cda).toHaveTextContent('11.1.0.0-SNAPSHOT');
+    expect(cda).toHaveTextContent('Built in');
+    expect(within(cda).getByText('Running')).toBeInTheDocument();
+
+    const reporting = rowOf(table, 'Studio Reporting');
+    expect(reporting).toHaveTextContent('Plugin Manager');
+    expect(reporting).toHaveTextContent('Installed by admin on 2026-12-22');
+    expect(reporting).toHaveTextContent('SHA-256 9f86d081884c');
+    expect(reporting).toHaveTextContent('Helix');
+
+    expect(within(rowOf(table, 'old-reports')).getByText('Turned off')).toBeInTheDocument();
+    expect(rowOf(table, 'old-reports')).toHaveTextContent('—');
+    expect(within(rowOf(table, 'Studio Pipelines')).getByText('Restart needed')).toBeInTheDocument();
+  });
+
+  it('shows what plugins.yaml could not match at the last start, and nothing when all was in place', async () => {
+    const wanted = {
+      file: '/opt/helix/plugins.yaml',
+      checkedAt: '2026-12-22T10:00:00Z',
+      error: null,
+      steps: [
+        { kind: 'keep', id: 'cda', message: null },
+        { kind: 'problem', id: 'cdc-plugin', message: 'no package of cdc-plugin in ^1.2.0' },
+      ],
+    };
+    await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), wanted } }));
+    const banner = await screen.findByRole('alert', { name: "plugins.yaml couldn't be matched at the last start" });
+    expect(banner).toHaveTextContent('/opt/helix/plugins.yaml');
+    expect(banner).toHaveTextContent('cdc-plugin: no package of cdc-plugin in ^1.2.0');
+    expect(banner).not.toHaveTextContent('cda');
+  });
+
+  it('shows no plugins.yaml banner when everything was in place', async () => {
+    const wanted = { file: '/opt/helix/plugins.yaml', steps: [{ kind: 'keep', id: 'cda' }] };
+    await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), wanted } }));
+    await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(screen.queryByRole('alert', { name: /plugins.yaml/ })).toBeNull();
+  });
+
+  it('says why a plugin failed', async () => {
+    await openPluginsTab();
+    const failed = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'sales-widgets');
+    expect(within(failed).getByText('Failed')).toBeInTheDocument();
+    expect(failed).toHaveTextContent('class org.example.SalesWidget not found');
+  });
+
+  it('says when a change waits for a restart', async () => {
+    await openPluginsTab();
+    const banner = await screen.findByRole('status', { name: 'Waiting for the next start' });
+    expect(banner).toHaveTextContent('Changes wait for the next start of the server.');
+    expect(banner).toHaveTextContent('Install Studio Pipelines 0.3.0');
+  });
+
+  it('labels a plugin with only PDI steps and offers no Turn off for it (CWBA-589)', async () => {
+    const steps = { id: 'cdc-plugin', name: 'CDC', version: '1.0.0', vendor: 'Helix', kind: 'pdi', builtIn: false, status: 'running' as const };
+    await openPluginsTab(createFixtureAdminSource({ plugins: { restartNeeded: false, plugins: [steps] } }));
+    const row = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'CDC');
+    expect(row).toHaveTextContent("PDI steps, in the server's Kettle plugins");
+    expect(within(row).queryByRole('button', { name: /Turn off/ })).not.toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
+  });
+
+  it('has no restart note when nothing waits', async () => {
+    await openPluginsTab(createFixtureAdminSource({ plugins: { restartNeeded: false, plugins: [] } }));
+    expect(await screen.findByText('No plugins are installed.')).toBeInTheDocument();
+    expect(screen.queryByText('Changes wait for the next start of the server.')).not.toBeInTheDocument();
+  });
+
+  it('offers changes only for Plugin Manager plugins that have none waiting', async () => {
+    await openPluginsTab();
+    const table = await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(within(rowOf(table, 'Community Data Access')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(rowOf(table, 'Studio Pipelines')).queryAllByRole('button')).toHaveLength(0);
+    const reporting = within(rowOf(table, 'Studio Reporting')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(reporting).toEqual(['Turn off Studio Reporting', 'Roll back Studio Reporting', 'Remove Studio Reporting']);
+  });
+
+  it('checks a package and shows what changes before staging it', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'studio-reporting-0.3.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'Upgrade Studio Reporting?' });
+    expect(dialog).toHaveTextContent('0.2.0 → 0.3.0');
+    expect(dialog).toHaveTextContent('Helix >=1.0.0 <2.0.0');
+    expect(dialog).toHaveTextContent('Signed by helix-release');
+    expect(admin.pluginActions.calls).toEqual(['check studio-reporting-0.3.0.hpk']);
+    await user.click(within(dialog).getByRole('button', { name: 'Upgrade at the next start' }));
+    expect(await screen.findByText('Studio Reporting is upgraded to 0.3.0 at the next start.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toContain('upgrade studio-reporting-0.3.0.hpk');
+    expect(await screen.findByRole('status', { name: 'Waiting for the next start' })).toHaveTextContent('Upgrade Studio Reporting to 0.3.0');
+  });
+
+  it('says why a package is refused and stages nothing', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'studio-reporting-0.1.0.hpk'));
+    expect(await screen.findByText(/studio-reporting-0.1.0.hpk can’t be installed: .*not newer than the installed 0.2.0/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['check studio-reporting-0.1.0.hpk']);
+  });
+
+  it('cancels a waiting change from the banner', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Cancel the change to Studio Pipelines' }));
+    expect(await screen.findByText('The change to Studio Pipelines is cancelled.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['cancel studio-pipelines']);
+    expect(await screen.findByRole('table', { name: 'Installed plugins' })).not.toHaveTextContent('Studio Pipelines');
+  });
+
+  it('removes keeping the data, and removes the data only after the id is typed', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Remove Studio Reporting' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Remove Studio Reporting?' });
+    const folders = within(dialog).getByRole('list', { name: 'Data folders' });
+    expect(within(folders).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['solution:public/studio-reporting', 'system:studio-reporting/settings']);
+    await user.click(within(dialog).getByRole('checkbox', { name: /Also remove its data/ }));
+    const go = within(dialog).getByRole('button', { name: 'Remove with its data' });
+    expect(go).toHaveAttribute('aria-disabled', 'true');
+    await user.click(go);
+    expect(admin.pluginActions.calls).toEqual([]);
+    await user.type(within(dialog).getByLabelText('Type studio-reporting to remove the data too'), 'studio-reporting');
+    expect(go).toHaveAttribute('aria-disabled', 'false');
+    await user.click(go);
+    expect(await screen.findByText('Studio Reporting and its data are removed at the next start.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['remove studio-reporting with data']);
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel the change to Studio Reporting' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove Studio Reporting' }));
+    dialog = await screen.findByRole('dialog', { name: 'Remove Studio Reporting?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove at the next start' }));
+    expect(await screen.findByText('Studio Reporting is removed at the next start. Its data is kept.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls.at(-1)).toBe('remove studio-reporting');
+  });
+
+  it('turns the SSO plugin off only after a local administrator sign-in is shown to work', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Turn off Helix SSO' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Check a local administrator sign-in' });
+    await user.type(within(dialog).getByLabelText('Local administrator'), 'admin');
+    await user.type(within(dialog).getByLabelText('Password'), 'wrong');
+    await user.click(within(dialog).getByRole('button', { name: 'Check and continue' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('admin could not sign in without SSO as an administrator');
+    expect(within(dialog).getByLabelText('Password')).toHaveValue('');
+    await user.type(within(dialog).getByLabelText('Password'), 'password');
+    await user.click(within(dialog).getByRole('button', { name: 'Check and continue' }));
+    expect(await screen.findByText('Helix SSO is turned off from the next start.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['disable helix-sso', 'sign-in-check admin', 'sign-in-check admin', 'disable helix-sso']);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('rolls back a plugin with a kept version', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    expect(await screen.findByText('Studio Reporting goes back to its previous version at the next start.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['rollback studio-reporting']);
+  });
+
+  it('shows connectors waiting for a driver the customer supplies (CWBA-623)', async () => {
+    const admin = createFixtureAdminSource();
+    admin.connectorDrivers = {
+      list: async () => [
+        { id: 'vendor', name: 'Vendor DB', status: 'waiting', files: ['vendordb-*.jar'], found: [], missing: ['vendordb-*.jar'], restartToLoad: false },
+      ],
+      upload: async () => ({ accepted: true }),
+      remove: async () => undefined,
+    };
+    await openPluginsTab(admin);
+    const section = await screen.findByRole('region', { name: 'Connector drivers' });
+    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Waiting for its driver');
+  });
+
+  it('tells a user who may not see plugins so', async () => {
+    const admin = createFixtureAdminSource();
+    admin.getInstalledPlugins = async () => {
+      throw new ApiError(403, '/pentaho/api/plugin-manager/v1/installed', '403 Forbidden');
+    };
+    await openPluginsTab(admin);
+    expect(await screen.findByRole('alert')).toHaveTextContent('You need the Manage Plugins permission to see and change plugins.');
+  });
+
+  it('is in German too', async () => {
+    await applyLanguage('de_DE');
+    await openPluginsTab(createFixtureAdminSource(), 'Plugins');
+    const table = await screen.findByRole('table', { name: 'Installierte Plugins' });
+    expect(within(rowOf(table, 'Community Data Access')).getByText('Läuft')).toBeInTheDocument();
+    expect(rowOf(table, 'Community Data Access')).toHaveTextContent('Mitgeliefert');
+    expect(within(rowOf(table, 'Studio Pipelines')).getByText('Neustart nötig')).toBeInTheDocument();
+  });
+
+  it('has every text in both languages', () => {
+    expect(Object.keys(de.plugins).sort()).toEqual(Object.keys(en.plugins).sort());
+    for (const k of ['status', 'change', 'preview', 'removeDialog', 'signIn', 'columns'] as const) {
+      expect(Object.keys(de.plugins[k]).sort()).toEqual(Object.keys(en.plugins[k]).sort());
+    }
+  });
+
+  it('reads the Plugin Manager API v1', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(SAMPLE_INSTALLED_PLUGINS), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const got = await httpAdminSource.getInstalledPlugins();
+    expect(String(fetch.mock.calls[0]![0])).toMatch(/\/api\/plugin-manager\/v1\/installed$/);
+    expect(got.plugins.map((p) => p.id)).toEqual(SAMPLE_INSTALLED_PLUGINS.plugins.map((p) => p.id));
+  });
+
+  it('sends the changes to the Plugin Manager API v1 with the ticket, and reads refusals', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/csrf/token')) return new Response(null, { status: 204, headers: { 'X-CSRF-HEADER': 'X-CSRF-TOKEN', 'X-CSRF-TOKEN': 'tok' } });
+      if (url.endsWith('/rollback')) {
+        return new Response(JSON.stringify({ refusals: [{ reason: 'SIGN_IN_SAFETY', message: 'check first' }] }), { status: 422, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    await httpAdminSource.pluginActions.remove('studio-reporting', true, 'ticket-1');
+    const call = fetch.mock.calls.find((c) => String(c[0]).endsWith('/plugin-manager/v1/plugins/studio-reporting/remove'))!;
+    expect(call[1]!.method).toBe('POST');
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ removeData: true, confirm: 'studio-reporting' });
+    expect((call[1]!.headers as Record<string, string>)['X-Helix-Sign-In-Check']).toBe('ticket-1');
+    const refused = await httpAdminSource.pluginActions.rollback('helix-sso').catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(PluginRefusedError);
+    expect((refused as PluginRefusedError).needsSignInCheck).toBe(true);
+  });
+
+  it('reads an in-use refusal (409) and keeps other conflicts as errors (CWBA-632)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/csrf/token')) return new Response(null, { status: 204, headers: { 'X-CSRF-HEADER': 'X-CSRF-TOKEN', 'X-CSRF-TOKEN': 'tok' } });
+      if (url.endsWith('/connector-acme/remove')) {
+        return new Response(JSON.stringify({ refusals: [{ reason: 'IN_USE', message: 'used by 1 connection: Sales' }], connections: ['Sales'] }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('busy', { status: 409 });
+    });
+    const inUse = await httpAdminSource.pluginActions.remove('connector-acme', false).catch((e: unknown) => e);
+    expect(inUse).toBeInstanceOf(PluginRefusedError);
+    expect((inUse as PluginRefusedError).message).toBe('used by 1 connection: Sales');
+    const other = await httpAdminSource.pluginActions.remove('sales', false).catch((e: unknown) => e);
+    expect(other).not.toBeInstanceOf(PluginRefusedError);
+    expect(other).toBeInstanceOf(Error);
+  });
+});

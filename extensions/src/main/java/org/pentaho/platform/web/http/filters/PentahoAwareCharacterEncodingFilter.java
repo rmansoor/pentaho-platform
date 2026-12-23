@@ -20,7 +20,11 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.web.http.messages.Messages;
 
 import jakarta.servlet.ServletRequest;
+import jakarta.servlet.http.HttpServletMapping;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.MappingMatch;
+
+import java.net.MalformedURLException;
 
 /**
  * Looks at the <code>context-param</code> named <code>encoding</code> in <code>web.xml</code> for its encoding
@@ -42,9 +46,13 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
 
   // ~ Constructors ==========================================================
 
-  /** A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. */
+  /**
+   * A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. And the run
+   * grant addresses (CWBA-624d): a worker proves itself with its run's grant and signature.
+   */
   static final java.util.regex.Pattern SESSIONLESS = java.util.regex.Pattern.compile(
-    "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)" );
+    "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)"
+      + "|/api/grants/v1/(bind|renew|connections/resolve|connections/native)" );
 
   public PentahoAwareCharacterEncodingFilter() {
     super();
@@ -52,12 +60,49 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
 
   // ~ Methods ===============================================================
 
+  /**
+   * CWBA-521: a GET or HEAD for a file of the web app itself (served by the container's default servlet, such as
+   * ping/alive.gif or a script or style sheet), from a client that sends no session and no credentials. Nothing on
+   * the way to such a file needs a session, so none is made for it. Every other request (the login page, anything
+   * that issues a CSRF token, sign-in, single sign-on, plugin content and every request that has a session or
+   * credentials) is left as it was. webcontext.js is never one of these: it is written per session.
+   */
+  static boolean isAnonymousFileRequest( HttpServletRequest request ) {
+    String method = request.getMethod();
+    if ( !"GET".equals( method ) && !"HEAD".equals( method ) ) {
+      return false;
+    }
+    if ( request.getRequestedSessionId() != null || request.getHeader( "Authorization" ) != null ) {
+      return false;
+    }
+    HttpServletMapping mapping;
+    try {
+      mapping = request.getHttpServletMapping();
+    } catch ( UnsupportedOperationException e ) {
+      return false;
+    }
+    if ( mapping == null || mapping.getMappingMatch() != MappingMatch.DEFAULT ) {
+      return false;
+    }
+    String path = String.valueOf( request.getServletPath() ) + ( request.getPathInfo() == null ? "" : request.getPathInfo() );
+    if ( path.isEmpty() || path.endsWith( "/" ) || path.endsWith( PentahoWebContextFilter.WEB_CONTEXT_JS ) || path.contains( ".." ) ) {
+      return false;
+    }
+    try {
+      return request.getServletContext().getResource( path ) != null;
+    } catch ( MalformedURLException e ) {
+      return false;
+    }
+  }
+
   @Override
   protected String selectEncoding( final ServletRequest request ) {
     if ( request instanceof HttpServletRequest ) {
       HttpServletRequest httpRequest = (HttpServletRequest) request;
-      // Requests that are answered without a sign-in and without a session (SESSIONLESS) get no session here either.
+      // Requests that are answered without a sign-in and without a session (SESSIONLESS, and anonymous requests for
+      // the web app's own files) get no session here either.
       String enc = ( SESSIONLESS.matcher( String.valueOf( httpRequest.getServletPath() ) + String.valueOf( httpRequest.getPathInfo() ) ).matches()
+        || isAnonymousFileRequest( httpRequest )
         ? httpRequest.getServletContext() : httpRequest.getSession( true ).getServletContext() ).getInitParameter(
             PentahoAwareCharacterEncodingFilter.INIT_PARAM_ENCODING );
       if ( StringUtils.isNotBlank( enc ) ) {

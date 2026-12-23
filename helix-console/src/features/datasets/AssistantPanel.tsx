@@ -53,7 +53,14 @@ export function AssistantPanel({
             {t('datasets.assistant.title')}
           </h2>
           <p className="m-0 text-[12.5px] text-fg-muted">
-            {settings.data.sendsData ? t('datasets.assistant.sendsData') : settings.data.provider === 'ON_PREM' ? t('datasets.assistant.onPrem') : t('datasets.assistant.rulesOnly')}
+            {settings.data.sendsData
+              ? t('datasets.assistant.sendsData', {
+                  provider: t(`datasets.assistantSettings.providers.${settings.data.provider}`),
+                  who: settings.data.provider === 'NONE' ? '' : t(`datasets.assistantSettings.who.${settings.data.provider}`),
+                })
+              : settings.data.provider === 'ON_PREM'
+                ? t('datasets.assistant.onPrem', { endpoint: hostOf(settings.data.endpoint) })
+                : t('datasets.assistant.rulesOnly')}
           </p>
         </div>
         <Button size="sm" disabled={ask.isPending || !!blocked} onClick={() => ask.mutate()}>
@@ -114,4 +121,13 @@ export function AssistantPanel({
       )}
     </section>
   );
+}
+
+/** The endpoint's host, to say where descriptions come from; the whole value when it isn't a URL. */
+function hostOf(endpoint: string | undefined): string {
+  try {
+    return new URL(endpoint ?? '').host || (endpoint ?? '');
+  } catch {
+    return endpoint ?? '';
+  }
 }

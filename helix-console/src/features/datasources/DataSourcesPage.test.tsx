@@ -6,7 +6,11 @@ import { BASEPATH } from '../../app/router';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { describeConnection, metadataDesignerUrl, modelDesignerUrl } from '../../api/datasources';
+import { describeConnection } from '../../api/datasources';
+import { extensionsOf, modelPage } from '../../api/plugin-extensions';
+import { createFixturePluginMenuSource, MODELS_EXTENSION_OVERLAY, SSO_EXTENSION_OVERLAY } from '../../api/mock/plugin-menu-fixture';
+import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
+import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
 
 const open = () => renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource());
 const items = () => within(screen.getByRole('list', { name: 'Data sources' })).getAllByRole('listitem');
@@ -124,9 +128,18 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     expect(screen.queryByRole('link', { name: 'New analysis model' })).not.toBeInTheDocument();
   });
 
+  it('shows no designer actions when no installed plugin declares a model editor (CWBA-590)', async () => {
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(),
+      createFixtureDatasetSource(), createFixturePluginMenuSource([SSO_EXTENSION_OVERLAY]));
+    await screen.findByRole('list', { name: 'Data sources' });
+    expect(screen.queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New analysis model' })).not.toBeInTheDocument();
+  });
+
   it('names a model with spaces safely in the link', () => {
-    expect(modelDesignerUrl('Sales 2026/Q1')).toBe(`${D}analysis/Sales%202026%2FQ1`);
-    expect(metadataDesignerUrl('my domain.xmi')).toBe(`${D}metadata/my%20domain.xmi`);
+    const editor = extensionsOf(MODELS_EXTENSION_OVERLAY).modelEditor!;
+    expect(modelPage(editor.analysis!, 'Sales 2026/Q1')).toBe(`${D}analysis/Sales%202026%2FQ1`);
+    expect(modelPage(editor.metadata!, 'my domain.xmi')).toBe(`${D}metadata/my%20domain.xmi`);
   });
 });
 

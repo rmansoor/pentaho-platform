@@ -1,4 +1,4 @@
-"""Business models for the healthcare and saas metadata domains (Pentaho Metadata .xmi), as a JSON spec.
+"""Business models for the healthcare, saas and retail metadata domains (Pentaho Metadata .xmi), as a JSON spec.
 
 MetadataBuilder.java turns the spec into a Domain with the pentaho-metadata API and writes the .xmi.
 Column types come from the generator's own table definitions, so the models can't drift from the data.
@@ -16,6 +16,7 @@ import json
 import random
 
 import healthcare
+import retail
 import saas
 
 
@@ -348,10 +349,102 @@ def saas_spec():
             "connection": "SaaS", "tables": table_defs(s), "models": models}
 
 
+def retail_spec():
+    """CWBA-525. The company's name comes from retail.COMPANY (the one place it is written): only the domain's name and
+    description say it; ids and model names say "retail"."""
+    s = retail.build(random.Random(1), orders_target=300, customers_target=200)
+    product = [("DEPARTMENT", "Department"), ("CATEGORY_NAME", "Category"), ("PRODUCT_NAME", "Product"), "SKU",
+               "BRAND", ("IS_PRIVATE_LABEL", "Private Label"), "LIST_PRICE", "LAUNCH_DATE"]
+    customer = [("REGION", "Customer Region"), ("STATE", "Customer State"), ("CITY", "Customer City"),
+                "LOYALTY_TIER", "ACQUISITION_CHANNEL", "SIGNUP_DATE"]
+    store = [("STORE_NAME", "Store"), ("REGION", "Store Region"), ("CITY", "Store City"), ("STATE", "Store State")]
+    promo = [("PROMO_NAME", "Promotion"), ("DISCOUNT_PCT", "Promotion Discount")]
+    month = [("YEAR_ID", "Year"), ("QTR_NAME", "Quarter"), ("MONTH_NAME", "Month"), ("YEAR_MONTH", "Year-Month"),
+             ("MONTH_START", "Month Start")]
+    models = [
+        {"id": "SALES", "name": "Sales",
+         "description": "One row per order line: product, customer, channel, store, promotion, quantity, net sales "
+                        "after discounts, cost, and whether the line was returned. Web lines have no store.",
+         "tables": ["ORDER_LINE", "DIM_DATE", "PRODUCT", "CUSTOMER", "STORE", "PROMOTION"],
+         "joins": [["ORDER_LINE", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
+                   ["ORDER_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID", "N:1"],
+                   ["ORDER_LINE", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID", "N:1"],
+                   ["ORDER_LINE", "STORE_ID", "STORE", "STORE_ID", "0:N"],
+                   ["ORDER_LINE", "PROMO_ID", "PROMOTION", "PROMO_ID", "0:N"]],
+         "categories": [
+             cat("Order Date", "DIM_DATE", *DATE_COLS),
+             cat("Product", "PRODUCT", *product),
+             cat("Customer", "CUSTOMER", *customer),
+             cat("Order Line", "ORDER_LINE", ("CHANNEL", "Channel"), ("ORDER_ID", "Order ID"), ("LINE_ID", "Order Line ID")),
+             cat("Store", "STORE", *store),
+             cat("Promotion", "PROMOTION", *promo),
+             cat("Measures", "ORDER_LINE", ("LINE_TOTAL", "Net Sales", "SUM", USD), ("QUANTITY", "Units", "SUM", M),
+                 ("DISCOUNT_AMT", "Discounts", "SUM", USD), ("LINE_COST", "Cost", "SUM", USD),
+                 ("LINE_ID", "Order Lines", "COUNT", M), ("ORDER_ID", "Orders", "COUNT_DISTINCT", M),
+                 ("CUSTOMER_ID", "Customers", "COUNT_DISTINCT", M), ("RETURNED", "Returned Lines", "SUM", M),
+                 ("UNIT_PRICE", "Average Unit Price", "AVERAGE", USD2)),
+         ]},
+        {"id": "ORDERS", "name": "Orders",
+         "description": "One row per order: customer, channel, store, promotion, shipping, payment, delivery time "
+                        "(web orders) and the order's totals.",
+         "tables": ["SALES_ORDER", "DIM_DATE", "CUSTOMER", "STORE", "PROMOTION"],
+         "joins": [["SALES_ORDER", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
+                   ["SALES_ORDER", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID", "N:1"],
+                   ["SALES_ORDER", "STORE_ID", "STORE", "STORE_ID", "0:N"],
+                   ["SALES_ORDER", "PROMO_ID", "PROMOTION", "PROMO_ID", "0:N"]],
+         "categories": [
+             cat("Order Date", "DIM_DATE", *DATE_COLS),
+             cat("Order", "SALES_ORDER", ("ORDER_NO", "Order Number"), "CHANNEL", "SHIP_METHOD", "PAYMENT_METHOD",
+                 "SHIP_DATE", "DELIVERED_DATE"),
+             cat("Customer", "CUSTOMER", ("FIRST_NAME", "First Name"), ("LAST_NAME", "Last Name"), *customer),
+             cat("Store", "STORE", *store),
+             cat("Promotion", "PROMOTION", *promo),
+             cat("Measures", "SALES_ORDER", ("ORDER_ID", "Orders", "COUNT", M), ("TOTAL", "Order Total", "SUM", USD),
+                 ("SUBTOTAL", "Subtotal", "SUM", USD), ("DISCOUNT", "Discounts", "SUM", USD),
+                 ("SHIPPING", "Shipping", "SUM", USD), ("TAX", "Tax", "SUM", USD), ("ITEM_COUNT", "Items", "SUM", M),
+                 ("DELIVERY_DAYS", "Average Delivery Days (web)", "AVERAGE", D1)),
+         ]},
+        {"id": "RETURNS", "name": "Returns",
+         "description": "One row per returned order line: return date, reason, refund, whether it was restocked, "
+                        "and the line's product, customer and channel.",
+         "tables": ["RETURN_LINE", "DIM_DATE", "PRODUCT", "CUSTOMER"],
+         "joins": [["RETURN_LINE", "RETURN_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
+                   ["RETURN_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID", "N:1"],
+                   ["RETURN_LINE", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID", "N:1"]],
+         "categories": [
+             cat("Return Date", "DIM_DATE", *DATE_COLS),
+             cat("Return", "RETURN_LINE", ("REASON", "Return Reason"), "RESTOCKED", "CHANNEL"),
+             cat("Product", "PRODUCT", *product),
+             cat("Customer", "CUSTOMER", *customer),
+             cat("Measures", "RETURN_LINE", ("LINE_ID", "Returned Lines", "COUNT", M),
+                 ("QUANTITY", "Units Returned", "SUM", M), ("REFUND_AMOUNT", "Refunds", "SUM", USD)),
+         ]},
+        {"id": "STOCK", "name": "Stock",
+         "description": "One row per product, warehouse and month: units received and sold, units on hand at the "
+                        "month's end and stock-out days. On hand is a balance: filter to one month before summing it.",
+         "tables": ["STOCK_MONTH", "DIM_MONTH", "PRODUCT", "WAREHOUSE"],
+         "joins": [["STOCK_MONTH", "MONTH_KEY", "DIM_MONTH", "MONTH_KEY", "N:1"],
+                   ["STOCK_MONTH", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID", "N:1"],
+                   ["STOCK_MONTH", "WAREHOUSE_ID", "WAREHOUSE", "WAREHOUSE_ID", "N:1"]],
+         "categories": [
+             cat("Month", "DIM_MONTH", *month),
+             cat("Product", "PRODUCT", *product),
+             cat("Warehouse", "WAREHOUSE", ("WAREHOUSE_NAME", "Warehouse"), ("REGION", "Warehouse Region")),
+             cat("Stock Month", "STOCK_MONTH", ("STOCKOUT_DAYS", "Stock-out Days in Month")),
+             cat("Measures", "STOCK_MONTH", ("RECEIVED", "Units Received", "SUM", M), ("SOLD", "Units Sold", "SUM", M),
+                 ("ON_HAND_END", "Units on Hand", "SUM", M), ("STOCKOUT_DAYS", "Stock-out Days", "SUM", M)),
+         ]},
+    ]
+    return {"domainId": "retail", "name": retail.COMPANY,
+            "description": "Synthetic home, garden and outdoor retailer with stores and a web shop, Jan 2022 - Nov 2026 "
+                           "(Retail connection).",
+            "connection": "Retail", "tables": table_defs(s), "models": models}
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1]
-    for spec in (healthcare_spec(), saas_spec()):
+    for spec in (healthcare_spec(), saas_spec(), retail_spec()):
         # the generator's Mondrian aggregate tables (AGG_*, CWBA-462) stay out of the metadata domains
         spec["tables"] = {t: c for t, c in spec["tables"].items() if not t.startswith("AGG_")}
         with open("%s/%s.json" % (out, spec["domainId"]), "w") as f:

@@ -43,12 +43,28 @@ FIXES = {
          'Method followRows:'),
         ('CWBA-453 no space inside an exported number', 'org/pentaho/reporting/engine/classic/core/modules/output/table/base/DefaultTextExtractor',
          'Method endsInsideWord:'),
+        ('CWBA-531 a sub-report export under its own name', 'org/pentaho/reporting/engine/classic/core/states/datarow/ImportedVariablesDataRow',
+         'Method org/pentaho/reporting/engine/classic/core/ParameterMapping.getName:'),
+        ('CWBA-471 CSV keeps the whole value of a narrow field', 'org/pentaho/reporting/engine/classic/core/modules/output/table/csv/CSVPrinter',
+         f'Method {CORE}output/table/base/DefaultTextExtractor.setWholeText:'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
     ],
+    'classic-extensions-xpath': [
+        ('CWBA-738 XPath parsing', 'org/pentaho/reporting/engine/classic/extensions/datasources/xpath/XPathTableModel',
+         'javax.xml.parsers.DocumentBuilder builder(org.pentaho.reporting.libraries.base.config.Configuration)'),
+    ],
+    'classic-extensions-kettle': [
+        ('CWBA-747 PDI data sources ask the server first', 'org/pentaho/reporting/engine/classic/extensions/datasources/kettle/AbstractKettleTransformationProducer',
+         'Method org/pentaho/reporting/engine/classic/extensions/datasources/kettle/KettleRunPolicy.check:'),
+    ],
     'legacy-charts': [
         ('CWBA-400 chart setting', CHARTS + 'AbstractChartExpression', CHART_SETTING),
+    ],
+    'libdocbundle': [
+        ('CWBA-546 limit on what a report unpacks to', 'org/pentaho/reporting/libraries/docbundle/bundleloader/ZipResourceBundleLoader',
+         'Method org/pentaho/reporting/libraries/docbundle/bundleloader/BundleUnpackLimit.check:'),
     ],
     'pentaho-metadata': [
         ('CWBA-339 SecurityOwner.hashCode', 'org/pentaho/metadata/model/concept/security/SecurityOwner',
@@ -57,10 +73,96 @@ FIXES = {
     'mondrian': [
         ('CWBA-439 totals after a limited role', 'mondrian/rolap/RolapHierarchy$LimitedRollupSubstitutingMemberReader',
          'Method desubstitute:'),
+        ('CWBA-547 a role is refused a cube whose limiting members no longer exist', 'mondrian/olap/RoleImpl',
+         'Method isRefused:'),
     ],
+    # Kettle's core, from rmansoor/pentaho-kettle. StagedPluginChanges is new with CWDI-361, so a stock jar lacks the
+    # class and javap fails for it; vfsc's VFS options (CWBA-741) are the "vfsc" next to "pvfs" in getFileSystemOptions.
+    'kettle-core': [
+        ('CWDI-361 the Plugin Manager\'s staged changes are applied at start-up', 'org/pentaho/di/core/plugins/StagedPluginChanges',
+         'public static void apply(org.pentaho.di.core.logging.LogChannelInterface);'),
+        ('CWBA-741 vfsc:// files get the step\'s variables', 'org/pentaho/di/core/vfs/KettleVFSImpl',
+         '// String vfsc'),
+    ],
+    # Kettle's engine, from rmansoor/pentaho-kettle. Both methods are new with the fix.
+    'kettle-engine': [
+        ('CWDI-342 shared object managers take the repository lock first', 'org/pentaho/di/shared/BaseSharedObjectsManager',
+         'Method withLock:'),
+        ('CWDI-342 repository shared objects take the node lock before the cache lock', 'org/pentaho/di/shared/RepositorySharedObjectsIO',
+         'Method lockAll:()V'),
+    ],
+    # The scheduler plugin's core, from rmansoor/pentaho-scheduler-plugin. Both methods are new with the fix.
+    'pentaho-scheduler-core': [
+        ('CWBA-503 a failed blockout check does not lose the run', 'org/pentaho/platform/scheduler2/quartz/BlockingQuartzJob',
+         'private boolean shouldFireNow(org.pentaho.platform.api.scheduler2.IBlockoutManager, org.quartz.JobExecutionContext);'),
+        ('CWBA-503 a schedule deleted while the jobs are listed is left out', 'org/pentaho/platform/scheduler2/quartz/QuartzScheduler',
+         'private java.util.Date getLastRun(org.quartz.JobDetail);'),
+    ],
+    # The Kettle PUR plugin, from rmansoor/pentaho-kettle. SharedObjectGuard is new with the fix, so a stock jar lacks
+    # the class and javap fails for it.
+    'pdi-pur-plugin-core': [
+        ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
+         'applyInboundSharedObjects'),
+    ],
+    # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
+    'classic-core-platform-plugin': [
+        ('CWBA-688 a failed report run answers an error status', 'org/pentaho/reporting/platform/plugin/ExecuteReportContentHandler',
+         'org/pentaho/reporting/platform/plugin/ReportContentGenerator$ReportFailedException."<init>":'),
+    ],
+    # Oak's shaded Guava, rebuilt with Guava 33.7.2 by the patched-libraries workflow (CWBA-666). Nothing in it is
+    # ours to find with javap, so the jar is checked by checksum (SHA256) and by the Guava it embeds.
+    'oak-shaded-guava': [],
 }
-# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at
-REQUIRED = [f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar' for name in FIXES]
+# jar name -> sha256 of the one published build, and the Guava version the jar must embed (CWBA-666). Drop both
+# when an Oak release ships Guava 33.7.2 or newer and the server goes back to Apache's jar.
+SHA256 = {
+    'oak-shaded-guava': '265ad5f7f6b074eef5e219dd3b12c73a9432df03ad26b9b2a4371ebb242da94d',
+}
+EMBEDDED_GUAVA = {
+    'oak-shaded-guava': '33.7.2-jre',
+}
+# where a copy must be found, so a renamed or moved jar doesn't pass by not being looked at. Most jars sit in the
+# webapp's WEB-INF/lib; a platform plugin's jar ships in its plugin folder, which its class loader prefers.
+PLUGIN_JAR = {
+    'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
+    'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
+}
+REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
+
+# CWBA-689: Kettle plugin zips the server takes as built by rmansoor/pentaho-kettle, with its Guava. Each must carry
+# the same Guava as the webapp; a stock zip from the registry carries an older one.
+GUAVA = re.compile(r'guava-(\d[^/]*)\.jar$')
+WEBAPP_GUAVA = '*/tomcat/webapps/pentaho/WEB-INF/lib/guava-[0-9]*.jar'
+PLUGIN_ZIP_GUAVA = ['*/pdi-core-plugins/lib/guava-[0-9]*.jar']
+
+
+def names(root):
+    """Every file path in the server zip or folder."""
+    if os.path.isdir(root):
+        root = os.path.abspath(root)
+        for folder, _, files in os.walk(root):
+            for f in files:
+                yield os.path.relpath(os.path.join(folder, f), os.path.dirname(root))
+    else:
+        with zipfile.ZipFile(root) as z:
+            yield from z.namelist()
+
+
+def guava_problems(root):
+    """The plugin zips whose Guava isn't the webapp's."""
+    paths = ['/' + p for p in names(root) if GUAVA.search(p)]
+    webapp = {GUAVA.search(p).group(1) for p in paths if fnmatch.fnmatch(p, WEBAPP_GUAVA)}
+    if len(webapp) != 1:
+        return [f'expected one Guava in WEB-INF/lib, found {sorted(webapp) or "none"}']
+    want, problems = webapp.pop(), []
+    for pattern in PLUGIN_ZIP_GUAVA:
+        found = [p for p in paths if fnmatch.fnmatch(p, pattern)]
+        for p in found:
+            print('ok' if GUAVA.search(p).group(1) == want else 'OLD GUAVA', p[1:], sep='\t')
+        if not found:
+            problems.append(f'no jar matches {pattern}')
+        problems += [f'{p[1:]} is not Guava {want}' for p in found if GUAVA.search(p).group(1) != want]
+    return problems
 
 
 def library(path):
@@ -84,6 +186,16 @@ def copies(root):
 
 def missing(jar, name):
     """The fixes the jar doesn't have."""
+    if name in SHA256:
+        with open(jar, 'rb') as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        if digest != SHA256[name]:
+            yield f'the published build (sha256 {SHA256[name][:16]}, got {digest[:16]})'
+        with zipfile.ZipFile(jar) as z:
+            props = z.read('META-INF/maven/com.google.guava/guava/pom.properties').decode() \
+                if 'META-INF/maven/com.google.guava/guava/pom.properties' in z.namelist() else ''
+        if f'version={EMBEDDED_GUAVA[name]}' not in props.splitlines():
+            yield f'Guava {EMBEDDED_GUAVA[name]} inside'
     for fix, cls, expected in FIXES[name]:
         p = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
         found = expected.search(p.stdout) if isinstance(expected, re.Pattern) else expected in p.stdout
@@ -107,6 +219,7 @@ def main():
     for pattern in REQUIRED:
         if not any(fnmatch.fnmatch('/' + path, pattern) for path in found):
             problems.append(f'no jar matches {pattern}')
+    problems += guava_problems(sys.argv[1])
     for p in problems:
         print(f'::error title=Patched jar missing::{p}')
     if problems:

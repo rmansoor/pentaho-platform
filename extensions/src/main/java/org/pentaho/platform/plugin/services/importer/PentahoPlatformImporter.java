@@ -32,12 +32,15 @@ import org.pentaho.platform.api.repository2.unified.ConverterException;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IRepositoryContentConverterHandler;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger;
 import org.pentaho.platform.plugin.services.messages.Messages;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 
 /**
  * Default implementation of IPlatformImporter. This class serves to route import requests to the appropriate
@@ -117,6 +120,7 @@ public class PentahoPlatformImporter implements IPlatformImporter {
       }
       try {
         logImportFile( file );
+        checkDataSourceFile( file, handler );
         handler.importFile( file );
       } catch ( DomainIdNullException e1 ) {
         throw new PlatformImportException( messages
@@ -155,6 +159,13 @@ public class PentahoPlatformImporter implements IPlatformImporter {
         );
       }
     } catch ( Exception e ) {
+      if ( isRefused( e ) ) {
+        // one line that says what was refused and why; the caller must not take the file for an imported one
+        if ( repositoryImportLogger.hasLogger() ) {
+          repositoryImportLogger.error( e.getMessage() );
+        }
+        throw (PlatformImportException) e;
+      }
       e.printStackTrace();
       // If we are doing a logged import then we do not want to fail on a single file
       // so log the error and keep going.
@@ -178,6 +189,25 @@ public class PentahoPlatformImporter implements IPlatformImporter {
         // needs to be propagated even if it was logged.
         throw e;
       }
+    }
+  }
+
+  /** The handlers of models and domains check permissions themselves; anything else is stored under its path. */
+  private void checkDataSourceFile( IPlatformImportBundle file, IPlatformImportHandler handler )
+    throws PlatformImportException {
+    if ( handler instanceof MondrianImportHandler || handler instanceof MetadataImportHandler ) {
+      return;
+    }
+    DataSourceFiles files = new DataSourceFiles( PentahoSystem.get( IUnifiedRepository.class ) );
+    String path = file.getPath() + RepositoryFile.SEPARATOR + file.getName();
+    try {
+      if ( file.getProperty( MondrianImportHandler.DOMAIN_ID ) != null ) {
+        files.checkFileOfDataSource( path ); // the annotations that come with a model
+      } else {
+        files.checkFileChange( path );
+      }
+    } catch ( DataSourceFileRefusedException e ) {
+      throw new PlatformImportException( e.getMessage(), PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, e );
     }
   }
 
@@ -247,5 +277,11 @@ public class PentahoPlatformImporter implements IPlatformImporter {
 
   public Map<String, IPlatformImportHandler> getHandlers() {
     return importHandlers;
+  }
+
+  /** Whether the user lacks a permission for what the file would change, such as an analysis model. */
+  static boolean isRefused( Exception e ) {
+    return e instanceof PlatformImportException
+      && ( (PlatformImportException) e ).getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL;
   }
 }

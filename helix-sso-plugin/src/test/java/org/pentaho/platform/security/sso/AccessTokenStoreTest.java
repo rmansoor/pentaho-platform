@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.security.tokens.AccessToken;
+import org.pentaho.platform.security.tokens.AccessTokenStore;
 import org.junit.Test;
 
 import java.security.SecureRandom;
@@ -29,6 +31,12 @@ public class AccessTokenStoreTest {
   private final InMemoryTokens repo = new InMemoryTokens();
   private final FederatedUserStoreTest.MutableClock clock = new FederatedUserStoreTest.MutableClock();
   private final AccessTokenStore store = new AccessTokenStore( repo, clock, new SecureRandom() );
+
+  @Test
+  public void everyTokenHasAnExpiry() {
+    org.junit.Assert.assertThrows( IllegalArgumentException.class, () -> store.create( "alice", "Spoon", null ) );
+    assertTrue( repo.saved.isEmpty() );
+  }
 
   @Test
   public void aTokenIsShownOnceAndStoredOnlyAsAHash() throws Exception {

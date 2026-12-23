@@ -59,6 +59,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -1039,43 +1040,47 @@ public class FileServiceTest {
     verify( fileService ).clearBowlCache();
   }
 
+  // CWDI-367: reads clear the bowls only when shared objects may have changed, and never clear them all.
   @Test
-  public void testDoGetFileOrDirAsDownloadClearsBowlCacheBeforeRead() throws Throwable {
-    doNothing().when( fileService ).clearBowlCache();
+  public void testDoGetFileOrDirAsDownloadClearsBowlCacheOnlyIfChanged() throws Throwable {
+    doNothing().when( fileService ).clearBowlCacheIfChanged();
 
     try {
       fileService.doGetFileOrDirAsDownload( "userAgent", null, "true" );
     } catch ( Throwable ignored ) {
-      // clearBowlCache() is called before the pathId null check
+      // clearBowlCacheIfChanged() is called before the pathId null check
     }
 
-    verify( fileService ).clearBowlCache();
+    verify( fileService ).clearBowlCacheIfChanged();
+    verify( fileService, never() ).clearBowlCache();
   }
 
   @Test
-  public void testDoGetFileAsInlineClearsBowlCacheBeforeRead() throws Exception {
-    doNothing().when( fileService ).clearBowlCache();
+  public void testDoGetFileAsInlineClearsBowlCacheOnlyIfChanged() throws Exception {
+    doNothing().when( fileService ).clearBowlCacheIfChanged();
 
     try {
       fileService.doGetFileAsInline( ":home:user:file.txt" );
     } catch ( Exception ignored ) {
-      // other dependencies not fully set up; clearBowlCache() is called before any other dependencies
+      // other dependencies not fully set up; clearBowlCacheIfChanged() is called before any other dependencies
     }
 
-    verify( fileService ).clearBowlCache();
+    verify( fileService ).clearBowlCacheIfChanged();
+    verify( fileService, never() ).clearBowlCache();
   }
 
   @Test
-  public void testDoGetFileOrDirClearsBowlCacheBeforeRead() throws Exception {
-    doNothing().when( fileService ).clearBowlCache();
+  public void testDoGetFileOrDirClearsBowlCacheOnlyIfChanged() throws Exception {
+    doNothing().when( fileService ).clearBowlCacheIfChanged();
 
     try {
       fileService.doGetFileOrDir( ":home:user:file.txt" );
     } catch ( Exception ignored ) {
-      // other dependencies not fully set up; clearBowlCache() is called before any other dependencies
+      // other dependencies not fully set up; clearBowlCacheIfChanged() is called before any other dependencies
     }
 
-    verify( fileService ).clearBowlCache();
+    verify( fileService ).clearBowlCacheIfChanged();
+    verify( fileService, never() ).clearBowlCache();
   }
 
   private static String encode( String pathControlCharacter ) throws UnsupportedEncodingException {

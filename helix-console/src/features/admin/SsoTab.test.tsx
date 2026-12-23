@@ -8,6 +8,8 @@ import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture
 import { createFixtureAdminSource, SAMPLE_SSO_SETTINGS } from '../../api/mock/admin-fixture';
 import { ssoSettingsBody } from '../../api/admin';
 import { EMPTY_PRESET } from '../../api/sso-providers';
+import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
+import { createFixturePluginMenuSource, MODELS_EXTENSION_OVERLAY } from '../../api/mock/plugin-menu-fixture';
 
 async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS })) {
   const user = userEvent.setup();
@@ -22,6 +24,20 @@ describe('Single sign-on settings', () => {
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource());
     await screen.findByRole('tab', { name: 'Users' });
     expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+  });
+
+  it('is hidden when no installed plugin declares it, even if its settings answer (CWBA-590)', async () => {
+    await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
+      createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS }), createFixtureDatasetSource(), createFixturePluginMenuSource([MODELS_EXTENSION_OVERLAY]));
+    await screen.findByRole('tab', { name: 'Users' });
+    expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+  });
+
+  it('shows "not found" for an SSO address when no plugin declares it', async () => {
+    await renderApp('/admin?tab=sso', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
+      createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS }), createFixtureDatasetSource(), createFixturePluginMenuSource([]));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Identity providers' })).not.toBeInTheDocument();
   });
 
   it('lists providers without ever showing a secret', async () => {

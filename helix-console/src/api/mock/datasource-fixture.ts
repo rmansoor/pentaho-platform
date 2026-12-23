@@ -1,4 +1,5 @@
 import { connectionFormFrom, describeTest, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
+import { createFixtureConnectorConnections, SHOP_CONNECTOR } from './connector-connections-fixture';
 
 /** The sample install's data sources (matches a fresh Pentaho Server 11.1). */
 const SAMPLE: DataSource[] = [
@@ -17,11 +18,14 @@ export function createFixtureDataSourceSource(
 ): DataSourceSource & { saved: Array<Record<string, unknown>> } {
   const items = structuredClone(initial);
   const connections = new Map<string, Record<string, unknown>>([
+    ['Memory', { name: 'Memory', databaseType: { name: 'H2 (test connector)', shortName: 'CONNECTOR_H2' }, accessType: 'NATIVE', databaseName: 'mem1', username: 'sa', password: null, attributes: { HELIX_SECRETS_ID: 's-1', mode: 'regular', legacyToken: '', trace: 'false' } }],
+    ['Gone', { name: 'Gone', databaseType: { name: 'Old connector', shortName: 'CONNECTOR_GONE' }, accessType: 'NATIVE', databaseName: 'x', password: null, attributes: {} }],
     ['SampleData', { name: 'SampleData', databaseType: { name: 'Hypersonic', shortName: 'HYPERSONIC' }, accessType: 'JNDI', databaseName: 'SampleData', password: null, attributes: { keep: 'me' } }],
   ]);
   const saved: Array<Record<string, unknown>> = [];
   return {
     saved,
+    connectorConnections: createFixtureConnectorConnections(),
     async modelDesigner() {
       return designer;
     },
@@ -33,6 +37,31 @@ export function createFixtureDataSourceSource(
         { name: 'Generic database', shortName: 'GENERIC', accessTypes: ['NATIVE', 'JNDI'] },
         { name: 'Hypersonic', shortName: 'HYPERSONIC', accessTypes: ['NATIVE', 'JNDI'], defaultPort: 9001 },
         { name: 'PostgreSQL', shortName: 'POSTGRESQL', accessTypes: ['NATIVE', 'JNDI'], defaultPort: 5432 },
+        { name: 'H2 (test connector)', shortName: 'CONNECTOR_H2', accessTypes: ['NATIVE'] },
+      ];
+    },
+    // An H2 test connector (CWBA-622): every kind of setting the form generates
+    async connectors() {
+      return [
+        {
+          id: 'h2',
+          name: 'H2 (test connector)',
+          description: 'An in-memory database for tests.',
+          category: 'database',
+          kind: 'jdbc',
+          type: 'CONNECTOR_H2',
+          icon: 'connectors/v1/h2/icon',
+          capabilities: ['read', 'write', 'test'],
+          properties: [
+            { name: 'database', label: 'Database', type: 'string', required: true, secret: false, default: null, values: null, group: 'basic', showWhen: null, help: null },
+            { name: 'user', label: 'User', type: 'string', required: false, secret: false, default: null, values: null, group: 'auth', showWhen: null, help: null },
+            { name: 'password', label: 'Password', type: 'string', required: false, secret: true, default: null, values: null, group: 'auth', showWhen: null, help: null },
+            { name: 'mode', label: 'Mode', type: 'enum', required: true, secret: false, default: 'regular', values: ['regular', 'legacy'], group: 'advanced', showWhen: null, help: 'How H2 behaves' },
+            { name: 'legacyToken', label: 'Legacy token', type: 'string', required: true, secret: true, default: null, values: null, group: 'advanced', showWhen: { property: 'mode', equals: ['legacy'] }, help: null },
+            { name: 'trace', label: 'Trace', type: 'bool', required: false, secret: false, default: false, values: null, group: 'advanced', showWhen: null, help: null },
+          ],
+        },
+        SHOP_CONNECTOR,
       ];
     },
     async getConnection(name) {

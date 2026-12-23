@@ -176,6 +176,16 @@
   <bean class="org.pentaho.platform.web.http.api.resources.RepositoryImportResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerResource" scope="request"/>
+  <!-- Plugin Manager API v1 (CWBA-555) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.PluginManagerV1Resource" scope="request"/>
+  <!-- CWBA-622: the installed connectors, for the console's connection form -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ConnectorsResource" scope="request"/>
+  <!-- CWBA-623: customer-supplied connector drivers, for administrators who may manage plugins -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ConnectorDriversResource" scope="request"/>
+  <!-- CWBA-624c: a saved connection's details for the PDI designer, as the signed-in user -->
+  <bean class="org.pentaho.platform.web.http.api.resources.ConnectorConnectionsResource" scope="request"/>
+  <!-- CWBA-624d: what a Tray or Carte worker calls with its run's grant (bind, renew, connection details) -->
+  <bean class="org.pentaho.platform.web.http.api.resources.RunGrantsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemUsersResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRolesResource" scope="request"/>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CWBA-711: a small Mondrian cube on the connector's connection -->
+<Schema name="KitConnector">
+  <Cube name="Kit Actuals">
+    <Table name="QUADRANT_ACTUALS"/>
+    <Dimension name="Region">
+      <Hierarchy hasAll="true" allMemberName="All Regions">
+        <Level name="Region" column="REGION" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Actual" column="ACTUAL" aggregator="sum" formatString="#,##0.00"/>
+  </Cube>
+</Schema>

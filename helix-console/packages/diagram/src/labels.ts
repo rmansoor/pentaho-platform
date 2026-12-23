@@ -9,6 +9,8 @@ export interface DiagramLabels {
   badge: (badge: DiagramBadge) => string;
   mark: (type: 'error' | 'warning', text: string) => string;
   open: (node: DiagramNode) => string;
+  /** A node that doesn't open, as a button that chooses it. */
+  select: (node: DiagramNode) => string;
   zoomIn: string;
   zoomOut: string;
   fit: string;
@@ -32,6 +34,7 @@ export const DIAGRAM_LABELS_EN: DiagramLabels = {
       .join(', '),
   mark: (type, text) => `${type === 'error' ? 'Error' : 'Warning'}: ${text}`,
   open: (node) => `Open ${node.name}`,
+  select: (node) => `Choose ${node.name}`,
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   fit: 'Show everything',
@@ -54,6 +57,7 @@ export const DIAGRAM_LABELS_DE: DiagramLabels = {
       .join(', '),
   mark: (type, text) => `${type === 'error' ? 'Fehler' : 'Warnung'}: ${text}`,
   open: (node) => `${node.name} öffnen`,
+  select: (node) => `${node.name} auswählen`,
   zoomIn: 'Vergrößern',
   zoomOut: 'Verkleinern',
   fit: 'Alles zeigen',

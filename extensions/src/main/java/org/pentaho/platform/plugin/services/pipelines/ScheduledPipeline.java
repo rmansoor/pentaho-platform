@@ -57,6 +57,11 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
   static final String OUTPUT_FOLDER = "jcrOutputPath";
   /** The scheduler's own name space. */
   private static final String INTERNAL = "ActionAdapterQuartzJob-";
+  /**
+   * The due time of the scheduler's run, in milliseconds (scheduler plugin, CWBA-607): for a run the scheduler runs again
+   * after its server died, the original one. Only handed to the action, never stored with the schedule.
+   */
+  static final String DUE_TIME = INTERNAL + "DueTime";
 
   /** @throws IllegalArgumentException when the parameters name no file in the repository */
   static ScheduledPipeline of( Map<String, Object> params ) {
@@ -97,7 +102,27 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     if ( lineage != null && !overlapping ) {
       request.skipIfUnfinished();
     }
+    String requestId = requestId();
+    if ( requestId != null ) {
+      request.requestId( requestId );
+    }
     return request.build();
+  }
+
+  /**
+   * The schedule and the due time (CWBA-607): when the scheduler runs the same due time again, after the server that ran
+   * it first died, the run service gives the first run instead of starting a second. Null without either.
+   */
+  String requestId() {
+    String due = text( params.get( DUE_TIME ) );
+    if ( lineage == null || due == null ) {
+      return null;
+    }
+    try {
+      return "schedule:" + lineage + "@" + Long.parseLong( due.trim() );
+    } catch ( NumberFormatException e ) {
+      return null;
+    }
   }
 
   /** What the end listener needs; stored with the run, so nothing personal and no values of the pipeline's parameters. */

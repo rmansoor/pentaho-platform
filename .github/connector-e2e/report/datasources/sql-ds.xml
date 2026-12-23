@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CWBA-711: the report reads the connector's connection by name (JNDI), as the server's reports do -->
+<data:sql-datasource xmlns:data="http://jfreereport.sourceforge.net/namespaces/datasources/sql">
+  <data:config label-mapping="true"/>
+  <data:jndi>
+    <data:path>KitConnector</data:path>
+  </data:jndi>
+  <data:query name="default">
+      SELECT REGION, DEPARTMENT, POSITIONTITLE, ACTUAL, BUDGET, VARIANCE
+      FROM QUADRANT_ACTUALS
+      ORDER BY REGION, DEPARTMENT, POSITIONTITLE
+  </data:query>
+</data:sql-datasource>

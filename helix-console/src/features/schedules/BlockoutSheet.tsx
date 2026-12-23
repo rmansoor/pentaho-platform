@@ -1,10 +1,10 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarX2 } from 'lucide-react';
-import { Button, cn, Dialog, toast } from '@helix/ui';
+import { Button, Dialog, Input, toast } from '@helix/ui';
 import { schedulerKeys, useJobs, useSchedulerSource } from '../../api/scheduler-context';
 import type { ScheduledJob } from '../../api/scheduler';
-import { inputClass, RecurrenceFields } from './RecurrenceFields';
+import { RecurrenceFields } from './RecurrenceFields';
 import {
   blockoutFormFromJob,
   blockoutProblem,
@@ -99,18 +99,18 @@ function BlockoutBody({ target, onClose }: { target: BlockoutTarget; onClose: ()
           <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{t('schedules.blockouts.lasts')}</legend>
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-2">
-              <input
+              <Input
                 type="number"
                 min={0}
                 aria-label={t('schedules.blockouts.hours')}
                 value={form.hours}
                 onChange={(e) => setDuration('hours', e.target.value)}
-                className={cn(inputClass, 'w-24')}
+                className="w-24"
               />
               <span className="text-fg-soft">{t('schedules.blockouts.hoursUnit')}</span>
             </label>
             <label className="flex items-center gap-2">
-              <input
+              <Input
                 type="number"
                 min={0}
                 max={59}
@@ -118,7 +118,7 @@ function BlockoutBody({ target, onClose }: { target: BlockoutTarget; onClose: ()
                 aria-label={t('schedules.blockouts.minutes')}
                 value={form.minutes}
                 onChange={(e) => setDuration('minutes', e.target.value)}
-                className={cn(inputClass, 'w-24')}
+                className="w-24"
               />
               <span className="text-fg-soft">{t('schedules.blockouts.minutesUnit')}</span>
             </label>

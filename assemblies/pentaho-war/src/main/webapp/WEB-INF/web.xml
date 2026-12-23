@@ -37,7 +37,8 @@
   <!--
     The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
     META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
-    SaaS) follow it at start-up, so a second server on the same machine needs only this changed.
+    SaaS, Retail) follow it at start-up, so a second server on the same machine needs only this changed.
+    "datasets" (CWBA-413) holds the data of files uploaded to datasets, apart from the server's own databases.
   -->
   <context-param>
     <param-name>hsqldb-port</param-name>
@@ -54,7 +55,7 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb</param-value>
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb,datasets@file:./data/hsqldb/datasetsdb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   
@@ -65,6 +66,13 @@
   </context-param>
 
   <!-- insert additional context-params -->
+
+  <!-- [helix] CWBA-725: frame-ancestors 'self' (and X-Frame-Options SAMEORIGIN) on every response, unless a page sends
+       its own frame-ancestors policy (the Studio Dashboards view does, for its listed embed hosts). -->
+  <filter>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.FrameAncestorsFilter</filter-class>
+  </filter>
 
   <filter> <!-- This must be the first filter listed in the web.xml -->
     <filter-name>Set Character Encoding Filter</filter-name>
@@ -155,6 +163,11 @@
   <!-- insert additional filters -->
 
   <filter-mapping>
+    <filter-name>Frame Ancestors Filter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <filter-mapping>
     <filter-name>Pentaho Path Decoding Filter</filter-name>
     <url-pattern>/*</url-pattern>
   </filter-mapping>
@@ -225,6 +238,18 @@
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 
+
+  <!-- [helix] Plugin Manager: applies staged plugin changes before anything reads a plugin folder (CWBA-558).
+       Must stay the first listener. -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.PluginApplyListener</listener-class>
+  </listener>
+
+  <!-- [helix] Connector plugins: loads each installed connector in its own class loader, after staged plugin changes
+       and before Spring, so the repository knows the connection types they add (CWBA-619) -->
+  <listener>
+    <listener-class>org.pentaho.platform.web.http.context.ConnectorRegistryListener</listener-class>
+  </listener>
 
   <!-- sets System properties used by the Spring context -->
   <listener>

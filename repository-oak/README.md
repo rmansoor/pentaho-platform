@@ -34,7 +34,7 @@ on both engines: a restore of `1.0` loads `1.0`'s content and runs it (CWBA-180)
 With `oak.store=segment` the whole repository is the `jackrabbit/oak` directory. Oak appends to its tar files while the
 server runs (and compacts them, from CWBA-123 on), so a file copy taken while the server runs is not a consistent
 backup. Either stop the server and copy the directory, or take an online backup with Oak's `FileStoreBackup`
-(`oak-run backup <store> <backup-dir>`, the oak-run version matching Oak 2.6). The document store is backed up with the
+(`oak-run backup <store> <backup-dir>`, the oak-run version matching Oak 2.8). The document store is backed up with the
 database, as Jackrabbit 2's tables were.
 
 ## Stores and garbage collection (CWBA-178, CWBA-123)

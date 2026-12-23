@@ -14,9 +14,11 @@
 package org.pentaho.platform.tray;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -60,7 +62,8 @@ import java.util.regex.Pattern;
  * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
  * <p>
  * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
- * approve, removing an offline worker and cancelling a job (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
+ * approve, ending a worker's rest after failed runs (CWDI-335), removing an offline worker and cancelling a job
+ * (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
  * <p>
  * Run logs (CWDI-230) can hold SQL, host names and passwords. Every read is written to the audit logger {@value #AUDIT}
@@ -97,6 +100,9 @@ public class TrayResource {
   private static final Pattern LAYOUT_ID = Pattern.compile( "^[A-Za-z0-9_-]{1,64}$" );
   private static final List<String> DETAILS_PARAMS = List.of( "path", "layoutId" );
   private static final Pattern LINE = Pattern.compile( "^[0-9]{1,10}$" );
+
+  /** A key fingerprint as Tray shows it, or as people copy it: hex digits, spaces allowed. */
+  private static final Pattern FINGERPRINT = Pattern.compile( "^[0-9a-fA-F ]{1,64}$" );
   /** Tray job ids are UUIDs (CWDI-187). */
   private static final Pattern JOB_ID =
     Pattern.compile( "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" );
@@ -458,6 +464,56 @@ public class TrayResource {
     return validId( id ) ? change( "POST", "/workers/" + id + "/approve" ) : badId();
   }
 
+  /** Ends a worker's rest after failed runs (CWDI-335), so Tray sends it jobs again now. */
+  @POST
+  @Path( "/workers/{id}/clear-rest" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response clearRest( @PathParam( "id" ) String id ) {
+    return validId( id ) ? change( "POST", "/workers/" + id + "/clear-rest" ) : badId();
+  }
+
+  /**
+   * Approves runs of the Pentaho Server on a worker, for the keys whose fingerprint the administrator compared with the
+   * worker's log. Only the fingerprint is passed on, in a body built here.
+   */
+  @PUT
+  @Path( "/workers/{id}/server-runs" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response approveServerRuns( @PathParam( "id" ) String id, String body ) {
+    if ( !validId( id ) ) {
+      return badId();
+    }
+    String fingerprint;
+    try {
+      String value = body == null ? null : JSON.readTree( body ).path( "fingerprint" ).textValue();
+      fingerprint = value == null ? null : value.trim();
+    } catch ( IOException | RuntimeException e ) {
+      fingerprint = null;
+    }
+    if ( fingerprint == null || !FINGERPRINT.matcher( fingerprint ).matches() ) {
+      return error( 400, "invalid_request", "Give the fingerprint from the worker's log." );
+    }
+    String json;
+    try {
+      json = JSON.writeValueAsString( Map.of( "fingerprint", fingerprint ) );
+    } catch ( IOException e ) {
+      return error( 400, "invalid_request", "Give the fingerprint from the worker's log." );
+    }
+    return change( "PUT", "/workers/" + id + "/server-runs", 0, json );
+  }
+
+  /**
+   * Ends the approval of runs of the Pentaho Server on a worker. The runs it holds go on; Tray's answer lists them
+   * (CWDI-384), and the Console offers to stop them through {@link #cancelJob}.
+   */
+  @DELETE
+  @Path( "/workers/{id}/server-runs" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response endServerRuns( @PathParam( "id" ) String id ) {
+    return validId( id ) ? change( "DELETE", "/workers/" + id + "/server-runs" ) : badId();
+  }
+
   /** Removes an offline or deregistered worker from Tray (Tray refuses any other state with 409). */
   @DELETE
   @Path( "/workers/{id}" )
@@ -470,13 +526,23 @@ public class TrayResource {
     return forward( method, trayPath, uriInfo, allowedParams, 0 );
   }
 
+  private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
+                            int minTimeoutMs ) {
+    return forward( method, trayPath, uriInfo, allowedParams, minTimeoutMs, null );
+  }
+
   /** A change to a worker, job or run. Audited whatever the outcome, refused attempts too; the ids in the path are checked. */
   private Response change( String method, String trayPath ) {
     return change( method, trayPath, 0 );
   }
 
   private Response change( String method, String trayPath, int minTimeoutMs ) {
-    Response response = forward( method, trayPath, null, List.of(), minTimeoutMs );
+    return change( method, trayPath, minTimeoutMs, null );
+  }
+
+  /** With a JSON body built here, never the caller's; the audit line leaves the body out. */
+  private Response change( String method, String trayPath, int minTimeoutMs, String jsonBody ) {
+    Response response = forward( method, trayPath, null, List.of(), minTimeoutMs, jsonBody );
     audit.accept( "change: user=" + auditUser() + " " + method + " " + trayPath + " -> HTTP " + response.getStatus() );
     return response;
   }
@@ -487,7 +553,7 @@ public class TrayResource {
   }
 
   private Response forward( String method, String trayPath, UriInfo uriInfo, List<String> allowedParams,
-                            int minTimeoutMs ) {
+                            int minTimeoutMs, String jsonBody ) {
     if ( !isAdmin() ) {
       return forbidden();
     }
@@ -509,6 +575,9 @@ public class TrayResource {
       request.GET();
     } else if ( "DELETE".equals( method ) ) {
       request.DELETE();
+    } else if ( "PUT".equals( method ) ) {
+      request.header( "Content-Type", "application/json" )
+        .PUT( HttpRequest.BodyPublishers.ofString( jsonBody == null ? "" : jsonBody, StandardCharsets.UTF_8 ) );
     } else {
       request.POST( HttpRequest.BodyPublishers.noBody() );
     }

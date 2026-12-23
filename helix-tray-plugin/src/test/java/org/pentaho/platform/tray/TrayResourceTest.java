@@ -59,6 +59,7 @@ public class TrayResourceTest {
 
   private HttpServer tray;
   private final List<Seen> seen = new CopyOnWriteArrayList<>();
+  private final List<String> bodies = new CopyOnWriteArrayList<>();
   private final AtomicReference<int[]> statusRef = new AtomicReference<>( new int[] { 200 } );
   private final AtomicReference<String> bodyRef = new AtomicReference<>( "{\"workers\":[]}" );
   private volatile long delayMs;
@@ -73,6 +74,7 @@ public class TrayResourceTest {
     tray.createContext( "/", ex -> {
       seen.add( new Seen( ex.getRequestMethod(), ex.getRequestURI().toString(),
         ex.getRequestHeaders().getFirst( "Authorization" ) ) );
+      bodies.add( new String( ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8 ) );
       if ( delayMs > 0 ) {
         try {
           Thread.sleep( delayMs );
@@ -175,6 +177,7 @@ public class TrayResourceTest {
     r.drain( "w1" );
     r.resume( "w1" );
     r.approve( "w1" );
+    r.clearRest( "w1" );
     r.remove( "w1" );
     List<String> calls = seen.stream().map( s -> s.method + " " + s.uri ).collect( java.util.stream.Collectors.toList() );
     assertEquals( List.of(
@@ -185,7 +188,50 @@ public class TrayResourceTest {
       "POST /api/v1/workers/w1/drain",
       "POST /api/v1/workers/w1/resume",
       "POST /api/v1/workers/w1/approve",
+      "POST /api/v1/workers/w1/clear-rest",
       "DELETE /api/v1/workers/w1?force=true" ), calls );
+  }
+
+  // ---- Runs of the Pentaho Server on a worker (CWDI-384)
+
+  @Test
+  public void approvingServerRunsPassesOnOnlyTheFingerprint() {
+    Response r = auditedResource( "admin" ).approveServerRuns( "w1",
+      "{\"fingerprint\":\" 43dc 98f0 7d96 aed3 dd38 6a32 efc8 7ccb \",\"approvedBy\":\"someone else\"}" );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "PUT /api/v1/workers/w1/server-runs", seen.get( 0 ).method + " " + seen.get( 0 ).uri );
+    assertEquals( "{\"fingerprint\":\"43dc 98f0 7d96 aed3 dd38 6a32 efc8 7ccb\"}", bodies.get( 0 ) );
+    assertEquals( List.of( "change: user=admin PUT /workers/w1/server-runs -> HTTP 200" ), audit );
+  }
+
+  @Test
+  public void aBadFingerprintNeverReachesTray() {
+    TrayResource r = resource();
+    for ( String body : new String[] { null, "", "not json", "{}", "{\"fingerprint\":12}", "{\"fingerprint\":\"\"}",
+      "{\"fingerprint\":\"43dc;rm\"}", "{\"fingerprint\":\"" + "a".repeat( 65 ) + "\"}" } ) {
+      assertEquals( body, 400, r.approveServerRuns( "w1", body ).getStatus() );
+    }
+    assertEquals( 400, r.approveServerRuns( "../w1", "{\"fingerprint\":\"43dc\"}" ).getStatus() );
+    assertTrue( seen.isEmpty() );
+  }
+
+  @Test
+  public void endingServerRunsPassesTraysAnswerWithTheRunsStillGoing() {
+    String answer = "{\"workerId\":\"w1\",\"serverRuns\":{\"state\":\"needs_approval\",\"stillGoing\":[{\"jobId\":\"j1\",\"state\":\"running\"}]}}";
+    bodyRef.set( answer );
+    Response r = auditedResource( "admin" ).endServerRuns( "w1" );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( answer, r.getEntity() );
+    assertEquals( "DELETE /api/v1/workers/w1/server-runs", seen.get( 0 ).method + " " + seen.get( 0 ).uri );
+    assertEquals( List.of( "change: user=admin DELETE /workers/w1/server-runs -> HTTP 200" ), audit );
+  }
+
+  @Test
+  public void onlyAdministratorsApproveOrEndServerRuns() {
+    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    assertEquals( 403, resource().approveServerRuns( "w1", "{\"fingerprint\":\"43dc\"}" ).getStatus() );
+    assertEquals( 403, resource().endServerRuns( "w1" ).getStatus() );
+    assertTrue( seen.isEmpty() );
   }
 
   // ---- Run logs (CWDI-230)
@@ -291,6 +337,7 @@ public class TrayResourceTest {
     r.drain( "w1" );
     r.resume( "w1" );
     r.approve( "w1" );
+    r.clearRest( "w1" );
     r.cancelJob( job );
     trayAnswers( 409, "{\"error\":\"invalid_state\"}" );
     r.remove( "w1" );
@@ -299,6 +346,7 @@ public class TrayResourceTest {
       "change: user=suzy POST /workers/w1/drain -> HTTP 200",
       "change: user=suzy POST /workers/w1/resume -> HTTP 200",
       "change: user=suzy POST /workers/w1/approve -> HTTP 200",
+      "change: user=suzy POST /workers/w1/clear-rest -> HTTP 200",
       "change: user=suzy POST /jobs/" + job + "/cancel -> HTTP 200",
       "change: user=suzy DELETE /workers/w1?force=true -> HTTP 409",
       "change: user=eve??change: user=suzy POST /workers/w1/drain -> HTTP 409" ), audit );
@@ -330,10 +378,13 @@ public class TrayResourceTest {
     auditedResource( "suzy" ).drain( "w1" );
     when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
     auditedResource( "joe" ).approve( "w1" );
+    assertEquals( 403, auditedResource( "joe" ).clearRest( "w1" ).getStatus() );
     auditedResource( "joe" ).getWorkers( uri() );
     auditedResource( "joe" ).drain( "../w1" );
+    assertEquals( 400, auditedResource( "joe" ).clearRest( "../w1" ).getStatus() );
     assertEquals( List.of( "change: user=suzy POST /workers/w1/drain -> HTTP 502",
-      "change: user=joe POST /workers/w1/approve -> HTTP 403" ), audit );
+      "change: user=joe POST /workers/w1/approve -> HTTP 403",
+      "change: user=joe POST /workers/w1/clear-rest -> HTTP 403" ), audit );
   }
 
   @Test

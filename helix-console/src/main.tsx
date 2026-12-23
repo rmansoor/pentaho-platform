@@ -21,13 +21,20 @@ applyStoredAppearance();
 
 // `npm run dev:mock` swaps the server for sample data; never part of a production build.
 const mock = import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true';
-const repoSource = mock ? (await import('./api/mock/repo-fixture')).createFixtureRepoSource({ delayMs: 250 }) : httpRepoSource;
+// The scrolling budget (quality/scroll.gate.ts) asks for a 10,000-item folder this way; sample data only.
+const largeFolderFiles = mock ? Number(localStorage.getItem('helix.sample.largeFolder') ?? 0) : 0;
+const repoSource = mock
+  ? (await import('./api/mock/repo-fixture')).createFixtureRepoSource({
+      delayMs: 250,
+      ...(largeFolderFiles > 0 ? { largeFolder: { name: 'Ten thousand', files: largeFolderFiles } } : {}),
+    })
+  : httpRepoSource;
 const schedulerSource = mock ? (await import('./api/mock/scheduler-fixture')).createFixtureSchedulerSource() : httpSchedulerSource;
 const dataSourceSource = mock ? (await import('./api/mock/datasource-fixture')).createFixtureDataSourceSource() : httpDataSourceSource;
 const datasetSource = mock ? (await import('./api/mock/dataset-fixture')).createFixtureDatasetSource(undefined, { delayMs: 250 }) : httpDatasetSource;
 const adminSource = mock ? (await import('./api/mock/admin-fixture')).createFixtureAdminSource() : httpAdminSource;
 const pluginMenuSource = mock
-  ? await import('./api/mock/plugin-menu-fixture').then((m) => m.createFixturePluginMenuSource(m.SAMPLE_OVERLAYS))
+  ? await import('./api/mock/plugin-menu-fixture').then((m) => m.createFixturePluginMenuSource([...m.SAMPLE_OVERLAYS, ...m.EXTENSION_OVERLAYS]))
   : httpPluginMenuSource;
 
 // The user's Pentaho locale picks the language; without a server (mock mode), the browser's.

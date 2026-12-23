@@ -256,7 +256,14 @@ public class LocaleFilesProcessor {
     bundleBuilder.input( localeFile.getInputStream() );
     bundleBuilder.mime( mimeType );
     IPlatformImportBundle platformImportBundle = bundleBuilder.build();
-    importer.importFile( platformImportBundle );
+    try {
+      importer.importFile( platformImportBundle );
+    } catch ( PlatformImportException e ) {
+      if ( PentahoPlatformImporter.isRefused( e ) ) {
+        return false; // the importer has logged it, and the other files don't depend on it
+      }
+      throw e;
+    }
     return true;
   }
 

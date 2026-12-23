@@ -11,7 +11,9 @@ import { MetricCharts } from './MetricCharts';
 import { NoJobsNotice } from './NoJobs';
 import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { WorkerActions } from './WorkerActions';
+import { WorkerPlugins } from './WorkerPlugins';
 import { WorkerRuns } from './WorkerRuns';
+import { WorkerServerRuns } from './WorkerServerRuns';
 
 const when = (iso?: string | null) => (iso ? formatDateTime(new Date(iso)) : undefined);
 
@@ -52,6 +54,8 @@ export function WorkerSheet({ workerId, worker, now, onClose }: { workerId: stri
 
           <WorkerActions worker={w} onRemoved={onClose} />
 
+          <WorkerServerRuns worker={w} />
+
           {/* The state already tells a pending or deregistered worker's story; the others need an update. */}
           {noLogs && noLogs !== 'tray.noLogs.pending' && noLogs !== 'tray.noLogs.deregistered' && <NoLogsNotice reason={noLogs} />}
 
@@ -79,6 +83,8 @@ export function WorkerSheet({ workerId, worker, now, onClose }: { workerId: stri
               ]}
             />
           </section>
+
+          <WorkerPlugins worker={w} />
 
           <section aria-labelledby="tray-sheet-now">
             <h3 id="tray-sheet-now" className="m-0 mb-3 text-[14px] font-bold">{t('tray.sheet.now')}</h3>

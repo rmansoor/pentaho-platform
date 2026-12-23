@@ -97,6 +97,9 @@ public class RepositoryPublishResource {
       return buildStatusResponse( UNAUTHORIZED, PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL );
     } catch ( PlatformImportException e ) {
       logger.error( e );
+      if ( e.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
+        return buildRefusedResponse( e );
+      }
       return buildStatusResponse( PRECONDITION_FAILED, e.getErrorStatus() );
     } catch ( Exception e ) {
       logger.error( e );
@@ -187,6 +190,9 @@ public class RepositoryPublishResource {
       return buildStatusResponse( UNAUTHORIZED, PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL );
     } catch ( PlatformImportException e ) {
       logger.error( e );
+      if ( e.getErrorStatus() == PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL ) {
+        return buildRefusedResponse( e );
+      }
       return buildStatusResponse( PRECONDITION_FAILED, e.getErrorStatus() );
     } catch ( Exception e ) {
       logger.error( e );
@@ -207,6 +213,11 @@ public class RepositoryPublishResource {
 
   protected Response buildStatusResponse( Status status, int entity ) {
     return Response.status( status ).entity( Integer.toString( entity ) ).build();
+  }
+
+  /** Refused for lack of permission: 403, with the message that says which permission is missing */
+  protected Response buildRefusedResponse( PlatformImportException e ) {
+    return Response.status( Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
   }
 
   protected Response buildServerErrorResponse( int entity ) {

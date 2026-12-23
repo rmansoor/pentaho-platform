@@ -58,7 +58,30 @@
           "slotsInUse": 3
         },
         "runningCount": 3
-      }
+      },
+      "plugins": [
+        {
+          "id": "cdc-plugin",
+          "version": "1.2.0",
+          "source": "plugin-manager",
+          "folder": "plugins/cdc-plugin",
+          "steps": [
+            "CdcInput",
+            "CdcOutput"
+          ],
+          "jobEntries": []
+        },
+        {
+          "id": "mail-job-plugins",
+          "version": "11.1.0.0-SNAPSHOT",
+          "source": "folder",
+          "folder": "plugins/mail-job-plugins",
+          "steps": [],
+          "jobEntries": [
+            "MAIL"
+          ]
+        }
+      ]
     },
     {
       "workerId": "carte-worker-21ab",

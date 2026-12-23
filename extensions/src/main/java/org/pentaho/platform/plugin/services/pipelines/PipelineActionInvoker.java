@@ -95,6 +95,10 @@ public class PipelineActionInvoker implements IActionInvoker {
       PipelineRunSubmission submission = submit( runs, pipeline );
       if ( submission.outcome() == PipelineRunSubmission.Outcome.SKIPPED ) {
         records.skipped( pipeline, user, submission.run() );
+      } else if ( submission.outcome() == PipelineRunSubmission.Outcome.REPEATED ) {
+        // the scheduler ran this due time again (its first server died): the run from then goes on
+        logger.info( "Schedule \"" + pipeline.schedule() + "\" of " + user + ": run " + submission.run().id() + " of "
+          + pipeline.path() + " was already queued for this due time" );
       } else {
         logger.info( "Schedule \"" + pipeline.schedule() + "\" of " + user + ": run " + submission.run().id() + " of "
           + pipeline.path() + " is queued" );

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Checkbox, Dialog, toast } from '@helix/ui';
+import { Button, Checkbox, Dialog, Input, Select, toast } from '@helix/ui';
 import { useSession } from '../../api/repo-context';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import { FolderTree } from '../files/FolderTree';
 import { displayFolder } from '../files/columns';
 import { ReportParameters, type ReportParametersHandle } from './ReportParameters';
-import { Field, inputClass } from './RecurrenceFields';
+import { Field } from './RecurrenceFields';
 import { ACTION_USER, isSystemParameter, outputOptions } from './schedule-form';
 import { CloudTargetField, cloudTargetProblem, describeCloudOutput, isCloudOutput, OutputKindChoice, useCloudTargets } from './CloudOutput';
 import { t } from '../../i18n';
@@ -125,21 +125,21 @@ function Body({ target, onClose }: { target: BackgroundTarget; onClose: () => vo
     <div className="flex h-full flex-col">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
         <Field label={t('schedules.background.name')} hint={t('schedules.background.nameHint')}>
-          {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />}
+          {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} className="w-full" />}
         </Field>
         <Field label={t('schedules.background.dateSuffix')}>
           {(id) => (
-            <select id={id} value={dateFormat} onChange={(e) => setDateFormat(e.target.value)} className={inputClass}>
+            <Select id={id} value={dateFormat} onChange={(e) => setDateFormat(e.target.value)} size="md" className="w-full">
               <option value="">{t('schedules.background.noDate')}</option>
               {DATE_FORMATS.map((f) => (
                 <option key={f} value={f}>
                   {f}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
-        <OutputKindChoice cloud={cloud} onChange={chooseKind} />
+        <OutputKindChoice kind={cloud ? 'cloud' : 'repository'} onChange={(kind) => chooseKind(kind === 'cloud')} />
         {cloud ? (
           <CloudTargetField value={folder} onChange={setFolder} />
         ) : (

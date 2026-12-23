@@ -106,9 +106,15 @@ public class TrayResourceRoutingTest extends JerseyTest {
       .get().getStatus() );
     assertEquals( 200, target( "helix-tray/api/workers/w1/metrics" ).queryParam( "step", "1m" ).request().get().getStatus() );
     assertEquals( 200, target( "helix-tray/api/workers/w1/drain" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1/clear-rest" ).request().post( Entity.text( "" ) ).getStatus() );
     assertEquals( 200, target( "helix-tray/api/workers/w1" ).request().delete().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1/server-runs" ).request()
+      .put( Entity.json( "{\"fingerprint\":\"43dc 98f0\"}" ) ).getStatus() );
+    assertEquals( 200, target( "helix-tray/api/workers/w1/server-runs" ).request().delete().getStatus() );
     assertEquals( List.of( "GET /api/v1/workers?state=ONLINE", "GET /api/v1/workers/w1/metrics?step=1m",
-      "POST /api/v1/workers/w1/drain", "DELETE /api/v1/workers/w1?force=true" ), seen );
+      "POST /api/v1/workers/w1/drain", "POST /api/v1/workers/w1/clear-rest", "DELETE /api/v1/workers/w1?force=true",
+      "PUT /api/v1/workers/w1/server-runs", "DELETE /api/v1/workers/w1/server-runs" ),
+      seen );
   }
 
   @Test

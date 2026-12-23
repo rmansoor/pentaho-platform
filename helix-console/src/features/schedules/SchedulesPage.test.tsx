@@ -90,6 +90,37 @@ describe('Schedules', () => {
     await waitFor(() => expect(screen.queryByText(/The scheduler is paused/)).not.toBeInTheDocument());
   });
 
+  // CWBA-397: pausing or starting the whole scheduler is for administrators; others see its state only
+  it.each([
+    ['en', 'Scheduler running'],
+    ['de', 'Planer läuft'],
+  ] as const)('shows a non-administrator the scheduler state without Pause or Start (%s)', async (language, shown) => {
+    await applyLanguage(language);
+    try {
+      await renderApp('/schedules', createFixtureRepoSource({ administrator: false }), createFixtureSchedulerSource());
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(Pause scheduler|Planer anhalten|Start scheduler|Planer starten)$/ })).not.toBeInTheDocument();
+    } finally {
+      await applyLanguage('en');
+    }
+  });
+
+  it('gives a non-administrator no Start button while the scheduler is paused (de)', async () => {
+    await applyLanguage('de');
+    try {
+      await renderApp('/schedules', createFixtureRepoSource({ administrator: false }), createFixtureSchedulerSource({ status: 'paused' }));
+      expect(await screen.findByText('Planer angehalten')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Planer starten' })).not.toBeInTheDocument();
+    } finally {
+      await applyLanguage('en');
+    }
+  });
+
+  it('shows an administrator the Pause button', async () => {
+    await open();
+    expect(await screen.findByRole('button', { name: 'Pause scheduler' })).toBeInTheDocument();
+  });
+
   it('shows an empty state when there are no schedules', async () => {
     await open(createFixtureSchedulerSource({ jobs: [] }));
     expect(await screen.findByText('No schedules yet')).toBeInTheDocument();

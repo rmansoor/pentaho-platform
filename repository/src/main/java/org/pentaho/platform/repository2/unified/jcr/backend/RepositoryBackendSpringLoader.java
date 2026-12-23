@@ -100,9 +100,10 @@ public class RepositoryBackendSpringLoader implements BeanFactoryPostProcessor, 
       + String.join( ", ", new java.util.TreeSet<>( available ) ) + ".";
     if ( RepositoryBackend.JACKRABBIT2.equalsIgnoreCase( backend ) ) {
       message += " Jackrabbit 2 was retired (CWBA-182). Move its content to Oak: stop the server, back up "
-        + "pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database, run ./migrate-repository.sh "
-        + "(migrate-repository.bat on Windows) from the server folder, then set backend=oak. To stay on Jackrabbit 2, "
-        + "keep running the previous release.";
+        + "pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database, unzip the migration tool "
+        + "(helix-repository-migration-<version>.zip, a separate download) into the server folder and run "
+        + "./migrate-repository.sh (migrate-repository.bat on Windows) there, then set backend=oak. To stay on "
+        + "Jackrabbit 2, keep running the previous release.";
     }
     return message;
   }
