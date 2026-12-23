@@ -101,10 +101,16 @@ describe('Built-in report viewer', () => {
   it("switches to the plugin's classic viewer and remembers it", async () => {
     const user = userEvent.setup();
     await renderApp(`/view?path=${REPORTS}/Buyer Report.prpt`);
-    await user.click(await screen.findByRole('button', { name: 'Classic viewer' }));
+    // CWBA-782: the choice is a checked item in More
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Classic viewer' }));
+    await user.keyboard('{Escape}');
     expect(await screen.findByTitle('Buyer Report')).toHaveAttribute('src', '/pentaho/api/repos/%3Apublic%3ASteel%20Wheels%3AReports%3ABuyer%20Report.prpt/viewer');
     expect(localStorage.getItem('helix.reportViewer.classic')).toBe('true');
-    await user.click(screen.getByRole('button', { name: 'Built-in viewer' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const classicItem = await screen.findByRole('menuitemcheckbox', { name: 'Classic viewer' });
+    expect(classicItem).toHaveAttribute('aria-checked', 'true');
+    await user.click(classicItem);
     expect((await frameSrc('Buyer Report')).get('renderMode')).toBe('REPORT');
   });
 });

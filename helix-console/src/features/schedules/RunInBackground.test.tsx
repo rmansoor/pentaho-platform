@@ -90,10 +90,11 @@ describe('Run in background (CWBA-31)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Run in background' })).not.toBeInTheDocument();
   });
 
-  it('is on the viewer toolbar for a schedulable file', async () => {
+  it("is in the viewer's More menu for a schedulable file", async () => {
     const user = userEvent.setup();
     await renderApp(`/view?path=${FOLDER}/Load orders.ktr`);
-    await user.click(await screen.findByRole('button', { name: 'Run in background' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Run in background' }));
     expect(await screen.findByRole('dialog', { name: 'Run in background' })).toBeInTheDocument();
   });
 });
