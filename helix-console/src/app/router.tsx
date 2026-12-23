@@ -125,10 +125,32 @@ const schedulesRoute = createRoute({
   component: SchedulesPage,
 });
 
+/** Connections and models (CWBA-785, C2): `?tab=cloud|apis` opens those lists; the first tab is the default. */
+const CONNECTION_TABS = ['cloud', 'apis'] as const;
+type ConnectionTab = (typeof CONNECTION_TABS)[number];
+const connectionsSearch = (search: Record<string, unknown>): { tab?: ConnectionTab } =>
+  CONNECTION_TABS.includes(search.tab as ConnectionTab) ? { tab: search.tab as ConnectionTab } : {};
+
 const dataSourcesRoute = createRoute({
   getParentRoute: () => rootRoute,
+  path: '/connections',
+  validateSearch: connectionsSearch,
+  component: function ConnectionsRoute() {
+    const { tab } = dataSourcesRoute.useSearch();
+    const navigate = dataSourcesRoute.useNavigate();
+    const onTab = useCallback((next: ConnectionTab | undefined) => void navigate({ search: next ? { tab: next } : {}, replace: true }), [navigate]);
+    return <DataSourcesPage tab={tab} onTab={onTab} />;
+  },
+});
+
+/** The page's old address (Data sources), kept for bookmarks and links. */
+const oldDataSourcesRoute = createRoute({
+  getParentRoute: () => rootRoute,
   path: '/datasources',
-  component: DataSourcesPage,
+  validateSearch: connectionsSearch,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/connections', search, replace: true });
+  },
 });
 
 const datasetsRoute = createRoute({
@@ -277,6 +299,7 @@ const routeTree = rootRoute.addChildren([
   newDatasetRoute,
   editDatasetRoute,
   dataSourcesRoute,
+  oldDataSourcesRoute,
   adminRoute,
   viewRoute,
   contentRoute,

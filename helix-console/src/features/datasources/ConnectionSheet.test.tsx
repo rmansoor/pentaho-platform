@@ -45,7 +45,7 @@ describe('Database connection editor', () => {
       password: 's3cret',
       databaseType: { shortName: 'POSTGRESQL', name: 'PostgreSQL' },
     });
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Data sources' })).getByText('Warehouse')).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Databases and models' })).getByText('Warehouse')).toBeInTheDocument());
   });
 
   it('marks what is missing at the field when Test or Create is pressed too early (CWBA-785)', async () => {

@@ -163,7 +163,7 @@ test('A new role keeps its members and can be deleted; a built-in one cannot', {
 test('A user without extra roles is offered only what they may do', { tag: ['@SHL-01', '@SHL-03', '@SYS-S3'] }, async ({ page, newUser, visitor }) => {
   // what makes something in the repository; plugins' own items are always listed (CWBA-412)
   const creating = ['New folder', 'Upload files', 'Database connection'];
-  const restricted = ['Schedules', 'Datasets', 'Data sources', 'Administration'];
+  const restricted = ['Schedules', 'Datasets', 'Connections and models', 'Administration'];
   const newMenu = async (p: typeof page) => {
     await p.goto(`/pentaho/console/files?path=${encodeURIComponent('/public')}`);
     await expect(p.getByRole('grid', { name: 'Files in Public' })).toBeVisible();

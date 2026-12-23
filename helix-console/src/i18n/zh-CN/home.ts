@@ -7,7 +7,7 @@ export const home: Catalog['home'] = {
   browse: '浏览文件',
   browseDetail: '报表、仪表板和文件夹',
   schedulesDetail: '计划报表及其输出',
-  datasourcesDetail: '连接和模型',
+  datasourcesDetail: '数据库、云存储、API 和模型',
   trashDetail: '还原已删除的项目',
   favorites: '收藏夹',
   favoritesEmpty: '在“文件”中为文件或文件夹加星标，即可将其保留在此处。',

@@ -68,8 +68,8 @@ test('A report downloads in every format it offers', { tag: ['@RPT-07'] }, async
 });
 
 test('The sample data sources are listed, and an analysis can be exported', { tag: ['@DS-01', '@DS-03'] }, async ({ page }) => {
-  await page.goto('/pentaho/console/datasources');
-  const list = page.getByRole('list', { name: 'Data sources' });
+  await page.goto('/pentaho/console/connections');
+  const list = page.getByRole('list', { name: 'Databases and models' });
   await page.getByRole('searchbox', { name: 'Search data sources' }).fill('steelwheels');
   await expect(list.getByRole('listitem').filter({ hasText: 'Analysis' })).toContainText('SteelWheels');
   const started = page.waitForEvent('download');
@@ -94,7 +94,7 @@ test('A new connection is saved, listed, opened again without its password, and 
   const name = 'e2e sample connection';
   await server.deleteConnection(name);
   try {
-    await page.goto('/pentaho/console/datasources');
+    await page.goto('/pentaho/console/connections');
     await page.getByRole('button', { name: 'New database connection' }).click();
     const sheet = page.getByRole('dialog', { name: 'New database connection' });
     await fillConnection(sheet, name, 'password');
@@ -102,7 +102,7 @@ test('A new connection is saved, listed, opened again without its password, and 
     await expect(page.getByText(`Created connection "${name}"`)).toBeVisible();
 
     await page.reload();
-    const row = page.getByRole('list', { name: 'Data sources' }).getByRole('listitem').filter({ hasText: name });
+    const row = page.getByRole('list', { name: 'Databases and models' }).getByRole('listitem').filter({ hasText: name });
     await row.getByRole('button', { name: `Edit ${name}` }).click();
     const edit = page.getByRole('dialog', { name: `Edit "${name}"` });
     await expect(edit.getByLabel('Database name')).toHaveValue('sampledata');
@@ -122,7 +122,7 @@ test('Test connection tells a right password from a wrong one, and uses the save
   const name = 'e2e tested connection';
   await server.deleteConnection(name);
   try {
-    await page.goto('/pentaho/console/datasources');
+    await page.goto('/pentaho/console/connections');
     await page.getByRole('button', { name: 'New database connection' }).click();
     const sheet = page.getByRole('dialog', { name: 'New database connection' });
     const answer = sheet.getByRole('status');
