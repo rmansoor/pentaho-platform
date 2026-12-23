@@ -1,7 +1,9 @@
 # Helix SSO plugin
 
 Optional drop-in plugin (`system/helix-sso/`) for OpenID Connect sign-in. Not part of Helix CE.
-Configuration: `src/main/plugin/sso.properties` (every setting is documented there).
+Configuration: `src/main/plugin/sso.properties` (every setting is documented there). As shipped it sets up
+no identity provider and no role map, so SSO is off until an administrator adds one; the test harness below
+writes its own settings.
 
 Guides, in English and [German](docs/admin-guide.de.md): [administrator guide](docs/admin-guide.md) (install, IdP registration, every setting,
 migration, troubleshooting) and [user guide](docs/user-guide.md) (signing in, access tokens for
@@ -19,7 +21,10 @@ desktop and command-line tools).
    `KEYCLOAK_PORT` and `KEYCLOAK_CONTAINER` run a second one beside it. Give the same values to `down`,
    so you don't remove someone else's container, and use the port in `issuer-uri`.
 
-2. Install the plugin on the server and point it at Keycloak in `system/helix-sso/sso.properties`:
+2. Install the plugin on the server and start the server with
+   `export HELIX_SSO_KEYCLOAK_SECRET="$(src/test/keycloak/keycloak.sh secret)"`. The browser checks (step 3) add
+   the provider and role map below through the settings API before they run, and remove them afterwards. To
+   sign in by hand, or for the bearer-token checks, write them into `system/helix-sso/sso.properties` yourself:
 
        sso.registrations=keycloak
        sso.registration.keycloak.display-name=Keycloak
@@ -29,7 +34,6 @@ desktop and command-line tools).
        sso.role-map.helix-admins=Administrator
        sso.role-map.helix-analysts=Business Analyst,Report Author
 
-   Start the server with `export HELIX_SSO_KEYCLOAK_SECRET="$(src/test/keycloak/keycloak.sh secret)"`.
    The analysts' roles need Create Content for the scheduling check (a default Report Author can't
    save output).
 

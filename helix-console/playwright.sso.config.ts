@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 /*
  * Live single sign-on checks (CWBA-292) against a running server with the Helix SSO plugin and the
  * test Keycloak (helix-sso-plugin/src/test/keycloak/keycloak.sh). Not part of `npm test` or CI.
+ * The plugin ships with no identity provider: e2e-sso/configure.ts adds the test Keycloak through the
+ * settings API before the checks (unless the server has it already) and removes it afterwards.
  *
  *   HELIX_URL=http://localhost:8080 HELIX_ADMIN_USER=admin HELIX_ADMIN_PASSWORD=... npm run e2e:sso
  *
@@ -11,6 +13,7 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e-sso',
+  globalSetup: './e2e-sso/configure.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,

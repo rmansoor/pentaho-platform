@@ -11,6 +11,8 @@
  ******************************************************************************/
 package org.pentaho.platform.security.sso;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.util.PasswordHelper;
 
 import java.io.IOException;
@@ -253,6 +255,8 @@ public class SsoSettings {
   /** One reading of the file; replaced as a whole when the settings are saved from the console. */
   private static final class Values {
     private final List<Registration> registrations;
+    /** Registrations left out because they are exactly the example provider earlier versions shipped. */
+    private final List<String> skippedShippedDefaults;
     private final String userNameClaim;
     private final String groupsClaim;
     private final String defaultRole;
@@ -288,6 +292,7 @@ public class SsoSettings {
       }
       this.userStoreEnabled = store.equals( "repository" );
       this.registrations = Collections.unmodifiableList( reader.registrations( environment, decrypt, userNameClaim, groupsClaim ) );
+      this.skippedShippedDefaults = Collections.unmodifiableList( reader.skipped );
       this.links = Collections.unmodifiableMap( reader.links( registrations ) );
       for ( Registration r : registrations ) {
         if ( !userStoreEnabled && !r.userRoles.isEmpty() ) {
@@ -295,16 +300,29 @@ public class SsoSettings {
           throw invalid( "sso.registration." + r.id + ".user-roles needs sso.user-store=repository" );
         }
       }
-      this.autoRedirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
-      if ( autoRedirect && registrations.size() != 1 ) {
-        throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
+      boolean redirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
+      if ( redirect && registrations.size() != 1 ) {
+        if ( skippedShippedDefaults.isEmpty() ) {
+          throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
+        }
+        // the providers left after skipping the old example: show the sign-in page rather than stop the plugin
+        redirect = false;
       }
+      this.autoRedirect = redirect;
       this.tokensEnabled = Boolean.parseBoolean( reader.get( "sso.tokens.enabled", "true" ) );
       this.tokenMaxDays = reader.number( "sso.tokens.max-days", 365, 1, 3650 );
       this.tokenDefaultDays = reader.number( "sso.tokens.default-days", Math.min( 90, tokenMaxDays ), 1, tokenMaxDays );
       this.tokenMaxPerUser = reader.number( "sso.tokens.max-per-user", 10, 1, 1000 );
     }
   }
+
+  private static final Log logger = LogFactory.getLog( SsoSettings.class );
+
+  /** The example provider earlier versions shipped in sso.properties, active, pointing at a local test Keycloak. */
+  static final String OLD_DEFAULT_ID = "keycloak";
+  static final String OLD_DEFAULT_ISSUER = "http://localhost:8180/realms/helix";
+  static final String OLD_DEFAULT_CLIENT_ID = "helix-server";
+  static final String OLD_DEFAULT_SECRET = "change-me";
 
   private volatile Values v;
   private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
@@ -325,7 +343,22 @@ public class SsoSettings {
   }
 
   public static SsoSettings load( String path ) throws IOException {
-    return new SsoSettings( read( Path.of( path ) ) );
+    SsoSettings settings = new SsoSettings( read( Path.of( path ) ) );
+    if ( !settings.v.skippedShippedDefaults.isEmpty() ) {
+      logger.error( "SSO: identity provider " + settings.v.skippedShippedDefaults + " in " + path + " is the example that"
+        + " earlier versions of the plugin shipped (a local test Keycloak), so it is not offered for sign-in and its"
+        + " groups get no roles. Configure your own identity provider in Administration > Single sign-on, and remove"
+        + " this one there." );
+    }
+    return settings;
+  }
+
+  /**
+   * The registrations left out of {@link #registrations()} because they are exactly the example provider that
+   * earlier versions shipped in sso.properties; empty normally.
+   */
+  public List<String> skippedShippedDefaults() {
+    return v.skippedShippedDefaults;
   }
 
   static Properties read( Path path ) throws IOException {
@@ -488,9 +521,25 @@ public class SsoSettings {
   /** Reads and checks the raw properties. */
   private static final class Props {
     private final Properties properties;
+    /** Filled by {@link #registrations}: the ids it left out as the old shipped example. */
+    final List<String> skipped = new ArrayList<>();
 
     Props( Properties properties ) {
       this.properties = properties;
+    }
+
+    /**
+     * True for exactly the provider that earlier versions shipped active: id, issuer, client and the literal
+     * placeholder secret all as shipped. One changed value makes it the administrator's own.
+     */
+    boolean isOldShippedDefault( String id ) {
+      String prefix = "sso.registration." + id + ".";
+      return OLD_DEFAULT_ID.equals( id )
+        && "oidc".equals( get( prefix + "provider", "oidc" ) )
+        && OLD_DEFAULT_ISSUER.equals( get( prefix + "issuer-uri", null ) )
+        && OLD_DEFAULT_CLIENT_ID.equals( get( prefix + "client-id", null ) )
+        && OLD_DEFAULT_SECRET.equals( get( prefix + "client-secret", null ) )
+        && get( prefix + "client-auth", null ) == null;
     }
 
     List<Registration> registrations( UnaryOperator<String> environment, UnaryOperator<String> decrypt,
@@ -503,6 +552,10 @@ public class SsoSettings {
         }
         if ( !seen.add( id ) ) {
           throw invalid( "registration id '" + id + "' is listed twice" );
+        }
+        if ( isOldShippedDefault( id ) ) {
+          skipped.add( id );
+          continue;
         }
         String prefix = "sso.registration." + id + ".";
         String providerName = get( prefix + "provider", "oidc" );
@@ -695,6 +748,9 @@ public class SsoSettings {
           continue;
         }
         String id = key.substring( "sso.link.".length() );
+        if ( skipped.contains( id ) ) {
+          continue;
+        }
         if ( registrations.stream().noneMatch( r -> r.id.equals( id ) ) ) {
           throw invalid( key + " names no registration listed in sso.registrations" );
         }
