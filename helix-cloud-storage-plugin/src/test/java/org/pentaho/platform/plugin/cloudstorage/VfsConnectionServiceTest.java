@@ -207,6 +207,20 @@ public class VfsConnectionServiceTest {
   }
 
   @Test
+  public void workersMayUseAConnectionUnlessItIsKeptOnTheServer() throws Exception {
+    assertTrue( service.usableByWorkers( "suzy", "c1" ) );
+    // nobody else's: not usable, as if it weren't there
+    assertFalse( service.usableByWorkers( "kim", "c1" ) );
+    assertFalse( service.usableByWorkers( "suzy", "no-such" ) );
+    VfsConnectionRecord kept = sales();
+    java.util.Map<String, String> settings = new java.util.HashMap<>( kept.getSettings() );
+    settings.put( org.pentaho.platform.api.vfs.IVfsConnectionService.USABLE_BY_WORKERS, "N" );
+    kept.setSettings( settings );
+    store.set( List.of( kept ) );
+    assertFalse( service.usableByWorkers( "suzy", "c1" ) );
+  }
+
+  @Test
   public void aShareNamingAPermissionThisServerDoesNotKnowIsIgnored() throws Exception {
     store.set( List.of( connection( "c1", "Sales", MemoryProvider.GOOD_SECRET,
       new VfsConnectionRecord.Share( "role", "Business Analyst", Set.of( "READ", "ROOT" ) ) ) ) );
