@@ -68,6 +68,7 @@ wait_approved() {
     w=$(worker) && [ "$(jq -r .state <<< "$w")" = ONLINE ] && [ "$(jq -r .serverRuns.state <<< "$w")" = approved ] && return 0
     sleep 2
   done
+  echo "bundled Tray: $(state) $(reason)"
   echo "worker: $(worker | jq -c '{state, serverRuns}' 2>/dev/null)"; tail -40 "$T/logs/worker.log"
   fail "the bundled worker wasn't online and approved within 180 s"
 }

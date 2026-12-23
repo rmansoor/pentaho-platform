@@ -148,10 +148,15 @@ final class Supervisor {
     return null;
   }
 
-  /** True when nothing listens on 127.0.0.1 at that port. */
+  /**
+   * True when nothing listens on 127.0.0.1 at that port. Connections that ended a moment ago (TIME_WAIT, as Tray's own
+   * after a restart) don't count, as they don't for Tray and Carte, which bind with SO_REUSEADDR: without it, Linux
+   * and macOS refuse the bind for up to a minute after a stop. A port another program listens on is still refused.
+   * Not on Windows, where SO_REUSEADDR would let the bind take a port that is in use.
+   */
   static boolean free( int port ) {
     try ( ServerSocket socket = new ServerSocket() ) {
-      socket.setReuseAddress( false );
+      socket.setReuseAddress( !isWindows() );
       socket.bind( new InetSocketAddress( InetAddress.getLoopbackAddress(), port ) );
       return true;
     } catch ( IOException e ) {

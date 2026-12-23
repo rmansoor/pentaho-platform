@@ -131,6 +131,28 @@ public class LauncherTest {
     assertEquals( 0, Launcher.command( "wait-ready", l ) );
   }
 
+  /**
+   * A port whose last program closed its connections a moment ago (TIME_WAIT, as Tray's after a stop) is free: a
+   * restart right after stop-pentaho must start Tray again. A port something listens on is still taken.
+   */
+  @Test
+  public void aPortJustLeftByTrayIsFreeAndAListenedOneIsnt() throws Exception {
+    org.junit.Assume.assumeFalse( "Windows has no such wait for a stopped program's port", Supervisor.isWindows() );
+    int port;
+    try ( ServerSocket listener = new ServerSocket() ) {
+      listener.setReuseAddress( true );
+      listener.bind( new InetSocketAddress( InetAddress.getLoopbackAddress(), 0 ) );
+      port = listener.getLocalPort();
+      try ( java.net.Socket client = new java.net.Socket( InetAddress.getLoopbackAddress(), port );
+            java.net.Socket served = listener.accept() ) {
+        served.close(); // the listening side closes first, so its end of the connection waits (TIME_WAIT) on the port
+        assertEquals( -1, client.getInputStream().read() );
+      }
+      assertFalse( "something listens on it", Supervisor.free( port ) );
+    }
+    assertTrue( "only a closed connection is left on it", Supervisor.free( port ) );
+  }
+
   @Test
   public void aServerAddressWorkersCantUseStartsNothing() throws Exception {
     Files.writeString( l.serverProperties(), "fully-qualified-server-url=http://bi.example.com:8080/pentaho/\n" );
