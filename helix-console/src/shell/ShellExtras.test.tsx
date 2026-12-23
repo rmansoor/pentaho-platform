@@ -69,7 +69,7 @@ describe('Command palette', () => {
     const user = userEvent.setup();
     const { router } = await renderApp('/home', createFixtureRepoSource({ settings }));
 
-    await user.click(screen.getByRole('button', { name: /Search Helix/ }));
+    await user.click(screen.getByRole('button', { name: /Go to…/ }));
     const palette = await screen.findByRole('dialog', { name: 'Command palette' });
     await user.type(within(palette).getByRole('combobox'), 'dash');
     await user.click(await within(palette).findByRole('option', { name: 'Dashboards' }));
@@ -89,6 +89,6 @@ describe('Command palette', () => {
     expect(within(palette).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
 
     await user.type(box, 'qqqq');
-    expect(within(palette).getByText('No matching commands')).toBeInTheDocument();
+    expect(within(palette).getByText(/^No matching pages, favorites or commands/)).toBeInTheDocument();
   });
 });
