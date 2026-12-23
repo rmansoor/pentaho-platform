@@ -7,19 +7,19 @@ import { contentCleanerRequest, findScheduledCleaner } from '../../api/scheduler
 import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
-import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
-import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
-import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
-import { VfsConnectionsCard } from '../datasets/VfsConnectionsCard';
-import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
-import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
 import { RefreshCachesCard } from './RefreshCachesCard';
+import { SampleUsersDialog } from './SampleUsersDialog';
+import { ClusterWarnings } from './ClusterWarnings';
 import { t } from '../../i18n';
 
 const inputClass = 'h-10 rounded-control border border-border-strong bg-surface px-3 text-fg';
 
-/** Settings: clear the server's caches; clean up generated content (report output, background runs) now or every day; and the cards below. */
-export function SettingsTab() {
+/**
+ * Maintenance (CWBA-786): what is done now and then. Clear the server's caches; clean up generated content (report
+ * output, background runs) now or every day; make the sample users. The scheduler cluster's warnings show here too.
+ */
+export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
+  const [samples, setSamples] = useState(false);
   const jobs = useJobs();
   const scheduler = useSchedulerSource();
   const session = useSession();
@@ -73,6 +73,7 @@ export function SettingsTab() {
 
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
+      <ClusterWarnings />
       <RefreshCachesCard />
 
       <Card className="flex flex-col gap-4 p-6">
@@ -127,17 +128,20 @@ export function SettingsTab() {
         )}
       </Card>
 
-      <StagingSettingsCard />
-
-      <AssistantSettingsCard />
-
-      <VfsConnectionsCard />
-
-      <ApiConnectionsCard />
-
-      <FileConnectionAccessCard />
-
-      <TransformationSettingsCard />
+      {usersEditable && (
+        <Card className="flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="m-0 text-[17px] font-extrabold">{t('admin.samples.title')}</h2>
+            <p className="m-0 mt-1 text-fg-muted">{t('admin.pages.samplesIntro')}</p>
+          </div>
+          <div>
+            <Button size="sm" onClick={() => setSamples(true)}>
+              {t('admin.samples.open')}
+            </Button>
+          </div>
+        </Card>
+      )}
+      <SampleUsersDialog open={samples} onClose={() => setSamples(false)} />
 
       <Dialog
         open={confirming}

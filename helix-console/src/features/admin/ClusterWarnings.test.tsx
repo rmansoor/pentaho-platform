@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { renderApp } from '../../test/render-app';
+import { adminPageLink, renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -21,8 +21,9 @@ const HEALTHY = {
   servers: [{ name: 'node-b', version: '1.1.0', sameVersion: true }],
 };
 
+// CWBA-786: the warnings show on Pipeline runs (and Maintenance), not above every page
 const open = (clusterHealth: unknown) =>
-  renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ clusterHealth }), createFixtureDataSourceSource(), createFixtureAdminSource());
+  renderApp('/admin?tab=pdi', createFixtureRepoSource(), createFixtureSchedulerSource({ clusterHealth }), createFixtureDataSourceSource(), createFixtureAdminSource());
 
 describe('scheduler cluster warnings (CWBA-608)', () => {
   it('warns about a stopped clock, the server that stopped, and another version', async () => {
@@ -36,6 +37,9 @@ describe('scheduler cluster warnings (CWBA-608)', () => {
     expect(within(box).getByText(/This server \(node-a\) has stopped picking up schedule runs: its clock is off, another server runs a newer scheduler\./)).toBeInTheDocument();
     expect(within(box).getByText(/Server node-b \(1.2.0\) runs a different scheduler version from this server \(1.1.0\)/)).toBeInTheDocument();
     expect(within(box).getAllByRole('alert')).toHaveLength(2);
+    // a stopped clock is serious: Pipeline runs is marked in the side list
+    expect(within(await adminPageLink(/^Pipeline runs/)).getByRole('img', { name: 'needs attention' })).toBeInTheDocument();
+    expect(within(await adminPageLink('Users')).queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('shows nothing when all is well, without a cluster, or for a server without the API', async () => {

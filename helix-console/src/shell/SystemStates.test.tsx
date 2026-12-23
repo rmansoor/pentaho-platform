@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { z } from 'zod';
-import { renderApp } from '../test/render-app';
+import { renderApp, adminPageLink } from '../test/render-app';
 import { createFixtureRepoSource } from '../api/mock/repo-fixture';
 import { getJson } from '../api/http';
 import { reportReachable, reportUnreachable, useServerStatus } from '../api/server-status';
@@ -32,13 +32,13 @@ describe('No permission (SYS-S3)', () => {
     await renderApp('/admin', createFixtureRepoSource({ administrator: false, permissions: { canAdminister: false } }));
     expect(await screen.findByRole('heading', { level: 1, name: "You don't have access to this area" })).toBeInTheDocument();
     expect(screen.getByText(/Administration needs a permission/)).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Users' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Administration pages' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Home' }).length).toBeGreaterThan(0);
   });
 
   it('lets an administrator in', async () => {
     await renderApp('/admin');
-    expect(await screen.findByRole('tab', { name: 'Users' })).toBeInTheDocument();
+    expect(await adminPageLink('Users')).toBeInTheDocument();
   });
 
   it('knows the area of a path, with or without the console base path', () => {

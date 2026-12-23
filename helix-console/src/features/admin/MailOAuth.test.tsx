@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -28,7 +28,7 @@ const SAVED = {
 async function open(admin = createFixtureAdminSource({ mail: SAVED })) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'Mail server' }));
+  await user.click(await adminPageLink('Mail server'));
   await screen.findByLabelText('Mail server (SMTP host)');
   return { user, admin };
 }
@@ -131,15 +131,15 @@ describe('Mail server: OAuth 2.0 and write-only secrets (CWBA-38)', () => {
     const { user } = await open();
     await user.type(screen.getByLabelText('From name'), ' team');
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    await user.click((await adminPageLink('Users')));
     const ask = await screen.findByRole('dialog', { name: 'Leave without saving?' });
     await user.click(within(ask).getByRole('button', { name: 'Stay' }));
-    expect(screen.getByRole('tab', { name: 'Mail server' })).toHaveAttribute('aria-selected', 'true');
+    expect((await adminPageLink('Mail server'))).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('From name')).toHaveValue('Reports team');
 
-    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    await user.click((await adminPageLink('Users')));
     await user.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Leave without saving' }));
-    expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true');
+    expect((await adminPageLink('Users'))).toHaveAttribute('aria-current', 'page');
   });
 
   it('reads the failure reason the server now sends', () => {

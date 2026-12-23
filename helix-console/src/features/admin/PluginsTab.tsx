@@ -30,7 +30,7 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 /** A change that may need the local administrator check first; it gets the ticket when it does. */
 type Change = { run: (ticket?: string) => Promise<void>; done: string };
 
-const errorText = (e: unknown) =>
+export const errorText = (e: unknown) =>
   e instanceof PluginRefusedError ? e.message : e instanceof ApiError && e.status === 403 ? t('admin.plugins.forbidden') : (e as Error).message;
 
 const CHANGE_KINDS = ['install', 'upgrade', 'rollback', 'remove', 'disable', 'enable'] as const;
@@ -177,10 +177,6 @@ export function PluginsTab() {
       {parts > 0 && (
         <Checkbox checked={showParts} onChange={setShowParts} label={t('admin.plugins.showParts', { count: parts })} />
       )}
-      <ScriptTokens errorText={errorText} />
-      <Suspense fallback={null}>
-        {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
-      </Suspense>
       {preview && (
         <PreviewDialog
           preview={preview.preview}
@@ -561,5 +557,26 @@ function SignInCheckDialog({
         )}
       </form>
     </Dialog>
+  );
+}
+
+/** Tokens for scripts (CWBA-786: its own page under People & access, was on Plugins). */
+export function TokensPage() {
+  return (
+    <div className="flex max-w-[860px] flex-col gap-5">
+      <ScriptTokens errorText={errorText} />
+    </div>
+  );
+}
+
+/** Connector drivers (CWBA-786: its own page under Data & pipelines, was on Plugins); only on a server with the store. */
+export function DriversPage() {
+  const source = useAdminSource();
+  return (
+    <div className="flex max-w-[860px] flex-col gap-5">
+      <Suspense fallback={<p className="m-0 text-fg-muted">{t('common.loading')}</p>}>
+        {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
+      </Suspense>
+    </div>
   );
 }

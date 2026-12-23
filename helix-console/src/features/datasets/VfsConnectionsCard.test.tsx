@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -14,7 +14,7 @@ async function openSettings(setup?: (datasets: ReturnType<typeof createFixtureDa
   setup?.(datasets);
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
     createFixtureAdminSource(), datasets);
-  await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+  await user.click(await adminPageLink('Connections'));
   const card = (await screen.findByRole('heading', { name: 'VFS connections' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
   return { user, datasets, card };
 }

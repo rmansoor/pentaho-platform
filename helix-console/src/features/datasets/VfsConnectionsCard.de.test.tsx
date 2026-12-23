@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -33,7 +33,7 @@ describe('VFS connections in German (CWBA-392)', () => {
     datasets.vfsConnectionTypes = async () => types;
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
       createFixtureAdminSource(), datasets);
-    await user.click(await screen.findByRole('tab', { name: 'Einstellungen' }, { timeout: 5000 }));
+    await user.click(await adminPageLink('Verbindungen', 'Verwaltungsseiten'));
     const card = (await screen.findByRole('heading', { name: 'VFS-Verbindungen' }, { timeout: 5000 })).closest('div.flex.flex-col.gap-4') as HTMLElement;
     expect(await within(card).findByRole('listitem', { name: 'Sales bucket' })).toHaveTextContent('Business Analyst (Lesen, Geplante Ausgabe)');
     await user.click(within(card).getByRole('button', { name: /Sales bucket bearbeiten/ }));
