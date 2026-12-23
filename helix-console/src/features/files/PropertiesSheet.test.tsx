@@ -98,6 +98,8 @@ describe('Sharing', () => {
     expect(within(sheet).getByRole('checkbox', { name: 'Read for Everyone who can sign in' })).toBeDisabled();
     expect(within(sheet).getByText('Always has full access')).toBeInTheDocument();
     expect(within(sheet).queryByLabelText('Add a user or role')).not.toBeInTheDocument();
+    // CWBA-785 F4: why the boxes are greyed, and which folder sets them
+    expect(within(sheet).getByText("Set by the folder Reports. Turn off Use the folder's permissions to change it.")).toBeInTheDocument();
   });
 
   it('stops inheriting, grants a user Write (which brings Read), and saves', async () => {

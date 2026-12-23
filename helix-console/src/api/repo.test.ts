@@ -67,6 +67,17 @@ describe('parseFolderResponse', () => {
     });
     expect(folder.children[0]?.title).toBe('Ventes');
   });
+
+  it('lists a file whose title is only its file name by the name without the extension (CWBA-785 F3)', () => {
+    const folder = parseFolderResponse({
+      file: { name: 'x', path: '/x', folder: 'true' },
+      children: [
+        { file: { name: 'UX review inventory.prpt', path: '/x/UX review inventory.prpt', title: 'UX review inventory.prpt', folder: 'false' } },
+        { file: { name: 'notes.v2', path: '/x/notes.v2', title: 'Notes', folder: 'false' } },
+      ],
+    });
+    expect(folder.children.map((c) => c.title)).toEqual(['UX review inventory', 'Notes']);
+  });
 });
 
 describe('getItem', () => {
