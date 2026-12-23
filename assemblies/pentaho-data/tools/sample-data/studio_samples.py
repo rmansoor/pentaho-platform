@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Writes the starter Studio documents (.xview analyses, .xtable reports, .xboard dashboards) for the healthcare,
-saas and retail sample data, and registers them in the samples exportManifest.xml.
+"""Writes the starter Studio documents (.xview analyses, .xboard dashboards) for the healthcare, saas and retail sample
+data, and registers them and the sample reports (.prpt, listed in PRPTS) in the samples exportManifest.xml.
 
     python3 studio_samples.py          # writes into assemblies/pentaho-samples/src/main/resources/samples
 
-Analyses use the Healthcare / SaaS Mondrian catalogs, reports the healthcare / saas metadata domains (model and
-column ids as MetadataBuilder.java names them). Formats follow @studio/common lib/types.ts (version 1; Studio
+Analyses use the Healthcare / SaaS / Retail Mondrian catalogs. The reports are .prpt files made in the report editor
+(CWBA-525); nothing here writes them. Formats follow @studio/common lib/types.ts (version 1; Studio
 Dashboards upgrades version 1 dashboards when it opens them). The files carry no `exec` snapshot: opening and saving
 one in Studio adds it, which scheduling needs.
 """
 
 import json
 import os
-import re
 
 import retail
 
@@ -74,59 +73,6 @@ NUM0 = {"category": "number", "decimals": 0}
 NUM1 = {"category": "number", "decimals": 1}
 
 
-# ---------- metadata report helpers ----------
-
-def rc(model, table, column, caption, data_type, agg="NONE", summary="NONE", category=None, fmt=None, sort=None,
-       width=None):
-    c = {"id": "c_%s_%s_%s" % (table.lower(), column.lower(), agg.lower()),
-         "column": "LC_%s_%s_%s%s" % (model, table, column, "" if agg == "NONE" else "_" + agg),
-         "category": "BC_%s_%s" % (model, re.sub("[^A-Z0-9]+", "_", category.upper())),
-         "caption": caption, "dataType": data_type, "aggregation": agg, "summary": summary}
-    if fmt:
-        c["format"] = fmt
-    if sort:
-        c["sort"] = sort
-    if width:
-        c["width"] = width
-    return c
-
-
-def rg(model, table, column, caption, category, data_type="STRING", sort="ASC"):
-    return {"id": "g_%s_%s" % (table.lower(), column.lower()), "column": "LC_%s_%s_%s" % (model, table, column),
-            "category": "BC_%s_%s" % (model, re.sub("[^A-Z0-9]+", "_", category.upper())), "caption": caption,
-            "dataType": data_type, "sort": sort, "showSummary": True}
-
-
-def rf(model, table, column, caption, category, op, values, data_type="STRING", prompt=None):
-    f = {"id": "f_%s_%s" % (table.lower(), column.lower()), "column": "LC_%s_%s_%s" % (model, table, column),
-         "category": "BC_%s_%s" % (model, re.sub("[^A-Z0-9]+", "_", category.upper())), "caption": caption,
-         "dataType": data_type, "op": op, "values": values}
-    if prompt:
-        f["prompt"] = prompt
-    return f
-
-
-def report(title, description, domain, model, model_name, columns, groups=None, filters=None, template="banded",
-           hide_details=False, subtitle=None, landscape=False, charts=None):
-    opts = {"distinct": False, "rowLimit": 5000, "pageSize": 50, "template": template, "showGrandTotal": True,
-            "showRowNumbers": False, "bands": {"title": True,
-                                              "footer": {"left": {"token": "title"}, "center": {"token": "date"},
-                                                         "right": {"token": "page"}, "pages": "all"}}}
-    if hide_details:
-        opts["hideDetails"] = True
-    if subtitle:
-        opts["subtitle"] = subtitle
-    if landscape:
-        opts["page"] = {"size": "LETTER", "orientation": "landscape", "unit": "in",
-                        "margins": {"top": 0.5, "right": 0.5, "bottom": 0.5, "left": 0.5}}
-    r = {"version": 1, "kind": "report", "title": title, "description": description, "domain": domain,
-         "model": "BV_" + model, "modelName": model_name, "columns": columns, "groups": groups or [],
-         "filters": filters or [], "options": opts}
-    if charts:
-        r["charts"] = charts
-    return r
-
-
 def widget(i, wtype, title, x, y, w, h, path=None, view=None, text=None):
     d = {"id": "w%d" % i, "type": wtype, "title": title, "showTitle": wtype != "text", "x": x, "y": y, "w": w, "h": h}
     if path:
@@ -185,65 +131,7 @@ def healthcare_docs():
         [mea("Results", fmt=NUM0), mea("Abnormal Rate", fmt=PCT, cond="scale-gyr"), mea("Critical Results", fmt=NUM0),
          mea("Avg Turnaround (hrs)", fmt=NUM1)], "table")
 
-    E = "ENCOUNTERS"
-    D = "healthcare.xmi"  # the platform stores imported domain ids with .xmi appended
-    docs[r + "/Inpatient Discharge Register.xtable"] = report(
-        "Inpatient Discharge Register", "Inpatient stays by facility with diagnosis, length of stay, disposition, "
-        "readmission flag and charges.", D, E, "Encounters", [
-            rc(E, "ENCOUNTER", "DISCHARGE_DATE", "Discharged", "DATE", category="Encounter", sort="DESC"),
-            rc(E, "PATIENT", "MRN", "MRN", "STRING", category="Patient"),
-            rc(E, "DIAGNOSIS", "DIAGNOSIS_DESC", "Primary Diagnosis", "STRING", category="Primary Diagnosis", width=260),
-            rc(E, "ENCOUNTER", "LENGTH_OF_STAY", "LOS (days)", "NUMERIC", "SUM", "AVERAGE", category="Utilization",
-               fmt=NUM1),
-            rc(E, "ENCOUNTER", "DISCHARGE_DISPOSITION", "Disposition", "STRING", category="Encounter"),
-            rc(E, "ENCOUNTER", "IS_READMITTED_30D", "Readmitted (30d)", "NUMERIC", "SUM", "SUM", category="Utilization",
-               fmt=NUM0),
-            rc(E, "ENCOUNTER", "TOTAL_CHARGES", "Charges", "NUMERIC", "SUM", "SUM", category="Financials", fmt=USD0)],
-        groups=[rg(E, "FACILITY", "FACILITY_NAME", "Facility", "Facility")],
-        filters=[rf(E, "ENCOUNTER", "ENCOUNTER_TYPE", "Encounter Type", "Encounter", "EQUAL", ["Inpatient"]),
-                 rf(E, "DIM_DATE", "YEAR_ID", "Year", "Admit Date", "IN", ["2026"], "NUMERIC",
-                    prompt={"label": "Year", "multi": True, "control": "dropdown"})],
-        landscape=True, subtitle="Meridian Health - inpatient discharges")
-    docs[r + "/Denied Claims Worklist.xtable"] = report(
-        "Denied Claims Worklist", "Denied and appealed claims by payer type with the denial reason, for revenue cycle "
-        "follow-up.", D, E, "Encounters", [
-            rc(E, "ENCOUNTER", "ENCOUNTER_ID", "Encounter", "NUMERIC", category="Encounter"),
-            rc(E, "ENCOUNTER", "ADMIT_DATE", "Service Date", "DATE", category="Encounter", sort="DESC"),
-            rc(E, "PAYER", "PAYER_NAME", "Payer", "STRING", category="Payer"),
-            rc(E, "ENCOUNTER", "ENCOUNTER_TYPE", "Setting", "STRING", category="Encounter"),
-            rc(E, "ENCOUNTER", "CLAIM_STATUS", "Status", "STRING", category="Encounter"),
-            rc(E, "ENCOUNTER", "DENIAL_REASON", "Denial Reason", "STRING", category="Encounter", width=220),
-            rc(E, "ENCOUNTER", "TOTAL_CHARGES", "Charges", "NUMERIC", "SUM", "SUM", category="Financials", fmt=USD0),
-            rc(E, "ENCOUNTER", "ALLOWED_AMOUNT", "Expected (allowed)", "NUMERIC", "SUM", "SUM", category="Financials",
-               fmt=USD0)],
-        groups=[rg(E, "PAYER", "PAYER_TYPE", "Payer Type", "Payer")],
-        filters=[rf(E, "ENCOUNTER", "CLAIM_STATUS", "Claim Status", "Encounter", "IN", ["Denied", "Appealed"])],
-        landscape=True)
-    L = "LAB_RESULTS"
-    docs[r + "/Critical Lab Results.xtable"] = report(
-        "Critical Lab Results", "Lab results outside critical limits, by facility.", D, L, "Lab Results", [
-            rc(L, "DIM_DATE", "FULL_DATE", "Result Date", "DATE", category="Result Date", sort="DESC"),
-            rc(L, "PATIENT", "MRN", "MRN", "STRING", category="Patient"),
-            rc(L, "LAB_TEST", "LAB_TEST_NAME", "Test", "STRING", category="Lab Test"),
-            rc(L, "LAB_RESULT", "RESULT_VALUE", "Value", "NUMERIC", category="Result", fmt={"category": "number", "decimals": 2}),
-            rc(L, "LAB_TEST", "UNIT", "Unit", "STRING", category="Lab Test"),
-            rc(L, "LAB_TEST", "REF_LOW", "Ref Low", "NUMERIC", category="Lab Test"),
-            rc(L, "LAB_TEST", "REF_HIGH", "Ref High", "NUMERIC", category="Lab Test")],
-        groups=[rg(L, "FACILITY", "FACILITY_NAME", "Facility", "Facility")],
-        filters=[rf(L, "LAB_RESULT", "ABNORMAL_FLAG", "Result Flag", "Result", "EQUAL", ["Critical"])],
-        template="compact")
-    docs[r + "/Service Line Financial Summary.xtable"] = report(
-        "Service Line Financial Summary", "Encounters, charges, net payments and direct cost by service line and "
-        "department.", D, E, "Encounters", [
-            rc(E, "DEPARTMENT", "DEPARTMENT_NAME", "Department", "STRING", category="Department"),
-            rc(E, "ENCOUNTER", "ENCOUNTER_COUNT", "Encounters", "NUMERIC", "SUM", "SUM", category="Utilization", fmt=NUM0),
-            rc(E, "ENCOUNTER", "TOTAL_CHARGES", "Charges", "NUMERIC", "SUM", "SUM", category="Financials", fmt=USD0),
-            rc(E, "ENCOUNTER", "PAID_AMOUNT", "Payer Paid", "NUMERIC", "SUM", "SUM", category="Financials", fmt=USD0),
-            rc(E, "ENCOUNTER", "DIRECT_COST", "Direct Cost", "NUMERIC", "SUM", "SUM", category="Financials", fmt=USD0)],
-        groups=[rg(E, "DEPARTMENT", "SERVICE_LINE", "Service Line", "Department")],
-        filters=[rf(E, "DIM_DATE", "YEAR_ID", "Year", "Admit Date", "IN", ["2025"], "NUMERIC",
-                    prompt={"label": "Year", "multi": True, "control": "dropdown"})],
-        template="corporate")
+    # The Quick reports are .prpt files saved from the report editor (CWBA-525): see their entries in PRPTS.
 
     docs[base + "/Meridian Health Overview.xboard"] = dashboard(
         "Meridian Health Overview", "Volume, quality, access and revenue cycle at a glance.", "light", [
@@ -298,43 +186,7 @@ def saas_docs():
         [mea("AI Actions", fmt=NUM0), mea("AI Actions per User", fmt=NUM1)], "combo",
         filters=[members("Month", "Year", ["2024", "2025", "2026"])])
 
-    A = "ACCOUNTS"
-    D = "saas.xmi"
-    docs[r + "/Account Health Register.xtable"] = report(
-        "Account Health Register", "Active accounts by segment, least healthy first: plan, MRR, seats, owner.", D, A,
-        "Accounts", [
-            rc(A, "ACCOUNT", "ACCOUNT_NAME", "Account", "STRING", category="Account", width=220),
-            rc(A, "PLAN", "PLAN_NAME", "Plan", "STRING", category="Current Plan"),
-            rc(A, "ACCOUNT", "HEALTH_SCORE", "Health", "NUMERIC", category="Account", sort="ASC"),
-            rc(A, "ACCOUNT", "CURRENT_MRR", "MRR", "NUMERIC", "SUM", "SUM", category="Measures", fmt=USD0),
-            rc(A, "ACCOUNT", "CURRENT_SEATS", "Seats", "NUMERIC", "SUM", "SUM", category="Measures", fmt=NUM0),
-            rc(A, "SALES_REP", "REP_NAME", "Owner", "STRING", category="Account Owner"),
-            rc(A, "ACCOUNT", "COUNTRY", "Country", "STRING", category="Account")],
-        groups=[rg(A, "ACCOUNT", "SEGMENT", "Segment", "Account")],
-        filters=[rf(A, "ACCOUNT", "STATUS", "Account Status", "Account", "EQUAL", ["Active"])], landscape=True)
-    docs[r + "/Churned Accounts by Reason.xtable"] = report(
-        "Churned Accounts by Reason", "Churned accounts grouped by churn reason, with lifetime revenue.", D, A,
-        "Accounts", [
-            rc(A, "ACCOUNT", "ACCOUNT_NAME", "Account", "STRING", category="Account", width=220),
-            rc(A, "ACCOUNT", "SEGMENT", "Segment", "STRING", category="Account"),
-            rc(A, "ACCOUNT", "CHURN_DATE", "Churned", "DATE", category="Account", sort="DESC"),
-            rc(A, "ACCOUNT", "COHORT_YEAR", "Cohort", "NUMERIC", category="Account"),
-            rc(A, "ACCOUNT", "LIFETIME_REVENUE", "Lifetime Revenue", "NUMERIC", "SUM", "SUM", category="Measures",
-               fmt=USD0)],
-        groups=[rg(A, "ACCOUNT", "CHURN_REASON", "Churn Reason", "Account")],
-        filters=[rf(A, "ACCOUNT", "STATUS", "Account Status", "Account", "EQUAL", ["Churned"])])
-    I = "INVOICES"
-    docs[r + "/Failed and Overdue Invoices.xtable"] = report(
-        "Failed and Overdue Invoices", "Invoices needing collection follow-up, by payment method.", D, I, "Invoices", [
-            rc(I, "INVOICE", "INVOICE_NUMBER", "Invoice", "STRING", category="Invoice"),
-            rc(I, "INVOICE", "INVOICE_DATE", "Date", "DATE", category="Invoice", sort="DESC"),
-            rc(I, "ACCOUNT", "ACCOUNT_NAME", "Account", "STRING", category="Account", width=220),
-            rc(I, "INVOICE", "STATUS", "Status", "STRING", category="Invoice"),
-            rc(I, "INVOICE", "TOTAL", "Total", "NUMERIC", "SUM", "SUM", category="Measures",
-               fmt={"category": "currency", "decimals": 2, "currencySymbol": "$"})],
-        groups=[rg(I, "INVOICE", "PAYMENT_METHOD", "Payment Method", "Invoice")],
-        filters=[rf(I, "INVOICE", "STATUS", "Invoice Status", "Invoice", "IN", ["Failed", "Overdue", "Open"])],
-        template="compact")
+    # The Quick reports are .prpt files saved from the report editor (CWBA-525): see their entries in PRPTS.
 
     docs[base + "/Flowboard SaaS Metrics.xboard"] = dashboard(
         "Flowboard SaaS Metrics", "Revenue, retention, acquisition and support for the board deck.", "slate", [
@@ -448,8 +300,23 @@ PRPTS = {
         "Survey answers per customer, with a link from each customer to its tickets.",
     "public/Flowboard SaaS/Reports/Chart Gallery.prpt":
         "All 17 chart types on the same four rows.",
-    # CWBA-525: Quick reports saved as .prpt in the report editor (Quick settings inside the file). To change one, open it
-    # in the editor, save, download it and replace the file here; keep its description (Report properties) the same.
+    # CWBA-525: Quick reports (retail, healthcare, SaaS) saved as .prpt in the report editor, with their Quick settings
+    # inside the file. To change one, open it in the editor, save, download it and replace the file here; keep its
+    # description (Report properties) the same.
+    "public/Flowboard SaaS/Reports/Account Health Register.prpt":
+        "Active accounts by segment, least healthy first: plan, MRR, seats, owner.",
+    "public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt":
+        "Churned accounts grouped by churn reason, with lifetime revenue.",
+    "public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt":
+        "Invoices needing collection follow-up, by payment method.",
+    "public/Meridian Health/Reports/Critical Lab Results.prpt":
+        "Lab results outside critical limits, by facility.",
+    "public/Meridian Health/Reports/Denied Claims Worklist.prpt":
+        "Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up.",
+    "public/Meridian Health/Reports/Inpatient Discharge Register.prpt":
+        "Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges.",
+    "public/Meridian Health/Reports/Service Line Financial Summary.prpt":
+        "Encounters, charges, net payments and direct cost by service line and department.",
     RETAIL + "/Reports/Returns by Reason.prpt":
         "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
     RETAIL + "/Reports/Stock-outs.prpt":

@@ -22,6 +22,7 @@ import io.github.rmansoor.vfs.VfsPreset;
 import io.github.rmansoor.vfs.VfsProvider;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.vfs.IVfsConnectionService;
 import org.pentaho.platform.api.vfs.VfsAccess;
 import org.pentaho.platform.api.vfs.VfsConnectionException;
 
@@ -720,6 +721,9 @@ public class VfsConnectionAdmin {
           choices = t.authMethods();
         } else if ( "preset".equals( key ) && !t.presets().isEmpty() ) {
           choices = t.presets().stream().map( VfsPreset::key ).collect( Collectors.toList() );
+        } else if ( IVfsConnectionService.USABLE_BY_WORKERS.equals( key ) ) {
+          // console only (CWBA-741): whether worker runs may use the connection through their grant
+          choices = List.of( "Y", "N" );
         } else {
           VfsField f = fields.get( key );
           if ( f == null || f.secret() ) {
@@ -788,7 +792,8 @@ public class VfsConnectionAdmin {
       }
     }
     // Only the chosen method's fields are kept: a secret of another method isn't stored to no purpose.
-    settings.keySet().removeIf( k -> !"auth".equals( k ) && !"preset".equals( k ) && ( !fields.containsKey( k ) || !fields.get( k ).appliesTo( method ) ) );
+    settings.keySet().removeIf( k -> !"auth".equals( k ) && !"preset".equals( k ) && !IVfsConnectionService.USABLE_BY_WORKERS.equals( k )
+      && ( !fields.containsKey( k ) || !fields.get( k ).appliesTo( method ) ) );
     stored.keySet().removeIf( k -> !fields.containsKey( k ) || !fields.get( k ).appliesTo( method ) );
     for ( VfsField f : t.fields() ) {
       if ( f.required() && f.appliesTo( method ) ) {
