@@ -16,6 +16,7 @@
 # Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
 # account). Once both "Server startup in" (Tomcat) and the Pentaho start-up line are logged,
 # one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
+# PENTAHO_SMOKE_PREINSTALLED="<id> ..." names plugins the zip already has installed (CWBA-692): checked like packages.
 # With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
 # Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
 set -uo pipefail
@@ -270,18 +271,21 @@ if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContex
 fi
 
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
+# CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
 managed=""
-if [ ${#PACKAGES[@]} -gt 0 ]; then
+MANAGED_IDS=()
+for p in ${PACKAGES[@]+"${PACKAGES[@]}"}; do MANAGED_IDS+=( "${p%-[0-9]*.hpk}" ); done
+for id in ${PENTAHO_SMOKE_PREINSTALLED:-}; do MANAGED_IDS+=( "$id" ); done
+if [ ${#MANAGED_IDS[@]} -gt 0 ]; then
   out=$("$SRV/helix-plugins.sh" status 2>/dev/null); code=$?
   [ "$code" = 2 ] || { echo "$out"; fail "after the start the Plugin Manager still has changes waiting or failed (status exit $code, above)"; }
   listed=$("$SRV/helix-plugins.sh" list 2>/dev/null) || fail "helix-plugins.sh list failed"
   echo "$listed"
-  for p in "${PACKAGES[@]}"; do
-    id=${p%-[0-9]*.hpk}
+  for id in "${MANAGED_IDS[@]}"; do
     # "<id>  <version>  <name>" for a plugin the manager installed ("-" and "not installed by ..." otherwise)
-    grep -qE "^$id +[0-9]" <<< "$listed" || fail "helix-plugins.sh list does not show $id from $p as installed by the Plugin Manager"
+    grep -qE "^$id +[0-9]" <<< "$listed" || fail "helix-plugins.sh list does not show $id as installed by the Plugin Manager"
   done
-  managed="; packages installed through the Plugin Manager: ${PACKAGES[*]}"
+  managed="; installed through the Plugin Manager: ${MANAGED_IDS[*]}"
 fi
 
 # CWBA-571: a second start with the plugins in place must be as clean as the first.
@@ -292,7 +296,12 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
     (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null || break
     sleep 2
   done
-  (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null && fail "the server still answers on port $PORT 120s after stop-pentaho.sh"
+  if (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null; then
+    # what keeps it up: a thread dump of this server's Tomcat, into the uploaded logs
+    pid=$(pgrep -f -- "-Dcatalina.base=$SRV/tomcat" | head -1)
+    [ -z "$pid" ] || jcmd "$pid" Thread.print > "$LOGS/stop-thread-dump.txt" 2>&1 || true
+    fail "the server still answers on port $PORT 120s after stop-pentaho.sh (thread dump: stop-thread-dump.txt in the logs)"
+  fi
   for f in catalina.out pentaho.log; do
     [ -f "$LOGS/$f" ] && mv "$LOGS/$f" "$LOGS/$f.first-start"
   done

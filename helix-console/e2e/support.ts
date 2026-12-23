@@ -16,12 +16,25 @@ const encoded = (password: string) => `ENC:${Buffer.from(password).toString('bas
 /** A repository path as the file endpoints take it: ":" for "/". */
 export const pathId = (path: string) => encodeURIComponent(path.replaceAll('/', ':'));
 
+/**
+ * The CSRF header for a write made through a signed-in session (CWBA-746): the server refuses such a write without
+ * it (403, X-CSRF-REJECTED). GET /api/csrf/token?url=<absolute target> names the header and its token; a server
+ * without the check answers with neither, and then nothing is sent.
+ */
+export async function csrfHeaders(request: APIRequestContext, path: string): Promise<Record<string, string>> {
+  const target = new URL(path, process.env.HELIX_URL ?? 'http://localhost:8090').href;
+  const response = await request.get(`${API}/csrf/token?url=${encodeURIComponent(target)}`);
+  const h = response.headers();
+  return response.ok() && h['x-csrf-header'] && h['x-csrf-token'] ? { [h['x-csrf-header']]: h['x-csrf-token'] } : {};
+}
+
 /** What only the administrator can do: prepare a test and clean up after it. */
 export class Server {
   constructor(private readonly request: APIRequestContext) {}
 
   private async put(path: string, options: Parameters<APIRequestContext['put']>[1] = {}) {
-    const response = await this.request.put(`${API}${path}`, options);
+    const headers = { ...(options.headers ?? {}), ...(await csrfHeaders(this.request, `${API}${path}`)) };
+    const response = await this.request.put(`${API}${path}`, { ...options, headers });
     expect(response.ok(), `PUT ${path}: ${response.status()}`).toBe(true);
   }
 
@@ -89,7 +102,8 @@ export class Server {
     const response = await this.request.get(connections, { headers: { Accept: 'application/json' } });
     expect(response.ok(), `list connections: ${response.status()}`).toBe(true);
     if (!(await response.text()).includes(`"${name}"`)) return;
-    const removed = await this.request.delete(`${connections}/${encodeURIComponent(name)}`);
+    const target = `${connections}/${encodeURIComponent(name)}`;
+    const removed = await this.request.delete(target, { headers: await csrfHeaders(this.request, target) });
     expect(removed.ok(), `delete connection ${name}: ${removed.status()}`).toBe(true);
   }
 
@@ -101,7 +115,10 @@ export class Server {
     type Job = { jobId: string; jobName: string };
     const { job } = ((await response.json()) ?? {}) as { job?: Job | Job[] | null };
     for (const { jobId } of [job ?? []].flat().filter((j) => j.jobName === name)) {
-      const removed = await this.request.delete(`${jobs}/removeJob`, { data: { jobId }, headers: { Accept: 'text/plain' } });
+      const removed = await this.request.delete(`${jobs}/removeJob`, {
+        data: { jobId },
+        headers: { Accept: 'text/plain', ...(await csrfHeaders(this.request, `${jobs}/removeJob`)) },
+      });
       expect(removed.ok(), `removeJob ${name}: ${removed.status()}`).toBe(true);
     }
   }
