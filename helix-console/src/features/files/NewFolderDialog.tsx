@@ -30,8 +30,13 @@ export function NewFolderDialog({ open, parent, onClose, onCreated }: NewFolderD
   const formId = useId();
   const inputId = useId();
   const [name, setName] = useState('');
+  // Create with no name says why (CWBA-777): the button's tooltip isn't seen by keyboard or touch users.
+  const [tried, setTried] = useState(false);
   useEffect(() => {
-    if (open) setName('');
+    if (open) {
+      setName('');
+      setTried(false);
+    }
   }, [open]);
 
   const create = useMutation({
@@ -47,6 +52,7 @@ export function NewFolderDialog({ open, parent, onClose, onCreated }: NewFolderD
   const problem = folderNameProblem(name);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    setTried(true);
     if (problem || create.isPending) return;
     create.mutate(`${parent === '/' ? '' : parent}/${name.trim()}`);
   };
@@ -77,9 +83,15 @@ export function NewFolderDialog({ open, parent, onClose, onCreated }: NewFolderD
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="off"
+          aria-invalid={(name || tried) && problem ? true : undefined}
+          aria-describedby={(name || tried) && problem ? `${inputId}-problem` : undefined}
           className="h-10 rounded-control border border-border-strong bg-surface px-3 text-fg"
         />
-        {name && problem && <p className="m-0 text-[13px] text-danger-fg">{problem}</p>}
+        {(name || tried) && problem && (
+          <p id={`${inputId}-problem`} role="alert" className="m-0 text-[13px] text-danger-fg">
+            {problem}
+          </p>
+        )}
       </form>
     </Dialog>
   );
