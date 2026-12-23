@@ -51,6 +51,10 @@ jobs:
       - name: Hard-coded UI strings (new ones fail; the baseline's are warnings)
         run: node quality/ui-strings.mjs --list
 
+      # CWBA-831: no UI text under 12 px (diagrams drawn to scale are listed in .text-size-allow)
+      - name: Text size
+        run: npm run gate:text-size
+
       - name: Typecheck
         run: npm run typecheck
 

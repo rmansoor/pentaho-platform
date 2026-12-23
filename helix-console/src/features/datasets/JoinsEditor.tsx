@@ -227,13 +227,13 @@ function JoinDiagram({ tables, joins, fact, onTable }: { tables: string[]; joins
                     strokeDasharray={j.outer ? '4 3' : undefined}
                     className="stroke-fg-muted"
                   />
-                  <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 5} textAnchor="middle" className="fill-fg-soft text-[10.5px]">
+                  <text /* small-text-ok: drawn on the join diagram */ x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 5} textAnchor="middle" className="fill-fg-soft text-[10.5px]">
                     {j.fromColumn && j.toColumn ? (j.fromColumn === j.toColumn ? j.fromColumn : `${j.fromColumn} = ${j.toColumn}`) : '?'}
                   </text>
-                  <text x={x2 - (forward ? 10 : -10)} y={y2 - (forward ? 6 : 4)} textAnchor="middle" className="fill-fg-muted text-[10px]">
+                  <text /* small-text-ok: drawn on the join diagram */ x={x2 - (forward ? 10 : -10)} y={y2 - (forward ? 6 : 4)} textAnchor="middle" className="fill-fg-muted text-[10px]">
                     1
                   </text>
-                  <text x={x1 + (forward ? 10 : 8)} y={y1 - (forward ? 6 : -12)} textAnchor="middle" className="fill-fg-muted text-[10px]">
+                  <text /* small-text-ok: drawn on the join diagram */ x={x1 + (forward ? 10 : 8)} y={y1 - (forward ? 6 : -12)} textAnchor="middle" className="fill-fg-muted text-[10px]">
                     *
                   </text>
                 </g>
@@ -269,7 +269,7 @@ function JoinDiagram({ tables, joins, fact, onTable }: { tables: string[]; joins
                     }
                   >
                     <span className="truncate">{short(table)}</span>
-                    {isFact && <span className="shrink-0 rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-accent-ink">{t('datasets.editor.joins.factBadge')}</span>}
+                    {isFact && <span className="shrink-0 rounded-full bg-accent px-1.5 text-[12px] font-semibold text-accent-ink">{t('datasets.editor.joins.factBadge')}</span>}
                   </button>
                 </li>
               );

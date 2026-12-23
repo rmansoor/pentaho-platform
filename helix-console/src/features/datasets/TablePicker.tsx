@@ -125,7 +125,7 @@ export function TablePicker({
                       <span className="flex items-center gap-2">
                         <span className="font-mono text-[13px]">{tb.qualifiedName}</span>
                         {tb.type === 'VIEW' && (
-                          <span className="rounded-full bg-divider px-2 py-px text-[11px] font-semibold text-fg-soft">{t('datasets.editor.view')}</span>
+                          <span className="rounded-full bg-divider px-2 py-px text-[12px] font-semibold text-fg-soft">{t('datasets.editor.view')}</span>
                         )}
                       </span>
                     }

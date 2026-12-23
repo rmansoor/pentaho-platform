@@ -53,7 +53,7 @@ export function TopBar({ onOpenDrawer, drawerOpen }: TopBarProps) {
       >
         <Search size={16} strokeWidth={2} aria-hidden="true" />
         <span className="flex-1">{t('shell.search')}</span>
-        <kbd className="font-mono text-[11px]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+        <kbd className="font-mono text-[12px]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       {actions.length > 0 && (
         <Menu

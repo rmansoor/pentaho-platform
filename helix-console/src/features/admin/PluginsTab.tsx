@@ -337,7 +337,7 @@ function PluginRow({
           </span>
         )}
         {p.sha256 && (
-          <span className="block font-mono text-[11.5px] text-fg-muted" title={p.sha256}>
+          <span className="block font-mono text-[12px] text-fg-muted" title={p.sha256}>
             {t('admin.plugins.checksum', { sum: p.sha256.slice(0, 12) })}
           </span>
         )}
