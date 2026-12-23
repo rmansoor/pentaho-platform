@@ -18,13 +18,21 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
+import java.io.InputStream;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +42,13 @@ import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.platform.api.vfs.IVfsConnectionService;
+import org.pentaho.platform.api.vfs.VfsAccess;
+import org.pentaho.platform.api.vfs.VfsConnectionException;
+import org.pentaho.platform.api.vfs.VfsConnectionSummary;
+import org.pentaho.platform.api.vfs.VfsEntryInfo;
+import org.pentaho.platform.api.vfs.VfsListing;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
@@ -73,6 +88,7 @@ public class RunGrantsResource {
   private final AsOwner asOwner;
   private final AsOwnerNative asOwnerNative;
   private final Clock clock;
+  private final Supplier<IVfsConnectionService> vfs;
 
   public RunGrantsResource() {
     this( RunGrants.get(), ( owner, connector, name ) -> SecurityHelper.getInstance().runAsUser( owner,
@@ -85,11 +101,21 @@ public class RunGrantsResource {
     this( grants, asOwner, ( owner, name, access ) -> Optional.empty(), clock );
   }
 
+  RunGrantsResource( RunGrants grants, AsOwner asOwner, Clock clock, Supplier<IVfsConnectionService> vfs ) {
+    this( grants, asOwner, ( owner, name, access ) -> Optional.empty(), clock, vfs );
+  }
+
   RunGrantsResource( RunGrants grants, AsOwner asOwner, AsOwnerNative asOwnerNative, Clock clock ) {
+    this( grants, asOwner, asOwnerNative, clock, () -> PentahoSystem.get( IVfsConnectionService.class ) );
+  }
+
+  RunGrantsResource( RunGrants grants, AsOwner asOwner, AsOwnerNative asOwnerNative, Clock clock,
+                     Supplier<IVfsConnectionService> vfs ) {
     this.asOwnerNative = asOwnerNative;
     this.grants = grants;
     this.asOwner = asOwner;
     this.clock = clock;
+    this.vfs = vfs;
   }
 
   /** Body {@code {"publicKey": "<base64url X.509 Ed25519>"}}, header {@code X-Helix-Grant}, signed with that key. */
@@ -214,6 +240,246 @@ public class RunGrantsResource {
     } catch ( Exception e ) {
       return answer( 409, "OTHER", "the connection can't be opened as saved" );
     }
+  }
+
+  // ---- VFS connections (CWBA-741): a worker run reads and writes the server's vfsc:// connections as its owner ----
+
+  /** The operations under {@code /vfs/}: what each does with the connection. */
+  static final Map<String, GrantScope.Access> VFS_OPS = Map.of( "list", GrantScope.Access.READ, "stat",
+    GrantScope.Access.READ, "exists", GrantScope.Access.READ, "probe", GrantScope.Access.READ, "mkdir",
+    GrantScope.Access.WRITE, "delete", GrantScope.Access.WRITE );
+
+  /**
+   * Body {@code {"connection": "<name>", "path": "<path under its root>"}} (and for list {@code glob}, {@code limit},
+   * {@code pageToken}); signed with the run's key, as the grant's {@code X-Helix-Grant-Id}.
+   */
+  @POST
+  @Path( "/vfs/{op}" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response vfs( @PathParam( "op" ) String op, byte[] body, @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    GrantScope.Access access = VFS_OPS.get( op );
+    JsonNode req = json( body );
+    String name = req == null ? null : text( req, "connection" );
+    Target t;
+    try {
+      // verify the signature before looking at the request's content
+      t = target( request, GrantSignatures.bodyHash( body == null ? new byte[ 0 ] : body ), client,
+        name == null ? "" : name, access == null ? GrantScope.Access.WRITE : access );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    } catch ( Answer a ) {
+      return a.response;
+    }
+    if ( access == null ) {
+      return answer( 404, "NOT_FOUND", "no such operation" );
+    }
+    String path = path( text( req, "path" ) );
+    String owner = t.use.owner();
+    String id = t.connection.id();
+    try {
+      switch ( op ) {
+        case "list": {
+          VfsListing l = t.service.list( owner, id, path, text( req, "glob" ), req.path( "limit" ).asInt( 1000 ),
+            text( req, "pageToken" ) );
+          List<Map<String, Object>> entries = new ArrayList<>();
+          l.entries().forEach( e -> entries.add( entry( e ) ) );
+          Map<String, Object> out = new LinkedHashMap<>();
+          out.put( "entries", entries );
+          if ( l.nextToken() != null ) {
+            out.put( "nextToken", l.nextToken() );
+          }
+          return ok( out );
+        }
+        case "stat":
+          return ok( entry( t.service.stat( owner, id, path ) ) );
+        case "exists":
+          return ok( Map.of( "exists", t.service.exists( owner, id, path ) ) );
+        case "probe":
+          t.service.list( owner, id, "", null, 1, null );
+          return ok( Map.of() );
+        case "mkdir":
+          t.service.mkdir( owner, id, path );
+          return ok( Map.of() );
+        default:
+          t.service.delete( owner, id, path );
+          return ok( Map.of() );
+      }
+    } catch ( VfsConnectionException e ) {
+      return vfsRefused( e );
+    }
+  }
+
+  /** A file's content, as the run's owner. The query names the connection and the path; the call is signed. */
+  @GET
+  @Path( "/vfs/read" )
+  @Facet( name = "Unsupported" )
+  public Response vfsRead( @QueryParam( "connection" ) String name, @QueryParam( "path" ) String file,
+                           @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    Target t;
+    try {
+      t = target( request, GrantSignatures.bodyHash( new byte[ 0 ] ), client, name == null ? "" : name,
+        GrantScope.Access.READ );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    } catch ( Answer a ) {
+      return a.response;
+    }
+    try {
+      InputStream in = t.service.read( t.use.owner(), t.connection.id(), path( file ) );
+      return Response.ok( (jakarta.ws.rs.core.StreamingOutput) out -> {
+        try ( in ) {
+          in.transferTo( out );
+        }
+      }, "application/octet-stream" ).cacheControl( noStore() ).build();
+    } catch ( VfsConnectionException e ) {
+      return vfsRefused( e );
+    }
+  }
+
+  /**
+   * Writes a file as the run's owner. The body is the content, of the length in {@code Content-Length}; the signature
+   * covers the query (connection, path, content type, overwrite) and that length, not the bytes.
+   */
+  @PUT
+  @Path( "/vfs/write" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response vfsWrite( @QueryParam( "connection" ) String name, @QueryParam( "path" ) String file,
+                            @QueryParam( "contentType" ) String contentType,
+                            @QueryParam( "overwrite" ) String overwrite, InputStream body,
+                            @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    long length = request.getContentLengthLong();
+    Target t;
+    try {
+      t = target( request, GrantSignatures.unsigned( length ), client, name == null ? "" : name,
+        GrantScope.Access.WRITE );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    } catch ( Answer a ) {
+      return a.response;
+    }
+    try {
+      VfsEntryInfo e = t.service.write( t.use.owner(), t.connection.id(), path( file ),
+        body == null ? InputStream.nullInputStream() : body, length, contentType, Boolean.parseBoolean( overwrite ) );
+      return ok( entry( e ) );
+    } catch ( VfsConnectionException e ) {
+      return vfsRefused( e );
+    }
+  }
+
+  /** A verified call's run, its owner's connection, and the service. */
+  private static final class Target {
+    final RunGrants.Use use;
+    final VfsConnectionSummary connection;
+    final IVfsConnectionService service;
+
+    Target( RunGrants.Use use, VfsConnectionSummary connection, IVfsConnectionService service ) {
+      this.use = use;
+      this.connection = connection;
+      this.service = service;
+    }
+  }
+
+  /** A refusal found after the grant was verified. */
+  private static final class Answer extends Exception {
+    final transient Response response;
+
+    Answer( Response response ) {
+      super( null, null, false, false );
+      this.response = response;
+    }
+  }
+
+  /**
+   * Verifies the call against the grant (its signature, that it is a VFS grant, and that it covers the connection for
+   * this access), then finds the connection as the run's owner and checks it may be used by workers.
+   */
+  private Target target( HttpServletRequest request, String bodyHash, String client, String name,
+                         GrantScope.Access access ) throws RunGrants.Refused, Answer {
+    RunGrants.Use use = grants.verify( request.getHeader( GrantSignatures.GRANT_ID_HEADER ), request.getMethod(),
+      request.getRequestURI(), request.getQueryString(), request.getHeader( GrantSignatures.SIGNATURE_HEADER ),
+      bodyHash, GrantScope.Kind.VFS, name, access, client );
+    if ( name.isEmpty() ) {
+      throw new Answer( answer( 400, "BAD_REQUEST", "give the connection's name" ) );
+    }
+    IVfsConnectionService service = vfs.get();
+    if ( service == null ) {
+      throw new Answer( answer( 503, "UNAVAILABLE", "this server's VFS connections service is not running" ) );
+    }
+    VfsConnectionSummary c = service.find( use.owner(), name ).orElse( null );
+    if ( c == null ) {
+      throw new Answer( answer( 404, "NOT_FOUND", "the run's owner has no VFS connection named " + name ) );
+    }
+    if ( !service.usableByWorkers( use.owner(), c.id() ) ) {
+      throw new Answer( answer( 403, "SERVER_ONLY", "the VFS connection " + name + " is kept on the server" ) );
+    }
+    // the owner's own share decides too: a grant never lets a run do more than its owner may (CWBA-753)
+    VfsAccess needs = access == GrantScope.Access.WRITE ? VfsAccess.WRITE : VfsAccess.READ;
+    if ( !c.access().contains( needs ) ) {
+      throw new Answer( answer( 403, "FORBIDDEN", "the run's owner may not " + ( needs == VfsAccess.WRITE ? "write to"
+        : "read from" ) + " the VFS connection " + name ) );
+    }
+    return new Target( use, c, service );
+  }
+
+  /** A path under the connection's root, without a leading slash. */
+  private static String path( String p ) {
+    return p == null ? "" : p.startsWith( "/" ) ? p.substring( 1 ) : p;
+  }
+
+  private static JsonNode json( byte[] body ) {
+    if ( body == null || body.length == 0 || body.length > MAX_BODY ) {
+      return null;
+    }
+    try {
+      JsonNode n = JSON.readTree( body );
+      return n != null && n.isObject() ? n : null;
+    } catch ( Exception e ) {
+      return null;
+    }
+  }
+
+  private static String text( JsonNode n, String field ) {
+    JsonNode v = n == null ? null : n.get( field );
+    return v != null && v.isTextual() ? v.asText() : null;
+  }
+
+  private static Map<String, Object> entry( VfsEntryInfo e ) {
+    Map<String, Object> n = new LinkedHashMap<>();
+    n.put( "path", e.path() );
+    n.put( "folder", e.folder() );
+    if ( !e.folder() ) {
+      n.put( "size", e.size() );
+    }
+    if ( e.modified() != null ) {
+      n.put( "modified", e.modified().toEpochMilli() );
+    }
+    return n;
+  }
+
+  private static Response vfsRefused( VfsConnectionException e ) {
+    int status = switch ( e.getKind() ) {
+      case NOT_FOUND -> 404;
+      case FORBIDDEN, STORAGE_DENIED -> 403;
+      case ALREADY_EXISTS, NOT_EMPTY -> 409;
+      case INVALID_PATH -> 400;
+      case UNSUPPORTED -> 501;
+      default -> 503;
+    };
+    return answer( status, e.getKind().name(), e.getMessage() == null ? e.getKind().name() : e.getMessage() );
   }
 
   private RunGrants.Use verify( HttpServletRequest request, byte[] body, String client, GrantScope.Kind kind,

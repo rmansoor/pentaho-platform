@@ -105,7 +105,7 @@ final class VfsAddress {
         return canonical( hasEndpoint ? endpoint : "https://storage.googleapis.com" );
       default:
         Map<String, String> all = new TreeMap<>( settings );
-        all.keySet().removeAll( java.util.Set.of( "auth", "preset", "region" ) );
+        all.keySet().removeAll( java.util.Set.of( "auth", "preset", "region", org.pentaho.platform.api.vfs.IVfsConnectionService.USABLE_BY_WORKERS ) );
         return type + " " + all;
     }
   }

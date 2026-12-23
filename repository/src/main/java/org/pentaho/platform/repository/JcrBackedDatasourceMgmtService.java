@@ -41,6 +41,9 @@ import org.pentaho.platform.repository2.ClientRepositoryPaths;
 
 public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
 
+  private static final org.apache.commons.logging.Log LOG =
+    org.apache.commons.logging.LogFactory.getLog( JcrBackedDatasourceMgmtService.class );
+
   private IUnifiedRepository repository;
 
   private volatile List<Character> cachedReservedChars; // make sure threads see up-to-date value
@@ -88,7 +91,7 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
           + RepositoryObjectType.DATABASE.getExtension(), cachedReservedChars ) ).title(
           RepositoryFile.DEFAULT_LOCALE, databaseConnection.getName() ).versioned( true ).build();
       file =
-        repository.createFile( getDatabaseParentFolderId(), file, new NodeRepositoryFileData( databaseHelper
+        repository.createFile( requireDatabaseParentFolderId(), file, new NodeRepositoryFileData( databaseHelper
           .databaseConnectionToDataNode( databaseConnection ) ), null );
       if ( file != null && file.getId() != null ) {
         return file.getId().toString();
@@ -347,16 +350,36 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
       + FOLDER_DATABASES;
   }
 
+  /**
+   * The id of /etc/pdi/databases, or null when it can't be found. A missing folder means "no connections" for reads,
+   * so that the platform still starts (CWBA-759); it is looked up again on the next call, and not cached as missing.
+   */
   private Serializable getDatabaseParentFolderId() {
     if ( cachedDatabaseParentFolderId == null ) {
       try {
         RepositoryFile f = repository.getFile( getDatabaseParentFolderPath() );
+        if ( f == null ) {
+          LOG.warn( "The repository has no " + getDatabaseParentFolderPath() + " folder, so it lists no database "
+            + "connections. It is made when the repository is first set up; a missing one means that set-up did not "
+            + "complete (CWBA-759)." );
+          return null;
+        }
         cachedDatabaseParentFolderId = f.getId();
       } catch ( UnifiedRepositoryException ure ) {
         return cachedDatabaseParentFolderId;
       }
     }
     return cachedDatabaseParentFolderId;
+  }
+
+  /** The folder to create a connection in; refuses with a clear message, not a NullPointerException, without one. */
+  private Serializable requireDatabaseParentFolderId() throws DatasourceMgmtServiceException {
+    Serializable id = getDatabaseParentFolderId();
+    if ( id == null ) {
+      throw new DatasourceMgmtServiceException( "The repository has no " + getDatabaseParentFolderPath()
+        + " folder to keep database connections in (CWBA-759)." );
+    }
+    return id;
   }
 
   private List<RepositoryFile> getRepositoryFiles() {

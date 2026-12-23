@@ -697,6 +697,7 @@ export const datasets = {
     container: 'Container',
     prefix: 'Folder in the bucket',
     prefixHint: 'Optional. Users can\'t browse above it.',
+    usableByWorkersHelp: 'Tray and Carte workers may use this connection for pipelines run by people who can use it, with each person\'s own read and write rights. Turn it off to keep the connection on the server only.',
     roles: 'Shared with roles',
     rolesHint: 'Administrators can always read it; everyone else needs a share.',
     users: 'Shared with users',

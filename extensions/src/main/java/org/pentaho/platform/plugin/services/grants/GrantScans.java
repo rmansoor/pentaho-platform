@@ -58,7 +58,7 @@ public final class GrantScans {
     "HelixConnectorOutput", GrantScope.Access.WRITE );
 
   private static final List<Hook> HOOKS = new CopyOnWriteArrayList<>( List.of( GrantScans::jdbc,
-    GrantScans::nativeSteps ) );
+    GrantScans::nativeSteps, GrantScans::vfsc ) );
 
   private GrantScans() {
   }
@@ -111,6 +111,10 @@ public final class GrantScans {
       Element s = (Element) steps.item( i );
       GrantScope.Access a = NATIVE_STEPS.get( child( s, "type" ) );
       String used = child( s, "connector_connection" );
+      if ( used == null ) {
+        // saved before CWBA-624f
+        used = child( s, "connection" );
+      }
       if ( a == null || used == null || used.isBlank() ) {
         continue;
       }
@@ -160,6 +164,52 @@ public final class GrantScans {
       }
     }
     access.forEach( ( name, a ) -> entries.accept( new GrantScope.Entry( GrantScope.Kind.JDBC, name, a ) ) );
+  }
+
+  /** Step types that only read the files they name. */
+  static final Set<String> READ_ONLY_FILE_STEPS = Set.of( "TextFileInput", "CsvInput", "ExcelInput", "JsonInput",
+    "getXMLData", "GetFileNames", "GetFilesRowsCount", "LoadFileInput", "FixedInput", "PropertyInput", "AccessInput",
+    "XBaseInput", "YamlInput", "ParquetInput", "AvroInput", "OrcInput", "SASInput" );
+  static final String VFSC = "vfsc://";
+
+  /**
+   * VFS connections (vfsc://, CWBA-741): every {@code vfsc://<connection>/…} in the pipeline. Covered for reading when
+   * only steps that read files name it, and for writing otherwise (job entries included). A connection named by a
+   * variable ({@code vfsc://${…}}) is an "ask".
+   */
+  static void vfsc( Document doc, Consumer<GrantScope.Entry> entries, Consumer<String> asks ) {
+    Map<String, GrantScope.Access> access = new HashMap<>();
+    vfscIn( doc.getDocumentElement(), null, access, asks );
+    access.forEach( ( name, a ) -> entries.accept( new GrantScope.Entry( GrantScope.Kind.VFS, name, a ) ) );
+  }
+
+  private static void vfscIn( Node n, GrantScope.Access in, Map<String, GrantScope.Access> access,
+                              Consumer<String> asks ) {
+    GrantScope.Access here = in;
+    if ( n instanceof Element e && ( "step".equals( e.getTagName() ) || "entry".equals( e.getTagName() ) ) ) {
+      here = "step".equals( e.getTagName() ) && READ_ONLY_FILE_STEPS.contains( child( e, "type" ) )
+        ? GrantScope.Access.READ : GrantScope.Access.WRITE;
+    }
+    if ( n.getNodeType() == Node.TEXT_NODE || n.getNodeType() == Node.CDATA_SECTION_NODE ) {
+      String t = n.getNodeValue();
+      for ( int i = t == null ? -1 : t.indexOf( VFSC ); i >= 0; i = t.indexOf( VFSC, i + VFSC.length() ) ) {
+        int from = i + VFSC.length();
+        int to = from;
+        while ( to < t.length() && t.charAt( to ) != '/' && t.charAt( to ) != ';' && !Character.isWhitespace( t.charAt( to ) ) ) {
+          to++;
+        }
+        String name = t.substring( from, to );
+        if ( name.contains( "${" ) || name.contains( "%%" ) ) {
+          asks.accept( "a vfsc:// connection is named by a variable" );
+        } else if ( !name.isBlank() ) {
+          GrantScope.Access a = here == null ? GrantScope.Access.WRITE : here;
+          access.merge( name, a, ( x, y ) -> x == GrantScope.Access.WRITE ? x : y );
+        }
+      }
+    }
+    for ( Node c = n.getFirstChild(); c != null; c = c.getNextSibling() ) {
+      vfscIn( c, here, access, asks );
+    }
   }
 
   private static String child( Element e, String tag ) {

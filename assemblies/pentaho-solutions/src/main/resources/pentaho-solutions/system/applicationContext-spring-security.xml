@@ -623,6 +623,11 @@
             <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
                  are the proof; each client address is limited, and every refusal of a grant looks the same. -->
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve|connections/native)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <!-- [helix] CWBA-741: a worker run's vfsc:// files, through its VFS grant. POST without a query; reading (GET) and
+                 writing (PUT) name the connection and path in the query, which the run's signature covers. -->
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/read\?[^#\s]*\Z" p:method="GET" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/write\?[^#\s]*\Z" p:method="PUT" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/(.+/)*.+\.js.*\Z" p:access="Anonymous,Authenticated" />
             <!-- This Require JS config is not served from the /content or /api/repos content generators,
@@ -713,6 +718,11 @@
             <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
                  are the proof; each client address is limited, and every refusal of a grant looks the same. -->
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve|connections/native)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <!-- [helix] CWBA-741: a worker run's vfsc:// files, through its VFS grant. POST without a query; reading (GET) and
+                 writing (PUT) name the connection and path in the query, which the run's signature covers. -->
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/read\?[^#\s]*\Z" p:method="GET" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/write\?[^#\s]*\Z" p:method="PUT" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />

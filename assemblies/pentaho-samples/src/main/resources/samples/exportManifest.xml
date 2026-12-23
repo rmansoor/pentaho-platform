@@ -5131,42 +5131,6 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
-    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Account Health Register.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Account Health Register.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Account Health Register.xtable" isHidden="false" locale="en_US" description="Active accounts by segment, least healthy first: plan, MRR, seats, owner." title="Account Health Register"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Churned Accounts by Reason.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.xtable" isHidden="false" locale="en_US" description="Churned accounts grouped by churn reason, with lifetime revenue." title="Churned Accounts by Reason"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Failed and Overdue Invoices.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.xtable" isHidden="false" locale="en_US" description="Invoices needing collection follow-up, by payment method." title="Failed and Overdue Invoices"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
     <ExportManifestEntity path="public/Meridian Health/Analyses/Diabetes and Obesity Therapy Trends.xview">
         <ExportManifestProperty>
             <EntityMetaData name="Diabetes and Obesity Therapy Trends.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Analyses/Diabetes and Obesity Therapy Trends.xview" isHidden="false" locale="en_US" description="Orders by year for GLP-1 / GIP agonists, SGLT2 inhibitors, metformin and insulin." title="Diabetes and Obesity Therapy Trends"/>
@@ -5263,54 +5227,6 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
-    <ExportManifestEntity path="public/Meridian Health/Reports/Critical Lab Results.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Critical Lab Results.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Critical Lab Results.xtable" isHidden="false" locale="en_US" description="Lab results outside critical limits, by facility." title="Critical Lab Results"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Meridian Health/Reports/Denied Claims Worklist.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Denied Claims Worklist.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Denied Claims Worklist.xtable" isHidden="false" locale="en_US" description="Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up." title="Denied Claims Worklist"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Meridian Health/Reports/Inpatient Discharge Register.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Inpatient Discharge Register.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Inpatient Discharge Register.xtable" isHidden="false" locale="en_US" description="Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges." title="Inpatient Discharge Register"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
-    <ExportManifestEntity path="public/Meridian Health/Reports/Service Line Financial Summary.xtable">
-        <ExportManifestProperty>
-            <EntityMetaData name="Service Line Financial Summary.xtable" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Service Line Financial Summary.xtable" isHidden="false" locale="en_US" description="Encounters, charges, net payments and direct cost by service line and department." title="Service Line Financial Summary"/>
-        </ExportManifestProperty>
-        <ExportManifestProperty>
-            <EntityAcl>
-                <entriesInheriting>true</entriesInheriting>
-                <owner>admin</owner>
-                <ownerType>USER</ownerType>
-            </EntityAcl>
-        </ExportManifestProperty>
-    </ExportManifestEntity>
     <ExportManifestEntity path="public/Retail/Analyses/Loyalty Tiers.xview">
         <ExportManifestProperty>
             <EntityMetaData name="Loyalty Tiers.xview" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Analyses/Loyalty Tiers.xview" isHidden="false" locale="en_US" description="Customers and net sales per customer by loyalty tier: Platinum customers are few and spend more than eight times as much as members, in more orders of about the same size." title="Loyalty Tiers"/>
@@ -5395,6 +5311,18 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Account Health Register.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Account Health Register.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Account Health Register.prpt" isHidden="false" locale="en_US" description="Active accounts by segment, least healthy first: plan, MRR, seats, owner." title="Account Health Register"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Flowboard SaaS/Reports/Chart Gallery.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Chart Gallery.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Chart Gallery.prpt" isHidden="false" locale="en_US" description="All 17 chart types on the same four rows." title="Chart Gallery"/>
@@ -5407,9 +5335,33 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Churned Accounts by Reason.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt" isHidden="false" locale="en_US" description="Churned accounts grouped by churn reason, with lifetime revenue." title="Churned Accounts by Reason"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Flowboard SaaS/Reports/Customer Health.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Customer Health.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Customer Health.prpt" isHidden="false" locale="en_US" description="Survey answers per customer, with a link from each customer to its tickets." title="Customer Health"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Failed and Overdue Invoices.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt" isHidden="false" locale="en_US" description="Invoices needing collection follow-up, by payment method." title="Failed and Overdue Invoices"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>
@@ -5443,9 +5395,45 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Critical Lab Results.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Critical Lab Results.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Critical Lab Results.prpt" isHidden="false" locale="en_US" description="Lab results outside critical limits, by facility." title="Critical Lab Results"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Denied Claims Worklist.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Denied Claims Worklist.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Denied Claims Worklist.prpt" isHidden="false" locale="en_US" description="Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up." title="Denied Claims Worklist"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Meridian Health/Reports/Encounter Summary.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Encounter Summary.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Encounter Summary.prpt" isHidden="false" locale="en_US" description="Encounters, days of stay, charges and payments by region, facility and department for one admission year." title="Encounter Summary"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Inpatient Discharge Register.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Inpatient Discharge Register.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Inpatient Discharge Register.prpt" isHidden="false" locale="en_US" description="Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges." title="Inpatient Discharge Register"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>
@@ -5470,6 +5458,18 @@
     <ExportManifestEntity path="public/Meridian Health/Reports/Patient Sheet.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Patient Sheet.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Patient Sheet.prpt" isHidden="false" locale="en_US" description="One page about one patient: details, a barcode and the list of visits." title="Patient Sheet"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Reports/Service Line Financial Summary.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Service Line Financial Summary.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Reports/Service Line Financial Summary.prpt" isHidden="false" locale="en_US" description="Encounters, charges, net payments and direct cost by service line and department." title="Service Line Financial Summary"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>
