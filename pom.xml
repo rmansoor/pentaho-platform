@@ -308,6 +308,8 @@
         <module>helix-cloud-storage-plugin</module>
         <!-- optional Tray screen + proxy plugin (CWDI-185): built, but NOT shipped in the CE assembly -->
         <module>helix-tray-plugin</module>
+        <!-- the launcher of the Tray and worker that come with the server (CWDI-330): shipped in tray/lib -->
+        <module>helix-tray-launcher</module>
         <module>tomcat-logs</module>
       </modules>
     </profile>

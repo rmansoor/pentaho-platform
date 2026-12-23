@@ -14,6 +14,19 @@ setlocal
 cd /D "%~dp0"
 call set-pentaho-env.bat "%~dp0jre"
 
+REM =========================================================
+REM CWDI-330: the Tray and the one worker that come with the server start first, in the background
+REM (tray\README.txt, tray\bundled.properties). If they can't start, the server starts anyway.
+REM =========================================================
+IF EXIST "%~dp0tray\lib\helix-tray-launcher.jar" (
+  IF EXIST "%_PENTAHO_JAVA_HOME%\bin\javaw.exe" (
+    start "Helix Tray" "%_PENTAHO_JAVA_HOME%\bin\javaw.exe" -jar "%~dp0tray\lib\helix-tray-launcher.jar" run "%~dp0."
+  ) ELSE (
+    start "Helix Tray" javaw -jar "%~dp0tray\lib\helix-tray-launcher.jar" run "%~dp0."
+  )
+  "%_PENTAHO_JAVA%" -jar "%~dp0tray\lib\helix-tray-launcher.jar" wait-ready "%~dp0."
+)
+
 cd tomcat\bin
 SET "CATALINA_HOME=%~dp0tomcat"
 

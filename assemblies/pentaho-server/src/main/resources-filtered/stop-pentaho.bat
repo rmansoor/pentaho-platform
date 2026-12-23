@@ -14,6 +14,10 @@ setlocal
 cd /D "%~dp0"
 call set-pentaho-env.bat "%~dp0jre"
 
+REM CWDI-330: the bundled worker stops first, so the pipelines it runs can finish while the server still answers it
+SET "TRAY_LAUNCHER=%~dp0tray\lib\helix-tray-launcher.jar"
+IF EXIST "%TRAY_LAUNCHER%" "%_PENTAHO_JAVA%" -jar "%TRAY_LAUNCHER%" stop-worker "%~dp0."
+
 cd tomcat\bin
 SET "CATALINA_HOME=%~dp0tomcat"
 
@@ -30,6 +34,9 @@ SET "JAVA_HOME="
 SET "JRE_HOME=%_PENTAHO_JAVA_HOME%"
 
 :start
-shutdown.bat
+call shutdown.bat
+
+REM then Tray, and the launcher that watched both
+IF EXIST "%TRAY_LAUNCHER%" "%_PENTAHO_JAVA%" -jar "%TRAY_LAUNCHER%" stop "%~dp0."
 endlocal
 exit
