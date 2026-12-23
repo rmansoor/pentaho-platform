@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, Tabs, toast } from '@helix/ui';
@@ -759,8 +759,27 @@ function RolesTab() {
   );
 }
 
-function Field({ label, type = 'text', value, onChange, autoComplete }: { label: string; type?: string; value: string; onChange: (v: string) => void; autoComplete?: string }) {
+function Field({
+  label,
+  type = 'text',
+  value,
+  onChange,
+  autoComplete,
+  error,
+  field,
+}: {
+  label: string;
+  type?: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete?: string;
+  /** what is wrong with this field, said under it (CWBA-785) */
+  error?: string | null;
+  /** names the field, so the dialog can put the cursor in it */
+  field?: string;
+}) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-semibold text-fg-soft">
@@ -771,9 +790,17 @@ function Field({ label, type = 'text', value, onChange, autoComplete }: { label:
         type={type}
         value={value}
         autoComplete={autoComplete}
+        data-field={field}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 rounded-control border border-border-strong bg-surface px-3 text-fg"
+        className={cn('h-10 rounded-control border bg-surface px-3 text-fg', error ? 'border-danger-fg' : 'border-border-strong')}
       />
+      {error && (
+        <p id={errorId} className="m-0 text-[12.5px] font-semibold text-danger-fg">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -804,6 +831,9 @@ function NewNameDialog({
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  // set once Create was pressed with something missing (CWBA-785)
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const formId = useId();
   useEffect(() => {
     if (open) {
@@ -811,6 +841,7 @@ function NewNameDialog({
       setPw('');
       setConfirm('');
       setChosen([]);
+      setTried(false);
     }
   }, [open]);
 
@@ -821,10 +852,19 @@ function NewNameDialog({
       : withPassword && pw !== confirm
         ? t('admin.dialog.mismatch')
         : null;
+  // Where the problem is: said under that field (the mismatch as soon as both are typed), and the cursor goes there on Create (CWBA-785, AD3).
+  const problemField = !name.trim() ? 'name' : withPassword && !pw ? 'password' : withPassword && pw !== confirm ? 'confirm' : null;
+  const errorAt = (field: string) =>
+    problemField === field && (tried || (field === 'confirm' && confirm !== '')) ? problem : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (problem || busy) return;
+    if (problem) {
+      setTried(true);
+      formRef.current?.querySelector<HTMLInputElement>(`[data-field="${problemField}"]`)?.focus();
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     try {
       await onSubmit(name.trim(), withPassword ? pw : undefined, chosen);
@@ -852,12 +892,20 @@ function NewNameDialog({
         </>
       }
     >
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-3">
-        <Field label={nameLabel} value={name} onChange={setName} autoComplete="off" />
+      <form id={formId} ref={formRef} onSubmit={submit} className="flex flex-col gap-3">
+        <Field label={nameLabel} value={name} onChange={setName} autoComplete="off" field="name" error={errorAt('name')} />
         {withPassword && (
           <>
-            <Field label={t('admin.dialog.password')} type="password" value={pw} onChange={setPw} autoComplete="new-password" />
-            <Field label={t('admin.dialog.confirmPassword')} type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+            <Field label={t('admin.dialog.password')} type="password" value={pw} onChange={setPw} autoComplete="new-password" field="password" error={errorAt('password')} />
+            <Field
+              label={t('admin.dialog.confirmPassword')}
+              type="password"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              field="confirm"
+              error={errorAt('confirm')}
+            />
           </>
         )}
         {!!choices?.items.length && (
@@ -873,7 +921,6 @@ function NewNameDialog({
             ))}
           </fieldset>
         )}
-        {problem && name && <p className="m-0 text-[13px] text-fg-muted">{problem}</p>}
       </form>
     </Dialog>
   );
