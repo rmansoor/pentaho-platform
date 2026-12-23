@@ -395,13 +395,21 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
    * it would sign in with this server's identity at an endpoint that isn't the vendor's ({@link VfsAddress}).
    */
   Opened open( VfsConnectionRecord record ) throws VfsConnectionException, VfsException.InvalidPath {
+    return open( record, Map.of() );
+  }
+
+  /**
+   * As {@link #open(VfsConnectionRecord)}, for a connection that may not be saved yet: {@code sent} maps the secrets
+   * sealed for this request to what was sent, because the handle opens only what is stored in the plugin's file.
+   */
+  Opened open( VfsConnectionRecord record, Map<String, String> sent ) throws VfsConnectionException, VfsException.InvalidPath {
     Optional<VfsProvider> found = providers.apply( record.getType() );
     String identityProblem = found.map( p -> VfsAddress.serverIdentityProblem( p, record.getSettings() ) ).orElse( null );
     if ( identityProblem != null ) {
       throw new VfsConnectionException( Kind.UNSUPPORTED, "The VFS connection \"" + record.getName() + "\" can't be used: its endpoint "
         + identityProblem + " (Administration › VFS connections)" );
     }
-    Map<String, String> clear = unsealAll( record );
+    Map<String, String> clear = unsealAll( record, sent );
     Opened opened = new Opened( record, Scrubber.of( clear ) );
     VfsProvider provider = found.orElseThrow( () -> new VfsConnectionException( Kind.UNSUPPORTED,
       "This server has no storage provider for connections of type \"" + clean( record.getType() ) + "\"" ) );
@@ -417,16 +425,49 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
 
   /** Every secret of the record, decrypted. Never logged, returned or kept. */
   Map<String, String> unsealAll( VfsConnectionRecord record ) throws VfsConnectionException {
+    return unsealAll( record, Map.of() );
+  }
+
+  /** Every secret of the record, decrypted; one sealed for this request (a key of {@code sent}) is taken as sent. */
+  Map<String, String> unsealAll( VfsConnectionRecord record, Map<String, String> sent ) throws VfsConnectionException {
     Map<String, String> clear = new LinkedHashMap<>();
     for ( Map.Entry<String, String> e : record.getSecrets().entrySet() ) {
+      String plain = e.getValue() == null ? null : sent.get( e.getValue() );
+      if ( plain != null ) {
+        clear.put( e.getKey(), plain );
+        continue;
+      }
       try {
         clear.put( e.getKey(), secrets.open( record, e.getKey() ) );
       } catch ( IllegalStateException u ) {
+        if ( keyLocked( u ) ) {
+          VfsConnectionException locked = new VfsConnectionException( Kind.SECRETS_UNREADABLE, "The VFS connection \"" + record.getName()
+            + "\" can't be used: " + KEY_LOCKED );
+          locked.initCause( u.getCause() );
+          throw locked;
+        }
         throw new VfsConnectionException( Kind.SECRETS_UNREADABLE, "The VFS connection \"" + record.getName() + "\" can't be used: "
           + u.getMessage() + " (Administration › VFS connections)" );
       }
     }
     return clear;
+  }
+
+  /** What a client is told when the server's key for stored secrets is locked: entering secrets again wouldn't help. */
+  public static final String KEY_LOCKED = "an administrator must resolve the server's secret key for stored secrets first (see the "
+    + "documentation); entering the secrets again won't help";
+
+  /**
+   * Whether data-access refused because its key for stored secrets is locked (two different keys). It marks that with a
+   * cause named SecretKeyLocked, by name only, so this plugin needn't link against data-access.
+   */
+  public static boolean keyLocked( Throwable e ) {
+    for ( Throwable t = e; t != null; t = t.getCause() ) {
+      if ( "SecretKeyLocked".equals( t.getClass().getSimpleName() ) ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** The library's view of a stored connection: the authentication method and console-only settings move out of the settings. */

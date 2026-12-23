@@ -110,7 +110,7 @@ public final class GrantScans {
     for ( int i = 0; i < steps.getLength(); i++ ) {
       Element s = (Element) steps.item( i );
       GrantScope.Access a = NATIVE_STEPS.get( child( s, "type" ) );
-      String used = child( s, "connection" );
+      String used = child( s, "connector_connection" );
       if ( a == null || used == null || used.isBlank() ) {
         continue;
       }

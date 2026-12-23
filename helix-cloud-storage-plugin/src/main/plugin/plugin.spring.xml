@@ -16,7 +16,12 @@
 -->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+       xmlns:pen="http://www.pentaho.com/schema/pentaho-system"
+       xmlns:hsw="http://www.pentaho.com/schema/security-web"
+       xsi:schemaLocation="
+          http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+          http://www.pentaho.com/schema/pentaho-system http://www.pentaho.com/schema/pentaho-system.xsd
+          http://www.pentaho.com/schema/security-web http://www.pentaho.com/schema/security-web/hsw-spring.xsd">
 
   <bean id="cloudStorage" class="org.pentaho.platform.plugin.cloudstorage.CloudStorageRegistrar" lazy-init="false"
         init-method="register" destroy-method="unregister"/>
@@ -29,5 +34,17 @@
   <!-- the schedule dialog's output targets and folders (any signed-in user, for themselves) -->
   <bean class="org.pentaho.platform.plugin.cloudstorage.OutputResource">
     <constructor-arg ref="cloudStorage"/>
+  </bean>
+  <!-- CSRF protection (CWBA-573): every change under /plugin/helix-cloud-storage/api, as data-access had for these
+       addresses. To disable, comment out the bean. -->
+  <bean class="org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">
+    <pen:publish as-type="INTERFACES" />
+    <constructor-arg>
+      <hsw:or-request-matcher>
+        <hsw:regex-request-matcher pattern="^/plugin/helix-cloud-storage/api/.*" methods="POST" />
+        <hsw:regex-request-matcher pattern="^/plugin/helix-cloud-storage/api/.*" methods="PUT" />
+        <hsw:regex-request-matcher pattern="^/plugin/helix-cloud-storage/api/.*" methods="DELETE" />
+      </hsw:or-request-matcher>
+    </constructor-arg>
   </bean>
 </beans>

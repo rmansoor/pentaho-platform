@@ -363,7 +363,8 @@ async function getCloudJson<T>(path: string, schema: Schema<T>, signal?: AbortSi
   return schema.parse(body);
 }
 
-const CLOUD_OUTPUT = `${PLUGIN_ROOT}/data-access/api/v2/cloud-output/targets`;
+/** CWBA-573: scheduled output to cloud storage, from the cloud storage plugin. */
+const CLOUD_OUTPUT = `${PLUGIN_ROOT}/helix-cloud-storage/api/v1/output/targets`;
 
 /** A cloud connection a schedule may save its output to (data-access, CWBA-377). */
 export interface CloudOutputTarget {

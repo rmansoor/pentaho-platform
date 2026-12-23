@@ -301,15 +301,17 @@ public class RunGrantsResourceTest {
     }, clock );
     String ktr = """
       <transformation>
-        <step><name>in</name><type>HelixConnectorInput</type><connection>lake</connection></step>
-        <step><name>out</name><type>HelixConnectorOutput</type><connection>sink</connection></step>
-        <step><name>kept</name><type>HelixConnectorInput</type><connection>vault</connection></step>
-        <step><name>dyn</name><type>HelixConnectorOutput</type><connection>${LAKE}</connection></step>
+        <step><name>in</name><type>HelixConnectorInput</type><connector_connection>lake</connector_connection></step>
+        <step><name>out</name><type>HelixConnectorOutput</type><connector_connection>sink</connector_connection></step>
+        <step><name>kept</name><type>HelixConnectorInput</type><connector_connection>vault</connector_connection></step>
+        <step><name>dyn</name><type>HelixConnectorOutput</type><connector_connection>${LAKE}</connector_connection></step>
       </transformation>""";
     GrantScope scope = GrantScans.scan( List.of( ktr ) );
     assertTrue( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.READ ) );
     assertFalse( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.WRITE ) );
     assertTrue( scope.covers( GrantScope.Kind.NATIVE, "sink", GrantScope.Access.WRITE ) );
+    // a native step's connection is never taken for a database connection
+    assertFalse( scope.covers( GrantScope.Kind.JDBC, "lake", GrantScope.Access.READ ) );
     assertEquals( 1, scope.asks().size() );
     String id = bind( grants.mint( "run-n", "suzy", RunGrants.Family.CONNECTORS, scope ) );
 
