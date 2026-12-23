@@ -91,7 +91,7 @@ describe('form helpers', () => {
   });
 
   it('explains what is missing', () => {
-    expect(scheduleFormProblem(base({ name: ' ' }))).toBe('Give the schedule a name');
+    expect(scheduleFormProblem(base({ name: ' ' }))).toBe('Enter a name for the output file');
     expect(scheduleFormProblem(base({ repeat: 'weekly', weekdays: [] }))).toBe('Choose at least one day');
     expect(scheduleFormProblem(base({ outputFolder: 'home' }))).toBe('Choose a folder for the output');
     expect(scheduleFormProblem(base({ endDate: '2020-01-01' }))).toBe('The end date is before the start date');
