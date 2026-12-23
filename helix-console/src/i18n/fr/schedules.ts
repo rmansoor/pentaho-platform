@@ -159,7 +159,7 @@ export const schedules: Catalog['schedules'] = {
     ending: 'Fin (facultatif)',
     timeZone: 'Fuseau horaire',
     problems: {
-      name: 'Donnez un nom à la planification',
+      name: 'Saisissez un nom pour le fichier de sortie',
       nameCharacters: 'Les noms ne peuvent pas contenir « / », « \\ » ni de tabulations',
       folder: 'Choisissez un dossier pour le résultat',
       start: 'Choisissez quand elle commence',

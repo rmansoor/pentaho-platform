@@ -100,8 +100,15 @@ describe('Schedule wizard', () => {
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
 
     await user.clear(within(sheet).getByLabelText('Generated content name'));
-    expect(within(sheet).getByText('Give the schedule a name')).toBeInTheDocument();
+    expect(within(sheet).getByText('Enter a name for the output file')).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'true');
+
+    // pressing it anyway marks the field, says why under it, and puts the cursor there (CWBA-785)
+    await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
+    const name = within(sheet).getByLabelText('Generated content name');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveAccessibleDescription(/Enter a name for the output file/);
+    expect(name).toHaveFocus();
   });
 
   it('explains that email needs a mail server when none is set up', async () => {

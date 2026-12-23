@@ -160,6 +160,8 @@ export const files = {
     role: 'Role',
     user: 'User',
     fullAccess: 'Always has full access',
+    everyone: 'Everyone who can sign in',
+    roleNamed: 'Role · {name}',
     permissionFor: '{permission} for {recipient}',
     removeRecipient: 'Remove {recipient}',
     addRecipient: 'Add a user or role',

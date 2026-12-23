@@ -156,7 +156,7 @@ export const schedules = {
     ending: 'Ending (optional)',
     timeZone: 'Time zone',
     problems: {
-      name: 'Give the schedule a name',
+      name: 'Enter a name for the output file',
       nameCharacters: 'Names can\'t contain "/", "\\" or tabs',
       folder: 'Choose a folder for the output',
       start: 'Choose when it starts',
