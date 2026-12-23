@@ -1,6 +1,6 @@
 export const admin = {
   title: 'Administration',
-  tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'PDI status', plugins: 'Plugins', mail: 'Mail server', sso: 'Single sign-on' },
+  tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'Pipeline runs', plugins: 'Plugins', mail: 'Mail server', sso: 'Single sign-on' },
   connectorDrivers: {
     title: 'Connector drivers',
     intro: 'These connectors use a driver you supply. Download it from the vendor and upload it here. Only builds the connector accepts are kept.',
@@ -36,7 +36,7 @@ export const admin = {
     installed: 'Plugin Manager',
     installedBy: 'Installed by {user} on {date}',
     checksum: 'SHA-256 {sum}',
-    pdiOnly: "PDI steps, in the server's Kettle plugins",
+    pdiOnly: "Pipeline steps, in the server's Kettle plugins",
     noVersion: '—',
     status: { running: 'Running', failed: 'Failed', disabled: 'Turned off', 'restart-needed': 'Restart needed' },
     forbidden: 'You need the Manage Plugins permission to see and change plugins.',
@@ -125,8 +125,8 @@ export const admin = {
     },
   },
   pdi: {
-    loading: 'Loading PDI status…',
-    server: 'PDI on this server',
+    loading: 'Loading pipeline runs…',
+    server: 'Pipelines on this server',
     online: 'Online',
     memory: 'Memory',
     memoryOf: '{used} of {total}',

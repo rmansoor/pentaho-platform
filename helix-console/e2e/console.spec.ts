@@ -176,10 +176,10 @@ async function tree(path: string) {
 test('Administration > PDI status reads the Carte servlet', { tag: ['@SYS-09'] }, async () => {
   const status = page.waitForResponse((r) => r.url().includes('/kettle/status?xml=Y'));
   await go('/admin');
-  await page.getByRole('tab', { name: 'PDI status' }).click();
+  await page.getByRole('tab', { name: 'Pipeline runs' }).click();
   const response = await status;
   expect(response.status(), 'GET /kettle/status?xml=Y').toBe(200);
-  await expect(page.getByText('PDI on this server')).toBeVisible();
+  await expect(page.getByText('Pipelines on this server')).toBeVisible();
   await expect(page.getByText('Memory', { exact: true })).toBeVisible();
 });
 

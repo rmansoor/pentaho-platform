@@ -3,7 +3,7 @@ import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: 'Administration',
-  tabs: { users: 'Utilisateurs', roles: 'Rôles', permissions: 'Autorisations', settings: 'Paramètres', pdi: 'État PDI', plugins: 'Plugins', mail: 'Serveur de messagerie', sso: 'Authentification unique' },
+  tabs: { users: 'Utilisateurs', roles: 'Rôles', permissions: 'Autorisations', settings: 'Paramètres', pdi: 'Exécutions de pipelines', plugins: 'Plugins', mail: 'Serveur de messagerie', sso: 'Authentification unique' },
   connectorDrivers: {
     title: 'Pilotes des connecteurs',
     intro: 'Ces connecteurs utilisent un pilote que vous fournissez. Téléchargez-le chez l’éditeur, puis téléversez-le ici. Seules les versions acceptées par le connecteur sont conservées.',
@@ -39,7 +39,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     installed: 'Plugin Manager',
     installedBy: 'Installé par {user} le {date}',
     checksum: 'SHA-256 {sum}',
-    pdiOnly: 'Étapes PDI, dans les plugins Kettle du serveur',
+    pdiOnly: 'Étapes de pipeline, dans les plugins Kettle du serveur',
     noVersion: '—',
     status: { running: 'En cours', failed: 'En échec', disabled: 'Désactivé', 'restart-needed': 'Redémarrage requis' },
     forbidden: 'L’autorisation Gérer les plugins est nécessaire pour voir et modifier les plugins.',
@@ -128,8 +128,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
   },
   pdi: {
-    loading: 'Chargement de l’état PDI…',
-    server: 'PDI sur ce serveur',
+    loading: 'Chargement des exécutions de pipelines…',
+    server: 'Pipelines sur ce serveur',
     online: 'En ligne',
     memory: 'Mémoire',
     memoryOf: '{used} sur {total}',

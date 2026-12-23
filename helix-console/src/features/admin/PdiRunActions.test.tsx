@@ -19,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 async function openPdiTab(admin: AdminSource = createFixtureAdminSource()) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'PDI status' }));
+  await user.click(await screen.findByRole('tab', { name: 'Pipeline runs' }));
   const table = await screen.findByRole('table', { name: 'Transformations and jobs' });
   const row = (name: string) => within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement;
   return { user, table, row };
@@ -116,7 +116,7 @@ describe('PDI status: changing a run (CWBA-169)', () => {
     const user = userEvent.setup();
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(),
       createFixtureDatasetSource(), createFixturePluginMenuSource([...SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY]));
-    await user.click(await screen.findByRole('tab', { name: 'PDI status' }));
+    await user.click(await screen.findByRole('tab', { name: 'Pipeline runs' }));
     expect(await screen.findByText(/Runs on Tray workers are stopped on the Tray page/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open Tray' }));
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Tray' })).toHaveAttribute('aria-selected', 'true'));
