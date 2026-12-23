@@ -13,6 +13,8 @@ name: patched-libraries
 #                                           pdi-pur-plugin-core (PUR shared-object import/export rule),
 #                                           republished as org.pentaho.helix.patched:pdi-pur-plugin-core (see Publish);
 #                                           kettle-engine (CWDI-342 lock order in the shared object managers);
+#                                           kettle-ui-swt (CWBA-757: plugins' designer dialogs build against it;
+#                                           not on the server);
 #                                           the server's PDI core plugins zip pdi-core-plugins, built with its Guava
 #                                           (CWBA-689; the streaming JMS and MQTT zips come later), and the Tray
 #                                           worker plugin zip pentaho-tray-plugin for the worker that comes with the
@@ -106,7 +108,7 @@ jobs:
           # Deploy one jar at a time; if one fails, name the jars that already went out this run, so a
           # half-published state is never silent (the pur 422 on 2026-12-20 left five jars out with no such line).
           published=''
-          for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-core kettle-engine pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
+          for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-core kettle-engine kettle-ui-swt pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
             if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
                 -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"; then
               echo "::error::deploy of $a failed; already published this run:${published:- (none)}"
@@ -162,7 +164,7 @@ jobs:
           for ga in org.pentaho.reporting.engine:classic-core org.pentaho.reporting.engine:classic-extensions-olap4j \
                     org.pentaho.reporting.engine:classic-extensions-xpath org.pentaho.reporting.engine:classic-extensions-kettle \
                     org.pentaho.reporting.engine:legacy-charts org.pentaho.reporting.library:libdocbundle \
-                    org.pentaho:pentaho-metadata pentaho:mondrian pentaho-kettle:kettle-core pentaho-kettle:kettle-engine \
+                    org.pentaho:pentaho-metadata pentaho:mondrian pentaho-kettle:kettle-core pentaho-kettle:kettle-engine pentaho-kettle:kettle-ui-swt \
                     org.pentaho.helix.patched:pdi-pur-plugin-core pentaho:pentaho-scheduler-core \
                     org.pentaho.reporting.plugin:classic-core-platform-plugin; do
             a=${ga##*:}
@@ -245,7 +247,7 @@ jobs:
           else would="FAIL: the registry answered $code"; fi
           echo "oak-shaded-guava 2.8.0, the publish would: $would" | tee -a "$GITHUB_STEP_SUMMARY"
           # the jars, built next to served; a jar the registry doesn't have yet is "not published yet"
-          for ga in pentaho-kettle:kettle-core pentaho-kettle:kettle-engine; do
+          for ga in pentaho-kettle:kettle-core pentaho-kettle:kettle-engine pentaho-kettle:kettle-ui-swt; do
             a=${ga##*:}
             if "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -q -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
                 -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$ga:$VERSION" -Dtransitive=false; then
