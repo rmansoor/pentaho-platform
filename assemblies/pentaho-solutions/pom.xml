@@ -110,6 +110,15 @@
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
                 </artifactItem>
+                <!-- CWBA-573: cloud storage connections and scheduled output, moved out of data-access; data-access
+                     reads datasets from these connections through the service this plugin publishes -->
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>helix-cloud-storage-plugin</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
                   <artifactId>pentaho-scheduler-plugin</artifactId>

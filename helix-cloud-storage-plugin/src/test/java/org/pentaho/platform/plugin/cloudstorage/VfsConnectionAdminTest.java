@@ -57,6 +57,8 @@ public class VfsConnectionAdminTest {
   private final MemoryProvider memory = new MemoryProvider();
   private final ObjectMapper mapper = new ObjectMapper();
   private final TestSecrets secrets = new TestSecrets( "this-server" );
+  /** The PDI file connections' names data-access reports (reservedNames). */
+  private final List<String> pdiConnections = new ArrayList<>( List.of( "etl" ) );
   private VfsConnectionAdmin admin;
   private VfsConnectionServiceImpl service;
 
@@ -94,7 +96,7 @@ public class VfsConnectionAdminTest {
 
       @Override
       public List<String> reservedNames() {
-        return List.of( "etl" );
+        return pdiConnections;
       }
 
       @Override
@@ -122,6 +124,61 @@ public class VfsConnectionAdminTest {
     r.prefix = "exports";
     r.shares = List.of( shares );
     return r;
+  }
+
+  /**
+   * On the server the handle opens only what is saved in the plugin's file, by connection id and field. A new
+   * connection, or a test of new secrets, must still be checked with the secrets as sent.
+   */
+  @Test
+  public void secretsAreCheckedAsSentWhenTheOpenerReadsOnlyWhatIsSaved() {
+    VfsConnectionServiceImpl.SecretOpener fromTheFile = ( record, field ) -> store.get().stream()
+      .filter( saved -> saved.getId().equals( record.getId() ) ).findFirst()
+      .map( saved -> secrets.open( saved, field ) ).orElse( "" );
+    VfsConnectionServiceImpl handleService = new VfsConnectionServiceImpl( store, fromTheFile, u -> roles.getOrDefault( u, List.of() ),
+      "Administrator", type -> "mem".equals( type ) ? Optional.of( memory ) : Optional.empty(), audit::add );
+    VfsConnectionAdmin handleAdmin = new VfsConnectionAdmin( platform( () -> true ), store, secrets::seal, handleService,
+      () -> List.of( memory ), audit::add );
+
+    assertNull( handleAdmin.test( null, request( "Sales bucket" ) ) );
+    VfsConnectionAdmin.AdminView v = handleAdmin.create( request( "Sales bucket" ) );
+    assertEquals( Map.of( "secretKey", true ), v.secrets );
+    assertNull( handleAdmin.test( v.id, null ) );
+    assertEquals( MemoryProvider.GOOD_SECRET, memory.lastSecrets.get( "secretKey" ) );
+
+    // a test of another secret uses that one, not the saved one
+    VfsConnectionAdmin.Request wrong = new VfsConnectionAdmin.Request();
+    wrong.secrets = Map.of( "secretKey", "not-the-secret-123" );
+    assertNotNull( handleAdmin.test( v.id, wrong ) );
+    assertEquals( "not-the-secret-123", memory.lastSecrets.get( "secretKey" ) );
+  }
+
+  /** data-access's marker for a locked key (two different keys), by name as the plugin sees it. */
+  static final class SecretKeyLocked extends IllegalStateException {
+    SecretKeyLocked() {
+      super( "locked" );
+    }
+  }
+
+  /** CWBA-573: with a locked key the client is told an administrator must resolve the server's key, not to enter secrets again. */
+  @Test
+  public void aLockedKeyIsAnAdministratorsMatterNotAReasonToEnterSecretsAgain() {
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Sales bucket" ) );
+    VfsConnectionServiceImpl.SecretOpener locked = ( record, field ) -> {
+      throw new IllegalStateException( "The server has two different keys for stored secrets", new SecretKeyLocked() );
+    };
+    VfsConnectionServiceImpl lockedService = new VfsConnectionServiceImpl( store, locked, u -> roles.getOrDefault( u, List.of() ),
+      "Administrator", type -> "mem".equals( type ) ? Optional.of( memory ) : Optional.empty(), audit::add );
+    VfsConnectionAdmin lockedAdmin = new VfsConnectionAdmin( platform( () -> true ), store, secrets::seal, lockedService,
+      () -> List.of( memory ), audit::add );
+    VfsConnectionAdmin.Request edit = new VfsConnectionAdmin.Request();
+    edit.settings = Map.of( "region", "us-east-2" );
+    ApiException e = refused( () -> lockedAdmin.update( v.id, edit ) );
+    assertTrue( e.getMessage(), e.getMessage().contains( "an administrator must resolve the server's secret key" ) );
+    assertFalse( e.getMessage(), e.getMessage().contains( "enter them again" ) );
+    String tested = lockedAdmin.test( v.id, null );
+    assertTrue( tested, tested.contains( VfsConnectionServiceImpl.KEY_LOCKED ) );
+    assertFalse( tested, tested.contains( "Administration" ) );
   }
 
   private static ApiException refused( Runnable r ) {
@@ -532,5 +589,32 @@ public class VfsConnectionAdminTest {
     assertEquals( "the new connection is not lost", 2, store.get().size() );
     assertEquals( "the removed share does not come back", List.of( "Business Analyst" ),
       store.byId( v.id ).get().getShares().stream().map( VfsConnectionRecord.Share::getName ).collect( Collectors.toList() ) );
+  }
+
+  @Test
+  public void aNewNameMayNotBeAPdiConnectionsIgnoringCase() {
+    pdiConnections.add( "Sales" );
+    assertEquals( "name", refused( () -> admin.create( request( "sales" ) ) ).getPath() );
+    assertEquals( "name", refused( () -> admin.create( request( "ETL" ) ) ).getPath() );
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Sales bucket" ) );
+    assertEquals( "name", refused( () -> admin.update( v.id, request( "SALES" ) ) ).getPath() );
+    assertEquals( "Sales bucket", admin.get( v.id ).name );
+  }
+
+  @Test
+  public void aConnectionThatAlreadyHasAPdiConnectionsNameIsKeptEditableAndWarnedAbout() {
+    VfsConnectionAdmin.AdminView v = admin.create( request( "Archive" ) );
+    assertNull( admin.get( v.id ).warnings );
+    pdiConnections.add( "ARCHIVE" ); // a PDI connection made later with the same name, other case
+    VfsConnectionAdmin.AdminView seen = admin.get( v.id );
+    assertEquals( 1, seen.warnings.size() );
+    assertTrue( seen.warnings.get( 0 ).contains( "\"ARCHIVE\"" ) );
+    assertTrue( admin.list().stream().anyMatch( x -> x.id.equals( v.id ) && x.warnings != null ) );
+    // it can still be changed under its own name (other case too), and is never renamed or deleted for it
+    VfsConnectionAdmin.Request edit = request( "archive" );
+    VfsConnectionAdmin.AdminView changed = admin.update( v.id, edit );
+    assertEquals( "archive", changed.name );
+    assertTrue( changed.warnings.stream().anyMatch( w -> w.contains( "PDI file connection" ) ) );
+    assertEquals( 1, store.get().size() );
   }
 }
