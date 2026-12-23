@@ -104,6 +104,9 @@ public class CloudStorageRegistrar {
 
   /** Spring's init-method. */
   public void register() {
+    // CWBA-791: the cloud SDKs send tokens and keys over HTTP clients whose loggers write headers below INFO
+    // (Google Cloud Storage over HttpTransport); held before any connection is opened
+    org.pentaho.helix.connector.spi.HttpHeaderLogs.hold();
     try {
       if ( registry.has( IVfsConnectionService.class ) ) {
         LOG.error( "Cloud storage didn't start its VFS connections service: another one is registered (an older "
