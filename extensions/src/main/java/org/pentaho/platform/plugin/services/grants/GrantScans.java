@@ -111,6 +111,10 @@ public final class GrantScans {
       Element s = (Element) steps.item( i );
       GrantScope.Access a = NATIVE_STEPS.get( child( s, "type" ) );
       String used = child( s, "connector_connection" );
+      if ( used == null ) {
+        // saved before CWBA-624f
+        used = child( s, "connection" );
+      }
       if ( a == null || used == null || used.isBlank() ) {
         continue;
       }

@@ -305,11 +305,14 @@ public class RunGrantsResourceTest {
         <step><name>out</name><type>HelixConnectorOutput</type><connector_connection>sink</connector_connection></step>
         <step><name>kept</name><type>HelixConnectorInput</type><connector_connection>vault</connector_connection></step>
         <step><name>dyn</name><type>HelixConnectorOutput</type><connector_connection>${LAKE}</connector_connection></step>
+        <step><name>old</name><type>HelixConnectorOutput</type><connection>legacy</connection></step>
       </transformation>""";
     GrantScope scope = GrantScans.scan( List.of( ktr ) );
     assertTrue( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.READ ) );
     assertFalse( scope.covers( GrantScope.Kind.NATIVE, "lake", GrantScope.Access.WRITE ) );
     assertTrue( scope.covers( GrantScope.Kind.NATIVE, "sink", GrantScope.Access.WRITE ) );
+    // a step saved before CWBA-624f names it in <connection>
+    assertTrue( scope.covers( GrantScope.Kind.NATIVE, "legacy", GrantScope.Access.WRITE ) );
     // a native step's connection is never taken for a database connection
     assertFalse( scope.covers( GrantScope.Kind.JDBC, "lake", GrantScope.Access.READ ) );
     assertEquals( 1, scope.asks().size() );
