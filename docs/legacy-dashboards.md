@@ -25,16 +25,21 @@ in Studio Dashboards.
 
 ## Installing them
 
-Install the four packages in this order, because CDE needs the other three: `pentaho-cdf`, `cda`, `cgg`, then
-`pentaho-cdf-dd`. Use either of these:
+Install the four packages in this order: `pentaho-cdf`, `cda`, `cgg`, then `pentaho-cdf-dd`. CDE needs the other
+three already installed, not just waiting for the next start. So CDE goes in after they are in place.
 
-- **Administration > Plugins > Install a package**, once for each `.hpk` file, then restart; or
-- the command line with the server stopped:
+- **Administration > Plugins > Install or upgrade…:**
+  1. Install the first three packages.
+  2. Restart.
+  3. Install `pentaho-cdf-dd`.
+  4. Restart again.
+- **The command line**, with the server stopped. `apply` puts the first three in place without a start:
 
   ```
   ./helix-plugins.sh install pentaho-cdf-<version>.hpk
   ./helix-plugins.sh install cda-<version>.hpk
   ./helix-plugins.sh install cgg-<version>.hpk
+  ./helix-plugins.sh apply
   ./helix-plugins.sh install pentaho-cdf-dd-<version>.hpk
   ./start-pentaho.sh
   ```
@@ -48,7 +53,19 @@ Until package signing is set up, the packages are CI builds without a signature.
 
 ## Removing them
 
-Remove `pentaho-cdf-dd` first, then the other three, and restart. CDF and CDE dashboards then stop opening. The
+Remove `pentaho-cdf-dd` first. The other three can be removed once it is gone, not just waiting for the next start.
+In the console, that means removing CDE, restarting, then removing the other three and restarting again. On the
+command line, with the server stopped:
+
+```
+./helix-plugins.sh remove pentaho-cdf-dd
+./helix-plugins.sh apply
+./helix-plugins.sh remove cgg
+./helix-plugins.sh remove cda
+./helix-plugins.sh remove pentaho-cdf
+```
+
+After the next start, CDF and CDE dashboards no longer open. The
 dashboards and the samples stay in the repository, because users may have changed or copied them. Delete the
 `/public/plugin-samples` folder yourself if you no longer want it.
 
