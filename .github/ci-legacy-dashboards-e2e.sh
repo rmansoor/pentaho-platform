@@ -110,9 +110,16 @@ get() { curl -sS -u admin:password -o "$WORK/body" -w '%{http_code}' "$BASE/${1/
 ids() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/plugin-manager/ids"; }
 registered() { ids | grep -q "\"$1\""; }
 # a POST signed in by the session cookie, without the CSRF token: 403 with X-CSRF-REJECTED when the path isn't exempt
+# (a fresh form sign-in each time, as ci-oak-smoke.sh does: sessions don't survive the restarts between the steps)
 csrf_rejected() {
-  [ -f "$JAR" ] || curl -sS -o /dev/null -c "$JAR" -d j_username=admin -d j_password=password "$BASE/j_spring_security_check"
-  curl -sS -o /dev/null -D - -b "$JAR" -X POST -d path=/x "$BASE/$1" | grep -qi '^X-CSRF-REJECTED: true'
+  local signin got
+  rm -f "$JAR"
+  signin=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -c "$JAR" -b "$JAR" \
+    --data-urlencode j_username=admin --data-urlencode j_password=password "$BASE/j_spring_security_check")
+  [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
+  got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X POST -d path=/x "$BASE/$1" | tr -d '\r')
+  echo "  POST $1 without the CSRF token: $(head -1 <<< "$got")$(grep -qi '^x-csrf-rejected: true' <<< "$got" && echo ', X-CSRF-REJECTED')" >&2
+  grep -qi '^x-csrf-rejected: true' <<< "$got"
 }
 # waits for a repository file (the default content is imported in the background after the start)
 wait_for_file() {
