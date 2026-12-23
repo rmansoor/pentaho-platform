@@ -95,7 +95,7 @@ describe('Sharing', () => {
     expect(within(sheet).getByRole('tab', { name: 'Sharing', selected: true })).toBeInTheDocument();
     const inherit = await within(sheet).findByRole('switch', { name: /Use the folder's permissions/ });
     expect(inherit).toHaveAttribute('aria-checked', 'true');
-    expect(within(sheet).getByRole('checkbox', { name: 'Read for Authenticated' })).toBeDisabled();
+    expect(within(sheet).getByRole('checkbox', { name: 'Read for Everyone who can sign in' })).toBeDisabled();
     expect(within(sheet).getByText('Always has full access')).toBeInTheDocument();
     expect(within(sheet).queryByLabelText('Add a user or role')).not.toBeInTheDocument();
   });
@@ -129,14 +129,16 @@ describe('Sharing', () => {
 
     const inherit = await within(sheet).findByRole('switch', { name: /Use the folder's permissions/ });
     await user.click(inherit);
-    await user.click(within(sheet).getByRole('button', { name: 'Remove Authenticated' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Remove Everyone who can sign in' }));
     const table = () => within(sheet).getByRole('table', { name: 'Who has access' });
-    expect(within(table()).queryByText('Authenticated')).not.toBeInTheDocument();
+    expect(within(table()).queryByText('Everyone who can sign in')).not.toBeInTheDocument();
     // It's offered again in the picker.
     expect(within(within(sheet).getByLabelText('Add a user or role')).getByRole('option', { name: 'Authenticated' })).toBeInTheDocument();
 
     await user.click(inherit);
-    expect(within(table()).getByText('Authenticated')).toBeInTheDocument();
+    // in plain words, with the role's own name under it (CWBA-785)
+    expect(within(table()).getByText('Everyone who can sign in')).toBeInTheDocument();
+    expect(within(table()).getByText('Role · Authenticated')).toBeInTheDocument();
     // Back where it started: nothing to save.
     expect(within(sheet).getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
   });
