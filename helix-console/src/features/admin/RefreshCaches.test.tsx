@@ -107,6 +107,6 @@ describe('Command palette: refresh caches', () => {
     await user.keyboard('{Control>}k{/Control}');
     const palette = await screen.findByRole('dialog', { name: 'Command palette' });
     await user.type(within(palette).getByRole('combobox'), 'refresh');
-    expect(within(palette).getByText('No matching commands')).toBeInTheDocument();
+    expect(within(palette).getByText(/^No matching pages, favorites or commands/)).toBeInTheDocument();
   });
 });
