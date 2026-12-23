@@ -1333,7 +1333,7 @@ function ColumnsTable({
               <td className="px-3 py-1.5">
                 <span className="font-mono text-[12.5px]">{r.sourceName}</span>
                 {r.change && <ChangeBadge row={r} />}
-                {r.table && <span className="block text-[11.5px] text-fg-muted">{r.table}</span>}
+                {r.table && <span className="block text-[12px] text-fg-muted">{r.table}</span>}
               </td>
               <td className="px-3 py-1.5">
                 <input
@@ -1433,7 +1433,7 @@ function ChangeBadge({ row }: { row: ColumnRow }) {
         ? t('datasets.editor.changes.renamed', { name: row.was?.sourceName ?? '' })
         : t('datasets.editor.changes.retyped', { type: t(`datasets.editor.types.${row.was?.type ?? 'STRING'}`) });
   return (
-    <span className={cn('ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold', row.change === 'new' ? 'bg-accent-soft text-accent' : 'bg-warning-soft text-warning-fg')}>
+    <span className={cn('ml-2 rounded-full px-2 py-0.5 text-[12px] font-semibold', row.change === 'new' ? 'bg-accent-soft text-accent' : 'bg-warning-soft text-warning-fg')}>
       {text}
     </span>
   );
@@ -1483,7 +1483,7 @@ function SourceChanges({
               <div className="flex min-w-[200px] flex-1 flex-col">
                 <span className="font-mono text-[12.5px]">
                   {t('datasets.editor.changes.gone', { name, type: t(`datasets.editor.types.${m.column.type}`) })}
-                  {m.column.table && <span className="ml-2 font-sans text-[11.5px] text-fg-muted">{m.column.table}</span>}
+                  {m.column.table && <span className="ml-2 font-sans text-[12px] text-fg-muted">{m.column.table}</span>}
                 </span>
                 <span className="text-[12px] text-fg-muted">
                   {m.uses.length === 0

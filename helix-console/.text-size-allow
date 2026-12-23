@@ -1,0 +1,3 @@
+# CWBA-831: text drawn to scale with the content, not UI chrome.
+# The diagram package draws model and lineage diagrams that zoom.
+packages/diagram/**

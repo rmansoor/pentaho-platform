@@ -68,6 +68,30 @@ public class ScheduleOutputFolderFilterTest {
     assertEquals( List.of( "/public/Team Reports" ), asked );
   }
 
+  /** CWBA-832: a Report Designer draft is its author's unsaved report: it is saved in a folder before it is scheduled. */
+  @Test
+  public void aReportDesignerDraftIsNotScheduled() throws Exception {
+    String draft = "/home/suzy/.drafts/0f8fad5b-d9cb-469f-a165-70867728950e.prpt";
+    MockHttpServletRequest update = at( "/pentaho/plugin/scheduler-plugin/api/scheduler/job/update", "application/json",
+      "{\"jobId\":\"suzy\\tSales\\t1\",\"inputFile\":\"" + draft + "\",\"outputFile\":\"/home/suzy\"}" );
+    for ( MockHttpServletRequest req : List.of(
+      post( "{\"jobName\":\"Sales\",\"inputFile\":\"" + draft + "\",\"outputFile\":\"/home/suzy\"}" ),
+      post( "{\"jobName\":\"Sales\",\"inputFile\":\"//home/suzy/./.drafts/0f8fad5b-d9cb-469f-a165-70867728950e.prpt\",\"outputFile\":\"/home/suzy\"}" ),
+      update ) ) {
+      MockHttpServletResponse res = refused( filter, req );
+      assertEquals( 400, res.getStatus() );
+      assertTrue( res.getContentAsString(), res.getContentAsString().contains( "unsaved report" ) );
+    }
+    // a saved report, and names that only look like a draft, are scheduled as before
+    for ( String input : List.of( "/home/suzy/Sales.prpt", "/home/suzy/.drafts/Sales.prpt",
+      "/home/suzy/.drafts/0F8FAD5B-D9CB-469F-A165-70867728950E.prpt" ) ) {
+      MockFilterChain chain = new MockFilterChain();
+      filter.doFilter( post( "{\"jobName\":\"Sales\",\"inputFile\":\"" + input + "\",\"outputFile\":\"/home/suzy\"}" ),
+        new MockHttpServletResponse(), chain );
+      assertNotNull( input, chain.getRequest() );
+    }
+  }
+
   @Test
   public void aFolderTheUserCantWriteToIsRefusedAndThePluginNotCalled() throws Exception {
     MockFilterChain chain = new MockFilterChain();

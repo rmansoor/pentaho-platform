@@ -206,7 +206,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                       <span
                         title={d.published ? t('datasets.publishedAs', { name: d.published.catalogName }) : undefined}
                         className={cn(
-                          'shrink-0 rounded-full px-2 py-px text-[11.5px] font-semibold',
+                          'shrink-0 rounded-full px-2 py-px text-[12px] font-semibold',
                           d.published ? 'bg-success-bg text-success-fg' : 'bg-divider text-fg-muted',
                         )}
                       >
@@ -219,7 +219,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                               `datasets.independentWhat.${d.published.domainDetached && d.published.catalogDetached ? 'both' : d.published.domainDetached ? 'domain' : 'catalog'}`,
                             ),
                           })}
-                          className="shrink-0 rounded-full bg-divider px-2 py-px text-[11.5px] font-semibold text-fg-muted"
+                          className="shrink-0 rounded-full bg-divider px-2 py-px text-[12px] font-semibold text-fg-muted"
                         >
                           {t('datasets.independent')}
                         </span>
@@ -232,7 +232,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                           ]
                             .filter(Boolean)
                             .join(' — ')}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-px text-[11.5px] font-semibold text-accent"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-px text-[12px] font-semibold text-accent"
                         >
                           <BadgeCheck size={13} aria-hidden="true" />
                           {t('datasets.certified')}
@@ -245,14 +245,14 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                             domainId: d.upgraded.domainId,
                             date: (d.upgraded.at && formatDateTime(new Date(d.upgraded.at))) || '',
                           })}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-divider px-2 py-px text-[11.5px] font-semibold text-fg-soft"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-divider px-2 py-px text-[12px] font-semibold text-fg-soft"
                         >
                           <History size={13} aria-hidden="true" />
                           {t('datasets.wizard.badge')}
                         </span>
                       )}
                       {d.warning && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2 py-px text-[11.5px] font-semibold text-warning-fg">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2 py-px text-[12px] font-semibold text-warning-fg">
                           <AlertTriangle size={13} aria-hidden="true" />
                           {t('datasets.refreshFailed')}
                         </span>
@@ -370,7 +370,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate font-semibold">{name}</span>
-                      <span className={cn('shrink-0 rounded-full px-2 py-px text-[11.5px] font-semibold', chip.cls)}>{chip.text}</span>
+                      <span className={cn('shrink-0 rounded-full px-2 py-px text-[12px] font-semibold', chip.cls)}>{chip.text}</span>
                     </span>
                     <span className="truncate text-[12.5px] text-fg-muted">{[w.kind && t(`datasets.wizard.kind.${w.kind}`), w.domainId].filter(Boolean).join(' · ')}</span>
                     {w.reason && <span className="truncate text-[12.5px] text-danger-fg">{w.reason}</span>}

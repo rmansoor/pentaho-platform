@@ -64,6 +64,8 @@ public class RepositoryPublishService {
       logger.error( e );
       throw e;
     }
+    // CWBA-832: nothing is published over a Report Designer draft
+    org.pentaho.platform.repository2.unified.StudioDrafts.refuseDraft( pathId );
     IPlatformImportBundle bundle = buildBundle( pathId, fileContents, overwriteFile );
     try {
       getPlatformImporter().importFile( bundle );
@@ -110,6 +112,8 @@ public class RepositoryPublishService {
       throw e;
     }
 
+    // CWBA-832: nothing is published over a Report Designer draft
+    org.pentaho.platform.repository2.unified.StudioDrafts.refuseDraft( pathId );
     IPlatformImportBundle bundle = prepareBundle( pathId, fileContents, fileProperties );
     try {
       getPlatformImporter().importFile( bundle );
