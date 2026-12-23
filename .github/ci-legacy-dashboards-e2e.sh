@@ -108,7 +108,7 @@ clean_start() {
 
 get() { curl -sS -u admin:password -o "$WORK/body" -w '%{http_code}' "$BASE/$1"; }
 ids() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/plugin-manager/ids"; }
-registered() { ids | jq -e --arg id "$1" 'index($id) != null' >/dev/null; }
+registered() { ids | grep -q "\"$1\""; }
 # a POST signed in by the session cookie, without the CSRF token: 403 with X-CSRF-REJECTED when the path isn't exempt
 csrf_rejected() {
   [ -f "$JAR" ] || curl -sS -o /dev/null -c "$JAR" -d j_username=admin -d j_password=password "$BASE/j_spring_security_check"
