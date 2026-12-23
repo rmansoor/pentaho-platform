@@ -830,6 +830,7 @@ export const datasets: Catalog['datasets'] = {
   },
   assistant: {
     title: 'Asistente de modelado',
+    fileNotLoaded: 'El archivo aún no está cargado: las sugerencias salen del archivo subido, sin valores de ejemplo hasta que se cargue.',
     rulesOnly: 'Las sugerencias se calculan en este servidor a partir de las columnas y sus valores. No se envía nada a ningún sitio.',
     onPrem: 'Las descripciones provienen del modelo de lenguaje en {endpoint}: se le envían los nombres de columna, los tipos, estadísticas sencillas y hasta tres valores que usted puede ver.',
     sendsData: 'Las descripciones provienen de {provider}: se envían a {who} los nombres de columna, los tipos, estadísticas sencillas y hasta tres valores que usted puede ver.',

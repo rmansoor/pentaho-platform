@@ -830,6 +830,7 @@ export const datasets: Catalog['datasets'] = {
   },
   assistant: {
     title: 'Assistant de modélisation',
+    fileNotLoaded: 'Le fichier n’est pas encore chargé : les suggestions viennent du fichier envoyé, sans valeurs d’exemple jusqu’à son chargement.',
     rulesOnly: 'Les suggestions sont calculées sur ce serveur à partir des colonnes et de leurs valeurs. Rien n’est envoyé ailleurs.',
     onPrem: 'Les descriptions proviennent du modèle de langage à l’adresse {endpoint} : les noms de colonnes, les types, des statistiques simples et jusqu’à trois valeurs que vous pouvez voir lui sont envoyés.',
     sendsData: 'Les descriptions proviennent de {provider} : les noms de colonnes, les types, des statistiques simples et jusqu’à trois valeurs que vous pouvez voir sont envoyés à {who}.',
