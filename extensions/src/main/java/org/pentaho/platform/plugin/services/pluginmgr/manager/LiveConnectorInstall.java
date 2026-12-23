@@ -185,7 +185,10 @@ public final class LiveConnectorInstall {
     return Optional.empty();
   }
 
-  /** The staged server part: only plugin.xml (a bare element), connectors/ and notes. */
+  /**
+   * The staged server part: only plugin.xml (a bare element), connectors/ and notes, beside the checksums the plugin
+   * manager writes (CWBA-799).
+   */
   static Optional<String> notConnectorOnly( Path staged ) throws IOException {
     if ( !Files.isDirectory( staged, LinkOption.NOFOLLOW_LINKS ) ) {
       return Optional.of( "its staged files are missing" );
@@ -199,6 +202,10 @@ public final class LiveConnectorInstall {
           pluginXml = true;
         } else if ( name.equals( ConnectorDescriptor.FOLDER ) && Files.isDirectory( p, LinkOption.NOFOLLOW_LINKS ) ) {
           connectors = true;
+        } else if ( name.equals( org.pentaho.helix.plugins.pkg.InstalledFiles.FILE )
+          && Files.isRegularFile( p, LinkOption.NOFOLLOW_LINKS ) ) {
+          // the checksums the plugin manager writes at staging (CWBA-799), not part of the package
+          continue;
         } else if ( !( NOTES.matcher( name ).matches() && Files.isRegularFile( p, LinkOption.NOFOLLOW_LINKS ) ) ) {
           return Optional.of( "it carries more than connectors (" + name + ")" );
         }
