@@ -532,6 +532,39 @@ public class JcrBackedDatasourceMgmtServiceTest {
     }
   }
 
+  /** CWBA-801: the refusal stays the cause, so the REST layer answers 422 instead of 500. */
+  @Test
+  public void aRefusedSecretIsKeptAsTheCause() throws Exception {
+    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+      java.nio.file.Files.createTempDirectory( "cwba801" ).resolve( "secrets.key" ).toString() );
+    try {
+      IUnifiedRepository repo = mock( IUnifiedRepository.class );
+      doReturn( new RepositoryFile.Builder( "123", "databases" ).folder( true ).build() ).when( repo ).getFile(
+        "/etc/pdi/databases" );
+      doReturn( reservedChars ).when( repo ).getReservedChars();
+      IConnectorDialect dialect = mock( IConnectorDialect.class );
+      org.mockito.Mockito.lenient().when( dialect.secretProperties() ).thenReturn( java.util.Set.of( "password" ) );
+      IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
+      // an encrypted value this new connection never saved
+      IDatabaseConnection c = connectorConnection(
+        org.pentaho.platform.engine.security.secrets.ServerSecrets.server().seal( "x", "elsewhere" ) );
+      org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( c.getDatabaseType() ) );
+      org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
+      JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
+      when( spy.hasDataAccessPermission() ).thenReturn( true );
+
+      try {
+        spy.createDatasource( c );
+        Assert.fail( "a value it never saved was stored" );
+      } catch ( DatasourceMgmtServiceException e ) {
+        Assert.assertTrue( String.valueOf( e.getCause() ), e.getCause() instanceof ConnectorSecrets.Refused );
+      }
+      verify( repo, org.mockito.Mockito.never() ).createFile( any(), any(), any(), any() );
+    } finally {
+      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+    }
+  }
+
   @Test
   public void aConnectionOfAConnectorThatIsNotInstalledIsNotStored() throws Exception {
     IUnifiedRepository repo = mock( IUnifiedRepository.class );
