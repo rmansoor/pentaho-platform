@@ -170,6 +170,40 @@ describe('VFS connections (CWBA-367, CWBA-392)', () => {
     expect(await screen.findByText(/The user "alice@example.com" isn't known on this server/)).toBeInTheDocument();
   });
 
+  it('the "Usable by workers" switch is on by default and keeps a connection on the server when off (CWBA-741)', async () => {
+    const { user, datasets, card } = await openSettings((d) => {
+      d.vfs.push({
+        id: 'cc-1',
+        name: 'Sales bucket',
+        type: 's3',
+        settings: { auth: 'keys', accessKey: 'AKIA1', region: 'us-east-1' },
+        secrets: {},
+        secretValues: { secretKey: 'kept-secret' },
+        container: 'sales-data',
+        shares: [],
+      });
+    });
+    const sent: Array<Record<string, string | null> | undefined> = [];
+    const update = datasets.updateVfsConnection.bind(datasets);
+    datasets.updateVfsConnection = (id, change) => {
+      sent.push(change.settings);
+      return update(id, change);
+    };
+    await user.click(within(card).getByRole('button', { name: 'Edit Sales bucket' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
+    const toggle = within(dialog).getByRole('switch', { name: /Usable by workers/ });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(datasets.calls).toContain('vfs update cc-1'));
+    expect(sent[0]).toMatchObject({ HELIX_USABLE_BY_WORKERS: 'N' });
+
+    await user.click(await within(card).findByRole('button', { name: 'Edit Sales bucket' }));
+    const again = await screen.findByRole('dialog', { name: 'Edit Sales bucket' });
+    expect(within(again).getByRole('switch', { name: /Usable by workers/ })).not.toBeChecked();
+  });
+
   it('warns that the IAM method reads as the server itself', async () => {
     const { user, card } = await openSettings();
     await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));

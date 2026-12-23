@@ -46,11 +46,15 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -105,6 +109,40 @@ public class JcrBackedDatasourceMgmtServiceTest {
 
   @After
   public void tearDown() throws Exception {
+  }
+
+  /** CWBA-759: without /etc/pdi/databases the server lists no connections instead of failing its start. */
+  @Test
+  public void aMissingDatabasesFolderListsNoConnections() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( null ).when( repo ).getFile( "/etc/pdi/databases" );
+    doReturn( reservedChars ).when( repo ).getReservedChars();
+    JcrBackedDatasourceMgmtService service = new JcrBackedDatasourceMgmtService( repo, new DatabaseDialectService() );
+    assertTrue( service.getDatasources().isEmpty() );
+    assertTrue( service.getDatasourceIds().isEmpty() );
+
+    // not cached as missing: once the folder is there, it is found
+    doReturn( new RepositoryFile.Builder( "123", "databases" ).folder( true ).build() ).when( repo ).getFile(
+      "/etc/pdi/databases" );
+    service.getDatasources();
+    verify( repo ).getChildren( eq( "123" ), anyString() );
+  }
+
+  /** CWBA-759: creating a connection without the folder is refused in words, not with a NullPointerException. */
+  @Test
+  public void creatingAConnectionWithoutTheFolderIsRefusedInWords() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( null ).when( repo ).getFile( "/etc/pdi/databases" );
+    doReturn( reservedChars ).when( repo ).getReservedChars();
+    JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, new DatabaseDialectService() ) );
+    when( spy.hasDataAccessPermission() ).thenReturn( true );
+    try {
+      spy.createDatasource( createDatabaseConnection( EXP_DBMETA_NAME ) );
+      fail( "created without a folder" );
+    } catch ( DatasourceMgmtServiceException e ) {
+      assertTrue( e.getMessage(), e.getMessage().contains( "/etc/pdi/databases" ) );
+    }
+    verify( repo, never() ).createFile( any(), any(), any( NodeRepositoryFileData.class ), nullable( String.class ) );
   }
 
   @Test

@@ -192,6 +192,25 @@ public class VfsConnectionAdminTest {
   }
 
   @Test
+  public void theUsableByWorkersSwitchIsKeptButNeverReachesTheStorage() throws Exception {
+    String key = org.pentaho.platform.api.vfs.IVfsConnectionService.USABLE_BY_WORKERS;
+    VfsConnectionAdmin.Request r = request( "Sales bucket", share( "role", "Business Analyst", "READ" ) );
+    r.settings.put( key, "N" );
+    VfsConnectionAdmin.AdminView v = admin.create( r );
+    assertEquals( "N", store.get().get( 0 ).getSettings().get( key ) );
+    assertFalse( service.usableByWorkers( "suzy", v.id ) );
+    assertNull( admin.test( v.id, null ) );
+    assertFalse( memory.lastConnection.settings().containsKey( key ) );
+    VfsConnectionAdmin.Request on = new VfsConnectionAdmin.Request();
+    on.settings = Map.of( key, "Y" );
+    admin.update( v.id, on );
+    assertTrue( service.usableByWorkers( "suzy", v.id ) );
+    VfsConnectionAdmin.Request bad = new VfsConnectionAdmin.Request();
+    bad.settings = Map.of( key, "maybe" );
+    assertNotNull( refused( () -> admin.update( v.id, bad ) ) );
+  }
+
+  @Test
   public void anAdministratorMakesTestsAndSharesAConnectionWhoseSecretIsNeverShown() throws Exception {
     assertNull( admin.test( null, request( "Sales bucket" ) ) );
     VfsConnectionAdmin.AdminView v = admin.create( request( "Sales bucket", share( "role", "Business Analyst", "READ" ) ) );

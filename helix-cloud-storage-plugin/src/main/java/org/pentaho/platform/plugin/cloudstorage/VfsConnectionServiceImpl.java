@@ -176,6 +176,15 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
     return store.byId( connectionId ).map( c -> accessFor( c, actingUser, rolesNow( actingUser ) ) ).orElse( Set.of() );
   }
 
+  @Override
+  public boolean usableByWorkers( String actingUser, String connectionId ) {
+    if ( accessOf( actingUser, connectionId ).isEmpty() ) {
+      return false;
+    }
+    String v = store.byId( connectionId ).map( c -> c.getSettings().get( USABLE_BY_WORKERS ) ).orElse( null );
+    return v == null || !( "N".equalsIgnoreCase( v.trim() ) || "false".equalsIgnoreCase( v.trim() ) );
+  }
+
   private static VfsConnectionSummary summary( VfsConnectionRecord c, Set<VfsAccess> access ) {
     return new VfsConnectionSummary( c.getId(), c.getName(), c.getType(), access );
   }
@@ -475,6 +484,7 @@ public final class VfsConnectionServiceImpl implements IVfsConnectionService {
     Map<String, String> settings = new LinkedHashMap<>( r.getSettings() );
     String auth = settings.remove( "auth" );
     settings.remove( "preset" );
+    settings.remove( USABLE_BY_WORKERS );
     VfsPath prefix = VfsPath.of( r.getPrefix() == null ? "" : r.getPrefix() );
     return new VfsConnection( r.getType(), r.getName(), r.getContainer() == null ? "" : r.getContainer(), prefix,
       auth == null || auth.isBlank() ? null : auth, settings );

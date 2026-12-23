@@ -13,6 +13,7 @@ import { NoLogsNotice, noLogsReason } from './NoLogs';
 import { WorkerActions } from './WorkerActions';
 import { WorkerPlugins } from './WorkerPlugins';
 import { WorkerRuns } from './WorkerRuns';
+import { WorkerServerRuns } from './WorkerServerRuns';
 
 const when = (iso?: string | null) => (iso ? formatDateTime(new Date(iso)) : undefined);
 
@@ -52,6 +53,8 @@ export function WorkerSheet({ workerId, worker, now, onClose }: { workerId: stri
           <NoJobsNotice worker={w} />
 
           <WorkerActions worker={w} onRemoved={onClose} />
+
+          <WorkerServerRuns worker={w} />
 
           {/* The state already tells a pending or deregistered worker's story; the others need an update. */}
           {noLogs && noLogs !== 'tray.noLogs.pending' && noLogs !== 'tray.noLogs.deregistered' && <NoLogsNotice reason={noLogs} />}

@@ -20,9 +20,23 @@ on:
         description: Also replace the helix-rebrand-latest pre-release with this build
         type: boolean
         default: false
+      # CWBA-692 (decision N1), SWITCHED OFF: Helix plugin packages installed in a separate test zip (bundled-zip job).
+      # The public zip never has them until packages are signed (CWBA-615) and the license lock exists: publish
+      # refuses to run with a non-empty list.
+      bundled_plugins:
+        description: "Test only, never published: Helix plugin packages to install in a bundled zip (comma-separated, or all)"
+        type: string
+        default: ''
+      allow_unsigned:
+        description: "Test only: let unsigned packages into the bundled zip (refused when publish is set)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+env:
+  HELIX_BUNDLED_PLUGINS: ${{ inputs.bundled_plugins }}
 
 concurrency:
   group: pentaho-server-ce-${{ github.ref }}
@@ -149,6 +163,15 @@ jobs:
       - name: Check the server's provides.json
         run: python3 .github/check-provides.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-692: this zip is the one published, so it carries no pre-installed plugins and the provides.json the build
+      # wrote. Its checksum goes to the publish job, which checks the zip it uploads against it.
+      - name: Check that the zip has no pre-installed plugins
+        id: public
+        run: |
+          provides=assemblies/pentaho-server/target/provides/pentaho-solutions/system/.plugin-manager/provides.json
+          python3 .github/check-public-zip.py "${{ steps.zip.outputs.path }}" --provides "$provides"
+          echo "provides-sha256=$(sha256sum "$provides" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
@@ -173,6 +196,7 @@ jobs:
       zip-path: ${{ steps.zip.outputs.path }}
       zip-name: ${{ steps.zip.outputs.name }}
       tool-name: ${{ steps.tool.outputs.name }}
+      provides-sha256: ${{ steps.public.outputs.provides-sha256 }}
 
   # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
   # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:
@@ -245,6 +269,102 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # CWBA-692 (decision N1), SWITCHED OFF: a test zip with Helix plugin packages pre-installed, made only when a manual
+  # run names them (bundled_plugins). Each package is the latest green CI build of its plugin, at its current version
+  # (no releases). The zip's own Plugin Manager installs and applies them (.github/bundle-helix-plugins.sh); the zip
+  # then starts, every plugin must register, and it starts again with nothing waiting or failed. The zip is kept as a
+  # short-lived artifact for tests and is never published: the publish job refuses a run with bundled_plugins set.
+  # Unsigned packages are refused unless allow_unsigned is set, which only works on a run that doesn't publish.
+  # studio-models and studio-pipelines are private repositories, whose builds this workflow can't download.
+  bundled-zip:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.bundled_plugins != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HELIX_ALLOW_UNSIGNED: ${{ inputs.allow_unsigned && 'true' || 'false' }}
+    steps:
+      - name: Refuse unsigned packages on a publishing run
+        if: inputs.allow_unsigned && inputs.publish
+        run: |
+          echo "::error title=allow_unsigned refused (CWBA-692)::allow_unsigned only works on a run with publish off."
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: bundled/zip
+      - name: Download the plugin packages
+        run: |
+          list=${HELIX_BUNDLED_PLUGINS//,/ }
+          [ "$list" != all ] || list="analytics-studio studio-reporting studio-dashboards helix-sso helix-tray"
+          mkdir -p bundled/packages
+          ids=()
+          for name in $list; do
+            case "$name" in
+              analytics-studio) spec=pentaho-analytics-studio:analytics-studio.yml:analytics-studio-SHA ;;
+              studio-reporting) spec=pentaho-studio-reporting:studio-reporting.yml:studio-reporting-SHA ;;
+              studio-dashboards) spec=pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards-SHA ;;
+              helix-sso) spec=pentaho-platform:helix-sso.yml:helix-sso-hpk ;;
+              helix-tray) spec=pentaho-platform:helix-tray.yml:helix-tray-hpk ;;
+              studio-models|studio-pipelines)
+                echo "::error::$name is built in a private repository; this workflow can't download its package"; exit 1 ;;
+              *) echo "::error::Unknown plugin '$name'. Known: analytics-studio studio-reporting studio-dashboards helix-sso helix-tray, or all"; exit 1 ;;
+            esac
+            IFS=: read -r repo wf art <<< "$spec"
+            if [ "$repo" = pentaho-platform ]; then branch=helix-rebrand
+            else branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name); fi
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "$name: rmansoor/$repo@$branch run $id ($sha)"
+            gh run download "$id" -R "rmansoor/$repo" -n "${art/SHA/$sha}" -D "bundled/dl-$name"
+            hpk=$(find "bundled/dl-$name" -name '*.hpk')
+            [ "$(wc -l <<< "$hpk")" = 1 ] && [ -n "$hpk" ] || { echo "::error::Expected one .hpk from $name, found: $hpk"; exit 1; }
+            cp "$hpk" bundled/packages/
+            ids+=( "$name" )
+          done
+          echo "IDS=${ids[*]}" >> "$GITHUB_ENV"
+          ls -l bundled/packages
+      - name: Install them in a copy of the zip
+        run: |
+          out="bundled/${{ needs.build.outputs.zip-name }}"
+          out="${out%.zip}-bundled-TEST-ONLY.zip"
+          [ "$HELIX_ALLOW_UNSIGNED" = false ] || out="${out%.zip}-UNSIGNED.zip"
+          bash .github/bundle-helix-plugins.sh "bundled/zip/${{ needs.build.outputs.zip-name }}" bundled/packages "$out"
+          echo "BUNDLED=$out" >> "$GITHUB_ENV"
+      - name: Start it and check that every plugin registers
+        env:
+          PENTAHO_SMOKE_CONSOLE: '1'
+          PENTAHO_SMOKE_RESTART: '1'
+        run: |
+          export PENTAHO_SMOKE_PREINSTALLED="$IDS"
+          mkdir -p bundled/none
+          # no plugins to add: they are in the zip
+          bash .github/ci-oak-smoke.sh "$BUNDLED" bundled/none "$RUNNER_TEMP/bundled-smoke" data-access $IDS
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundled-zip-logs
+          path: ${{ runner.temp }}/bundled-smoke/pentaho-server/tomcat/logs
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundled-zip-TEST-ONLY
+          path: ${{ env.BUNDLED }}
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
   # A stable public download for other builds (the Studio plugins compile against its jars). Not held back by the
   # smoke job: the smoke uses the plugins' builds, and those builds use this zip, so a red smoke flags the run
   # without stopping the plugins' CI.
@@ -299,13 +419,38 @@ jobs:
         with:
           name: ${{ needs.build.outputs.zip-name }}
           path: e2e/zip
+      # The jar is cached under its version and checksum: Maven Central answers 429 to busy runners (CWBA-624f).
+      - name: H2 from the cache
+        id: h2-cache
+        uses: actions/cache@v4
+        with:
+          path: e2e/h2/h2-2.3.232.jar
+          key: h2-2.3.232-8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
       - name: H2 (the test source and the connector's driver)
+        env:
+          H2_SHA256: 8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
         run: |
           set -euo pipefail
+          jar=e2e/h2/h2-2.3.232.jar
           mkdir -p e2e/h2
-          curl -fsSL --retry 3 -o e2e/h2/h2-2.3.232.jar \
-            https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar
-          echo "8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3  e2e/h2/h2-2.3.232.jar" | sha256sum -c -
+          if [ "${{ steps.h2-cache.outputs.cache-hit }}" != true ]; then
+            # Central, then its other name, then Maven (own retries and settings); waits grow on 429 and 5xx.
+            got=
+            for wait in 0 30 60 120 240; do
+              sleep "$wait"
+              for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+                code=$(curl -sSL -o "$jar.part" -w '%{http_code}' "$base/com/h2database/h2/2.3.232/h2-2.3.232.jar" || true)
+                if [ "$code" = 200 ]; then mv "$jar.part" "$jar"; got=1; break 2; fi
+                echo "::warning::$base answered $code for H2; trying again"
+              done
+            done
+            if [ -z "$got" ]; then
+              mvn -B -ntp -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.interval=30000 \
+                -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504 \
+                dependency:copy -Dartifact=com.h2database:h2:2.3.232 -DoutputDirectory=e2e/h2
+            fi
+          fi
+          echo "$H2_SHA256  $jar" | sha256sum -c -
       - name: Install a connector plugin, then Test connection, a pooled connection, Mondrian and a report on it
         run: bash .github/ci-connector-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connector-e2e" e2e/h2/h2-2.3.232.jar
       - name: Server logs
@@ -325,12 +470,31 @@ jobs:
     permissions:
       contents: write
     steps:
+      # CWBA-692: no public zip with pre-installed plugins until signing (CWBA-615) and the license lock exist. A run
+      # that asks for bundled plugins or unsigned packages is a test run and publishes nothing.
+      - name: Refuse bundled plugins in a published build
+        env:
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned }}
+        run: |
+          if [ -n "$HELIX_BUNDLED_PLUGINS" ]; then
+            echo "::error title=Publish refused (CWBA-692)::bundled_plugins is set ('$HELIX_BUNDLED_PLUGINS'). A public zip ships no pre-installed plugins until packages are signed (CWBA-615) and the license lock exists. Run with publish off to test bundling."
+            exit 1
+          fi
+          if [ "$ALLOW_UNSIGNED" = true ]; then
+            echo "::error title=Publish refused (CWBA-692)::allow_unsigned is set. Unsigned packages are for test runs only; run with publish off."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.zip-name }}
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.tool-name }}
+      - name: Check that the zip has no pre-installed plugins
+        run: python3 .github/check-public-zip.py "${{ needs.build.outputs.zip-name }}" --provides-sha256 "${{ needs.build.outputs.provides-sha256 }}"
       # Swap the asset in place rather than deleting and recreating the release. The old zip stays downloadable until
       # the new one has fully uploaded, so a failed or partial upload leaves the previous build in place. The tag and
       # the pre-release are kept (no new version): only the attached zip changes.
