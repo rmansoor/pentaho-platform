@@ -52,7 +52,7 @@
   -->
   <bean id="csrfProtectionFilter" class="org.pentaho.platform.web.http.security.CsrfProtectionFilter">
     <property name="enforce" value="${system.csrf-enforce:true}" />
-    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check,^/api/repos/[^/]+/(parameter|generatedContent|reportjob)$,^/plugin/reporting/api/jobs/(reserveId|[^/]+/content)$,pentaho-cdf:^/api/repos/pentaho-cdf/,pentaho-cdf-dd:^/api/repos/pentaho-cdf-dd/,cda:^/plugin/cda/api/doQuery,pentaho-cdf:^/plugin/pentaho-cdf/api/getResource}" />
+    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check,^/api/repos/[^/]+/(parameter|generatedContent|reportjob)$,^/plugin/reporting/api/jobs/(reserveId|[^/]+/content)$,pentaho-cdf:^/api/repos/pentaho-cdf/,pentaho-cdf-dd:^/api/repos/pentaho-cdf-dd/,cda:^/plugin/cda/api/doQuery,pentaho-cdf:^/plugin/pentaho-cdf/api/getResource,studio-dashboards:^/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|data|members|file)$}" />
   </bean>
 
   <bean id="authenticationExtensionFilter" class="org.pentaho.platform.web.http.security.AuthenticationExtensionFilter" />
@@ -153,6 +153,18 @@
                                    csrfProtectionFilter,
                                    anonymousProcessingFilter,
                                    exceptionTranslationFilter,
+                                   filterInvocationInterceptorForWS" />
+
+        <!-- [helix] CWBA-715: Studio Dashboards embedded in another site. The page in the other site's frame has no
+             cookies; it proves itself with a short-lived signed embed token in the X-Helix-Embed header, and the plugin
+             runs each request as the token's user. Exact addresses only (studioDashboardsEmbedRequestMatcher), no
+             sign-in and no session, so this chain has no session filters and a refusal saves no request. Issuing the
+             token (embed/authorize) is not here: it needs the user's own sign-in. -->
+        <sec:filter-chain request-matcher-ref="studioDashboardsEmbedRequestMatcher"
+                          filters="webSecurityExtensionFilter,
+                                   csrfProtectionFilter,
+                                   anonymousProcessingFilter,
+                                   statelessExceptionTranslationFilter,
                                    filterInvocationInterceptorForWS" />
 
         <sec:filter-chain pattern="/plugin/**"
@@ -479,6 +491,29 @@
     </property>
   </bean>
 
+  <!-- [helix] CWBA-715: the Studio Dashboards embed addresses, exactly (no query, no trailing slash, case as written).
+       The same list as the access rules in filterInvocationInterceptorForWS and as SESSIONLESS in
+       PentahoAwareCharacterEncodingFilter; EmbedAddressesTest keeps them in step. -->
+  <bean id="studioDashboardsEmbedRequestMatcher" class="org.springframework.security.web.util.matcher.RegexRequestMatcher">
+    <constructor-arg value="\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css|session|refresh|dashboard|data|members|file)\Z" />
+    <constructor-arg><null /></constructor-arg>
+  </bean>
+
+  <!-- [helix] CWBA-715: for chains without a session. A refusal answers 401 and saves no request, so it makes no session. -->
+  <bean id="statelessExceptionTranslationFilter" class="org.springframework.security.web.access.ExceptionTranslationFilter">
+    <constructor-arg>
+      <bean class="org.springframework.security.web.authentication.HttpStatusEntryPoint">
+        <constructor-arg value="UNAUTHORIZED" />
+      </bean>
+    </constructor-arg>
+    <constructor-arg>
+      <bean class="org.springframework.security.web.savedrequest.NullRequestCache" />
+    </constructor-arg>
+    <property name="accessDeniedHandler">
+      <bean class="org.springframework.security.web.access.AccessDeniedHandlerImpl" />
+    </property>
+  </bean>
+
   <bean id="sas" class="org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy" />
 
   <bean id="loginAttemptService" class="org.pentaho.platform.engine.security.LoginAttemptService" scope="singleton">
@@ -726,6 +761,10 @@
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/drivers/content\?[^#\s]*\Z" p:method="GET" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/write\?[^#\s]*\Z" p:method="PUT" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <!-- [helix] CWBA-715: Studio Dashboards embedded in another site, with a signed embed token instead of a sign-in.
+                 Only these addresses, only these methods, no query. The plugin checks the token on every request. -->
+            <bean parent="accessRule" p:pattern="\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|data|members|file)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userroleservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />

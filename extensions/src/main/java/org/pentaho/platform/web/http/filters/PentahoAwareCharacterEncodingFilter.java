@@ -48,12 +48,14 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
 
   /**
    * A Tray worker's addresses in Studio Pipelines: it proves itself with a signed claim or its run's token. And the run
-   * grant addresses (CWBA-624d): a worker proves itself with its run's grant and signature.
+   * grant addresses (CWBA-624d): a worker proves itself with its run's grant and signature. And Studio Dashboards
+   * embedded in another site (CWBA-715): the page proves itself with a signed embed token; exact addresses only.
    */
   static final java.util.regex.Pattern SESSIONLESS = java.util.regex.Pattern.compile(
     "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)"
       + "|/api/grants/v1/(bind|renew|connections/resolve|connections/native|drivers|drivers/content)"
-      + "|/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete|read|write)" );
+      + "|/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete|read|write)"
+      + "|/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css|session|refresh|dashboard|data|members|file)" );
 
   public PentahoAwareCharacterEncodingFilter() {
     super();
