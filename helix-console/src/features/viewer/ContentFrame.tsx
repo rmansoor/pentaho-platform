@@ -1,7 +1,7 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { MantleEvent } from '../../compat/mantle-bridge';
 import { resetContentState } from '../../compat/content-state';
-import { resetPluginModal } from '../../compat/plugin-modal';
+import { resetPluginModal, useConsoleBlocked } from '../../compat/plugin-modal';
 
 /**
  * The single frame that shows plugin content. Gives the frame an id and, when it goes away,
@@ -20,6 +20,14 @@ export function ContentFrame({ src, title, onLoad }: { src: string; title: strin
       resetPluginModal();
     };
   }, [src]);
+  // CWBA-829: when the page opens a dialog, the console's chrome turns inert, so focus left there would be lost and
+  // Escape wouldn't reach the dialog. Move it into the frame, where the dialog has put its own focus.
+  const frame = useRef<HTMLIFrameElement>(null);
+  const blocked = useConsoleBlocked();
+  useEffect(() => {
+    const f = frame.current;
+    if (blocked && f && document.activeElement !== f) f.focus({ preventScroll: true });
+  }, [blocked]);
   useEffect(
     () => () => {
       const fire = (window as unknown as { mantle_fireEvent?: (t: string, e: MantleEvent) => void }).mantle_fireEvent;
@@ -29,6 +37,7 @@ export function ContentFrame({ src, title, onLoad }: { src: string; title: strin
   );
   return (
     <iframe
+      ref={frame}
       id={id}
       name={id}
       src={src}

@@ -15,6 +15,14 @@ for (const kind of ['Report', 'Analysis', 'Dashboard']) {
     await expect(page).toHaveURL(/\/pentaho\/console\/content\?/);
     // the editor itself, not an error page: it has something to press
     await expect(page.frameLocator(`iframe[title="${item}"]`).getByRole('button').first()).toBeVisible({ timeout: 30_000 });
+    // New › Report starts with its chooser open (CWBA-383). A plugin's dialog blocks the console until it closes
+    // (CWBA-829), and Escape reaches it, because the console moves focus into the frame.
+    const chooser = page.frameLocator(`iframe[title="${item}"]`).getByRole('dialog');
+    // It opens once the designer knows whether Quick reports are on; then, or never.
+    if (await chooser.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false)) {
+      await page.keyboard.press('Escape');
+      await expect(chooser).toHaveCount(0);
+    }
 
     await page.getByRole('navigation', { name: 'Areas' }).getByRole('link', { name: 'Home', exact: true }).click();
     await expect(page).toHaveURL(/\/pentaho\/console\/home$/);
