@@ -40,9 +40,10 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
  *   <li>by an administrator, on the Tray page or through {@code /api/pipeline-runs/server-runs}; kept in
  *   {@value #SAVED_FILE}, readable only by the server's account;</li>
  *   <li>by {@code pipelines/server-runs} in pentaho.xml, true or false;</li>
- *   <li>by the older {@code pipelines/use-run-service} in pentaho.xml: true means not allowed;</li>
- *   <li>otherwise not at all: a server upgraded without the setting allows runs in the server, as before, and says so
- *   at start and on the Tray page.</li>
+ *   <li>by the older {@code pipelines/use-run-service} in pentaho.xml: true means not allowed (false, which servers
+ *   shipped by default, decides nothing);</li>
+ *   <li>otherwise not at all: not allowed, so pipelines run only on workers (CWDI-327, once the server came with its
+ *   own worker, CWDI-330). A server upgraded without the setting says so at start and on the Tray page.</li>
  * </ol>
  */
 public class PipelineRunSettings {
@@ -66,7 +67,7 @@ public class PipelineRunSettings {
     CONFIGURATION,
     /** pentaho.xml, the older {@code pipelines/use-run-service}. */
     OLDER_SETTING,
-    /** Nowhere: runs in the server are allowed, as before the switch existed. */
+    /** Nowhere: runs in the server aren't allowed; they run only on workers. */
     NOT_SET
   }
 
@@ -118,7 +119,7 @@ public class PipelineRunSettings {
     if ( "true".equalsIgnoreCase( setting( USE_RUN_SERVICE ) ) ) {
       return new ServerRuns( false, Source.OLDER_SETTING, null, null );
     }
-    return new ServerRuns( true, Source.NOT_SET, null, null );
+    return new ServerRuns( false, Source.NOT_SET, null, null );
   }
 
   /**

@@ -41,7 +41,11 @@ import org.codehaus.enunciate.Facet;
 import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
+import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
+import org.pentaho.helix.plugins.connector.runtime.DriverStore;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
 import org.pentaho.platform.api.vfs.VfsAccess;
 import org.pentaho.platform.api.vfs.VfsConnectionException;
@@ -51,6 +55,7 @@ import org.pentaho.platform.api.vfs.VfsListing;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.engine.security.SecurityHelper;
+import org.pentaho.platform.plugin.services.connectors.Connectors;
 import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
 import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
 import org.pentaho.platform.plugin.services.grants.RunGrants;
@@ -68,6 +73,7 @@ import org.pentaho.platform.plugin.services.grants.RunGrants;
 public class RunGrantsResource {
 
   static final int PER_MINUTE = 120;
+  private static final org.slf4j.Logger AUDIT = org.slf4j.LoggerFactory.getLogger( "org.pentaho.helix.audit.connectors" );
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final int MAX_BODY = 16 * 1024;
   /** Calls per client address in the current minute. */
@@ -89,6 +95,9 @@ public class RunGrantsResource {
   private final AsOwnerNative asOwnerNative;
   private final Clock clock;
   private final Supplier<IVfsConnectionService> vfs;
+  /** The server's connectors and its customer drivers folder (CWBA-772); tests set their own. */
+  Supplier<Optional<ConnectorRegistry>> connectors = Connectors::registry;
+  Supplier<Optional<java.nio.file.Path>> driversRoot = Connectors::drivers;
 
   public RunGrantsResource() {
     this( RunGrants.get(), ( owner, connector, name ) -> SecurityHelper.getInstance().runAsUser( owner,
@@ -239,6 +248,134 @@ public class RunGrantsResource {
         : answer( 409, e.reason().name(), e.getMessage() );
     } catch ( Exception e ) {
       return answer( 409, "OTHER", "the connection can't be opened as saved" );
+    }
+  }
+
+  // ---- Customer-installed drivers (CWBA-772): a worker gets the driver of a connection the run's grant covers ----
+
+  /** One driver file of a connector, as the server has it. */
+  private record DriverFile( String file, java.nio.file.Path path, String sha256, String version ) { }
+
+  /**
+   * Body {@code {"connector": "<id>", "name": "<connection>"}}: the driver files of the connector, when it is one whose
+   * driver the customer installs, it is loaded here, and the run's owner has that connection and may use it on workers.
+   */
+  @POST
+  @Path( "/drivers" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  @SuppressWarnings( "unchecked" )
+  public Response drivers( byte[] body, @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    String connector = field( body, "connector" );
+    String name = field( body, "name" );
+    RunGrants.Use use;
+    try {
+      use = verify( request, body, client, GrantScope.Kind.JDBC, name == null ? "" : name, GrantScope.Access.READ );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    }
+    if ( connector == null || name == null ) {
+      return answer( 400, "BAD_REQUEST", "give the connector id and the connection name" );
+    }
+    Object found = driverFiles( use, connector, name );
+    if ( found instanceof Response r ) {
+      return r;
+    }
+    List<Map<String, Object>> files = new ArrayList<>();
+    for ( DriverFile f : (List<DriverFile>) found ) {
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put( "file", f.file() );
+      m.put( "sha256", f.sha256() );
+      if ( f.version() != null ) {
+        m.put( "version", f.version() );
+      }
+      files.add( m );
+    }
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "connector", connector );
+    out.put( "files", files );
+    return ok( out );
+  }
+
+  /** One of the files {@link #drivers} names; the query is signed. */
+  @GET
+  @Path( "/drivers/content" )
+  @Facet( name = "Unsupported" )
+  @SuppressWarnings( "unchecked" )
+  public Response driverContent( @QueryParam( "connector" ) String connector, @QueryParam( "name" ) String name,
+                                 @QueryParam( "file" ) String file, @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    RunGrants.Use use;
+    try {
+      use = verify( request, new byte[ 0 ], client, GrantScope.Kind.JDBC, name == null ? "" : name,
+        GrantScope.Access.READ );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    }
+    if ( connector == null || name == null || file == null ) {
+      return answer( 400, "BAD_REQUEST", "give the connector id, the connection name and the file" );
+    }
+    Object found = driverFiles( use, connector, name );
+    if ( found instanceof Response r ) {
+      return r;
+    }
+    for ( DriverFile f : (List<DriverFile>) found ) {
+      if ( f.file().equals( file ) ) {
+        AUDIT.info( "connector driver sent to a worker: connector={} file={} sha256={} run-owner={} client={}",
+          connector, f.file(), f.sha256(), use.owner(), client );
+        java.nio.file.Path path = f.path();
+        return Response.ok( (jakarta.ws.rs.core.StreamingOutput) out -> java.nio.file.Files.copy( path, out ),
+          "application/java-archive" ).cacheControl( noStore() ).build();
+      }
+    }
+    return answer( 404, "NOT_FOUND", "the connector " + connector + " uses no driver file named " + file );
+  }
+
+  /** The driver files of a customer connector for a run's connection, or the answer that refuses it. */
+  private Object driverFiles( RunGrants.Use use, String connector, String name ) {
+    Optional<ConnectorRegistry.Connector> c = connectors.get().flatMap( r -> r.connector( connector ) );
+    Optional<java.nio.file.Path> root = driversRoot.get();
+    if ( c.isEmpty() || root.isEmpty()
+      || c.get().descriptor().driver().source() != ConnectorDescriptor.Driver.Source.CUSTOMER ) {
+      return answer( 404, "NOT_FOUND", "this server has no driver of the connector " + connector + " to give" );
+    }
+    try {
+      if ( asOwner.resolve( use.owner(), connector, name ).isEmpty() ) {
+        return answer( 404, "NOT_FOUND", "the run's owner has no connection named " + name + " of that connector" );
+      }
+    } catch ( ServerConnectionResolver.ServerOnlyException e ) {
+      return answer( 403, "SERVER_ONLY", "the connection " + name + " is kept on the server" );
+    } catch ( ConnectorException e ) {
+      if ( e.reason() == ConnectorException.Reason.AUTH ) {
+        return answer( 403, "FORBIDDEN", e.getMessage() );
+      }
+      // a connection that can't open as saved still names its connector: the driver is what the worker lacks
+    } catch ( Exception e ) {
+      return answer( 409, "OTHER", "the connection can't be read as saved" );
+    }
+    try {
+      ConnectorDescriptor d = c.get().descriptor();
+      CustomerDrivers.Found f = CustomerDrivers.find( d, root.get() );
+      if ( !f.ready() ) {
+        return answer( 404, "NOT_FOUND", "this server has no driver of the connector " + connector + " to give" );
+      }
+      DriverStore.Record record = new DriverStore( root.get(), clock ).record( connector );
+      List<DriverFile> out = new ArrayList<>();
+      for ( java.nio.file.Path p : f.jars() ) {
+        String file = p.getFileName().toString();
+        out.add( new DriverFile( file, p, CustomerDrivers.sha256( p ),
+          record.entry( file ).map( DriverStore.Entry::version ).orElse( null ) ) );
+      }
+      return out;
+    } catch ( java.io.IOException e ) {
+      return answer( 409, "OTHER", "the driver files can't be read" );
     }
   }
 

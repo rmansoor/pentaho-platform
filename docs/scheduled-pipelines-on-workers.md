@@ -6,30 +6,30 @@ Schedules, "Run in background", "Run" on a file, action sequences, Spoon and the
 
 ## The switch
 
-- **Allowed** (the default for now): pipelines run in the server as before. Each run inside the server is written to the server's log and audit, with who started it, the file and how it was started.
-- **Not allowed**: they run only on workers. Without a worker service, a run is refused and says why. It never runs in the server instead.
+- **Not allowed** (the default): pipelines run only on workers. The server comes with Tray and one worker of its own. Without a worker service, a run is refused and says why. It never runs in the server instead.
+- **Allowed**: pipelines may run in the server, as in earlier versions. Each run inside the server is written to the server's log and audit, with who started it, the file and how it was started.
 
-An administrator changes it on the Tray page, or with `PUT /pentaho/api/pipeline-runs/server-runs` and `{"allowed": false}`. That needs Administer Security. It counts at once, with no restart. Each change is in the server's log and audit, with the old and the new value. The choice is kept in `pentaho-solutions/system/pipelines/server-runs.properties`, which only the server's account can read.
+An administrator changes it on the Tray page, or with `PUT /pentaho/api/pipeline-runs/server-runs` and `{"allowed": true}` or `{"allowed": false}`. That needs Administer Security. It counts at once, with no restart. Each change is in the server's log and audit, with the old and the new value. The choice is kept in `pentaho-solutions/system/pipelines/server-runs.properties`, which only the server's account can read.
 
-Without a choice there, `pentaho.xml` decides:
+Without a choice there, `pentaho.xml` decides. A new server ships with:
 
 ```xml
 <pipelines>
-  <server-runs>true</server-runs>
+  <server-runs>false</server-runs>
   <overlapping-schedule-runs>false</overlapping-schedule-runs>
 </pipelines>
 ```
 
 ### Upgrading
 
-- **`server-runs` is missing** in the `pentaho.xml` of an upgraded server. Runs inside the server stay allowed, as before. The server says so in its log at every start, and the Tray page shows a notice, until an administrator chooses.
-- **`use-run-service` from an earlier version** is still read while `server-runs` is missing: `true` there means not allowed.
-- **When you choose "not allowed":**
+- **Existing servers without a saved choice stop running pipelines inside the server.** An upgraded server keeps its old `pentaho.xml`, which has no `server-runs`. Unless an administrator has saved a choice on the Tray page, its schedules, "Run", action sequences, Spoon runs and designer runs now go to workers. The server says so in its log at every start, and the Tray page shows a notice, until an administrator chooses. After the upgrade, open the Tray page and check that a worker is connected. If you aren't ready, choose "Inside this server and on workers" there, or set `<server-runs>true</server-runs>` in `pentaho.xml`.
+- **`use-run-service` from an earlier version** is still read while `server-runs` is missing: `true` there means not allowed. `false`, which earlier versions shipped, decides nothing, so the default applies.
+- **What changes with "not allowed":**
   - People who run action sequences that run a saved transformation or job need the right to run pipelines (Execute).
   - Old links to a .ktr or .kjb ask before they run.
   - A Spoon run configuration that sends to this server's own Carte must not send resources with the run.
 
-Switch back to allowed, and new runs go to the server as before. Runs that are already on workers go on, and people can still see and stop them.
+Switch to allowed, and new runs go to the server, as in earlier versions. Runs that are already on workers go on, and people can still see and stop them.
 
 ### What stays in the server either way
 
