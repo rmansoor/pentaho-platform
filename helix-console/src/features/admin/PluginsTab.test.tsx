@@ -65,6 +65,42 @@ describe('Plugins tab', () => {
     expect(within(table).queryByRole('rowheader', { name: /Common UI/ })).not.toBeInTheDocument();
   });
 
+  it('says when CDF or CDE files need the Legacy dashboards packages, and lists them (CWBA-774)', async () => {
+    const legacyDashboards = {
+      installed: false,
+      files: [
+        { path: '/public/Sales/board.wcdf', kind: 'wcdf', owner: 'suzy', lastModified: '2025-03-01T10:00:00Z' },
+        { path: '/public/Sales/q.cda', kind: 'cda', owner: null, lastModified: null },
+      ],
+    };
+    const user = await openPluginsTab(createFixtureAdminSource({ legacyDashboards }));
+    const notice = await screen.findByRole('status', { name: 'Legacy dashboards' });
+    expect(notice).toHaveTextContent('This server has 2 CDF or CDE dashboards');
+    expect(notice).toHaveTextContent('Nothing is installed automatically.');
+    expect(within(notice).getByRole('link', { name: 'Download as CSV' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/plugin-manager\/v1\/legacy-dashboards\?format=csv$/),
+    );
+    await user.click(within(notice).getByRole('button', { name: 'Show the files' }));
+    const list = within(notice).getByRole('table', { name: 'Files that need the Legacy dashboards' });
+    expect(rowOf(list, '/public/Sales/board.wcdf')).toHaveTextContent('CDE dashboardsuzy2025-03-01');
+    expect(rowOf(list, '/public/Sales/q.cda')).toHaveTextContent('CDA query');
+  });
+
+  it('shows no notice on a server without legacy files', async () => {
+    await openPluginsTab();
+    await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(screen.queryByRole('status', { name: 'Legacy dashboards' })).not.toBeInTheDocument();
+  });
+
+  it('lists legacy files without the warning when the packages are installed', async () => {
+    const legacyDashboards = { installed: true, files: [{ path: '/public/a.xcdf', kind: 'xcdf', owner: 'admin', lastModified: null }] };
+    await openPluginsTab(createFixtureAdminSource({ legacyDashboards }));
+    const section = await screen.findByRole('region', { name: 'Legacy dashboards' });
+    expect(section).toHaveTextContent('Files that use the Legacy dashboards: 1.');
+    expect(screen.queryByRole('status', { name: 'Legacy dashboards' })).not.toBeInTheDocument();
+  });
+
   it('names the package a plugin came from', () => {
     expect(sourceName('file:/tmp/helix/studio-reporting-0.2.0.hpk')).toBe('studio-reporting-0.2.0.hpk');
     expect(sourceName('https://plugins.example.com/p/helix%20sso-1.0.hpk?x=1')).toBe('helix sso-1.0.hpk');

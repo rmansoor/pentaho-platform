@@ -71,6 +71,39 @@ dashboards and the samples stay in the repository, because users may have change
 
 ## Upgrading a Pentaho server
 
+### Which files need them (CWBA-774)
+
+**Administration > Plugins** checks the repository for files that need the Legacy dashboards. It searches
+`/public` and `/home` for:
+
+- CDF dashboards (`.xcdf`)
+- CDE dashboards and their layouts (`.wcdf`, `.cdfde`)
+- CDA queries (`.cda`)
+- action sequences (`.xaction`) that name CDF or sit in a folder with a CDF or CDE dashboard
+
+When it finds any and the four packages aren't all installed, a notice shows how many there are. **Show the files**
+lists them with their owner and last change, and **Download as CSV** saves the list. Install the packages to keep
+these files, or rebuild the dashboards in Studio Dashboards. Nothing is installed automatically.
+
+The check stops after 2,000 files, and the page then says that only the first ones are shown.
+
+From the command line, with a Plugin Manager token for a script account (Administration > Plugins > Tokens for
+scripts):
+
+```
+curl -u '<account>:<token>' 'https://<server>/pentaho/api/plugin-manager/v1/legacy-dashboards?format=csv'
+```
+
+Without `format=csv`, the answer is JSON:
+
+- `installed`: whether all four packages are installed;
+- `files`: one entry per file, with `path`, `kind`, `owner` and `lastModified`;
+- `truncated`: whether the check stopped early.
+
+The check sees the files the account calling it may read. An administrator sees all of them; a script account may not.
+
+### Plugins copied in by hand
+
 A server upgraded from Pentaho may still have `pentaho-cdf`, `pentaho-cdf-dd`, `cda` or `cgg` copied into
 `pentaho-solutions/system`. On the Plugins page they show as added outside the Plugin Manager. To keep using CDF or CDE
 dashboards:

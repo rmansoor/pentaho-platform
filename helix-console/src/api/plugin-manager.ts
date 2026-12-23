@@ -68,6 +68,25 @@ export const installedPluginsSchema = z.object({
   wanted: wantedSchema.nullish(),
 });
 
+/** The upgrade check for the Legacy dashboards (CWBA-774): files that need CDF, CDE or CDA. */
+export const legacyDashboardsSchema = z.object({
+  /** All four Legacy dashboards packages are installed. */
+  installed: z.boolean(),
+  packages: z.array(z.string()).nullish(),
+  truncated: z.boolean().nullish(),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      kind: z.string(),
+      owner: z.string().nullish(),
+      lastModified: z.string().nullish(),
+    }),
+  ),
+});
+export type LegacyDashboards = z.infer<typeof legacyDashboardsSchema>;
+/** The same list as CSV, for a spreadsheet or the command line. */
+export const LEGACY_DASHBOARDS_CSV_PATH = `${PLUGIN_MANAGER_ROOT}/legacy-dashboards?format=csv`;
+
 export type InstalledPlugin = z.infer<typeof pluginSchema>;
 export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
 export type PendingPluginChange = z.infer<typeof pendingSchema>;
@@ -111,6 +130,8 @@ export interface PluginActions {
   /** Makes a token for a script account; the secret is in this answer only. */
   createToken(account: string, name: string, days: number): Promise<{ token: ScriptToken; secret: string }>;
   revokeToken(id: string): Promise<void>;
+  /** The upgrade check for the Legacy dashboards (CWBA-774). */
+  legacyDashboards(): Promise<LegacyDashboards>;
 }
 
 /** A token a script signs in with, as `<account>:<token>`, on the Plugin Manager's API only (CWBA-565). */
@@ -249,5 +270,8 @@ export const httpPluginActions: PluginActions = {
   async revokeToken(id) {
     const path = `${PLUGIN_MANAGER_ROOT}/tokens/${encodeURIComponent(id)}`;
     await ok(await send('DELETE', path), path);
+  },
+  async legacyDashboards() {
+    return getJson(`${PLUGIN_MANAGER_ROOT}/legacy-dashboards`, legacyDashboardsSchema);
   },
 };

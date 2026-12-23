@@ -1,5 +1,5 @@
 import { ApiError } from '../http';
-import { PluginRefusedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type PluginActions, type PluginPreview, type ScriptToken } from '../plugin-manager';
+import { PluginRefusedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type ScriptToken } from '../plugin-manager';
 
 const refuse = (reason: string, message: string) => new PluginRefusedError([{ reason, message }]);
 
@@ -18,7 +18,10 @@ function compare(a: string, b: string): number {
  * <id>-<version>.hpk; "bad" in the name is refused; plugins with signIn need a ticket from the local administrator
  * check, which passes for an administrator's password in `passwords`.
  */
-export function createFixturePluginActions(state: { current: InstalledPlugins }, passwords: Map<string, string>): PluginActions & {
+export function createFixturePluginActions(
+  state: { current: InstalledPlugins; legacy?: LegacyDashboards },
+  passwords: Map<string, string>,
+): PluginActions & {
   calls: string[];
 } {
   const calls: string[] = [];
@@ -135,6 +138,9 @@ export function createFixturePluginActions(state: { current: InstalledPlugins },
       const i = tokens.findIndex((x) => x.id === id);
       if (i < 0) throw new ApiError(404, id, '404 Not Found');
       tokens.splice(i, 1);
+    },
+    async legacyDashboards() {
+      return structuredClone(state.legacy ?? { installed: false, files: [] });
     },
   };
   return Object.assign(actions, { calls });
