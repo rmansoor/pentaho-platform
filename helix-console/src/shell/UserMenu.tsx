@@ -53,6 +53,12 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
             label: t('shell.account.signOut'),
             icon: <LogOut size={15} aria-hidden="true" />,
             onSelect: () => {
+              // the sign-in page says "You have signed out." once (CWBA-785)
+              try {
+                window.sessionStorage.setItem('helix.signedOut', '1');
+              } catch {
+                /* storage blocked: no notice */
+              }
               window.location.assign(LOGOUT_URL);
             },
           },

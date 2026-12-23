@@ -38,6 +38,10 @@ test('Sign out ends the session, and Back shows nothing', { tag: ['@ACC-05'] }, 
   await account(page, user).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByLabel('Password')).toBeVisible();
+  // says so, once (CWBA-785)
+  await expect(page.getByRole('status').filter({ hasText: 'You have signed out.' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('You have signed out.')).toBeHidden();
 
   await page.goBack();
   await expect(account(page, user)).toHaveCount(0);
