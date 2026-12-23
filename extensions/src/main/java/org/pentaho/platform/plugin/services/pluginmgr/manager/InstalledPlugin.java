@@ -41,7 +41,23 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public record InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
                                boolean builtIn, Status status, String reason, String source, String sha256,
                                String installedAt, String installedBy, java.util.List<String> data,
-                               boolean signIn, boolean canRollBack ) {
+                               boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin ) {
+
+  /** Where a plugin came from (CWBA-761). */
+  public static final String FROM_PACKAGE = "package";
+  /** Ships with Helix: a part of the platform, or a plugin in the server's own assembly. */
+  public static final String FROM_HELIX = "helix";
+  /** Copied into the system folder by hand, not installed with the Plugin Manager. */
+  public static final String FROM_ADDED = "added";
+
+  /** Without the CWBA-761 fields: not a part; from a package unless built in. */
+  public InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
+                          boolean builtIn, Status status, String reason, String source, String sha256,
+                          String installedAt, String installedBy, java.util.List<String> data,
+                          boolean signIn, boolean canRollBack ) {
+    this( id, name, version, vendor, kind, license, builtIn, status, reason, source, sha256, installedAt, installedBy,
+      data, signIn, canRollBack, false, null, builtIn ? FROM_ADDED : FROM_PACKAGE );
+  }
 
   public enum Status {
     RUNNING( "running" ), FAILED( "failed" ), DISABLED( "disabled" ), RESTART_NEEDED( "restart-needed" );
