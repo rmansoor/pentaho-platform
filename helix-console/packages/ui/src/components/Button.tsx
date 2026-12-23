@@ -4,9 +4,12 @@ import { cn } from '../lib/cn';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline';
 export type ButtonSize = 'sm' | 'md';
 
+// A button that can't be used looks it, whether it is `disabled` or `aria-disabled` (CWBA-777). aria-disabled keeps it
+// focusable, so its `title` can say why; it must not look like it would work.
 const base =
   'inline-flex items-center justify-center gap-2 rounded-control font-semibold whitespace-nowrap ' +
-  'transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'transition-colors disabled:cursor-not-allowed disabled:opacity-50 ' +
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-ink font-bold hover:bg-accent-hover',

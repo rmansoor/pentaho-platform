@@ -4,7 +4,8 @@ import { expect, request as apiRequest, test, type APIRequestContext, type Page 
  * Single sign-on, end to end (CWBA-292): a real browser, the server's sign-in page, the test Keycloak
  * (realm "helix", see helix-sso-plugin/src/test/keycloak) and the Helix SSO plugin configured for it
  * with sso.registrations=keycloak and the role map helix-analysts -> Business Analyst, Report Author;
- * helix-admins -> Administrator.
+ * helix-admins -> Administrator. The plugin ships with no provider: configure.ts (the global setup) adds
+ * these through the settings API when the server lacks them, and removes them at the end.
  *
  * Needs: HELIX_URL, HELIX_ADMIN_USER and HELIX_ADMIN_PASSWORD (a local administrator: the break-glass
  * account). Writes only one scheduled report into /home/alice, which the test deletes.

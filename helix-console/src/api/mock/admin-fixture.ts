@@ -150,19 +150,25 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
 export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
   restartNeeded: true,
   plugins: [
-    { id: 'cda', name: 'Community Data Access', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running' },
-    { id: 'old-reports', name: 'old-reports', version: null, builtIn: true, status: 'disabled' },
+    { id: 'pentaho-cdf-dd', name: 'Community Dashboard Editor', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running', origin: 'helix' },
+    // the platform's own parts: hidden unless asked for (CWBA-761)
     {
-      id: 'sales-widgets', name: 'sales-widgets', builtIn: true, status: 'failed',
+      id: 'cda', name: 'Community Data Access', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running',
+      part: true, neededBy: 'pentaho-cdf-dd', origin: 'helix',
+    },
+    { id: 'data-access', name: 'Pentaho Data Access', version: null, builtIn: true, status: 'running', part: true, origin: 'helix' },
+    { id: 'old-reports', name: 'old-reports', version: null, builtIn: true, status: 'disabled', origin: 'added' },
+    {
+      id: 'sales-widgets', name: 'sales-widgets', builtIn: true, status: 'failed', origin: 'added',
       reason: 'PluginManager.ERROR_0011 sales-widgets: class org.example.SalesWidget not found',
     },
     {
       id: 'studio-pipelines', name: 'Studio Pipelines', version: '0.3.0', vendor: 'Helix', kind: 'both', license: 'none',
-      builtIn: false, status: 'restart-needed',
+      builtIn: false, status: 'restart-needed', origin: 'package',
     },
     {
       id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
-      builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk',
+      builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk', origin: 'package',
       sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
       data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true,
     },

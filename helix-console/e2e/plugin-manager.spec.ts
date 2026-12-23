@@ -40,8 +40,8 @@ async function choosePackage(page: Page, file: string) {
 test('Plugins lists the server’s plugins, the built-in ones running', { tag: ['@PM-01'] }, async ({ page }) => {
   await openAdmin(page, 'Plugins');
   const rows = table(page).getByRole('row');
-  await expect(rows.filter({ hasText: 'Built in' }).first()).toBeVisible();
-  await expect(rows.filter({ hasText: 'Built in' }).filter({ hasText: 'Running' }).first()).toBeVisible();
+  await expect(rows.filter({ hasText: 'Comes with Helix' }).first()).toBeVisible();
+  await expect(rows.filter({ hasText: 'Comes with Helix' }).filter({ hasText: 'Running' }).first()).toBeVisible();
   await expect(table(page).getByText('Failed', { exact: true }), 'no plugin failed to load').toHaveCount(0);
 });
 

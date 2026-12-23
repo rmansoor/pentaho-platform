@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
-import { Button, IconButton, Menu } from '@helix/ui';
+import { Button, IconButton, Menu, type MenuItem } from '@helix/ui';
 import { repoKeys, useEditors, useFolder, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
 import { useFileAccess, useFileMenu } from '../files/file-actions';
 import { useFileMutations } from '../files/use-file-mutations';
@@ -19,6 +19,9 @@ import { ContentFrame } from './ContentFrame';
 import { ContentActions } from './ContentActions';
 import type { SaveAsTarget } from './SaveAsDialog';
 import { ReportViewer } from './ReportViewer';
+import { RunPanel } from './RunPanel';
+import { pipelineRuns } from '../../api/pipeline-runs';
+import { isStudioPerspective } from './studio-tools';
 import { t } from '../../i18n';
 
 export interface ViewerPageProps {
@@ -31,6 +34,9 @@ export interface ViewerPageProps {
   linkValues?: Record<string, string[]>;
   /** The values now on screen, to keep in the address. */
   onLinkValues?: (values: Record<string, string[]>) => void;
+  /** The run of a transformation or job that this page shows (CWDI-326), kept in the address. */
+  runId?: string;
+  onRun?: (id: string) => void;
   /** After a rename or move: the file at its new path. */
   onOpenFile?: (path: string, title: string) => void;
   onOpenFolder: (path: string) => void;
@@ -71,7 +77,7 @@ const titleOf = (path: string) => {
  * Opens a repository file with the plugin that renders it, in one frame inside the shell (the
  * plan's "one frame deep"). The URL is the one the GWT console uses: /api/repos/{id}/{perspective}.
  */
-export function ViewerPage({ path, title: givenTitle, startEditing = false, linkValues, onLinkValues, onOpenFolder, onOpenFile }: ViewerPageProps) {
+export function ViewerPage({ path, title: givenTitle, startEditing = false, linkValues, onLinkValues, runId, onRun, onOpenFolder, onOpenFile }: ViewerPageProps) {
   const openers = useOpeners();
   const source = useRepoSource();
   const queryClient = useQueryClient();
@@ -117,6 +123,13 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   // Pentaho reports get the console's own viewer; everything else the plugin's page.
   const isReport = ext === 'prpt' && !!url;
   const builtIn = isReport && !classic;
+  // Transformations and jobs: where they run on workers, the console's own panel. The plugin's page runs the file by being
+  // opened, so it isn't shown before the server has said that files run in the server here.
+  const isPipeline = (ext === 'ktr' || ext === 'kjb') && !!perspective && !inEditor;
+  const runs = useQuery({ queryKey: ['pipeline-runs', 'status'], queryFn: ({ signal }) => pipelineRuns.status(signal), enabled: isPipeline, staleTime: 0 });
+  const runPanel = isPipeline && (runs.data?.enabled === true || !!runId);
+  // A Studio tool has its own Save, View/Edit and Refresh: no second set here (CWBA-780).
+  const studioTool = isStudioPerspective(ext, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective));
 
   // More actions (CWBA-370): the file's actions that have no button here, as in the file browser.
   // Move, Duplicate and Send to trash need the repository's id: the item itself, loaded.
@@ -146,6 +159,21 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
     { active: menuOpen, exclude: ['favorite'] },
   );
 
+  // CWBA-782: Share and Schedule stay buttons; the rarer viewing actions join the file's actions in More.
+  const viewItems: MenuItem[] = [
+    ...(schedulable.data?.includes(ext) && mayRunInBackground
+      ? [{ label: t('files.runInBackground'), icon: <Hourglass size={15} aria-hidden="true" />, onSelect: () => setBackgroundOpen(true) }]
+      : []),
+    ...(isReport
+      ? [{ label: t('files.viewer.classic'), icon: <LayoutPanelLeft size={15} aria-hidden="true" />, type: 'checkbox' as const, checked: classic, onSelect: () => {
+          writeClassic(!classic);
+          setClassic(!classic);
+        } }]
+      : []),
+    ...(url && !studioTool ? [{ label: t('files.viewer.newWindow'), icon: <ExternalLink size={15} aria-hidden="true" />, onSelect: () => void window.open(url, '_blank', 'noopener') }] : []),
+  ];
+  const menuItems: MenuItem[] = [...viewItems, ...moreActions.map((m, i) => (i === 0 && viewItems.length > 0 ? { ...m, separatorBefore: true } : m))];
+
   // Opening a file records it in Recent, shared with the GWT console.
   useEffect(() => {
     if (!url || recorded.current === path) return;
@@ -166,20 +194,24 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
 
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
-      <header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
+      {/* CWBA-782: the breadcrumb is one line of its own; the title and the actions share the next and never wrap. */}
+      <header className="flex flex-col gap-1 px-4 pb-3 md:px-8">
+        <nav aria-label={t('files.breadcrumb')} className="min-w-0 text-[13px] text-fg-muted">
+          <a
+            href={`?path=${encodeURIComponent(folder)}`}
+            title={displayFolder(folder)}
+            aria-label={displayFolder(folder)}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenFolder(folder);
+            }}
+            className="flex max-w-full whitespace-nowrap text-fg-muted no-underline hover:text-accent hover:underline"
+          >
+            <FolderTrail folder={folder} />
+          </a>
+        </nav>
+        <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
-          <nav aria-label={t('files.breadcrumb')} className="text-[13px] text-fg-muted">
-            <a
-              href={`?path=${encodeURIComponent(folder)}`}
-              onClick={(e) => {
-                e.preventDefault();
-                onOpenFolder(folder);
-              }}
-              className="text-fg-muted no-underline hover:text-accent hover:underline"
-            >
-              {displayFolder(folder)}
-            </a>
-          </nav>
           {renaming && repoItem.data ? (
             <div className="max-w-[560px] text-[16px]">
               <RenameField
@@ -199,8 +231,10 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
             <h1 className="m-0 truncate text-[22px] font-extrabold tracking-[-0.02em]">{title}</h1>
           )}
         </div>
-        {url && (
-          <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+        {/* The built-in report viewer has its own Refresh in its toolbar: one Refresh only. */}
+        {url && !builtIn && !runPanel && !studioTool && (
+          <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex items-center gap-2">
             <ContentActions
               frameHost={frameHost}
               onRefresh={() => setReloads((n) => n + 1)}
@@ -230,39 +264,9 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
             {t('files.schedule')}
           </Button>
         )}
-        {schedulable.data?.includes(ext) && mayRunInBackground && (
-          <Button size="sm" variant="ghost" icon={<Hourglass size={15} aria-hidden="true" />} onClick={() => setBackgroundOpen(true)}>
-            {t('files.runInBackground')}
-          </Button>
-        )}
-        {isReport && (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<LayoutPanelLeft size={15} aria-hidden="true" />}
-            title={classic ? t('files.viewer.builtInHint') : t('files.viewer.classicHint')}
-            onClick={() => {
-              writeClassic(!classic);
-              setClassic(!classic);
-            }}
-          >
-            {classic ? t('files.viewer.builtIn') : t('files.viewer.classic')}
-          </Button>
-        )}
-        {url && (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-border-strong bg-surface px-3.5 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
-          >
-            <ExternalLink size={15} aria-hidden="true" />
-            {t('files.viewer.newWindow')}
-          </a>
-        )}
-        {moreActions.length > 0 && (
+        {menuItems.length > 0 && (
           <Menu
-            items={moreActions}
+            items={menuItems}
             onOpenChange={setMenuOpen}
             trigger={(props) => (
               <IconButton size="sm" aria-label={t('files.moreActions')} title={t('files.moreActions')} {...props}>
@@ -271,10 +275,12 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
             )}
           />
         )}
+        </div>
+        </div>
       </header>
 
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
-        {openers.isPending ? (
+        {openers.isPending || (isPipeline && runs.isPending) ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
           <ReportViewer
@@ -288,6 +294,15 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
               if (JSON.stringify(values) !== JSON.stringify(linkValues ?? {})) onLinkValues?.(values);
             }}
           />
+        ) : isPipeline && runs.isError ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <p role="alert" className="m-0 font-bold">
+              {t('runs.statusFailed')}
+            </p>
+            <Button onClick={() => void runs.refetch()}>{t('runs.tryAgain')}</Button>
+          </div>
+        ) : runPanel ? (
+          <RunPanel key={runId} path={path} status={runs.data!} values={linkValues} runId={runId} onRun={(id) => onRun?.(id)} />
         ) : url ? (
           <ContentFrame
             key={`${url}#${reloads}`}
@@ -331,5 +346,23 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
       <ScheduleSheet target={scheduling ? { kind: 'new', file: path, title, parameters: builtIn ? reportValues : undefined } : null} onClose={() => setScheduling(false)} />
       <RunInBackgroundDialog target={backgroundOpen ? { file: path, title, parameters: builtIn ? reportValues : undefined } : null} onClose={() => setBackgroundOpen(false)} />
     </div>
+  );
+}
+
+const SEP = '\u00a0/\u00a0';
+
+/**
+ * The folder as one line that shortens in the middle (CWBA-782): the first and last folders stay,
+ * the ones between give way first, with an ellipsis.
+ */
+function FolderTrail({ folder }: { folder: string }) {
+  const parts = displayFolder(folder).split(' / ');
+  if (parts.length < 3) return <span className="min-w-0 truncate">{parts.join(' / ')}</span>;
+  return (
+    <>
+      <span className="shrink-0">{parts[0]}{SEP}</span>
+      <span className="min-w-0 truncate">{parts.slice(1, -1).join(' / ')}</span>
+      <span className="min-w-0 shrink-0 truncate" style={{ maxWidth: '60%' }}>{SEP}{parts[parts.length - 1]}</span>
+    </>
   );
 }

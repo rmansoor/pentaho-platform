@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/render-app';
 import { createFixtureRepoSource } from '../api/mock/repo-fixture';
-import { canUploadTo } from './new-actions';
+import { canUploadTo, hasRequired } from './new-actions';
 import type { Permissions } from '../api/bootstrap';
 
 const banner = () => screen.getAllByRole('banner')[0]!;
@@ -63,5 +63,15 @@ describe('New menu and Create cards offer only what the user may do (CWBA-412)',
     expect(canUploadTo(noPublish, 'pat', '/home/patrick')).toBe(false);
     expect(canUploadTo({ ...noPublish, canAdminister: true }, 'pat', '/public')).toBe(true);
     expect(canUploadTo({ ...ALL, canCreate: false }, 'pat', '/home/pat')).toBe(false);
+  });
+
+  it('offers a plugin item only with the permissions it says it needs (CWBA-777)', () => {
+    const noPublish = { ...ALL, canPublish: false };
+    expect(hasRequired(ALL, ['canPublish'])).toBe(true);
+    expect(hasRequired(noPublish, ['canPublish'])).toBe(false);
+    expect(hasRequired(noPublish, ['canCreate', 'canPublish'])).toBe(false);
+    expect(hasRequired(noPublish, undefined)).toBe(true);
+    // a name this console doesn't know isn't held against the user; the plugin still checks
+    expect(hasRequired(noPublish, ['canFly'])).toBe(true);
   });
 });

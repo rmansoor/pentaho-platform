@@ -18,11 +18,15 @@ import org.pentaho.platform.api.action.IActionInvoker;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
 import org.pentaho.platform.api.pipelines.IPipelineRunEndListener;
+import org.pentaho.platform.api.pipelines.IPipelineRunLogAccess;
+import org.pentaho.platform.api.pipelines.IPipelineServerRuns;
 import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.api.scheduler2.IScheduler;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
 import org.pentaho.platform.plugin.services.pipelines.PipelineActionInvoker;
+import org.pentaho.platform.plugin.services.pipelines.PipelineRunAccess;
+import org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy;
 import org.pentaho.platform.plugin.services.pipelines.ScheduledRunEndListener;
 
 import java.util.HashMap;
@@ -54,6 +58,11 @@ public class CloudRunInvokerRegistrar implements IPentahoSystemListener {
     // always: runs queued before a restart may end now, whatever the settings are today
     ScheduledRunEndListener ends = new ScheduledRunEndListener();
     register( IPipelineRunEndListener.class, ends );
+    register( IPipelineRunLogAccess.class, new PipelineRunAccess() );
+    // CWDI-327: one switch for runs inside the server; says so at start when an upgraded server doesn't set it
+    ServerRunsPolicy serverRuns = new ServerRunsPolicy();
+    register( IPipelineServerRuns.class, serverRuns );
+    serverRuns.warnWhenNotSet();
     try {
       ends.start();
       IScheduler scheduler = PentahoSystem.get( IScheduler.class, "IScheduler2", null );

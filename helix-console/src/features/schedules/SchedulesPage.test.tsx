@@ -124,6 +124,10 @@ describe('Schedules', () => {
   it('shows an empty state when there are no schedules', async () => {
     await open(createFixtureSchedulerSource({ jobs: [] }));
     expect(await screen.findByText('No schedules yet')).toBeInTheDocument();
+    // nothing to search or filter yet (CWBA-785): only Refresh
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
   });
 });
 

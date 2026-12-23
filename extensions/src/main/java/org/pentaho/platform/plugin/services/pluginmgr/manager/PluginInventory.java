@@ -57,6 +57,25 @@ public class PluginInventory {
    */
   public static final List<String> SKIP_MARKERS = List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
 
+  /**
+   * Folders that are parts of the platform, not plugins a customer installs (CWBA-760): the Plugins page hides them,
+   * the API still lists them with {@code part: true}. The value names the plugin that needs the part, if one does.
+   */
+  static final Map<String, String> PARTS = partsMap();
+  /** Plugins in the server's own assembly, listed as plugins that come with Helix. */
+  static final Set<String> SHIPPED = Set.of( "pentaho-cdf", "pentaho-cdf-dd", "monitoring-eventbus-plugin" );
+
+  private static Map<String, String> partsMap() {
+    Map<String, String> m = new TreeMap<>();
+    for ( String f : List.of( "data-access", "helix-security-web", "helix-cloud-storage", "scheduler-plugin",
+      "pdi-pur-plugin", "common-ui", "pentaho-pdi-platform-plugin", "reporting", "xaction", "url", "cgg",
+      "default-plugin", "test-plugin-perspective" ) ) {
+      m.put( f, null );
+    }
+    m.put( "cda", "pentaho-cdf-dd" );
+    return java.util.Collections.unmodifiableMap( m );
+  }
+
   private final PluginManagerFolders folders;
   private final Supplier<? extends Collection<String>> registered;
   private final Supplier<List<String>> loadMessages;
@@ -109,8 +128,11 @@ public class PluginInventory {
           status = InstalledPlugin.Status.FAILED;
           reason = reason( messages, id, dir );
         }
-        String name = manifest != null ? manifest.name() : idAndTitle[ 1 ] != null ? idAndTitle[ 1 ] : id;
-        String version = manifest != null ? manifest.version().toString() : versionXml( dir );
+        String name = manifest != null ? manifest.name() : idAndTitle[ 1 ] == null ? id : title( dir, idAndTitle[ 1 ], folder );
+        String version = manifest != null ? manifest.version().toString() : versionOf( dir, folder );
+        boolean part = manifest == null && PARTS.containsKey( folder );
+        String origin = manifest != null ? InstalledPlugin.FROM_PACKAGE
+          : part || SHIPPED.contains( folder ) ? InstalledPlugin.FROM_HELIX : InstalledPlugin.FROM_ADDED;
         out.put( folder, new InstalledPlugin( folder, name, version,
           manifest != null ? manifest.vendor() : null,
           manifest != null ? manifest.kind().json() : null,
@@ -118,7 +140,7 @@ public class PluginInventory {
           manifest == null, status, reason,
           text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ),
           data( manifest ), SignInSafety.appliesTo( folders.system(), folder ),
-          PluginParts.hasPrevious( folders.system(), folder ) ) );
+          PluginParts.hasPrevious( folders.system(), folder ), part, part ? PARTS.get( folder ) : null, origin ) );
       }
     }
     // plugins with only a pdi/ part, in the server's Kettle plugins (CWBA-589): Kettle loads them when it starts
@@ -275,6 +297,107 @@ public class PluginInventory {
     } catch ( Exception e ) {
       return new String[] { null, null };
     }
+  }
+
+  /**
+   * A plugin's title from its plugin.xml. A message key such as {@code ${title-data-access}} is looked up in the
+   * plugin's messages, in the current locale (CWBA-762); when it can't be found, the folder name is made readable.
+   */
+  static String title( Path dir, String title, String folder ) {
+    if ( title == null ) {
+      return readable( folder );
+    }
+    java.util.regex.Matcher key = Pattern.compile( "^\\$\\{([^}]+)}$" ).matcher( title.trim() );
+    if ( !key.matches() ) {
+      return title;
+    }
+    String found = message( dir, key.group( 1 ), org.pentaho.platform.util.messages.LocaleHelper.getLocale() );
+    return found != null ? found : readable( folder );
+  }
+
+  /** "pentaho-pdi-platform-plugin" -> "Pentaho pdi platform plugin". */
+  static String readable( String folder ) {
+    String s = folder.replace( '-', ' ' ).replace( '_', ' ' ).trim();
+    return s.isEmpty() ? folder : Character.toUpperCase( s.charAt( 0 ) ) + s.substring( 1 );
+  }
+
+  /** The value of a key in the plugin's messages*.properties (up to three folders deep), best locale first. */
+  static String message( Path dir, String key, java.util.Locale locale ) {
+    List<Path> files;
+    try ( Stream<Path> all = Files.find( dir, 3, ( p, a ) -> a.isRegularFile()
+      && p.getFileName().toString().matches( "messages(_[A-Za-z]{2,3}(_[A-Za-z]{2})?)?\\.properties" ) ) ) {
+      files = all.sorted().toList();
+    } catch ( IOException e ) {
+      return null;
+    }
+    List<String> wanted = new ArrayList<>();
+    if ( locale != null && !locale.getLanguage().isEmpty() ) {
+      if ( !locale.getCountry().isEmpty() ) {
+        wanted.add( "messages_" + locale.getLanguage() + "_" + locale.getCountry() + ".properties" );
+      }
+      wanted.add( "messages_" + locale.getLanguage() + ".properties" );
+    }
+    wanted.add( "messages.properties" );
+    wanted.add( "messages_en.properties" );
+    for ( String name : wanted ) {
+      for ( Path f : files ) {
+        if ( f.getFileName().toString().equals( name ) ) {
+          java.util.Properties p = new java.util.Properties();
+          try ( java.io.Reader r = Files.newBufferedReader( f, java.nio.charset.StandardCharsets.UTF_8 ) ) {
+            p.load( r );
+          } catch ( IOException | IllegalArgumentException e ) {
+            continue;
+          }
+          String v = p.getProperty( key );
+          if ( v != null && !v.isBlank() ) {
+            return v.trim();
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The version of a plugin without a manifest: its version.xml, else the Implementation-Version of its own jar
+   * (lib/&lt;folder&gt;.jar, lib/&lt;folder&gt;-plugin.jar or lib/&lt;folder&gt;-&lt;version&gt;.jar).
+   */
+  static String versionOf( Path dir, String folder ) {
+    String v = versionXml( dir );
+    if ( v != null ) {
+      return v;
+    }
+    Path lib = dir.resolve( "lib" );
+    if ( !Files.isDirectory( lib ) ) {
+      return null;
+    }
+    try ( Stream<Path> jars = Files.list( lib ) ) {
+      for ( Path jar : (Iterable<Path>) jars.sorted()::iterator ) {
+        String n = jar.getFileName().toString();
+        if ( !n.endsWith( ".jar" ) ) {
+          continue;
+        }
+        String base = n.substring( 0, n.length() - 4 );
+        if ( base.equals( folder ) || base.equals( folder + "-plugin" ) || base.matches( Pattern.quote( folder ) + "-\\d.*" ) ) {
+          try ( java.util.jar.JarFile j = new java.util.jar.JarFile( jar.toFile() ) ) {
+            java.util.jar.Manifest m = j.getManifest();
+            String iv = m == null ? null : m.getMainAttributes().getValue( "Implementation-Version" );
+            if ( iv != null && VERSION.matcher( iv.trim() ).matches() ) {
+              return iv.trim();
+            }
+          } catch ( IOException e ) {
+            // not a readable jar: the version in its name, if any, still counts
+          }
+          if ( base.startsWith( folder + "-" ) && VERSION.matcher( base.substring( folder.length() + 1 ) ).matches()
+            && Character.isDigit( base.charAt( folder.length() + 1 ) ) ) {
+            return base.substring( folder.length() + 1 );
+          }
+        }
+      }
+    } catch ( IOException e ) {
+      return null;
+    }
+    return null;
   }
 
   /** The version in a plugin's version.xml (&lt;version&gt;0.1.0-SNAPSHOT&lt;/version&gt;), if it has one. */

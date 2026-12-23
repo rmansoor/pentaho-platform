@@ -1,21 +1,46 @@
-# Geplante Transformationen und Jobs auf Workern
+# Transformationen und Jobs auf Workern
 
 Für Administratoren. [English](scheduled-pipelines-on-workers.md)
 
-Zeitpläne können ihre Transformationen und Jobs an Worker übergeben, statt sie im Pentaho-Server auszuführen. Das ist aus, bis Sie es einschalten. „Im Hintergrund ausführen“ funktioniert genauso.
+Zeitpläne, „Im Hintergrund ausführen“, „Ausführen“ bei einer Datei, Action Sequences, Spoon und der Pipeline-Designer können Transformationen und Jobs an Worker übergeben, statt sie im Pentaho-Server auszuführen. Ein Schalter entscheidet: **Dürfen Pipelines in diesem Server laufen?**
 
-## Einschalten
+## Der Schalter
 
-In `pentaho-solutions/system/pentaho.xml`, danach den Server neu starten:
+- **Erlaubt** (vorerst die Vorgabe): Pipelines laufen wie bisher im Server. Jeder Lauf im Server steht im Log und im Audit des Servers, mit dem, der ihn gestartet hat, der Datei und dem Weg, auf dem er gestartet wurde.
+- **Nicht erlaubt**: Sie laufen nur auf Workern. Gibt es keinen Dienst für Worker, wird ein Lauf abgelehnt und nennt den Grund. Er läuft nie stattdessen im Server.
+
+Ein Administrator ändert ihn auf der Tray-Seite oder mit `PUT /pentaho/api/pipeline-runs/server-runs` und `{"allowed": false}`. Dafür braucht er „Sicherheit verwalten“. Die Änderung gilt sofort, ohne Neustart. Jede Änderung steht im Log und im Audit des Servers, mit altem und neuem Wert. Die Wahl liegt in `pentaho-solutions/system/pipelines/server-runs.properties`, die nur das Konto des Servers lesen kann.
+
+Ohne diese Wahl entscheidet `pentaho.xml`:
 
 ```xml
 <pipelines>
-  <use-run-service>true</use-run-service>
+  <server-runs>true</server-runs>
   <overlapping-schedule-runs>false</overlapping-schedule-runs>
 </pipelines>
 ```
 
-Gibt es keinen Dienst für Worker, schlägt der Lauf des Zeitplans fehl und nennt den Grund. Er läuft nie stattdessen im Server.
+### Beim Update
+
+- **`server-runs` fehlt** in der `pentaho.xml` eines aktualisierten Servers. Läufe im Server bleiben wie bisher erlaubt. Der Server sagt das bei jedem Start im Log, und die Tray-Seite zeigt einen Hinweis, bis ein Administrator wählt.
+- **`use-run-service` aus einer früheren Version** wird weiter gelesen, solange `server-runs` fehlt: `true` heißt dort „nicht erlaubt“.
+- **Wenn Sie „nicht erlaubt“ wählen:**
+  - Wer Action Sequences ausführt, die eine gespeicherte Transformation oder einen Job starten, braucht das Recht, Pipelines auszuführen (Ausführen).
+  - Alte Links auf eine .ktr oder .kjb fragen, bevor sie etwas ausführen.
+  - Eine Ausführungskonfiguration in Spoon, die an den eigenen Carte dieses Servers sendet, darf keine Ressourcen mitschicken.
+
+Schalten Sie zurück auf „erlaubt“, laufen neue Läufe wie zuvor im Server. Läufe, die schon auf Workern sind, gehen weiter, und man kann sie weiterhin sehen und anhalten.
+
+### Was in jedem Fall im Server bleibt
+
+Einige Funktionen führen eine Transformation im Speicher aus, um Zeilen zu lesen; das sind keine Pipeline-Läufe: CDA-Joins, CSV-Metadatenmodelle und der Datenquellen-Assistent. Auch die eigenen Statistik-Jobs des Servers bleiben im Server. Ebenso Berichte und CDA-Dateien, die eine .ktr ausführen.
+
+## „Ausführen“ bei einer Datei
+
+- **Eine Transformation oder einen Job zu öffnen, führt sie nicht mehr aus.** Die Seite zeigt die Datei und die Werte, die ein Link setzt, und führt sie erst aus, wenn Sie **Ausführen** drücken.
+- **Sie können die Seite verlassen oder neu laden.** Der Lauf geht weiter, und die Adresse der Seite zeigt denselben Lauf wieder.
+- **Wer einen Lauf sieht:** wer ihn gestartet hat, und Administratoren. Dieselben Personen können ihn anhalten und sein Protokoll lesen.
+- **Das Protokoll** wird nur geladen, wenn jemand es öffnet oder aktualisiert. Der Server hält jedes Lesen im Audit fest, auch durch Administratoren.
 
 ## Was sich für einen Zeitplan ändert
 
@@ -40,3 +65,25 @@ Ist `scheduler.failure.email.enabled` in `pentaho.xml` an, senden fehlgeschlagen
 - **Wer sie bekommt:** die Empfänger, die der Zeitplan in diesem Moment hat, und die Administratoren aus `scheduler_failure_email.properties`.
 - **Gespeicherte Adressen:** Ein einmaliger Zeitplan ist schon weg, wenn sein Lauf endet. Deshalb hält der Server Empfänger in `system/pipelines/failure-email-recipients.json` fest, lesbar nur für das Konto des Servers. Sie werden gelöscht, wenn das Ende des Laufs aufgezeichnet ist, spätestens nach 30 Tagen, und wenn die Fehler-E-Mails ausgeschaltet werden (beim nächsten Neustart oder Lauf).
 - **Mehrere Server in einem Cluster:** Zeichnet ein anderer Server das Ende eines solchen einmaligen Laufs auf, bekommen nur die Administratoren die E-Mail.
+
+## Für andere Programme
+
+Läufe haben eine eigene Adresse, `/pentaho/api/pipeline-runs`. Melden Sie sich an wie bei jeder anderen Adresse des Servers, und senden Sie ändernde Anfragen als `application/json`.
+
+| Anfrage | Was sie tut |
+|---|---|
+| `GET /status` | Ob Dateien hier auf Workern laufen und ob ein Lauf jetzt angenommen würde |
+| `POST /` | Führt eine gespeicherte Datei aus: `{"path": "/public/etl/Load.ktr", "parameters": {"YEAR": "2026"}, "requestId": "load-2026-12-21"}` |
+| `GET /{id}` | Wie es dem Lauf geht |
+| `GET /{id}/log?lines=500` | Die letzten Zeilen seines Protokolls, als Text |
+| `POST /{id}/stop` | Hält ihn an. Senden Sie `{}` |
+
+- **Weitere Felder für `POST /`:** `variables`, `arguments`, `logLevel`, `safeMode`, `gatherMetrics`, `startEntry` (Jobs). Ein Feld, das der Server nicht kennt, wird abgelehnt.
+- **`requestId`:** Bekommen Sie keine Antwort, senden Sie dieselbe Anfrage mit derselben ID noch einmal. Sie erhalten den ersten Lauf statt eines zweiten. Dieselbe ID mit einer anderen Datei oder anderen Werten wird abgelehnt.
+- **Ablehnungen** haben einen `code` und eine `message`. 503 heißt: Das Ausführen auf Workern ist ausgeschaltet, nicht eingerichtet oder gerade nicht erreichbar.
+
+## Wenn Sie das auf einem bestehenden Server einschalten
+
+- **Links und Lesezeichen** auf `/pentaho/api/repos/<Datei>/viewer` führten eine Transformation oder einen Job aus, sobald man sie öffnete. Jetzt führen sie zu deren Seite, die erst fragt.
+- **Skripte, die so einen Link aufriefen,** um eine Datei auszuführen, müssen `POST /pentaho/api/pipeline-runs` verwenden.
+- **Werte, die die Zeitplanung für sich selbst hinzufügt,** gibt es auf Workern nicht: siehe „Parameter und Variablen“.
