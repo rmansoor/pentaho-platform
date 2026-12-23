@@ -240,7 +240,8 @@ describe('File action menu (CWBA-370/371)', () => {
     const menu = await screen.findByRole('menu');
     await waitFor(() => expect(within(menu).queryByText('Checking your permissions…')).not.toBeInTheDocument());
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
-      'Download', 'Move…', 'Duplicate', 'Rename', 'Info', 'Send to trash',
+      // the viewer's own Open in new window comes first (CWBA-782)
+      'Open in new window', 'Download', 'Move…', 'Duplicate', 'Rename', 'Info', 'Send to trash',
     ]);
     await user.click(within(menu).getByRole('menuitem', { name: 'Rename' }));
     const field = screen.getByRole('textbox', { name: 'New name for Product Sales' });

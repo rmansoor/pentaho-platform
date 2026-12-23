@@ -314,11 +314,11 @@
         <form name="login" id="login" action="j_spring_security_check" method="POST">
           <label for="j_username"><%=msg.getString("UI.PUC.LOGIN.HELIX.USERNAME")%></label>
           <input id="j_username" name="j_username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required
-                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %> <%= loginError ? "aria-invalid=\"true\"" : "" %>
-                 <%= formOpen && (!ssoOn || localForm) ? "autofocus" : "" %>>
+                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %>
+                 <%= formOpen && (!ssoOn || localForm) && !loginError ? "autofocus" : "" %>>
           <label for="j_password"><%=msg.getString("UI.PUC.LOGIN.HELIX.PASSWORD")%></label>
           <input id="j_password" name="j_password" type="password" autocomplete="current-password" required
-                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %> <%= loginError ? "aria-invalid=\"true\"" : "" %>>
+                 <%= errorText != null ? "aria-describedby=\"login-error\"" : "" %> <%= loginError ? "aria-invalid=\"true\" autofocus" : "" %>>
           <button type="submit" id="loginbtn" class="btn<%= ssoOn && !localForm ? "" : " primary" %>"><%=msg.getString("UI.PUC.LOGIN.HELIX.SIGN_IN")%></button>
         </form>
       <% if (ssoOn && !localForm) { %>
@@ -335,12 +335,30 @@
 </div>
 <script>
   // Trim the user name before it is sent, as the old page did. Everything else works without script.
+  // CWBA-784: after a wrong password the page comes back empty, so the user name is kept in this tab's
+  // sessionStorage (never the password) and put back; the cursor goes to the password, the only field to retype.
   (function () {
+    var KEY = 'helix.login.user';
     var form = document.getElementById('login');
+    var user = document.getElementById('j_username');
+    var store = null;
+    try { store = window.sessionStorage; } catch (e) { /* storage blocked: the user retypes the name */ }
     if (form) form.addEventListener('submit', function () {
-      var user = document.getElementById('j_username');
       user.value = user.value.trim();
+      if (store) try { store.setItem(KEY, user.value); } catch (e) { /* ignore */ }
     });
+    if (!store || !user) return;
+    if (<%= loginError ? "true" : "false" %>) {
+      var kept = null;
+      try { kept = store.getItem(KEY); } catch (e) { /* ignore */ }
+      if (kept && !user.value) {
+        user.value = kept;
+        var pass = document.getElementById('j_password');
+        if (pass && pass.offsetParent !== null) pass.focus();
+      }
+    } else {
+      try { store.removeItem(KEY); } catch (e) { /* ignore */ }
+    }
   })();
 </script>
 </body>

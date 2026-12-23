@@ -49,6 +49,7 @@ export function PluginsTab() {
   const [removing, setRemoving] = useState<InstalledPlugin | null>(null);
   const [signIn, setSignIn] = useState<Change | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showParts, setShowParts] = useState(false);
   const actions = source.pluginActions;
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: adminKeys.installedPlugins });
@@ -96,6 +97,9 @@ export function PluginsTab() {
   const { restartNeeded, plugins: list } = plugins.data;
   const pending = plugins.data.pending ?? [];
   const nameOf = (id: string) => list.find((p) => p.id === id)?.name ?? id;
+  // platform parts (data-access, reporting, cda, …) aren't plugins; they show only when asked for (CWBA-761)
+  const parts = list.filter((p) => p.part).length;
+  const shown = showParts ? list : list.filter((p) => !p.part);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
@@ -128,7 +132,7 @@ export function PluginsTab() {
         />
       )}
       <Card className="overflow-hidden">
-        {list.length === 0 ? (
+        {shown.length === 0 ? (
           <p className="m-0 px-[18px] py-10 text-center font-semibold">{t('admin.plugins.none')}</p>
         ) : (
           <div className="overflow-x-auto">
@@ -146,10 +150,11 @@ export function PluginsTab() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((p) => (
+                {shown.map((p) => (
                   <PluginRow
                     key={p.id}
                     plugin={p}
+                    neededByName={p.neededBy ? nameOf(p.neededBy) : undefined}
                     waiting={pending.some((c) => c.id === p.id)}
                     busy={busy}
                     onToggle={(enabled) =>
@@ -167,6 +172,9 @@ export function PluginsTab() {
           </div>
         )}
       </Card>
+      {parts > 0 && (
+        <Checkbox checked={showParts} onChange={setShowParts} label={t('admin.plugins.showParts', { count: parts })} />
+      )}
       <ScriptTokens errorText={errorText} />
       <Suspense fallback={null}>
         {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
@@ -273,8 +281,25 @@ function Waiting({
   );
 }
 
+/** Where it came from; an older server sends only builtIn. */
+function originOf(p: InstalledPlugin): 'package' | 'helix' | 'added' {
+  return p.origin ?? (p.builtIn ? 'helix' : 'package');
+}
+
+/** The package a plugin was installed from: the file name of a file: or https: source, else the source itself. */
+export function sourceName(source: string): string {
+  const name = source.replace(/[?#].*$/, '').split(/[/\\]/).filter(Boolean).pop()?.replace(/^[a-z][a-z0-9+.-]*:/i, '');
+  if (!name) return source;
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+}
+
 function PluginRow({
   plugin: p,
+  neededByName,
   waiting,
   busy,
   onToggle,
@@ -282,6 +307,7 @@ function PluginRow({
   onRemove,
 }: {
   plugin: InstalledPlugin;
+  neededByName?: string;
   waiting: boolean;
   busy: boolean;
   onToggle: (enabled: boolean) => void;
@@ -296,10 +322,16 @@ function PluginRow({
         <span className="font-semibold">{p.name}</span>
         {p.name !== p.id && <span className="ml-2 text-[12.5px] text-fg-muted">{p.id}</span>}
         {p.vendor && <span className="block text-[12.5px] text-fg-muted">{p.vendor}</span>}
+        {p.part && (
+          <span className="block text-[12.5px] text-fg-muted">
+            {neededByName ? t('admin.plugins.partNeededBy', { name: neededByName }) : t('admin.plugins.part')}
+          </span>
+        )}
       </th>
       <td className="px-3 py-2.5 tabular-nums">{p.version ?? t('admin.plugins.noVersion')}</td>
       <td className="px-3 py-2.5">
-        {p.builtIn ? t('admin.plugins.builtIn') : t('admin.plugins.installed')}
+        {t(`admin.plugins.origin.${originOf(p)}`)}
+        {p.source && <span className="block text-[12.5px] text-fg-muted break-all">{sourceName(p.source)}</span>}
         {p.kind === 'pdi' && <span className="block text-[12.5px] text-fg-muted">{t('admin.plugins.pdiOnly')}</span>}
         {p.installedBy && p.installedAt && (
           <span className="block text-[12.5px] text-fg-muted">

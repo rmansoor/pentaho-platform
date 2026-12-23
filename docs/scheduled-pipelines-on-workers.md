@@ -2,22 +2,38 @@
 
 For administrators. [Deutsch](scheduled-pipelines-on-workers.de.md)
 
-Schedules, "Run in background" and "Run" on a file can hand transformations and jobs to workers instead of running them in the Pentaho server. This is off until you turn it on.
+Schedules, "Run in background", "Run" on a file, action sequences, Spoon and the pipeline designer can hand transformations and jobs to workers instead of running them in the Pentaho server. One switch decides: **may pipelines run inside this server?**
 
-## Turn it on
+## The switch
 
-In `pentaho-solutions/system/pentaho.xml`, then restart the server:
+- **Allowed** (the default for now): pipelines run in the server as before. Each run inside the server is written to the server's log and audit, with who started it, the file and how it was started.
+- **Not allowed**: they run only on workers. Without a worker service, a run is refused and says why. It never runs in the server instead.
+
+An administrator changes it on the Tray page, or with `PUT /pentaho/api/pipeline-runs/server-runs` and `{"allowed": false}`. That needs Administer Security. It counts at once, with no restart. Each change is in the server's log and audit, with the old and the new value. The choice is kept in `pentaho-solutions/system/pipelines/server-runs.properties`, which only the server's account can read.
+
+Without a choice there, `pentaho.xml` decides:
 
 ```xml
 <pipelines>
-  <use-run-service>true</use-run-service>
+  <server-runs>true</server-runs>
   <overlapping-schedule-runs>false</overlapping-schedule-runs>
 </pipelines>
 ```
 
-Without a worker service, a run then fails and says so. It never runs in the server instead.
+### Upgrading
 
-Turn it off again, and new runs go to the server as before. Runs that are already on workers go on, and people can still see and stop them.
+- **`server-runs` is missing** in the `pentaho.xml` of an upgraded server. Runs inside the server stay allowed, as before. The server says so in its log at every start, and the Tray page shows a notice, until an administrator chooses.
+- **`use-run-service` from an earlier version** is still read while `server-runs` is missing: `true` there means not allowed.
+- **When you choose "not allowed":**
+  - People who run action sequences that run a saved transformation or job need the right to run pipelines (Execute).
+  - Old links to a .ktr or .kjb ask before they run.
+  - A Spoon run configuration that sends to this server's own Carte must not send resources with the run.
+
+Switch back to allowed, and new runs go to the server as before. Runs that are already on workers go on, and people can still see and stop them.
+
+### What stays in the server either way
+
+Some features run a transformation in memory to read rows; they aren't pipeline runs: CDA joins, CSV metadata models and the data source wizard. The server's own statistics jobs stay in the server too. So do reports and CDA files that run a .ktr.
 
 ## "Run" on a file
 

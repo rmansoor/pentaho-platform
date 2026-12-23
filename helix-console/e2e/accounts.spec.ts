@@ -11,6 +11,11 @@ test('A wrong password is refused with a message, and the right one still works'
   const page = await visitor();
   await sendLogin(page, user, 'not-the-password');
   await expect(page.getByRole('alert')).toContainText('do not match');
+  // CWBA-784: the user name stays, only the password is marked, and the cursor waits in it
+  await expect(page.getByLabel('User name')).toHaveValue(user);
+  await expect(page.getByLabel('User name')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Password')).toBeFocused();
   await page.goto('/pentaho/console/home');
   await expect(page.getByLabel('Password'), 'still signed out').toBeVisible();
 

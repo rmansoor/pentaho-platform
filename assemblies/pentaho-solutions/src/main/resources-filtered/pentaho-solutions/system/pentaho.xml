@@ -253,18 +253,26 @@
   <scheduler.per-person-background-runs>2</scheduler.per-person-background-runs>
 
   <!--
-    Where the transformations and jobs of schedules run.
+    Where transformations and jobs run (CWDI-327).
 
-    use-run-service
-      true  = they are handed to the pipeline run service, which runs them on workers. They never run
-              in this server instead: without the service, the schedule's run fails and says why.
-      false = they run in this server, as before
-    overlapping-schedule-runs (only with use-run-service)
+    server-runs
+      true  = they may run inside this server, as before. Each run inside the server is written to the
+              server log and the audit (who, which file, how it was started).
+      false = they run only on workers: schedules, "Run" on a file, action sequences, Spoon and the
+              pipeline designer hand them to the pipeline run service. Without that service they are
+              refused, and say why; they never run in this server instead.
+      An administrator can change it on the Tray page; that choice is kept in
+      system/pipelines/server-runs.properties and counts over this value.
+      Missing (a server upgraded from an earlier version): runs inside the server are allowed, and the
+      server says at start and on the Tray page that the choice hasn't been made.
+      The older use-run-service setting is still read when server-runs is missing: true there means
+      server-runs false.
+    overlapping-schedule-runs (only while runs go to workers)
       true  = a schedule starts its next run even if its earlier one hasn't ended
       false = that run is skipped, and the schedule goes on
   -->
   <pipelines>
-    <use-run-service>false</use-run-service>
+    <server-runs>true</server-runs>
     <overlapping-schedule-runs>false</overlapping-schedule-runs>
   </pipelines>
 

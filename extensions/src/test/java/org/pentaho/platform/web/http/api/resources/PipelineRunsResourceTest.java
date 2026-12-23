@@ -240,4 +240,66 @@ public class PipelineRunsResourceTest {
     refused( 409, "HAS_ENDED", resource.stop( "r 1", JSON_TYPE ) );
     verify( runs ).control( "r 1", PipelineRunControl.STOP );
   }
+
+  // CWDI-327: the switch for runs inside the server
+
+  private final List<String> changes = new java.util.ArrayList<>();
+  private final PipelineRunsResource admin = new PipelineRunsResource( settings, () -> runs, access, () -> rule,
+    new org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy( settings, () -> "admin",
+      ( who, what, type, message, value ) -> changes.add( who + ": " + message ) ), () -> "admin" );
+
+  @Test
+  public void onlyAnAdministratorSeesOrChangesTheSwitch() throws Exception {
+    when( access.isAdministrator() ).thenReturn( false );
+    refused( 403, "NOT_ALLOWED", admin.serverRuns() );
+    refused( 403, "NOT_ALLOWED", admin.chooseServerRuns( "{\"allowed\":false}", JSON_TYPE ) );
+    org.mockito.Mockito.verify( settings, org.mockito.Mockito.never() ).choose( org.mockito.ArgumentMatchers.anyBoolean(), any() );
+    assertTrue( changes.isEmpty() );
+  }
+
+  @Test
+  public void theSwitchShowsWhetherItWasSet() throws Exception {
+    when( access.isAdministrator() ).thenReturn( true );
+    when( settings.serverRuns() ).thenReturn( new PipelineRunSettings.ServerRuns( true, PipelineRunSettings.Source.NOT_SET, null, null ) );
+    JsonNode json = body( admin.serverRuns() );
+    assertTrue( json.get( "allowed" ).asBoolean() );
+    assertFalse( json.get( "decided" ).asBoolean() );
+    assertEquals( "NOT_SET", json.get( "source" ).asText() );
+    assertFalse( json.get( "notice" ).asText().isBlank() );
+  }
+
+  @Test
+  public void anAdministratorsChangeIsSavedAndAudited() throws Exception {
+    when( access.isAdministrator() ).thenReturn( true );
+    when( settings.choose( false, "admin" ) ).thenReturn( new PipelineRunSettings.ServerRuns( true, PipelineRunSettings.Source.NOT_SET, null, null ) );
+    when( settings.serverRuns() ).thenReturn( new PipelineRunSettings.ServerRuns( false, PipelineRunSettings.Source.ADMINISTRATOR, "admin",
+      Instant.parse( "2026-12-23T10:00:00Z" ) ) );
+    Response r = admin.chooseServerRuns( "{\"allowed\":false}", "application/json" );
+    assertEquals( 200, r.getStatus() );
+    JsonNode json = body( r );
+    assertFalse( json.get( "allowed" ).asBoolean() );
+    assertEquals( "ADMINISTRATOR", json.get( "source" ).asText() );
+    assertEquals( "admin", json.get( "changedBy" ).asText() );
+    assertFalse( json.has( "notice" ) );
+    assertEquals( List.of( "admin: allowed -> not allowed" ), changes );
+  }
+
+  @Test
+  public void aChangeMustBeJsonAndSayTrueOrFalse() throws Exception {
+    when( access.isAdministrator() ).thenReturn( true );
+    refused( 415, "NOT_JSON", admin.chooseServerRuns( "{\"allowed\":false}", "text/plain" ) );
+    refused( 415, "NOT_JSON", admin.chooseServerRuns( "{\"allowed\":false}", null ) );
+    for ( String body : new String[] { null, "", "{}", "{\"allowed\":\"false\"}", "{\"allowed\":0}", "{\"allowed\":false,\"x\":1}", "[]" } ) {
+      refused( 400, "BAD_REQUEST", admin.chooseServerRuns( body, JSON_TYPE ) );
+    }
+    org.mockito.Mockito.verify( settings, org.mockito.Mockito.never() ).choose( org.mockito.ArgumentMatchers.anyBoolean(), any() );
+  }
+
+  @Test
+  public void aChoiceThatCantBeSavedSaysSoAndIsntAudited() throws Exception {
+    when( access.isAdministrator() ).thenReturn( true );
+    when( settings.choose( true, "admin" ) ).thenThrow( new java.io.IOException( "disk full" ) );
+    refused( 500, "NOT_SAVED", admin.chooseServerRuns( "{\"allowed\":true}", JSON_TYPE ) );
+    assertTrue( changes.isEmpty() );
+  }
 }

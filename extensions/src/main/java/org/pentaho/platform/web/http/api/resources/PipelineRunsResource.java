@@ -21,6 +21,7 @@ import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
@@ -41,6 +42,9 @@ import org.pentaho.platform.api.pipelines.PipelineRunsStatus;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.pipelines.PipelineRunAccess;
 import org.pentaho.platform.plugin.services.pipelines.PipelineRunSettings;
+import org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 
 import java.io.IOException;
 import java.net.URI;
@@ -81,6 +85,9 @@ public class PipelineRunsResource extends AbstractJaxRSResource {
   private final PipelineRunAccess access;
   private final Supplier<IPipelineRunLogAccess> logAccess;
 
+  private final ServerRunsPolicy serverRuns;
+  private final Supplier<String> user;
+
   public PipelineRunsResource() {
     this( new PipelineRunSettings(), () -> PentahoSystem.get( IPipelineRunService.class ), new PipelineRunAccess(),
       () -> PentahoSystem.get( IPipelineRunLogAccess.class ) );
@@ -88,10 +95,20 @@ public class PipelineRunsResource extends AbstractJaxRSResource {
 
   PipelineRunsResource( PipelineRunSettings settings, Supplier<IPipelineRunService> service, PipelineRunAccess access,
                         Supplier<IPipelineRunLogAccess> logAccess ) {
+    this( settings, service, access, logAccess, new ServerRunsPolicy( settings ), () -> {
+      IPentahoSession session = PentahoSessionHolder.getSession();
+      return session == null ? null : session.getName();
+    } );
+  }
+
+  PipelineRunsResource( PipelineRunSettings settings, Supplier<IPipelineRunService> service, PipelineRunAccess access,
+                        Supplier<IPipelineRunLogAccess> logAccess, ServerRunsPolicy serverRuns, Supplier<String> user ) {
     this.settings = settings;
     this.service = service;
     this.access = access;
     this.logAccess = logAccess;
+    this.serverRuns = serverRuns;
+    this.user = user;
   }
 
   /** A refusal with its status, a code a page can translate and a sentence. */
@@ -123,6 +140,70 @@ public class PipelineRunsResource extends AbstractJaxRSResource {
       json.put( "enabled", on ).put( "ready", now.ready() ).put( "reasonCode", now.reasonCode() ).put( "reason", now.reason() );
       return json( 200, json );
     } );
+  }
+
+  /**
+   * Whether pipelines may run inside this server (CWDI-327), for administrators: the switch, whether it was set at all,
+   * and who set it last.
+   */
+  @GET
+  @Path( "/server-runs" )
+  public Response serverRuns() {
+    return answer( () -> {
+      onlyAdministrators();
+      return json( 200, describe( settings.serverRuns() ) );
+    } );
+  }
+
+  /** Sets the switch, for administrators. Each change is in the server log and the audit, with the old and new value. */
+  @PUT
+  @Path( "/server-runs" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  public Response chooseServerRuns( String body, @HeaderParam( "Content-Type" ) String type ) {
+    return answer( () -> {
+      onlyAdministrators();
+      onlyJson( type );
+      boolean allowed = readAllowed( body );
+      String by = user.get();
+      PipelineRunSettings.ServerRuns before;
+      try {
+        before = settings.choose( allowed, by );
+      } catch ( IOException e ) {
+        logger.error( "The choice about pipeline runs inside this server couldn't be saved", e );
+        throw new Refused( 500, "NOT_SAVED", "The choice couldn't be saved. The server's log says why." );
+      }
+      serverRuns.recordChange( before.allowed(), allowed, by );
+      return json( 200, describe( settings.serverRuns() ) );
+    } );
+  }
+
+  private void onlyAdministrators() throws Refused {
+    if ( !access.isAdministrator() ) {
+      throw new Refused( 403, "NOT_ALLOWED", "Only an administrator can see or change this." );
+    }
+  }
+
+  static boolean readAllowed( String body ) throws Refused {
+    JsonNode json;
+    try {
+      json = body == null || body.length() > 1000 ? null : JSON.readTree( body );
+    } catch ( IOException e ) {
+      json = null;
+    }
+    if ( json == null || !json.isObject() || json.size() != 1 || !json.has( "allowed" ) || !json.get( "allowed" ).isBoolean() ) {
+      throw new Refused( 400, "BAD_REQUEST", "Send {\"allowed\": true} or {\"allowed\": false}." );
+    }
+    return json.get( "allowed" ).booleanValue();
+  }
+
+  private static ObjectNode describe( PipelineRunSettings.ServerRuns now ) {
+    ObjectNode json = JSON.createObjectNode().put( "allowed", now.allowed() ).put( "decided", now.decided() )
+      .put( "source", now.source().name() ).put( "changedBy", now.changedBy() )
+      .put( "changedAt", now.changedAt() == null ? null : now.changedAt().toString() );
+    if ( !now.decided() ) {
+      json.put( "notice", ServerRunsPolicy.NOT_SET_NOTICE );
+    }
+    return json;
   }
 
   private static final String OFF = "Running on workers is switched off on this server.";
