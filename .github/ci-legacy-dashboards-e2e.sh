@@ -106,9 +106,9 @@ clean_start() {
   [ -z "$errs" ] || { echo "$errs"; fail "$1: errors while starting (above)"; }
 }
 
-get() { curl -sS -u admin:password -o "$WORK/body" -w '%{http_code}' "$BASE/$1"; }
+get() { curl -sS -u admin:password -o "$WORK/body" -w '%{http_code}' "$BASE/${1// /%20}"; }
 ids() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/plugin-manager/ids"; }
-registered() { ids | jq -e --arg id "$1" 'index($id) != null' >/dev/null; }
+registered() { ids | grep -q "\"$1\""; }
 # a POST signed in by the session cookie, without the CSRF token: 403 with X-CSRF-REJECTED when the path isn't exempt
 csrf_rejected() {
   [ -f "$JAR" ] || curl -sS -o /dev/null -c "$JAR" -d j_username=admin -d j_password=password "$BASE/j_spring_security_check"
@@ -145,9 +145,9 @@ for id in "${IDS[@]}"; do
 done
 registered common-ui || fail "without: common-ui is not registered (it stays in the server)"
 wait_for_file ":public:Meridian Health:Reports:Encounter Summary.prpt" "without"
-code=$(get "api/repos/:public:Meridian%20Health:Reports:Encounter%20Summary.prpt/viewer")
+code=$(get "api/repos/:public:Meridian Health:Reports:Encounter Summary.prpt/viewer")
 [ "$code" = 200 ] || fail "without: the report viewer answered $code"
-code=$(get "api/scheduler/getJobs")
+code=$(get "plugin/scheduler-plugin/api/scheduler/getJobs")
 [ "$code" = 200 ] || fail "without: the scheduler's job list answered $code"
 for page in "" "webcontext.js?context=mantle" "console/home"; do
   code=$(get "$page")
@@ -161,7 +161,12 @@ stop
 
 # --- 2. install them --------------------------------------------------------------------------------------------------
 step "2. install the four packages"
+# CDE needs the other three installed, not just staged: stage them, apply (the server is stopped), then stage CDE
 for id in "${IDS[@]}"; do
+  if [ "$id" = pentaho-cdf-dd ]; then
+    code=$(cli apply | tail -1)
+    case "$code" in 0|3) ;; *) fail "helix-plugins.sh apply exited $code" ;; esac
+  fi
   stage install --yes "$(ls "$PACKAGES/$id"-*.hpk | head -1)"
 done
 start
@@ -184,8 +189,12 @@ stop
 
 # --- 3. remove them ---------------------------------------------------------------------------------------------------
 step "3. remove the four packages"
-for (( n = ${#IDS[@]} - 1; n >= 0; n-- )); do
-  stage remove --yes "${IDS[$n]}"
+# the others can go once CDE is gone, not just staged for removal: remove CDE, apply, then the other three
+stage remove --yes pentaho-cdf-dd
+code=$(cli apply | tail -1)
+case "$code" in 0|3) ;; *) fail "helix-plugins.sh apply exited $code" ;; esac
+for id in cgg cda pentaho-cdf; do
+  stage remove --yes "$id"
 done
 start
 clean_start "remove"
