@@ -153,6 +153,12 @@
     <filter-name>Kettle Access Filter</filter-name>
     <filter-class>org.pentaho.platform.web.http.filters.KettleAccessFilter</filter-class>
   </filter>
+  <!-- [helix] While pipelines run on workers (pipelines/use-run-service), the calls to the server's own Carte that would
+       run something here go to the run service instead (CWDI-326). After the Kettle Access Filter. -->
+  <filter>
+    <filter-name>Kettle Run Hand-over Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.KettleRunHandOverFilter</filter-class>
+  </filter>
   <!-- [helix] A schedule's output folder must be one its owner can write to (CWBA-374): checked before
        the scheduler plugin creates or changes the schedule -->
   <filter>
@@ -230,6 +236,14 @@
   <!-- mapped to the servlet, not to an address: no spelling of the address gets past it -->
   <filter-mapping>
     <filter-name>Kettle Access Filter</filter-name>
+    <servlet-name>Carte</servlet-name>
+    <dispatcher>REQUEST</dispatcher>
+    <dispatcher>FORWARD</dispatcher>
+    <dispatcher>INCLUDE</dispatcher>
+    <dispatcher>ASYNC</dispatcher>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>Kettle Run Hand-over Filter</filter-name>
     <servlet-name>Carte</servlet-name>
     <dispatcher>REQUEST</dispatcher>
     <dispatcher>FORWARD</dispatcher>
