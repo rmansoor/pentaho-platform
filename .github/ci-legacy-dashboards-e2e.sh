@@ -190,6 +190,12 @@ code=$(get "api/repos/$CDE/generatedContent")
 [ "$code" = 200 ] && grep -q 'Bullet chart testcase' "$WORK/body" || fail "install: the CDE dashboard answered $code"
 code=$(get "api/repos/$CDF/generatedContent")
 [ "$code" = 200 ] && grep -qi 'clean' "$WORK/body" || fail "install: the CDF dashboard answered $code"
+# CWBA-697: all six of CGG's d3 examples draw a PNG (2 and 5 failed on dom.js's insertBefore under strict mode)
+for n in 1 2 3 4 5 6; do
+  code=$(get "plugin/cgg/api/services/draw?script=/system/cgg/static/d3-examples/example-d3-$n.js&outputType=png")
+  [ "$code" = 200 ] && [ "$(head -c 4 "$WORK/body" | od -An -tx1 | tr -d ' \n')" = 89504e47 ] \
+    || fail "install: CGG's d3 example $n answered $code, not a PNG"
+done
 grep -q "^pentaho-cdf-dd/pentaho-cdf-dd-samples.zip=" "$SYSTEM/.plugin-manager/imported-default-content.properties" \
   || fail "install: imported-default-content.properties doesn't list CDE's samples"
 csrf_rejected plugin/cda/api/doQuery && fail "install: CDA's query path is not exempt from the CSRF check"

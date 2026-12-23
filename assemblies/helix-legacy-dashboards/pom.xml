@@ -151,6 +151,33 @@
                                flags="g" encoding="UTF-8">
                   <fileset dir="${legacy.samples.directory}" includes="**/fakeDS.ktr" />
                 </replaceregexp>
+                <!-- CWBA-697: CGG's DOM shim (cgg/dom.js in cgg-core) assigns to an undeclared refNodeEl in
+                     insertBefore ("var newNodeEl = refNodeEl = null;"). Under strict mode that is a ReferenceError,
+                     so d3 examples 2 and 5 (the ones that call insertBefore) answered 400. The prebuilt CGG zip has
+                     no source here, so the one line is fixed in the jar while packaging (a jar that is already fixed is
+                     left as it is). The build fails if the line is gone: then CGG has its own fix and this block can go. -->
+                <pathconvert property="cgg.core.jar" setonempty="false">
+                  <fileset dir="${legacy.server.directory}/cgg/lib" includes="cgg-core-*.jar" />
+                </pathconvert>
+                <fail unless="cgg.core.jar" message="CWBA-697: no cgg-core-*.jar in ${legacy.server.directory}/cgg/lib" />
+                <delete dir="${project.build.directory}/cgg-dom" />
+                <unzip src="${cgg.core.jar}" dest="${project.build.directory}/cgg-dom">
+                  <patternset includes="pt/webdetails/cgg/resources/cgg/dom.js" />
+                </unzip>
+                <replace file="${project.build.directory}/cgg-dom/pt/webdetails/cgg/resources/cgg/dom.js"
+                         token="var newNodeEl = refNodeEl = null;" value="var newNodeEl = null, refNodeEl = null;"
+                         encoding="UTF-8" />
+                <fail message="CWBA-697: cgg/dom.js no longer has the insertBefore line this patch fixes; check CGG's own fix and drop this block">
+                  <condition>
+                    <not>
+                      <resourcecontains substring="var newNodeEl = null, refNodeEl = null;"
+                                        resource="${project.build.directory}/cgg-dom/pt/webdetails/cgg/resources/cgg/dom.js" />
+                    </not>
+                  </condition>
+                </fail>
+                <jar destfile="${cgg.core.jar}" update="true">
+                  <fileset dir="${project.build.directory}/cgg-dom" />
+                </jar>
                 <!-- each plugin's samples, with the folder's own title and icon, as its default content -->
                 <zip destfile="${legacy.server.directory}/pentaho-cdf/default-content/pentaho-cdf-samples.zip">
                   <zipfileset dir="${basedir}/src/main/samples-root" prefix="public/plugin-samples" />
