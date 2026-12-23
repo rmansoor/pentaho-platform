@@ -94,11 +94,14 @@ function Upstream({ lineage: { upstream: u, published, domainId, catalogName } }
     [t('datasets.lineage.connection'), u.connection],
     [t('datasets.lineage.tables'), u.tables?.join(', ')],
     [t('datasets.lineage.file'), u.file],
-    [t('datasets.lineage.stagingTable'), u.stagingTable],
     [t('datasets.lineage.schedule'), u.schedule],
     [t('datasets.lineage.upgradedFrom'), u.upgradedFrom],
-    [t('datasets.lineage.publishedAs'), published ? [domainId, catalogName].filter(Boolean).join(' · ') : undefined],
   ];
+  // CWBA-785 D4: the staging table and the models' ids are internal names, kept under a fold
+  const internal: Array<[string, string | undefined]> = [
+    [t('datasets.lineage.stagingTable'), u.stagingTable],
+    [t('datasets.lineage.publishedAs'), published ? [domainId, catalogName].filter(Boolean).join(' · ') : undefined],
+  ].filter((r): r is [string, string] => !!r[1]);
   return (
     <section aria-labelledby={`${id}-up`} className="flex flex-col gap-2">
       <h3 id={`${id}-up`} className="m-0 flex items-center gap-1.5 text-[14px] font-bold">
@@ -115,6 +118,19 @@ function Upstream({ lineage: { upstream: u, published, domainId, catalogName } }
             </div>
           ))}
       </dl>
+      {internal.length > 0 && (
+        <details className="text-[13.5px]">
+          <summary className="cursor-pointer text-fg-muted">{t('datasets.lineage.advanced')}</summary>
+          <dl className="m-0 mt-1 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+            {internal.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-fg-muted">{k}</dt>
+                <dd className="m-0 break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       {u.sql && <pre className="m-0 max-h-32 overflow-auto rounded-card bg-divider/50 p-2 font-mono text-[12px]">{u.sql}</pre>}
     </section>
   );

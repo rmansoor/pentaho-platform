@@ -344,7 +344,8 @@ describe('Datasets', () => {
     expect(screen.getByText('1 dimension, 2 measures')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save and publish' }));
-    expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
+    expect(await screen.findByText('Loaded 2 rows. Ready for reports.')).toBeInTheDocument();
+    expect(screen.queryByText(/DS_REGIONAL_SALES_2026_/)).not.toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in analyses and reports/)).toBeInTheDocument();
     // loaded now: its first rows aren't loaded again

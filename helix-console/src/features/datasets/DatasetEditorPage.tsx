@@ -698,7 +698,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <>
               <p className="m-0 flex items-center gap-2 font-semibold">
                 <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
-                {t('datasets.editor.loaded', { count: result.staged.rows, table: result.staged.table })}
+                {t('datasets.editor.loaded', { count: result.staged.rows })}
               </p>
               <Notes title={t('datasets.editor.warnings')} notes={result.staged.warnings} />
             </>
