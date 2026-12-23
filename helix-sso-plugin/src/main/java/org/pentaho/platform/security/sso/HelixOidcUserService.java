@@ -241,7 +241,8 @@ public class HelixOidcUserService extends OidcUserService {
     // a token without tid and oid never takes them away from a user who has them
     String tid = who != null ? who.tid() : known != null ? known.getTid() : null;
     String oid = who != null ? who.oid() : known != null ? known.getOid() : null;
-    store.record( name, roles, registrationId, user.getSubject(), tid, oid, user.getEmail() );
+    // the address counts as the user's only when the provider says so; mail goes only to verified addresses (CWBA-810)
+    store.record( name, roles, registrationId, user.getSubject(), tid, oid, user.getEmail(), Claims.isTrue( claims, "email_verified" ) );
     // The local-account check above may have cached "not found"; cached roles may be stale.
     evict.accept( name );
     return new NamedOidcUser( authorities, user, name );

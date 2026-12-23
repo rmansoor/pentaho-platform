@@ -29,6 +29,7 @@ public final class FederatedUser {
   private final String tid;
   private final String oid;
   private final String email;
+  private final boolean emailVerified;
   private final Instant lastSignIn;
 
   public FederatedUser( String name, List<String> roles, String idp, String sub, String email, Instant lastSignIn ) {
@@ -38,6 +39,12 @@ public final class FederatedUser {
   /** {@code tid} and {@code oid} identify a person only together: one without the other is dropped. */
   public FederatedUser( String name, List<String> roles, String idp, String sub, String tid, String oid, String email,
                         Instant lastSignIn ) {
+    this( name, roles, idp, sub, tid, oid, email, false, lastSignIn );
+  }
+
+  /** {@code emailVerified}: the identity provider marked the address {@code email_verified} at the last sign-in. */
+  public FederatedUser( String name, List<String> roles, String idp, String sub, String tid, String oid, String email,
+                        boolean emailVerified, Instant lastSignIn ) {
     this.name = Objects.requireNonNull( name, "name" );
     this.roles = roles == null ? List.of() : List.copyOf( roles );
     this.idp = idp;
@@ -45,6 +52,7 @@ public final class FederatedUser {
     this.tid = oid == null ? null : tid;
     this.oid = tid == null ? null : oid;
     this.email = email;
+    this.emailVerified = emailVerified && email != null;
     this.lastSignIn = lastSignIn;
   }
 
@@ -79,6 +87,16 @@ public final class FederatedUser {
     return email;
   }
 
+  /** Whether the identity provider said the address is the user's ({@code email_verified}); false when it didn't say. */
+  public boolean isEmailVerified() {
+    return emailVerified;
+  }
+
+  /** The address when the identity provider verified it, else null. */
+  public String getVerifiedEmail() {
+    return emailVerified ? email : null;
+  }
+
   public Instant getLastSignIn() {
     return lastSignIn;
   }
@@ -94,12 +112,12 @@ public final class FederatedUser {
     FederatedUser that = (FederatedUser) o;
     return name.equals( that.name ) && roles.equals( that.roles ) && Objects.equals( idp, that.idp ) && Objects.equals( sub, that.sub )
       && Objects.equals( tid, that.tid ) && Objects.equals( oid, that.oid )
-      && Objects.equals( email, that.email ) && Objects.equals( lastSignIn, that.lastSignIn );
+      && Objects.equals( email, that.email ) && emailVerified == that.emailVerified && Objects.equals( lastSignIn, that.lastSignIn );
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash( name, roles, idp, sub, tid, oid, email, lastSignIn );
+    return Objects.hash( name, roles, idp, sub, tid, oid, email, emailVerified, lastSignIn );
   }
 
   @Override

@@ -41,6 +41,17 @@
     <property name="roleFilter" ref="tenantRoles"/>
   </bean>
 
+  <!-- CWBA-810: one user's verified email address (email_verified at their last sign-in), else null. Plugins find it by
+       this id to send alerts and mentions; it never lists users or addresses. -->
+  <bean id="verifiedEmailLookup" class="org.pentaho.platform.security.sso.VerifiedEmailLookup">
+    <constructor-arg ref="federatedUserStore"/>
+    <pen:publish as-type="java.util.function.Function">
+      <pen:attributes>
+        <pen:attr key="id" value="helix.verifiedEmail"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
   <!-- Private keys instead of client secrets (client-auth=private_key_jwt), from PKCS#12 files. -->
   <bean id="clientKeys" class="org.pentaho.platform.security.sso.ClientKeys">
     <constructor-arg ref="ssoSettings"/>

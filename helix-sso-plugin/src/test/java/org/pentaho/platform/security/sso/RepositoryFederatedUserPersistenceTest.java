@@ -109,6 +109,14 @@ public class RepositoryFederatedUserPersistenceTest {
     assertEquals( entra, RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( entra ) ) );
     FederatedUser bare = new FederatedUser( "bob", List.of(), null, null, null, null );
     assertEquals( bare, RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( bare ) ) );
+    // CWBA-810: whether the address was verified is kept; an unverified one is never given out
+    FederatedUser verified = new FederatedUser( "vic", List.of(), "kc", "s", null, null, "vic@example.test", true, null );
+    FederatedUser back = RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode( verified ) );
+    assertEquals( verified, back );
+    assertEquals( "vic@example.test", back.getVerifiedEmail() );
+    FederatedUser before = RepositoryFederatedUserPersistence.fromNode( RepositoryFederatedUserPersistence.toNode(
+      new FederatedUser( "vic", List.of(), "kc", "s", null, null, "vic@example.test", null ) ) );
+    assertEquals( null, before.getVerifiedEmail() );
   }
 
   @Test

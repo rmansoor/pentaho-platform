@@ -62,6 +62,7 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   static final String TID = "tid";
   static final String OID = "oid";
   static final String EMAIL = "email";
+  static final String EMAIL_VERIFIED = "email-verified";
   static final String LAST_SIGN_IN = "last-sign-in";
 
   /** Runs repository work as the system user (the core interface, kept here under its old name). */
@@ -232,6 +233,7 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     }
     if ( user.getEmail() != null ) {
       node.setProperty( EMAIL, user.getEmail() );
+      node.setProperty( EMAIL_VERIFIED, user.isEmailVerified() );
     }
     if ( user.getLastSignIn() != null ) {
       node.setProperty( LAST_SIGN_IN, Date.from( user.getLastSignIn() ) );
@@ -248,8 +250,14 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
     List<String> roleList = roles == null || roles.isEmpty() ? List.of() : Arrays.asList( roles.split( "\n" ) );
     DataProperty last = node.getProperty( LAST_SIGN_IN );
     return new FederatedUser( name, roleList, string( node, IDP ), string( node, SUB ), string( node, TID ),
-      string( node, OID ), string( node, EMAIL ),
+      string( node, OID ), string( node, EMAIL ), verified( node ),
       last == null || last.getDate() == null ? null : last.getDate().toInstant() );
+  }
+
+  /** Records saved before CWBA-810 have no such property: not verified. */
+  private static boolean verified( DataNode node ) {
+    DataProperty p = node.getProperty( EMAIL_VERIFIED );
+    return p != null && p.getBoolean();
   }
 
   private static String string( DataNode node, String property ) {
