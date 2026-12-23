@@ -88,7 +88,8 @@ public interface IPipelineRunService {
 
   /**
    * The last lines of the run's log, at most {@code lastLines}; empty when there are none or the user can't see the run.
-   * Before showing them to a person, ask {@link IPipelineRunLogAccess#openLog}: this method doesn't audit.
+   * It still answers nothing for a run the user may not see. Before showing the lines to a person, ask
+   * {@link IPipelineRunLogAccess#openLog}: this method doesn't audit, so that each read is recorded once.
    */
   List<String> log( String runId, int lastLines );
 

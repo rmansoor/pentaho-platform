@@ -315,7 +315,8 @@ public class PipelineRunsResource extends AbstractJaxRSResource {
     json.put( "id", run.id() ).put( "kind", run.kind().name() ).put( "path", run.path() ).put( "name", run.name() ).put( "user", run.user() )
       .put( "origin", run.origin().name() ).put( "state", run.state().name() ).put( "ended", run.state().hasEnded() )
       .put( "succeeded", run.succeeded() ).put( "reasonCode", run.reasonCode() ).put( "reason", run.reason() )
-      .put( "errors", run.errors() ).put( "exitStatus", run.exitStatus() ).put( "submittedAt", time( run.submitted() ) )
+      // not "errors": the first run service can't count them yet, and 0 would read as a fact
+      .put( "exitStatus", run.exitStatus() ).put( "submittedAt", time( run.submitted() ) )
       .put( "startedAt", time( run.started() ) ).put( "endedAt", time( run.ended() ) );
     if ( access.isAdministrator() ) {
       json.put( "worker", run.worker() );

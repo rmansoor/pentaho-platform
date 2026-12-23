@@ -117,6 +117,7 @@ public class PipelineRunsResourceTest {
     assertEquals( "2026-12-21T10:00:00Z", run.get( "submittedAt" ).asText() );
     assertTrue( run.get( "startedAt" ).isNull() );
     assertFalse( run.has( "worker" ) );
+    assertFalse( "not counted yet", run.has( "errors" ) );
     when( access.isAdministrator() ).thenReturn( true );
     assertEquals( "worker-7", body( resource.get( "r 1" ) ).get( "worker" ).asText() );
   }
