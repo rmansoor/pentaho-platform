@@ -29,6 +29,7 @@ import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.engine.core.system.UserSession;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -447,6 +448,8 @@ public class SecurityHelper implements ISecurityHelper {
     try {
       systemSession = new StandaloneSession( singleTenantAdmin );
       systemSession.setAuthenticated( singleTenantAdmin );
+      // the system acts under a real account's name; the mark tells the two apart (CWBA-789)
+      SystemSessions.mark( systemSession );
 
       // Set the session first or else the call to
       // createAuthentication will fail

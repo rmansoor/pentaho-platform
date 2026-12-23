@@ -44,6 +44,9 @@ import org.pentaho.helix.plugins.connector.runtime.ConnectorHost;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 
 /**
  * CWBA-624b: the server hands Kettle its connectors and resolves a saved connection by name for the session's user, the
@@ -80,7 +83,7 @@ public class ServerConnectionResolverTest {
     session = mock( IPentahoSession.class );
     when( session.getName() ).thenReturn( "ann" );
     saved = mock( IDatasourceMgmtService.class );
-    resolver = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> dialects );
+    resolver = new ServerConnectionResolver( () -> session, SystemSessions::isSystem, s -> saved, s -> dialects );
   }
 
   @After
@@ -133,13 +136,13 @@ public class ServerConnectionResolverTest {
     assertTrue( "another type", resolver.resolve( "h2", "other" ).isEmpty() );
     assertTrue( "not readable by the user", resolver.resolve( "h2", "hidden" ).isEmpty() );
     assertTrue( resolver.resolve( "h2", " " ).isEmpty() );
-    assertTrue( new ServerConnectionResolver( () -> null, () -> "system-admin", s -> saved, s -> dialects ).resolve( "h2", "x" ).isEmpty() );
+    assertTrue( new ServerConnectionResolver( () -> null, SystemSessions::isSystem, s -> saved, s -> dialects ).resolve( "h2", "x" ).isEmpty() );
   }
 
   @Test
   public void aConnectionWhoseConnectorIsGoneSaysSo() throws Exception {
     when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
-    ServerConnectionResolver noDialect = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved, s -> null );
+    ServerConnectionResolver noDialect = new ServerConnectionResolver( () -> session, SystemSessions::isSystem, s -> saved, s -> null );
     ConnectorException e = assertThrows( ConnectorException.class, () -> noDialect.resolve( "h2", "warehouse" ) );
     assertEquals( "its connector h2 isn't loaded on the server", e.getMessage() );
   }
@@ -147,14 +150,39 @@ public class ServerConnectionResolverTest {
   @Test
   public void aSystemSessionIsRefusedNeverResolvedWithTheSystemsRights() throws Exception {
     when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
-    IPentahoSession system = mock( IPentahoSession.class );
-    when( system.getName() ).thenReturn( "system-admin" );
-    ServerConnectionResolver asSystem = new ServerConnectionResolver( () -> system, () -> "system-admin", s -> saved,
-      s -> dialects );
-    ConnectorException e = assertThrows( ConnectorException.class, () -> asSystem.resolve( "h2", "warehouse" ) );
-    assertEquals( ConnectorException.Reason.AUTH, e.reason() );
+    // CWBA-789: the mark decides, whatever the name: the system runs as "admin", and so does the administrator
+    for ( String name : new String[] { "admin", "ann", "pentahoRepoAdmin" } ) {
+      IPentahoSession system = SystemSessions.mark( new StandaloneSession( name ) );
+      ServerConnectionResolver asSystem = new ServerConnectionResolver( () -> system, SystemSessions::isSystem,
+        s -> saved, s -> dialects );
+      ConnectorException e = assertThrows( name, ConnectorException.class, () -> asSystem.resolve( "h2", "warehouse" ) );
+      assertEquals( ConnectorException.Reason.AUTH, e.reason() );
+    }
     // the owner's session resolves
     assertTrue( resolver.resolve( "h2", "warehouse" ).isPresent() );
+  }
+
+  /** CWBA-789: the administrator's own runs (schedules, "Run", workers' grants) resolve like anyone else's. */
+  @Test
+  public void theAdministratorsOwnSessionResolves() throws Exception {
+    when( saved.getDatasourceByName( "warehouse" ) ).thenReturn( connection( "warehouse", "CONNECTOR_H2", "wh" ) );
+    IPentahoSession admin = new StandaloneSession( "admin" );
+    admin.setAttribute( SystemSessions.ATTRIBUTE, "the platform's system session" );
+    ServerConnectionResolver asAdmin = new ServerConnectionResolver( () -> admin, SystemSessions::isSystem, s -> saved,
+      s -> dialects );
+    assertTrue( "a look-alike value is no mark", asAdmin.resolve( "h2", "warehouse" ).isPresent() );
+  }
+
+  /** The default resolver reads the mark, not singleTenantAdminUserName. */
+  @Test
+  public void theDefaultResolverTellsTheSystemByItsMark() throws Exception {
+    IPentahoSession before = PentahoSessionHolder.getSession();
+    try {
+      PentahoSessionHolder.setSession( SystemSessions.mark( new StandaloneSession( "anyone" ) ) );
+      assertThrows( ConnectorException.class, () -> new ServerConnectionResolver().resolve( "h2", "warehouse" ) );
+    } finally {
+      PentahoSessionHolder.setSession( before );
+    }
   }
 
   /** CWBA-624c/d: "Usable by workers" off keeps a connection's details on the server, never in the PDI designer. */
@@ -165,7 +193,7 @@ public class ServerConnectionResolverTest {
     DatabaseConnection usable = connection( "sales", "CONNECTOR_H2", "sales" );
     when( saved.getDatasourceByName( "vault" ) ).thenReturn( kept );
     when( saved.getDatasourceByName( "sales" ) ).thenReturn( usable );
-    ServerConnectionResolver outside = new ServerConnectionResolver( () -> session, () -> "system-admin", s -> saved,
+    ServerConnectionResolver outside = new ServerConnectionResolver( () -> session, SystemSessions::isSystem, s -> saved,
       s -> dialects ).outsideServer();
     assertThrows( ServerConnectionResolver.ServerOnlyException.class, () -> outside.resolve( "h2", "vault" ) );
     assertTrue( "on by default", outside.resolve( "h2", "sales" ).isPresent() );
