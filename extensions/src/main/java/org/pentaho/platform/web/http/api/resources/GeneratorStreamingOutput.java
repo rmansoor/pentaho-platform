@@ -17,7 +17,9 @@ package org.pentaho.platform.web.http.api.resources;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.commons.vfs2.FileObject;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import org.pentaho.platform.api.engine.IContentGenerator;
+import org.pentaho.platform.api.engine.PentahoAccessControlException;
 import org.pentaho.platform.api.engine.IOutputHandler;
 import org.pentaho.platform.api.engine.IParameterProvider;
 import org.pentaho.platform.api.engine.IPentahoUrlFactory;
@@ -33,13 +35,16 @@ import org.pentaho.platform.util.web.MimeHelper;
 import org.pentaho.platform.util.web.SimpleUrlFactory;
 import org.pentaho.platform.web.http.HttpOutputHandler;
 import org.pentaho.platform.web.http.api.resources.GeneratorStreamingOutputProvider.MimeTypeCallback;
+import org.pentaho.platform.web.http.messages.Messages;
 import org.pentaho.platform.web.http.request.HttpRequestParameterProvider;
 import org.pentaho.platform.web.http.session.HttpSessionParameterProvider;
 import org.pentaho.platform.web.servlet.HttpMimeTypeListener;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -235,6 +240,16 @@ public class GeneratorStreamingOutput {
 
       generateContent( output, callback );
     } catch ( Exception e ) {
+      if ( refused( e ) ) {
+        // [helix] CWBA-816: the user may not see the data the content uses (a cube none of whose roles they have, for
+        // example): say so with a 403, not the 500 page. The message names no roles, schemas or users.
+        logger.warn( MessageFormat.format( "Content generator [{0}] refused the data for [{1}]: {2}", contentGeneratorID,
+          file != null ? file.getPath() : fileObject != null ? fileObject.getName().getURI() : command, e.getClass().getSimpleName() ) );
+        throw new WebApplicationException( Response.status( Response.Status.FORBIDDEN ).type( "text/html; charset=UTF-8" )
+          .entity( new SafeHtmlBuilder().appendEscapedLines(
+            Messages.getInstance().getString( "GeneratorStreamingOutput.DATA_ACCESS_DENIED" ) ).toSafeHtml().asString() )
+          .build() );
+      }
       // logging here because it's the last place we can log to file before
       // the error is streamed back in the http 500 response
       String msg =
@@ -244,6 +259,17 @@ public class GeneratorStreamingOutput {
     } finally {
       PentahoSystem.systemExitPoint();
     }
+  }
+
+  /** [helix] CWBA-816: whether the platform's access control refused something along the way (any cause). */
+  static boolean refused( Throwable e ) {
+    java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap( new java.util.IdentityHashMap<>() );
+    for ( Throwable t = e; t != null && seen.add( t ); t = t.getCause() ) {
+      if ( t instanceof PentahoAccessControlException ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   protected void generateContent( OutputStream outputStream, final MimeTypeCallback callback ) throws Exception {

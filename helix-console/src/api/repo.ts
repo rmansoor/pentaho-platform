@@ -538,6 +538,16 @@ async function deleteOk(path: string, ids: string[]): Promise<void> {
   if (!response.ok) throw new ApiError(response.status, response.url || path, `${response.status} ${response.statusText}`.trim());
 }
 
+/**
+ * CWBA-816: the server's own words for a refused report (a 403 whose data the user may not see), as plain text;
+ * '' when it sent none. Its page is HTML-escaped text; only its text is kept, never as markup.
+ */
+async function refusal(response: Response): Promise<string> {
+  const body = await response.text().catch(() => '');
+  const text = new DOMParser().parseFromString(body, 'text/html').body.textContent ?? '';
+  return text.replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+
 export const httpRepoSource: RepoSource = {
   async listFolder(path, signal, options) {
     const query = `depth=1&showHidden=${options?.showHidden === true}&filter=*`;
@@ -686,7 +696,7 @@ export const httpRepoSource: RepoSource = {
   async reportPrompt(file, body) {
     const path = `/repos/${toPathId(file)}/parameter`;
     const response = await send('POST', path, { body, contentType: 'application/x-www-form-urlencoded', accept: 'text/xml' });
-    if (!response.ok) throw new ApiError(response.status, path, `${response.status} ${response.statusText}`.trim());
+    if (!response.ok) throw new ApiError(response.status, path, (response.status === 403 && (await refusal(response))) || `${response.status} ${response.statusText}`.trim());
     return response.text();
   },
   async getSession(signal) {

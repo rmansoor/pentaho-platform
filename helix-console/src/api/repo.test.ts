@@ -97,3 +97,23 @@ describe('deleting while a schedule writes into the folder (CWBA-484)', () => {
     await expect(httpRepoSource.moveToTrash(['f1'])).rejects.toMatchObject({ name: 'ApiError', status: 500 });
   });
 });
+
+describe('a report refused for its data (CWBA-816)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("gives the server's words, as text", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('You don&#39;t have access to the data this content uses. Ask an administrator for access.\n', { status: 403, headers: { 'Content-Type': 'text/html' } })));
+    await expect(httpRepoSource.reportPrompt('/public/r.prpt', 'renderMode=PARAMETER')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 403,
+      message: "You don't have access to the data this content uses. Ask an administrator for access.",
+    });
+  });
+
+  it('keeps the status when the server says nothing, and for other failures', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 403, statusText: 'Forbidden' })));
+    await expect(httpRepoSource.reportPrompt('/public/r.prpt', '')).rejects.toMatchObject({ status: 403, message: '403 Forbidden' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>stack trace</html>', { status: 500, statusText: 'Server Error' })));
+    await expect(httpRepoSource.reportPrompt('/public/r.prpt', '')).rejects.toMatchObject({ status: 500, message: '500 Server Error' });
+  });
+});
