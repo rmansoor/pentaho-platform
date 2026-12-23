@@ -18,7 +18,7 @@ export const datasources: Catalog['datasources'] = {
   editNamed: '编辑 {name}',
   editModel: '编辑模型',
   editModelNamed: '编辑模型 {name}',
-  newModel: '新建分析模型',
+  newModel: '新建模型',
   modelsTab: '模型',
   newModelHint: '在模型设计器中设计多维数据集、维度和度量',
   deleteNamed: '删除 {name}',

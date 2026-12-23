@@ -2,7 +2,7 @@ export const files = {
   kind: {
     folder: 'Folder',
     report: 'Report',
-    'interactive-report': 'Interactive report',
+    'interactive-report': 'Report',
     analysis: 'Analysis',
     dashboard: 'Dashboard',
     transformation: 'Transformation',

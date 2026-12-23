@@ -114,7 +114,7 @@ describe('Plugins tab', () => {
     const steps = { id: 'cdc-plugin', name: 'CDC', version: '1.0.0', vendor: 'Helix', kind: 'pdi', builtIn: false, status: 'running' as const };
     await openPluginsTab(createFixtureAdminSource({ plugins: { restartNeeded: false, plugins: [steps] } }));
     const row = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'CDC');
-    expect(row).toHaveTextContent("PDI steps, in the server's Kettle plugins");
+    expect(row).toHaveTextContent("Pipeline steps, in the server's Kettle plugins");
     expect(within(row).queryByRole('button', { name: /Turn off/ })).not.toBeInTheDocument();
     expect(within(row).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
   });

@@ -329,7 +329,7 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Save and publish' }));
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
-    expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose it as a data source in analyses and reports/)).toBeInTheDocument();
     expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',

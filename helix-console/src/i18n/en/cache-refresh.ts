@@ -13,7 +13,7 @@ export const refresh = {
   lastRefreshed: 'Last refreshed {when}',
   caches: {
     systemSettings: { label: 'System settings', hint: 'Reads the files in pentaho-solutions/system again.' },
-    metadata: { label: 'Reporting metadata', hint: 'Reloads the metadata models that interactive reports and data sources use.' },
+    metadata: { label: 'Reporting metadata', hint: 'Reloads the metadata models that reports and data sources use.' },
     globalActions: { label: 'Global variables', hint: 'Runs the global actions again, so session and global variables are current.' },
     mondrianSchemaCache: { label: 'Analysis schema cache', hint: 'Mondrian: reloads every analysis schema and drops its cached results.' },
     reportingDataCache: { label: 'Reporting data cache', hint: 'Drops the query results reports keep, so the next run reads the database.' },
