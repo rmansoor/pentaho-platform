@@ -38,6 +38,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -491,4 +493,47 @@ public class RepositoryResourceTest {
     }
   }
   // endregion
+
+  // --- [helix] CWDI-326: opening a transformation's or job's link ---
+
+  private Response open( String file, String generator, boolean onWorkers ) throws Exception {
+    org.pentaho.platform.api.repository2.unified.RepositoryFile ktr = mock( org.pentaho.platform.api.repository2.unified.RepositoryFile.class );
+    when( ktr.getName() ).thenReturn( file );
+    when( ktr.getPath() ).thenReturn( "/public/" + file );
+    when( repository.getFile( "/public/" + file ) ).thenReturn( ktr );
+    when( pluginManager.getPluginIdForType( anyString() ) ).thenReturn( "pdi-platform-plugin" );
+    jakarta.servlet.http.HttpServletRequest request = mock( jakarta.servlet.http.HttpServletRequest.class );
+    when( request.getContextPath() ).thenReturn( "/pentaho" );
+    when( request.getQueryString() ).thenReturn( "YEAR=2026&ts=1" );
+    when( request.getParameterValues( "YEAR" ) ).thenReturn( new String[] { "2026" } );
+    when( request.getParameterValues( "ts" ) ).thenReturn( new String[] { "1" } );
+    repositoryResource.httpServletRequest = request;
+    // it isn't a file beside this one, nor one of the plugin's
+    doReturn( null ).when( repositoryResource ).getRepositoryFileResponse( anyString(), anyString() );
+    doReturn( null ).when( repositoryResource ).getPluginFileResponse( anyString(), anyString() );
+    repositoryResource.pipelineRunSettings = mock( org.pentaho.platform.plugin.services.pipelines.PipelineRunSettings.class );
+    when( repositoryResource.pipelineRunSettings.useRunService() ).thenReturn( onWorkers );
+    return repositoryResource.doService( ":public:" + file, generator );
+  }
+
+  @Test
+  public void aLinkToATransformationLeadsToThePageThatAsksFirst() throws Exception {
+    for ( String generator : new String[] { "viewer", "generatedContent" } ) {
+      Response response = open( "Load.ktr", generator, true );
+      assertEquals( 303, response.getStatus() );
+      assertTrue( response.getHeaderString( "Location" ),
+        response.getHeaderString( "Location" ).endsWith( "/pentaho/console/view?path=%2Fpublic%2FLoad.ktr&values=%7B%22YEAR%22%3A%5B%222026%22%5D%7D" ) );
+      verify( pluginManager, never() ).getContentGenerator( anyString(), anyString() );
+    }
+  }
+
+  @Test
+  public void switchedOffOrForOtherFilesALinkWorksAsBefore() throws Exception {
+    open( "Load.ktr", "viewer", false );
+    verify( pluginManager ).getContentGenerator( "ktr", "viewer" );
+    open( "Sales.prpt", "viewer", true );
+    verify( pluginManager ).getContentGenerator( "prpt", "viewer" );
+    open( "Load.ktr", "edit", true );
+    verify( pluginManager ).getContentGenerator( "ktr", "edit" );
+  }
 }

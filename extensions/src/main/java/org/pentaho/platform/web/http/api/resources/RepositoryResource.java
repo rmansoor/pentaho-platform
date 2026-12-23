@@ -62,6 +62,8 @@ import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.util.RepositoryPathEncoder;
 import org.pentaho.platform.web.http.api.resources.utils.XactionSaxonExtensions;
 import org.pentaho.platform.web.http.messages.Messages;
+import org.pentaho.platform.plugin.services.pipelines.PipelineRunPage;
+import org.pentaho.platform.plugin.services.pipelines.PipelineRunSettings;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 
 import java.io.FileNotFoundException;
@@ -104,6 +106,7 @@ public class RepositoryResource extends AbstractJaxRSResource {
 
   protected IPluginManager pluginManager = PentahoSystem.get( IPluginManager.class );
   protected IUnifiedRepository repository = PentahoSystem.get( IUnifiedRepository.class );
+  protected PipelineRunSettings pipelineRunSettings = new PipelineRunSettings();
 
   protected RepositoryDownloadWhitelist whitelist;
 
@@ -762,6 +765,19 @@ public class RepositoryResource extends AbstractJaxRSResource {
     return DefaultBowl.getInstance();
   }
 
+  /** Those in the address only: a form's fields can hold more than a link shows. */
+  private java.util.Map<String, String[]> queryParameters() {
+    String query = httpServletRequest.getQueryString();
+    java.util.Map<String, String[]> found = new java.util.LinkedHashMap<>();
+    for ( String pair : query == null ? new String[ 0 ] : query.split( "&" ) ) {
+      String name = java.net.URLDecoder.decode( pair.split( "=", 2 )[ 0 ], java.nio.charset.StandardCharsets.UTF_8 );
+      if ( !name.isEmpty() ) {
+        found.put( name, httpServletRequest.getParameterValues( name ) );
+      }
+    }
+    return found;
+  }
+
   protected Response doService( String contextId, String resourceId ) throws ObjectFactoryException,
       PluginBeanException, IOException, URISyntaxException {
 
@@ -826,6 +842,11 @@ public class RepositoryResource extends AbstractJaxRSResource {
 
       // A.3.b (real content generator)
       CGFactory fac = new RepositoryFileCGFactory( resourceId, file );
+      if ( PipelineRunPage.runs( file.getName(), fac.getContentGeneratorId() ) && pipelineRunSettings.useRunService() ) {
+        // [helix] CWDI-326: transformations and jobs run on workers, and never because a link was opened
+        return Response.seeOther( PipelineRunPage.of( httpServletRequest.getContextPath(), file.getPath(), queryParameters() ) )
+          .header( "Cache-Control", "no-store" ).build();
+      }
       response = getContentGeneratorResponse( fac );
       if ( response != null ) {
         return response;
