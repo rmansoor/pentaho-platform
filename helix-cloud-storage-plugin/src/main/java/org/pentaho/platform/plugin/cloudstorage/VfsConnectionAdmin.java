@@ -31,6 +31,7 @@ import org.pentaho.platform.plugin.cloudstorage.ApiException.Code;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -431,13 +432,44 @@ public class VfsConnectionAdmin {
 
   public List<AdminView> list() {
     requireAdmin( "see" );
+    List<String> pdi = pdiNames();
     return store.get().stream().sorted( ( a, b ) -> a.getName().compareToIgnoreCase( b.getName() ) )
-      .map( c -> new AdminView( c, provider( c.getType() ) ) ).collect( Collectors.toList() );
+      .map( c -> withClash( new AdminView( c, provider( c.getType() ) ), c, pdi ) ).collect( Collectors.toList() );
   }
 
   public AdminView get( String id ) {
     requireAdmin( "see" );
-    return new AdminView( find( id ), provider( find( id ).getType() ) );
+    VfsConnectionRecord c = find( id );
+    return withClash( new AdminView( c, provider( c.getType() ) ), c, pdiNames() );
+  }
+
+  private List<String> pdiNames() {
+    try {
+      return pdiConnectionNames.get();
+    } catch ( RuntimeException e ) {
+      LOG.warn( "The PDI file connections couldn't be listed", e );
+      return List.of();
+    }
+  }
+
+  /**
+   * A warning on a connection whose name a PDI file connection also has (ignoring case): one made before that PDI
+   * connection. It is kept as it is; a dataset that names it reads this VFS connection, not the PDI one.
+   */
+  static String pdiNameClash( VfsConnectionRecord c, List<String> pdiNames ) {
+    return pdiNames.stream().filter( n -> n.equalsIgnoreCase( c.getName() ) ).findFirst()
+      .map( n -> "A PDI file connection is also called \"" + n + "\". Datasets that name it read this VFS connection; rename one "
+        + "of them to tell them apart" ).orElse( null );
+  }
+
+  private AdminView withClash( AdminView v, VfsConnectionRecord c, List<String> pdiNames ) {
+    String clash = pdiNameClash( c, pdiNames );
+    if ( clash != null ) {
+      List<String> w = v.warnings == null ? new ArrayList<>() : new ArrayList<>( v.warnings );
+      w.add( clash );
+      v.warnings = w;
+    }
+    return v;
   }
 
   public AdminView create( Request r ) {
@@ -551,16 +583,17 @@ public class VfsConnectionAdmin {
     if ( c.getId() == null ) {
       c.setId( "test-" + UUID.randomUUID() );
     }
+    Map<String, String> sent = new HashMap<>();
     if ( r != null ) {
       List<VfsConnectionRecord> others = new ArrayList<>( all );
       others.removeIf( x -> x.getId().equals( id ) );
-      apply( c, r, others );
+      apply( c, r, others, sent );
     }
     String result;
     VfsConnectionServiceImpl.Opened opened = null;
     Scrubber scrubber = Scrubber.NONE;
     try {
-      opened = service.open( c );
+      opened = service.open( c, sent );
       scrubber = opened.scrubber;
       opened.client.probe();
       result = null;
@@ -627,7 +660,7 @@ public class VfsConnectionAdmin {
   private AdminView view( VfsConnectionRecord c ) {
     AdminView v = new AdminView( c, provider( c.getType() ) );
     v.warnings = unknownShares( c );
-    return v;
+    return withClash( v, c, pdiNames() );
   }
 
   private ApiException inUse( String what, String name, List<Use> used ) {
@@ -646,6 +679,11 @@ public class VfsConnectionAdmin {
 
   /** Copies a request onto a connection, checking it; secrets are encrypted here, kept when left out. */
   void apply( VfsConnectionRecord c, Request r, List<VfsConnectionRecord> all ) {
+    apply( c, r, all, new HashMap<>() );
+  }
+
+  /** As above; {@code sent} gets each secret sealed here, mapped to what was sent (kept in memory for this request only). */
+  void apply( VfsConnectionRecord c, Request r, List<VfsConnectionRecord> all, Map<String, String> sent ) {
     if ( r == null ) {
       throw new ApiException( Code.INVALID_REQUEST, "Send the connection as JSON" );
     }
@@ -659,7 +697,10 @@ public class VfsConnectionAdmin {
         throw invalid( "name", "is already another VFS connection's" );
       }
     }
-    if ( pdiConnectionNames.get().stream().anyMatch( n -> n.equalsIgnoreCase( name ) ) ) {
+    // A new name may not be a PDI file connection's, ignoring case. A connection that already has such a name (the PDI
+    // connection was made later) keeps it: it is never renamed or deleted here, and its view says so (pdiNameClash).
+    boolean newName = c.getName() == null || !c.getName().equalsIgnoreCase( name );
+    if ( newName && pdiConnectionNames.get().stream().anyMatch( n -> n.equalsIgnoreCase( name ) ) ) {
       throw invalid( "name", "is already a PDI file connection's" );
     }
     String typeKey = r.type == null ? c.getType() : r.type.trim().toLowerCase( Locale.ROOT );
@@ -740,7 +781,9 @@ public class VfsConnectionAdmin {
           if ( e.getValue().length() > 65536 ) {
             throw invalid( t, "secrets." + f.name(), "is too long" );
           }
-          stored.put( f.name(), secrets.seal( c.getId(), f.name(), e.getValue() ) );
+          String sealed = secrets.seal( c.getId(), f.name(), e.getValue() );
+          sent.put( sealed, e.getValue() );
+          stored.put( f.name(), sealed );
         }
       }
     }
@@ -788,7 +831,7 @@ public class VfsConnectionAdmin {
     candidate.setContainer( container );
     candidate.setPrefix( prefix );
     try {
-      Map<String, String> clear = service.unsealAll( candidate );
+      Map<String, String> clear = service.unsealAll( candidate, sent );
       List<String> problems = t.problems( VfsConnectionServiceImpl.toVfs( candidate ), clear );
       if ( !problems.isEmpty() ) {
         Scrubber scrub = Scrubber.of( clear );
@@ -796,7 +839,8 @@ public class VfsConnectionAdmin {
           problems.stream().map( p -> new ApiException.Problem( "settings", scrub.scrub( p ) ) ).collect( Collectors.toList() ), null );
       }
     } catch ( VfsConnectionException e ) {
-      throw invalid( "secrets", "can't be read with this server's key; enter them again" );
+      throw invalid( "secrets", VfsConnectionServiceImpl.keyLocked( e ) ? "can't be read: " + VfsConnectionServiceImpl.KEY_LOCKED
+        : "can't be read with this server's key; enter them again" );
     } catch ( VfsException.InvalidPath e ) {
       throw invalid( "prefix", e.getMessage() );
     }

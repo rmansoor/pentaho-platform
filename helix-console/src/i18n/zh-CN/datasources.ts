@@ -31,6 +31,8 @@ export const datasources: Catalog['datasources'] = {
     group: '连接器插件',
     signIn: '登录信息',
     advanced: '高级设置',
+    usableByWorkers: '可供 Worker 使用',
+    usableByWorkersHelp: 'Tray 和 Carte Worker 以及 PDI 设计器可以为有权使用此连接的人员运行的管道使用此连接。关闭后，此连接只保留在服务器上。Worker 上运行的管道可以通过它更改数据；如需真正的只读访问，请使用只读数据库账户。',
     notSet: '未设置',
     keepSecret: '已保存。留空则保留原值。',
     capabilities: '支持：{list}',
