@@ -7,7 +7,7 @@ import {
 } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Pencil, Plug, Plus, Trash2, X } from "lucide-react";
-import { Button, Card, Checkbox, Dialog, toast } from "@helix/ui";
+import { Button, Card, Checkbox, Dialog, Switch, toast } from "@helix/ui";
 import {
   adminKeys,
   useAdminSource,
@@ -180,13 +180,15 @@ export function SsoTab() {
     form.registrations.length > 1 && form.roleMap.some((m) => m.scope == null)
       ? form.registrations.filter((r) => !form.roleMap.some((m) => m.scope === r.id))
       : [];
+  // only providers shown on the sign-in page count for going straight to one
+  const shownCount = form.registrations.filter((r) => r.showOnSignIn !== false).length;
   const localProblem = form.roleMap.some((m) => !m.group.trim())
     ? t("admin.sso.problems.group")
     : groups.some((g, i) => groups.indexOf(g) !== i)
       ? t("admin.sso.problems.groupTwice")
       : form.roleMap.some((m) => m.roles.length === 0)
         ? t("admin.sso.problems.roles")
-        : form.autoRedirect && form.registrations.length !== 1
+        : form.autoRedirect && shownCount !== 1
           ? t("admin.sso.problems.autoRedirect")
           : null;
   const blocker = localProblem;
@@ -210,8 +212,12 @@ export function SsoTab() {
       : form.registrations.map((r) => (r.id === p.id ? p : r));
     update({
       registrations,
-      autoRedirect: registrations.length === 1 && form.autoRedirect,
+      autoRedirect: shownIn(registrations) === 1 && form.autoRedirect,
     });
+  };
+  const showOnSignIn = (id: string, show: boolean) => {
+    const registrations = form.registrations.map((r) => (r.id === id ? { ...r, showOnSignIn: show } : r));
+    update({ registrations, autoRedirect: shownIn(registrations) === 1 && form.autoRedirect });
   };
 
   return (
@@ -282,6 +288,11 @@ export function SsoTab() {
                       <span className="font-normal text-fg-muted">
                         · {p.id}
                       </span>
+                      {p.showOnSignIn === false && (
+                        <span className="ml-2 rounded-full bg-bg px-2 py-0.5 text-[12px] font-semibold text-fg-muted">
+                          {t("admin.sso.providers.hiddenOnSignIn")}
+                        </span>
+                      )}
                     </p>
                     <dl className="m-0 mt-1.5 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[13px]">
                       <dt className="text-fg-muted">
@@ -309,6 +320,14 @@ export function SsoTab() {
                         </>
                       )}
                     </dl>
+                    <div className="mt-2.5">
+                      <Switch
+                        checked={p.showOnSignIn !== false}
+                        onChange={(v) => showOnSignIn(p.id, v)}
+                        label={t("admin.sso.providers.showOnSignIn")}
+                        description={t("admin.sso.providers.showOnSignInHint")}
+                      />
+                    </div>
                   </div>
                   <Button
                     size="sm"
@@ -552,11 +571,11 @@ export function SsoTab() {
           <Checkbox
             label={t("admin.sso.signIn.autoRedirect")}
             checked={form.autoRedirect}
-            disabled={form.registrations.length !== 1}
+            disabled={shownCount !== 1}
             onChange={(v) => update({ autoRedirect: v })}
           />
           <p className="m-0 text-[12.5px] text-fg-muted">
-            {form.registrations.length === 1
+            {shownCount === 1
               ? t("admin.sso.signIn.autoRedirectHint")
               : t("admin.sso.signIn.autoRedirectNeedsOne")}
           </p>
@@ -628,7 +647,7 @@ export function SsoTab() {
                 update({
                   registrations,
                   roleMap: form.roleMap.filter((m) => m.scope !== removing),
-                  autoRedirect: registrations.length === 1 && form.autoRedirect,
+                  autoRedirect: shownIn(registrations) === 1 && form.autoRedirect,
                 });
                 setRemoving(null);
               }}
@@ -1295,6 +1314,9 @@ function ProviderDialog({
     </Dialog>
   );
 }
+
+/** How many providers get a button on the sign-in page. */
+const shownIn = (registrations: { showOnSignIn?: boolean }[]) => registrations.filter((r) => r.showOnSignIn !== false).length;
 
 function checkLabel(id: string): string {
   switch (id) {

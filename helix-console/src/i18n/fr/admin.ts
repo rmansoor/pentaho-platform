@@ -407,6 +407,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     providers: {
       title: 'Fournisseurs d’identité',
+      showOnSignIn: 'Afficher à la connexion',
+      hiddenOnSignIn: 'Masqué à la connexion',
+      showOnSignInHint: 'Un fournisseur masqué n’a pas de bouton sur la page de connexion. Sa propre adresse de connexion et les jetons d’API fonctionnent toujours.',
       hint: 'Chacun ajoute un bouton « Se connecter avec … » à la page de connexion. Enregistrez d’abord Helix auprès du fournisseur ; il vous donne l’URL de l’émetteur, l’ID client et le secret.',
       none: 'Aucun fournisseur d’identité pour l’instant. Les utilisateurs se connectent uniquement avec leur mot de passe Helix.',
       add: 'Ajouter un fournisseur d’identité',
@@ -552,7 +555,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Page de connexion',
       autoRedirect: 'Aller directement au fournisseur d’identité',
       autoRedirectHint: 'La page de connexion ignore le formulaire de mot de passe. L’administrateur de secours peut toujours se connecter via /pentaho/Login?local=1.',
-      autoRedirectNeedsOne: 'Disponible avec exactement un fournisseur d’identité.',
+      autoRedirectNeedsOne: 'Disponible avec exactement un fournisseur d’identité affiché à la connexion.',
     },
     problems: {
       id: 'Saisissez un ID : lettres, chiffres, « - » et « _ ».',
@@ -565,7 +568,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       group: 'Saisissez un nom de groupe dans chaque correspondance de rôles, ou retirez la ligne vide.',
       groupTwice: 'Un groupe est associé deux fois.',
       roles: 'Choisissez au moins un rôle pour chaque groupe.',
-      autoRedirect: 'Aller directement au fournisseur d’identité nécessite exactement un fournisseur.',
+      autoRedirect: 'Aller directement au fournisseur d’identité nécessite exactement un fournisseur affiché à la connexion.',
       presetField: '{field} : obligatoire pour ce fournisseur.',
       presetInvalid: '{field} : {why}.',
       why: {

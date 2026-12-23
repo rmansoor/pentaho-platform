@@ -369,8 +369,9 @@ export function createFixtureAdminSource(
     async saveSsoSettings(edit) {
       if (!ssoSettings) throw new ApiError(404, 'settings', 'No SSO plugin');
       if (edit.version !== ssoSettings.version) throw new ApiError(409, 'settings', 'The settings changed since this page loaded.');
-      if (edit.autoRedirect && edit.registrations.length !== 1)
-        return { saved: false, problem: 'sso.properties: sso.auto-redirect=true needs exactly one registration in sso.registrations' };
+      // as the server: only the providers shown on sign-in count; with none shown the page shows the password form
+      if (edit.autoRedirect && edit.registrations.filter((r) => r.showOnSignIn !== false).length > 1)
+        return { saved: false, problem: 'sso.properties: sso.auto-redirect=true needs exactly one identity provider shown on the sign-in page' };
       const before = new Map(ssoSettings.registrations.map((r) => [r.id, r]));
       const registrations: SsoProvider[] = [];
       for (const r of edit.registrations) {
@@ -393,6 +394,8 @@ export function createFixtureAdminSource(
         registrations.push({
           id: r.id,
           displayName: r.displayName,
+          // as the server: an older screen that doesn't send it keeps what was there
+          showOnSignIn: r.showOnSignIn ?? before.get(r.id)?.showOnSignIn ?? true,
           issuerUri: issuer,
           provider: r.provider,
           issuerUriOverride: override || null,

@@ -223,4 +223,31 @@ public class SsoSettingsTest {
     p.remove( "sso.registration.a.role-map.a-admins" );
     assertEquals( "one provider shares with no one", List.of(), new SsoSettings( p, n -> null ).sharingTheGlobalRoleMap() );
   }
+
+  @Test
+  public void showOnSignInIsTrueWithoutTheKeyAndMustBeTrueOrFalse() {
+    Properties p = base();
+    SsoSettings s = settings( p );
+    String id = s.registrations().get( 0 ).id;
+    assertTrue( s.showOnSignIn( id ) );
+    // a provider without a display name is named by its id
+    assertEquals( id, s.registration( id ).displayName );
+    p.setProperty( "sso.registration." + id + ".show-on-sign-in", "false" );
+    assertFalse( settings( p ).showOnSignIn( id ) );
+    p.setProperty( "sso.registration." + id + ".show-on-sign-in", "no" );
+    assertRefused( p, "show-on-sign-in must be true or false" );
+  }
+
+  @Test
+  public void autoRedirectCountsOnlyTheShownProviders() {
+    Properties p = base();
+    String first = settings( p ).registrations().get( 0 ).id;
+    p.setProperty( "sso.registrations", first + ",other" );
+    p.setProperty( "sso.registration.other.issuer-uri", "https://idp.example.com/other" );
+    p.setProperty( "sso.registration.other.client-id", "helix" );
+    p.setProperty( "sso.auto-redirect", "true" );
+    assertRefused( p, "exactly one identity provider shown" );
+    p.setProperty( "sso.registration.other.show-on-sign-in", "false" );
+    assertTrue( settings( p ).autoRedirect() );
+  }
 }
