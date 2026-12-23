@@ -185,6 +185,11 @@
     }
   };
 
+  // Moment: the library and its time zones are in the viewer bundle (cdf/lib/moment, cdf/lib/moment-timezone), but
+  // every "moment" asked for inside "cdf" must be that one, without a global
+  requireConfig["cdf/lib/moment"] = {noGlobal: true};
+  requireMap["cdf"]["moment"] = "cdf/lib/moment";
+
   // Base64
   requirePaths["cdf/lib/base64"] = prefix + "/base64";
   requireShims["cdf/lib/base64"] = {exports: "Base64"};

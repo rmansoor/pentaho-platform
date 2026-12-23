@@ -81,9 +81,11 @@ if (mode === 'files') {
       console.log(`${order}: ${id} still loads from the prompt-libs folder (${url})`);
       problems++;
     }
-    if (both.map.cdf.jquery !== 'cdf/lib/jquery') {
-      console.log(`${order}: "jquery" inside cdf is ${both.map.cdf.jquery}`);
-      problems++;
+    for (const [id, target] of [['jquery', 'cdf/lib/jquery'], ['moment', 'cdf/lib/moment']]) {
+      if (both.map.cdf[id] !== target) {
+        console.log(`${order}: "${id}" inside cdf is ${both.map.cdf[id]}`);
+        problems++;
+      }
     }
   }
   console.log(`${ids.length} ids, ${problems} problems`);
