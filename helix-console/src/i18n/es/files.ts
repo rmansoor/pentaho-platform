@@ -163,6 +163,8 @@ export const files: Catalog['files'] = {
     role: 'Rol',
     user: 'Usuario',
     fullAccess: 'Siempre tiene acceso total',
+    everyone: 'Todos los que pueden iniciar sesión',
+    roleNamed: 'Rol · {name}',
     permissionFor: '{permission} para {recipient}',
     removeRecipient: 'Quitar a {recipient}',
     addRecipient: 'Añadir un usuario o rol',

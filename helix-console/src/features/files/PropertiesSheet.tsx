@@ -32,6 +32,10 @@ const permissionLabel = (p: Permission) => t(`files.props.permission.${p}`);
  * Ticking a permission ticks the ones it needs (Manage needs Delete, Delete needs Write, Write
  * needs Read); unticking one unticks those that need it. Same rules as the GWT console.
  */
+/** The role every signed-in user has, said in plain words (CWBA-785, F4); its real name stays under it. */
+const everyone = (entry: AclEntry) => entry.kind === 'role' && entry.recipient === 'Authenticated';
+const recipientLabel = (entry: AclEntry) => (everyone(entry) ? t('files.props.everyone') : entry.recipient);
+
 export function togglePermission(current: ReadonlySet<Permission>, permission: Permission, on: boolean): Set<Permission> {
   const index = PERMISSIONS.indexOf(permission);
   const next = new Set(current);
@@ -415,16 +419,20 @@ function SharingTab({
                   {entry.modifiable ? entry.kind === 'role' ? <Users size={14} /> : <User size={14} /> : <Shield size={14} />}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold">{entry.recipient}</span>
+                  <span className="truncate font-semibold">{recipientLabel(entry)}</span>
                   <span className="text-[12px] text-fg-muted">
-                    {entry.modifiable ? t(entry.kind === 'role' ? 'files.props.role' : 'files.props.user') : t('files.props.fullAccess')}
+                    {!entry.modifiable
+                      ? t('files.props.fullAccess')
+                      : everyone(entry)
+                        ? t('files.props.roleNamed', { name: entry.recipient })
+                        : t(entry.kind === 'role' ? 'files.props.role' : 'files.props.user')}
                   </span>
                 </span>
               </span>
               {PERMISSIONS.map((p) => (
                 <span key={p} role="cell" className="flex justify-center">
                   <Checkbox
-                    aria-label={t('files.props.permissionFor', { permission: permissionLabel(p), recipient: entry.recipient })}
+                    aria-label={t('files.props.permissionFor', { permission: permissionLabel(p), recipient: recipientLabel(entry) })}
                     checked={entry.permissions.has(p)}
                     disabled={disabled}
                     onChange={(on) => updateEntry(entry, togglePermission(entry.permissions, p, on))}
@@ -436,7 +444,7 @@ function SharingTab({
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label={t('files.props.removeRecipient', { recipient: entry.recipient })}
+                    aria-label={t('files.props.removeRecipient', { recipient: recipientLabel(entry) })}
                     onClick={() => onChange({ ...acl, entries: acl.entries.filter((e) => e !== entry) })}
                     className="size-8"
                   >
