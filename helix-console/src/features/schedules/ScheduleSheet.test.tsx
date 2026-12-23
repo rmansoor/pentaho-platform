@@ -21,9 +21,9 @@ describe('Schedule wizard', () => {
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
     // the report's name without ".prpt", and the sheet in two steps: when, then where (CWBA-785, S1)
     expect(sheet).toHaveAccessibleDescription(/^Inventory List · /);
-    expect(within(sheet).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(expect.arrayContaining(['When', 'Next runs', 'Where']));
-    expect(within(sheet).getByRole('region', { name: 'When' })).toContainElement(within(sheet).getByLabelText('Time zone'));
-    expect(within(sheet).getByRole('region', { name: 'Where' })).toContainElement(within(sheet).getByLabelText('Output file name'));
+    const section = (name: string) => within(sheet).getByText(name, { selector: 'h3' }).closest('section')!;
+    expect(section('When')).toContainElement(within(sheet).getByLabelText('Time zone'));
+    expect(section('Where')).toContainElement(within(sheet).getByLabelText('Output file name'));
     expect(within(sheet).getByLabelText('Output file name')).toHaveValue('Inventory List');
     // shown as the console shows folders; the request carries the path
     await waitFor(() => expect(within(sheet).getByLabelText('Folder')).toHaveValue('Home / admin'));

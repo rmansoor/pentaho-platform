@@ -284,6 +284,9 @@ function TimeZoneInput({ id, value, zones, onChange }: { id: string; value: stri
   const [text, setText] = useState(zoneLabel(value));
   useEffect(() => setText(zoneLabel(value)), [value]);
   const known = useMemo(() => new Set(zones), [zones]);
+  // the ~400 suggestions are only in the page while the field has the focus
+  const [focused, setFocused] = useState(false);
+  const here = browserTimeZone();
   const take = (label: string) => {
     setText(label);
     const z = zoneId(label);
@@ -298,16 +301,19 @@ function TimeZoneInput({ id, value, zones, onChange }: { id: string; value: stri
         autoComplete="off"
         spellCheck={false}
         onChange={(e) => take(e.target.value)}
-        onFocus={(e) => e.currentTarget.select()}
+        onFocus={(e) => {
+          setFocused(true);
+          e.currentTarget.select();
+        }}
         onBlur={() => {
+          setFocused(false);
           if (!known.has(zoneId(text))) setText(zoneLabel(value));
         }}
         className="w-full"
       />
       <datalist id={listId}>
-        {zones.map((z) => (
-          <option key={z} value={zoneLabel(z)} label={z === browserTimeZone() ? t('schedules.form.yourTimeZone') : undefined} />
-        ))}
+        {focused &&
+          zones.map((z) => <option key={z} value={zoneLabel(z)} label={z === here ? t('schedules.form.yourTimeZone') : undefined} />)}
       </datalist>
     </>
   );
