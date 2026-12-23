@@ -461,7 +461,8 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
     try {
       ConnectorSecrets.beforeSave( (IConnectorDialect) dialect, connection, saved );
     } catch ( ConnectorSecrets.Refused e ) {
-      throw new DatasourceMgmtServiceException( e.getMessage() );
+      // the cause stays, so callers can tell the sender's mistake from a failure (CWBA-801)
+      throw new DatasourceMgmtServiceException( e.getMessage(), e );
     } catch ( IllegalStateException e ) { // the key file
       throw new DatasourceMgmtServiceException( "The connection's secrets couldn't be stored: " + e.getMessage() );
     }
