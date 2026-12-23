@@ -185,6 +185,41 @@ describe('Plugins tab', () => {
     expect(await screen.findByRole('status', { name: 'Waiting for the next start' })).toHaveTextContent('Upgrade Studio Reporting to 0.3.0');
   });
 
+  it('says a new connector is added at once, and that it is in use (CWBA-840)', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    expect(await screen.findByText('The plugins on this server. Most changes apply at the next start of the server; a new connector is added at once.')).toBeInTheDocument();
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'connector-redshift-0.1.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'Install connector-redshift?' });
+    expect(dialog).toHaveTextContent('This connector is added at once; no restart is needed.');
+    expect(dialog).not.toHaveTextContent('next start');
+    await user.click(within(dialog).getByRole('button', { name: 'Install now' }));
+    expect(await screen.findByText('connector-redshift 0.1.0 is installed and in use.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toContain('install connector-redshift-0.1.0.hpk');
+    const table = await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(within(rowOf(table, 'connector-redshift')).getByText('Running')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Waiting for the next start' })?.textContent ?? '').not.toContain('connector-redshift');
+  });
+
+  it('says which connectors of a live install can’t be used', async () => {
+    const admin = createFixtureAdminSource();
+    admin.pluginActions.stage = async () => ({ appliedNow: true, connectors: ['redshift'], connectorProblems: ['redshift: driver missing'] });
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'connector-redshift-0.1.0.hpk'));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Install connector-redshift?' })).getByRole('button', { name: 'Install now' }));
+    expect(await screen.findByText("connector-redshift 0.1.0 is installed, but some of its connectors can't be used: redshift: driver missing")).toBeInTheDocument();
+  });
+
+  it('keeps saying "at the next start" for any other install', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'sales-1.0.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'Install sales?' });
+    expect(dialog).toHaveTextContent('Nothing changes until the next start of the server');
+    await user.click(within(dialog).getByRole('button', { name: 'Install at the next start' }));
+    expect(await screen.findByText('sales 1.0.0 is installed at the next start.')).toBeInTheDocument();
+  });
+
   it('says why a package is refused and stages nothing', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);

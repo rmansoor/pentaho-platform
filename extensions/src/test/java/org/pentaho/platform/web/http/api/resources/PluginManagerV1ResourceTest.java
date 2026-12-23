@@ -545,6 +545,33 @@ public class PluginManagerV1ResourceTest {
     assertTrue( "not loaded", Connectors.registry().orElseThrow().connector( connectorId ).isEmpty() );
   }
 
+  /** CWBA-840: the check says whether the install will be added at once, so the question can say so. */
+  @Test
+  public void theCheckSaysWhenAnInstallAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-check", key );
+      PluginManagerV1Resource r = asCaller( system, true );
+      assertTrue( checked( r, h2Connector( "connector-check", "h2check" ).signedBy( key ) ).get( "appliesNow" )
+        .asBoolean() );
+      assertFalse( "nothing staged", Files.exists( new PluginManagerFolders( system ).action( "connector-check" ) ) );
+      // more than connectors: waits for the next start
+      assertFalse( checked( r, h2Connector( "connector-lib", "h2lib" ).text( "server/lib/extra.jar", "x" ).signedBy( key ) )
+        .get( "appliesNow" ).asBoolean() );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  JsonNode checked( PluginManagerV1Resource r, TestHpk p ) throws Exception {
+    java.nio.file.Path file = p.write( tmp.newFolder().toPath() );
+    try ( var in = Files.newInputStream( file ) ) {
+      Response res = r.check( in, file( p.fileName() ) );
+      assertEquals( String.valueOf( res.getEntity() ), 200, res.getStatus() );
+      return new ObjectMapper().readTree( (String) res.getEntity() );
+    }
+  }
+
   @Test
   public void anUnsignedConnectorPluginNeverAppliesAtOnce() throws Exception {
     try {

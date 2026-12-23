@@ -10,6 +10,7 @@ import {
   type PendingPluginChange,
   type PluginPreview,
   type PluginStatus,
+  type StageResult,
   type WantedReport,
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
@@ -28,7 +29,8 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 };
 
 /** A change that may need the local administrator check first; it gets the ticket when it does. */
-type Change = { run: (ticket?: string) => Promise<void>; done: string };
+/** A change and what to say once it is made; done may depend on what the server answered (CWBA-840). */
+type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
 export const errorText = (e: unknown) =>
   e instanceof PluginRefusedError ? e.message : e instanceof ApiError && e.status === 403 ? t('admin.plugins.forbidden') : (e as Error).message;
@@ -59,8 +61,8 @@ export function PluginsTab() {
   async function apply(change: Change, ticket?: string): Promise<boolean> {
     setBusy(true);
     try {
-      await change.run(ticket);
-      toast(change.done);
+      const result = await change.run(ticket);
+      toast(typeof change.done === 'function' ? change.done(result) : change.done);
       setPreview(null);
       setRemoving(null);
       return true;
@@ -186,8 +188,8 @@ export function PluginsTab() {
             const { file, preview: p } = preview;
             void apply({
               run: (ticket) => actions.stage(file, p.action, ticket),
-              done: t(p.action === 'install' ? 'admin.plugins.installStaged' : 'admin.plugins.upgradeStaged', { name: p.name, version: p.version }),
-            });
+              done: (r) => stagedText(p, r as StageResult),
+            } as Change);
           }}
         />
       )}
@@ -378,6 +380,16 @@ function PluginRow({
   );
 }
 
+/** What happened: a connector-only install is already in use; anything else waits for the next start (CWBA-840). */
+function stagedText(p: PluginPreview, r: StageResult | undefined): string {
+  if (p.action === 'install' && r?.appliedNow) {
+    return r.connectorProblems.length > 0
+      ? t('admin.plugins.installedNowProblems', { name: p.name, version: p.version, problems: r.connectorProblems.join('; ') })
+      : t('admin.plugins.installedNow', { name: p.name, version: p.version });
+  }
+  return t(p.action === 'install' ? 'admin.plugins.installStaged' : 'admin.plugins.upgradeStaged', { name: p.name, version: p.version });
+}
+
 function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: PluginPreview; busy: boolean; onClose: () => void; onConfirm: () => void }) {
   const upgrade = p.action === 'upgrade';
   return (
@@ -392,7 +404,7 @@ function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: Plug
             {t('common.cancel')}
           </Button>
           <Button size="sm" variant="primary" aria-disabled={busy} onClick={() => !busy && onConfirm()}>
-            {t(upgrade ? 'admin.plugins.preview.upgrade' : 'admin.plugins.preview.install')}
+            {t(upgrade ? 'admin.plugins.preview.upgrade' : p.appliesNow ? 'admin.plugins.preview.installNow' : 'admin.plugins.preview.install')}
           </Button>
         </>
       }
@@ -417,7 +429,7 @@ function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: Plug
         </p>
       ))}
       {p.signIn && <p className="m-0 mt-2 text-[13px]">{t('admin.plugins.preview.signIn')}</p>}
-      <p className="m-0 mt-3 text-[13px] text-fg-muted">{t('admin.plugins.preview.whenApplied')}</p>
+      <p className="m-0 mt-3 text-[13px] text-fg-muted">{t(!upgrade && p.appliesNow ? 'admin.plugins.preview.appliesNow' : 'admin.plugins.preview.whenApplied')}</p>
     </Dialog>
   );
 }
