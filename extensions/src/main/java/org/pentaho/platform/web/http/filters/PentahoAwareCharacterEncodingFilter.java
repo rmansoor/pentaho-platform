@@ -55,7 +55,7 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
     "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)"
       + "|/api/grants/v1/(bind|renew|connections/resolve|connections/native|drivers|drivers/content)"
       + "|/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete|read|write)"
-      + "|/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css|session|refresh|dashboard)" );
+      + "|/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css|session|refresh|dashboard|issue)" );
 
   public PentahoAwareCharacterEncodingFilter() {
     super();

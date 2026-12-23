@@ -268,7 +268,31 @@ public class ScheduleOutputFolderFilterTest {
       public boolean userExists( String user ) {
         return !"nobody".equals( user );
       }
+
+      @Override
+      public boolean isServiceIdentity( String user ) {
+        return "kiosk".equals( user );
+      }
     } );
+  }
+
+  @Test
+  public void noScheduleRunsAsAServiceIdentity() throws Exception {
+    // CWBA-819: a service identity only shows embedded dashboards; even an administrator can't make it own a schedule
+    List<String> askedAs = new ArrayList<>();
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse res = new MockHttpServletResponse();
+    asUser( "admin", true, Map.of( "/home/kiosk", ScheduleOutputFolderFilter.Folder.WRITABLE ), askedAs )
+      .doFilter( post( runAs( "kiosk", "/home/kiosk" ) ), res, chain );
+    assertNull( chain.getRequest() );
+    assertEquals( 400, res.getStatus() );
+    assertEquals( "kiosk is a service identity, so no schedule can run as them.", res.getContentAsString() );
+
+    // anyone else still can
+    chain = new MockFilterChain();
+    asUser( "admin", true, Map.of( "/home/tiffany", ScheduleOutputFolderFilter.Folder.WRITABLE ), askedAs )
+      .doFilter( post( runAs( "tiffany", "/home/tiffany" ) ), new MockHttpServletResponse(), chain );
+    assertNotNull( chain.getRequest() );
   }
 
   private static String runAs( String owner, String folder ) {
