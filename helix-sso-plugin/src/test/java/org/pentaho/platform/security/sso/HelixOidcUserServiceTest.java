@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -394,6 +395,32 @@ public class HelixOidcUserServiceTest {
     assertRefused( service( p ), Map.of( "email", "ann@example.test" ), "kc", HelixOidcUserService.UNVERIFIED_EMAIL );
     p.setProperty( "sso.registration.kc.trust-unverified-email", "true" );
     assertEquals( "ann@example.test", service( p ).toPentahoUser( idpUser( Map.of( "email", "ann@example.test" ) ), "kc" ).getName() );
+  }
+
+  @Test
+  public void onlyAnAddressTheProviderVerifiedIsGivenOutForMail() {
+    // CWBA-810: a missing or false email_verified claim records the address as not verified
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "una", "email", "una@example.test" ) ), "kc" );
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "fay", "email", "fay@example.test", "email_verified", false ) ), "kc" );
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "vic", "email", "vic@example.test", "email_verified", true ) ), "kc" );
+    VerifiedEmailLookup lookup = new VerifiedEmailLookup( store );
+    assertNull( lookup.apply( "una" ) );
+    assertNull( lookup.apply( "fay" ) );
+    assertEquals( "vic@example.test", lookup.apply( "vic" ) );
+    assertEquals( "una@example.test", store.user( "una" ).getEmail() );
+    assertFalse( store.user( "una" ).isEmailVerified() );
+    assertNull( lookup.apply( "nobody" ) );
+    assertNull( lookup.apply( null ) );
+    assertNull( lookup.apply( " " ) );
+    // trusting unverified addresses as user names doesn't make them verified for mail
+    Properties p = new Properties();
+    p.setProperty( "sso.registration.kc.user-name-claim", "email" );
+    p.setProperty( "sso.registration.kc.trust-unverified-email", "true" );
+    service( p ).toPentahoUser( idpUser( Map.of( "email", "ann@example.test" ) ), "kc" );
+    assertNull( lookup.apply( "ann@example.test" ) );
+    // a later sign-in without the claim takes the verification away
+    service.toPentahoUser( idpUser( Map.of( "preferred_username", "vic", "email", "vic@example.test" ) ), "kc" );
+    assertNull( lookup.apply( "vic" ) );
   }
 
   @Test

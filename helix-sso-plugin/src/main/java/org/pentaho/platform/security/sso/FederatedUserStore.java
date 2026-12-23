@@ -115,6 +115,15 @@ public class FederatedUserStore {
     return u == null ? null : new Binding( u.getIdp(), u.getSub() );
   }
 
+  /**
+   * The address the identity provider verified for exactly this user at their last sign-in, or null (not federated,
+   * no address, or not verified). One user at a time: there is no way to list addresses.
+   */
+  public String verifiedEmail( String name ) {
+    FederatedUser u = find( name );
+    return u == null ? null : u.getVerifiedEmail();
+  }
+
   /** The user of exactly this name, or null. */
   public FederatedUser user( String name ) {
     return find( name );
@@ -181,11 +190,17 @@ public class FederatedUserStore {
 
   /** Records a sign-in with Microsoft Entra ID's {@code tid} and {@code oid} (null for other providers). */
   public void record( String user, Collection<String> roles, String idp, String sub, String tid, String oid, String email ) {
+    record( user, roles, idp, sub, tid, oid, email, false );
+  }
+
+  /** Records a sign-in, with whether the identity provider verified the email address ({@code email_verified}). */
+  public void record( String user, Collection<String> roles, String idp, String sub, String tid, String oid, String email,
+                      boolean emailVerified ) {
     if ( !enabled ) {
       return;
     }
     load();
-    FederatedUser signedIn = new FederatedUser( user, new ArrayList<>( roles ), idp, sub, tid, oid, email, clock.instant() );
+    FederatedUser signedIn = new FederatedUser( user, new ArrayList<>( roles ), idp, sub, tid, oid, email, emailVerified, clock.instant() );
     users.put( user, signedIn );
     missing.remove( user );
     try {
