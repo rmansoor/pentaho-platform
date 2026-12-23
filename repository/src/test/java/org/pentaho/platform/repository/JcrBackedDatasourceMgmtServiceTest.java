@@ -46,6 +46,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -118,7 +119,9 @@ public class JcrBackedDatasourceMgmtServiceTest {
     doReturn( null ).when( repo ).getFile( "/etc/pdi/databases" );
     doReturn( reservedChars ).when( repo ).getReservedChars();
     JcrBackedDatasourceMgmtService service = new JcrBackedDatasourceMgmtService( repo, new DatabaseDialectService() );
+    assertFalse( service.missingFolderLogged() );
     assertTrue( service.getDatasources().isEmpty() );
+    assertTrue( "logged at the first call", service.missingFolderLogged() );
     assertTrue( service.getDatasourceIds().isEmpty() );
 
     // not cached as missing: once the folder is there, it is found
