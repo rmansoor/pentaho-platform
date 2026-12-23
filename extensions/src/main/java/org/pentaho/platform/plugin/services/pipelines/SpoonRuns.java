@@ -178,7 +178,20 @@ public class SpoonRuns {
   private static final java.util.Set<String> STARTS = java.util.Set.of( "/startExec", "/startTrans", "/startJob", "/runTrans",
     "/runJob", "/executeTrans", "/executeJob", "/addExport", "/registerPackage" );
 
-  /** CWDI-327: while runs stay in the server, each one started through its Carte is logged and audited. */
+  /**
+   * CWDI-327: while runs stay in the server, a call to its Carte that starts a transformation or job is logged and
+   * audited. The parameters are read only for such a call, so Carte's other calls keep their bodies untouched.
+   *
+   * @param path  the servlet's path, such as {@code /startExec}; one trailing "/" doesn't matter
+   * @param query the request's parameters, the first value of each
+   */
+  public void recordServerRun( String path, Supplier<Map<String, String>> query ) {
+    String p = path == null ? "" : path.endsWith( "/" ) ? path.substring( 0, path.length() - 1 ) : path;
+    if ( STARTS.contains( p ) ) {
+      recordServerRun( p, query.get() );
+    }
+  }
+
   void recordServerRun( String path, Map<String, String> query ) {
     if ( !STARTS.contains( path ) ) {
       return;

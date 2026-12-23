@@ -384,5 +384,13 @@ public class SpoonRunsTest {
     assertTrue( runs.answer( "/executeTrans", Map.of( "trans", "/public/etl/load" ), () -> null ).isEmpty() );
     assertTrue( runs.answer( "/transStatus", Map.of( "name", "Rows" ), () -> null ).isEmpty() );
     assertEquals( List.of( "spoon Rows", "spoon /public/etl/load" ), recorded );
+
+    // as the Carte filter calls it: only a start's parameters are read, so other calls keep their bodies
+    recorded.clear();
+    runs.recordServerRun( "/registerTrans/", () -> {
+      throw new AssertionError( "the parameters of a call that starts nothing were read" );
+    } );
+    runs.recordServerRun( "/startExec/", () -> Map.of( "name", "Rows" ) );
+    assertEquals( List.of( "spoon Rows" ), recorded );
   }
 }

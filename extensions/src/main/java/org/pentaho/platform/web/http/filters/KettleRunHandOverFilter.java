@@ -67,15 +67,12 @@ public class KettleRunHandOverFilter implements Filter {
     HttpServletRequest req = (HttpServletRequest) request;
     HttpServletResponse resp = (HttpServletResponse) response;
     if ( !runs.handsOver() ) {
+      // runs stay in the server: Carte answers, and a run it starts is logged and audited (CWDI-327)
+      runs.recordServerRun( req.getPathInfo(), () -> parameters( req ) );
       chain.doFilter( request, response );
       return;
     }
-    Map<String, String> query = new HashMap<>();
-    req.getParameterMap().forEach( ( name, values ) -> {
-      if ( values != null && values.length > 0 ) {
-        query.put( name, values[ 0 ] );
-      }
-    } );
+    Map<String, String> query = parameters( req );
     Optional<SpoonRuns.Answer> answer;
     try {
       answer = runs.answer( req.getPathInfo(), query, () -> body( req ) );
@@ -94,6 +91,17 @@ public class KettleRunHandOverFilter implements Filter {
     byte[] bytes = answer.get().body().getBytes( StandardCharsets.UTF_8 );
     resp.setContentLength( bytes.length );
     resp.getOutputStream().write( bytes );
+  }
+
+  /** The request's parameters, the first value of each. */
+  private static Map<String, String> parameters( HttpServletRequest req ) {
+    Map<String, String> query = new HashMap<>();
+    req.getParameterMap().forEach( ( name, values ) -> {
+      if ( values != null && values.length > 0 ) {
+        query.put( name, values[ 0 ] );
+      }
+    } );
+    return query;
   }
 
   private static String body( HttpServletRequest req ) {
