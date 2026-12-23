@@ -52,7 +52,7 @@ public class PentahoAwareCharacterEncodingFilter extends SetCharacterEncodingFil
    */
   static final java.util.regex.Pattern SESSIONLESS = java.util.regex.Pattern.compile(
     "/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)"
-      + "|/api/grants/v1/(bind|renew|connections/resolve|connections/native)"
+      + "|/api/grants/v1/(bind|renew|connections/resolve|connections/native|drivers|drivers/content)"
       + "|/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete|read|write)" );
 
   public PentahoAwareCharacterEncodingFilter() {
