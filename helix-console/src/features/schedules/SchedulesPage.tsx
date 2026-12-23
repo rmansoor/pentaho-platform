@@ -44,6 +44,8 @@ const folderOf = (path?: string) => (path ? path.slice(0, path.lastIndexOf('/'))
 /** Schedules: every job the user can see, with run now, pause/resume and delete. */
 export function SchedulesPage() {
   const jobs = useJobs();
+  // still loading or failed: keep the toolbar; loaded and empty: none of its filters can do anything
+  const hasAny = !jobs.isSuccess || jobs.data.length > 0;
   const status = useSchedulerStatus();
   const source = useSchedulerSource();
   const noteOn = useScheduleNotes();
@@ -143,6 +145,9 @@ export function SchedulesPage() {
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-divider px-[18px] py-3.5">
+          {/* With no schedule at all, nothing to search, filter or hand over: only Refresh (CWBA-785, S4). */}
+          {hasAny && (
+          <>
           <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-control border border-border bg-surface px-3 sm:max-w-[320px]">
             <Search size={15} className="text-fg-muted" aria-hidden="true" />
             <span className="sr-only">{t('schedules.search')}</span>
@@ -223,6 +228,9 @@ export function SchedulesPage() {
               {t('schedules.ownership.action')}
             </Button>
           )}
+          </>
+          )}
+          {!hasAny && <div className="flex-1" />}
           <IconButton size="sm" variant="ghost" aria-label={t('common.refresh')} title={t('common.refresh')} onClick={() => void refresh()}>
             <RefreshCw size={16} aria-hidden="true" className={jobs.isFetching ? 'animate-spin motion-reduce:animate-none' : undefined} />
           </IconButton>

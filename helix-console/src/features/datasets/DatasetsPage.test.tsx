@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
@@ -329,7 +329,7 @@ describe('Datasets', () => {
     await user.click(screen.getByRole('button', { name: 'Save and publish' }));
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
-    expect(screen.getByText(/Choose it as a data source in Analyzer, Interactive Reports and Report Designer/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose it as a data source in analyses and reports/)).toBeInTheDocument();
     expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',
@@ -418,6 +418,44 @@ describe('Datasets', () => {
     expect(saved.source).toEqual({ type: 'SQL', connection: 'SampleData', sql: 'SELECT * FROM ORDERS' });
     // Order and customer numbers identify rows: dimensions, not totals.
     expect(saved.model?.measures.map((m) => m.column)).toEqual(['AMOUNT']);
+  });
+
+  it('a second attempt with the same name goes on with the first draft instead of saving another (CWBA-778)', async () => {
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    await open('/datasets/new', datasets);
+    const attempt = async (name: string) => {
+      await user.type(await screen.findByLabelText('Name'), name);
+      await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+      await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+      await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+      await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    };
+    await attempt('Big orders');
+    await screen.findByRole('region', { name: 'First rows' });
+    // given up, then started again later
+    cleanup();
+    await open('/datasets/new', datasets);
+    await attempt(' big Orders ');
+    await screen.findByRole('region', { name: 'First rows' });
+    expect(await screen.findByText('Went on with your draft "Big orders" instead of saving another with the same name.')).toBeInTheDocument();
+    expect(datasets.calls.filter((c) => c.startsWith('create '))).toEqual(['create big-orders']);
+    expect([...datasets.stored.values()].filter((d) => d.definition.name.trim().toLowerCase() === 'big orders')).toHaveLength(1);
+  });
+
+  it('says a name is taken by a published dataset or by someone else\'s draft, and saves nothing (CWBA-778)', async () => {
+    const user = userEvent.setup();
+    for (const name of ['Orders', 'Regional sales']) {
+      const { datasets } = await open('/datasets/new');
+      await user.type(await screen.findByLabelText('Name'), name);
+      await user.click(screen.getByRole('radio', { name: 'SQL query' }));
+      await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
+      await user.type(screen.getByLabelText('Query'), 'SELECT * FROM ORDERS');
+      await user.click(screen.getByRole('button', { name: 'Preview data' }));
+      expect(await screen.findByText(`A dataset named "${name}" already exists. Give this one another name.`)).toBeInTheDocument();
+      expect(datasets.calls.filter((c) => c.startsWith('create ') || c.startsWith('update '))).toEqual([]);
+      cleanup();
+    }
   });
 
   it('previews what reports will see, following the draft as the columns and the model change', async () => {

@@ -239,4 +239,25 @@ public class KettleComponentHandOverTest {
     assertEquals( "/public/etl/Nightly.kjb", job.pipelinePath() );
     assertNull( new Component( DEFINITION, STATUS_AND_LOG, null ).pipelinePath() );
   }
+
+  @Test
+  public void aRunInsideTheServerIsRecorded() throws Exception {
+    org.pentaho.platform.api.pipelines.IPipelineServerRuns serverRuns =
+      org.mockito.Mockito.mock( org.pentaho.platform.api.pipelines.IPipelineServerRuns.class );
+    org.pentaho.platform.api.engine.IPentahoObjectRegistration registration = org.pentaho.platform.engine.core.system.PentahoSystem
+      .registerObject( serverRuns, org.pentaho.platform.api.pipelines.IPipelineServerRuns.class );
+    try {
+      Component job = new Component( DEFINITION, STATUS_AND_LOG, null );
+      job.inputs.put( "directory", "/public/etl" );
+      job.inputs.put( "job", "Nightly" );
+      job.recordServerRun();
+      org.mockito.Mockito.verify( serverRuns ).record( "action sequence", "/public/etl/Nightly.kjb" );
+      Component monitor = new Component( DEFINITION, STATUS_AND_LOG, null );
+      monitor.inputs.put( "monitor-step", "Output" );
+      monitor.recordServerRun();
+      org.mockito.Mockito.verify( serverRuns ).record( "action sequence, reading rows", "a file outside the repository" );
+    } finally {
+      registration.remove();
+    }
+  }
 }

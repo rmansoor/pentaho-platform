@@ -77,14 +77,14 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV.xmi' })).toHaveAttribute('href', inConsole(`${D}metadata/Sample_CSV.xmi`, 'Sample_CSV.xmi'));
     // not connections
     expect(editLink(0)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New analysis model' })).toHaveAttribute('href', inConsole(D, 'Models'));
+    expect(screen.getByRole('link', { name: 'New model' })).toHaveAttribute('href', inConsole(D, 'Models'));
   });
 
   it('opens the model designer in a tab: the rail and Home stay', async () => {
     const user = userEvent.setup();
     await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD));
     for (const [link, title, page] of [
-      ['New analysis model', 'Models', D],
+      ['New model', 'Models', D],
       ['Edit the model SteelWheels', 'SteelWheels', `${D}analysis/SteelWheels`],
       ['Edit the model steel-wheels.xmi', 'steel-wheels.xmi', `${D}metadata/steel-wheels.xmi`],
     ] as const) {
@@ -102,7 +102,7 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     const source = createFixtureDataSourceSource(WITH_WIZARD);
     const list = vi.spyOn(source, 'list');
     await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), source);
-    await user.click(await screen.findByRole('link', { name: 'New analysis model' }));
+    await user.click(await screen.findByRole('link', { name: 'New model' }));
     const asked = list.mock.calls.length;
     await user.click(screen.getByRole('link', { name: 'Data sources' }));
     await screen.findByRole('list', { name: 'Data sources' });
@@ -125,7 +125,7 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(undefined, false));
     await screen.findByRole('list', { name: 'Data sources' });
     expect(screen.queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'New analysis model' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New model' })).not.toBeInTheDocument();
   });
 
   it('shows no designer actions when no installed plugin declares a model editor (CWBA-590)', async () => {
@@ -133,7 +133,7 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
       createFixtureDatasetSource(), createFixturePluginMenuSource([SSO_EXTENSION_OVERLAY]));
     await screen.findByRole('list', { name: 'Data sources' });
     expect(screen.queryByRole('link', { name: /Edit the model/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'New analysis model' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New model' })).not.toBeInTheDocument();
   });
 
   it('names a model with spaces safely in the link', () => {

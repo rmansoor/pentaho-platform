@@ -11,6 +11,11 @@ test('A wrong password is refused with a message, and the right one still works'
   const page = await visitor();
   await sendLogin(page, user, 'not-the-password');
   await expect(page.getByRole('alert')).toContainText('do not match');
+  // CWBA-784: the user name stays, only the password is marked, and the cursor waits in it
+  await expect(page.getByLabel('User name')).toHaveValue(user);
+  await expect(page.getByLabel('User name')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Password')).toBeFocused();
   await page.goto('/pentaho/console/home');
   await expect(page.getByLabel('Password'), 'still signed out').toBeVisible();
 
@@ -33,6 +38,10 @@ test('Sign out ends the session, and Back shows nothing', { tag: ['@ACC-05'] }, 
   await account(page, user).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByLabel('Password')).toBeVisible();
+  // says so, once (CWBA-785)
+  await expect(page.getByRole('status').filter({ hasText: 'You have signed out.' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('You have signed out.')).toBeHidden();
 
   await page.goBack();
   await expect(account(page, user)).toHaveCount(0);
@@ -159,7 +168,8 @@ test('A user without extra roles is offered only what they may do', { tag: ['@SH
     await p.goto(`/pentaho/console/files?path=${encodeURIComponent('/public')}`);
     await expect(p.getByRole('grid', { name: 'Files in Public' })).toBeVisible();
     await p.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
-    await expect(p.getByRole('menuitem', { name: 'Studio Report' })).toBeVisible();
+    // the report designer's item: "Report" since CWBA-781, "Studio Report" in older plugin builds
+    await expect(p.getByRole('menuitem', { name: /^(Studio )?Report$/ })).toBeVisible();
   };
   await newMenu(page);
   for (const name of creating) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();

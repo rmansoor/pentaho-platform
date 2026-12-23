@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
@@ -16,7 +16,12 @@ describe('Viewer', () => {
     expect(frame.tagName).toBe('IFRAME');
     expect(frame).toHaveAttribute('src', '/pentaho/api/repos/%3Apublic%3ASteel%20Wheels%3AReports%3AProduct%20Sales.prpti/viewer');
     expect(screen.getByRole('heading', { level: 1, name: 'Product Sales' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open in new window/ })).toHaveAttribute('target', '_blank');
+    // CWBA-782: Open in new window is in More, beside the file's actions
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.setup().click(await screen.findByRole('menuitem', { name: 'Open in new window' }));
+    expect(open).toHaveBeenCalledWith(frame.getAttribute('src'), '_blank', 'noopener');
+    open.mockRestore();
 
     await waitFor(async () =>
       expect(parsePickList(await source.getUserSetting('recent')).map((r) => r.fullPath)).toEqual([
@@ -47,8 +52,9 @@ describe('Schedule on the viewer toolbar (CWBA-52)', () => {
     cleanup();
 
     await renderApp(path, createFixtureRepoSource({ administrator: false, permissions: { canSchedule: false } }));
-    // Run in background has a right of its own, so it shows that the toolbar is complete
-    expect(await screen.findByRole('button', { name: 'Run in background' })).toBeInTheDocument();
+    // Run in background has a right of its own (and lives in More), so it shows that the toolbar is complete
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Run in background' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Schedule' })).not.toBeInTheDocument();
   });
 });

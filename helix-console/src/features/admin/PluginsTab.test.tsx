@@ -44,7 +44,7 @@ describe('Plugins tab', () => {
 
     const reporting = rowOf(table, 'Studio Reporting');
     expect(reporting).toHaveTextContent('Plugin Manager');
-    expect(reporting).toHaveTextContent('Installed by admin on 2026-12-22');
+    expect(reporting).toHaveTextContent('Installed by admin on 2026\u201112\u201122');
     expect(reporting).toHaveTextContent('SHA-256 9f86d081884c');
     expect(reporting).toHaveTextContent('studio-reporting-0.2.0.hpk');
     expect(reporting).toHaveTextContent('Helix');
@@ -114,7 +114,7 @@ describe('Plugins tab', () => {
     const steps = { id: 'cdc-plugin', name: 'CDC', version: '1.0.0', vendor: 'Helix', kind: 'pdi', builtIn: false, status: 'running' as const };
     await openPluginsTab(createFixtureAdminSource({ plugins: { restartNeeded: false, plugins: [steps] } }));
     const row = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'CDC');
-    expect(row).toHaveTextContent("PDI steps, in the server's Kettle plugins");
+    expect(row).toHaveTextContent("Pipeline steps, in the server's Kettle plugins");
     expect(within(row).queryByRole('button', { name: /Turn off/ })).not.toBeInTheDocument();
     expect(within(row).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
   });
@@ -226,10 +226,12 @@ describe('Plugins tab', () => {
       ],
       upload: async () => ({ accepted: true }),
       remove: async () => undefined,
+      replace: async () => ({ accepted: true }),
+      rollback: async () => undefined,
     };
     await openPluginsTab(admin);
     const section = await screen.findByRole('region', { name: 'Connector drivers' });
-    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Waiting for its driver');
+    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Driver needed');
   });
 
   it('tells a user who may not see plugins so', async () => {

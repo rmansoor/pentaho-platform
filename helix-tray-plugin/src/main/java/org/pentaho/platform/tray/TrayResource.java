@@ -560,7 +560,7 @@ public class TrayResource {
     TrayProxyConfig c = config.get();
     if ( !c.isEnabled() ) {
       return error( 503, "tray_disabled", "Tray isn't configured on this server (pentaho-solutions/" + TrayProxyConfig.FILE
-        + ")." );
+        + ")." + bundledWhy() );
     }
     if ( !c.isUsable() ) {
       return error( 503, "tray_disabled", "Tray settings are incomplete: " + c.getProblem() );
@@ -587,7 +587,7 @@ public class TrayResource {
       response = client( c ).send( request.build(), HttpResponse.BodyHandlers.ofString( StandardCharsets.UTF_8 ) );
     } catch ( IOException e ) {
       logger.warn( "Tray at " + c.getUrl() + " is unreachable: " + e );
-      return error( 502, "tray_unreachable", "Tray at " + c.getUrl() + " can't be reached." );
+      return error( 502, "tray_unreachable", "Tray at " + c.getUrl() + " can't be reached." + bundledWhy() );
     } catch ( InterruptedException e ) {
       Thread.currentThread().interrupt();
       return error( 502, "tray_unreachable", "The call to Tray was interrupted." );
@@ -703,6 +703,16 @@ public class TrayResource {
   private static String currentUser() {
     IPentahoSession session = PentahoSessionHolder.getSession();
     return session == null ? "unknown" : session.getName();
+  }
+
+  /** CWDI-330: why the Tray that comes with the server doesn't run, if it doesn't. */
+  private static String bundledWhy() {
+    try {
+      return BundledTrayStatus.why(
+        Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( BundledTrayStatus.FILE ) ).normalize() );
+    } catch ( RuntimeException e ) {
+      return "";
+    }
   }
 
   /** Reads tray.properties, again only when the file changes. */

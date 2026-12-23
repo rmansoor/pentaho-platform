@@ -117,7 +117,7 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     const datasets = createFixtureDatasetSource();
     datasets.transformations.set('/public/etl/orders.ktr', { steps: ['Out', 'Param', 'Rows'], parameters: { TAG: 'none' } });
     const user = await newFileDataset(datasets);
-    await user.click(screen.getByRole('radio', { name: 'PDI transformation' }));
+    await user.click(screen.getByRole('radio', { name: 'Pipeline (transformation)' }));
     await user.type(screen.getByLabelText('Transformation'), '/public/etl/orders.ktr');
     await user.selectOptions(await screen.findByLabelText('Step'), 'Out');
     const param = screen.getByRole('textbox', { name: 'Value of parameter TAG' });
@@ -134,7 +134,7 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     const datasets = createFixtureDatasetSource();
     datasets.transformations.set('/public/etl/orders.ktr', { steps: ['Out', 'Rows'], parameters: { TAG: 'none' } });
     const user = await newFileDataset(datasets);
-    await user.click(screen.getByRole('radio', { name: 'PDI transformation' }));
+    await user.click(screen.getByRole('radio', { name: 'Pipeline (transformation)' }));
     await user.type(screen.getByLabelText('Transformation'), '/public/etl/orders.ktr');
     await user.selectOptions(await screen.findByLabelText('Step'), 'Out');
     await user.click(screen.getByRole('radio', { name: /Live, through a data service/ }));

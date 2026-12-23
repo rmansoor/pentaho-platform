@@ -2,22 +2,38 @@
 
 Für Administratoren. [English](scheduled-pipelines-on-workers.md)
 
-Zeitpläne, „Im Hintergrund ausführen“ und „Ausführen“ bei einer Datei können Transformationen und Jobs an Worker übergeben, statt sie im Pentaho-Server auszuführen. Das ist aus, bis Sie es einschalten.
+Zeitpläne, „Im Hintergrund ausführen“, „Ausführen“ bei einer Datei, Action Sequences, Spoon und der Pipeline-Designer können Transformationen und Jobs an Worker übergeben, statt sie im Pentaho-Server auszuführen. Ein Schalter entscheidet: **Dürfen Pipelines in diesem Server laufen?**
 
-## Einschalten
+## Der Schalter
 
-In `pentaho-solutions/system/pentaho.xml`, danach den Server neu starten:
+- **Erlaubt** (vorerst die Vorgabe): Pipelines laufen wie bisher im Server. Jeder Lauf im Server steht im Log und im Audit des Servers, mit dem, der ihn gestartet hat, der Datei und dem Weg, auf dem er gestartet wurde.
+- **Nicht erlaubt**: Sie laufen nur auf Workern. Gibt es keinen Dienst für Worker, wird ein Lauf abgelehnt und nennt den Grund. Er läuft nie stattdessen im Server.
+
+Ein Administrator ändert ihn auf der Tray-Seite oder mit `PUT /pentaho/api/pipeline-runs/server-runs` und `{"allowed": false}`. Dafür braucht er „Sicherheit verwalten“. Die Änderung gilt sofort, ohne Neustart. Jede Änderung steht im Log und im Audit des Servers, mit altem und neuem Wert. Die Wahl liegt in `pentaho-solutions/system/pipelines/server-runs.properties`, die nur das Konto des Servers lesen kann.
+
+Ohne diese Wahl entscheidet `pentaho.xml`:
 
 ```xml
 <pipelines>
-  <use-run-service>true</use-run-service>
+  <server-runs>true</server-runs>
   <overlapping-schedule-runs>false</overlapping-schedule-runs>
 </pipelines>
 ```
 
-Gibt es keinen Dienst für Worker, schlägt ein Lauf fehl und nennt den Grund. Er läuft nie stattdessen im Server.
+### Beim Update
 
-Schalten Sie es wieder aus, laufen neue Läufe wie zuvor im Server. Läufe, die schon auf Workern sind, gehen weiter, und man kann sie weiterhin sehen und anhalten.
+- **`server-runs` fehlt** in der `pentaho.xml` eines aktualisierten Servers. Läufe im Server bleiben wie bisher erlaubt. Der Server sagt das bei jedem Start im Log, und die Tray-Seite zeigt einen Hinweis, bis ein Administrator wählt.
+- **`use-run-service` aus einer früheren Version** wird weiter gelesen, solange `server-runs` fehlt: `true` heißt dort „nicht erlaubt“.
+- **Wenn Sie „nicht erlaubt“ wählen:**
+  - Wer Action Sequences ausführt, die eine gespeicherte Transformation oder einen Job starten, braucht das Recht, Pipelines auszuführen (Ausführen).
+  - Alte Links auf eine .ktr oder .kjb fragen, bevor sie etwas ausführen.
+  - Eine Ausführungskonfiguration in Spoon, die an den eigenen Carte dieses Servers sendet, darf keine Ressourcen mitschicken.
+
+Schalten Sie zurück auf „erlaubt“, laufen neue Läufe wie zuvor im Server. Läufe, die schon auf Workern sind, gehen weiter, und man kann sie weiterhin sehen und anhalten.
+
+### Was in jedem Fall im Server bleibt
+
+Einige Funktionen führen eine Transformation im Speicher aus, um Zeilen zu lesen; das sind keine Pipeline-Läufe: CDA-Joins, CSV-Metadatenmodelle und der Datenquellen-Assistent. Auch die eigenen Statistik-Jobs des Servers bleiben im Server. Ebenso Berichte und CDA-Dateien, die eine .ktr ausführen.
 
 ## „Ausführen“ bei einer Datei
 

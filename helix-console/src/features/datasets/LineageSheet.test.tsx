@@ -33,8 +33,8 @@ describe('Dataset lineage (CWBA-80)', () => {
     const list = within(sheet).getByRole('list', { name: 'Reports that use it' });
     expect(within(list).getAllByRole('listitem').map((i) => i.textContent)).toEqual([
       expect.stringMatching(/^Board.*Dashboard.*Shows By country\.xanalyzer, which uses this dataset/),
-      expect.stringMatching(/^By country.*Analyzer.*\/public\/Sales/),
-      expect.stringMatching(/^Status report.*Interactive report/),
+      expect.stringMatching(/^By country.*Analysis \(classic\).*\/public\/Sales/),
+      expect.stringMatching(/^Status report.*Report/),
     ]);
     expect(sheet).toHaveTextContent('they are scanned every night');
 
@@ -102,12 +102,12 @@ describe('Dataset lineage (CWBA-80)', () => {
     await open('/datasets', datasets);
     const list = await screen.findByRole('list', { name: 'Datasets' });
     const tag = within(list).getByText('Independent model');
-    expect(tag).toHaveAttribute('title', 'Made independent in Studio Models: publishing no longer replaces the analysis model');
+    expect(tag).toHaveAttribute('title', 'Made independent in Models: publishing no longer replaces the model for analyses');
 
     await user.click(screen.getByRole('button', { name: 'Lineage of Orders' }));
     const sheet = await screen.findByRole('dialog', { name: 'Lineage of Orders' });
-    expect(await within(sheet).findByText(/^Analysis model Orders, since .*\(suzy\)$/)).toBeInTheDocument();
-    expect(within(sheet).queryByText(/^Metadata domain/)).toBeNull();
+    expect(await within(sheet).findByText(/^Model for analyses Orders, since .*\(suzy\)$/)).toBeInTheDocument();
+    expect(within(sheet).queryByText(/^Model for reports/)).toBeNull();
 
     await user.click(within(sheet).getByRole('button', { name: 'Give back to the dataset' }));
     expect(datasets.calls).not.toContain('reattach orders catalog');

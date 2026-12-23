@@ -14,7 +14,7 @@ export const refresh = {
   lastRefreshed: '上次刷新：{when}',
   caches: {
     systemSettings: { label: '系统设置', hint: '重新读取 pentaho-solutions/system 中的文件。' },
-    metadata: { label: '报表元数据', hint: '重新加载交互式报表和数据源使用的元数据模型。' },
+    metadata: { label: '报表元数据', hint: '重新加载报表和数据源使用的元数据模型。' },
     globalActions: { label: '全局变量', hint: '重新运行全局操作，使会话变量和全局变量保持最新。' },
     mondrianSchemaCache: { label: '分析架构缓存', hint: 'Mondrian：重新加载所有分析架构并清除其缓存结果。' },
     reportingDataCache: { label: '报表数据缓存', hint: '清除报表保存的查询结果，使下次运行时读取数据库。' },

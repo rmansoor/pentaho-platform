@@ -105,6 +105,18 @@ export interface Connector {
  */
 export const USABLE_BY_WORKERS = 'HELIX_USABLE_BY_WORKERS';
 
+/** A connection type whose connector waits for a driver the customer installs (CWBA-772). */
+export interface DriverNeeded {
+  id: string;
+  name: string;
+  /** CONNECTOR_<ID> for a JDBC connector. */
+  type: string | null;
+  driver: string | null;
+  acceptedVersions: string | null;
+  licence: string | null;
+  downloadUrl: string | null;
+}
+
 /** Connector connections' types start with this. */
 export const CONNECTOR_TYPE_PREFIX = 'CONNECTOR_';
 
@@ -179,6 +191,8 @@ export interface DataSourceSource {
   saveConnection(name: string, body: string): Promise<void>;
   /** The connector plugins installed on the server (CWBA-622); none when the server has no connector list. */
   connectors?(signal?: AbortSignal): Promise<Connector[]>;
+  /** Connection types that need a driver an administrator installs first (CWBA-772); none when the server has none. */
+  driverNeeded?(signal?: AbortSignal): Promise<DriverNeeded[]>;
   /** Native connector connections (CWBA-717); none on a server without them. */
   connectorConnections?: ConnectorConnectionsApi;
   /**
@@ -342,6 +356,35 @@ export const httpDataSourceSource: DataSourceSource = {
       ),
     });
     return (await getJson('/connectors/v1/installed', schema, signal)).connectors;
+  },
+  async driverNeeded(signal) {
+    const text = z.catch(z.nullable(z.optional(z.string())), null);
+    const schema = z.object({
+      driverNeeded: z.catch(
+        z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            type: text,
+            driver: text,
+            acceptedVersions: text,
+            licence: text,
+            downloadUrl: text,
+          }),
+        ),
+        [],
+      ),
+    });
+    const list = (await getJson('/connectors/v1/installed', schema, signal)).driverNeeded;
+    return list.map((d) => ({
+      id: d.id,
+      name: d.name,
+      type: d.type ?? null,
+      driver: d.driver ?? null,
+      acceptedVersions: d.acceptedVersions ?? null,
+      licence: d.licence ?? null,
+      downloadUrl: d.downloadUrl?.startsWith('https://') ? d.downloadUrl : null,
+    }));
   },
   async saveConnection(name, body) {
     const response = await send('PUT', `${BASE}/jdbc/connection/${enc(name)}`, { body, contentType: 'application/json' });

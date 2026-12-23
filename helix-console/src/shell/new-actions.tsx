@@ -16,6 +16,14 @@ export interface NewActionItem {
   run: () => void;
 }
 
+/**
+ * Whether the user has every permission a plugin's New item says it needs (CWBA-777). A name this console doesn't
+ * know is left out of the check: the plugin still checks on its own page.
+ */
+export function hasRequired(p: Permissions, requires: string[] | undefined): boolean {
+  return (requires ?? []).every((name) => !(name in p) || p[name as keyof Permissions]);
+}
+
 const inside = (folder: string, root: string) => folder === root || folder.startsWith(`${root}/`);
 
 /**
@@ -50,9 +58,10 @@ export function useNewActions(target: string): NewActionItem[] {
     ...(canUploadTo(p, session.userName, target) ? [{ id: 'upload', label: t('shell.uploadFiles'), Icon: Upload, run: () => setAction('upload') }] : []),
     // A data source needs both Manage Data Sources (hasDataAccess) and Create Content.
     ...(p.hasDataAccess && p.canCreate ? [{ id: 'connection', label: t('shell.databaseConnection'), Icon: Database, run: () => setAction('connection') }] : []),
-    // Plugins' New items stay as their plugins declare them; the plugin checks what it needs. While the server checks
+    // Plugins' New items stay as their plugins declare them, offered only with the permissions they say they need
+    // (helix-requires); the plugin still checks on its own page. While the server checks
     // for the CSRF token, editors that can't send it are left out (CWBA-746).
-    ...pluginItems.filter((item) => !(session.csrfEnforced && newItemCantSendCsrf(item.url))).map((item) => ({
+    ...pluginItems.filter((item) => !(session.csrfEnforced && newItemCantSendCsrf(item.url)) && hasRequired(p, item.requires)).map((item) => ({
       id: `plugin:${item.url}`,
       label: item.label,
       Icon: FilePlus2,

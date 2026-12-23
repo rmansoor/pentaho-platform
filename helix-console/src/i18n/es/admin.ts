@@ -3,7 +3,7 @@ import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: 'Administración',
-  tabs: { users: 'Usuarios', roles: 'Roles', permissions: 'Permisos', settings: 'Configuración', pdi: 'Estado de PDI', plugins: 'Plugins', mail: 'Servidor de correo', sso: 'Inicio de sesión único' },
+  tabs: { users: 'Usuarios', roles: 'Roles', permissions: 'Permisos', settings: 'Configuración', pdi: 'Ejecuciones de pipelines', plugins: 'Plugins', mail: 'Servidor de correo', sso: 'Inicio de sesión único' },
   connectorDrivers: {
     title: 'Controladores de conectores',
     intro: 'Estos conectores usan un controlador que usted proporciona. Descárguelo del fabricante y súbalo aquí. Solo se conservan las compilaciones que el conector acepta.',
@@ -26,6 +26,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     remove: 'Quitar {file}',
     removed: 'Se quitó {file}',
     removeFailed: 'No se pudo quitar {file}: {why}',
+    driverNeeded: 'Se necesita controlador',
+    replace: 'Sustituir controlador',
+    replaceFor: 'Sustituir el controlador de {name}',
+    staged: '{file} preparado. Sustituye al controlador actual en el próximo inicio del servidor.',
+    stagedNote: 'Pendiente del próximo inicio: {files}',
+    rollback: 'Volver a {files}',
+    rolledBack: 'El controlador anterior vuelve en el próximo inicio del servidor.',
+    rollbackFailed: 'No se pudo volver atrás: {why}',
+    licence: 'Licencia: {licence}',
+    installed: 'instalado por {by} el {at} ({how})',
   },
   plugins: {
     loading: 'Cargando plugins…',
@@ -43,7 +53,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     showParts: 'Mostrar las partes de la plataforma ({count})',
     installedBy: 'Instalado por {user} el {date}',
     checksum: 'SHA-256 {sum}',
-    pdiOnly: 'Pasos de PDI, en los plugins de Kettle del servidor',
+    pdiOnly: 'Pasos de pipeline, en los plugins de Kettle del servidor',
     noVersion: '—',
     status: { running: 'En ejecución', failed: 'Con error', disabled: 'Desactivado', 'restart-needed': 'Requiere reinicio' },
     forbidden: 'Necesita el permiso Administrar plugins para ver y cambiar plugins.',
@@ -132,8 +142,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
   },
   pdi: {
-    loading: 'Cargando el estado de PDI…',
-    server: 'PDI en este servidor',
+    loading: 'Cargando ejecuciones de pipelines…',
+    server: 'Pipelines en este servidor',
     online: 'En línea',
     memory: 'Memoria',
     memoryOf: '{used} de {total}',

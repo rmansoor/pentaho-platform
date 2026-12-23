@@ -162,10 +162,14 @@ public class SolutionContextListener implements ServletContextListener {
       initOk = PentahoSystem.init( applicationContext );
     } catch ( RuntimeException | Error e ) {
       updateStatusMessages( false );
+      serverStatusProvider.setStatus( IServerStatusProvider.ServerStatus.ERROR );
       logStartupResult( false, System.currentTimeMillis() - startupStartTime, e );
       throw e;
     }
     updateStatusMessages( initOk );
+    // the system listeners are done: work that waits for the server's start can go on (CWBA-759)
+    serverStatusProvider.setStatus( initOk ? IServerStatusProvider.ServerStatus.STARTED
+      : IServerStatusProvider.ServerStatus.ERROR );
     logStartupResult( initOk, System.currentTimeMillis() - startupStartTime, null );
 
     // This line signals to the scheduler that the system has initialized and that the scheduler can

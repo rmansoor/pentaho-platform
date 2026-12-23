@@ -31,6 +31,12 @@
       "react/*": [
         "./node_modules/@types/react/*"
       ],
+      "react-dom": [
+        "./node_modules/@types/react-dom"
+      ],
+      "react-dom/*": [
+        "./node_modules/@types/react-dom/*"
+      ],
       "zustand": [
         "./node_modules/zustand"
       ],

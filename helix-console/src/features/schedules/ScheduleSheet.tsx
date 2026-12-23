@@ -60,6 +60,9 @@ export function ScheduleSheet({ target, onClose, onSaved }: ScheduleSheetProps) 
 }
 
 function ScheduleFormBody({ target, file, onClose, onSaved }: { target: ScheduleTarget; file: string; onClose: () => void; onSaved?: () => void }) {
+  // set once Create/Save was pressed with something missing (CWBA-785)
+  const [tried, setTried] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
   const session = useSession();
   const scheduler = useSchedulerSource();
   const queryClient = useQueryClient();
@@ -178,16 +181,39 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     onError: (e: Error) => toast(t('schedules.sheet.saveFailed', { message: e.message }), { tone: 'danger' }),
   });
 
+  // The name's problem shows at the field once Create/Save was pressed, or at once for characters it can't hold (CWBA-785, S2).
+  const nameProblem = !form.name.trim()
+    ? t('schedules.form.problems.name')
+    : /[\\/\t]/.test(form.name)
+      ? t('schedules.form.problems.nameCharacters')
+      : null;
+  const nameError = nameProblem && (tried || form.name.trim() !== '') ? nameProblem : null;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!problem && !save.isPending) save.mutate();
+    if (problem) {
+      setTried(true);
+      if (nameProblem) nameInput.current?.focus();
+      return;
+    }
+    if (!save.isPending) save.mutate();
   };
 
   return (
     <div className="flex h-full flex-col">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')}>
-          {(id) => <Input id={id} value={form.name} onChange={(e) => set('name', e.target.value)} className="w-full" />}
+        <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')} error={nameError}>
+          {(id, errorId) => (
+            <Input
+              id={id}
+              ref={nameInput}
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+              invalid={!!nameError}
+              aria-describedby={nameError ? errorId : undefined}
+              className="w-full"
+            />
+          )}
         </Field>
         {!connector && (
         <div className="flex flex-col gap-2">
