@@ -5,7 +5,7 @@ export const shell = {
     files: 'Files',
     schedules: 'Schedules',
     datasets: 'Datasets',
-    datasources: 'Data sources',
+    datasources: 'Connections and models',
     admin: 'Administration',
   },
   expandMenu: 'Expand menu',

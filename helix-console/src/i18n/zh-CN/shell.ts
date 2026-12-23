@@ -8,7 +8,7 @@ export const shell: Catalog['shell'] = {
     files: '文件',
     schedules: '计划',
     datasets: '数据集',
-    datasources: '数据源',
+    datasources: '连接和模型',
     admin: '管理',
   },
   expandMenu: '展开菜单',

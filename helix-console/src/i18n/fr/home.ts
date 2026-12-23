@@ -7,7 +7,7 @@ export const home: Catalog['home'] = {
   browse: 'Parcourir les fichiers',
   browseDetail: 'Rapports, tableaux de bord et dossiers',
   schedulesDetail: 'Rapports planifiés et leurs résultats',
-  datasourcesDetail: 'Connexions et modèles',
+  datasourcesDetail: 'Bases de données, stockage cloud, API et modèles',
   trashDetail: 'Restaurer les éléments supprimés',
   favorites: 'Favoris',
   favoritesEmpty: 'Ajoutez une étoile à un fichier ou dossier dans Fichiers pour le retrouver ici.',

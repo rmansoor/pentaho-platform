@@ -6,7 +6,7 @@ export const home: Catalog['home'] = {
   browse: 'Dateien durchsuchen',
   browseDetail: 'Berichte, Dashboards und Ordner',
   schedulesDetail: 'Geplante Berichte und ihre Ausgabe',
-  datasourcesDetail: 'Verbindungen und Modelle',
+  datasourcesDetail: 'Datenbanken, Cloud-Speicher, APIs und Modelle',
   trashDetail: 'Gelöschte Elemente wiederherstellen',
   favorites: 'Favoriten',
   favoritesEmpty: 'Markieren Sie eine Datei oder einen Ordner in „Dateien“ mit einem Stern, um sie hier zu behalten.',

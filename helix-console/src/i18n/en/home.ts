@@ -4,7 +4,7 @@ export const home = {
   browse: 'Browse files',
   browseDetail: 'Reports, dashboards and folders',
   schedulesDetail: 'Scheduled reports and their output',
-  datasourcesDetail: 'Connections and models',
+  datasourcesDetail: 'Databases, cloud storage, APIs and models',
   trashDetail: 'Restore deleted items',
   favorites: 'Favorites',
   favoritesEmpty: 'Star a file or folder in Files to keep it here.',

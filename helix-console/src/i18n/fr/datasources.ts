@@ -2,7 +2,19 @@
 import type { Catalog } from '..';
 
 export const datasources: Catalog['datasources'] = {
-  title: 'Sources de données',
+  title: 'Connexions et modèles',
+  listLabel: 'Bases de données et modèles',
+  tabs: { label: 'Types de connexion', sources: 'Bases de données et modèles', cloud: 'Stockage cloud', apis: 'API' },
+  shared: {
+    cloudIntro: 'Le stockage cloud qu’un administrateur a partagé avec vous, et ce que vous pouvez faire avec chacun.',
+    apisIntro: 'Les API web que les jeux de données peuvent lire. Leurs adresses et identifiants restent sur le serveur.',
+    noCloud: 'Aucun stockage cloud n’est partagé avec vous.',
+    noApis: 'Aucune connexion API pour le moment.',
+    loading: 'Chargement…',
+    manage: 'Gérer dans Administration',
+    seeAsUsers: 'Les voir comme les utilisateurs',
+    access: { READ: 'Lecture (jeux de données)', WRITE: 'Écriture', SCHEDULED_OUTPUT: 'Sortie planifiée' },
+  },
   kind: { jdbc: 'Connexion à une base de données', analysis: 'Analyse', metadata: 'Métadonnées', dsw: 'Assistant de source de données' },
   newConnection: 'Nouvelle connexion à une base de données',
   search: 'Rechercher des sources de données',

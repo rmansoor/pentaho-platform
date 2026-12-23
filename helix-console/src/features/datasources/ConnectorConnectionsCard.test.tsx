@@ -14,7 +14,7 @@ async function open(permissions = {}, connectorConnections: DataSourceSource['co
   if (connectorConnections) dataSources.connectorConnections = connectorConnections;
   else delete dataSources.connectorConnections;
   await renderApp('/datasources', createFixtureRepoSource({ user: 'pat', administrator: false, permissions }), createFixtureSchedulerSource(), dataSources);
-  await screen.findByRole('list', { name: 'Data sources' });
+  await screen.findByRole('list', { name: 'Databases and models' });
   return connectorConnections as ReturnType<typeof createFixtureConnectorConnections>;
 }
 
