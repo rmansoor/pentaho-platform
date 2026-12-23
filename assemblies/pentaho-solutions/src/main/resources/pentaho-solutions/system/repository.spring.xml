@@ -770,8 +770,16 @@
     <!-- for single tenant mode -->
   </util:map>
 
+  <!--
+   What Authenticated may do in a tenant made by the tenant manager (CWBA-788). The tenant manager saves this list as
+   the tenant's bindings, which then override bootstrapRoleBindingMap, so the two must match: with only read here,
+   every non-admin user of a new server could open files but not save, publish or schedule anything.
+   Existing servers keep their saved bindings; see docs/authenticated-role-bindings-upgrade.md.
+  -->
   <util:list id="singleTenantAuthenticatedAuthorityRoleBindingList">
-       <value>org.pentaho.repository.read</value>
+    <value>org.pentaho.repository.read</value>
+    <value>org.pentaho.repository.create</value>
+    <value>org.pentaho.scheduler.manage</value>
   </util:list>
   <!--
    The actual implementation of the binding between runtime and logical roles. The biserver does not use this bean directly
