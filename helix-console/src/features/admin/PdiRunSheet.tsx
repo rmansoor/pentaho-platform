@@ -91,7 +91,7 @@ function longest<T>(ended: T[], took: (row: T) => number): T | null {
 }
 
 function Slowest() {
-  return <span className="ml-2 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[11.5px] font-bold whitespace-nowrap text-warning-fg">{t('admin.pdi.run.slowest')}</span>;
+  return <span className="ml-2 inline-flex h-5 items-center rounded-full bg-warning-bg px-2 text-[12px] font-bold whitespace-nowrap text-warning-fg">{t('admin.pdi.run.slowest')}</span>;
 }
 
 const numbers = () => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
@@ -193,7 +193,7 @@ function Log({ name, lines }: { name: string; lines: string[] }) {
         const el = e.currentTarget;
         atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
       }}
-      className="m-0 min-h-[220px] flex-[1_1_0] overflow-auto rounded-control border border-border bg-bg p-3 font-mono text-[11.5px] leading-relaxed break-words whitespace-pre-wrap text-fg"
+      className="m-0 min-h-[220px] flex-[1_1_0] overflow-auto rounded-control border border-border bg-bg p-3 font-mono text-[12px] leading-relaxed break-words whitespace-pre-wrap text-fg"
     >
       {text}
     </pre>

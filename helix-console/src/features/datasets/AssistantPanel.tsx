@@ -107,7 +107,7 @@ export function AssistantPanel({
               <ul aria-label={t('datasets.assistant.list')} className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {open.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-border px-2.5 py-2">
-                    <span className="rounded-full bg-divider px-2 py-0.5 text-[11px] font-semibold text-fg-soft">{t(`datasets.assistant.kinds.${s.kind}`)}</span>
+                    <span className="rounded-full bg-divider px-2 py-0.5 text-[12px] font-semibold text-fg-soft">{t(`datasets.assistant.kinds.${s.kind}`)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="font-semibold">{s.title}</span>
                       {s.reason && <span className="block text-[12.5px] text-fg-muted">{s.reason}</span>}
