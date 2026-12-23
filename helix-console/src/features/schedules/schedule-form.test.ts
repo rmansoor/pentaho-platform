@@ -99,7 +99,7 @@ describe('form helpers', () => {
   });
 
   it('describes the schedule in words', () => {
-    expect(describeForm(base({ repeat: 'weekly', weekdays: [2, 3, 4, 5, 6], startTime: '07:00' }))).toBe('Weekdays at 07:00');
+    expect(describeForm(base({ repeat: 'weekly', weekdays: [2, 3, 4, 5, 6], startTime: '07:00' }))).toBe('Weekdays at 7:00 AM');
     expect(describeForm(base({ repeat: 'minutes', interval: 15 }))).toBe('Every 15 minutes');
   });
 
@@ -235,7 +235,7 @@ describe('More recurrences (CWBA-33, SWZ-02)', () => {
     const second = roundTrip(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' }));
     expect(second.request.cronJobTrigger).toMatchObject({ cronString: '0 15 9 ? * 3#2 *' });
     expect(second.back).toMatchObject({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' });
-    expect(describeForm(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' }))).toBe('Monthly on the second Tuesday at 09:15');
+    expect(describeForm(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 2, monthWeekday: 3, startTime: '09:15' }))).toBe('Monthly on the second Tuesday at 9:15 AM');
 
     const last = roundTrip(base({ repeat: 'monthly', monthlyBy: 'weekday', monthWeek: 5, monthWeekday: 6, startTime: '17:00' }));
     expect(last.request.cronJobTrigger).toMatchObject({ cronString: '0 0 17 ? * 6L *' });
@@ -248,7 +248,7 @@ describe('More recurrences (CWBA-33, SWZ-02)', () => {
     const { request, back } = roundTrip(base({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' }));
     expect(request.cronJobTrigger).toMatchObject({ cronString: '0 30 8 14 3 ? *' });
     expect(back).toMatchObject({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' });
-    expect(describeForm(base({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' }))).toBe('Every year on March 14 at 08:30');
+    expect(describeForm(base({ repeat: 'yearly', month: 3, dayOfMonth: 14, startTime: '08:30' }))).toBe('Every year on March 14 at 8:30 AM');
     expect(scheduleFormProblem(base({ repeat: 'yearly', month: 2, dayOfMonth: 30 }))).toBe('Choose a day of the month');
     expect(scheduleFormProblem(base({ repeat: 'yearly', month: 2, dayOfMonth: 29 }))).toBeNull();
   });

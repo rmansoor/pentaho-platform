@@ -90,12 +90,14 @@ export const schedules: Catalog['schedules'] = {
     edit: 'Editar “{name}”',
     runInBackground: 'Ejecutar en segundo plano',
     nextRuns: 'Próximas ejecuciones',
+    when: 'Cuándo',
+    where: 'Dónde',
     noMoreRuns: 'No hay más ejecuciones: la programación ha terminado.',
-    name: 'Nombre del contenido generado',
+    name: 'Nombre del archivo de salida',
     nameHint: 'El nombre del archivo de salida y de la programación. Su extensión depende del formato de salida.',
     timestamp: 'Añadir una marca de tiempo al nombre',
     timestampFormat: 'Formato de la marca de tiempo',
-    output: 'Ubicación del contenido generado',
+    output: 'Carpeta',
     outputHint: 'Cada ejecución guarda su resultado en esta carpeta.',
     browse: 'Examinar…',
     chooseFolder: 'Elegir dónde guardar el resultado',
@@ -127,6 +129,8 @@ export const schedules: Catalog['schedules'] = {
 
   form: {
     repeat: 'Repetir',
+    moreRepeats: 'Más',
+    fewerRepeats: 'Menos',
     repeats: {
       once: 'Una vez',
       seconds: 'Cada varios segundos',
@@ -158,6 +162,8 @@ export const schedules: Catalog['schedules'] = {
     from: 'Desde',
     ending: 'Fin (opcional)',
     timeZone: 'Zona horaria',
+    timeZoneHint: 'Escriba para buscar, como Madrid o New York',
+    yourTimeZone: 'Su zona horaria',
     problems: {
       name: 'Escriba un nombre para el archivo de salida',
       nameCharacters: 'Los nombres no pueden contener "/", "\\" ni tabulaciones',
@@ -285,7 +291,7 @@ export const schedules: Catalog['schedules'] = {
   },
   /** Las filas de un informe escritas en una tabla de conector (CWBA-729). */
   connector: {
-    kind: 'Tabla de conector',
+    kind: 'Tabla de base de datos',
     connection: 'Conexión de conector',
     chooseConnection: 'Elija una conexión de conector',
     connectionHint: 'Conexiones compartidas con usted para escritura.',
@@ -311,8 +317,8 @@ export const schedules: Catalog['schedules'] = {
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Guardar el resultado en',
-    repository: 'Repositorio',
-    cloud: 'Conexión VFS',
+    repository: 'Carpeta de Helix',
+    cloud: 'Almacenamiento en la nube',
     connection: 'Conexión VFS',
     connections: 'Conexiones VFS',
     chooseConnection: 'Elija una conexión VFS',

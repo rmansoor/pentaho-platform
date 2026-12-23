@@ -346,7 +346,7 @@ export function buildTrigger(form: Recurrence) {
 
 /** Plain-language summary of what the form will do. */
 export function describeForm(form: Recurrence): string {
-  const at = form.startTime;
+  const at = clockTime(form.startTime);
   switch (form.repeat) {
     case 'once':
       return t('schedules.describe.once', { date: form.startDate, time: at });
@@ -368,6 +368,17 @@ export function describeForm(form: Recurrence): string {
       return t('schedules.describe.yearly', { date: monthDay(form.month ?? 1, form.dayOfMonth), time: at });
     case 'cron':
       return t('schedules.describe.cron', { cron: form.cron.trim() });
+  }
+}
+
+/** "21:00" as the console's language writes a time of day ("9:00 PM" in US English), as the time field shows it (CWBA-785, S3). */
+export function clockTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (!Number.isInteger(h) || !Number.isInteger(m)) return hhmm;
+  try {
+    return new Intl.DateTimeFormat(currentLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1, h, m));
+  } catch {
+    return hhmm;
   }
 }
 

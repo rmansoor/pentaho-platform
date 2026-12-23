@@ -1,6 +1,6 @@
 import type { ScheduledJob } from '../../api/scheduler';
 import { t } from '../../i18n';
-import { browserTimeZone, buildTrigger, cronFor, describeForm, recurrenceFromJob, recurrenceProblem, type Recurrence } from './schedule-form';
+import { browserTimeZone, buildTrigger, clockTime, cronFor, describeForm, recurrenceFromJob, recurrenceProblem, type Recurrence } from './schedule-form';
 
 /*
  * Blockout times: windows in which no schedule runs (a run that falls inside one is skipped).
@@ -365,13 +365,13 @@ export function formatDuration(ms: number): string {
   return parts.join(' ') || t('schedules.blockouts.duration.minutes', { count: 0 });
 }
 
-/** "Weekdays at 22:00 for 4 hours, until 02:00 the next day". */
+/** "Weekdays at 10:00 PM for 4 hours, until 2:00 AM the next day", in the console's clock format. */
 export function describeBlockout(rec: Recurrence, duration: number): string {
   const what = describeForm(rec);
   const [h, mi] = parseTime(rec.startTime);
   const endMinutes = h * 60 + mi + Math.round(duration / 60_000);
   const days = Math.floor(endMinutes / 1440);
-  const until = `${pad(Math.floor((endMinutes % 1440) / 60))}:${pad(endMinutes % 60)}`;
+  const until = clockTime(`${pad(Math.floor((endMinutes % 1440) / 60))}:${pad(endMinutes % 60)}`);
   const minutesOrHours = rec.repeat === 'minutes' || rec.repeat === 'hours' || rec.repeat === 'cron';
   const values = { what, duration: formatDuration(duration), time: until, days };
   if (minutesOrHours) return t('schedules.blockouts.describe', values);

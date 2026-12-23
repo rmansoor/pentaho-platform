@@ -19,16 +19,21 @@ describe('Schedule wizard', () => {
     await user.click(schedule);
 
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
-    expect(within(sheet).getByLabelText('Generated content name')).toHaveValue('Inventory List');
+    // the report's name without ".prpt", and the sheet in two steps: when, then where (CWBA-785, S1)
+    expect(sheet).toHaveAccessibleDescription(/^Inventory List · /);
+    expect(within(sheet).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(expect.arrayContaining(['When', 'Next runs', 'Where']));
+    expect(within(sheet).getByRole('region', { name: 'When' })).toContainElement(within(sheet).getByLabelText('Time zone'));
+    expect(within(sheet).getByRole('region', { name: 'Where' })).toContainElement(within(sheet).getByLabelText('Output file name'));
+    expect(within(sheet).getByLabelText('Output file name')).toHaveValue('Inventory List');
     // shown as the console shows folders; the request carries the path
-    await waitFor(() => expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Home / admin'));
+    await waitFor(() => expect(within(sheet).getByLabelText('Folder')).toHaveValue('Home / admin'));
 
     await user.click(within(sheet).getByRole('radio', { name: 'Weekly' }));
     expect(within(sheet).getByRole('checkbox', { name: 'Monday' })).toBeChecked();
     await user.click(within(sheet).getByRole('checkbox', { name: 'Friday' }));
     await user.clear(within(sheet).getByLabelText('At'));
     await user.type(within(sheet).getByLabelText('At'), '07:30');
-    expect(within(sheet).getByRole('status')).toHaveTextContent('Mon, Tue, Wed, Thu at 07:30');
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Mon, Tue, Wed, Thu at 7:30 AM');
 
     // Reports show their own parameter prompt; jsdom can't run it, so stand in for its getParams().
     const frame = (await within(sheet).findByTitle('Report parameters')) as HTMLIFrameElement;
@@ -99,13 +104,13 @@ describe('Schedule wizard', () => {
     await user.click(await screen.findByRole('button', { name: 'Schedule' }));
     const sheet = await screen.findByRole('dialog', { name: 'New schedule' });
 
-    await user.clear(within(sheet).getByLabelText('Generated content name'));
+    await user.clear(within(sheet).getByLabelText('Output file name'));
     expect(within(sheet).getByText('Enter a name for the output file')).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Create schedule' })).toHaveAttribute('aria-disabled', 'true');
 
     // pressing it anyway marks the field, says why under it, and puts the cursor there (CWBA-785)
     await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
-    const name = within(sheet).getByLabelText('Generated content name');
+    const name = within(sheet).getByLabelText('Output file name');
     expect(name).toHaveAttribute('aria-invalid', 'true');
     expect(name).toHaveAccessibleDescription(/Enter a name for the output file/);
     expect(name).toHaveFocus();
