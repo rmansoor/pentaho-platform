@@ -117,9 +117,10 @@ stop
 echo "== 4. Tray's port taken: the server starts anyway and says why"
 python3 -c 'import socket,time; s=socket.socket(); s.bind(("127.0.0.1",8099)); s.listen(); time.sleep(900)' &
 HOLD=$!
+trap 'kill $HOLD 2>/dev/null; stop' EXIT
 sleep 1
 start_and_wait
-for (( i = 0; i < 60 && "$(state)" != not_running; i++ )); do sleep 1; done
+for (( i = 0; i < 60; i++ )); do [ "$(state)" = not_running ] && break; sleep 1; done
 [ "$(state)" = not_running ] || fail "with port 8099 taken the status is $(state)"
 reason | grep -q 'port 8099' || fail "the status doesn't name the taken port: $(reason)"
 kill $HOLD
