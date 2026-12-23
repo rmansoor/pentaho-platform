@@ -20,7 +20,7 @@
 
   <!--
     If true, show a hint about sample users. Off for the same reason: the sample users are made by an administrator
-    (Administration > Users > Sample users) with passwords of their own, so there is nothing to hint at.
+    (Administration > Server > Maintenance > Sample users) with passwords of their own, so there is nothing to hint at.
   -->
   <login-show-sample-users-hint>false</login-show-sample-users-hint>
 

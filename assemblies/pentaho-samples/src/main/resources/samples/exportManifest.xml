@@ -5479,6 +5479,18 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Order Sheet.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Order Sheet.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Order Sheet.prpt" isHidden="false" locale="en_US" description="One order on one page: its number as a barcode, the date, channel, store, customer and promotion, and its lines." title="Order Sheet"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Retail/Reports/Returns by Reason.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Returns by Reason.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Returns by Reason.prpt" isHidden="false" locale="en_US" description="Returned lines grouped by reason: product, channel, refund and whether it was restocked." title="Returns by Reason"/>

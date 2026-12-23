@@ -44,7 +44,7 @@ function PasswordField({ label, value, onChange, problem }: { label: string; val
 const problemText = (p: PasswordProblem) => t(`admin.samples.problem.${p}`, { min: MIN_PASSWORD_LENGTH });
 
 /**
- * Administration > Users > Sample users (CWBA-525): makes the sample users with passwords the administrator chooses, or
+ * Administration > Server > Maintenance > Sample users (CWBA-525): makes the sample users with passwords the administrator chooses, or
  * removes them. A new server has none of them, and no password is shipped.
  */
 export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
