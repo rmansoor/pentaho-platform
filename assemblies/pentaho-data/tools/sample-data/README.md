@@ -125,6 +125,21 @@ more. Change these reports the same way: open one in the editor, save, download 
 - **Dates:** give a date parameter a default value formula such as `=DATE(2026;10;1)`. A plain default is saved as a
   moment in the author's time zone, so it can be another day on a server elsewhere.
 
+## How the models' SQL is ordered
+
+Pentaho Metadata lists a query's tables in the alphabetical order of their logical table ids, and HSQLDB joins them in
+that order. When the first two tables have no join between them (CUSTOMER and DIM_DATE, for example) it builds their
+cross product first, which took from seconds to over a minute. `MetadataBuilder.java` therefore gives each model's
+first table, its fact table, the id `BT_<model>_0_<table>`, so it comes first and every other table joins to it.
+Reports and queries name models, categories and columns, never these ids. List the fact table first in a new model.
+
+One case stays slower: the SaaS **Trials** model with a year filter and a filter on a trial column (channel, for example)
+takes 1.5-2.2 s (measured 2026-12-23, HSQLDB 2.7.4). Its outer join from TRIAL to the converted ACCOUNT is written as a
+nested join, and the fact-table order doesn't change that. An "unknown account" row with id 0 and an inner join was tried
+and left out: Pentaho Metadata then lists ACCOUNT and DIM_DATE first, with no join between them, and unfiltered Trials
+queries went from 0.1 s to 5.9 s. An index on DIM_DATE.YEAR_ID helped only with the inner join. Nothing shipped uses the
+Trials model, so it stays as it is (CWBA-525).
+
 ## Who can read the metadata models
 
 Everyone signed in can read the models of all three domains, and administrators can change them

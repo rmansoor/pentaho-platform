@@ -148,10 +148,15 @@ public class MetadataBuilder {
       model.setProperty( Concept.SECURITY_PROPERTY, security );
 
       Map<String, LogicalTable> lts = new HashMap<>();
+      String fact = m.get( "tables" ).get( 0 ).asText();
       for ( JsonNode tn : m.get( "tables" ) ) {
         String tname = tn.asText();
         LogicalTable lt = new LogicalTable();
-        lt.setId( "BT_" + m.get( "id" ).asText() + "_" + tname );
+        // CWBA-525: SqlGenerator lists a query's tables in the order of these ids (a TreeSet), and HSQLDB joins them in
+        // that order. The model's first table, its fact table, gets "0_" so it comes first and every other table joins to
+        // it; otherwise two dimensions with nothing between them (CUSTOMER, DIM_DATE) made a cross product of seconds.
+        // Reports and queries name models, categories and columns, never these ids.
+        lt.setId( "BT_" + m.get( "id" ).asText() + "_" + ( tname.equals( fact ) ? "0_" : "" ) + tname );
         lt.setName( str( tname ) );
         lt.setPhysicalTable( tables.get( tname ) );
         lt.setLogicalModel( model );
