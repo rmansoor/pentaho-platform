@@ -30,6 +30,9 @@ Bei einer nativen Verbindung heißt „nutzen dürfen“: Die Verbindung ist fü
    2. Den PDI-Teil des Connector-Plugins daneben installieren, in `plugins/<plugin>/connectors/<id>/`.
    3. Es muss derselbe Connector wie auf dem Server sein. In Kettles Ordner `lib` kommt nichts.
 3. **Vom Kunden gelieferte Treiber** kommen in den Ordner, den `HELIX_CONNECTOR_DRIVERS` nennt (Systemeigenschaft oder Umgebungsvariable). Standard ist `connector-drivers` neben dem Plugin-Ordner, ein Ordner je Connector-ID.
+4. **Schritte auf dem Server ausführen:** Nach der Standard-Ausführungsrichtlinie von Studio Pipelines darf jeder Connector-Eingabe und Connector-Ausgabe auf dem Server ausführen, wie Tabelleneingabe und Tabellenausgabe. Ein Administrator kann das auf der Seite der Ausführungsrichtlinie ändern.
+
+In einer gespeicherten Transformation nennt ein Connector-Schritt seine Verbindung in `<connector_connection>`, nicht in `<connection>`, dem Tag, das Kettle für Datenbankverbindungen verwendet. Schritte, die vor dieser Änderung gespeichert wurden, verwenden `<connection>`. Sie werden weiterhin geladen, und beim erneuten Speichern wird das neue Tag geschrieben.
 
 ## „Für Worker nutzbar“
 

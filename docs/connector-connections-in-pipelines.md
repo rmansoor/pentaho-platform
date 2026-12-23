@@ -30,6 +30,9 @@ For a native connection, "allowed" means the connection is shared with that user
    2. Install the connector plugin's PDI part next to it, in `plugins/<plugin>/connectors/<id>/`.
    3. The connector must be the same one as on the server. Nothing goes into Kettle's `lib` folder.
 3. **Customer-supplied drivers** go into the folder named by `HELIX_CONNECTOR_DRIVERS` (a system property or environment variable). By default that is `connector-drivers` next to the plugins folder, with one folder per connector id.
+4. **Running steps in the server:** Studio Pipelines' default execution policy lets everyone run Connector input and Connector output on the server, the same as Table input and Table output. An administrator can change that on the execution policy page.
+
+In a saved transformation, a Connector step names its connection in `<connector_connection>`, not in `<connection>`, the tag Kettle uses for database connections. Steps saved before this change used `<connection>`. They still load, and saving them again writes the new tag.
 
 ## "Usable by workers"
 
