@@ -195,11 +195,20 @@ export async function signIn(page: Page, user: string, password = PASSWORD) {
 /** The account button at the foot of the menu; it names who is signed in. */
 export const account = (page: Page, user: string) => page.getByRole('button', { name: `Account: ${user}`, exact: true });
 
-/** Opens Administration at one of its tabs. */
-export async function openAdmin(page: Page, tab: string) {
+/**
+ * Opens Administration at one of its pages, by its name in the side list (CWBA-786: grouped pages instead of tabs). A
+ * page that needs attention has a dot after its name, so the name is matched at the start.
+ */
+export async function openAdmin(page: Page, name: string) {
   await page.goto('/pentaho/console/admin');
-  await page.getByRole('tab', { name: tab, exact: true }).click();
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await adminPage(page, new RegExp(`^${escaped}(\\s|$)`)).click();
+  await expect(adminPage(page, new RegExp(`^${escaped}(\\s|$)`))).toHaveAttribute('aria-current', 'page');
 }
+
+/** A page's button in Administration's side list. */
+export const adminPage = (page: Page, name: string | RegExp, nav = 'Administration pages') =>
+  page.getByRole('navigation', { name: nav }).getByRole('button', { name });
 
 /** A report of the sample data that runs without choosing anything: its parameters have defaults. */
 export const REPORT = { folder: '/public/Steel Wheels/Reports', file: 'Inventory List (report).prpt', title: 'Inventory List' };
