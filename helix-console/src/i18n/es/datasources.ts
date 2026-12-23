@@ -38,6 +38,10 @@ export const datasources: Catalog['datasources'] = {
     capabilities: 'Puede: {list}',
     loading: 'Cargando el conector…',
     notInstalled: 'El conector de esta conexión no está instalado en el servidor. Instale su plugin para probarla, cambiarla o usarla.',
+    driverNeededOption: '{name} (se necesita controlador)',
+    driverNeededHint: 'Necesita antes un controlador que instala un administrador: {names}.',
+    driverNeededLink: 'Obtener {driver}',
+    waitsForDriver: '{name} necesita un controlador que instala un administrador ({driver}). Los ajustes de la conexión se conservan; vuelve a funcionar cuando se instala el controlador y se reinicia el servidor.',
     required: 'Introduzca {label}',
     can: {
       read: 'leer',

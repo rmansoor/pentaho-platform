@@ -52,7 +52,8 @@ public class ConnectorDriversResourceTest {
     Files.writeString( folder.resolve( "connector.json" ), """
       {"descriptorVersion":1,"id":"h2","name":"H2 (customer driver)","category":"database","kind":"jdbc",
        "jdbc":{"driverClass":"org.h2.Driver","urlTemplate":"jdbc:h2:mem:{database}","urlPrefixes":["jdbc:h2:mem:"]},
-       "driver":{"source":"customer","files":["h2-*.jar"],"accepted":%s,"downloadUrl":"https://h2database.com/"},
+       "driver":{"source":"customer","files":["h2-*.jar"],"accepted":%s,"downloadUrl":"https://h2database.com/",
+                 "name":"H2 JDBC","className":"org.h2.Driver","licence":"MPL-2.0 or EPL-1.0"},
        "properties":[{"name":"database","label":"Database","type":"string","required":true}],
        "capabilities":["read","test"]}
       """.formatted( accepted ) );
@@ -68,7 +69,8 @@ public class ConnectorDriversResourceTest {
 
   private ConnectorDriversResource resource() {
     return new ConnectorDriversResource( () -> Optional.of( registry ),
-      () -> Optional.of( system.resolve( "connector-drivers" ) ), granted::contains );
+      () -> Optional.of( system.resolve( "connector-drivers" ) ), granted::contains,
+      java.time.Clock.fixed( java.time.Instant.parse( "2026-12-22T21:00:00Z" ), java.time.ZoneOffset.UTC ) );
   }
 
   private static JsonNode json( Response r ) throws Exception {
@@ -118,9 +120,49 @@ public class ConnectorDriversResourceTest {
     JsonNode after = json( resource().list() ).get( "connectors" ).get( 0 );
     assertEquals( "loaded", after.get( "status" ).asText() );
     assertTrue( after.get( "found" ).get( 0 ).get( "accepted" ).asBoolean() );
-    // while it is loaded its driver can't be removed or replaced
-    assertEquals( 409, resource().remove( "h2", "h2-2.jar" ).getStatus() );
+    // CWBA-772: the driver, its licence and who installed it, when and how
+    assertEquals( "H2 JDBC", after.get( "driver" ).asText() );
+    assertEquals( "org.h2.Driver", after.get( "className" ).asText() );
+    assertEquals( "MPL-2.0 or EPL-1.0", after.get( "licence" ).asText() );
+    assertEquals( "2026-12-22T21:00:00Z", after.get( "found" ).get( 0 ).get( "installedAt" ).asText() );
+    assertEquals( "upload", after.get( "found" ).get( 0 ).get( "source" ).asText() );
+    // while it is loaded, a file of the same name can't be uploaded over it: replace stages it for the next start
     assertEquals( 409, resource().upload( "h2", "h2-2.jar", h2Bytes() ).getStatus() );
+  }
+
+  @Test
+  public void aReplacementIsStagedAndCanBeRolledBack() throws Exception {
+    connector( "{\"versions\":\">=1.0.0\"}" );
+    reload();
+    assertEquals( 200, resource().upload( "h2", "h2-2.jar", h2Bytes() ).getStatus() );
+    reload();
+    Response staged = resource().replace( "h2", "h2-3.jar", h2Bytes() );
+    assertEquals( 200, staged.getStatus() );
+    assertTrue( json( staged ).get( "staged" ).asBoolean() );
+    assertEquals( "[\"h2-3.jar\"]", json( resource().list() ).get( "connectors" ).get( 0 ).get( "staged" ).toString() );
+    assertEquals( 409, resource().rollback( "h2" ).getStatus() );
+    reload(); // the next start applies it
+    assertTrue( Files.isRegularFile( system.resolve( "connector-drivers/h2/h2-3.jar" ) ) );
+    assertFalse( Files.exists( system.resolve( "connector-drivers/h2/h2-2.jar" ) ) );
+    JsonNode c = json( resource().list() ).get( "connectors" ).get( 0 );
+    assertEquals( "[\"h2-2.jar\"]", c.get( "previous" ).toString() );
+    assertEquals( 200, resource().rollback( "h2" ).getStatus() );
+    reload();
+    assertTrue( Files.isRegularFile( system.resolve( "connector-drivers/h2/h2-2.jar" ) ) );
+    assertEquals( 422, resource().replace( "h2", "evil.jar", h2Bytes() ).getStatus() );
+  }
+
+  @Test
+  public void aLoadedConnectorsDriverCanBeRemovedAndItWaitsAfterTheNextStart() throws Exception {
+    connector( "{\"versions\":\">=1.0.0\"}" );
+    reload();
+    assertEquals( 200, resource().upload( "h2", "h2-2.jar", h2Bytes() ).getStatus() );
+    reload();
+    Response r = resource().remove( "h2", "h2-2.jar" );
+    assertEquals( 200, r.getStatus() );
+    assertTrue( json( r ).get( "restartToUnload" ).asBoolean() );
+    reload();
+    assertEquals( "waiting", json( resource().list() ).get( "connectors" ).get( 0 ).get( "status" ).asText() );
   }
 
   @Test
@@ -150,8 +192,10 @@ public class ConnectorDriversResourceTest {
     JsonNode c = json( resource().list() ).get( "connectors" ).get( 0 );
     assertFalse( c.get( "found" ).get( 0 ).get( "accepted" ).asBoolean() );
     assertTrue( c.get( "found" ).get( 0 ).get( "reason" ).asText().contains( "is not one the connector accepts" ) );
-    assertEquals( 204, resource().remove( "h2", "h2-old.jar" ).getStatus() );
-    assertFalse( Files.exists( folder.resolve( "h2-old.jar" ) ) );
+    // the start moved it aside with its reason (CWBA-772)
+    assertTrue( Files.exists( folder.resolve( ".refused/h2-old.jar.reason.txt" ) ) );
+    assertEquals( 200, resource().remove( "h2", "h2-old.jar" ).getStatus() );
+    assertFalse( Files.exists( folder.resolve( ".refused/h2-old.jar" ) ) );
     assertEquals( 404, resource().remove( "h2", "../../connector-h2/connectors/h2/connector.json" ).getStatus() );
   }
 
