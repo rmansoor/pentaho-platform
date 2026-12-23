@@ -165,6 +165,7 @@ code=$(get "plugin/scheduler-plugin/api/scheduler/getJobs")
 # CWBA-834: the classic report prompt loads the framework's libraries ("cdf/lib/...") through RequireJS; without the
 # Legacy dashboards they come from system/helix-prompt-libs, configured on every page, each file there
 registered helix-prompt-libs || fail "without: helix-prompt-libs (the report prompt's libraries) is not registered"
+[ -s "$SYSTEM/helix-prompt-libs/THIRD-PARTY-NOTICES.txt" ] || fail "without: helix-prompt-libs has no THIRD-PARTY-NOTICES.txt"
 code=$(get "webcontext.js?context=reporting")
 [ "$code" = 200 ] && grep -q "$PROMPT_LIBS_CFG" "$WORK/body" \
   || fail "without: webcontext.js ($code) doesn't load the report prompt's library configuration"
