@@ -159,7 +159,7 @@ export const schedules: Catalog['schedules'] = {
     ending: 'Fin (opcional)',
     timeZone: 'Zona horaria',
     problems: {
-      name: 'Asigne un nombre a la programación',
+      name: 'Escriba un nombre para el archivo de salida',
       nameCharacters: 'Los nombres no pueden contener "/", "\\" ni tabulaciones',
       folder: 'Elija una carpeta para el resultado',
       start: 'Elija cuándo empieza',

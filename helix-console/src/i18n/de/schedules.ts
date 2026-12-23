@@ -158,7 +158,7 @@ export const schedules: Catalog['schedules'] = {
     ending: 'Endet (optional)',
     timeZone: 'Zeitzone',
     problems: {
-      name: 'Geben Sie dem Zeitplan einen Namen',
+      name: 'Geben Sie einen Namen für die Ausgabedatei ein',
       nameCharacters: 'Namen dürfen kein „/“, „\\“ und keine Tabulatoren enthalten',
       folder: 'Wählen Sie einen Ordner für die Ausgabe',
       start: 'Wählen Sie, wann er beginnt',
