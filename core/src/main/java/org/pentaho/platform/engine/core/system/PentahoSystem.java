@@ -510,6 +510,8 @@ public class PentahoSystem {
       // create pentaho session
       systemSession = new StandaloneSession( name );
       systemSession.setAuthenticated( name );
+      // the start-up identity runs under a real account's name; the mark tells the two apart (CWBA-789)
+      SystemSessions.mark( systemSession );
       PentahoSessionHolder.setSession( systemSession );
 
       // Clearing the SecurityContext to force the subsequent call to getContext() to generate a new SecurityContext.
