@@ -13,7 +13,11 @@ const STUDIO_TYPES = new Set(['xview', 'xtable', 'xboard', 'ktr', 'kjb']);
 export function isStudioToolUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   try {
-    return STUDIO_PLUGIN.test(new URL(url, window.location.origin).pathname);
+    const pathname = new URL(url, window.location.origin).pathname;
+    if (STUDIO_PLUGIN.test(pathname)) return true;
+    // a file opened by its perspective, e.g. /pentaho/api/repos/:public:Sales.xview/xview.edit
+    const file = /^\/pentaho\/api\/repos\/[^/]+\.([a-z]+)\/([a-z]+\.(?:view|edit))$/.exec(pathname);
+    return !!file && isStudioPerspective(file[1]!, file[2]);
   } catch {
     return false;
   }

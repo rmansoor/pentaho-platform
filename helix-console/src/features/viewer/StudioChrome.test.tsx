@@ -10,7 +10,10 @@ describe('Studio tools keep their own title bar', () => {
     expect(isStudioToolUrl('/pentaho/api/repos/studio-pipelines/pipelines.edit')).toBe(true);
     expect(isStudioToolUrl('/pentaho/content/studio-models/models.edit')).toBe(true);
     expect(isStudioToolUrl('/pentaho/api/repos/wcdf/new')).toBe(false);
-    expect(isStudioToolUrl('/pentaho/api/repos/%3Apublic%3Ax.xview/xview.view')).toBe(false);
+    expect(isStudioToolUrl('/pentaho/api/repos/%3Apublic%3Ax.xview/xview.view')).toBe(true);
+    expect(isStudioToolUrl('/pentaho/api/repos/%3Apublic%3Ax.ktr/ktr.edit')).toBe(true);
+    expect(isStudioToolUrl('/pentaho/api/repos/%3Apublic%3Ax.ktr/viewer')).toBe(false);
+    expect(isStudioToolUrl('/pentaho/api/repos/%3Apublic%3Ax.wcdf/wcdf.edit')).toBe(false);
     expect(isStudioPerspective('xview', 'xview.view')).toBe(true);
     expect(isStudioPerspective('ktr', 'ktr.edit')).toBe(true);
     expect(isStudioPerspective('ktr', 'viewer')).toBe(false);
