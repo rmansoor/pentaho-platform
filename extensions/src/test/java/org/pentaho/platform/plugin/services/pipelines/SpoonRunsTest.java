@@ -355,4 +355,34 @@ public class SpoonRunsTest {
       assertEquals( state.name(), !state.hasEnded() && state != PipelineRunState.PAUSED, status.isRunning() );
     }
   }
+
+  @Test
+  public void whileRunsStayInTheServerEachCarteStartIsRecorded() {
+    List<String> recorded = new java.util.ArrayList<>();
+    org.pentaho.platform.api.pipelines.IPipelineServerRuns serverRuns = new org.pentaho.platform.api.pipelines.IPipelineServerRuns() {
+      @Override public boolean allowed() {
+        return true;
+      }
+
+      @Override public boolean decided() {
+        return true;
+      }
+
+      @Override public void record( String way, String path ) {
+        recorded.add( way + " " + path );
+      }
+    };
+    SpoonRuns runs = new SpoonRuns( new PipelineRunSettings() {
+      @Override
+      public boolean useRunService() {
+        return false;
+      }
+    }, () -> null, new PipelineRunAccess( user::get, () -> true, ( r, w ) -> { } ), () -> null, user::get,
+      Clock.systemUTC(), () -> serverRuns );
+    assertTrue( runs.answer( "/addTrans", Map.of(), () -> TRANS ).isEmpty() );
+    assertTrue( runs.answer( "/startExec/", Map.of( "name", "Rows", "id", "1" ), () -> null ).isEmpty() );
+    assertTrue( runs.answer( "/executeTrans", Map.of( "trans", "/public/etl/load" ), () -> null ).isEmpty() );
+    assertTrue( runs.answer( "/transStatus", Map.of( "name", "Rows" ), () -> null ).isEmpty() );
+    assertEquals( List.of( "spoon Rows", "spoon /public/etl/load" ), recorded );
+  }
 }
