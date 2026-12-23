@@ -49,6 +49,7 @@ import org.pentaho.di.trans.step.StepMetaDataCombi;
 import org.pentaho.platform.api.engine.IActionSequenceResource;
 import org.pentaho.platform.api.engine.ILogger;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.plugin.services.pipelines.ActionSequenceRuns;
 import org.pentaho.platform.engine.services.solution.ComponentBase;
 import org.pentaho.platform.plugin.action.messages.Messages;
 import org.pentaho.platform.util.xml.w3c.XmlW3CHelper;
@@ -406,6 +407,27 @@ public class KettleComponent extends ComponentBase implements RowListener {
           error( Messages.getInstance().getErrorString( "Kettle.ERROR_0030_INVALID_ARGUMENT_MAPPING" ) ); //$NON-NLS-1$
         }
       }
+    }
+
+    // CWDI-326: while the server hands pipelines over, a saved transformation or job goes to a worker, unless the sequence
+    // takes rows from it (CWDI-331).
+    ActionSequenceRuns handOver = actionSequenceRuns();
+    String handedPath = handOver.handsOver() && !takesRows() ? pipelinePath() : null;
+    if ( handedPath != null ) {
+      ActionSequenceRuns.Outcome outcome = handOver.run( handedPath, parameterMap, variableMap, nonNull( arguments ),
+        getLogLevel().getCode() );
+      executionStatus = outcome.status();
+      executionLog = outcome.log();
+      if ( !outcome.succeeded() ) {
+        error( outcome.log() );
+      }
+      if ( isDefinedOutput( EXECUTION_LOG_OUTPUT ) ) {
+        setOutputValue( EXECUTION_LOG_OUTPUT, executionLog );
+      }
+      if ( isDefinedOutput( EXECUTION_STATUS_OUTPUT ) ) {
+        setOutputValue( EXECUTION_STATUS_OUTPUT, executionStatus );
+      }
+      return outcome.succeeded();
     }
 
     // initialize environment variables
@@ -863,6 +885,43 @@ public class KettleComponent extends ComponentBase implements RowListener {
    */
   protected void clearBowlCache( Repository repository ) {
     BowlCaches.clear( repository != null ? repository.getBowl() : DefaultBowl.getInstance() );
+  }
+
+  /** The run service's side of the component; tests give their own. */
+  protected ActionSequenceRuns actionSequenceRuns() {
+    return new ActionSequenceRuns();
+  }
+
+  /** Whether the sequence takes rows from the transformation: then it runs here (CWDI-331). */
+  boolean takesRows() {
+    return getMonitorStepName() != null || isDefinedOutput( TRANSFORM_SUCCESS_OUTPUT ) || isDefinedOutput( TRANSFORM_ERROR_OUTPUT )
+      || isDefinedOutput( TRANSFORM_SUCCESS_COUNT_OUTPUT ) || isDefinedOutput( TRANSFORM_ERROR_COUNT_OUTPUT );
+  }
+
+  /** The repository path of the saved transformation or job the sequence names; null when it names none. */
+  String pipelinePath() {
+    if ( isDefinedInput( KettleComponent.DIRECTORY ) ) {
+      String directory = getInputStringValue( KettleComponent.DIRECTORY );
+      String folder = directory.endsWith( "/" ) ? directory : directory + "/";
+      if ( isDefinedInput( KettleComponent.TRANSFORMATION ) ) {
+        return folder + getInputStringValue( KettleComponent.TRANSFORMATION ) + ".ktr";
+      }
+      if ( isDefinedInput( KettleComponent.JOB ) ) {
+        return folder + getInputStringValue( KettleComponent.JOB ) + ".kjb";
+      }
+      return null;
+    }
+    String resource = isDefinedResource( KettleComponent.TRANSFORMFILE ) ? KettleComponent.TRANSFORMFILE
+      : isDefinedResource( KettleComponent.JOBFILE ) ? KettleComponent.JOBFILE : null;
+    if ( resource == null ) {
+      return null;
+    }
+    String address = getResource( resource ).getAddress();
+    return address != null && address.startsWith( "/" ) ? address : null;
+  }
+
+  private static String[] nonNull( String[] arguments ) {
+    return arguments == null ? new String[ 0 ] : java.util.Arrays.stream( arguments ).map( a -> a == null ? "" : a ).toArray( String[]::new );
   }
 
   private String getMonitorStepName() {
