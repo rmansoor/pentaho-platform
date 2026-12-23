@@ -18,10 +18,9 @@
  *
  *   W=<pentaho-server>/tomcat/webapps/pentaho/WEB-INF
  *   javac -d /tmp/mc -cp "$W/lib/*:<sqltool.jar>" MondrianCheck.java
- *   java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck retail.script Retail.mondrian.xml \
- *     "Orders/Avg Delivery Days/Store"
+ *   java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck retail.script Retail.mondrian.xml
  *
- * Each further argument, Cube/Measure/Dimension, is a pair that is empty by design (store orders have no delivery time).
+ * Each further argument, Cube/Measure/Dimension, is a pair that is empty by design.
  */
 
 import java.io.File;
