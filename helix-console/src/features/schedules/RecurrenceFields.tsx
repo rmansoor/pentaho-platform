@@ -221,15 +221,32 @@ export function RecurrenceFields({
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** shown under the field in the error colour; the control gets aria-invalid and aria-describedby from the caller (CWBA-785) */
+  error?: string | null;
+  children: (id: string, errorId: string) => ReactNode;
+}) {
   const id = useId();
   const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1.5" aria-describedby={hint ? hintId : undefined}>
       <label htmlFor={id} className="text-[13px] font-semibold text-fg-soft">
         {label}
       </label>
-      {children(id)}
+      {children(id, errorId)}
+      {error && (
+        <p id={errorId} className="m-0 text-[12.5px] font-semibold text-danger-fg">
+          {error}
+        </p>
+      )}
       {hint && (
         <p id={hintId} className="m-0 text-[12.5px] text-fg-muted">
           {hint}

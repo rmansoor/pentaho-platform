@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { ContentFrame } from './ContentFrame';
 import { ContentActions } from './ContentActions';
+import { isStudioToolUrl } from './studio-tools';
 import type { SaveAsTarget } from './SaveAsDialog';
 import { t } from '../../i18n';
 
@@ -25,9 +26,12 @@ export function ContentPage({ url, title }: { url: string; title: string }) {
   // New content (File › New) has no file until Save as gives it one; then Save writes there.
   const [saved, setSaved] = useState<{ target: SaveAsTarget; path: string } | null>(null);
   const heading = saved ? saved.target.name : title || t('files.viewer.content');
+  // A Studio tool has its own title bar with Save, Save as and Refresh; the tab names it (CWBA-780).
+  const studioTool = isStudioToolUrl(src);
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
-      <header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
+      {studioTool && <h1 className="sr-only">{heading}</h1>}
+      {!studioTool && <header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
         <h1 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-[-0.02em]">{heading}</h1>
         {src && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
@@ -48,7 +52,7 @@ export function ContentPage({ url, title }: { url: string; title: string }) {
             </a>
           </div>
         )}
-      </header>
+      </header>}
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
         {src ? (
           <ContentFrame key={`${src}#${reloads}`} src={src} title={title || t('files.viewer.content')} />

@@ -48,7 +48,7 @@ export const SCREENS: Screen[] = [
   adminTab('admin-roles', 'Roles', text('Business Analyst')),
   adminTab('admin-permissions', 'Permissions', text('Business Analyst')),
   adminTab('admin-settings', 'Settings', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
-  adminTab('admin-pdi', 'PDI status', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
+  adminTab('admin-pdi', 'Pipeline runs', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
   adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('tabpanel').getByRole('textbox').first().waitFor()),
   { name: 'report', route: '/view', url: `/view?path=${REPORT}`, ready: text('How many') },
   { name: 'content', route: '/content', url: '/content?url=/pentaho/plugin/sample/page&title=Sample', ready: heading('Sample') },

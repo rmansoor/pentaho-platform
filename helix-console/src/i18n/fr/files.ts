@@ -5,7 +5,7 @@ export const files: Catalog['files'] = {
   kind: {
     folder: 'Dossier',
     report: 'Rapport',
-    'interactive-report': 'Rapport interactif',
+    'interactive-report': 'Rapport',
     analysis: 'Analyse',
     dashboard: 'Tableau de bord',
     transformation: 'Transformation',
@@ -163,6 +163,8 @@ export const files: Catalog['files'] = {
     role: 'Rôle',
     user: 'Utilisateur',
     fullAccess: 'A toujours un accès complet',
+    everyone: 'Toute personne pouvant se connecter',
+    roleNamed: 'Rôle · {name}',
     permissionFor: '{permission} pour {recipient}',
     removeRecipient: 'Retirer {recipient}',
     addRecipient: 'Ajouter un utilisateur ou un rôle',

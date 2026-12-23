@@ -207,7 +207,7 @@ describe('Administration: panels from plugins', () => {
       createFixturePluginMenuSource([TRAY_ADMIN_OVERLAY]),
     );
     await screen.findByRole('tab', { name: 'Tray' });
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'PDI status', 'Plugins', 'Tray', 'Mail server']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'Pipeline runs', 'Plugins', 'Tray', 'Mail server']);
 
     await user.click(screen.getByRole('tab', { name: 'Tray' }));
     const frame = await screen.findByTitle('Tray');

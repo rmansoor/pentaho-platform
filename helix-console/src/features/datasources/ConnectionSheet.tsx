@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, PlugZap, XCircle } from 'lucide-react';
 import { Button, cn, Dialog, toast } from '@helix/ui';
@@ -13,7 +13,7 @@ import {
 import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
-import { missingSetting, useConnectors } from './connectors';
+import { missingSetting, useConnectors, useDriverNeeded } from './connectors';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
@@ -55,12 +55,16 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const queryClient = useQueryClient();
   const types = useDatabaseTypes();
   const connectors = useConnectors();
+  const driverNeeded = useDriverNeeded();
   const existing = useQuery({
     queryKey: ['datasources', 'connection', target.kind === 'edit' ? target.name : ''],
     queryFn: ({ signal }) => source.getConnection((target as { name: string }).name, signal),
     enabled: target.kind === 'edit',
   });
   const [form, setForm] = useState<ConnectionForm | null>(target.kind === 'new' ? empty() : null);
+  // set once Test or Create was pressed with something missing (CWBA-785)
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const formId = useId();
 
@@ -99,6 +103,12 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const connector = isConnector ? connectors.data?.find((c) => c.type === form.typeShortName) : undefined;
   // A connector connection whose plugin isn't installed: shown, but not tested or saved
   const notInstalled = isConnector && (!type || (connectors.data !== undefined && !connector));
+  // CWBA-772: types whose connector waits for a driver are listed but can't be picked
+  const needingDriver = (driverNeeded.data ?? []).filter((d) => !d.type || !types.data.some((ty) => ty.shortName === d.type));
+  const waitsForDriver = notInstalled ? (driverNeeded.data ?? []).find((d) => d.type === form.typeShortName) : undefined;
+  const notInstalledText = waitsForDriver
+    ? t('datasources.connector.waitsForDriver', { name: waitsForDriver.name, driver: waitsForDriver.driver ?? waitsForDriver.name })
+    : t('datasources.connector.notInstalled');
   const accessTypes = type?.accessTypes.length ? type.accessTypes : ['NATIVE', 'JNDI'];
   const set = <K extends keyof ConnectionForm>(key: K, value: ConnectionForm[K]) => {
     setForm({ ...form, [key]: value });
@@ -111,7 +121,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
     : /[/\\:]/.test(form.name)
       ? t('datasources.connection.problems.nameCharacters')
       : notInstalled
-        ? t('datasources.connector.notInstalled')
+        ? notInstalledText
         : isConnector
           ? connector
             ? missing
@@ -127,16 +137,44 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           : null;
   const body = () => connectionBody(form, types.data);
 
+  // Test or Create pressed with something missing: mark that field, say why under it and go there (CWBA-785, C3).
+  const problemField: 'name' | 'host' | 'database' | null =
+    !form.name.trim() || /[/\\:]/.test(form.name)
+      ? 'name'
+      : isConnector
+        ? null
+        : native && !form.host.trim()
+          ? 'host'
+          : !form.database.trim()
+            ? 'database'
+            : null;
+  const errorAt = (field: 'name' | 'host' | 'database') => (tried && problemField === field ? problem : null);
+  const showProblem = () => {
+    setTried(true);
+    if (problemField) formRef.current?.querySelector<HTMLInputElement>(`[data-field="${problemField}"]`)?.focus();
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!problem && !save.isPending) save.mutate({ name: form.name.trim(), body: body() });
+    if (problem) return showProblem();
+    if (!save.isPending) save.mutate({ name: form.name.trim(), body: body() });
   };
 
   return (
     <div className="flex h-full flex-col">
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label={t('datasources.connection.name')}>
-          {(id) => <input id={id} value={form.name} disabled={target.kind === 'edit'} onChange={(e) => set('name', e.target.value)} className={inputClass} />}
+      <form id={formId} ref={formRef} onSubmit={submit} className="flex flex-col gap-5">
+        <Field label={t('datasources.connection.name')} error={errorAt('name')}>
+          {(id, { className, ...invalid }) => (
+            <input
+              id={id}
+              data-field="name"
+              value={form.name}
+              disabled={target.kind === 'edit'}
+              onChange={(e) => set('name', e.target.value)}
+              {...invalid}
+              className={cn(inputClass, className)}
+            />
+          )}
         </Field>
         <Field label={t('datasources.connection.type')}>
           {(id) => (
@@ -162,7 +200,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                     {t.name}
                   </option>
                 ))}
-              {types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) && (
+              {(types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) || needingDriver.length > 0) && (
                 <optgroup label={t('datasources.connector.group')}>
                   {types.data
                     .filter((ty) => ty.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
@@ -171,12 +209,33 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                         {ty.name}
                       </option>
                     ))}
+                  {needingDriver.map((d) => (
+                    <option key={d.id} value={d.type ?? d.id} disabled>
+                      {t('datasources.connector.driverNeededOption', { name: d.name })}
+                    </option>
+                  ))}
                 </optgroup>
               )}
               {notInstalled && !type && <option value={form.typeShortName}>{form.typeShortName}</option>}
             </select>
           )}
         </Field>
+
+        {needingDriver.length > 0 && (
+          <p className="m-0 -mt-3 text-[13px] text-fg-muted">
+            {t('datasources.connector.driverNeededHint', { names: needingDriver.map((d) => d.name).join(', ') })}
+            {needingDriver
+              .filter((d) => d.downloadUrl)
+              .map((d) => (
+                <span key={d.id}>
+                  {' · '}
+                  <a href={d.downloadUrl!} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                    {t('datasources.connector.driverNeededLink', { driver: d.driver ?? d.name })}
+                  </a>
+                </span>
+              ))}
+          </p>
+        )}
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{t('datasources.connection.connectUsing')}</legend>
@@ -198,7 +257,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
 
         {notInstalled ? (
           <p role="alert" className="m-0 rounded-card bg-danger-bg px-4 py-3 text-danger-fg">
-            {t('datasources.connector.notInstalled')}
+            {notInstalledText}
           </p>
         ) : isConnector ? (
           connector ? (
@@ -221,15 +280,19 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
         ) : native ? (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
-              <Field label={t('datasources.connection.host')}>
-                {(id) => <input id={id} value={form.host} onChange={(e) => set('host', e.target.value)} className={inputClass} />}
+              <Field label={t('datasources.connection.host')} error={errorAt('host')}>
+                {(id, { className, ...invalid }) => (
+                  <input id={id} data-field="host" value={form.host} onChange={(e) => set('host', e.target.value)} {...invalid} className={cn(inputClass, className)} />
+                )}
               </Field>
               <Field label={t('datasources.connection.port')}>
                 {(id) => <input id={id} inputMode="numeric" value={form.port} onChange={(e) => set('port', e.target.value)} className={inputClass} />}
               </Field>
             </div>
-            <Field label={t('datasources.connection.database')}>
-              {(id) => <input id={id} value={form.database} onChange={(e) => set('database', e.target.value)} className={inputClass} />}
+            <Field label={t('datasources.connection.database')} error={errorAt('database')}>
+              {(id, { className, ...invalid }) => (
+                <input id={id} data-field="database" value={form.database} onChange={(e) => set('database', e.target.value)} {...invalid} className={cn(inputClass, className)} />
+              )}
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('datasources.connection.user')}>
@@ -241,8 +304,17 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
             </div>
           </>
         ) : (
-          <Field label={t('datasources.connection.jndiName')} hint={t('datasources.connection.jndiHint')}>
-            {(id) => <input id={id} value={form.database} onChange={(e) => set('database', e.target.value)} className={cn(inputClass, 'font-mono text-[13px]')} />}
+          <Field label={t('datasources.connection.jndiName')} hint={t('datasources.connection.jndiHint')} error={errorAt('database')}>
+            {(id, { className, ...invalid }) => (
+              <input
+                id={id}
+                data-field="database"
+                value={form.database}
+                onChange={(e) => set('database', e.target.value)}
+                {...invalid}
+                className={cn(inputClass, 'font-mono text-[13px]', className)}
+              />
+            )}
           </Field>
         )}
 
@@ -263,7 +335,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           size="sm"
           icon={<PlugZap size={15} aria-hidden="true" />}
           aria-disabled={!!problem || test.isPending}
-          onClick={() => !problem && !test.isPending && test.mutate(body())}
+          onClick={() => (problem ? showProblem() : !test.isPending && test.mutate(body()))}
         >
           {test.isPending ? t('datasources.connection.testing') : t('datasources.connection.test')}
         </Button>
@@ -275,14 +347,31 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** what is missing here, once Test or Create was pressed (CWBA-785) */
+  error?: string | null;
+  children: (id: string, invalid: { 'aria-invalid'?: true; 'aria-describedby'?: string; className?: string }) => ReactNode;
+}) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-semibold text-fg-soft">
         {label}
       </label>
-      {children(id)}
+      {children(id, error ? { 'aria-invalid': true, 'aria-describedby': errorId, className: 'border-danger-fg' } : {})}
+      {error && (
+        <p id={errorId} className="m-0 text-[12.5px] font-semibold text-danger-fg">
+          {error}
+        </p>
+      )}
       {hint && <p className="m-0 text-[12.5px] text-fg-muted">{hint}</p>}
     </div>
   );

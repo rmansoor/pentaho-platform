@@ -48,6 +48,30 @@ describe('Users and roles (CWBA-36)', () => {
     expect(await admin.listUsers()).toEqual(['admin', 'pat', 'suzy', 'tiffany']);
   });
 
+  it('says at the field what a new user still needs (CWBA-785)', async () => {
+    const user = userEvent.setup();
+    await open();
+    await screen.findByRole('list', { name: 'Users' });
+    await user.click(screen.getByRole('button', { name: 'New user' }));
+    const dialog = screen.getByRole('dialog', { name: 'New user' });
+
+    // Create too early: the name is marked and gets the cursor
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    const name = within(dialog).getByLabelText('User name');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveAccessibleDescription('Enter a user name');
+    expect(name).toHaveFocus();
+
+    // a mismatch shows under Confirm password as soon as both are typed
+    await user.type(name, 'dana');
+    await user.type(within(dialog).getByLabelText('Password'), 'pw1');
+    const confirm = within(dialog).getByLabelText('Confirm password');
+    await user.type(confirm, 'pw2');
+    expect(confirm).toHaveAttribute('aria-invalid', 'true');
+    expect(confirm).toHaveAccessibleDescription("The passwords don't match");
+    expect(name).not.toHaveAttribute('aria-invalid');
+  });
+
   it('shows member counts, creates a role with members, and bulk-deletes roles but not built-in ones', async () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();

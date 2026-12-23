@@ -33,7 +33,17 @@ const pluginSchema = z.object({
   neededBy: z.string().nullish(),
   /** package: installed with the Plugin Manager; helix: comes with Helix; added: copied in by hand. */
   origin: z.enum(['package', 'helix', 'added']).nullish(),
-});
+}).transform((p) => ({ ...p, name: readableName(p.name, p.id) }));
+
+/**
+ * A plugin whose plugin.xml title is a message key it never resolved (${title-data-access}), or that has none, is named
+ * from its id: data-access becomes "Data access" (CWBA-785, AD1). The id stays shown next to it.
+ */
+export function readableName(name: string, id: string): string {
+  if (name.trim() && !/^\$\{[^}]*\}$/.test(name.trim())) return name;
+  const words = id.replace(/[-_.]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : id;
+}
 
 const pendingSchema = z.object({
   id: z.string(),

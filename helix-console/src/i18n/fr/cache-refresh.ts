@@ -14,7 +14,7 @@ export const refresh = {
   lastRefreshed: 'Dernière actualisation {when}',
   caches: {
     systemSettings: { label: 'Paramètres système', hint: 'Relit les fichiers de pentaho-solutions/system.' },
-    metadata: { label: 'Métadonnées de reporting', hint: 'Recharge les modèles de métadonnées utilisés par les rapports interactifs et les sources de données.' },
+    metadata: { label: 'Métadonnées de reporting', hint: 'Recharge les modèles de métadonnées utilisés par les rapports et les sources de données.' },
     globalActions: { label: 'Variables globales', hint: 'Relance les actions globales pour mettre à jour les variables de session et globales.' },
     mondrianSchemaCache: { label: 'Cache des schémas d’analyse', hint: 'Mondrian : recharge chaque schéma d’analyse et vide ses résultats en cache.' },
     reportingDataCache: { label: 'Cache des données de reporting', hint: 'Vide les résultats de requêtes gardés par les rapports, pour que la prochaine exécution lise la base de données.' },

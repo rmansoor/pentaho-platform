@@ -145,13 +145,32 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const found = problems(form, file !== null);
   const update = (patch: Partial<DatasetForm>) => setForm((f) => ({ ...f, ...patch }));
   const refreshList = () => queryClient.invalidateQueries({ queryKey: datasetKeys.all });
+  const me = useSession().data?.userName;
+
+  /**
+   * Before the first preview saves a new dataset (CWBA-778): a dataset with this name already there. The user's own
+   * draft that was never published is reused, so an attempt given up and started again doesn't leave a second draft;
+   * any other is a name taken. Can't tell (the list fails): a new draft, as before.
+   */
+  const draftToReuse = async (name: string): Promise<Stored | undefined> => {
+    const wanted = name.trim().toLocaleLowerCase();
+    const list = await queryClient.fetchQuery({ queryKey: datasetKeys.all, queryFn: ({ signal }) => api.list(signal), staleTime: 0 }).catch(() => null);
+    const same = list?.datasets.filter((d) => d.name.trim().toLocaleLowerCase() === wanted) ?? [];
+    if (!same.length) return undefined;
+    const mine = same.find((d) => !d.published && !!me && d.owner === me);
+    if (!mine) throw new Error(t('datasets.editor.nameTaken', { name: name.trim() }));
+    const got = await api.get(mine.id);
+    toast(t('datasets.editor.reusedDraft', { name: got.definition.name ?? name.trim() }));
+    return got;
+  };
 
   const preview = useMutation({
     // `use`: the form to preview, when it was just changed (state updates after this runs).
     mutationFn: async (use?: DatasetForm) => {
       const f = use ?? form;
       const definition = definitionFrom(f, stored?.definition);
-      let next = stored ? await api.update(stored.definition.id!, definition, stored.version) : await api.create(definition);
+      const base = stored ?? (await draftToReuse(f.name));
+      let next = base ? await api.update(base.definition.id!, definitionFrom(f, base.definition), base.version) : await api.create(definition);
       setStored(next);
       if (f.sourceType === 'FILE' && f.origin !== 'UPLOAD' && !isLive(f)) {
         // Fetched now (CWBA-77): the newest file in the folder, or what the API answers, becomes the dataset's file.

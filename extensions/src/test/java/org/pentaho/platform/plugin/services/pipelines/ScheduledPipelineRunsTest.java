@@ -55,6 +55,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -263,6 +264,24 @@ public class ScheduledPipelineRunsTest {
   public void whileItIsOffAPipelineRunsInTheServerAsBefore() throws Exception {
     on = false;
     passesThrough( new PdiAction() );
+  }
+
+  @Test
+  public void whileRunsInTheServerAreAllowedEachScheduledOneIsRecordedForItsOwner() throws Exception {
+    on = false;
+    org.pentaho.platform.api.pipelines.IPipelineServerRuns serverRuns = mock( org.pentaho.platform.api.pipelines.IPipelineServerRuns.class );
+    org.pentaho.platform.api.engine.IPentahoObjectRegistration registration = org.pentaho.platform.engine.core.system.PentahoSystem
+      .registerObject( serverRuns, org.pentaho.platform.api.pipelines.IPipelineServerRuns.class );
+    try {
+      Map<String, Object> params = schedule();
+      when( delegate.invokeAction( any(), eq( "suzy" ), eq( params ) ) ).thenReturn( new ActionInvokeStatus() );
+      invoker.invokeAction( new PdiAction(), "suzy", params );
+      verify( serverRuns ).record( "schedule", ScheduledPipeline.of( params ).path() );
+      assertEquals( "recorded as the schedule's owner", List.of( "suzy" ), sessions );
+      assertTrue( runs.requests.isEmpty() );
+    } finally {
+      registration.remove();
+    }
   }
 
   @Test

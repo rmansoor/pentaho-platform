@@ -273,7 +273,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="font-bold">{t(label)}</span>
-              <span className="truncate text-[12.5px] text-fg-muted">{t(detail)}</span>
+              <span className="line-clamp-2 text-[12.5px] text-fg-muted">{t(detail)}</span>
             </span>
           </Link>
         ))}

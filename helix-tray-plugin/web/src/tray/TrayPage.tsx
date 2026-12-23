@@ -13,6 +13,7 @@ import { ago } from './format';
 import { goTo, usePlace } from './place';
 import { t } from '../i18n';
 import { PipelineReaders } from './PipelineReaders';
+import { RunsInServer } from './RunsInServer';
 
 const PROPERTIES_SNIPPET = `tray.enabled=true
 tray.url=https://tray.internal:8443
@@ -105,6 +106,7 @@ function Summary({ env, onRefresh, fetching, onFailedRuns }: { env: TrayEnvironm
 export function TrayPage() {
   return (
     <div className="flex flex-col gap-4">
+      <RunsInServer />
       <TrayStatus />
       <PipelineReaders />
     </div>

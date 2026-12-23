@@ -48,6 +48,7 @@ import org.pentaho.di.trans.step.RowListener;
 import org.pentaho.di.trans.step.StepMetaDataCombi;
 import org.pentaho.platform.api.engine.IActionSequenceResource;
 import org.pentaho.platform.api.engine.ILogger;
+import org.pentaho.platform.api.pipelines.IPipelineServerRuns;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.pipelines.ActionSequenceRuns;
 import org.pentaho.platform.engine.services.solution.ComponentBase;
@@ -429,6 +430,7 @@ public class KettleComponent extends ComponentBase implements RowListener {
       }
       return outcome.succeeded();
     }
+    recordServerRun();
 
     // initialize environment variables
     try {
@@ -899,6 +901,19 @@ public class KettleComponent extends ComponentBase implements RowListener {
   }
 
   /** The repository path of the saved transformation or job the sequence names; null when it names none. */
+  /** CWDI-327: a run inside the server is written to the server log and the audit. */
+  void recordServerRun() {
+    try {
+      IPipelineServerRuns serverRuns = PentahoSystem.get( IPipelineServerRuns.class );
+      if ( serverRuns != null ) {
+        String path = pipelinePath();
+        serverRuns.record( takesRows() ? "action sequence, reading rows" : "action sequence", path == null ? "a file outside the repository" : path );
+      }
+    } catch ( RuntimeException e ) {
+      // recording never stops the sequence
+    }
+  }
+
   String pipelinePath() {
     if ( isDefinedInput( KettleComponent.DIRECTORY ) ) {
       String directory = getInputStringValue( KettleComponent.DIRECTORY );

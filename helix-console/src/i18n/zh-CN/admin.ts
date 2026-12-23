@@ -3,7 +3,7 @@ import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
   title: '管理',
-  tabs: { users: '用户', roles: '角色', permissions: '权限', settings: '设置', pdi: 'PDI 状态', plugins: '插件', mail: '邮件服务器', sso: '单点登录' },
+  tabs: { users: '用户', roles: '角色', permissions: '权限', settings: '设置', pdi: '管道运行', plugins: '插件', mail: '邮件服务器', sso: '单点登录' },
   connectorDrivers: {
     title: '连接器驱动程序',
     intro: '这些连接器使用由您提供的驱动程序。请从供应商处下载并上传到此处。只会保留连接器接受的版本。',
@@ -26,6 +26,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     remove: '移除 {file}',
     removed: '已移除 {file}',
     removeFailed: '无法移除 {file}：{why}',
+    driverNeeded: '需要驱动程序',
+    replace: '替换驱动程序',
+    replaceFor: '替换 {name} 的驱动程序',
+    staged: '已暂存 {file}。服务器下次启动时将替换当前驱动程序。',
+    stagedNote: '等待下次启动：{files}',
+    rollback: '回退到 {files}',
+    rolledBack: '服务器下次启动时将恢复之前的驱动程序。',
+    rollbackFailed: '无法回退：{why}',
+    licence: '许可证：{licence}',
+    installed: '由 {by} 于 {at} 安装（{how}）',
   },
   plugins: {
     loading: '正在加载插件…',
@@ -56,7 +66,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     installedBy: '由 {user} 于 {date} 安装',
     checksum: 'SHA-256 {sum}',
-    pdiOnly: 'PDI 步骤，位于服务器的 Kettle 插件中',
+    pdiOnly: '管道步骤，位于服务器的 Kettle 插件中',
     noVersion: '—',
     status: { running: '运行中', failed: '失败', disabled: '已关闭', 'restart-needed': '需要重启' },
     forbidden: '您需要“管理插件”权限才能查看和更改插件。',
@@ -145,8 +155,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
   },
   pdi: {
-    loading: '正在加载 PDI 状态…',
-    server: '此服务器上的 PDI',
+    loading: '正在加载管道运行…',
+    server: '此服务器上的管道',
     online: '在线',
     memory: '内存',
     memoryOf: '{used}/{total}',

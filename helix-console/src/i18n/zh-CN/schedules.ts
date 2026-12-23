@@ -159,7 +159,7 @@ export const schedules: Catalog['schedules'] = {
     ending: '结束（可选）',
     timeZone: '时区',
     problems: {
-      name: '请为计划命名',
+      name: '请输入输出文件的名称',
       nameCharacters: '名称不能包含“/”、“\\”或制表符',
       folder: '请选择输出文件夹',
       start: '请选择开始时间',

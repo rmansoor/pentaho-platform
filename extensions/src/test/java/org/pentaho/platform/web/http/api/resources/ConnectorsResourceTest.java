@@ -68,6 +68,17 @@ public class ConnectorsResourceTest {
     connector( system, "connector-h2", "h2", "H2 (test connector)", "database", true );
     connector( system, "connector-h2b", "h2-files", "A files test connector", "files", false );
     connector( system, "connector-h2c", "h2-two", "Another database", "database", false );
+    // CWBA-772: a connector whose driver the customer installs, not installed yet
+    Path vendor = Files.createDirectories( system.resolve( "connector-vendor/connectors/vendordb" ) );
+    Files.writeString( vendor.resolve( "connector.json" ), """
+      {"descriptorVersion":1,"id":"vendordb","name":"Vendor DB","category":"database","kind":"jdbc",
+       "jdbc":{"driverClass":"com.vendor.Driver","urlTemplate":"jdbc:vendor:{database}","urlPrefixes":["jdbc:vendor:"]},
+       "driver":{"source":"customer","files":["vendordb-*.jar"],"accepted":{"versions":">=8.0.33 <10.0.0"},
+                 "name":"Vendor JDBC","className":"com.vendor.Driver","licence":"GPL-2.0-only",
+                 "downloadUrl":"https://vendor.example.com/jdbc"},
+       "properties":[{"name":"database","label":"Database","type":"string","required":true}],
+       "capabilities":["read"]}
+      """ );
     registry = ConnectorRegistry.load( system, ConnectorRegistry.Options.defaults() );
   }
 
@@ -84,6 +95,21 @@ public class ConnectorsResourceTest {
     Response r = resource().installed();
     assertEquals( 200, r.getStatus() );
     return new ObjectMapper().readTree( (String) r.getEntity() );
+  }
+
+  @Test
+  public void aConnectionTypeWaitingForItsDriverIsListedAsDriverNeeded() throws Exception {
+    JsonNode needed = installed().get( "driverNeeded" );
+    assertEquals( 1, needed.size() );
+    JsonNode v = needed.get( 0 );
+    assertEquals( "vendordb", v.get( "id" ).asText() );
+    assertEquals( "CONNECTOR_VENDORDB", v.get( "type" ).asText() );
+    assertEquals( "driver-needed", v.get( "status" ).asText() );
+    assertEquals( "Vendor JDBC", v.get( "driver" ).asText() );
+    assertEquals( "com.vendor.Driver", v.get( "className" ).asText() );
+    assertEquals( ">=8.0.33 <10.0.0", v.get( "acceptedVersions" ).asText() );
+    assertEquals( "GPL-2.0-only", v.get( "licence" ).asText() );
+    assertEquals( "https://vendor.example.com/jdbc", v.get( "downloadUrl" ).asText() );
   }
 
   @Test
@@ -119,7 +145,7 @@ public class ConnectorsResourceTest {
   @Test
   public void noConnectorsIsAnEmptyList() throws Exception {
     Response r = new ConnectorsResource( Optional::empty, granted::contains ).installed();
-    assertEquals( "{\"connectors\":[]}", r.getEntity() );
+    assertEquals( "{\"connectors\":[],\"driverNeeded\":[]}", r.getEntity() );
   }
 
   @Test

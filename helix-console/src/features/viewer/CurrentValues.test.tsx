@@ -31,7 +31,8 @@ describe('Schedule and Run in background start from the values on screen (RPT-10
     await user.click(within(within(panel).getByRole('group', { name: 'Line' })).getByRole('checkbox', { name: 'Motorcycles' }));
     await waitFor(() => expect(within(within(panel).getByRole('group', { name: 'Line' })).getByRole('checkbox', { name: 'Motorcycles' })).not.toBeChecked());
 
-    await user.click(screen.getByRole('button', { name: 'Run in background' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Run in background' }));
     const sheet = await screen.findByRole('dialog', { name: 'Run in background' });
     await waitFor(() => expect(promptValues(sheet)).toEqual(['Classic Cars', 'Ships']));
   });

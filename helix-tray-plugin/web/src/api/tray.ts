@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, deleteApi, getApiJson, postApiJson, sendApiJson, TRAY_API } from './http';
+import { ApiError, CONTEXT_ROOT, deleteApi, getApiJson, postApiJson, sendApiJson, TRAY_API } from './http';
 
 /*
  * Tray: the Carte worker registry. This plugin's TrayResource proxies /pentaho/plugin/helix-tray/api/* to Tray's
@@ -424,6 +424,18 @@ export type PipelineReaders = z.infer<typeof pipelineReadersSchema>;
 export type ReaderEntry = z.infer<typeof readerEntry>;
 const scanStarted = z.object({ state: z.literal('running') });
 
+/** Whether pipelines may run inside this server (CWDI-327); the platform's /api/pipeline-runs/server-runs, for administrators. */
+export const runsInServerSchema = z.object({
+  allowed: z.boolean(),
+  decided: z.boolean(),
+  source: z.enum(['ADMINISTRATOR', 'CONFIGURATION', 'OLDER_SETTING', 'NOT_SET']),
+  changedBy: z.string().nullable(),
+  changedAt: z.string().nullable(),
+  notice: z.string().optional(),
+});
+export type RunsInServer = z.infer<typeof runsInServerSchema>;
+const RUNS_IN_SERVER_API = `${CONTEXT_ROOT}/api/pipeline-runs/server-runs`;
+
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
@@ -453,6 +465,8 @@ export interface TraySource {
   endServerRuns(id: string): Promise<TrayWorker>;
   getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
   scanPipelineReaders(): Promise<void>;
+  getRunsInServer(signal?: AbortSignal): Promise<RunsInServer>;
+  setRunsInServer(allowed: boolean): Promise<RunsInServer>;
 }
 
 const keptPath = (workerId: string, carteId: string) => `${TRAY_API}/runs/${encodeURIComponent(workerId)}/${encodeURIComponent(carteId)}/kept`;
@@ -502,6 +516,8 @@ export const httpTraySource: TraySource = {
   endServerRuns: (id) => sendApiJson('DELETE', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema),
   getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
   scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
+  getRunsInServer: (signal) => getApiJson(RUNS_IN_SERVER_API, runsInServerSchema, signal),
+  setRunsInServer: (allowed) => sendApiJson('PUT', RUNS_IN_SERVER_API, runsInServerSchema, { allowed }),
 };
 
 const Context = createContext<TraySource>(httpTraySource);
@@ -524,6 +540,7 @@ export const trayKeys = {
   details: (workerId: string, carteId: string, path: RunPart[]) => ['tray', 'details', workerId, carteId, ...path.flatMap((p) => [p.copy, p.name])] as const,
   run: (workerId: string, carteId: string) => ['tray', 'run', workerId, carteId] as const,
   readers: ['tray', 'pipeline-readers'] as const,
+  runsInServer: ['tray', 'runs-in-server'] as const,
 };
 
 /** Every 10 s while the page is shown; React Query pauses polling while the browser tab is hidden. */
@@ -786,4 +803,18 @@ export function heartbeatLate(worker: Pick<TrayWorker, 'lastHeartbeatAt' | 'hear
   const age = heartbeatAgeSeconds(worker, now);
   if (age === null || worker.state === 'OFFLINE' || worker.state === 'DEREGISTERED') return false;
   return age > MISSED_BEATS_ALERT * (worker.heartbeatSeconds ?? 15);
+}
+
+export function useRunsInServer() {
+  const s = useTraySource();
+  return useQuery({ queryKey: trayKeys.runsInServer, queryFn: ({ signal }) => s.getRunsInServer(signal) });
+}
+
+export function useSetRunsInServer() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (allowed: boolean) => s.setRunsInServer(allowed),
+    onSuccess: (now) => queryClient.setQueryData(trayKeys.runsInServer, now),
+  });
 }

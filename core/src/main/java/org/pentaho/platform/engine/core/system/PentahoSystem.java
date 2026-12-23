@@ -43,6 +43,7 @@ import org.pentaho.platform.api.engine.ISessionStartupAction;
 import org.pentaho.platform.api.engine.ISolutionEngine;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.api.engine.ISystemSettings;
+import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.engine.ObjectFactoryException;
 import org.pentaho.platform.api.engine.PentahoSystemException;
 import org.pentaho.platform.engine.core.messages.Messages;
@@ -434,6 +435,39 @@ public class PentahoSystem {
   }
 
   /**
+   * The authorities the platform's system identity runs with: the same as SecurityHelper#runAsSystem gives it, the
+   * user's roles from the user role list service (getRolesForUser with no tenant), and nothing beyond them. Only
+   * while that service isn't there yet does the old single authority, acl-voter/admin-role, stand in.
+   * <p>
+   * The repository decides on those roles. With "Admin" alone (acl-voter/admin-role's default, bound to no logical
+   * role) the system listeners read the tenant as nobody, and got in only through sessions other work had left open,
+   * so a server could stop starting depending on what ran beside it (CWBA-759).
+   *
+   * @param name      the system user (singleTenantAdminUserName)
+   * @param adminRole the acl-voter/admin-role setting, used only without the service
+   * @param userRoles the user role list service, or null when the server has none yet
+   */
+  static List<GrantedAuthority> systemAuthorities( String name, String adminRole, IUserRoleListService userRoles ) {
+    List<String> names = null;
+    if ( userRoles != null ) {
+      try {
+        names = userRoles.getRolesForUser( null, name );
+      } catch ( RuntimeException e ) {
+        Logger.warn( PentahoSystem.class, "Could not read the roles of " + name + "; the system runs with "
+          + adminRole + " only: " + e );
+      }
+    }
+    if ( names == null || names.isEmpty() ) {
+      names = Collections.singletonList( adminRole );
+    }
+    List<GrantedAuthority> roles = new ArrayList<GrantedAuthority>( names.size() );
+    for ( String role : names ) {
+      roles.add( new SimpleGrantedAuthority( role ) );
+    }
+    return roles;
+  }
+
+  /**
    * Runs code as system with full privileges.
    * <p/>
    * <p>
@@ -450,6 +484,24 @@ public class PentahoSystem {
       Logger.trace( PentahoSystem.class, String.format( "runAsSystem BEGIN '%s'", name ) );
     }
 
+    ISystemSettings settings = PentahoSystem.getSystemSettings();
+    String roleName = ( settings != null ) ? settings.getSystemSetting( "acl-voter/admin-role", "Admin" ) : "Admin";
+    try {
+      return asSystem( name, roleName, PentahoSystem.get( IUserRoleListService.class, null ), callable );
+    } finally {
+      if ( doTrace ) {
+        Logger.trace( PentahoSystem.class, String.format( "runAsSystem END '%s'", name ) );
+      }
+    }
+  }
+
+  /**
+   * Runs {@code callable} as the system user {@code name}, with that user's roles (CWBA-759). As in
+   * SecurityHelper.runAsSystem, the session is in place before the roles are read: reading them needs the session's
+   * tenant.
+   */
+  static <T> T asSystem( String name, String adminRole, IUserRoleListService userRoles, Callable<T> callable )
+    throws Exception {
     IPentahoSession origSession = PentahoSessionHolder.getSession();
     SecurityContext originalContext = SecurityContextHolder.getContext();
 
@@ -458,34 +510,23 @@ public class PentahoSystem {
       // create pentaho session
       systemSession = new StandaloneSession( name );
       systemSession.setAuthenticated( name );
-      // create authentication
-
-      List<GrantedAuthority> roles;
-
-      ISystemSettings settings = PentahoSystem.getSystemSettings();
-      String roleName = ( settings != null ) ? settings.getSystemSetting( "acl-voter/admin-role", "Admin" ) : "Admin";
-
-      roles = new ArrayList<GrantedAuthority>();
-      roles.add( new SimpleGrantedAuthority( roleName ) );
-
-      User user = new User( name, "", true, true, true, true, roles );
-      UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken( user, "", roles ); //$NON-NLS-1$
-
-      // set holders
+      // the start-up identity runs under a real account's name; the mark tells the two apart (CWBA-789)
+      SystemSessions.mark( systemSession );
       PentahoSessionHolder.setSession( systemSession );
 
       // Clearing the SecurityContext to force the subsequent call to getContext() to generate a new SecurityContext.
       // This prevents us from modifying the Authentication on a SecurityContext isntance which may be shared between
       // threads.
       SecurityContextHolder.clearContext();
+
+      // create authentication
+      List<GrantedAuthority> roles = systemAuthorities( name, adminRole, userRoles );
+      User user = new User( name, "", true, true, true, true, roles );
+      UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken( user, "", roles ); //$NON-NLS-1$
       SecurityContextHolder.getContext().setAuthentication( auth );
       return callable.call();
     } finally {
       if ( systemSession != null ) {
-        if ( doTrace ) {
-          Logger.trace( PentahoSystem.class, String.format( "runAsSystem destroying system session for '%s'", name ) );
-        }
-
         try {
           systemSession.destroy();
         } catch ( Exception e ) {
@@ -495,10 +536,6 @@ public class PentahoSystem {
 
       PentahoSessionHolder.setSession( origSession );
       SecurityContextHolder.setContext( originalContext );
-
-      if ( doTrace ) {
-        Logger.trace( PentahoSystem.class, String.format( "runAsSystem END '%s'", name ) );
-      }
     }
   }
 

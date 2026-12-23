@@ -337,7 +337,7 @@ function PluginRow({
         {p.kind === 'pdi' && <span className="block text-[12.5px] text-fg-muted">{t('admin.plugins.pdiOnly')}</span>}
         {p.installedBy && p.installedAt && (
           <span className="block text-[12.5px] text-fg-muted">
-            {t('admin.plugins.installedBy', { user: p.installedBy, date: p.installedAt.slice(0, 10) })}
+            {t('admin.plugins.installedBy', { user: p.installedBy, date: p.installedAt.slice(0, 10).replace(/-/g, '\u2011') /* a date doesn't break at its hyphens (CWBA-785) */ })}
           </span>
         )}
         {p.sha256 && (

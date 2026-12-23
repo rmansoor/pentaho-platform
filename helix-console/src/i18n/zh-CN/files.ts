@@ -5,7 +5,7 @@ export const files: Catalog['files'] = {
   kind: {
     folder: '文件夹',
     report: '报表',
-    'interactive-report': '交互式报表',
+    'interactive-report': '报表',
     analysis: '分析',
     dashboard: '仪表板',
     transformation: '转换',
@@ -163,6 +163,8 @@ export const files: Catalog['files'] = {
     role: '角色',
     user: '用户',
     fullAccess: '始终拥有完全访问权限',
+    everyone: '所有可以登录的人',
+    roleNamed: '角色 · {name}',
     permissionFor: '{recipient} 的{permission}权限',
     removeRecipient: '移除 {recipient}',
     addRecipient: '添加用户或角色',

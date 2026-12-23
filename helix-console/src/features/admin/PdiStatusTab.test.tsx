@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 async function openPdiTab(admin = createFixtureAdminSource()) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'PDI status' }));
+  await user.click(await screen.findByRole('tab', { name: 'Pipeline runs' }));
   return user;
 }
 

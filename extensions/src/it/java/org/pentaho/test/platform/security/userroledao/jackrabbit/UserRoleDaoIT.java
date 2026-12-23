@@ -400,6 +400,28 @@ public class UserRoleDaoIT implements ApplicationContextAware {
 
   }
 
+  /**
+   * CWBA-788: in a tenant made on a fresh repository, Authenticated may read, create and schedule, as the shipped
+   * server's list says (ShippedAuthenticatedBindingsTest checks that this fixture uses that list).
+   */
+  @Test
+  public void aNewTenantsAuthenticatedRoleMayReadCreateAndSchedule() throws Exception {
+    loginAsRepositoryAdmin();
+    systemTenant =
+        tenantManager.createTenant( null, ServerRepositoryPaths.getPentahoRootFolderName(), adminRoleName,
+            authenticatedRoleName, "Anonymous" );
+    userRoleDaoProxy.createUser( systemTenant, sysAdminUserName, "password", "", new String[]{adminRoleName} );
+    login( sysAdminUserName, systemTenant, new String[]{adminRoleName, authenticatedRoleName} );
+    mainTenant_1 =
+        tenantManager.createTenant( systemTenant, MAIN_TENANT_1, adminRoleName, authenticatedRoleName, "Anonymous" );
+
+    for ( ITenant tenant : new ITenant[] { systemTenant, mainTenant_1 } ) {
+      List<String> bound = roleBindingDaoTarget.getBoundLogicalRoleNames( tenant, Arrays.asList( authenticatedRoleName ) );
+      assertTrue( tenant.getId() + ": " + bound, bound.containsAll( Arrays.asList( "org.pentaho.repository.read",
+        "org.pentaho.repository.create", "org.pentaho.scheduler.manage" ) ) );
+    }
+  }
+
   @Test
   public void testGetUserWithSubTenant() throws Exception {
     loginAsRepositoryAdmin();
