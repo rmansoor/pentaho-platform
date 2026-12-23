@@ -42,14 +42,6 @@
     </fileSet>
 
     <fileSet>
-      <directory>${prepared.samples.directory}/public/plugin-samples</directory>
-      <outputDirectory>pentaho-solutions/plugin-samples</outputDirectory>
-      <includes>
-        <include>**</include>
-      </includes>
-    </fileSet>
-
-    <fileSet>
       <directory>${prepared.plugins.directory}</directory>
       <outputDirectory>pentaho-solutions/system</outputDirectory>
       <includes>
@@ -67,15 +59,6 @@
         <include>pentaho:pentaho-samples:zip</include>
       </includes>
       <outputFileNameMapping>samples.${artifact.extension}</outputFileNameMapping>
-    </dependencySet>
-    <dependencySet>
-      <outputDirectory>pentaho-solutions/system/default-content</outputDirectory>
-      <useTransitiveDependencies>false</useTransitiveDependencies>
-      <useProjectArtifact>false</useProjectArtifact>
-      <includes>
-        <include>pentaho:pentaho-plugin-samples:zip</include>
-      </includes>
-      <outputFileNameMapping>plugin-samples.${artifact.extension}</outputFileNameMapping>
     </dependencySet>
 
 

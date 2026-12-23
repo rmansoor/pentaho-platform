@@ -107,7 +107,7 @@
       </activation>
       <modules>
         <module>pentaho-samples</module>
-        <module>pentaho-plugin-samples</module>
+        <module>helix-legacy-dashboards</module>
         <module>pentaho-war</module>
         <module>pentaho-style</module>
         <module>pentaho-data</module>

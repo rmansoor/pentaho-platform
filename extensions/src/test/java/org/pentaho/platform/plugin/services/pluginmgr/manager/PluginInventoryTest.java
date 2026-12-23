@@ -180,21 +180,23 @@ public class PluginInventoryTest {
   }
 
   @Test
-  public void platformPartsAreMarkedAndCdaIsNeededByCde() throws Exception {
+  public void platformPartsAreMarkedAndLegacyDashboardsCopiedInAreAddedPlugins() throws Exception {
     plugin( "data-access", "<plugin name=\"data-access\"/>" );
     plugin( "cda", "<plugin name=\"cda\" title=\"Community Data Access\"/>" );
     plugin( "pentaho-cdf-dd", "<plugin name=\"pentaho-cdf-dd\"/>" );
+    plugin( "monitoring-eventbus-plugin", "<plugin name=\"monitoring-eventbus-plugin\"/>" );
     plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
     Map<String, InstalledPlugin> all = list();
     assertTrue( all.get( "data-access" ).part() );
     assertEquals( InstalledPlugin.FROM_HELIX, all.get( "data-access" ).origin() );
-    assertTrue( all.get( "cda" ).part() );
-    assertEquals( "pentaho-cdf-dd", all.get( "cda" ).neededBy() );
-    // CDE ships with Helix and is a plugin; a Studio plugin copied in by hand is a plugin added outside the manager
-    assertFalse( all.get( "pentaho-cdf-dd" ).part() );
-    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "pentaho-cdf-dd" ).origin() );
-    assertFalse( all.get( "studio-reporting" ).part() );
-    assertEquals( InstalledPlugin.FROM_ADDED, all.get( "studio-reporting" ).origin() );
+    // CWBA-773: CDE and CDA are the Legacy dashboards packages; copied in by hand (an upgraded Pentaho) they are
+    // plugins added outside the manager, like a Studio plugin copied in
+    for ( String id : List.of( "cda", "pentaho-cdf-dd", "studio-reporting" ) ) {
+      assertFalse( id, all.get( id ).part() );
+      assertEquals( id, InstalledPlugin.FROM_ADDED, all.get( id ).origin() );
+      assertNull( id, all.get( id ).neededBy() );
+    }
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "monitoring-eventbus-plugin" ).origin() );
   }
 
   @Test

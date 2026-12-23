@@ -140,6 +140,24 @@ public class CsrfProtectionFilterTest {
   }
 
   @Test
+  public void aPluginsExemptionHoldsOnlyWhileThePluginIsRegistered() {
+    java.util.Set<String> registered = new java.util.HashSet<>();
+    filter.setPluginRegistered( registered::contains );
+    filter.setExemptPaths( "^/j_spring_security_check, cda:^/plugin/cda/api/doQuery, x:[invalid" );
+    assertTrue( "cda isn't installed", filter.requiresToken( request( "POST", "/plugin/cda/api/doQuery" ) ) );
+    registered.add( "cda" );
+    assertFalse( filter.requiresToken( request( "POST", "/plugin/cda/api/doQuery" ) ) );
+    assertTrue( filter.requiresToken( request( "POST", "/plugin/cda/api/clearCache" ) ) );
+    assertFalse( filter.requiresToken( request( "POST", "/j_spring_security_check" ) ) );
+  }
+
+  @Test
+  public void withoutAPluginManagerNoPluginsExemptionHolds() {
+    filter.setExemptPaths( "cda:^/plugin/cda/api/doQuery" );
+    assertTrue( filter.requiresToken( request( "POST", "/plugin/cda/api/doQuery" ) ) );
+  }
+
+  @Test
   public void theShippedListExemptsOnlyTheLegacyReads() throws Exception {
     java.util.Properties props = new java.util.Properties();
     try ( java.io.InputStream in = new java.io.FileInputStream(
@@ -147,6 +165,8 @@ public class CsrfProtectionFilterTest {
       props.load( in );
     }
     assertEquals( "true", props.getProperty( "csrf-enforce" ) );
+    // the CDF, CDE and CDA reads are exempt only while the legacy dashboards packages are installed (CWBA-773)
+    filter.setPluginRegistered( java.util.Set.of( "pentaho-cdf", "pentaho-cdf-dd", "cda" )::contains );
     filter.setExemptPaths( props.getProperty( "csrf-exempt-paths" ) );
     String prpt = "/api/repos/%3Apublic%3AReports%3AInventory%20List.prpt";
     for ( String read : new String[] { "/j_spring_security_check", prpt + "/parameter",
@@ -161,6 +181,13 @@ public class CsrfProtectionFilterTest {
       "/api/user-settings/x", "/api/repos/pentaho-cdfx/y", "/plugin/reporting/api/jobs/abc/schedule" } ) {
       assertTrue( write, filter.requiresToken( request( "POST", write ) ) );
     }
+    filter.setPluginRegistered( id -> false );
+    for ( String legacy : new String[] { "/api/repos/pentaho-cdf/tmp/.cache/public/messages.properties",
+      "/api/repos/pentaho-cdf-dd/tmp/.cache/lang/messages.properties", "/plugin/cda/api/doQuery",
+      "/plugin/pentaho-cdf/api/getResource" } ) {
+      assertTrue( "without the legacy dashboards: " + legacy, filter.requiresToken( request( "POST", legacy ) ) );
+    }
+    assertFalse( filter.requiresToken( request( "POST", prpt + "/parameter" ) ) );
   }
 
   @Test

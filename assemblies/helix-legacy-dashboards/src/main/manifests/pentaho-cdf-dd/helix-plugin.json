@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "id": "pentaho-cdf-dd",
+  "name": "Legacy dashboards: CDE",
+  "version": "11.1.0",
+  "vendor": "Helix",
+  "description": "Community Dashboard Editor (.wcdf dashboards). Needs CDF, CDA and CGG. Legacy dashboards: kept for sites upgrading from Pentaho, with security fixes only. New dashboards are made in Studio Dashboards.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17,
+    "plugins": [
+      {
+        "id": "pentaho-cdf",
+        "version": ">=11.1.0 <11.2.0"
+      },
+      {
+        "id": "cda",
+        "version": ">=11.1.0 <11.2.0"
+      },
+      {
+        "id": "cgg",
+        "version": ">=11.1.0 <11.2.0"
+      }
+    ]
+  },
+  "provides": {
+    "contentTypes": [
+      "wcdf"
+    ],
+    "restPaths": [
+      "/plugin/pentaho-cdf-dd/api"
+    ]
+  }
+}

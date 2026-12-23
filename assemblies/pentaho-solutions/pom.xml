@@ -23,7 +23,6 @@
   <version>11.1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <properties>
-    <prepared.samples.directory>${project.build.directory}/dependency/plugin-samples</prepared.samples.directory>
     <prepared.plugins.directory>${project.build.directory}/dependency/plugins</prepared.plugins.directory>
     <!-- the Guava companion the PDI plugins get with ${guava.version} (CWBA-663) -->
     <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
@@ -36,12 +35,6 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-samples</artifactId>
-      <version>${project.version}</version>
-      <type>zip</type>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-plugin-samples</artifactId>
       <version>${project.version}</version>
       <type>zip</type>
     </dependency>
@@ -62,36 +55,6 @@
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>pdi-pur-plugin</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>pentaho-cdf</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.ctools</groupId>
-                  <artifactId>cgg</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                  <!-- CWBA-693: its Rhino is replaced by the server's (execution cgg-rhino) -->
-                  <excludes>*/lib/rhino-*.jar</excludes>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>cda</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.ctools</groupId>
-                  <artifactId>pentaho-cdf-dd</artifactId>
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
@@ -443,13 +406,6 @@
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
                 </artifactItem>
                 <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>pentaho-plugin-samples</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.samples.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>kettle-rest-plugin</artifactId>
                   <version>${project.version}</version>
@@ -733,25 +689,6 @@
                   <version>${project.version}</version>
                   <outputDirectory>${prepared.kettle.plugins.directory}/pdi-core-plugins/lib</outputDirectory>
                   <destFileName>libdocbundle-${project.version}.jar</destFileName>
-                </artifactItem>
-              </artifactItems>
-            </configuration>
-          </execution>
-          <!-- CWBA-693: the CGG plugin zip above is prebuilt with Rhino 1.7.13 (CVE-2025-66453). Its own Rhino is left out
-               when unpacking; it gets the server's ${rhino.version}, as the web app and pdi-core-plugins have. -->
-          <execution>
-            <id>cgg-rhino</id>
-            <phase>generate-resources</phase>
-            <goals>
-              <goal>copy</goal>
-            </goals>
-            <configuration>
-              <artifactItems>
-                <artifactItem>
-                  <groupId>org.mozilla</groupId>
-                  <artifactId>rhino</artifactId>
-                  <version>${rhino.version}</version>
-                  <outputDirectory>${prepared.plugins.directory}/cgg/lib</outputDirectory>
                 </artifactItem>
               </artifactItems>
             </configuration>

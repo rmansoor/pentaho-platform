@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "id": "cda",
+  "name": "Legacy dashboards: CDA",
+  "version": "11.1.0",
+  "vendor": "Helix",
+  "description": "Community Data Access (.cda queries) for CDF and CDE dashboards. Legacy dashboards: kept for sites upgrading from Pentaho, with security fixes only. New dashboards are made in Studio Dashboards.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  },
+  "provides": {
+    "contentTypes": [
+      "cda"
+    ],
+    "restPaths": [
+      "/plugin/cda/api"
+    ]
+  }
+}

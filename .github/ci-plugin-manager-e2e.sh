@@ -184,7 +184,7 @@ grep -q "Plugin Manager: $ID 1.2.0 was put in place at this start but did not lo
 errs=$(start_errors "$ID|plugin\.xml|Logger\] Error: Pentaho\$|Logger\] Error end:\$")
 [ -z "$errs" ] || { echo "$errs"; fail "failed start: errors other than the broken plugin's (above)"; }
 registered && fail "failed start: $ID 1.2.0 is registered, but its plugin.xml is broken"
-api ids | grep -q '"cda"' || fail "failed start: the other plugins did not load (no cda)"
+api ids | grep -q '"common-ui"' || fail "failed start: the other plugins did not load (no common-ui)"
 expect_plugin "failed start" 1.2.0 failed
 stop
 

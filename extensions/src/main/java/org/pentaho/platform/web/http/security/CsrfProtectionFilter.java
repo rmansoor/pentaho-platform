@@ -22,6 +22,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.IPluginManager;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
@@ -31,6 +33,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -65,7 +69,15 @@ public class CsrfProtectionFilter implements Filter {
 
   private final CsrfFilter inner;
   private volatile boolean enforce = true;
-  private volatile List<Pattern> exemptPaths = Collections.emptyList();
+  private volatile List<Exempt> exemptPaths = Collections.emptyList();
+  private volatile Predicate<String> pluginRegistered = CsrfProtectionFilter::registered;
+
+  /** {@code <plugin id>:^<expression>}: an exemption that holds only while that plugin is registered (CWBA-773). */
+  private static final Pattern FOR_PLUGIN = Pattern.compile( "([a-z0-9][a-z0-9._-]*):(\\^.*)" );
+
+  /** A path expression, and the plugin it belongs to (null: always). */
+  private record Exempt( Pattern path, String plugin ) {
+  }
 
   public CsrfProtectionFilter() {
     inner = new CsrfFilter( new HttpSessionCsrfTokenRepository() );
@@ -94,23 +106,42 @@ public class CsrfProtectionFilter implements Filter {
 
   /**
    * Regular expressions, separated by commas or white space, matched against the start of the path without the
-   * context path, e.g. {@code ^/j_spring_security_check}. An invalid expression is logged and skipped.
+   * context path, e.g. {@code ^/j_spring_security_check}. An expression written {@code <plugin id>:^...}, e.g.
+   * {@code cda:^/plugin/cda/api/doQuery}, holds only while that plugin is registered, so a plugin's exemption goes
+   * away with the plugin (CWBA-773). An invalid expression is logged and skipped.
    */
   public void setExemptPaths( String csv ) {
-    List<Pattern> list = new ArrayList<>();
+    List<Exempt> list = new ArrayList<>();
     if ( csv != null ) {
       for ( String s : csv.split( "[\\s,]+" ) ) {
         if ( s.isBlank() ) {
           continue;
         }
+        String expression = s.trim();
+        String plugin = null;
+        Matcher m = FOR_PLUGIN.matcher( expression );
+        if ( m.matches() ) {
+          plugin = m.group( 1 );
+          expression = m.group( 2 );
+        }
         try {
-          list.add( Pattern.compile( s.trim() ) );
+          list.add( new Exempt( Pattern.compile( expression ), plugin ) );
         } catch ( PatternSyntaxException e ) {
           logger.error( "csrf-exempt-paths: skipped an invalid expression: " + s.trim() );
         }
       }
     }
     exemptPaths = List.copyOf( list );
+  }
+
+  /** Tests: who answers whether a plugin is registered. */
+  void setPluginRegistered( Predicate<String> pluginRegistered ) {
+    this.pluginRegistered = pluginRegistered;
+  }
+
+  private static boolean registered( String plugin ) {
+    IPluginManager plugins = PentahoSystem.get( IPluginManager.class );
+    return plugins != null && plugins.getRegisteredPlugins().contains( plugin );
   }
 
   /** Whether the request must carry the token. */
@@ -126,8 +157,8 @@ public class CsrfProtectionFilter implements Filter {
       return false;
     }
     String path = path( request );
-    for ( Pattern p : exemptPaths ) {
-      if ( p.matcher( path ).lookingAt() ) {
+    for ( Exempt e : exemptPaths ) {
+      if ( e.path().matcher( path ).lookingAt() && ( e.plugin() == null || pluginRegistered.test( e.plugin() ) ) ) {
         return false;
       }
     }

@@ -150,11 +150,11 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
 export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
   restartNeeded: true,
   plugins: [
-    { id: 'pentaho-cdf-dd', name: 'Community Dashboard Editor', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running', origin: 'helix' },
+    { id: 'monitoring-eventbus-plugin', name: 'Monitoring event bus', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running', origin: 'helix' },
     // the platform's own parts: hidden unless asked for (CWBA-761)
     {
-      id: 'cda', name: 'Community Data Access', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running',
-      part: true, neededBy: 'pentaho-cdf-dd', origin: 'helix',
+      id: 'common-ui', name: 'Common UI', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running',
+      part: true, origin: 'helix',
     },
     { id: 'data-access', name: 'Pentaho Data Access', version: null, builtIn: true, status: 'running', part: true, origin: 'helix' },
     { id: 'old-reports', name: 'old-reports', version: null, builtIn: true, status: 'disabled', origin: 'added' },
