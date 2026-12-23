@@ -818,6 +818,7 @@ export const datasets = {
   },
   assistant: {
     title: 'Modeling assistant',
+    fileNotLoaded: "The file isn't loaded yet: suggestions come from the uploaded file, without example values until it is loaded.",
     rulesOnly: 'Suggestions are worked out on this server from the columns and their values. Nothing is sent anywhere.',
     onPrem: 'Descriptions come from the language model at {endpoint}: column names, types, simple statistics and up to three values you may see are sent there.',
     sendsData: 'Descriptions come from {provider}: column names, types, simple statistics and up to three values you may see are sent to {who}.',

@@ -821,6 +821,7 @@ export const datasets: Catalog['datasets'] = {
   },
   assistant: {
     title: 'Modellierungsassistent',
+    fileNotLoaded: 'Die Datei ist noch nicht geladen: Vorschläge kommen aus der hochgeladenen Datei, ohne Beispielwerte, bis sie geladen ist.',
     rulesOnly: 'Vorschläge werden auf diesem Server aus den Spalten und ihren Werten ermittelt. Es wird nichts gesendet.',
     onPrem: 'Beschreibungen stammen vom Sprachmodell unter {endpoint}: Spaltennamen, Typen, einfache Statistiken und bis zu drei für Sie sichtbare Werte werden dorthin gesendet.',
     sendsData: 'Beschreibungen stammen von {provider}: Spaltennamen, Typen, einfache Statistiken und bis zu drei für Sie sichtbare Werte werden an {who} gesendet.',

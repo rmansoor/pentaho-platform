@@ -15,6 +15,7 @@ export function AssistantPanel({
   definition,
   onAccept,
   blocked,
+  fileNotLoaded,
 }: {
   datasetId: string;
   /** The editor's unsaved definition: suggestions are for it, not the stored one. */
@@ -22,6 +23,11 @@ export function AssistantPanel({
   onAccept: (suggestion: Suggestion) => void;
   /** Why the assistant can't look yet (the model has problems to fix). */
   blocked?: string;
+  /**
+   * A file dataset whose file isn't loaded yet (CWBA-812): suggestions still come, from the uploaded file's profile,
+   * but without example values, which are read from the loaded table under row security.
+   */
+  fileNotLoaded?: boolean;
 }) {
   const settings = useAssistantSettings();
   const api = useDatasetSource();
@@ -63,11 +69,19 @@ export function AssistantPanel({
                 : t('datasets.assistant.rulesOnly')}
           </p>
         </div>
-        <Button size="sm" disabled={ask.isPending || !!blocked} onClick={() => ask.mutate()}>
-          {ask.isPending ? t('datasets.assistant.asking') : result ? t('datasets.assistant.again') : t('datasets.assistant.ask')}
-        </Button>
+        {/* A disabled button gets no pointer events in some browsers: its wrapper carries the reason as a tooltip. */}
+        <span title={blocked}>
+          <Button size="sm" disabled={ask.isPending || !!blocked} aria-describedby={blocked ? `${id}-blocked` : undefined} onClick={() => ask.mutate()}>
+            {ask.isPending ? t('datasets.assistant.asking') : result ? t('datasets.assistant.again') : t('datasets.assistant.ask')}
+          </Button>
+        </span>
       </div>
-      {blocked && <p className="m-0 text-[12.5px] text-fg-muted">{blocked}</p>}
+      {blocked && (
+        <p id={`${id}-blocked`} className="m-0 text-[12.5px] text-fg-muted">
+          {blocked}
+        </p>
+      )}
+      {!blocked && fileNotLoaded && <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.assistant.fileNotLoaded')}</p>}
       {ask.isError && (
         <p role="alert" className="m-0 text-[13px] text-danger-fg">
           {t('datasets.assistant.failed', { message: describeError(ask.error) })}

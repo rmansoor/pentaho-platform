@@ -7,6 +7,10 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
+import { render } from '@testing-library/react';
+import { AppProviders, createQueryClient } from '../../app/providers';
+import { createFixturePluginMenuSource, EXTENSION_OVERLAYS } from '../../api/mock/plugin-menu-fixture';
+import { AssistantPanel } from './AssistantPanel';
 
 const open = (path: string, datasets: FixtureDatasetSource) =>
   renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets);
@@ -26,6 +30,53 @@ async function toModelStep(datasets: FixtureDatasetSource) {
 }
 
 describe('Modeling assistant (CWBA-79)', () => {
+  it('suggests for a new file dataset before its file is loaded; only the report preview waits (CWBA-812)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    const user = userEvent.setup();
+    await open('/datasets/new', datasets);
+    await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).toHaveTextContent("The file isn't loaded yet: suggestions come from the uploaded file");
+    const suggest = within(panel).getByRole('button', { name: 'Suggest' });
+    expect(suggest).toBeEnabled();
+    await user.click(suggest);
+    await waitFor(() => expect(datasets.calls).toContain('suggestions regional-sales-2026'));
+    // what reports will see still needs the loaded table
+    expect(within(screen.getByRole('region', { name: 'What reports will see' })).getByText(/Load the file to see what reports will show/)).toBeInTheDocument();
+  });
+
+  it('says why Suggest is unavailable, as a tooltip and as the button\'s description (CWBA-812)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    const queryClient = createQueryClient();
+    render(
+      <AppProviders
+        queryClient={queryClient}
+        repoSource={createFixtureRepoSource()}
+        schedulerSource={createFixtureSchedulerSource({ jobs: [] })}
+        dataSourceSource={createFixtureDataSourceSource()}
+        adminSource={createFixtureAdminSource()}
+        datasetSource={datasets}
+        pluginMenuSource={createFixturePluginMenuSource(EXTENSION_OVERLAYS)}
+      >
+        <AssistantPanel datasetId="orders" definition={() => ({ name: 'Orders' }) as never} onAccept={() => {}} blocked="Keep at least one column." fileNotLoaded />
+      </AppProviders>,
+    );
+    const suggest = await screen.findByRole('button', { name: 'Suggest' });
+    expect(suggest).toBeDisabled();
+    expect(suggest).toHaveAccessibleDescription('Keep at least one column.');
+    expect(suggest.parentElement).toHaveAttribute('title', 'Keep at least one column.');
+    // the reason is said once; the note about the unloaded file waits until Suggest can be used
+    expect(screen.queryByText(/The file isn't loaded yet/)).toBeNull();
+  });
+
   it('suggests on demand; accepted suggestions change the dataset, dismissed ones go', async () => {
     const datasets = createFixtureDatasetSource();
     datasets.assistantSettings = { enabled: true, provider: 'ON_PREM', endpoint: 'http://llm.internal/v1', apiKeySet: false, sendsData: false };

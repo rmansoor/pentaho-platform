@@ -830,6 +830,7 @@ export const datasets: Catalog['datasets'] = {
   },
   assistant: {
     title: '建模助手',
+    fileNotLoaded: '文件尚未加载：建议来自已上传的文件，加载之前不含示例值。',
     rulesOnly: '建议是在此服务器上根据列及其值得出的。不会向任何地方发送任何内容。',
     onPrem: '描述来自位于 {endpoint} 的语言模型：列名、类型、简单统计信息以及最多三个您可以看到的值将被发送到该处。',
     sendsData: '描述来自 {provider}：列名、类型、简单统计信息以及最多三个您可以看到的值将被发送到{who}。',

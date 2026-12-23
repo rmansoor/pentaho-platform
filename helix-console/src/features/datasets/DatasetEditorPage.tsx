@@ -354,15 +354,17 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
   };
   const draftFileUnloaded = form.sourceType === 'FILE' && !isLive(form) && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
-  const previewBlocked = draftFileUnloaded
-    ? t('datasets.editor.reportPreview.loadFirst')
-    : kept === 0
+  const modelBlocked =
+    kept === 0
       ? t('datasets.editor.noColumns')
       : undecided > 0
         ? t('datasets.editor.reportPreview.chooseMissing')
         : Object.keys(foundInJoins).length > 0
           ? t('datasets.editor.reportPreview.fixJoins')
           : undefined;
+  // Reports read the loaded table, so their preview waits for the file to be loaded; the assistant doesn't (CWBA-812):
+  // the server profiles the uploaded file itself.
+  const previewBlocked = draftFileUnloaded ? t('datasets.editor.reportPreview.loadFirst') : modelBlocked;
 
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -571,7 +573,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <AssistantPanel
               datasetId={stored.definition.id!}
               definition={() => draft(true)}
-              blocked={previewBlocked}
+              blocked={modelBlocked}
+              fileNotLoaded={draftFileUnloaded}
               onAccept={(suggestion) => {
                 // Each piece from its latest state, so accepting several at once builds on each one.
                 const context = { rows, model, joins };
