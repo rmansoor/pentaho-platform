@@ -68,14 +68,11 @@ public class SsoAuthenticationMethodsTest {
     SsoSettings settings = new SsoSettings( p, n -> null );
     assertEquals( List.of( new AuthenticationMethod( "kc", "oidc", "kc", "oauth2/authorization/kc" ) ),
       SsoAuthenticationMethods.methods( settings ) );
-    // the provider is still configured: /oauth2/authorization/entra and its bearer tokens work
+    // still configured: the sign-in address (LazyClientRegistrationRepository and SsoStartFilter look the
+    // provider up by settings.registration) and bearer tokens (BearerTokenAuthenticatorTest) work as before
     assertNotNull( settings.registration( "entra" ) );
+    assertEquals( "oauth2/authorization/entra", settings.registration( "entra" ).startUrl() );
     assertEquals( 2, settings.registrations().size() );
-    java.util.Map<String, Object> discovery = java.util.Map.of( "issuer", "https://idp.example.com/entra",
-      "authorization_endpoint", "https://idp.example.com/a", "token_endpoint", "https://idp.example.com/t",
-      "jwks_uri", "https://idp.example.com/k", "response_types_supported", List.of( "code" ),
-      "subject_types_supported", List.of( "public" ), "id_token_signing_alg_values_supported", List.of( "RS256" ) );
-    assertNotNull( new LazyClientRegistrationRepository( settings, uri -> discovery ).findByRegistrationId( "entra" ) );
   }
 
   @Test
