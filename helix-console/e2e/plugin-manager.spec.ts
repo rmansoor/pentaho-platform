@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { openAdmin, test } from './support';
+import { csrfHeaders, openAdmin, test } from './support';
 
 /*
  * Administration > Plugins against the real Plugin Manager (CWBA-555..563): the list, checking a package, staging an
@@ -26,7 +26,7 @@ async function cancelLeftover(page: Page) {
   expect(installed.ok(), `GET installed: ${installed.status()}`).toBe(true);
   const pending = ((await installed.json()) as { pending?: Array<{ id: string }> | null }).pending ?? [];
   if (pending.some((c) => c.id === ID)) {
-    const cancelled = await page.request.delete(`${API}/pending/${ID}`);
+    const cancelled = await page.request.delete(`${API}/pending/${ID}`, { headers: await csrfHeaders(page.request, `${API}/pending/${ID}`) });
     expect(cancelled.ok(), `DELETE pending: ${cancelled.status()}`).toBe(true);
   }
 }

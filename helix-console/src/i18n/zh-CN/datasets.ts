@@ -709,6 +709,7 @@ export const datasets: Catalog['datasets'] = {
     container: '容器',
     prefix: '存储桶中的文件夹',
     prefixHint: '可选。用户无法浏览其上级目录。',
+    usableByWorkersHelp: 'Tray 和 Carte Worker 可以为有权使用此连接的人员运行的管道使用此连接，并按每个人自己的读取和写入权限执行。关闭后，此连接只保留在服务器上。',
     roles: '共享给角色',
     rolesHint: '管理员始终可以读取；其他人需要共享。',
     users: '共享给用户',

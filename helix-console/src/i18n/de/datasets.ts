@@ -700,6 +700,7 @@ export const datasets: Catalog['datasets'] = {
     container: 'Container',
     prefix: 'Ordner im Bucket',
     prefixHint: 'Optional. Benutzer können nicht darüber hinaus navigieren.',
+    usableByWorkersHelp: 'Tray- und Carte-Worker dürfen diese Verbindung für Pipelines von Personen nutzen, die sie verwenden dürfen, jeweils mit deren eigenen Lese- und Schreibrechten. Schalten Sie es aus, damit die Verbindung nur auf dem Server bleibt.',
     roles: 'Freigegeben für Rollen',
     rolesHint: 'Administratoren können sie immer lesen, alle anderen erst nach der Freigabe.',
     users: 'Freigegeben für Benutzer',

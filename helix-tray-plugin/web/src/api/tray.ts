@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError, deleteApi, getApiJson, postApiJson, TRAY_API } from './http';
+import { ApiError, deleteApi, getApiJson, postApiJson, sendApiJson, TRAY_API } from './http';
 
 /*
  * Tray: the Carte worker registry. This plugin's TrayResource proxies /pentaho/plugin/helix-tray/api/* to Tray's
@@ -45,6 +45,32 @@ export const metricsSchema = z.object({
 export type WorkerMetrics = z.infer<typeof metricsSchema>;
 
 export const snapshotSchema = z.object({ at: instant, metrics: metricsSchema, runningCount: z.number() });
+
+/** A run of the Pentaho Server still going on a worker when its approval ended (CWDI-384). */
+export const stillGoingSchema = z.object({
+  jobId: z.string(),
+  runId: z.string().nullish(),
+  name: z.string().nullish(),
+  ownerName: z.string().nullish(),
+  state: z.string(),
+  since: instant.nullish(),
+});
+export type StillGoing = z.infer<typeof stillGoingSchema>;
+
+/**
+ * Whether Tray may send the worker runs of the Pentaho Server: `not_offered`, `not_secure`, `needs_approval` or
+ * `approved`. `stillGoing` and `more` come only in the answer to ending the approval (CWDI-384).
+ */
+export const serverRunsSchema = z.object({
+  state: z.string(),
+  reason: z.string().nullish(),
+  fingerprint: z.string().nullish(),
+  approvedBy: z.string().nullish(),
+  approvedAt: instant.nullish(),
+  stillGoing: z.array(stillGoingSchema).nullish(),
+  more: z.boolean().nullish(),
+});
+export type ServerRuns = z.infer<typeof serverRunsSchema>;
 
 export const workerSchema = z.object({
   workerId: z.string(),
@@ -95,6 +121,8 @@ export const workerSchema = z.object({
       lastFailure: z.string().nullish(),
     })
     .nullish(),
+  /** Runs of the Pentaho Server on this worker; absent from older Trays. */
+  serverRuns: serverRunsSchema.nullish(),
 });
 export type TrayWorker = z.infer<typeof workerSchema>;
 
@@ -419,6 +447,10 @@ export interface TraySource {
   approveWorker(id: string): Promise<TrayWorker>;
   /** Ends a worker's rest after failed runs (CWDI-335). */
   clearWorkerRest(id: string): Promise<TrayWorker>;
+  /** Approves runs of the Pentaho Server on a worker, for the keys whose fingerprint the administrator compared. */
+  approveServerRuns(id: string, fingerprint: string): Promise<TrayWorker>;
+  /** Ends that approval; the answer lists the worker's server runs still going (CWDI-384). */
+  endServerRuns(id: string): Promise<TrayWorker>;
   getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
   scanPipelineReaders(): Promise<void>;
 }
@@ -465,6 +497,9 @@ export const httpTraySource: TraySource = {
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
   approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
   clearWorkerRest: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/clear-rest`, workerSchema),
+  approveServerRuns: (id, fingerprint) =>
+    sendApiJson('PUT', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema, { fingerprint }),
+  endServerRuns: (id) => sendApiJson('DELETE', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema),
   getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
   scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
 };
@@ -670,6 +705,20 @@ export function useWorkerAction() {
     onSettled: (_data, _error, { id }) => {
       void queryClient.invalidateQueries({ queryKey: trayKeys.workers });
       void queryClient.invalidateQueries({ queryKey: trayKeys.environment });
+      void queryClient.invalidateQueries({ queryKey: trayKeys.worker(id) });
+    },
+  });
+}
+
+/** Approves or ends runs of the Pentaho Server on a worker, then refreshes the worker. Ending answers with the runs still going. */
+export function useServerRunsAction() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fingerprint }: { id: string; fingerprint?: string }) =>
+      fingerprint === undefined ? s.endServerRuns(id) : s.approveServerRuns(id, fingerprint),
+    onSettled: (_data, _error, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: trayKeys.workers });
       void queryClient.invalidateQueries({ queryKey: trayKeys.worker(id) });
     },
   });
