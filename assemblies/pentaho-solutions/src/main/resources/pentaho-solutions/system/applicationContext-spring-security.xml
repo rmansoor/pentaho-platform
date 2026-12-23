@@ -762,9 +762,9 @@
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/write\?[^#\s]*\Z" p:method="PUT" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/studio-pipelines/api/v1/worker/runs/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(claim|renew)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <!-- [helix] CWBA-715: Studio Dashboards embedded in another site, with a signed embed token instead of a sign-in.
-                 Only these addresses, only these methods, no query. The plugin checks the token on every request. -->
-            <bean parent="accessRule" p:pattern="\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
-            <bean parent="accessRule" p:pattern="\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+                 Only these addresses, only these methods, no query, case as written ((?-i): the rules are otherwise case-insensitive). The plugin checks the token on every request. -->
+            <bean parent="accessRule" p:pattern="(?-i)\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="(?-i)\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userroleservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />

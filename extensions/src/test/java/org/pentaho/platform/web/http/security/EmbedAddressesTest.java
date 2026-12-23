@@ -135,8 +135,8 @@ public class EmbedAddressesTest {
     List<Filter> filters = List.of(
       new WebSecurityExtensionFilter( List::of, () -> false ),
       csrf,
-      (Filter) context.getBean( "anonymousProcessingFilter" ),
-      (Filter) context.getBean( "statelessExceptionTranslationFilter" ),
+      (Filter) context.getBeanFactory().getBean( "anonymousProcessingFilter" ),
+      (Filter) context.getBeanFactory().getBean( "statelessExceptionTranslationFilter" ),
       interceptor );
     MockHttpServletResponse response = new MockHttpServletResponse();
     FilterChain end = ( req, res ) -> reached[ 0 ] = true;
@@ -179,7 +179,7 @@ public class EmbedAddressesTest {
 
   @Test
   public void theEmbedChainTakesExactlyTheSixAddresses() {
-    RequestMatcher matcher = (RequestMatcher) context.getBean( "studioDashboardsEmbedRequestMatcher" );
+    RequestMatcher matcher = (RequestMatcher) context.getBeanFactory().getBean( "studioDashboardsEmbedRequestMatcher" );
     for ( String method : new String[] { "GET", "POST" } ) {
       for ( String a : embedAddresses( method ) ) {
         assertTrue( a, matcher.matches( request( method, a ) ) );
@@ -276,8 +276,8 @@ public class EmbedAddressesTest {
       }
     }
     assertEquals( List.of(
-      "filterInvocationInterceptorForWS GET \\A/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css)\\Z => Anonymous,Authenticated",
-      "filterInvocationInterceptorForWS POST \\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\\Z => Anonymous,Authenticated" ),
+      "filterInvocationInterceptorForWS GET (?-i)\\A/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css)\\Z => Anonymous,Authenticated",
+      "filterInvocationInterceptorForWS POST (?-i)\\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\\Z => Anonymous,Authenticated" ),
       found );
   }
 
