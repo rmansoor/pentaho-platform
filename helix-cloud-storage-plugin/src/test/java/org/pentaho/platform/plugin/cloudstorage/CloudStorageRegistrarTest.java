@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -151,6 +152,25 @@ public class CloudStorageRegistrarTest {
     registrar.unregister();
     assertTrue( registry.published.isEmpty() );
     registrar = null;
+  }
+
+  /** CWBA-573: a handle that can't be had while the server starts doesn't stop the service; its next use asks again. */
+  @Test
+  public void aHandleThatCantBeHadYetDoesntStopTheService() throws Exception {
+    MemoryHandle h = new MemoryHandle();
+    java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+    registrar = registrar( () -> {
+      if ( asked.incrementAndGet() == 1 ) {
+        throw new IllegalStateException( "refused: the server is starting" );
+      }
+      return Optional.of( h );
+    } );
+    registrar.register();
+    assertNotNull( registrar.service() );
+    assertTrue( registry.published.containsKey( IVfsConnectionService.class ) );
+    h.write( ( "{\"version\":1,\"connections\":[]}" ).getBytes( StandardCharsets.UTF_8 ) );
+    assertEquals( List.of(), registrar.service().usable( "suzy", null ) );
+    assertTrue( asked.get() >= 2 );
   }
 
   @Test
