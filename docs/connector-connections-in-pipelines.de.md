@@ -69,7 +69,7 @@ Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der L
   Die Einstellungen von Studio Pipelines verwenden dieses Token. Die Adresse muss die vollständige URL des Servers sein, dieselbe wie in `server.properties`.
 - **Der Carte-Worker** nimmt nur Läufe des Servers an (`TRAY_SERVER_RUNS_ONLY=Y`) und nennt dieselbe Adresse in `TRAY_PENTAHO_SERVERS`. Die Adresse muss https sein oder auf dem Rechner des Workers liegen.
 - **Ein Administrator gibt den Worker in Tray frei.** Dazu den Fingerabdruck, den der Worker in sein Log schreibt, mit dem in Tray vergleichen und dann freigeben.
-- **Wer ausführen darf:** In Studio Pipelines 1.0 führen nur Administratoren Pipelines auf Workern aus. Ein Zeitplan einer anderen Person wird nicht ausgeführt, und sein Eintrag nennt den Grund.
+- **Wer ausführen darf:** Jeder mit dem Recht Ausführen kann eine Pipeline auf einem Worker ausführen. Der Lauf handelt als diese Person, mit den für sie freigegebenen Verbindungen. Schritte, die Code oder Befehle ausführen, laufen auf Workern nur für Administratoren oder in einem Zeitplan, den ein Administrator freigegeben hat. Connector-Eingabe und Connector-Ausgabe gehören nicht zu diesen Schritten.
 
 ## Wenn etwas nicht klappt
 

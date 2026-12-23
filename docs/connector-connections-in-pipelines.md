@@ -69,7 +69,7 @@ The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the ru
   Studio Pipelines' settings use that token. The address must be the server's fully qualified URL, the same one as in `server.properties`.
 - **The Carte worker** takes runs of the server only (`TRAY_SERVER_RUNS_ONLY=Y`) and names that same address in `TRAY_PENTAHO_SERVERS`. The address must be https, or on the worker's own machine.
 - **An administrator approves the worker in Tray.** Compare the fingerprint the worker writes in its log with the one Tray shows, then approve it.
-- **Who may run:** in Studio Pipelines 1.0 only administrators run pipelines on workers. A schedule of anyone else isn't run, and its record says why.
+- **Who may run:** anyone with Execute can run a pipeline on a worker, and the run acts as that person, with the connections shared with them. Steps that run code or commands run on workers only for administrators, or in a schedule an administrator approved. Connector input and Connector output aren't among those steps.
 
 ## When something goes wrong
 
