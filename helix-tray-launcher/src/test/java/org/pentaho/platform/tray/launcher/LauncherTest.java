@@ -257,4 +257,23 @@ public class LauncherTest {
   public void tokensGoToTrayAsJsonText() {
     assertEquals( "\"a\\\"b\\\\c\\u000a\"", Supervisor.quote( "a\"b\\c\n" ) );
   }
+
+  /** CWBA-799: the worker gets the server's folder for connectors, the interval, and never the server's drivers. */
+  @Test
+  public void theWorkerLoadsTheServersConnectorsButNotItsDrivers() {
+    java.util.Map<String, String> env = new java.util.HashMap<>();
+    env.put( "HELIX_CONNECTOR_DRIVERS", "/somewhere/connector-drivers" );
+    java.util.Properties p = new java.util.Properties();
+    p.setProperty( "worker.connector-rescan-seconds", "45" );
+    Supervisor.connectorSettings( env, l, BundledSettings.from( p ) );
+    assertEquals( l.solutions().resolve( "system" ).toString(), env.get( "HELIX_CONNECTOR_FOLDERS" ) );
+    assertEquals( "45", env.get( "HELIX_CONNECTOR_RESCAN_SECONDS" ) );
+    assertFalse( env.containsKey( "HELIX_CONNECTOR_DRIVERS" ) );
+
+    assertEquals( 30, BundledSettings.from( new java.util.Properties() ).workerConnectorRescanSeconds() );
+    p.setProperty( "worker.connector-rescan-seconds", "-1" );
+    BundledSettings bad = BundledSettings.from( p );
+    assertEquals( 30, bad.workerConnectorRescanSeconds() );
+    assertTrue( bad.problems().stream().anyMatch( m -> m.contains( "worker.connector-rescan-seconds" ) ) );
+  }
 }

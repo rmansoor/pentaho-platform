@@ -285,7 +285,20 @@ final class Supervisor {
     env.put( "TRAY_PENTAHO_SERVERS", serverUrl );
     env.put( "TRAY_SHUTDOWN_WAIT_SECONDS", Integer.toString( s.workerStopWaitSeconds() ) );
     env.remove( "TRAY_WORKER_SECRET" );
+    connectorSettings( env, l, s );
     return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
+  }
+
+  /**
+   * CWBA-799: the worker loads the server's installed connectors from the server's own folder, checked
+   * (helix-connectors-kettle reads only each connector's connector.json and lib/, of plugins that aren't turned off,
+   * matching their package's checksums). Customer-supplied drivers still come through each run's grant, so the worker
+   * is not pointed at the server's connector-drivers folder.
+   */
+  static void connectorSettings( Map<String, String> env, Layout l, BundledSettings s ) {
+    env.put( "HELIX_CONNECTOR_FOLDERS", l.system().toString() );
+    env.put( "HELIX_CONNECTOR_RESCAN_SECONDS", Integer.toString( s.workerConnectorRescanSeconds() ) );
+    env.remove( "HELIX_CONNECTOR_DRIVERS" );
   }
 
   /**

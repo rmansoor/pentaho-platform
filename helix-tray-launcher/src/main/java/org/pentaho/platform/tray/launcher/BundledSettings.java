@@ -28,7 +28,8 @@ import java.util.Properties;
  * @param mode bundled (start them), external (an existing Tray is used; nothing starts here) or off
  */
 record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap, String workerHeap, int workerSlots,
-                        int workerStopWaitSeconds, int trayStartWaitSeconds, String databaseUrl,
+                        int workerStopWaitSeconds, int trayStartWaitSeconds, int workerConnectorRescanSeconds,
+                        String databaseUrl,
                         String databaseUser, List<String> problems ) {
 
   enum Mode { BUNDLED, EXTERNAL, OFF }
@@ -70,6 +71,7 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
       heap( p, "worker.heap", "2g", problems ), number( p, "worker.slots", 3, 1, 64, problems ),
       number( p, "worker.stop-wait-seconds", 60, 0, 3600, problems ),
       number( p, "tray.start-wait-seconds", 30, 5, 600, problems ),
+      number( p, "worker.connector-rescan-seconds", 30, 0, 3600, problems ),
       p.getProperty( "tray.database.url", "" ).trim(), p.getProperty( "tray.database.username", "" ).trim(),
       List.copyOf( problems ) );
   }
