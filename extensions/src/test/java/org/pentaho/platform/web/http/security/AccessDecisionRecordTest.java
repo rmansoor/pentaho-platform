@@ -93,6 +93,10 @@ public class AccessDecisionRecordTest {
     { "/plugin/studio-pipelines/api/v1/worker/runs" + RUN + "/claim", null, "x=1" },
     { "/plugin/studio-pipelines/api/v1/worker/runs" + RUN + "/cancel", null, null },
     { "/plugin/studio-pipelines/api/v1/worker/runs/0E9F0C4C-1B2A-4C3D-8E9F-0A1B2C3D4E5F/claim", null, null },
+    // CWBA-715: Studio Dashboards in another site, without a session; exact and case-sensitive
+    { "/plugin/studio-dashboards/api/embed/view", null, null }, { "/plugin/studio-dashboards/api/embed/session", null, null },
+    { "/plugin/studio-dashboards/api/embed/view", null, "x=1" }, { "/plugin/studio-dashboards/api/embed/VIEW", null, null },
+    { "/plugin/studio-dashboards/api/embed/authorize", null, null },
     // CWBA-624d: workers' run grant calls, without a session
     { "/api/grants/v1/bind", null, null }, { "/api/grants/v1/renew", null, null },
     { "/api/grants/v1/connections/resolve", null, null }, { "/api/grants/v1/bind", null, "x=1" },
