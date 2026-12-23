@@ -30,6 +30,8 @@
     <!-- CWBA-624b-2: the Kettle side of connector plugins, from rmansoor/helix-connectors-kettle (snapshots) -->
     <helix-connectors-kettle.version>0.1.0-SNAPSHOT</helix-connectors-kettle.version>
     <replacer.version>1.5.2</replacer.version>
+    <!-- CWBA-834: the report prompt's libraries (execution helix-prompt-libs) -->
+    <prompt.libs.directory>${project.build.directory}/dependency/prompt-libs</prompt.libs.directory>
   </properties>
   <dependencies>
     <dependency>
@@ -556,6 +558,32 @@
                (published by patched-libraries.yml), under the same name, so there stays exactly one. Runs at
                generate-resources, after unpack-plugins (process-sources). .github/check-patched-jars.py checks the
                result. -->
+          <!-- CWBA-834: the libraries the classic report prompt loads under "cdf/lib/..." (and the framework's three theme
+               folders it asks for with css!), from the dashboard framework's compressed build. Only these files: the
+               framework itself (pentaho-cdf, its Java and its dashboards) is the Legacy dashboards package (CWBA-773).
+               The assembly puts them in system/helix-prompt-libs/js, next to that plugin's plugin.xml and RequireJS
+               configuration (src/main/resources); the configuration names exactly these libraries. -->
+          <execution>
+            <id>helix-prompt-libs</id>
+            <phase>process-sources</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-cdf</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${prompt.libs.directory}</outputDirectory>
+                  <includes>pentaho-cdf/js/compressed/lib/jQuery/**,pentaho-cdf/js/compressed/lib/theme/cupertino/**,pentaho-cdf/js/compressed/lib/blockUI/**,pentaho-cdf/js/compressed/lib/impromptu/**,pentaho-cdf/js/compressed/lib/underscore/**,pentaho-cdf/js/compressed/lib/backbone/**,pentaho-cdf/js/compressed/lib/i18n/**,pentaho-cdf/js/compressed/lib/uriQueryParser/**,pentaho-cdf/js/compressed/lib/select2/**,pentaho-cdf/js/compressed/lib/chosen/**,pentaho-cdf/js/compressed/lib/hynds/**,pentaho-cdf/js/compressed/lib/xmla/**,pentaho-cdf/js/compressed/lib/sanitizer/**,pentaho-cdf/js/compressed/lib/base64.js,pentaho-cdf/js/compressed/theme/**,pentaho-cdf/js/compressed/dashboard/theme/**,pentaho-cdf/js/compressed/components/theme/**</includes>
+                </artifactItem>
+              </artifactItems>
+              <overWriteReleases>false</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+            </configuration>
+          </execution>
           <execution>
             <id>patched-scheduler-plugin</id>
             <phase>generate-resources</phase>
