@@ -180,4 +180,44 @@ public class PentahoSystemTest {
       return true;
     }
   }
+
+  /**
+   * CWBA-759: the system identity has exactly the roles SecurityHelper#runAsSystem gives it (the user role list
+   * service's), and nothing beyond them: not acl-voter/admin-role as well.
+   */
+  @Test
+  public void theSystemIdentityHasTheUsersRolesAndNothingMore() {
+    org.pentaho.platform.api.engine.IUserRoleListService userRoles =
+      mock( org.pentaho.platform.api.engine.IUserRoleListService.class );
+    when( userRoles.getRolesForUser( null, "admin" ) ).thenReturn( java.util.Arrays.asList( "Authenticated", "Administrator" ) );
+    assertEquals( java.util.Arrays.asList( "Authenticated", "Administrator" ),
+      names( PentahoSystem.systemAuthorities( "admin", "Admin", userRoles ) ) );
+  }
+
+  @Test
+  public void beforeTheUserRoleListServiceExistsOnlyTheAdminRole() {
+    assertEquals( java.util.Arrays.asList( "Admin" ), names( PentahoSystem.systemAuthorities( "admin", "Admin", null ) ) );
+  }
+
+  @Test
+  public void aServiceThatFailsOrKnowsNoRolesLeavesOnlyTheAdminRole() {
+    org.pentaho.platform.api.engine.IUserRoleListService failing =
+      mock( org.pentaho.platform.api.engine.IUserRoleListService.class );
+    when( failing.getRolesForUser( null, "admin" ) ).thenThrow( new IllegalStateException( "not started" ) );
+    assertEquals( java.util.Arrays.asList( "Admin" ), names( PentahoSystem.systemAuthorities( "admin", "Admin", failing ) ) );
+
+    org.pentaho.platform.api.engine.IUserRoleListService none =
+      mock( org.pentaho.platform.api.engine.IUserRoleListService.class );
+    when( none.getRolesForUser( null, "admin" ) ).thenReturn( Collections.emptyList() );
+    assertEquals( java.util.Arrays.asList( "Admin" ), names( PentahoSystem.systemAuthorities( "admin", "Admin", none ) ) );
+  }
+
+  private static java.util.List<String> names(
+    java.util.List<org.springframework.security.core.GrantedAuthority> authorities ) {
+    java.util.List<String> out = new java.util.ArrayList<>();
+    for ( org.springframework.security.core.GrantedAuthority a : authorities ) {
+      out.add( a.getAuthority() );
+    }
+    return out;
+  }
 }
