@@ -686,9 +686,13 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <Button variant="primary" size="sm" onClick={() => (wasPublished ? checkImpact.mutate() : save.mutate({ publish: true }))} disabled={save.isPending || checkImpact.isPending || outputIncomplete(output)}>
               {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
+            {/* CWBA-785 D7: one primary Publish, a secondary Save as draft, and what the difference is */}
             <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending || outputIncomplete(output)}>
-              {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
+              {t('datasets.editor.saveOnly')}
             </Button>
+            <p className="m-0 basis-full text-[12.5px] text-fg-muted">
+              {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.draftHintFile') : t('datasets.editor.draftHint')}
+            </p>
           </div>
         </Card>
       )}

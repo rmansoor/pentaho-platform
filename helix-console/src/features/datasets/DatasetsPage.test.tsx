@@ -343,7 +343,7 @@ describe('Datasets', () => {
     expect(screen.getByText('3 columns kept of 4')).toBeInTheDocument();
     expect(screen.getByText('1 dimension, 2 measures')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Loaded 2 rows. Ready for reports.')).toBeInTheDocument();
     expect(screen.queryByText(/DS_REGIONAL_SALES_2026_/)).not.toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
@@ -429,7 +429,7 @@ describe('Datasets', () => {
     expect(screen.getByText('The source has more rows than shown.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
     expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
@@ -558,7 +558,7 @@ describe('Datasets', () => {
     await user.type(screen.getByRole('textbox', { name: 'Description of Share' }), 'Always one');
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
     const saved = datasets.stored.get('big-orders')!.definition;
     expect(saved.columns?.find((c) => c.name === 'DOUBLED')).toEqual({
@@ -598,7 +598,7 @@ describe('Datasets', () => {
     expect(datasets.calls.some((c) => c.startsWith('preview big-orders STATUS|'))).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
   });
 
@@ -695,7 +695,7 @@ describe('Datasets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() => expect(datasets.calls).toContain('update orders'));
     await waitFor(() => expect(datasets.stored.get('orders')!.definition.excludedColumns).toEqual([{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }]));
@@ -779,7 +779,7 @@ describe('Datasets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Start from the suggestion' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
     expect(datasets.calls).not.toContain('update big-orders');
   });
 
@@ -855,7 +855,7 @@ describe('Datasets', () => {
     // Measures come from the fact table only.
     expect(screen.getAllByRole('textbox', { name: /^Name of measure/ }).map((e) => (e as HTMLInputElement).value)).toEqual(['AMOUNT']);
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published as "Orders by customer"')).toBeInTheDocument();
 
     const saved = datasets.stored.get('orders-by-customer')!.definition;
@@ -903,7 +903,7 @@ describe('Datasets', () => {
     await user.selectOptions(within(joins).getByRole('combobox', { name: 'ORDERS column joined to CUSTOMERS' }), 'CUSTOMERNUMBER');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published as "Orders by sales rep"')).toBeInTheDocument();
 
     expect(datasets.stored.get('orders-by-sales-rep')!.definition.relationships).toEqual([
@@ -982,7 +982,7 @@ describe('Datasets', () => {
     await screen.findByRole('region', { name: 'First rows' });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
 
     expect(await screen.findByText(/Checked 2,000 rows, loaded 1,000…/, undefined, { timeout: 3000 })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Stop loading' }));
@@ -990,6 +990,6 @@ describe('Datasets', () => {
     expect(datasets.calls).toContain('cancel load regional-sales');
     expect(datasets.calls).not.toContain('stage regional-sales');
     expect(datasets.calls).not.toContain('publish regional-sales');
-    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
   });
 });

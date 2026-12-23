@@ -85,7 +85,7 @@ describe('Dataset lineage (CWBA-80)', () => {
     await screen.findByRole('region', { name: 'First rows' });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Publishing this breaks 2 reports' });
     expect(within(dialog).getAllByRole('listitem')[0]).toHaveTextContent('Loses: [Country].[Country]');

@@ -137,7 +137,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     expect(panel).toHaveTextContent('Every suggestion is accepted or dismissed.');
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => {
       const columns = datasets.stored.get('big-orders')!.definition.columns!;
       expect(columns.find((c) => c.name === 'ORDERNUMBER')!.description).toBe('What ORDERNUMBER holds.');
