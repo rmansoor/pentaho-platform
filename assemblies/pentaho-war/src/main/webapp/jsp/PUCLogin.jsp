@@ -241,6 +241,8 @@
   .sub{color:var(--muted);margin:0 0 24px;font-size:15px}
   .alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:12px 14px;margin:0 0 20px;background:var(--danger-bg);color:var(--danger-fg);font-size:15px}
   .alert.warn{background:var(--warn-bg);color:var(--warn-fg)}
+  .alert.ok{background:var(--surface);border:1px solid var(--line);color:var(--soft)}
+  .alert[hidden]{display:none}
   .alert svg{flex:none;margin-top:2px}
   .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -291,6 +293,16 @@
       <h1><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_TITLE") : msg.getString("UI.PUC.LOGIN.HELIX.TITLE") %></h1>
       <p class="sub"><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_SUB") : msg.getString("UI.PUC.LOGIN.HELIX.SUB") %></p>
 
+      <%-- After Sign out (CWBA-785, A4): the console leaves a mark in this tab's session storage; the script shows this. --%>
+      <% if (errorText == null) {
+           String signedOutText = msg.getString("UI.PUC.LOGIN.HELIX.SIGNED_OUT");
+           if (signedOutText == null || signedOutText.startsWith("!")) signedOutText = "You have signed out.";
+      %>
+      <div id="signed-out" class="alert ok" role="status" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+        <div><%= signedOutText %></div>
+      </div>
+      <% } %>
       <% if (errorText != null) { %>
       <div id="login-error" class="alert<%= errorIsWarning ? " warn" : "" %>" role="alert">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
@@ -347,6 +359,15 @@
       user.value = user.value.trim();
       if (store) try { store.setItem(KEY, user.value); } catch (e) { /* ignore */ }
     });
+    if (store) {
+      var out = document.getElementById('signed-out');
+      try {
+        if (store.getItem('helix.signedOut')) {
+          store.removeItem('helix.signedOut');
+          if (out) out.hidden = false;
+        }
+      } catch (e) { /* ignore */ }
+    }
     if (!store || !user) return;
     if (<%= loginError ? "true" : "false" %>) {
       var kept = null;
