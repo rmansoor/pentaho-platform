@@ -364,13 +364,14 @@ def retail_spec():
     models = [
         {"id": "SALES", "name": "Sales",
          "description": "One row per order line: product, customer, channel, store, promotion, quantity, net sales "
-                        "after discounts, cost, and whether the line was returned. Web lines have no store.",
+                        "after discounts, cost, and whether the line was returned. Web lines are in the store 'Web shop', and lines "
+                        "without a promotion in 'No promotion'.",
          "tables": ["ORDER_LINE", "DIM_DATE", "PRODUCT", "CUSTOMER", "STORE", "PROMOTION"],
          "joins": [["ORDER_LINE", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
                    ["ORDER_LINE", "PRODUCT_ID", "PRODUCT", "PRODUCT_ID", "N:1"],
                    ["ORDER_LINE", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID", "N:1"],
-                   ["ORDER_LINE", "STORE_ID", "STORE", "STORE_ID", "0:N"],
-                   ["ORDER_LINE", "PROMO_ID", "PROMOTION", "PROMO_ID", "0:N"]],
+                   ["ORDER_LINE", "STORE_ID", "STORE", "STORE_ID", "N:1"],
+                   ["ORDER_LINE", "PROMO_ID", "PROMOTION", "PROMO_ID", "N:1"]],
          "categories": [
              cat("Order Date", "DIM_DATE", *DATE_COLS),
              cat("Product", "PRODUCT", *product),
@@ -390,8 +391,8 @@ def retail_spec():
          "tables": ["SALES_ORDER", "DIM_DATE", "CUSTOMER", "STORE", "PROMOTION"],
          "joins": [["SALES_ORDER", "ORDER_DATE_KEY", "DIM_DATE", "DATE_KEY", "N:1"],
                    ["SALES_ORDER", "CUSTOMER_ID", "CUSTOMER", "CUSTOMER_ID", "N:1"],
-                   ["SALES_ORDER", "STORE_ID", "STORE", "STORE_ID", "0:N"],
-                   ["SALES_ORDER", "PROMO_ID", "PROMOTION", "PROMO_ID", "0:N"]],
+                   ["SALES_ORDER", "STORE_ID", "STORE", "STORE_ID", "N:1"],
+                   ["SALES_ORDER", "PROMO_ID", "PROMOTION", "PROMO_ID", "N:1"]],
          "categories": [
              cat("Order Date", "DIM_DATE", *DATE_COLS),
              cat("Order", "SALES_ORDER", ("ORDER_NO", "Order Number"), "CHANNEL", "SHIP_METHOD", "PAYMENT_METHOD",

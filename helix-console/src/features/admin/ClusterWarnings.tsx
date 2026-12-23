@@ -7,18 +7,28 @@ import { clusterWarnings } from './cluster-warnings';
 import { t } from '../../i18n';
 
 /**
- * CWBA-608: the scheduler cluster's warnings at the top of Administration: this server's clock, a server that stopped
+ * CWBA-608: the scheduler cluster's warnings: this server's clock, a server that stopped
  * picking up runs, servers on another version, a pause for all servers. Nothing without a cluster (or on a server
  * without the API).
  */
-export function ClusterWarnings() {
+export function useClusterHealth() {
   const source = useSchedulerSource();
-  const health = useQuery({
+  return useQuery({
     queryKey: [...schedulerKeys.all, 'cluster-health'],
     queryFn: ({ signal }) => source.clusterHealth(signal),
     retry: false,
     refetchInterval: 60_000,
   });
+}
+
+/** Whether a cluster warning is serious enough to mark its page in the side list (CWBA-786). */
+export function useClusterDanger(): boolean {
+  return clusterWarnings(useClusterHealth().data).some((w) => w.tone === 'danger');
+}
+
+/** Shown on the pages they concern, Pipeline runs and Maintenance (CWBA-786), not above every page. */
+export function ClusterWarnings() {
+  const health = useClusterHealth();
   const warnings = clusterWarnings(health.data);
   if (!warnings.length) return null;
   const checked = formatDateTime(health.data?.checkedAt ?? null);

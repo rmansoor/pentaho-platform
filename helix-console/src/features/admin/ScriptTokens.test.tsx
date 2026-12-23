@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -14,7 +14,7 @@ afterEach(() => vi.restoreAllMocks());
 async function openTokens(admin = createFixtureAdminSource()) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'Plugins' }));
+  await user.click(await adminPageLink('Tokens for scripts'));
   const section = (await screen.findByRole('heading', { name: 'Tokens for scripts' })).closest('section')!;
   return { user, admin, section };
 }

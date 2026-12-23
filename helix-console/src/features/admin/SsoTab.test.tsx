@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -14,7 +14,7 @@ import { createFixturePluginMenuSource, MODELS_EXTENSION_OVERLAY } from '../../a
 async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS })) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'Single sign-on' }));
+  await user.click(await adminPageLink('Single sign-on'));
   await screen.findByRole('heading', { name: 'Identity providers' });
   return { user, admin };
 }
@@ -22,15 +22,15 @@ async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SS
 describe('Single sign-on settings', () => {
   it('is hidden without the SSO plugin', async () => {
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource());
-    await screen.findByRole('tab', { name: 'Users' });
-    expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+    await adminPageLink('Users');
+    expect(screen.queryByRole('button', { name: 'Single sign-on' })).not.toBeInTheDocument();
   });
 
   it('is hidden when no installed plugin declares it, even if its settings answer (CWBA-590)', async () => {
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
       createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS }), createFixtureDatasetSource(), createFixturePluginMenuSource([MODELS_EXTENSION_OVERLAY]));
-    await screen.findByRole('tab', { name: 'Users' });
-    expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+    await adminPageLink('Users');
+    expect(screen.queryByRole('button', { name: 'Single sign-on' })).not.toBeInTheDocument();
   });
 
   it('shows "not found" for an SSO address when no plugin declares it', async () => {

@@ -18,15 +18,18 @@ export interface Screen {
 const heading = (name: string) => async (page: Page) => page.getByRole('main').getByRole('heading', { name, exact: true, level: 1 }).waitFor();
 const text = (value: string) => async (page: Page) => page.getByRole('main').getByText(value, { exact: true }).first().waitFor();
 
+/** An Administration page (CWBA-786: grouped pages in a side list), opened from the side list. */
 const adminTab = (name: string, tab: string, ready: (page: Page) => Promise<void>): Screen => ({
   name,
   route: '/admin',
   url: '/admin',
   ready: async (page) => {
-    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.getByRole('navigation', { name: 'Administration pages' }).getByRole('button', { name: tab, exact: true }).click();
     await ready(page);
   },
 });
+/** A page's own card, by its heading (the side list has headings too). */
+const card = (name: string) => async (page: Page) => page.getByRole('main').getByRole('heading', { name, exact: true }).first().waitFor();
 
 const REPORT = encodeURIComponent('/public/Steel Wheels/Reports/Top Customers.prpt');
 
@@ -47,9 +50,12 @@ export const SCREENS: Screen[] = [
   adminTab('admin-users', 'Users', text('tiffany')),
   adminTab('admin-roles', 'Roles', text('Business Analyst')),
   adminTab('admin-permissions', 'Permissions', text('Business Analyst')),
-  adminTab('admin-settings', 'Settings', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
-  adminTab('admin-pdi', 'Pipeline runs', async (page) => page.getByRole('tabpanel').getByRole('heading').first().waitFor()),
-  adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('tabpanel').getByRole('textbox').first().waitFor()),
+  adminTab('admin-connections', 'Connections', text('VFS connections')),
+  adminTab('admin-storage', 'Data storage', text('Transformations for datasets')),
+  adminTab('admin-maintenance', 'Maintenance', text('Automatic clean-up')),
+  adminTab('admin-tokens', 'Tokens for scripts', card('Tokens for scripts')),
+  adminTab('admin-pdi', 'Pipeline runs', card('Pipelines on this server')),
+  adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('main').getByRole('textbox', { name: 'Mail server (SMTP host)' }).waitFor()),
   { name: 'report', route: '/view', url: `/view?path=${REPORT}`, ready: text('How many') },
   { name: 'content', route: '/content', url: '/content?url=/pentaho/plugin/sample/page&title=Sample', ready: heading('Sample') },
   // The sample session has no plugin areas, so this is the route's "not found" state. Its loaded

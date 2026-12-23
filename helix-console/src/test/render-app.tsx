@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { BASEPATH, createAppRouter } from '../app/router';
 import { AppProviders, createQueryClient } from '../app/providers';
@@ -39,4 +39,13 @@ export async function renderApp(
     await router.load();
   });
   return { router, queryClient };
+}
+
+/**
+ * Administration's side list (CWBA-786): the link to a page, by its name. The list is named in the language the test
+ * runs in (`list`).
+ */
+export async function adminPageLink(name: string | RegExp, list = 'Administration pages') {
+  const nav = await screen.findByRole('navigation', { name: list }, { timeout: 5000 });
+  return within(nav).findByRole('button', { name });
 }

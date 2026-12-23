@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -13,7 +13,7 @@ describe('Permissions', () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), admin);
-    await user.click(await screen.findByRole('tab', { name: 'Permissions' }));
+    await user.click(await adminPageLink('Permissions'));
     const table = await screen.findByRole('table', { name: 'Permissions by role' });
 
     expect(within(table).getByRole('columnheader', { name: 'Schedule Content' })).toBeInTheDocument();
@@ -28,10 +28,16 @@ describe('Permissions', () => {
     await waitFor(() => expect(within(table).getByRole('checkbox', { name: 'Schedule Content for Business Analyst' })).toBeChecked());
   });
 
-  it('keeps the tabs in order with Mail server last', async () => {
+  it('lists the pages in their groups (CWBA-786)', async () => {
     await renderApp('/admin');
-    const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'Pipeline runs', 'Plugins', 'Mail server']);
+    const nav = await screen.findByRole('navigation', { name: 'Administration pages' });
+    const groups = within(nav).getAllByRole('heading', { level: 2 }).map((h) => [h.textContent, [...h.nextElementSibling!.querySelectorAll('button')].map((b) => b.textContent)]);
+    expect(groups).toEqual([
+      ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts']],
+      ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'Modeling assistant']],
+      ['Server', ['Mail server', 'Maintenance']],
+      ['Plugins', ['Installed plugins']],
+    ]);
   });
 });
 

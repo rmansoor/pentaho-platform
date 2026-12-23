@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -91,22 +91,22 @@ describe('Plugin admin panels that register (PLG-02)', () => {
   it('tells a registered panel it is shown, and asks it before leaving', async () => {
     const user = userEvent.setup();
     await render('/admin', [...SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY]);
-    await user.click(await screen.findByRole('tab', { name: 'Tray' }));
+    await user.click(await adminPageLink('Tray'));
     let answer: ((ok: boolean) => void) | null = null;
     const panel = { id: 'helix-tray', activate: vi.fn(), passivate: vi.fn((done: (ok: boolean) => void) => (answer = done)) };
     act(() => void win().mantle_registerSysAdminPanel!(panel));
     expect(panel.activate).toHaveBeenCalledTimes(1);
 
     // Unsaved changes: the panel says no, and Administration stays on it.
-    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    await user.click(await adminPageLink('Users'));
     expect(panel.passivate).toHaveBeenCalledTimes(1);
     act(() => answer!(false));
-    expect(screen.getByRole('tab', { name: 'Tray' })).toHaveAttribute('aria-selected', 'true');
+    expect(await adminPageLink('Tray')).toHaveAttribute('aria-current', 'page');
 
     // The classic way to answer: mantle_activateWaitingSecurityPanel(true).
-    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    await user.click(await adminPageLink('Users'));
     act(() => void win().mantle_activateWaitingSecurityPanel!(true));
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(async () => expect(await adminPageLink('Users')).toHaveAttribute('aria-current', 'page'));
   });
 });
 

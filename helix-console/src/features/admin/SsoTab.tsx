@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Plug, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Pencil, Plug, Plus, Trash2, X } from "lucide-react";
 import { Button, Card, Checkbox, Dialog, toast } from "@helix/ui";
 import {
   adminKeys,
@@ -129,6 +129,8 @@ export function SsoTab() {
     isNew: boolean;
   } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [open, setOpen] = useState({ providers: true, roles: false, signIn: false });
+  const ids = useId();
 
   useEffect(() => {
     if (saved.data && !form) setForm(toEdit(saved.data));
@@ -188,6 +190,14 @@ export function SsoTab() {
           ? t("admin.sso.problems.autoRedirect")
           : null;
   const blocker = localProblem;
+  // CWBA-786: Providers starts open, the others show a one-line summary; a section with a problem opens
+  const rolesProblem = !!localProblem && localProblem !== t("admin.sso.problems.autoRedirect");
+  const shown = {
+    providers: open.providers,
+    roles: open.roles || rolesProblem,
+    signIn: open.signIn || (!!localProblem && !rolesProblem),
+  };
+  const toggle = (k: keyof typeof open) => setOpen({ ...open, [k]: !shown[k] });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -214,11 +224,11 @@ export function SsoTab() {
         <Card className="flex flex-col gap-4 p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="m-0 text-[17px] font-bold">
+              <SectionTitle open={shown.providers} onToggle={() => toggle("providers")} controls={`${ids}-providers`}>
                 {t("admin.sso.providers.title")}
-              </h2>
+              </SectionTitle>
               <p className="m-0 mt-1 text-[13px] text-fg-muted">
-                {t("admin.sso.providers.hint")}
+                {shown.providers ? t("admin.sso.providers.hint") : t("admin.pages.providersSummary", { count: form.registrations.length })}
               </p>
             </div>
             <Button
@@ -254,6 +264,7 @@ export function SsoTab() {
               {t("admin.sso.providers.add")}
             </Button>
           </div>
+          <div id={`${ids}-providers`} className={shown.providers ? "contents" : "hidden"}>
           {form.registrations.length === 0 ? (
             <p className="m-0 rounded-control border border-dashed border-border-strong p-4 text-[13.5px] text-fg-muted">
               {t("admin.sso.providers.none")}
@@ -326,17 +337,19 @@ export function SsoTab() {
               ))}
             </ul>
           )}
+          </div>
         </Card>
 
         <Card className="flex flex-col gap-4 p-6">
           <div>
-            <h2 className="m-0 text-[17px] font-bold">
+            <SectionTitle open={shown.roles} onToggle={() => toggle("roles")} controls={`${ids}-roles`}>
               {t("admin.sso.roles.title")}
-            </h2>
+            </SectionTitle>
             <p className="m-0 mt-1 text-[13px] text-fg-muted">
-              {t("admin.sso.roles.hint")}
+              {shown.roles ? t("admin.sso.roles.hint") : t("admin.pages.rolesSummary", { count: form.roleMap.length, role: form.defaultRole || "Authenticated" })}
             </p>
           </div>
+          <div id={`${ids}-roles`} className={shown.roles ? "contents" : "hidden"}>
           <Field
             label={t("admin.sso.roles.default")}
             hint={t("admin.sso.roles.defaultHint")}
@@ -527,12 +540,15 @@ export function SsoTab() {
               })}
             </p>
           )}
+          </div>
         </Card>
 
         <Card className="flex flex-col gap-2 p-6">
-          <h2 className="m-0 text-[17px] font-bold">
+          <SectionTitle open={shown.signIn} onToggle={() => toggle("signIn")} controls={`${ids}-sign-in`}>
             {t("admin.sso.signIn.title")}
-          </h2>
+          </SectionTitle>
+          {!shown.signIn && <p className="m-0 text-[13px] text-fg-muted">{form.autoRedirect ? t("admin.pages.signInOn") : t("admin.pages.signInOff")}</p>}
+          <div id={`${ids}-sign-in`} className={shown.signIn ? "contents" : "hidden"}>
           <Checkbox
             label={t("admin.sso.signIn.autoRedirect")}
             checked={form.autoRedirect}
@@ -544,6 +560,7 @@ export function SsoTab() {
               ? t("admin.sso.signIn.autoRedirectHint")
               : t("admin.sso.signIn.autoRedirectNeedsOne")}
           </p>
+          </div>
         </Card>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -1292,4 +1309,16 @@ function checkLabel(id: string): string {
     default:
       return id;
   }
+}
+
+/** A section's heading that opens and closes it (CWBA-786). */
+function SectionTitle({ open, onToggle, controls, children }: { open: boolean; onToggle: () => void; controls: string; children: ReactNode }) {
+  return (
+    <h2 className="m-0 text-[17px] font-bold">
+      <button type="button" aria-expanded={open} aria-controls={controls} onClick={onToggle} className="-ml-1 flex items-center gap-1 rounded-control px-1 text-left hover:bg-accent-soft">
+        <ChevronRight size={16} aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
+        {children}
+      </button>
+    </h2>
+  );
 }
