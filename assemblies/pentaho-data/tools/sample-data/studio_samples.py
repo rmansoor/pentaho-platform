@@ -322,6 +322,9 @@ PRPTS = {
         "One year of sales: net sales, orders, cost and returns by department, category and channel, with a chart by department.",
     RETAIL + "/Reports/Store Scorecard.prpt":
         "Each store's year: net sales, orders, units and returns, by store region, with return rates above 7% in red.",
+    # CWBA-525: a retail report finished in the web Report Designer (a Code 128 barcode of the order number)
+    RETAIL + "/Reports/Order Sheet.prpt":
+        "One order on one page: its number as a barcode, the date, channel, store, customer and promotion, and its lines.",
     RETAIL + "/Reports/Returns by Reason.prpt":
         "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
     RETAIL + "/Reports/Stock-outs.prpt":
