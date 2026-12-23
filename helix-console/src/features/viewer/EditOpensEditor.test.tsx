@@ -14,6 +14,7 @@ import { pipelineRuns } from '../../api/pipeline-runs';
 
 const REPORTS = '/public/Steel Wheels/Reports';
 const DI = '/public/Steel Wheels/Data Integration';
+const CDE = '/public/Steel Wheels/Dashboards/Territory Sales.wcdf';
 const TYPES = [
   { file: `${REPORTS}/Margins.xview`, title: 'Margins', editor: 'xview.edit', view: 'xview.view' },
   { file: `${REPORTS}/Orders table.xtable`, title: 'Orders table', editor: 'xtable.edit', view: 'xtable.view' },
@@ -48,11 +49,12 @@ describe('Edit opens the editor (CWBA-372)', () => {
     const menu = await screen.findByRole('menu');
     await user.click(await within(menu).findByRole('menuitem', { name: 'Edit' }));
     await waitFor(() => expect(frame(title)).toHaveAttribute('src', src(file, editor)));
-    // and the viewer shows it in edit mode
-    expect(await screen.findByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
+    // the tool's own View/Edit takes it from here: the console adds no second Edit or Save (CWBA-780)
+    expect(screen.queryByRole('toolbar', { name: 'Content' })).not.toBeInTheDocument();
   });
 
-  it.each(TYPES)("from the viewer's Edit: $title switches to $editor in the same frame", async ({ file, title, editor, view }) => {
+  // Pipelines open in the server's viewer, so the console's Edit is the way into the designer.
+  it.each(TYPES.filter((type) => type.view === 'viewer'))("from the viewer's Edit: $title switches to $editor in the same frame", async ({ file, title, editor, view }) => {
     const user = userEvent.setup();
     await renderApp(`/view?path=${file}`, await withStudioContent());
     await waitFor(() => expect(frame(title)).toHaveAttribute('src', src(file, view)));
@@ -72,30 +74,31 @@ describe('Edit opens the editor (CWBA-372)', () => {
 
     const viewer = await renderApp(`/view?path=${REPORTS}/Margins.xview&edit=true`, await readOnly());
     await waitFor(() => expect(frame('Margins')).toHaveAttribute('src', src(`${REPORTS}/Margins.xview`, 'xview.view')));
-    expect(within(screen.getAllByRole('toolbar', { name: 'Content' }).at(-1)!).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     void viewer;
   });
 
+  // Studio tools have their own View/Edit (CWBA-780); the console's Edit, and its question, stay for other editors.
   it('asks before leaving the editor; Keep editing stays in it', async () => {
     const user = userEvent.setup();
-    const file = `${REPORTS}/Sales board.xboard`;
-    await renderApp(`/view?path=${file}&edit=true`, await withStudioContent());
-    await waitFor(() => expect(frame('Sales board')).toHaveAttribute('src', src(file, 'xboard.edit')));
+    const file = CDE;
+    await renderApp(`/view?path=${file}&edit=true`);
+    await waitFor(() => expect(frame('Territory Sales')).toHaveAttribute('src', src(file, 'wcdf.edit')));
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     const ask = await screen.findByRole('dialog', { name: 'Leave the editor?' });
     await user.click(within(ask).getByRole('button', { name: 'Keep editing' }));
-    expect(frame('Sales board')).toHaveAttribute('src', src(file, 'xboard.edit'));
+    expect(frame('Territory Sales')).toHaveAttribute('src', src(file, 'wcdf.edit'));
     expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it("doesn't ask when the editor says nothing is unsaved", async () => {
     const user = userEvent.setup();
-    const file = `${REPORTS}/Margins.xview`;
-    await renderApp(`/view?path=${file}&edit=true`, await withStudioContent());
-    await waitFor(() => expect(frame('Margins')).toHaveAttribute('src', src(file, 'xview.edit')));
-    (frame('Margins')!.contentWindow as Window & { hasUnsavedChanges?: () => boolean }).hasUnsavedChanges = () => false;
+    const file = CDE;
+    await renderApp(`/view?path=${file}&edit=true`);
+    await waitFor(() => expect(frame('Territory Sales')).toHaveAttribute('src', src(file, 'wcdf.edit')));
+    (frame('Territory Sales')!.contentWindow as Window & { hasUnsavedChanges?: () => boolean }).hasUnsavedChanges = () => false;
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
-    await waitFor(() => expect(frame('Margins')).toHaveAttribute('src', src(file, 'xview.view')));
+    await waitFor(() => expect(frame('Territory Sales')).toHaveAttribute('src', src(file, 'generatedContent')));
     expect(screen.queryByRole('dialog', { name: 'Leave the editor?' })).not.toBeInTheDocument();
   });
 });

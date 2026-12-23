@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { cn } from '../lib/cn';
 
@@ -18,6 +19,39 @@ export interface MenuItem {
    */
   type?: 'checkbox' | 'radio';
   checked?: boolean;
+}
+
+/** Room kept between the menu and the window's edges, and between the menu and its button. */
+const EDGE = 8;
+const GAP = 6;
+
+/**
+ * Where the open menu goes (CWBA-775, CWBA-776): below its button if it fits, else above, else on the roomier side,
+ * scrolling inside; never past the window's edges. It is drawn fixed, outside the page's boxes, so a card or table
+ * that cuts off its overflow can't hide part of it.
+ */
+export function placeMenu(
+  button: { top: number; bottom: number; left: number; right: number },
+  menu: { width: number; height: number },
+  view: { width: number; height: number },
+  align: 'start' | 'end',
+): { top: number; left: number; maxHeight?: number } {
+  const below = view.height - EDGE - (button.bottom + GAP);
+  const above = button.top - GAP - EDGE;
+  let top: number;
+  let maxHeight: number | undefined;
+  if (menu.height <= below) top = button.bottom + GAP;
+  else if (menu.height <= above) top = button.top - GAP - menu.height;
+  else if (below >= above) {
+    top = button.bottom + GAP;
+    maxHeight = Math.max(below, 0);
+  } else {
+    top = EDGE;
+    maxHeight = Math.max(above, 0);
+  }
+  const wanted = align === 'end' ? button.right - menu.width : button.left;
+  const left = Math.max(EDGE, Math.min(wanted, view.width - EDGE - menu.width));
+  return maxHeight === undefined ? { top, left } : { top, left, maxHeight };
 }
 
 const ITEM_ROLES = { checkbox: 'menuitemcheckbox', radio: 'menuitemradio' } as const;
@@ -58,6 +92,32 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef<'first' | 'last'>('first');
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+
+  // Placed before the browser paints, and again when the page scrolls or the window changes size.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlace(null);
+      return;
+    }
+    const update = () => {
+      const button = buttonRef.current;
+      const menu = menuRef.current;
+      if (!button || !menu) return;
+      const b = button.getBoundingClientRect();
+      // its own height, not the height a previous placement cut it to
+      const height = menu.scrollHeight;
+      const p = placeMenu(b, { width: menu.offsetWidth, height }, { width: window.innerWidth, height: window.innerHeight }, align);
+      setPlace({ top: p.top, left: p.left, maxHeight: p.maxHeight, overflowY: p.maxHeight === undefined ? undefined : 'auto' });
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open, align, items.length]);
 
   const close = (returnFocus = true) => {
     setOpen(false);
@@ -90,9 +150,12 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
     else if (e.key === ' ' && (document.activeElement as HTMLElement | null)?.getAttribute('role') !== 'menuitem') {
       // Space changes a check item (a button would also click on Space, but only on key up, after the page scrolled)
       (document.activeElement as HTMLElement).click();
-    } else if (e.key === 'Escape' || e.key === 'Tab') {
-      close(e.key === 'Escape');
-      if (e.key === 'Tab') return;
+    } else if (e.key === 'Escape') {
+      close();
+    } else if (e.key === 'Tab') {
+      // The menu is drawn at the end of the page, so Tab goes on from its button, as if the menu were still next to it.
+      close();
+      return;
     } else return;
     e.preventDefault();
   }
@@ -118,16 +181,18 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
           buttonRef.current = el;
         },
       })}
-      {open && (
+      {open && createPortal(
         <div
           ref={menuRef}
           id={menuId}
           role="menu"
           onKeyDown={onMenuKeyDown}
+          // unseen until placed, so it never flashes at the wrong spot; not visibility: hidden, which would stop its
+          // first item taking the focus as it opens (and Escape, arrows and Enter with it)
+          style={place ?? { top: 0, left: 0, opacity: 0 }}
           className={cn(
             // never wider than the screen; long labels are cut short below, never wrapped over the next item
-            'absolute top-[calc(100%+6px)] z-30 flex w-max min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
-            align === 'end' ? 'right-0' : 'left-0',
+            'fixed z-50 flex w-max min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
           )}
         >
           {items.map((item, i) => (
@@ -164,7 +229,9 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
             </button>
             </Fragment>
           ))}
-        </div>
+        </div>,
+        // inside an open dialog, in it: a modal dialog makes the rest of the page inert
+        buttonRef.current?.closest('dialog') ?? document.body,
       )}
     </div>
   );

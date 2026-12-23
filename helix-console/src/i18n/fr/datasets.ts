@@ -622,6 +622,8 @@ export const datasets: Catalog['datasets'] = {
     warnings: 'Chargé avec des remarques',
     done: 'Terminé',
     draftNote: 'Le jeu de données est enregistré comme brouillon dès que sa source est prévisualisée.',
+    reusedDraft: 'Votre brouillon « {name} » a été repris au lieu d’en enregistrer un autre du même nom.',
+    nameTaken: 'Un jeu de données nommé « {name} » existe déjà. Donnez un autre nom à celui-ci.',
     noColumns: 'Gardez au moins une colonne.',
     problems: {
       name: 'Donnez un nom au jeu de données',
