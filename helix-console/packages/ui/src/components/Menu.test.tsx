@@ -111,6 +111,7 @@ describe('Menu placement', () => {
     const menuEl = screen.getByRole('menu');
     expect(screen.getByTestId('card')).not.toContainElement(menuEl);
     expect(menuEl).toHaveClass('fixed');
+    expect(menuEl.style.visibility).not.toBe('hidden');
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
     await user.tab();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();

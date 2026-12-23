@@ -187,8 +187,9 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
           id={menuId}
           role="menu"
           onKeyDown={onMenuKeyDown}
-          // hidden until placed, so it never flashes at the wrong spot
-          style={place ?? { top: 0, left: 0, visibility: 'hidden' }}
+          // unseen until placed, so it never flashes at the wrong spot; not visibility: hidden, which would stop its
+          // first item taking the focus as it opens (and Escape, arrows and Enter with it)
+          style={place ?? { top: 0, left: 0, opacity: 0 }}
           className={cn(
             // never wider than the screen; long labels are cut short below, never wrapped over the next item
             'fixed z-50 flex w-max min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
