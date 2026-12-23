@@ -42,7 +42,8 @@ jobs:
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Build
         id: build
-        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin -am install -DskipTests
+        # -U: the cached Maven repository can hold an older helix-plugin-core snapshot (CWBA-791 needs HttpHeaderLogs)
+        run: .github/ci-mvn.sh $MAVEN_ARGS -U -pl helix-cloud-storage-plugin -am install -DskipTests
       - name: Plugin tests
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin test
       - name: Plugin zip
