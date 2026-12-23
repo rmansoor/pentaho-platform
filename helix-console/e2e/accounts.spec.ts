@@ -182,7 +182,9 @@ test('A user without extra roles is offered only what they may do', { tag: ['@SH
   await newMenu(limited);
   await expect(limited.getByRole('menuitem', { name: 'New folder', exact: true })).toBeVisible();
   for (const name of ['Upload files', 'Database connection']) await expect(limited.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
-  for (const name of restricted) await expect(limited.getByRole('link', { name, exact: true })).toHaveCount(0);
+  // they may schedule, so Schedules is there; the rest needs more than a new user has
+  await expect(limited.getByRole('link', { name: 'Schedules', exact: true })).toBeVisible();
+  for (const name of restricted.filter((r) => r !== 'Schedules')) await expect(limited.getByRole('link', { name, exact: true })).toHaveCount(0);
 
   // by its address, too
   await limited.goto('/pentaho/console/admin');
