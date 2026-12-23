@@ -159,7 +159,12 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     mutationFn: async () => {
       let reportParameters: ReturnType<ReportParametersHandle['collect']> = [];
       if (hasParameters.data) {
+        // Create may come before the report's prompt has loaded: give it a few seconds before giving up.
         reportParameters = prompt.current?.collect() ?? null;
+        for (let waited = 0; !reportParameters && waited < 10_000; waited += 250) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          reportParameters = prompt.current?.collect() ?? null;
+        }
         if (!reportParameters) throw new Error(t('schedules.sheet.parametersNotLoaded'));
       }
       if (target.kind !== 'edit') {
