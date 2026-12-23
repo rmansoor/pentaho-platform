@@ -295,9 +295,22 @@ public final class RunGrants {
     }
     if ( kind != null ) {
       audit.info( "run grant used: run={} owner={} {}={} access={} client={}", g.runId, g.owner, kind.id(), name,
-        access, client );
+        usedAccess( g.scope, kind, name, access ), client );
     }
     return new Use( g.runId, g.owner );
+  }
+
+  /**
+   * The access a use gives, for the audit (CWBA-800). A JDBC connection's details are asked for as a read, but they
+   * carry the credentials the run writes with: when the grant lets the run write to that connection, its use is
+   * recorded as a write.
+   */
+  static GrantScope.Access usedAccess( GrantScope scope, GrantScope.Kind kind, String name, GrantScope.Access asked ) {
+    if ( asked == GrantScope.Access.READ && kind == GrantScope.Kind.JDBC
+      && scope.covers( kind, name, GrantScope.Access.WRITE ) ) {
+      return GrantScope.Access.WRITE;
+    }
+    return asked;
   }
 
   /** Extends a bound grant by one term, never past its lifetime. */
