@@ -8,15 +8,16 @@ describe('Where pipelines run (CWDI-327)', () => {
   it('shows the notice until an administrator chooses, then saves the choice', async () => {
     await renderPage(createFixtureTraySource({ mode: 'empty' }));
     expect(await screen.findByText('Not chosen yet')).toBeTruthy();
-    expect(screen.getByText(/Pipelines can still run inside this server, as before this upgrade/)).toBeTruthy();
-    const allowed = screen.getByRole('radio', { name: /Inside this server and on workers/ }) as HTMLInputElement;
-    expect(allowed.checked).toBe(true);
+    expect(screen.getByText(/Since this upgrade, pipelines run only on workers/)).toBeTruthy();
+    // CWDI-327: not set means only on workers
+    const workersOnly = screen.getByRole('radio', { name: /Only on workers/ }) as HTMLInputElement;
+    expect(workersOnly.checked).toBe(true);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Only on workers/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Inside this server and on workers/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Saved. It counts from now on.')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Not chosen yet')).toBeNull());
-    expect((screen.getByRole('radio', { name: /Only on workers/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: /Inside this server and on workers/ }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
