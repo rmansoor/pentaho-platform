@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -13,7 +13,9 @@ const GOOD = 'violet-lantern-47';
 async function open(admin = createFixtureAdminSource()) {
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), admin);
   await screen.findByRole('list', { name: 'Users' });
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Sample users…' }));
+  const user = userEvent.setup();
+  await user.click(await adminPageLink('Maintenance'));
+  await user.click(await screen.findByRole('button', { name: 'Sample users…' }));
   return screen.getByRole('dialog', { name: 'Sample users' });
 }
 

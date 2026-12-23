@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -9,10 +9,10 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { mailConfigBody, mailTestPassed, parseMailConfig } from '../../api/admin';
 import { CONTENT_CLEANER, contentCleanerRequest, findScheduledCleaner, parseJobsResponse } from '../../api/scheduler';
 
-async function openTab(tab: 'Mail server' | 'Settings', scheduler = createFixtureSchedulerSource({ jobs: [] }), admin = createFixtureAdminSource()) {
+async function openTab(tab: 'Mail server' | 'Maintenance', scheduler = createFixtureSchedulerSource({ jobs: [] }), admin = createFixtureAdminSource()) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), scheduler, createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: tab }));
+  await user.click(await adminPageLink(tab));
   return { user, scheduler, admin };
 }
 
@@ -55,9 +55,9 @@ describe('Mail server', () => {
   });
 });
 
-describe('Settings: generated content', () => {
+describe('Maintenance: generated content', () => {
   it('turns the daily clean-up on and off', async () => {
-    const { user, scheduler } = await openTab('Settings');
+    const { user, scheduler } = await openTab('Maintenance');
     await screen.findByRole('button', { name: 'Turn on' });
     // Two "Older than (days)" fields: delete-now first, automatic clean-up second.
     const autoDays = screen.getAllByLabelText('Older than (days)')[1]!;
@@ -77,7 +77,7 @@ describe('Settings: generated content', () => {
   });
 
   it('deletes now after confirming, and removes the finished one-off job', async () => {
-    const { user, scheduler } = await openTab('Settings');
+    const { user, scheduler } = await openTab('Maintenance');
     await user.click(await screen.findByRole('button', { name: 'Delete now' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete generated files older than 180 days?' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));

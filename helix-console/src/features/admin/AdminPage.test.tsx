@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -100,7 +100,7 @@ describe('Administration: roles', () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();
     await open(admin);
-    await user.click(screen.getByRole('tab', { name: 'Roles' }));
+    await user.click((await adminPageLink('Roles')));
     await user.click(await screen.findByRole('button', { name: /^Report Author/ }));
 
     expect(await screen.findByRole('checkbox', { name: 'bob' })).toBeChecked();
@@ -118,7 +118,7 @@ describe('Administration: roles', () => {
   it('creates a role', async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole('tab', { name: 'Roles' }));
+    await user.click((await adminPageLink('Roles')));
     await user.click(await screen.findByRole('button', { name: 'New role' }));
     const dialog = screen.getByRole('dialog', { name: 'New role' });
     await user.type(within(dialog).getByLabelText('Role name'), 'Auditor');
@@ -195,7 +195,7 @@ describe('Administration: single sign-on users', () => {
 });
 
 describe('Administration: panels from plugins', () => {
-  it('shows a plugin\'s admin panel as a tab, in a frame, before Mail server', async () => {
+  it('shows a plugin\'s admin panel as a page, in a frame, with Pipeline runs', async () => {
     const user = userEvent.setup();
     await renderApp(
       '/admin',
@@ -206,15 +206,19 @@ describe('Administration: panels from plugins', () => {
       createFixtureDatasetSource(),
       createFixturePluginMenuSource([TRAY_ADMIN_OVERLAY]),
     );
-    await screen.findByRole('tab', { name: 'Tray' });
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Users', 'Roles', 'Permissions', 'Settings', 'Pipeline runs', 'Plugins', 'Tray', 'Mail server']);
+    await adminPageLink('Tray');
+    // Tray runs pipelines: it sits with Pipeline runs
+    const nav = screen.getByRole('navigation', { name: 'Administration pages' });
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
+      ['Users', 'Roles', 'Permissions', 'Tokens for scripts', 'Pipeline runs', 'Tray', 'Connections', 'Data storage', 'Modeling assistant', 'Mail server', 'Maintenance', 'Installed plugins'],
+    );
 
-    await user.click(screen.getByRole('tab', { name: 'Tray' }));
+    await user.click((await adminPageLink('Tray')));
     const frame = await screen.findByTitle('Tray');
     expect(frame.tagName).toBe('IFRAME');
     expect(frame).toHaveAttribute('src', '/pentaho/content/helix-tray/resources/web/index.html');
 
-    await user.click(screen.getByRole('tab', { name: 'Users' }));
+    await user.click((await adminPageLink('Users')));
     expect(screen.queryByTitle('Tray')).not.toBeInTheDocument();
   });
 
@@ -245,13 +249,13 @@ describe('Administration: panels from plugins', () => {
       await openAt('/admin?tab=plugin%3Ahelix-tray&at=%2Fworkers%2Fw1%2Fruns%2Fc1');
       const frame = await screen.findByTitle('Tray');
       expect(frame).toHaveAttribute('src', '/pentaho/content/helix-tray/resources/web/index.html#/workers/w1/runs/c1');
-      expect(screen.getByRole('tab', { name: 'Tray' })).toHaveAttribute('aria-selected', 'true');
+      expect((await adminPageLink('Tray'))).toHaveAttribute('aria-current', 'page');
     });
 
     it('follows the panel without loading it again, and forgets its place on another tab', async () => {
       const user = userEvent.setup();
       const { router } = await openAt('/admin');
-      await user.click(await screen.findByRole('tab', { name: 'Tray' }));
+      await user.click(await adminPageLink('Tray'));
       await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'plugin:helix-tray' }));
       const frame = screen.getByTitle('Tray');
       const steps = router.history.length;
@@ -265,7 +269,7 @@ describe('Administration: panels from plugins', () => {
       // The page makes the history steps; the console adds none of its own.
       expect(router.history.length).toBe(steps);
 
-      await user.click(screen.getByRole('tab', { name: 'Users' }));
+      await user.click((await adminPageLink('Users')));
       await waitFor(() => expect(router.state.location.search).toEqual({}));
     });
 
@@ -274,14 +278,14 @@ describe('Administration: panels from plugins', () => {
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       cleanup();
       const { router } = await openAt('/admin?tab=nonsense');
-      expect(await screen.findByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true');
+      expect(await adminPageLink('Users')).toHaveAttribute('aria-current', 'page');
       await waitFor(() => expect(router.state.location.search).toEqual({}));
     });
   });
 
   it('has no plugin tabs when no plugin declares one', async () => {
     await open();
-    await screen.findByRole('tab', { name: 'Users' });
-    expect(screen.queryByRole('tab', { name: 'Tray' })).not.toBeInTheDocument();
+    await adminPageLink('Users');
+    expect(screen.queryByRole('button', { name: 'Tray' })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -19,10 +19,10 @@ afterEach(async () => {
   await applyLanguage('en');
 });
 
-async function openPluginsTab(admin = createFixtureAdminSource(), tab = 'Plugins') {
+async function openPluginsTab(admin = createFixtureAdminSource(), tab = 'Installed plugins', list?: string) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: tab }));
+  await user.click(await adminPageLink(tab, list));
   return user;
 }
 
@@ -265,9 +265,10 @@ describe('Plugins tab', () => {
       replace: async () => ({ accepted: true }),
       rollback: async () => undefined,
     };
-    await openPluginsTab(admin);
+    // CWBA-786: its own page under Data & pipelines, there only when the server has the driver store
+    await openPluginsTab(admin, 'Connector drivers');
     const section = await screen.findByRole('region', { name: 'Connector drivers' });
-    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Driver needed');
+    expect(await within(section).findByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Driver needed');
   });
 
   it('tells a user who may not see plugins so', async () => {
@@ -281,7 +282,7 @@ describe('Plugins tab', () => {
 
   it('is in German too', async () => {
     await applyLanguage('de_DE');
-    await openPluginsTab(createFixtureAdminSource(), 'Plugins');
+    await openPluginsTab(createFixtureAdminSource(), 'Installierte Plugins', 'Verwaltungsseiten');
     const table = await screen.findByRole('table', { name: 'Installierte Plugins' });
     expect(within(rowOf(table, 'Monitoring event bus')).getByText('Läuft')).toBeInTheDocument();
     expect(rowOf(table, 'Monitoring event bus')).toHaveTextContent('Gehört zu Helix');

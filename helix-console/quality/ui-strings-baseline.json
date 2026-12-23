@@ -21,9 +21,6 @@
       "https://api.example.com/v1": 1,
       "Authorization": 1
     },
-    "src/features/datasets/AssistantSettingsCard.tsx": {
-      "http://llm.internal:11434/v1": 1
-    },
     "src/features/datasets/CalculatedColumns.tsx": {
       "LINE_TOTAL": 1,
       "[QUANTITYORDERED] * [PRICEEACH]": 1

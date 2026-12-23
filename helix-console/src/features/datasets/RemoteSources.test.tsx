@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -67,7 +67,7 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     const datasets = createFixtureDatasetSource();
     datasets.fileAccess = [];
     await open('/admin', datasets);
-    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    await user.click(await adminPageLink('Connections'));
     const files = (await screen.findByRole('heading', { name: 'File connections for datasets' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
     const lake = await within(files).findByRole('checkbox', { name: /Sales lake/ });
     expect(lake).not.toBeChecked();
@@ -77,6 +77,7 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     await waitFor(() => expect(datasets.calls).toContain('file-connections Sales lake:sales/'));
     expect(await datasets.fileConnections()).toEqual([{ name: 'Sales lake', type: 's3' }]);
 
+    await user.click(await adminPageLink('Data storage'));
     const ktr = (await screen.findByRole('heading', { name: 'Transformations for datasets' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
     const folder = await within(ktr).findByLabelText(/^Folder/);
     expect(folder).toHaveValue('/public/datasets/transformations');
@@ -91,7 +92,7 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();
     await open('/admin', datasets);
-    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    await user.click(await adminPageLink('Connections'));
     const card = (await screen.findByRole('heading', { name: 'API connections' })).closest('div.flex.flex-col.gap-4') as HTMLElement;
     await user.click(within(card).getByRole('button', { name: 'Add an API connection' }));
     await user.type(within(card).getByLabelText('Name of API connection 1'), 'shop');
