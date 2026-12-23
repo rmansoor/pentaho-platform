@@ -59,6 +59,24 @@ describe('Connector connections (CWBA-717)', () => {
     await waitFor(() => expect(screen.getByRole('listitem', { name: 'Shop' })).toHaveTextContent('Business Analyst (Read, Write)'));
   });
 
+  it('has a "Usable by workers" switch, on unless turned off, kept without asking for the secret again (CWBA-624e)', async () => {
+    const user = userEvent.setup();
+    const api = await open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit "Shop"' });
+    const usable = within(dialog).getByRole('switch', { name: /Usable by workers/ });
+    expect(usable).toBeChecked();
+    await user.click(usable);
+    expect(usable).not.toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved connector connection "Shop"')).toBeInTheDocument();
+    expect(api.sent.at(-1)).toMatchObject({ name: 'Shop', usableByWorkers: false, secrets: {} });
+    expect(api.sent.at(-1)!.settings).not.toHaveProperty('HELIX_USABLE_BY_WORKERS');
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    expect(within(screen.getByRole('dialog', { name: 'Edit "Shop"' })).getByRole('switch', { name: /Usable by workers/ })).not.toBeChecked();
+  });
+
   it("shows the server's problem with a secret at its field, e.g. when the settings changed", async () => {
     const user = userEvent.setup();
     await open();
@@ -109,6 +127,7 @@ describe('Connector connections (CWBA-717)', () => {
       settings: { host: 'unknown.example.com', region: 'eu' },
       secrets: { token: 'typed-secret' },
       shares: [{ kind: 'user', name: 'suzy', access: ['WRITE'] }],
+      usableByWorkers: true,
     });
     // Saved, the secret is never shown again.
     await user.click(await screen.findByRole('button', { name: 'Edit Shop US' }));

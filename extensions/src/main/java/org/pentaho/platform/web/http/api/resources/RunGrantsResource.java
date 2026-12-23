@@ -34,7 +34,9 @@ import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.engine.security.SecurityHelper;
+import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
 import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
 import org.pentaho.platform.plugin.services.grants.RunGrants;
 
@@ -61,16 +63,30 @@ public class RunGrantsResource {
     Optional<ConnectionResolver.Resolved> resolve( String owner, String connector, String name ) throws Exception;
   }
 
+  /** Resolves a native connection as the owner (CWBA-624e). */
+  interface AsOwnerNative {
+    Optional<NativeConnectionResolver.Resolved> resolve( String owner, String name,
+                                                         NativeConnectionResolver.Access access ) throws Exception;
+  }
+
   private final RunGrants grants;
   private final AsOwner asOwner;
+  private final AsOwnerNative asOwnerNative;
   private final Clock clock;
 
   public RunGrantsResource() {
     this( RunGrants.get(), ( owner, connector, name ) -> SecurityHelper.getInstance().runAsUser( owner,
-      () -> new ServerConnectionResolver().outsideServer().resolve( connector, name ) ), Clock.systemUTC() );
+      () -> new ServerConnectionResolver().outsideServer().resolve( connector, name ) ),
+      ( owner, name, access ) -> SecurityHelper.getInstance().runAsUser( owner,
+        () -> NativeServerConnections.resolve( name, access ) ), Clock.systemUTC() );
   }
 
   RunGrantsResource( RunGrants grants, AsOwner asOwner, Clock clock ) {
+    this( grants, asOwner, ( owner, name, access ) -> Optional.empty(), clock );
+  }
+
+  RunGrantsResource( RunGrants grants, AsOwner asOwner, AsOwnerNative asOwnerNative, Clock clock ) {
+    this.asOwnerNative = asOwnerNative;
     this.grants = grants;
     this.asOwner = asOwner;
     this.clock = clock;
@@ -148,6 +164,48 @@ public class RunGrantsResource {
       out.put( "url", r.get().url() );
       out.put( "properties", r.get().properties() );
       return ok( out );
+    } catch ( ServerConnectionResolver.ServerOnlyException e ) {
+      return answer( 403, "SERVER_ONLY", "the connection " + name + " is kept on the server" );
+    } catch ( ConnectorException e ) {
+      return e.reason() == ConnectorException.Reason.AUTH ? answer( 403, "FORBIDDEN", e.getMessage() )
+        : answer( 409, e.reason().name(), e.getMessage() );
+    } catch ( Exception e ) {
+      return answer( 409, "OTHER", "the connection can't be opened as saved" );
+    }
+  }
+
+  /**
+   * Body {@code {"name": "<connection>", "access": "READ" | "WRITE"}}: a native connection for the run's "Connector
+   * input" or "Connector output" step (CWBA-624e), as the owner, when the grant covers it for that access.
+   */
+  @POST
+  @Path( "/connections/native" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response resolveNative( byte[] body, @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    String name = field( body, "name" );
+    NativeConnectionResolver.Access access = NativeServerConnections.access( field( body, "access" ) );
+    RunGrants.Use use;
+    try {
+      use = verify( request, body, client, GrantScope.Kind.NATIVE, name == null ? "" : name,
+        access == NativeConnectionResolver.Access.WRITE ? GrantScope.Access.WRITE : GrantScope.Access.READ );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    }
+    if ( name == null || access == null ) {
+      return answer( 400, "BAD_REQUEST", "give the connection name and READ or WRITE" );
+    }
+    try {
+      Optional<NativeConnectionResolver.Resolved> r = asOwnerNative.resolve( use.owner(), name, access );
+      if ( r.isEmpty() ) {
+        return answer( 404, "NOT_FOUND", "the run's owner has no connector connection named " + name
+          + " shared for " + access.name().toLowerCase( java.util.Locale.ROOT ) );
+      }
+      return ok( NativeServerConnections.body( r.get() ) );
     } catch ( ServerConnectionResolver.ServerOnlyException e ) {
       return answer( 403, "SERVER_ONLY", "the connection " + name + " is kept on the server" );
     } catch ( ConnectorException e ) {

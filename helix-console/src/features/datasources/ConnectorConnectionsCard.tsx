@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plug, Plus, Trash2, X } from 'lucide-react';
-import { Button, Card, Dialog, cn, toast } from '@helix/ui';
+import { Button, Card, Dialog, Switch, cn, toast } from '@helix/ui';
 import { DatasetError, describeError, type Problem } from '../../api/datasets';
 import { useDataSourceSource, type Connector, type ConnectorProperty } from '../../api/datasources';
 import {
@@ -31,12 +31,13 @@ interface Draft {
   /** Which secrets are set on the server. */
   set: Record<string, boolean>;
   shares: ConnectorShare[];
+  usableByWorkers: boolean;
 }
 
 const draftOf = (c: ConnectorConnection | undefined, connectors: Connector[]): Draft =>
   c
-    ? { id: c.id, name: c.name, connector: c.connector, settings: { ...c.settings }, secrets: {}, cleared: [], set: { ...c.secrets }, shares: c.shares.map((s) => ({ ...s, access: [...s.access] })) }
-    : { name: '', connector: connectors.length === 1 ? connectors[0]!.id : '', settings: defaultsOf(connectors.length === 1 ? connectors[0] : undefined), secrets: {}, cleared: [], set: {}, shares: [] };
+    ? { id: c.id, name: c.name, connector: c.connector, settings: { ...c.settings }, secrets: {}, cleared: [], set: { ...c.secrets }, shares: c.shares.map((s) => ({ ...s, access: [...s.access] })), usableByWorkers: c.usableByWorkers ?? true }
+    : { name: '', connector: connectors.length === 1 ? connectors[0]!.id : '', settings: defaultsOf(connectors.length === 1 ? connectors[0] : undefined), secrets: {}, cleared: [], set: {}, shares: [], usableByWorkers: true };
 
 /** A new connection starts with the connector's defaults, so what the form shows is what is saved. */
 function defaultsOf(connector: Connector | undefined): Record<string, string> {
@@ -60,7 +61,7 @@ function changeOf(d: Draft, connector: Connector | undefined): ConnectorConnecti
       settings[p.name] = d.settings[p.name]!.trim();
     }
   }
-  return { name: d.name.trim(), connector: d.connector, settings, secrets, shares: d.shares.filter((s) => s.name.trim()).map((s) => ({ ...s, name: s.name.trim() })) };
+  return { name: d.name.trim(), connector: d.connector, settings, secrets, shares: d.shares.filter((s) => s.name.trim()).map((s) => ({ ...s, name: s.name.trim() })), usableByWorkers: d.usableByWorkers };
 }
 
 /**
@@ -308,6 +309,12 @@ function ConnectionEditor({ draft, connectors, onClose, onSaved }: { draft: Draf
           )}
         </div>
         <SharesEditor shares={d.shares} onChange={(shares) => update({ shares })} />
+        <Switch
+          label={t('datasets.connectors.usableByWorkers')}
+          description={t('datasets.connectors.usableByWorkersHelp')}
+          checked={d.usableByWorkers}
+          onChange={(on) => update({ usableByWorkers: on })}
+        />
         {problem && !shownAtAField && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">
             {problem.message}

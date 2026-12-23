@@ -188,4 +188,31 @@ public class ConnectorConnectionsResourceTest {
     assertEquals( "1.2.3.4_forged_1", ConnectorConnectionsResource.client( request ) );
     assertEquals( "unknown", ConnectorConnectionsResource.client( null ) );
   }
+
+  @Test
+  public void theDesignerGetsANativeConnectionSharedWithTheUserForThatAccess() throws Exception {
+    List<String> natives = new ArrayList<>();
+    java.util.function.Function<String, Response> askNative = body -> new ConnectorConnectionsResource( () -> session,
+      () -> Optional.of( registry ), () -> resolver, granted::contains, ( name, access ) -> {
+        natives.add( name + ":" + access );
+        return switch ( name ) {
+          case "lake" -> Optional.of( new org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver.Resolved(
+            "memkit", java.util.Map.of( "store", "s" ), java.util.Map.of( "token", "tok" ) ) );
+          case "vault" -> throw new org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver
+            .ServerOnlyException();
+          default -> Optional.empty();
+        };
+      } ).resolveNative( body, null );
+    Response ok = askNative.apply( "{\"name\":\"lake\",\"access\":\"WRITE\"}" );
+    assertEquals( 200, ok.getStatus() );
+    assertEquals( "tok", json( ok ).get( "secrets" ).get( "token" ).asText() );
+    assertTrue( ok.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    assertEquals( List.of( "lake:WRITE" ), natives );
+    assertEquals( "SERVER_ONLY", json( askNative.apply( "{\"name\":\"vault\",\"access\":\"READ\"}" ) )
+      .get( "code" ).asText() );
+    assertEquals( 404, askNative.apply( "{\"name\":\"payroll\",\"access\":\"READ\"}" ).getStatus() );
+    assertEquals( 400, askNative.apply( "{\"name\":\"lake\",\"access\":\"DELETE\"}" ).getStatus() );
+    granted.remove( "org.pentaho.repository.create" );
+    assertEquals( 403, askNative.apply( "{\"name\":\"lake\",\"access\":\"READ\"}" ).getStatus() );
+  }
 }
