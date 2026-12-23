@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { adminPage } from './support';
 import { datasets as de } from '../src/i18n/de/datasets';
 import { datasets as en } from '../src/i18n/en/datasets';
 import { datasets as es } from '../src/i18n/es/datasets';
@@ -39,7 +40,8 @@ for (const locale of wanted) {
     await setLocale(page, locale);
     try {
       await page.goto('/pentaho/console/admin');
-      await page.getByRole('tab', { name: a.tabs.settings }).click();
+      // CWBA-786: the VFS connections card is on the Connections page
+      await adminPage(page, a.pages.connections, a.pages.nav).click();
       await page.getByRole('button', { name: t.vfs.add }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
