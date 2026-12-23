@@ -136,6 +136,22 @@ jobs:
             || { echo "::error::helix-connectors-kettle brings its own helix-plugin-core"; exit 1; }
           echo "$entries"
 
+      # CWBA-758: the helix-vfs plugin (vfsc://), from the registry (patched-libraries), at #22 or later, without a
+      # Kettle of its own
+      - name: Check that the zip has the helix-vfs plugin
+        run: |
+          set -euo pipefail
+          z="${{ steps.zip.outputs.path }}"
+          entries=$(unzip -Z1 "$z" | grep '/pentaho-solutions/system/kettle/plugins/helix-vfs/' || true)
+          core=$(grep -E '/helix-vfs/pdi-helix-vfs-core-[^/]+\.jar$' <<< "$entries" || true)
+          [ -n "$core" ] || { echo "::error::No pdi-helix-vfs-core jar in system/kettle/plugins/helix-vfs"; exit 1; }
+          unzip -p "$z" "$core" > "$RUNNER_TEMP/helix-vfs-core.jar"
+          unzip -Z1 "$RUNNER_TEMP/helix-vfs-core.jar" | grep -qx 'org/pentaho/di/plugins/helixvfs/MadeFolders.class' \
+            || { echo "::error::The helix-vfs plugin in the zip is older than pentaho-kettle #22 (no MadeFolders)"; exit 1; }
+          ! grep -qE '/helix-vfs/lib/kettle-(core|engine)-' <<< "$entries" \
+            || { echo "::error::The helix-vfs plugin brings its own Kettle"; exit 1; }
+          grep -c . <<< "$entries" | xargs echo "helix-vfs entries:"
+
       - name: Check that the zip has that data-access build
         run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
