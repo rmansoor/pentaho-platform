@@ -43,7 +43,10 @@ The data has realistic shapes to find:
 **retail** (CWBA-525): 3,000 customers in four regions, 132 products in 20 categories and 6 departments, 10 stores,
 3 warehouses, 29 promotions, about 9,100 orders with 18,500 order lines (stores and a web shop), 1,200 returns and
 monthly stock by product and warehouse (23,000 rows). The order lines and returns repeat their order's keys
-(customer, channel, store, promotion, product), so the cubes, models and datasets need no join to the order. The
+(customer, channel, store, promotion, product), so the cubes, models and datasets need no join to the order. Web
+orders are in the store "Web shop" (region Online) and orders and lines without a promotion in "No promotion", so every
+order and line has a store and a promotion and the metadata models use inner joins only: Pentaho Metadata writes outer
+joins as nested joins that HSQLDB answers in 10-15 seconds, inner joins as a flat join it answers in milliseconds. The
 script is held under 6 MB: `generate.py` stops when it is bigger (3.8 MB now).
 
 The data has realistic shapes to find:
@@ -90,16 +93,16 @@ java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .
 ```
 
 `MondrianCheck.java` checks a Mondrian schema against its seed script: it loads the script into an in-memory HSQLDB and
-runs every visible measure of every cube against every level of every dimension of that cube (505 queries for
+runs every visible measure of every cube against every level of every dimension of that cube (523 queries for
 `Retail`, 709 for `SaaS`):
 
 ```sh
 javac -proc:none -d /tmp/mc -cp "$W/lib/*:<sqltool.jar>" MondrianCheck.java
 java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck ../../src/main/resources/data/hsqldb/retail.script \
-  ../../../pentaho-samples/src/main/resources/samples/Retail.mondrian.xml "Orders/Avg Delivery Days/Store"
+  ../../../pentaho-samples/src/main/resources/samples/Retail.mondrian.xml
 ```
 
-The last argument names a pair that is empty by design: store orders have no delivery time.
+Further arguments, `Cube/Measure/Dimension`, name a pair that is empty by design; the retail schema has none.
 
 ## Reports made in the web Report Designer
 
