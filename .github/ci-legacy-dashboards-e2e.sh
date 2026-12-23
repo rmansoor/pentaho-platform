@@ -108,7 +108,9 @@ clean_start() {
 
 get() { curl -sS -u admin:password -o "$WORK/body" -w '%{http_code}' "$BASE/${1// /%20}"; }
 ids() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/plugin-manager/ids"; }
-registered() { ids | grep -q "\"$1\""; }
+# (the answer is read whole before grep: with pipefail, "curl | grep -q" fails when grep exits before curl's last
+# write and curl gets SIGPIPE, which is what made run 51250031876 read a CSRF rejection as an exemption)
+registered() { local list; list=$(ids) && grep -q "\"$1\"" <<< "$list"; }
 # a POST signed in by the session cookie, without the CSRF token: 403 with X-CSRF-REJECTED when the path isn't exempt
 # (a fresh form sign-in each time, as ci-oak-smoke.sh does: sessions don't survive the restarts between the steps)
 csrf_rejected() {
