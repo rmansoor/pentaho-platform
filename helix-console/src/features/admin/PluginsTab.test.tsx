@@ -44,7 +44,7 @@ describe('Plugins tab', () => {
 
     const reporting = rowOf(table, 'Studio Reporting');
     expect(reporting).toHaveTextContent('Plugin Manager');
-    expect(reporting).toHaveTextContent('Installed by admin on 2026-12-22');
+    expect(reporting).toHaveTextContent('Installed by admin on 2026\u201112\u201122');
     expect(reporting).toHaveTextContent('SHA-256 9f86d081884c');
     expect(reporting).toHaveTextContent('studio-reporting-0.2.0.hpk');
     expect(reporting).toHaveTextContent('Helix');
