@@ -87,12 +87,14 @@ export const schedules = {
     edit: 'Edit "{name}"',
     runInBackground: 'Run in background',
     nextRuns: 'Next runs',
+    when: 'When',
+    where: 'Where',
     noMoreRuns: 'No more runs: the schedule has ended.',
-    name: 'Generated content name',
+    name: 'Output file name',
     nameHint: "The output file's name, and the schedule's. Its extension comes from the output format.",
     timestamp: 'Append a timestamp to the name',
     timestampFormat: 'Timestamp format',
-    output: 'Generated content location',
+    output: 'Folder',
     outputHint: 'Each run saves its output in this folder.',
     browse: 'Browse…',
     chooseFolder: 'Choose where to save the output',
@@ -124,6 +126,8 @@ export const schedules = {
 
   form: {
     repeat: 'Repeat',
+    moreRepeats: 'More',
+    fewerRepeats: 'Fewer',
     repeats: {
       once: 'Once',
       seconds: 'Every few seconds',
@@ -155,6 +159,8 @@ export const schedules = {
     from: 'From',
     ending: 'Ending (optional)',
     timeZone: 'Time zone',
+    timeZoneHint: 'Type to search, such as Berlin or New York',
+    yourTimeZone: 'Your time zone',
     problems: {
       name: 'Enter a name for the output file',
       nameCharacters: 'Names can\'t contain "/", "\\" or tabs',
@@ -282,7 +288,7 @@ export const schedules = {
   },
   /** A report's rows written to a connector table (CWBA-729). */
   connector: {
-    kind: 'Connector table',
+    kind: 'Database table',
     connection: 'Connector connection',
     chooseConnection: 'Choose a connector connection',
     connectionHint: 'Connections shared with you for Write.',
@@ -307,9 +313,9 @@ export const schedules = {
   },
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
-    saveIn: 'Save the output in',
-    repository: 'Repository',
-    cloud: 'VFS connection',
+    saveIn: 'Save output to',
+    repository: 'Helix folder',
+    cloud: 'Cloud storage',
     connection: 'VFS connection',
     connections: 'VFS connections',
     chooseConnection: 'Choose a VFS connection',

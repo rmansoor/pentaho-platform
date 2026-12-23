@@ -33,8 +33,8 @@ describe('dataset schedules', () => {
   });
 
   it('describes a schedule', () => {
-    expect(describeSchedule({ cron: '0 0 6 * * ? *' })).toBe('Every day at 06:00');
-    expect(describeSchedule({ cron: '0 30 7 ? * 2-6 *' })).toBe('Weekdays at 07:30');
+    expect(describeSchedule({ cron: '0 0 6 * * ? *' })).toBe('Every day at 6:00 AM');
+    expect(describeSchedule({ cron: '0 30 7 ? * 2-6 *' })).toBe('Weekdays at 7:30 AM');
   });
 
   it('says how long a load took', () => {

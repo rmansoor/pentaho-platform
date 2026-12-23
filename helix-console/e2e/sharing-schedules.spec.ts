@@ -107,7 +107,7 @@ async function newSchedule(page: Page, folder: string, name: string, output: str
   await openFolder(page, folder);
   await chooseFor(page, SCHEDULED.title, 'Schedule…');
   const sheet = page.getByRole('dialog', { name: 'New schedule' });
-  await sheet.getByLabel('Generated content name').fill(name);
+  await sheet.getByLabel('Output file name').fill(name);
   await sheet.getByRole('button', { name: 'Browse…' }).click();
   const picker = page.getByRole('dialog', { name: 'Choose where to save the output' });
   await picker.getByLabel('Go to folder').fill(output);
@@ -167,6 +167,7 @@ test('A schedule that repeats runs by itself, and stops while it is paused', { t
   await server.deleteSchedules(name);
   try {
     const sheet = await newSchedule(page, folder, name, output);
+    await sheet.getByRole('button', { name: 'More', exact: true }).click(); // the rarer repeats wait behind More (CWBA-785)
     await sheet.getByText('Every few seconds').click();
     await sheet.getByLabel('Every how many seconds').fill('10');
     // the form starts at the next full hour; this starts at once

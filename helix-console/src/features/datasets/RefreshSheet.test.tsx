@@ -96,7 +96,7 @@ describe('Refreshing a file dataset', () => {
     await user.type(at, '07:30');
     await user.click(within(sheet).getByRole('button', { name: 'Save schedule' }));
 
-    expect(await within(sheet).findByText(/^Scheduled: Weekdays at 07:30\. Next/)).toBeInTheDocument();
+    expect(await within(sheet).findByText(/^Scheduled: Weekdays at 7:30 AM\. Next/)).toBeInTheDocument();
     expect(datasets.calls).toContain('schedule regional-sales 0 30 7 ? * 2-6 *');
 
     await user.click(within(sheet).getByRole('button', { name: 'Change schedule' }));
@@ -113,7 +113,7 @@ describe('Refreshing a file dataset', () => {
     const datasets = createFixtureDatasetSource();
     datasets.schedules.set('regional-sales', { cron: '0 0 6 * * ? *', state: 'PAUSED', nextRun: '2026-11-30T06:00:00Z' });
     const { sheet } = await open(datasets);
-    expect(await within(sheet).findByText('Scheduled: Every day at 06:00')).toBeInTheDocument();
+    expect(await within(sheet).findByText('Scheduled: Every day at 6:00 AM')).toBeInTheDocument();
     expect(within(sheet).getByText('Paused on the Schedules page.')).toBeInTheDocument();
   });
 

@@ -55,7 +55,7 @@ describe('Connector table output (CWBA-729)', () => {
     const frame = (await within(sheet).findByTitle('Report parameters')) as HTMLIFrameElement;
     (frame.contentWindow as unknown as { getParams: () => object }).getParams = () => ({ LINE: 'Ships' });
 
-    await user.click(within(sheet).getByRole('radio', { name: 'Connector table' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'Database table' }));
     // no file is made: no file name options, no email
     expect(within(sheet).queryByRole('checkbox', { name: 'Overwrite files with the same name' })).not.toBeInTheDocument();
     expect(within(sheet).queryByRole('switch', { name: /Email the output/ })).not.toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('Connector table output (CWBA-729)', () => {
     const { user, sheet, scheduler } = await openSchedule('Inventory List', REPORTS, dataSources);
     const frame = (await within(sheet).findByTitle('Report parameters')) as HTMLIFrameElement;
     (frame.contentWindow as unknown as { getParams: () => object }).getParams = () => ({});
-    await user.click(within(sheet).getByRole('radio', { name: 'Connector table' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'Database table' }));
     const connection = within(sheet).getByLabelText('Connector connection');
     await waitFor(() => expect(within(connection).getAllByRole('option')).toHaveLength(2));
     await user.selectOptions(connection, 'Shop');
@@ -109,15 +109,15 @@ describe('Connector table output (CWBA-729)', () => {
 
   it('is offered only for reports', async () => {
     const { sheet } = await openSchedule('Load orders', '/public/Steel Wheels/Data Integration');
-    expect(within(sheet).getByRole('radio', { name: 'VFS connection' })).toBeInTheDocument();
-    expect(within(sheet).queryByRole('radio', { name: 'Connector table' })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('radio', { name: 'Cloud storage' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('radio', { name: 'Database table' })).not.toBeInTheDocument();
   });
 
   it('going back to the repository keeps the folder that was chosen there', async () => {
     const { user, sheet } = await openSchedule('Inventory List');
-    await waitFor(() => expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Home / admin'));
-    await user.click(within(sheet).getByRole('radio', { name: 'Connector table' }));
-    await user.click(within(sheet).getByRole('radio', { name: 'Repository' }));
-    expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Home / admin');
+    await waitFor(() => expect(within(sheet).getByLabelText('Folder')).toHaveValue('Home / admin'));
+    await user.click(within(sheet).getByRole('radio', { name: 'Database table' }));
+    await user.click(within(sheet).getByRole('radio', { name: 'Helix folder' }));
+    expect(within(sheet).getByLabelText('Folder')).toHaveValue('Home / admin');
   });
 });
