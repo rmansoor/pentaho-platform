@@ -5491,9 +5491,33 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Sales Review.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Sales Review.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Sales Review.prpt" isHidden="false" locale="en_US" description="One year of sales: net sales, orders, cost and returns by department, category and channel, with a chart by department." title="Sales Review"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Retail/Reports/Stock-outs.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Stock-outs.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Stock-outs.prpt" isHidden="false" locale="en_US" description="Months in which a product ran out in a warehouse, by warehouse: days out and units sold." title="Stock-outs"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Reports/Store Scorecard.prpt">
+        <ExportManifestProperty>
+            <EntityMetaData name="Store Scorecard.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Store Scorecard.prpt" isHidden="false" locale="en_US" description="Each store's year: net sales, orders, units and returns, by store region, with return rates above 7% in red." title="Store Scorecard"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>

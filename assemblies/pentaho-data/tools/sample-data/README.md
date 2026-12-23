@@ -106,8 +106,10 @@ Further arguments, `Cube/Measure/Dimension`, name a pair that is empty by design
 
 ## Reports made in the web Report Designer
 
-Seven of the `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/Reports` were made in the web Report
-Designer, on the metadata domains. `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
+Nine of the `.prpt` files were made in the web Report Designer, on the metadata domains: seven under
+`samples/public/{Meridian Health,Flowboard SaaS}/Reports`, and Sales Review and Store Scorecard under
+`samples/public/Retail/Reports` (each started as a Quick report and was finished in Designer mode: a Year prompt listing
+the years in the data, a chart, colours). `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
 stops when one is missing. To change one, edit it in the designer, download it and replace the file here.
 
 The other ten reports are Quick reports saved as `.prpt` from the report editor (CWBA-525): four in Meridian Health
