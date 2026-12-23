@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { isConsoleCall, pluginModalChanged } from './plugin-modal';
 import type { ContentState } from './content-state';
 import { answerAdminPanelLeave, loadOverlay, registerAdminPanel, removeOverlay, type SysAdminPanel } from './plugin-state';
 /*
@@ -203,6 +204,8 @@ export function createMantleBridge(deps: BridgeDeps) {
     },
     /** Plugins (common-ui Glasspane.js) and the console's own dialogs report a modal opening or closing. */
     mantle_notifyGlasspaneListeners(isShown: boolean) {
+      // CWBA-829: a plugin's dialog also dims and blocks the console's chrome while it is open.
+      if (!isConsoleCall()) pluginModalChanged(Boolean(isShown));
       if (isShown) {
         glassPane.dialogs++;
         if (glassPane.shown) return;

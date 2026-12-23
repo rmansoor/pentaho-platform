@@ -67,4 +67,60 @@ public class PipelineRunAccessTest {
     assertTrue( as( "admin", true ).mayUse( suzys( PipelineRunOrigin.RUN_NOW ) ) );
     assertTrue( audit.isEmpty() );
   }
+
+  // --- with the server's real audit writer ---
+
+  @org.junit.Rule
+  public org.junit.rules.TemporaryFolder folder = new org.junit.rules.TemporaryFolder();
+
+  private java.io.File auditing( org.pentaho.platform.api.engine.IAuditEntry writer ) throws Exception {
+    if ( org.pentaho.platform.engine.core.system.PentahoSystem.getApplicationContext() == null ) {
+      org.pentaho.platform.engine.core.system.PentahoSystem.setApplicationContext(
+        new org.pentaho.platform.engine.core.system.StandaloneApplicationContext( folder.getRoot().getPath(), "" ) );
+    }
+    org.pentaho.platform.engine.core.system.PentahoSystem.clearObjectFactory();
+    if ( writer != null ) {
+      org.pentaho.platform.engine.core.system.PentahoSystem.registerReference( new org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference<>(
+        org.pentaho.platform.api.engine.IAuditEntry.class, writer, new java.util.HashMap<>(), 0 ), org.pentaho.platform.api.engine.IAuditEntry.class );
+    }
+    return new java.io.File( folder.getRoot(), "system/logs/audit/PentahoAuditLog.log" );
+  }
+
+  private PipelineRunAccess suzyWithTheRealWriter() {
+    return new PipelineRunAccess( () -> "suzy", () -> false, PipelineRunAccess::write );
+  }
+
+  @org.junit.After
+  public void forgetTheServer() {
+    org.pentaho.platform.engine.core.system.PentahoSystem.clearObjectFactory();
+    org.pentaho.platform.engine.core.system.PentahoSystem.setApplicationContext( null );
+  }
+
+  @Test
+  public void aReadIsWrittenToTheServersAuditFile() throws Exception {
+    java.io.File log = auditing( null );
+    org.pentaho.platform.engine.services.audit.AuditFileEntry writer = new org.pentaho.platform.engine.services.audit.AuditFileEntry();
+    auditing( writer );
+    assertTrue( suzyWithTheRealWriter().openLog( suzys( PipelineRunOrigin.RUN_NOW ) ) );
+    String written = java.nio.file.Files.readString( log.toPath() );
+    assertTrue( written, written.contains( "\tr1\tr1\t/public/a.kjb\tpipeline run log\tsuzy\texecution\tread\tsuzy\t" ) );
+  }
+
+  @Test
+  public void whenTheRecordCantBeWrittenThereIsNoLog() throws Exception {
+    java.io.File log = auditing( null );
+    org.pentaho.platform.engine.services.audit.AuditFileEntry writer = new org.pentaho.platform.engine.services.audit.AuditFileEntry();
+    auditing( writer );
+    // the file can't be opened for writing: a folder stands where it should be
+    java.nio.file.Files.createDirectories( log.toPath() );
+    assertFalse( suzyWithTheRealWriter().openLog( suzys( PipelineRunOrigin.RUN_NOW ) ) );
+  }
+
+  @Test
+  public void withoutAnyAuditWriterThereIsNoLogButAChosenNullWriterIsRespected() throws Exception {
+    auditing( null );
+    assertFalse( suzyWithTheRealWriter().openLog( suzys( PipelineRunOrigin.RUN_NOW ) ) );
+    auditing( new org.pentaho.platform.engine.core.audit.NullAuditEntry() );
+    assertTrue( suzyWithTheRealWriter().openLog( suzys( PipelineRunOrigin.RUN_NOW ) ) );
+  }
 }

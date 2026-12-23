@@ -191,7 +191,7 @@ export function ReportList({ reports, label, missing }: { reports: Array<Pick<Li
             <FileText size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-muted" />
             <span className="min-w-0 flex-1">
               <span className="font-semibold">{r.title}</span>{' '}
-              <span className="rounded-full bg-divider px-1.5 py-0.5 text-[11px] font-semibold text-fg-soft">{TYPES.includes(r.type as (typeof TYPES)[number]) ? t(`datasets.lineage.types.${r.type as (typeof TYPES)[number]}`) : r.type}</span>
+              <span className="rounded-full bg-divider px-1.5 py-0.5 text-[12px] font-semibold text-fg-soft">{TYPES.includes(r.type as (typeof TYPES)[number]) ? t(`datasets.lineage.types.${r.type as (typeof TYPES)[number]}`) : r.type}</span>
               <span className="block truncate text-[12px] text-fg-muted" title={r.path}>
                 {r.path.slice(0, r.path.lastIndexOf('/')) || '/'}
               </span>

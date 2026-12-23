@@ -32,13 +32,13 @@ async function cancelLeftover(page: Page) {
 }
 
 async function choosePackage(page: Page, file: string) {
-  await openAdmin(page, 'Plugins');
+  await openAdmin(page, 'Installed plugins');
   await expect(table(page)).toBeVisible();
   await page.getByLabel('Plugin package (.hpk)').setInputFiles(join(PACKAGES!, file));
 }
 
 test('Plugins lists the server’s plugins, the built-in ones running', { tag: ['@PM-01'] }, async ({ page }) => {
-  await openAdmin(page, 'Plugins');
+  await openAdmin(page, 'Installed plugins');
   const rows = table(page).getByRole('row');
   await expect(rows.filter({ hasText: 'Comes with Helix' }).first()).toBeVisible();
   await expect(rows.filter({ hasText: 'Comes with Helix' }).filter({ hasText: 'Running' }).first()).toBeVisible();

@@ -549,7 +549,7 @@ function PrincipalPicker({
           {names.map((n) => (
             <li key={n} className="flex items-center gap-1 rounded-control border border-border px-2 py-0.5 text-[12.5px]">
               <span>{n}</span>
-              {unknown.includes(n) && <span className="text-[11.5px] text-danger-fg">{t('datasets.vfs.notFound')}</span>}
+              {unknown.includes(n) && <span className="text-[12px] text-danger-fg">{t('datasets.vfs.notFound')}</span>}
               <button
                 type="button"
                 aria-label={t('datasets.vfs.removeShare', { name: n })}

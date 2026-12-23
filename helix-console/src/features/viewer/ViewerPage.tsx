@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Blockable } from '../../shell/Blockable';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
 import { Button, IconButton, Menu, type MenuItem } from '@helix/ui';
@@ -195,7 +196,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
       {/* CWBA-782: the breadcrumb is one line of its own; the title and the actions share the next and never wrap. */}
-      <header className="flex flex-col gap-1 px-4 pb-3 md:px-8">
+      <Blockable><header className="flex flex-col gap-1 px-4 pb-3 md:px-8">
         <nav aria-label={t('files.breadcrumb')} className="min-w-0 text-[13px] text-fg-muted">
           <a
             href={`?path=${encodeURIComponent(folder)}`}
@@ -277,7 +278,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
         )}
         </div>
         </div>
-      </header>
+      </header></Blockable>
 
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
         {openers.isPending || (isPipeline && runs.isPending) ? (

@@ -14,11 +14,12 @@ package org.pentaho.platform.plugin.services.pipelines;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.AuditException;
+import org.pentaho.platform.api.engine.IAuditEntry;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.pipelines.IPipelineRunLogAccess;
 import org.pentaho.platform.api.pipelines.PipelineRun;
-import org.pentaho.platform.engine.core.audit.AuditHelper;
 import org.pentaho.platform.engine.core.audit.MessageTypes;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -32,9 +33,9 @@ public class PipelineRunAccess implements IPipelineRunLogAccess {
   private static final Log logger = LogFactory.getLog( PipelineRunAccess.class );
   static final String OBJECT_TYPE = "pipeline run log";
 
-  /** The audit record of one read. */
+  /** The audit record of one read; throws when it wasn't written. */
   interface Audit {
-    void read( PipelineRun run, String reader );
+    void read( PipelineRun run, String reader ) throws Exception;
   }
 
   private final Supplier<String> user;
@@ -48,8 +49,7 @@ public class PipelineRunAccess implements IPipelineRunLogAccess {
     }, () -> {
       IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( AdministerSecurityAction.NAME );
-    }, ( run, reader ) -> AuditHelper.audit( run.id(), reader, run.path() == null ? OBJECT_TYPE : run.path(), OBJECT_TYPE, run.id(),
-      MessageTypes.EXECUTION, "read", run.user(), 0, null ) );
+    }, PipelineRunAccess::write );
   }
 
   PipelineRunAccess( Supplier<String> user, BooleanSupplier administrator, Audit audit ) {
@@ -72,13 +72,32 @@ public class PipelineRunAccess implements IPipelineRunLogAccess {
     return isSignedIn() && ( user.get().equals( run.user() ) || administrator.getAsBoolean() );
   }
 
+  /**
+   * Writes the record with the server's audit writer itself: AuditHelper would swallow a failure. An administrator who
+   * chose not to audit (NullAuditEntry) is respected; with no writer at all, nothing can be recorded, so nothing is read.
+   */
+  static void write( PipelineRun run, String reader ) throws AuditException {
+    IAuditEntry entry = PentahoSystem.get( IAuditEntry.class, null );
+    if ( entry == null ) {
+      throw new AuditException( "No audit writer is set up" );
+    }
+    entry.auditAll( run.id(), run.id(), run.path() == null ? OBJECT_TYPE : run.path(), OBJECT_TYPE, reader, MessageTypes.EXECUTION,
+      "read", run.user(), null, 0 );
+  }
+
+  /** True only once the read's audit record is written, so a log is never given without one. */
   @Override
   public boolean openLog( PipelineRun run ) {
     if ( !mayUse( run ) ) {
       logger.warn( "The log of run " + run.id() + " was refused to " + user.get() );
       return false;
     }
-    audit.read( run, user.get() );
-    return true;
+    try {
+      audit.read( run, user.get() );
+      return true;
+    } catch ( Exception e ) {
+      logger.error( "The log of run " + run.id() + " isn't given to " + user.get() + ": its audit record couldn't be written", e );
+      return false;
+    }
   }
 }
