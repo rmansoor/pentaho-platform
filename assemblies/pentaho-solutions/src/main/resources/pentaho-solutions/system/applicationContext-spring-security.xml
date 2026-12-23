@@ -622,7 +622,7 @@
                  or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
             <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
                  are the proof; each client address is limited, and every refusal of a grant looks the same. -->
-            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve|connections/native)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <!-- [helix] CWBA-741: a worker run's vfsc:// files, through its VFS grant. POST without a query; reading (GET) and
                  writing (PUT) name the connection and path in the query, which the run's signature covers. -->
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
@@ -717,7 +717,7 @@
                  or the run's token, not with a sign-in. Only these two addresses, only POST, a run id in UUID form, no query. -->
             <!-- [helix] CWBA-624d: run grants. Only these three addresses, only POST, no query. The grant and the run's signature
                  are the proof; each client address is limited, and every refusal of a grant looks the same. -->
-            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="\A/api/grants/v1/(bind|renew|connections/resolve|connections/native)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <!-- [helix] CWBA-741: a worker run's vfsc:// files, through its VFS grant. POST without a query; reading (GET) and
                  writing (PUT) name the connection and path in the query, which the run's signature covers. -->
             <bean parent="accessRule" p:pattern="\A/api/grants/v1/vfs/(list|stat|exists|probe|mkdir|delete)\Z" p:method="POST" p:access="Anonymous,Authenticated" />

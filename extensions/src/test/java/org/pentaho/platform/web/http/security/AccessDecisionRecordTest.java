@@ -100,6 +100,7 @@ public class AccessDecisionRecordTest {
     { "/api/grants/v1/vfs/stat", null, null }, { "/api/grants/v1/vfs/stat", null, "x=1" },
     { "/api/grants/v1/vfs/read", null, "connection=Sales&path=in.csv" }, { "/api/grants/v1/vfs/read", null, null },
     { "/api/grants/v1/vfs/write", null, "connection=Sales&path=out.csv" }, { "/api/grants/v1/vfs/rename", null, null },
+    { "/api/grants/v1/connections/native", null, null },
     { "/content/common-ui/resources/web/a/b.js", null, null }, { "/content/common-ui/resources/web/b.js", null, "v=1" },
     { "/content/common-ui/resources/web/b.css", null, null },
     { "/js/require-js-cfg.js", null, null }, { "/js/require-js-cfg.js", null, "x=1" }, { "/js/require-js-cfg.jsx", null, null },

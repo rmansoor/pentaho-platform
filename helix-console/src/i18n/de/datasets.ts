@@ -961,6 +961,8 @@ export const datasets: Catalog['datasets'] = {
     testing: 'Wird getestet…',
     testOk: 'Verbunden.',
     testFailed: 'Keine Verbindung: {message}',
+    usableByWorkers: 'Für Worker nutzbar',
+    usableByWorkersHelp: 'Tray- und Carte-Worker sowie der PDI-Designer dürfen diese Verbindung in den Schritten „Connector-Eingabe“ und „Connector-Ausgabe“ von Pipelines nutzen, die von Personen ausgeführt werden, für die sie freigegeben ist. Schalten Sie es aus, damit die Verbindung nur auf dem Server bleibt.',
     name: 'Name',
     connector: 'Konnektor',
     chooseConnector: 'Konnektor auswählen',

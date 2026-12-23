@@ -958,6 +958,8 @@ export const datasets = {
     testing: 'Testing…',
     testOk: 'Connected.',
     testFailed: "Couldn't connect: {message}",
+    usableByWorkers: 'Usable by workers',
+    usableByWorkersHelp: 'Tray and Carte workers, and the PDI designer, may use this connection in Connector input and Connector output steps of pipelines run by people it is shared with. Turn it off to keep the connection on the server only.',
     name: 'Name',
     connector: 'Connector',
     chooseConnector: 'Choose a connector',

@@ -970,6 +970,8 @@ export const datasets: Catalog['datasets'] = {
     testing: '正在测试…',
     testOk: '已连接。',
     testFailed: '无法连接：{message}',
+    usableByWorkers: '可供工作节点使用',
+    usableByWorkersHelp: 'Tray 和 Carte 工作节点以及 PDI 设计器，可以在共享对象运行的管道的“连接器输入”和“连接器输出”步骤中使用此连接。关闭后，此连接仅在服务器上使用。',
     name: '名称',
     connector: '连接器',
     chooseConnector: '选择连接器',

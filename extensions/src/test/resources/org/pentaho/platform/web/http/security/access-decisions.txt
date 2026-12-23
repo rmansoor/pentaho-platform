@@ -371,6 +371,13 @@ filterInvocationInterceptor DELETE /api/grants/v1/vfs/rename - | A A A A A D D N
 filterInvocationInterceptor PATCH /api/grants/v1/vfs/rename - | A A A A A D D N
 filterInvocationInterceptor HEAD /api/grants/v1/vfs/rename - | A A A A A D D N
 filterInvocationInterceptor OPTIONS /api/grants/v1/vfs/rename - | A A A A A D D N
+filterInvocationInterceptor GET /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptor POST /api/grants/v1/connections/native - | A A A A A D A N
+filterInvocationInterceptor PUT /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptor DELETE /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptor PATCH /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptor HEAD /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptor OPTIONS /api/grants/v1/connections/native - | A A A A A D D N
 filterInvocationInterceptor GET /content/common-ui/resources/web/a/b.js - | A A A A A D A N
 filterInvocationInterceptor POST /content/common-ui/resources/web/a/b.js - | A A A A A D A N
 filterInvocationInterceptor PUT /content/common-ui/resources/web/a/b.js - | A A A A A D A N
@@ -1372,6 +1379,13 @@ filterInvocationInterceptorForWS DELETE /api/grants/v1/vfs/rename - | A A A A A 
 filterInvocationInterceptorForWS PATCH /api/grants/v1/vfs/rename - | A A A A A D D N
 filterInvocationInterceptorForWS HEAD /api/grants/v1/vfs/rename - | A A A A A D D N
 filterInvocationInterceptorForWS OPTIONS /api/grants/v1/vfs/rename - | A A A A A D D N
+filterInvocationInterceptorForWS GET /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptorForWS POST /api/grants/v1/connections/native - | A A A A A D A N
+filterInvocationInterceptorForWS PUT /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptorForWS DELETE /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptorForWS PATCH /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptorForWS HEAD /api/grants/v1/connections/native - | A A A A A D D N
+filterInvocationInterceptorForWS OPTIONS /api/grants/v1/connections/native - | A A A A A D D N
 filterInvocationInterceptorForWS GET /content/common-ui/resources/web/a/b.js - | A A A A A A A A
 filterInvocationInterceptorForWS POST /content/common-ui/resources/web/a/b.js - | A A A A A A A A
 filterInvocationInterceptorForWS PUT /content/common-ui/resources/web/a/b.js - | A A A A A A A A
