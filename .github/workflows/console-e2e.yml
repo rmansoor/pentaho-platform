@@ -21,6 +21,8 @@ on:
       - 'helix-console/playwright.config.ts'
       - '.github/workflows/console-e2e.yml'
       - '.github/ci-oak-smoke.sh'
+      # the sign-in page the e2e drives (LOG-01..03)
+      - 'assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp'
 
 permissions:
   contents: read
@@ -68,6 +70,8 @@ jobs:
             helix-console
             # PdiStatusTab.test.tsx imports a fixture from the backend tests; the build (tsc) needs it on disk.
             extensions/src/test/resources/PdiJobEntriesResourceTest
+            # the sign-in page, put on the server for a pull request (LOG-01..03)
+            assemblies/pentaho-war/src/main/webapp/jsp
 
       - name: Download the plugins
         run: |
@@ -133,7 +137,8 @@ jobs:
             > "$SRV/pentaho-solutions/system/.plugin-manager/plugin-manager.properties"
           echo "HELIX_E2E_PACKAGES=$PKGS" >> "$GITHUB_ENV"
 
-      # The published build has the console of helix-rebrand; a pull request's tests need the pull request's console.
+      # The published build has the console of helix-rebrand; a pull request's tests need the pull request's console
+      # and sign-in page.
       - name: Use the pull request's console
         if: ${{ github.event_name == 'pull_request' }}
         working-directory: helix-console
@@ -142,6 +147,10 @@ jobs:
           served="$WORK/run/pentaho-server/tomcat/webapps/pentaho/console"
           [ -f "$served/index.html" ] || { echo "::error::No console at $served"; exit 1; }
           rm -rf "$served" && cp -R dist "$served"
+          # and its sign-in page: Tomcat recompiles a changed JSP on its next request
+          jsp="$WORK/run/pentaho-server/tomcat/webapps/pentaho/jsp/PUCLogin.jsp"
+          [ -f "$jsp" ] || { echo "::error::No sign-in page at $jsp"; exit 1; }
+          cp ../assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp "$jsp"
 
       # Chrome comes with the runner (playwright.config.ts asks for it), so no browser is downloaded.
       - name: Run the tests
