@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, PlugZap, XCircle } from 'lucide-react';
 import { Button, cn, Dialog, toast } from '@helix/ui';
@@ -61,6 +61,9 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
     enabled: target.kind === 'edit',
   });
   const [form, setForm] = useState<ConnectionForm | null>(target.kind === 'new' ? empty() : null);
+  // set once Test or Create was pressed with something missing (CWBA-785)
+  const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const formId = useId();
 
@@ -127,16 +130,44 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           : null;
   const body = () => connectionBody(form, types.data);
 
+  // Test or Create pressed with something missing: mark that field, say why under it and go there (CWBA-785, C3).
+  const problemField: 'name' | 'host' | 'database' | null =
+    !form.name.trim() || /[/\\:]/.test(form.name)
+      ? 'name'
+      : isConnector
+        ? null
+        : native && !form.host.trim()
+          ? 'host'
+          : !form.database.trim()
+            ? 'database'
+            : null;
+  const errorAt = (field: 'name' | 'host' | 'database') => (tried && problemField === field ? problem : null);
+  const showProblem = () => {
+    setTried(true);
+    if (problemField) formRef.current?.querySelector<HTMLInputElement>(`[data-field="${problemField}"]`)?.focus();
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!problem && !save.isPending) save.mutate({ name: form.name.trim(), body: body() });
+    if (problem) return showProblem();
+    if (!save.isPending) save.mutate({ name: form.name.trim(), body: body() });
   };
 
   return (
     <div className="flex h-full flex-col">
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label={t('datasources.connection.name')}>
-          {(id) => <input id={id} value={form.name} disabled={target.kind === 'edit'} onChange={(e) => set('name', e.target.value)} className={inputClass} />}
+      <form id={formId} ref={formRef} onSubmit={submit} className="flex flex-col gap-5">
+        <Field label={t('datasources.connection.name')} error={errorAt('name')}>
+          {(id, { className, ...invalid }) => (
+            <input
+              id={id}
+              data-field="name"
+              value={form.name}
+              disabled={target.kind === 'edit'}
+              onChange={(e) => set('name', e.target.value)}
+              {...invalid}
+              className={cn(inputClass, className)}
+            />
+          )}
         </Field>
         <Field label={t('datasources.connection.type')}>
           {(id) => (
@@ -221,15 +252,19 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
         ) : native ? (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
-              <Field label={t('datasources.connection.host')}>
-                {(id) => <input id={id} value={form.host} onChange={(e) => set('host', e.target.value)} className={inputClass} />}
+              <Field label={t('datasources.connection.host')} error={errorAt('host')}>
+                {(id, { className, ...invalid }) => (
+                  <input id={id} data-field="host" value={form.host} onChange={(e) => set('host', e.target.value)} {...invalid} className={cn(inputClass, className)} />
+                )}
               </Field>
               <Field label={t('datasources.connection.port')}>
                 {(id) => <input id={id} inputMode="numeric" value={form.port} onChange={(e) => set('port', e.target.value)} className={inputClass} />}
               </Field>
             </div>
-            <Field label={t('datasources.connection.database')}>
-              {(id) => <input id={id} value={form.database} onChange={(e) => set('database', e.target.value)} className={inputClass} />}
+            <Field label={t('datasources.connection.database')} error={errorAt('database')}>
+              {(id, { className, ...invalid }) => (
+                <input id={id} data-field="database" value={form.database} onChange={(e) => set('database', e.target.value)} {...invalid} className={cn(inputClass, className)} />
+              )}
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('datasources.connection.user')}>
@@ -241,8 +276,17 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
             </div>
           </>
         ) : (
-          <Field label={t('datasources.connection.jndiName')} hint={t('datasources.connection.jndiHint')}>
-            {(id) => <input id={id} value={form.database} onChange={(e) => set('database', e.target.value)} className={cn(inputClass, 'font-mono text-[13px]')} />}
+          <Field label={t('datasources.connection.jndiName')} hint={t('datasources.connection.jndiHint')} error={errorAt('database')}>
+            {(id, { className, ...invalid }) => (
+              <input
+                id={id}
+                data-field="database"
+                value={form.database}
+                onChange={(e) => set('database', e.target.value)}
+                {...invalid}
+                className={cn(inputClass, 'font-mono text-[13px]', className)}
+              />
+            )}
           </Field>
         )}
 
@@ -263,7 +307,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           size="sm"
           icon={<PlugZap size={15} aria-hidden="true" />}
           aria-disabled={!!problem || test.isPending}
-          onClick={() => !problem && !test.isPending && test.mutate(body())}
+          onClick={() => (problem ? showProblem() : !test.isPending && test.mutate(body()))}
         >
           {test.isPending ? t('datasources.connection.testing') : t('datasources.connection.test')}
         </Button>
@@ -275,14 +319,31 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** what is missing here, once Test or Create was pressed (CWBA-785) */
+  error?: string | null;
+  children: (id: string, invalid: { 'aria-invalid'?: true; 'aria-describedby'?: string; className?: string }) => ReactNode;
+}) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-semibold text-fg-soft">
         {label}
       </label>
-      {children(id)}
+      {children(id, error ? { 'aria-invalid': true, 'aria-describedby': errorId, className: 'border-danger-fg' } : {})}
+      {error && (
+        <p id={errorId} className="m-0 text-[12.5px] font-semibold text-danger-fg">
+          {error}
+        </p>
+      )}
       {hint && <p className="m-0 text-[12.5px] text-fg-muted">{hint}</p>}
     </div>
   );
