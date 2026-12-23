@@ -21,6 +21,7 @@ import org.pentaho.helix.plugins.Refusal;
 import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPluginManager;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
@@ -32,6 +33,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.LiveConnectorInstall;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
@@ -53,6 +55,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -115,6 +118,46 @@ public class PluginManagerV1Resource {
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the installed plugins can't be listed", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * The upgrade check for the Legacy dashboards (CWBA-774): the CDF and CDE dashboards, CDA queries and action sequences
+   * that use CDF in the repository, with owner and last change, and whether the four Legacy dashboards packages are
+   * installed. {@code format=csv} answers the list as CSV, for the command line (with a Plugin Manager token).
+   */
+  @GET
+  @Path( "/legacy-dashboards" )
+  @Produces( { APPLICATION_JSON, "text/csv" } )
+  @Facet( name = "Unsupported" )
+  public Response legacyDashboards( @QueryParam( "format" ) String format ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      LegacyDashboardFiles.Result r = LegacyDashboardFiles.find( legacySource(), registeredPlugins() );
+      if ( "csv".equalsIgnoreCase( format ) ) {
+        return Response.ok( LegacyDashboardFiles.csv( r ), "text/csv; charset=UTF-8" )
+          .header( "Content-Disposition", "attachment; filename=\"legacy-dashboards.csv\"" ).build();
+      }
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "installed", r.installed() );
+      body.put( "packages", LegacyDashboardFiles.PACKAGES );
+      body.put( "truncated", r.truncated() );
+      List<Map<String, Object>> files = new java.util.ArrayList<>();
+      for ( LegacyDashboardFiles.Found f : r.files() ) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put( "path", f.path() );
+        m.put( "kind", f.kind() );
+        m.put( "owner", f.owner() );
+        m.put( "lastModified", f.lastModified() == null ? null : f.lastModified().toInstant().toString() );
+        files.add( m );
+      }
+      body.put( "files", files );
+      return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
+    } catch ( IOException | RuntimeException e ) {
+      log.error( "Plugin Manager: the legacy dashboards check failed", e );
       return Response.serverError().build();
     }
   }
@@ -747,6 +790,15 @@ public class PluginManagerV1Resource {
 
   protected AccessTokenStore tokens() {
     return PluginManagerTokens.store();
+  }
+
+  protected LegacyDashboardFiles.Source legacySource() {
+    return LegacyDashboardFiles.of( PentahoSystem.get( IUnifiedRepository.class ) );
+  }
+
+  protected List<String> registeredPlugins() {
+    IPluginManager pm = PentahoSystem.get( IPluginManager.class );
+    return pm == null ? List.of() : pm.getRegisteredPlugins();
   }
 
   protected PluginInventory inventory() {

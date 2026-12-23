@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
-import type { InstalledPlugins, PluginActions } from '../plugin-manager';
+import type { InstalledPlugins, LegacyDashboards, PluginActions } from '../plugin-manager';
 import { createFixturePluginActions } from './plugin-fixture';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
@@ -178,7 +178,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
 };
 
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -204,7 +204,10 @@ export function createFixtureAdminSource(
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
   const passwords = new Map<string, string>([['admin', 'password']]);
-  const pluginState = { current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS) };
+  const pluginState = {
+    current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
+    legacy: options.legacyDashboards == null ? undefined : structuredClone(options.legacyDashboards),
+  };
   const pluginActions = createFixturePluginActions(pluginState, passwords);
   const PERMS = [
     ['org.pentaho.repository.read', 'Read Content'],

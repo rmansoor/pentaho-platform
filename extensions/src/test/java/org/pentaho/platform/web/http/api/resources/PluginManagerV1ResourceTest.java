@@ -69,6 +69,54 @@ public class PluginManagerV1ResourceTest {
   }
 
   @Test
+  public void theLegacyDashboardsCheckListsFilesAsJsonOrCsvForPluginManagersOnly() throws Exception {
+    org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source repo =
+      new org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source() {
+        @Override
+        public List<org.pentaho.platform.api.repository2.unified.RepositoryFile> children( String folder ) {
+          return "/public".equals( folder ) ? List.of(
+            new org.pentaho.platform.api.repository2.unified.RepositoryFile.Builder( "1", "board.wcdf" )
+              .path( "/public/board.wcdf" ).build() ) : List.of();
+        }
+
+        @Override
+        public String text( org.pentaho.platform.api.repository2.unified.RepositoryFile file, int max ) {
+          return "";
+        }
+
+        @Override
+        public String owner( org.pentaho.platform.api.repository2.unified.RepositoryFile file ) {
+          return "suzy";
+        }
+      };
+    java.util.function.Function<Boolean, PluginManagerV1Resource> make = ok -> new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return ok;
+      }
+
+      @Override
+      protected org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source legacySource() {
+        return repo;
+      }
+
+      @Override
+      protected List<String> registeredPlugins() {
+        return List.of( "common-ui" );
+      }
+    };
+    assertEquals( 403, make.apply( false ).legacyDashboards( null ).getStatus() );
+    Response json = make.apply( true ).legacyDashboards( null );
+    assertEquals( 200, json.getStatus() );
+    JsonNode body = new ObjectMapper().readTree( (String) json.getEntity() );
+    assertFalse( body.get( "installed" ).asBoolean() );
+    assertEquals( "/public/board.wcdf", body.get( "files" ).get( 0 ).get( "path" ).asText() );
+    assertEquals( "suzy", body.get( "files" ).get( 0 ).get( "owner" ).asText() );
+    Response csv = make.apply( true ).legacyDashboards( "csv" );
+    assertEquals( "path,kind,owner,lastModified\n/public/board.wcdf,wcdf,suzy,\n", csv.getEntity() );
+  }
+
+  @Test
   public void onlyAdministratorsMayInstall() {
     Response r = resource( false, null ).stage( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ),
       PluginStager.Action.INSTALL );

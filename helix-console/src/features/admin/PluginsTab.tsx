@@ -14,6 +14,7 @@ import {
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
 import { ScriptTokens } from './ScriptTokens';
+import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -131,6 +132,7 @@ export function PluginsTab() {
           onCancel={(c) => void apply({ run: () => actions.cancel(c.id), done: t('admin.plugins.cancelled', { name: nameOf(c.id) }) })}
         />
       )}
+      <LegacyDashboardsCheck actions={actions} />
       <Card className="overflow-hidden">
         {shown.length === 0 ? (
           <p className="m-0 px-[18px] py-10 text-center font-semibold">{t('admin.plugins.none')}</p>
