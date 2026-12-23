@@ -103,6 +103,11 @@ record Layout( Path server ) {
     return server.resolve( "pentaho-solutions" );
   }
 
+  /** The server's {@code pentaho-solutions/system}. */
+  Path system() {
+    return solutions().resolve( "system" );
+  }
+
   Path serverProperties() {
     return solutions().resolve( "system" ).resolve( "server.properties" );
   }
