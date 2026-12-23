@@ -407,6 +407,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     providers: {
       title: '身份提供程序',
+      showOnSignIn: '在登录页显示',
+      hiddenOnSignIn: '登录页已隐藏',
+      showOnSignInHint: '隐藏的提供程序在登录页面上没有按钮。它自己的登录地址和 API 令牌仍然有效。',
       hint: '每个身份提供程序都会在登录页面上添加一个“使用…登录”按钮。请先在提供程序处注册 Helix；它会提供颁发者 URL、客户端 ID 和密钥。',
       none: '尚无身份提供程序。用户只能使用其 Helix 密码登录。',
       add: '添加身份提供程序',
@@ -552,7 +555,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: '登录页面',
       autoRedirect: '直接转到身份提供程序',
       autoRedirectHint: '登录页面将跳过密码表单。紧急管理员仍可在 /pentaho/Login?local=1 登录。',
-      autoRedirectNeedsOne: '仅在恰好有一个身份提供程序时可用。',
+      autoRedirectNeedsOne: '仅在登录页恰好显示一个身份提供程序时可用。',
     },
     problems: {
       id: '请输入 ID：字母、数字、“-”和“_”。',
@@ -565,7 +568,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       group: '请在每个角色映射中输入组名，或移除空行。',
       groupTwice: '某个组被映射了两次。',
       roles: '请为每个组至少选择一个角色。',
-      autoRedirect: '直接转到身份提供程序需要恰好一个提供程序。',
+      autoRedirect: '直接转到身份提供程序需要登录页恰好显示一个提供程序。',
       presetField: '{field}：此提供程序必填。',
       presetInvalid: '{field}：{why}。',
       why: {

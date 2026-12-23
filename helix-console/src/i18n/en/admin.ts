@@ -404,6 +404,9 @@ export const admin = {
     },
     providers: {
       title: 'Identity providers',
+      showOnSignIn: 'Show on sign-in',
+      hiddenOnSignIn: 'Hidden on sign-in',
+      showOnSignInHint: 'A hidden provider gets no button on the sign-in page. Its own sign-in address and API tokens still work.',
       hint: 'Each one adds a “Sign in with …” button to the sign-in page. Register Helix with the provider first; it gives you the issuer URL, client ID and secret.',
       none: 'No identity providers yet. People sign in with their Helix password only.',
       add: 'Add identity provider',
@@ -549,7 +552,7 @@ export const admin = {
       title: 'Sign-in page',
       autoRedirect: 'Go straight to the identity provider',
       autoRedirectHint: 'The sign-in page skips the password form. The break-glass administrator can still sign in at /pentaho/Login?local=1.',
-      autoRedirectNeedsOne: 'Available with exactly one identity provider.',
+      autoRedirectNeedsOne: 'Available with exactly one identity provider shown on sign-in.',
     },
     problems: {
       id: 'Enter an ID: letters, digits, “-” and “_”.',
@@ -562,7 +565,7 @@ export const admin = {
       group: 'Enter a group name in every role mapping, or remove the empty row.',
       groupTwice: 'A group is mapped twice.',
       roles: 'Choose at least one role for each group.',
-      autoRedirect: 'Going straight to the identity provider needs exactly one provider.',
+      autoRedirect: 'Going straight to the identity provider needs exactly one provider shown on sign-in.',
       presetField: '{field}: required for this provider.',
       presetInvalid: '{field}: {why}.',
       why: {

@@ -98,6 +98,29 @@ public class SsoSettingsResourceTest {
     assertEquals( "Administrator", body( r ).path( "roleMap" ).get( 0 ).path( "roles" ).get( 0 ).asText() );
   }
 
+  @Test
+  public void showOnSignInIsSavedOnlyWhenHiddenAndAnOlderScreenLeavesItAlone() throws Exception {
+    assertTrue( body( resource.get() ).path( "registrations" ).get( 0 ).path( "showOnSignIn" ).asBoolean() );
+
+    String version = body( resource.get() ).path( "version" ).asText();
+    JsonNode out = body( resource.put( null, save( version, "{\"kind\":\"keep\"}" ).replace( "\"displayName\":", "\"showOnSignIn\":false,\"displayName\":" ) ) );
+    assertTrue( out.path( "problem" ).asText(), out.path( "saved" ).asBoolean() );
+    assertTrue( Files.readString( path ).contains( "sso.registration.kc.show-on-sign-in=false" ) );
+    assertFalse( out.path( "registrations" ).get( 0 ).path( "showOnSignIn" ).asBoolean() );
+    assertFalse( live.showOnSignIn( "kc" ) );
+
+    // a screen that knows nothing of it keeps what the file says
+    out = body( resource.put( null, save( out.path( "version" ).asText(), "{\"kind\":\"keep\"}" ) ) );
+    assertTrue( out.path( "saved" ).asBoolean() );
+    assertTrue( Files.readString( path ).contains( "sso.registration.kc.show-on-sign-in=false" ) );
+
+    // shown again: the key goes, shown being the default
+    out = body( resource.put( null, save( out.path( "version" ).asText(), "{\"kind\":\"keep\"}" ).replace( "\"displayName\":", "\"showOnSignIn\":true,\"displayName\":" ) ) );
+    assertTrue( out.path( "saved" ).asBoolean() );
+    assertFalse( Files.readString( path ).contains( "show-on-sign-in" ) );
+    assertTrue( live.showOnSignIn( "kc" ) );
+  }
+
   private void withAKeyFile() throws Exception {
     Files.writeString( path, Files.readString( path ).replace( "sso.registration.kc.client-secret=very-secret-value",
       "sso.registration.kc.client-auth=private_key_jwt\nsso.registration.kc.client-key=/secret/place/kc.p12\n"

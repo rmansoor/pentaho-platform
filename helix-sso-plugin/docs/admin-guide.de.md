@@ -558,6 +558,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | --- | --- | --- |
 | `sso.registrations` | (keine) | Durch Kommas getrennte IDs der Identitätsanbieter, aus Buchstaben, Ziffern, `_` und `-`. Jede ID erscheint in den URLs oben und erhält eine eigene Schaltfläche **Mit … anmelden**. |
 | `sso.registration.<id>.display-name` | die ID | Der Name auf der Schaltfläche: „Mit *Firmenanmeldung* anmelden“. |
+| `sso.registration.<id>.show-on-sign-in` | `true` | `false` entfernt die Schaltfläche des Anbieters von der Anmeldeseite. Sonst ändert sich nichts: seine eigene Anmeldeadresse (`/pentaho/oauth2/authorization/<id>`) und seine Bearer-Token funktionieren weiter. |
 | `sso.registration.<id>.provider` | `oidc` | Eine Voreinstellung: `entra` (auch `azure`), `google`, `okta`, `auth0`, `cognito`, `keycloak` oder `oidc` für jeden anderen Anbieter. Eine Voreinstellung ermittelt den Aussteller aus den Einstellungen unten und wählt die Claims, die dieser Anbieter sendet. |
 | `sso.registration.<id>.issuer-uri` | aus der Voreinstellung; sonst Pflicht | Der Aussteller des Identitätsanbieters (http oder https). Helix liest sein Discovery-Dokument bei der ersten Verwendung, der Server startet also auch, wenn der Anbieter nicht erreichbar ist. Wenn gesetzt, hat sie Vorrang vor der Voreinstellung. |
 | `sso.registration.<id>.tenant` | (entra: Pflicht) | Die Entra-Verzeichnis-ID (Mandanten-ID) oder eine bestätigte Domain; `organizations` oder `common` für mehrere Mandanten. |
@@ -606,7 +607,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 
 | Einstellung | Standard | Wirkung |
 | --- | --- | --- |
-| `sso.auto-redirect` | `false` | Bei genau einem Anbieter führt `/pentaho/Login` direkt zu ihm. `/pentaho/Login?local=1` zeigt immer das Passwortformular. |
+| `sso.auto-redirect` | `false` | Bei genau einem auf der Anmeldeseite angezeigten Anbieter führt `/pentaho/Login` direkt zu ihm; ausgeblendete zählen nicht, und ohne angezeigten Anbieter zeigt die Seite das Passwortformular. `/pentaho/Login?local=1` zeigt immer das Passwortformular. |
 | `sso.post-login-url` | `/console/home` | Wohin Personen nach der Anmeldung kommen, wenn sie nicht auf dem Weg zu einer anderen Seite waren. Das klassische `/Home` funktioniert weiter: Es leitet zur Helix-Konsole weiter. |
 
 ### Einstellungen für Zugriffstoken

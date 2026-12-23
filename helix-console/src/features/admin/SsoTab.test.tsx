@@ -143,6 +143,33 @@ describe('Single sign-on settings', () => {
     expect(auto).toBeDisabled();
   });
 
+  it('hides a provider on the sign-in page; going straight to one counts only those shown', async () => {
+    const second = { ...structuredClone(SAMPLE_SSO_SETTINGS.registrations[0]!), id: 'backup', displayName: '' };
+    const admin = createFixtureAdminSource({ ssoSettings: { ...structuredClone(SAMPLE_SSO_SETTINGS), registrations: [...structuredClone(SAMPLE_SSO_SETTINGS.registrations), second] } });
+    const { user } = await openSso(admin);
+    const auto = screen.getByRole('checkbox', { name: 'Go straight to the identity provider' });
+    expect(auto).toBeDisabled();
+    // no display name: named by its id
+    const row = screen.getByText('backup', { selector: 'p.font-semibold' }).closest('li')!;
+    const show = within(row).getByRole('switch', { name: /Show on sign-in/ });
+    expect(show).toHaveAttribute('aria-checked', 'true');
+    await user.click(show);
+    expect(show).toHaveAttribute('aria-checked', 'false');
+    expect(within(row).getByText('Hidden on sign-in')).toBeInTheDocument();
+    expect(auto).toBeEnabled();
+    await user.click(auto);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Single sign-on settings saved/)).toBeInTheDocument();
+    const saved = await admin.getSsoSettings();
+    expect(saved?.registrations.map((r) => [r.id, r.showOnSignIn])).toEqual([['keycloak', true], ['backup', false]]);
+    expect(saved?.autoRedirect).toBe(true);
+
+    // shown again: two on the sign-in page, so going straight to one is off
+    await user.click(show);
+    expect(auto).toBeDisabled();
+    expect(auto).not.toBeChecked();
+  });
+
   it('adds a Google provider: allowed domains are required, and the issuer is worked out', async () => {
     const { user, admin } = await openSso();
     await user.click(screen.getByRole('button', { name: 'Add identity provider' }));
@@ -384,6 +411,8 @@ describe('Single sign-on settings', () => {
     expect(body.registrations[0]).toEqual({
       id: 'kc',
       displayName: null,
+      // not in the edit: shown, the default
+      showOnSignIn: true,
       provider: 'entra',
       issuerUri: null,
       preset: { ...EMPTY_PRESET, tenant: 't1' },

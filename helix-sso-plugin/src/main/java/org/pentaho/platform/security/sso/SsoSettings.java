@@ -44,7 +44,9 @@ import java.util.function.UnaryOperator;
  * {@linkplain #replaceWith replaces} the values without a restart.
  * <pre>
  * sso.registrations=keycloak
- * sso.registration.keycloak.display-name=Company sign-in
+ * sso.registration.keycloak.display-name=Company sign-in     (the id when empty)
+ * sso.registration.keycloak.show-on-sign-in=true      (false: no button on the sign-in page; its own sign-in
+ *                                                    address and bearer tokens still work)
  * sso.registration.keycloak.issuer-uri=https://idp.example.com/realms/helix
  * sso.registration.keycloak.client-id=helix-server
  * sso.registration.keycloak.client-secret=env:HELIX_SSO_KEYCLOAK_SECRET
@@ -66,7 +68,7 @@ import java.util.function.UnaryOperator;
  * sso.reserved-user-names=admin,breakglass
  * sso.link.&lt;id&gt;=&lt;local user&gt;[,&lt;local user&gt;...] or *
  * sso.user-store=repository
- * sso.auto-redirect=false
+ * sso.auto-redirect=false                           (true needs exactly one provider shown on sign-in)
  * sso.tokens.enabled=true
  * sso.tokens.default-days=90
  * sso.tokens.max-days=365
@@ -266,6 +268,8 @@ public class SsoSettings {
     private final Map<String, Set<String>> links;
     private final boolean userStoreEnabled;
     private final boolean autoRedirect;
+    /** Providers with {@code show-on-sign-in=false}: they get no button, nothing else changes. */
+    private final Set<String> hiddenOnSignIn;
     private final boolean tokensEnabled;
     private final int tokenDefaultDays;
     private final int tokenMaxDays;
@@ -300,15 +304,29 @@ public class SsoSettings {
           throw invalid( "sso.registration." + r.id + ".user-roles needs sso.user-store=repository" );
         }
       }
+      Set<String> hidden = new LinkedHashSet<>();
+      for ( Registration r : registrations ) {
+        // no key means shown, so servers set up before this setting keep their buttons
+        String show = reader.get( "sso.registration." + r.id + ".show-on-sign-in", "true" ).toLowerCase( Locale.ROOT );
+        if ( !show.equals( "true" ) && !show.equals( "false" ) ) {
+          throw invalid( "sso.registration." + r.id + ".show-on-sign-in must be true or false" );
+        }
+        if ( show.equals( "false" ) ) {
+          hidden.add( r.id );
+        }
+      }
+      this.hiddenOnSignIn = Collections.unmodifiableSet( hidden );
+      long shown = registrations.size() - hidden.size();
       boolean redirect = Boolean.parseBoolean( reader.get( "sso.auto-redirect", "false" ) );
-      if ( redirect && registrations.size() != 1 ) {
+      if ( redirect && shown > 1 ) {
         if ( skippedShippedDefaults.isEmpty() ) {
-          throw invalid( "sso.auto-redirect=true needs exactly one registration in sso.registrations" );
+          throw invalid( "sso.auto-redirect=true needs exactly one identity provider shown on the sign-in page" );
         }
         // the providers left after skipping the old example: show the sign-in page rather than stop the plugin
         redirect = false;
       }
-      this.autoRedirect = redirect;
+      // none shown: nothing to go to, so the sign-in page shows the password form
+      this.autoRedirect = redirect && shown == 1;
       this.tokensEnabled = Boolean.parseBoolean( reader.get( "sso.tokens.enabled", "true" ) );
       this.tokenMaxDays = reader.number( "sso.tokens.max-days", 365, 1, 3650 );
       this.tokenDefaultDays = reader.number( "sso.tokens.default-days", Math.min( 90, tokenMaxDays ), 1, tokenMaxDays );
@@ -499,7 +517,15 @@ public class SsoSettings {
   }
 
   /**
-   * True when the sign-in page should go straight to the (only) identity provider
+   * False when the provider has {@code show-on-sign-in=false}: the sign-in page has no button for it. Only the page
+   * changes: its own sign-in address and its bearer tokens work as before.
+   */
+  public boolean showOnSignIn( String id ) {
+    return !v.hiddenOnSignIn.contains( id );
+  }
+
+  /**
+   * True when the sign-in page should go straight to the only identity provider shown on it
    * ({@code /Login?local=1} still shows the password form).
    */
   public boolean autoRedirect() {

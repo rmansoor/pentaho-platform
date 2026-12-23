@@ -407,6 +407,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     providers: {
       title: 'Proveedores de identidad',
+      showOnSignIn: 'Mostrar al iniciar sesión',
+      hiddenOnSignIn: 'Oculto al iniciar sesión',
+      showOnSignInHint: 'Un proveedor oculto no tiene botón en la página de inicio de sesión. Su propia dirección de inicio de sesión y los tokens de API siguen funcionando.',
       hint: 'Cada uno añade un botón “Iniciar sesión con …” a la página de inicio de sesión. Registre primero Helix en el proveedor; este le da la URL del emisor, el ID de cliente y el secreto.',
       none: 'Todavía no hay proveedores de identidad. Los usuarios solo inician sesión con su contraseña de Helix.',
       add: 'Añadir proveedor de identidad',
@@ -552,7 +555,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Página de inicio de sesión',
       autoRedirect: 'Ir directamente al proveedor de identidad',
       autoRedirectHint: 'La página de inicio de sesión omite el formulario de contraseña. El administrador de emergencia aún puede iniciar sesión en /pentaho/Login?local=1.',
-      autoRedirectNeedsOne: 'Disponible con exactamente un proveedor de identidad.',
+      autoRedirectNeedsOne: 'Disponible con exactamente un proveedor de identidad mostrado al iniciar sesión.',
     },
     problems: {
       id: 'Introduzca un ID: letras, dígitos, “-” y “_”.',
@@ -565,7 +568,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       group: 'Introduzca un nombre de grupo en cada asignación de roles o quite la fila vacía.',
       groupTwice: 'Un grupo está asignado dos veces.',
       roles: 'Elija al menos un rol para cada grupo.',
-      autoRedirect: 'Para ir directamente al proveedor de identidad se necesita exactamente un proveedor.',
+      autoRedirect: 'Para ir directamente al proveedor de identidad se necesita exactamente un proveedor mostrado al iniciar sesión.',
       presetField: '{field}: obligatorio para este proveedor.',
       presetInvalid: '{field}: {why}.',
       why: {

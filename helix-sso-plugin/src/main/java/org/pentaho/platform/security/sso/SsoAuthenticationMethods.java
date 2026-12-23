@@ -61,6 +61,10 @@ public class SsoAuthenticationMethods implements AutoCloseable {
   static List<AuthenticationMethod> methods( SsoSettings settings ) {
     List<AuthenticationMethod> out = new ArrayList<>();
     for ( SsoSettings.Registration r : settings.registrations() ) {
+      if ( !settings.showOnSignIn( r.id ) ) {
+        // no button; the provider's own sign-in address and bearer tokens still work
+        continue;
+      }
       out.add( new AuthenticationMethod( r.id, TYPE_OIDC, r.displayName, r.startUrl(), settings.autoRedirect() ) );
     }
     return out;

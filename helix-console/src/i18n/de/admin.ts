@@ -406,6 +406,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     providers: {
       title: 'Identitätsanbieter',
+      showOnSignIn: 'Bei der Anmeldung anzeigen',
+      hiddenOnSignIn: 'Bei der Anmeldung ausgeblendet',
+      showOnSignInHint: 'Ein ausgeblendeter Anbieter erhält keine Schaltfläche auf der Anmeldeseite. Seine eigene Anmeldeadresse und API-Token funktionieren weiterhin.',
       hint: 'Jeder fügt der Anmeldeseite eine Schaltfläche „Anmelden mit …“ hinzu. Registrieren Sie Helix zuerst beim Anbieter; dort erhalten Sie Aussteller-URL, Client-ID und Geheimnis.',
       none: 'Noch keine Identitätsanbieter. Die Anmeldung erfolgt nur mit dem Helix-Kennwort.',
       add: 'Identitätsanbieter hinzufügen',
@@ -551,7 +554,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Anmeldeseite',
       autoRedirect: 'Direkt zum Identitätsanbieter weiterleiten',
       autoRedirectHint: 'Die Anmeldeseite überspringt das Kennwortformular. Der Notfall-Administrator kann sich weiterhin unter /pentaho/Login?local=1 anmelden.',
-      autoRedirectNeedsOne: 'Nur mit genau einem Identitätsanbieter verfügbar.',
+      autoRedirectNeedsOne: 'Nur verfügbar, wenn genau ein Identitätsanbieter bei der Anmeldung angezeigt wird.',
     },
     problems: {
       id: 'Geben Sie eine ID ein: Buchstaben, Ziffern, „-“ und „_“.',
@@ -564,7 +567,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       group: 'Geben Sie in jeder Rollenzuordnung einen Gruppennamen ein oder entfernen Sie die leere Zeile.',
       groupTwice: 'Eine Gruppe ist doppelt zugeordnet.',
       roles: 'Wählen Sie für jede Gruppe mindestens eine Rolle.',
-      autoRedirect: 'Die direkte Weiterleitung zum Identitätsanbieter erfordert genau einen Anbieter.',
+      autoRedirect: 'Die direkte Weiterleitung zum Identitätsanbieter erfordert genau einen bei der Anmeldung angezeigten Anbieter.',
       presetField: '{field}: für diesen Anbieter erforderlich.',
       presetInvalid: '{field}: {why}.',
       why: {
