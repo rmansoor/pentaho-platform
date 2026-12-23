@@ -46,8 +46,10 @@ permissions:
 
 env:
   # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
-  # streaming JMS and MQTT zips join it once that build makes them. pentaho-tray-plugin: CWDI-330.
-  PLUGIN_ZIPS: pdi-core-plugins pentaho-tray-plugin
+  # streaming JMS and MQTT zips join it once that build makes them.
+  # CWBA-758: pdi-helix-vfs-plugin, the vfsc:// plugin, from the same build (a new package; no stock upload).
+  # CWDI-330: pentaho-tray-plugin, the Tray worker plugin for the worker that comes with the server (a new package too).
+  PLUGIN_ZIPS: pdi-core-plugins pdi-helix-vfs-plugin pentaho-tray-plugin
 
 concurrency:
   # One group for the publish on helix-rebrand, one per other branch for dry runs: GitHub keeps only the newest pending

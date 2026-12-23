@@ -75,6 +75,18 @@ public interface IVfsConnectionService {
    */
   Set<VfsAccess> accessOf( String actingUser, String connectionId );
 
+  /** A connection setting: {@code N} keeps the connection on the server, out of worker runs (CWBA-741). */
+  String USABLE_BY_WORKERS = "HELIX_USABLE_BY_WORKERS";
+
+  /**
+   * Whether a worker run of {@code actingUser}'s may use the connection through its run grant (CWBA-741): on unless the
+   * connection's {@link #USABLE_BY_WORKERS} setting is {@code N}, as for connector connections. False when the
+   * connection does not exist or is not shared with the user.
+   */
+  default boolean usableByWorkers( String actingUser, String connectionId ) {
+    return !accessOf( actingUser, connectionId ).isEmpty();
+  }
+
   // ------------------------------------------------------------------------------------------------
   // Reading: needs READ
 
