@@ -33,6 +33,7 @@ export function ReportPreview({
   rows,
   model,
   blocked,
+  note,
   onError,
   asRole: offerAsRole = false,
 }: {
@@ -44,6 +45,8 @@ export function ReportPreview({
   model?: ModelForm;
   /** Why there is nothing to preview yet (an incomplete model, a file not loaded); shown instead. */
   blocked?: string;
+  /** Said under the title while previewing, such as "from the file's first 1,000 rows" (CWBA-828). */
+  note?: string;
   /** Told what the server refused (null once a preview works), so the editor can mark the field (CWBA-74). */
   onError?: (error: unknown) => void;
   /** Offer "Preview as role" (the dataset has row rules; the server allows it to administrators). */
@@ -89,6 +92,7 @@ export function ReportPreview({
             {t('datasets.editor.reportPreview.title')}
           </h2>
           <p className="m-0 text-[12.5px] text-fg-muted">{t(model ? 'datasets.editor.reportPreview.modelHint' : 'datasets.editor.reportPreview.rowsHint')}</p>
+          {note && !blocked && <p className="m-0 text-[12.5px] text-fg-muted">{note}</p>}
         </div>
         <p aria-live="polite" className="m-0 text-[12.5px] text-fg-muted">
           {blocked || nothingChosen

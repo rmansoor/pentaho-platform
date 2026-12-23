@@ -37,7 +37,7 @@ describe('Schedule output (CWBA-374)', () => {
 
   it('saves a report into a team folder with a timestamp and no overwrite', async () => {
     const { user, sheet, scheduler } = await openSchedule(await withTeamReports());
-    expect(within(sheet).getByLabelText('Generated content name')).toHaveValue('Load orders');
+    expect(within(sheet).getByLabelText('Output file name')).toHaveValue('Load orders');
     expect(within(sheet).getByRole('checkbox', { name: 'Append a timestamp to the name' })).not.toBeChecked();
     expect(within(sheet).getByRole('checkbox', { name: 'Overwrite files with the same name' })).not.toBeChecked();
 
@@ -51,7 +51,7 @@ describe('Schedule output (CWBA-374)', () => {
     const choose = within(picker).getByRole('button', { name: 'Choose' });
     await waitFor(() => expect(choose).toHaveAttribute('aria-disabled', 'false'));
     await user.click(choose);
-    expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Public / Team Reports');
+    expect(within(sheet).getByLabelText('Folder')).toHaveValue('Public / Team Reports');
 
     await user.click(within(sheet).getByRole('button', { name: 'Create schedule' }));
     await screen.findByText(/Scheduled "Load orders"/);
@@ -97,7 +97,7 @@ describe('Schedule output (CWBA-374)', () => {
     await renderApp('/schedules', repo, scheduler);
     await user.click(await screen.findByRole('button', { name: 'Edit Orders nightly' }));
     const sheet = await screen.findByRole('dialog', { name: 'Edit "Orders nightly"' });
-    expect(within(sheet).getByLabelText('Generated content location')).toHaveValue('Public / Team Reports');
+    expect(within(sheet).getByLabelText('Folder')).toHaveValue('Public / Team Reports');
     expect(within(sheet).getByRole('checkbox', { name: 'Append a timestamp to the name' })).toBeChecked();
     expect(within(sheet).getByLabelText('Timestamp format')).toHaveValue('yyyy-MM-dd');
     expect(within(sheet).getByRole('checkbox', { name: 'Overwrite files with the same name' })).toBeChecked();
@@ -132,8 +132,8 @@ describe('Schedule output (CWBA-374)', () => {
   it('speaks German', async () => {
     await applyLanguage('de_DE');
     const { sheet } = await openSchedule(await withTeamReports(), undefined, 'Planen');
-    expect(within(sheet).getByLabelText('Name des generierten Inhalts')).toHaveValue('Load orders');
-    expect(within(sheet).getByLabelText('Speicherort des generierten Inhalts')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Name der Ausgabedatei')).toHaveValue('Load orders');
+    expect(within(sheet).getByLabelText('Ordner')).toBeInTheDocument();
     expect(within(sheet).getByRole('checkbox', { name: 'Zeitstempel an den Namen anhängen' })).toBeInTheDocument();
     expect(within(sheet).getByRole('checkbox', { name: 'Dateien mit gleichem Namen überschreiben' })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Durchsuchen…' })).toBeInTheDocument();

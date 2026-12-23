@@ -37,7 +37,7 @@ describe('The console in German', () => {
     const sheet = await screen.findByRole('dialog', { name: '„Inventory daily“ bearbeiten' });
     await user.click(within(sheet).getByRole('radio', { name: 'Wöchentlich' }));
     await user.click(within(sheet).getByRole('checkbox', { name: 'Mittwoch' }));
-    expect(within(sheet).getByRole('status')).toHaveTextContent(/Mo\.?, Di\.?, Do\.? und Fr\.? um 06:00/); // abbreviations depend on the ICU data
+    expect(within(sheet).getByRole('status')).toHaveTextContent(/Mo\.?, Di\.?, Do\.? und Fr\.? um 0?6:00/); // abbreviations depend on the ICU data
     expect(within(sheet).getByRole('button', { name: 'Änderungen speichern' })).toBeInTheDocument();
   });
 });

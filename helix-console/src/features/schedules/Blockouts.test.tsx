@@ -31,7 +31,7 @@ describe('Blockout times', () => {
     await openSchedules();
     const list = await screen.findByRole('list', { name: 'Blockout times' });
     const item = within(list).getByRole('listitem');
-    expect(item).toHaveTextContent('Weekdays at 22:00 for 4 hours, until 02:00 the next day');
+    expect(item).toHaveTextContent('Weekdays at 10:00 PM for 4 hours, until 2:00 AM the next day');
     // "Orders refresh" runs every two hours, so 22:00, 00:00 and 02:00 fall inside it.
     expect(item).toHaveTextContent('holds back 1 schedule in the next 4 weeks');
   });
@@ -44,7 +44,7 @@ describe('Blockout times', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add blockout time' }));
     const sheet = await screen.findByRole('dialog', { name: 'New blockout time' });
-    expect(within(sheet).getByRole('status')).toHaveTextContent('Weekdays at 22:00 for 4 hours, until 02:00 the next day');
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Weekdays at 10:00 PM for 4 hours, until 2:00 AM the next day');
 
     // 05:30–06:30 daily catches "Inventory daily" (06:00) and "Orders refresh" (every 2 hours).
     await user.click(within(sheet).getByRole('radio', { name: 'Daily' }));
@@ -52,7 +52,7 @@ describe('Blockout times', () => {
     await user.type(within(sheet).getByLabelText('From'), '05:30');
     await user.clear(within(sheet).getByRole('spinbutton', { name: 'Hours' }));
     await user.type(within(sheet).getByRole('spinbutton', { name: 'Hours' }), '1');
-    expect(within(sheet).getByRole('status')).toHaveTextContent('Every day at 05:30 for 1 hour, until 06:30');
+    expect(within(sheet).getByRole('status')).toHaveTextContent('Every day at 5:30 AM for 1 hour, until 6:30 AM');
     expect(within(sheet).getByRole('status')).toHaveTextContent(/skips every run of "Inventory daily", \d+ runs of "Orders refresh"\./);
 
     await user.click(within(sheet).getByRole('button', { name: 'Add blockout' }));

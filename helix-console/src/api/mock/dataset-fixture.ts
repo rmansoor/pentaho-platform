@@ -197,6 +197,10 @@ export type FixtureDatasetSource = DatasetSource & {
   schedules: Map<string, DatasetSchedule>;
   /** When set, the next model preview fails with this error. */
   failNextPreview?: DatasetError;
+  /** Datasets with this session's preview rows (CWBA-828), by the file they come from. */
+  draftTables: Map<string, string>;
+  /** When set, preparing preview rows answers not ready with this reason (as a call without a session would). */
+  draftTableRefused?: string;
   /** Each dataset's published versions, oldest first (CWBA-76). */
   versionsOf: Map<string, DatasetVersion[]>;
   /** Cloud folders by "connection/folder": their files (CWBA-77); and the API connections, with their secrets. */
@@ -454,6 +458,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     movedFrom: new Map(),
     history: new Map(),
     schedules: new Map(),
+    draftTables: new Map(),
     canCertify: false,
     profiles: new Map(),
     versionsOf: new Map(),
@@ -537,6 +542,20 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`update ${id}`);
       return put({ ...definition, id });
     },
+    async prepareDraftTable(id) {
+      await wait();
+      const d = find(id).definition;
+      source.calls.push(`draft-table ${id}`);
+      if (d.source?.type !== 'FILE' || d.source.connection) return { ready: true, loaded: true, rows: 0, capped: false, cap: 1000, warnings: [] };
+      if (source.draftTableRefused) return { ready: false, loaded: false, rows: 0, capped: false, cap: 1000, warnings: [], reason: source.draftTableRefused };
+      source.draftTables.set(id, d.source.file?.path ?? '');
+      return { ready: true, loaded: false, rows: 2, capped: false, cap: 1000, warnings: [] };
+    },
+    async dropDraftTable(id) {
+      await wait();
+      source.calls.push(`drop draft-table ${id}`);
+      source.draftTables.delete(id);
+    },
     async remove(id, version, confirm) {
       await wait();
       check(id, version);
@@ -582,8 +601,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
         source.failNextPreview = undefined;
         throw e;
       }
-      if (d.source?.type === 'FILE' && !stored.source?.connection) {
-        throw new DatasetError(422, 'validation-failed', 'Load the file first', 'source.connection');
+      if (d.source?.type === 'FILE' && !stored.source?.connection && source.draftTables.get(id) !== stored.source?.file?.path) {
+        throw new DatasetError(422, 'validation-failed', 'Save to load the file; then this shows what reports will see.', 'draftTable');
       }
       // Like the server, each expression may only read names it knows, said with where (CWBA-74).
       const problems: Array<{ path: string; message: string }> = [];

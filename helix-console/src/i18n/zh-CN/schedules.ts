@@ -90,12 +90,14 @@ export const schedules: Catalog['schedules'] = {
     edit: '编辑“{name}”',
     runInBackground: '在后台运行',
     nextRuns: '后续运行',
+    when: '时间',
+    where: '位置',
     noMoreRuns: '没有后续运行：该计划已结束。',
-    name: '生成内容的名称',
+    name: '输出文件名',
     nameHint: '输出文件的名称，也是计划的名称。其扩展名取决于输出格式。',
     timestamp: '在名称后附加时间戳',
     timestampFormat: '时间戳格式',
-    output: '生成内容的位置',
+    output: '文件夹',
     outputHint: '每次运行都会将输出保存到此文件夹。',
     browse: '浏览…',
     chooseFolder: '选择输出的保存位置',
@@ -127,6 +129,8 @@ export const schedules: Catalog['schedules'] = {
 
   form: {
     repeat: '重复',
+    moreRepeats: '更多',
+    fewerRepeats: '收起',
     repeats: {
       once: '一次',
       seconds: '每隔数秒',
@@ -158,6 +162,8 @@ export const schedules: Catalog['schedules'] = {
     from: '从',
     ending: '结束（可选）',
     timeZone: '时区',
+    timeZoneHint: '输入以搜索，例如 Shanghai 或 New York',
+    yourTimeZone: '您的时区',
     problems: {
       name: '请输入输出文件的名称',
       nameCharacters: '名称不能包含“/”、“\\”或制表符',
@@ -285,7 +291,7 @@ export const schedules: Catalog['schedules'] = {
   },
   /** 将报表的行写入连接器表（CWBA-729）。 */
   connector: {
-    kind: '连接器表',
+    kind: '数据库表',
     connection: '连接器连接',
     chooseConnection: '选择连接器连接',
     connectionHint: '与您共享了写入权限的连接。',
@@ -311,8 +317,8 @@ export const schedules: Catalog['schedules'] = {
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: '输出保存位置',
-    repository: '资源库',
-    cloud: 'VFS 连接',
+    repository: 'Helix 文件夹',
+    cloud: '云存储',
     connection: 'VFS 连接',
     connections: 'VFS 连接',
     chooseConnection: '选择 VFS 连接',

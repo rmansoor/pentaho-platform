@@ -299,11 +299,12 @@ describe('Datasets', () => {
 
     await screen.findByRole('region', { name: 'First rows' });
     // The profile is read alongside, after the sample.
-    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ') && !c.startsWith('draft-table '))).toEqual(['create regional-sales-2026', 'upload regional-sales-2026 Sales 2026.csv', 'sample regional-sales-2026']);
     await waitFor(() => expect(datasets.calls).toContain('profile regional-sales-2026'));
-    // Reports read the loaded table: nothing to preview before the file is loaded.
-    expect(within(screen.getByRole('region', { name: 'What reports will see' })).getByText(/Load the file to see what reports will show/)).toBeInTheDocument();
-    expect(datasets.calls.some((c) => c.startsWith('preview '))).toBe(false);
+    // Before the first save, the preview reads the file's first rows, loaded for this session only (CWBA-828).
+    await waitFor(() => expect(datasets.calls.filter((c) => c === 'draft-table regional-sales-2026')).toHaveLength(1));
+    expect(await within(screen.getByRole('region', { name: 'What reports will see' })).findByText('From the file’s first 1,000 rows; save to see all.')).toBeInTheDocument();
+    await waitFor(() => expect(datasets.calls.some((c) => c.startsWith('preview regional-sales-2026'))).toBe(true));
     expect(datasets.stored.get('regional-sales-2026')!.definition.source).toEqual({
       type: 'FILE',
       file: { format: 'CSV', path: 'regional-sales-2026/0000-fixture.csv', originalName: 'Sales 2026.csv', headerRow: true, delimiter: ',' },
@@ -330,7 +331,9 @@ describe('Datasets', () => {
     expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in analyses and reports/)).toBeInTheDocument();
-    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ')).slice(3)).toEqual([
+    // loaded now: its first rows aren't loaded again
+    expect(datasets.calls.filter((c) => c.startsWith('draft-table '))).toEqual(['draft-table regional-sales-2026']);
+    expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview ') && !c.startsWith('draft-table ')).slice(3)).toEqual([
       'update regional-sales-2026',
       'start load regional-sales-2026',
       'stage regional-sales-2026',

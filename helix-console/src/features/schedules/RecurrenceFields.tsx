@@ -1,11 +1,13 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Input, Select, cn } from '@helix/ui';
-import { LAST_WEEK, WEEKDAYS, type Recurrence, type Repeat } from './schedule-form';
+import { LAST_WEEK, WEEKDAYS, browserTimeZone, type Recurrence, type Repeat } from './schedule-form';
 import { currentLocale, t } from '../../i18n';
 
 /** The "when" fields shared by the schedule and blockout sheets. */
 
 const REPEATS: Repeat[] = ['once', 'seconds', 'minutes', 'hours', 'daily', 'weekly', 'monthly', 'yearly', 'cron'];
+/** Shown first; the rarer repeats wait behind More (CWBA-785, S3). */
+const COMMON: Repeat[] = ['once', 'daily', 'weekly', 'monthly'];
 const WEEKS = [1, 2, 3, 4, LAST_WEEK];
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const monthName = (m: number) => new Intl.DateTimeFormat(currentLocale(), { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2024, m - 1, 1));
@@ -18,6 +20,16 @@ const supportedZones = (() => {
   }
 })();
 
+
+/** A zone as people read it ("America/New York"), and back: zone ids have no spaces. */
+const zoneLabel = (z: string) => z.replace(/_/g, ' ');
+const zoneId = (label: string) => label.trim().replace(/ /g, '_');
+
+/** The zones in the order offered: the browser's, the schedule's own if it differs, UTC, then the rest. */
+export function zoneChoices(current: string, all: string[] = supportedZones): string[] {
+  const first = [browserTimeZone(), current, 'UTC'].filter((z, i, a) => z && a.indexOf(z) === i);
+  return [...first, ...all.filter((z) => !first.includes(z))];
+}
 
 export function RecurrenceFields({
   value,
@@ -36,13 +48,18 @@ export function RecurrenceFields({
 }) {
   const name = useId();
   const { starting, at } = labels ?? { starting: t('schedules.form.starting'), at: t('schedules.form.at') };
-  const zones = useMemo(() => (supportedZones.includes(value.timeZone) ? supportedZones : [value.timeZone, ...supportedZones]), [value.timeZone]);
+  const zones = useMemo(() => zoneChoices(value.timeZone), [value.timeZone]);
+  const common = repeats.filter((r) => COMMON.includes(r));
+  const rare = repeats.filter((r) => !COMMON.includes(r));
+  // the rarer repeats show when asked for, or when the schedule already uses one
+  const [showRare, setShowRare] = useState(() => rare.includes(value.repeat));
+  const shownRepeats = common.length && rare.length && !showRare && !rare.includes(value.repeat) ? common : repeats;
   return (
     <>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{t('schedules.form.repeat')}</legend>
             <div className="flex flex-wrap gap-1.5">
-              {repeats.map((r) => (
+              {shownRepeats.map((r) => (
                 <label
                   key={r}
                   className={cn(
@@ -54,6 +71,16 @@ export function RecurrenceFields({
                   {t(`schedules.form.repeats.${r}`)}
                 </label>
               ))}
+              {common.length > 0 && rare.length > 0 && !rare.includes(value.repeat) && (
+                <button
+                  type="button"
+                  aria-expanded={shownRepeats !== common}
+                  onClick={() => setShowRare((v) => !v)}
+                  className="inline-flex h-9 items-center rounded-full border border-dashed border-border-strong bg-surface px-3.5 text-[13px] font-semibold text-fg-soft hover:bg-accent-soft"
+                >
+                  {shownRepeats === common ? t('schedules.form.moreRepeats') : t('schedules.form.fewerRepeats')}
+                </button>
+              )}
             </div>
           </fieldset>
 
@@ -206,16 +233,8 @@ export function RecurrenceFields({
             </Field>
           )}
 
-          <Field label={t('schedules.form.timeZone')}>
-            {(id) => (
-              <Select id={id} value={value.timeZone} onChange={(e) => onChange({ timeZone: e.target.value })} size="md" className="w-full">
-                {zones.map((z) => (
-                  <option key={z} value={z}>
-                    {z.replace(/_/g, ' ')}
-                  </option>
-                ))}
-              </Select>
-            )}
+          <Field label={t('schedules.form.timeZone')} hint={t('schedules.form.timeZoneHint')}>
+            {(id) => <TimeZoneInput id={id} value={value.timeZone} zones={zones} onChange={(timeZone) => onChange({ timeZone })} />}
           </Field>
     </>
   );
@@ -253,5 +272,49 @@ export function Field({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A searchable time zone (CWBA-785, S3): type part of a name and pick it from the list. Only a known zone is taken;
+ * anything else goes back to the schedule's zone when the field is left.
+ */
+function TimeZoneInput({ id, value, zones, onChange }: { id: string; value: string; zones: string[]; onChange: (zone: string) => void }) {
+  const listId = `${id}-zones`;
+  const [text, setText] = useState(zoneLabel(value));
+  useEffect(() => setText(zoneLabel(value)), [value]);
+  const known = useMemo(() => new Set(zones), [zones]);
+  // the ~400 suggestions are only in the page while the field has the focus
+  const [focused, setFocused] = useState(false);
+  const here = browserTimeZone();
+  const take = (label: string) => {
+    setText(label);
+    const z = zoneId(label);
+    if (known.has(z) && z !== value) onChange(z);
+  };
+  return (
+    <>
+      <Input
+        id={id}
+        list={listId}
+        value={text}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(e) => take(e.target.value)}
+        onFocus={(e) => {
+          setFocused(true);
+          e.currentTarget.select();
+        }}
+        onBlur={() => {
+          setFocused(false);
+          if (!known.has(zoneId(text))) setText(zoneLabel(value));
+        }}
+        className="w-full"
+      />
+      <datalist id={listId}>
+        {focused &&
+          zones.map((z) => <option key={z} value={zoneLabel(z)} label={z === here ? t('schedules.form.yourTimeZone') : undefined} />)}
+      </datalist>
+    </>
   );
 }

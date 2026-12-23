@@ -310,6 +310,16 @@ const assistantSettingsSchema = z.object({
   apiKeySet: z.boolean().default(false),
   sendsData: z.boolean().default(false),
 });
+const draftTableSchema = z.object({
+  ready: z.boolean(),
+  loaded: z.boolean(),
+  rows: z.number(),
+  capped: z.boolean(),
+  cap: z.number(),
+  warnings: z.array(z.string()),
+  reason: z.string().optional().nullable().transform((r) => r ?? undefined),
+});
+
 const suggestionsSchema = z.object({
   provider: assistantProviderSchema,
   sentData: z.boolean(),
@@ -448,6 +458,14 @@ export const httpDatasetSource: DatasetSource = {
   async profile(id, table) {
     const response = await send('POST', `${BASE}/${enc(id)}/profile${table ? `?table=${enc(table)}` : ''}`, { accept: 'application/json' });
     return read(response, profileSchema);
+  },
+  async prepareDraftTable(id, signal) {
+    const response = await send('POST', `${BASE}/${enc(id)}/draft-table`, { accept: 'application/json', signal });
+    return read(response, draftTableSchema);
+  },
+  async dropDraftTable(id) {
+    const response = await send('DELETE', `${BASE}/${enc(id)}/draft-table`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
   },
   async stage(id, version) {
     const response = await send('POST', `${BASE}/${enc(id)}/stage`, { accept: 'application/json', headers: { 'If-Match': ifMatch(version) } });
