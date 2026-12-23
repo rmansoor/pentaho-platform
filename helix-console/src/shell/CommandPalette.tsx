@@ -225,7 +225,7 @@ export function CommandPalette() {
               onKeyDown={onKeyDown}
               className="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-muted"
             />
-            <kbd className="font-mono text-[11px] text-fg-muted">Esc</kbd>
+            <kbd className="font-mono text-[12px] text-fg-muted">Esc</kbd>
           </div>
           <ul id={listId} role="listbox" aria-label={t('shell.palette.commands')} className="m-0 max-h-[50vh] list-none overflow-y-auto p-1.5">
             {results.length === 0 && <li className="px-3 py-6 text-center text-fg-muted">{t('shell.palette.empty')}</li>}
@@ -234,7 +234,7 @@ export function CommandPalette() {
               lastGroup = command.group;
               return (
                 <li key={command.id} role="presentation">
-                  {header && <div className="px-3 pt-2.5 pb-1 text-[11px] font-semibold tracking-[0.08em] text-fg-muted uppercase">{header}</div>}
+                  {header && <div className="px-3 pt-2.5 pb-1 text-[12px] font-semibold tracking-[0.08em] text-fg-muted uppercase">{header}</div>}
                   <div
                     id={`${listId}-${command.id}`}
                     role="option"

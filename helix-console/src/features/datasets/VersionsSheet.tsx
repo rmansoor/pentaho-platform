@@ -193,7 +193,7 @@ function VersionItem({
     <li aria-label={t('datasets.versions.numbered', { number: v.number })} className="flex flex-col gap-2 border-t border-divider py-2.5 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-semibold">{t('datasets.versions.numbered', { number: v.number })}</span>
-        {latest && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{t('datasets.versions.latest')}</span>}
+        {latest && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">{t('datasets.versions.latest')}</span>}
         <span className="text-[13px] text-fg-soft">{t('datasets.versions.by', { author: v.author, at: formatDateTime(new Date(v.at)) })}</span>
         {!latest && !restoring && (
           <Button size="sm" variant="ghost" className="ml-auto" icon={<RotateCcw size={14} aria-hidden="true" />} disabled={busy} onClick={onRestore}>

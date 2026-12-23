@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { adminPage } from './support';
 
 /*
  * Live checks of the console against a real server. They read what is there, and write only
@@ -176,7 +177,8 @@ async function tree(path: string) {
 test('Administration > PDI status reads the Carte servlet', { tag: ['@SYS-09'] }, async () => {
   const status = page.waitForResponse((r) => r.url().includes('/kettle/status?xml=Y'));
   await go('/admin');
-  await page.getByRole('tab', { name: 'Pipeline runs' }).click();
+  // CWBA-786: a page in the side list; a dot after the name when the server needs attention
+  await adminPage(page, /^Pipeline runs(\s|$)/).click();
   const response = await status;
   expect(response.status(), 'GET /kettle/status?xml=Y').toBe(200);
   await expect(page.getByText('Pipelines on this server')).toBeVisible();

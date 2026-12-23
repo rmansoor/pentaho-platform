@@ -175,13 +175,16 @@ test('A user without extra roles is offered only what they may do', { tag: ['@SH
   for (const name of creating) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
   for (const name of restricted) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 
-  // a new server lets its users only read
+  // a new server lets its users read, create and schedule (CWBA-788), but not publish into /public or manage data sources
   const user = await newUser('fewer-rights');
   const limited = await visitor();
   await signIn(limited, user);
   await newMenu(limited);
-  for (const name of creating) await expect(limited.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
-  for (const name of restricted) await expect(limited.getByRole('link', { name, exact: true })).toHaveCount(0);
+  await expect(limited.getByRole('menuitem', { name: 'New folder', exact: true })).toBeVisible();
+  for (const name of ['Upload files', 'Database connection']) await expect(limited.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
+  // they may schedule, so Schedules is there; the rest needs more than a new user has
+  await expect(limited.getByRole('link', { name: 'Schedules', exact: true })).toBeVisible();
+  for (const name of restricted.filter((r) => r !== 'Schedules')) await expect(limited.getByRole('link', { name, exact: true })).toHaveCount(0);
 
   // by its address, too
   await limited.goto('/pentaho/console/admin');
