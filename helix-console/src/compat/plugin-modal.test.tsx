@@ -44,6 +44,7 @@ describe('A plugin dialog blocks the console behind it (CWBA-829)', () => {
     expect(screen.getByRole('link', { name: 'Home' }).closest('[inert]')).not.toBeNull();
     expect(screen.getAllByTestId('console-dim').length).toBeGreaterThanOrEqual(2);
     expect(frame.closest('[inert]')).toBeNull();
+    expect(document.activeElement, 'focus moves into the frame, so Escape reaches the dialog').toBe(frame);
 
     // Console shortcuts wait while the plugin's dialog is open.
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });

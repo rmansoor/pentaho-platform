@@ -14,6 +14,13 @@ name: console-e2e
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      # CWBA-834: test a server that is not published yet, such as a pull request's: the id of a pentaho-server-ce.yml
+      # run (dispatched on that branch); its server zip and its commit's tests are used instead of helix-rebrand-latest
+      server_run:
+        description: "Optional: a pentaho-server-ce run id whose server zip (and commit) to test"
+        type: string
+        default: ''
   # only for changes to the tests or to how they run: the server is the published build with the pull request's console
   pull_request:
     paths:
@@ -41,8 +48,22 @@ jobs:
     steps:
       - name: Download the latest server build
         id: build
+        env:
+          SERVER_RUN: ${{ inputs.server_run }}
         run: |
           WORK="$RUNNER_TEMP/e2e-server"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          if [ -n "$SERVER_RUN" ]; then
+            mkdir -p "$WORK/zip" "$WORK/dl-server"
+            sha=$(gh run view "$SERVER_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha) \
+              && gh run download "$SERVER_RUN" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/dl-server" \
+              || { echo "::error title=No server build::Could not download the server zip of run $SERVER_RUN"; exit 1; }
+            find "$WORK/dl-server" -name 'pentaho-server-ce-*.zip' -type f -exec mv {} "$WORK/zip/" \;
+            ls "$WORK"/zip/pentaho-server-ce-*.zip >/dev/null || { echo "::error::Run $SERVER_RUN has no server zip"; exit 1; }
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "Server build: run $SERVER_RUN, [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # pentaho-server-ce.yml replaces the pre-release (it is gone for a moment), hence the second and third try
           for try in 1 2 3; do
             rm -rf "$WORK" && mkdir -p "$WORK/zip"

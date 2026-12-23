@@ -1,3 +1,6 @@
+import { Link } from '@tanstack/react-router';
+import { Eye } from 'lucide-react';
+import { t } from '../../i18n';
 import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
 import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
@@ -13,6 +16,15 @@ import { TransformationSettingsCard } from '../datasets/TransformationSettingsCa
 export function ConnectionsPage() {
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
+      {/* what users see of these, on Connections and models (CWBA-785, C2) */}
+      <Link
+        to="/connections"
+        search={{ tab: 'cloud' }}
+        className="inline-flex h-8 items-center gap-1.5 self-start rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
+      >
+        <Eye size={15} aria-hidden="true" />
+        {t('datasources.shared.seeAsUsers')}
+      </Link>
       <VfsConnectionsCard />
       <ApiConnectionsCard />
       <FileConnectionAccessCard />

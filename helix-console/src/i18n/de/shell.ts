@@ -7,7 +7,7 @@ export const shell: Catalog['shell'] = {
     files: 'Dateien',
     schedules: 'Zeitpläne',
     datasets: 'Datensätze',
-    datasources: 'Datenquellen',
+    datasources: 'Verbindungen und Modelle',
     admin: 'Verwaltung',
   },
   expandMenu: 'Menü ausklappen',
