@@ -193,8 +193,11 @@ public final class RunGrants {
     }
   }
 
-  /** A grant that was used: whose run it is. */
-  public record Use( String runId, String owner ) {
+  /** A grant that was used: whose run it is, and what it covers (CWBA-802). */
+  public record Use( String runId, String owner, GrantScope scope ) {
+    public Use( String runId, String owner ) {
+      this( runId, owner, GrantScope.of( java.util.List.of(), java.util.List.of() ) );
+    }
   }
 
   /**
@@ -297,7 +300,7 @@ public final class RunGrants {
       audit.info( "run grant used: run={} owner={} {}={} access={} client={}", g.runId, g.owner, kind.id(), name,
         usedAccess( g.scope, kind, name, access ), client );
     }
-    return new Use( g.runId, g.owner );
+    return new Use( g.runId, g.owner, g.scope );
   }
 
   /**

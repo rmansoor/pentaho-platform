@@ -98,6 +98,8 @@ public class RunGrantsResource {
   /** The server's connectors and its customer drivers folder (CWBA-772); tests set their own. */
   Supplier<Optional<ConnectorRegistry>> connectors = Connectors::registry;
   Supplier<Optional<java.nio.file.Path>> driversRoot = Connectors::drivers;
+  /** The server's system folder, where its plugins are installed (CWBA-802); tests set their own. */
+  Supplier<Optional<java.nio.file.Path>> systemRoot = () -> Connectors.drivers().map( java.nio.file.Path::getParent );
 
   public RunGrantsResource() {
     this( RunGrants.get(), ( owner, connector, name ) -> SecurityHelper.getInstance().runAsUser( owner,
@@ -376,6 +378,165 @@ public class RunGrantsResource {
       return out;
     } catch ( java.io.IOException e ) {
       return answer( 409, "OTHER", "the driver files can't be read" );
+    }
+  }
+
+  // ---- Connectors (CWBA-802): a worker on another machine fetches a connector type it lacks for a run ----
+
+  /** The markers that keep an installed plugin from being used: turned off, or removed at the next start. */
+  static final List<String> NOT_IN_USE = List.of( ".helix-disabled", ".plugin-manager-delete", ".kettle-ignore" );
+
+  /** The Kettle database type of connector {@code id}, as helix-connectors-kettle names it. */
+  static String typeId( String connectorId ) {
+    return "CONNECTOR_" + connectorId.toUpperCase( java.util.Locale.ROOT ).replace( '-', '_' );
+  }
+
+  /** A connector to give: its plugin's folder, the connector's folder name in it, its version and files. */
+  private record Served( java.nio.file.Path plugin, String folder, String version, Map<String, String> files ) { }
+
+  /**
+   * Body {@code {"type": "CONNECTOR_X"}}: the plugin, version and files (its {@code connector.json} and the jars its
+   * package bundles, with SHA-256) that give the connector type, when its plugin is installed with checksums and in use
+   * here, and the run's grant covers a connection of its owner that uses it. Tray is never asked for these.
+   */
+  @POST
+  @Path( "/connectors" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response connectorFiles( byte[] body, @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    RunGrants.Use use;
+    try {
+      use = verify( request, body, client, null, null, null );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    }
+    String type = field( body, "type" );
+    if ( type == null || !type.matches( CONNECTOR_TYPE ) ) {
+      return answer( 400, "BAD_REQUEST", "give the connector type" );
+    }
+    Object found = served( use, type, client );
+    if ( found instanceof Response r ) {
+      return r;
+    }
+    Served s = (Served) found;
+    return ok( org.pentaho.helix.plugins.connector.runtime.ConnectorSync.answer( s.plugin().getFileName().toString(),
+      s.version(), s.folder(), s.files() ) );
+  }
+
+  /** One of the files {@link #connectorFiles} names; the query is signed. */
+  @GET
+  @Path( "/connectors/content" )
+  @Facet( name = "Unsupported" )
+  public Response connectorContent( @QueryParam( "type" ) String type, @QueryParam( "file" ) String file,
+                                    @Context HttpServletRequest request ) {
+    String client = ConnectorConnectionsResource.client( request );
+    if ( limited( client ) ) {
+      return answer( 429, "RATE", "too many calls; try again in a minute" );
+    }
+    RunGrants.Use use;
+    try {
+      use = verify( request, new byte[ 0 ], client, null, null, null );
+    } catch ( RunGrants.Refused e ) {
+      return refused( e );
+    }
+    if ( type == null || file == null || !type.matches( CONNECTOR_TYPE ) ) {
+      return answer( 400, "BAD_REQUEST", "give the connector type and the file" );
+    }
+    Object found = served( use, type, client );
+    if ( found instanceof Response r ) {
+      return r;
+    }
+    Served s = (Served) found;
+    String sha = s.files().get( file );
+    java.nio.file.Path path = s.plugin().resolve( file ).normalize();
+    if ( sha == null || !path.startsWith( s.plugin() )
+      || !java.nio.file.Files.isRegularFile( path, java.nio.file.LinkOption.NOFOLLOW_LINKS ) ) {
+      return answer( 404, "NOT_FOUND", "the connector type " + type + " has no such file to give" );
+    }
+    AUDIT.info( "connector file sent to a worker: type={} plugin={} file={} sha256={} run={} run-owner={} client={}",
+      type, s.plugin().getFileName(), file, sha, use.runId(), use.owner(), client );
+    return Response.ok( (jakarta.ws.rs.core.StreamingOutput) out -> java.nio.file.Files.copy( path, out ),
+      "application/octet-stream" ).cacheControl( noStore() ).build();
+  }
+
+  static final String CONNECTOR_TYPE = "CONNECTOR_[A-Z0-9_]{1,64}";
+
+  /** The connector of type {@code type} a run may have, or the answer that refuses it. */
+  private Object served( RunGrants.Use use, String type, String client ) {
+    Optional<java.nio.file.Path> system = systemRoot.get().map( p -> p.toAbsolutePath().normalize() );
+    Optional<ConnectorRegistry.Connector> c = connectors.get().flatMap( r -> r.connectors().stream()
+      .filter( x -> typeId( x.id() ).equals( type ) ).findFirst() );
+    if ( c.isEmpty() || system.isEmpty() ) {
+      return answer( 404, "NOT_FOUND", "this server has no connector of type " + type );
+    }
+    java.nio.file.Path plugin = system.get().resolve( c.get().pluginId() ).normalize();
+    java.nio.file.Path folder = c.get().folder().toAbsolutePath().normalize();
+    if ( !plugin.startsWith( system.get() ) || plugin.equals( system.get() ) || !folder.startsWith( plugin ) ) {
+      return answer( 404, "NOT_FOUND", "this server has no connector of type " + type + " to give" );
+    }
+    for ( String marker : NOT_IN_USE ) {
+      if ( java.nio.file.Files.exists( plugin.resolve( marker ), java.nio.file.LinkOption.NOFOLLOW_LINKS ) ) {
+        AUDIT.info( "connector refused to a worker: type={} plugin={} reason=not in use run={} client={}", type,
+          c.get().pluginId(), use.runId(), client );
+        return answer( 404, "NOT_IN_USE", "the plugin of connector type " + type
+          + " is turned off or removed on this server" );
+      }
+    }
+    if ( !coversAConnectionOf( use, c.get().id() ) ) {
+      AUDIT.info( "connector refused to a worker: type={} reason=not covered run={} run-owner={} client={}", type,
+        use.runId(), use.owner(), client );
+      return answer( 403, "NOT_COVERED", "this run's grant covers no connection of connector type " + type );
+    }
+    String name = folder.getFileName().toString();
+    Map<String, String> files;
+    try {
+      files = org.pentaho.helix.plugins.pkg.InstalledFiles.connectorFiles( plugin, name );
+    } catch ( org.pentaho.helix.plugins.pkg.InstalledFiles.Mismatch e ) {
+      return answer( 409, "NOT_CHECKED", "the connector type " + type + " can't be given: " + e.getMessage() );
+    } catch ( java.io.IOException e ) {
+      return answer( 409, "OTHER", "the connector's files can't be read" );
+    }
+    return new Served( plugin, name, version( system.get(), c.get().pluginId() ), files );
+  }
+
+  /** Whether the run's grant covers a connection of its owner that uses connector {@code connectorId}. */
+  private boolean coversAConnectionOf( RunGrants.Use use, String connectorId ) {
+    for ( GrantScope.Entry e : use.scope().entries() ) {
+      if ( e.kind() != GrantScope.Kind.JDBC ) {
+        continue;
+      }
+      try {
+        if ( asOwner.resolve( use.owner(), connectorId, e.name() ).isPresent() ) {
+          return true;
+        }
+      } catch ( ServerConnectionResolver.ServerOnlyException x ) {
+        // kept on the server: not one a worker may use
+      } catch ( ConnectorException x ) {
+        if ( x.reason() != ConnectorException.Reason.AUTH ) {
+          return true; // a connection that can't open as saved still names its connector
+        }
+      } catch ( Exception x ) {
+        // unreadable: not counted
+      }
+    }
+    return false;
+  }
+
+  /** The installed version of a plugin, from its manifest; {@code 0} when it has none. */
+  private static String version( java.nio.file.Path system, String pluginId ) {
+    java.nio.file.Path m = new org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders( system )
+      .manifest( pluginId );
+    if ( !java.nio.file.Files.isRegularFile( m ) ) {
+      return "0";
+    }
+    try ( InputStream in = java.nio.file.Files.newInputStream( m ) ) {
+      return org.pentaho.helix.plugins.manifest.ManifestReader.read( in ).version().toString();
+    } catch ( Exception e ) {
+      return "0";
     }
   }
 
