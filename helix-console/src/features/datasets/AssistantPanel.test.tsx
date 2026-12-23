@@ -36,7 +36,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });
@@ -61,7 +61,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });
@@ -79,7 +79,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });

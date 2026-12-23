@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button, cn } from '@helix/ui';
 import { COLUMN_TYPES, type ColumnType } from '../../api/datasets';
-import type { CalcColumn } from './dataset-form';
+import { exampleExpression, type CalcColumn, type ColumnRow } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
 const controlClass = 'h-8 rounded-control border border-border bg-surface px-2 text-fg aria-[invalid=true]:border-danger-fg';
@@ -14,12 +14,15 @@ const controlClass = 'h-8 rounded-control border border-border bg-surface px-2 t
  */
 export function CalculatedColumns({
   calcs,
+  columns = [],
   onChange,
   problems,
   serverProblems,
   checked,
 }: {
   calcs: CalcColumn[];
+  /** The dataset's columns, for the example in the hint. */
+  columns?: readonly ColumnRow[];
   onChange: (calcs: CalcColumn[]) => void;
   problems: Partial<Record<string, MessageKey>>;
   serverProblems: Record<string, string>;
@@ -35,7 +38,7 @@ export function CalculatedColumns({
         <h2 id={`${id}-title`} className="m-0 text-[15px] font-bold">
           {t('datasets.editor.calcs.title')}
         </h2>
-        <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.editor.calcs.hint')}</p>
+        <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.editor.calcs.hint', { example: exampleExpression(columns) })}</p>
       </div>
       {calcs.length === 0 && <p className="m-0 text-[13px] text-fg-muted">{t('datasets.editor.calcs.none')}</p>}
       {calcs.map((c, i) => {

@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '../../i18n';
-import { AGGREGATIONS, COLUMN_TYPES, type Aggregation, type Column, type ColumnType, type Definition, type Model, type Relationship, type RowRule, type Sample, type SourceType, type Suggestion } from '../../api/datasets';
+import { AGGREGATIONS, COLUMN_TYPES, type Aggregation, type Column, type ColumnProfile, type ColumnType, type Definition, type Model, type Relationship, type RowRule, type Sample, type SourceType, type Suggestion } from '../../api/datasets';
 
 /** The separators offered for CSV files; '' lets the server detect it. */
 export const DELIMITERS = [
@@ -1009,3 +1009,20 @@ export function acceptSuggestion(s: Suggestion, state: Editable): Editable {
   }
 }
 
+/**
+ * An example expression from the dataset's own columns (CWBA-785 D5): two number columns multiplied, else one column
+ * in brackets; none yet, a neutral one.
+ */
+export function exampleExpression(columns: readonly ColumnRow[]): string {
+  const kept = columns.filter((c) => c.keep && !c.expression);
+  const numbers = kept.filter((c) => c.type === 'INTEGER' || c.type === 'DECIMAL');
+  if (numbers.length >= 2) return `[${numbers[0]!.name}] * [${numbers[1]!.name}]`;
+  if (numbers.length === 1) return `[${numbers[0]!.name}] * 2`;
+  if (kept.length > 0) return `[${kept[0]!.name}]`;
+  return '[QUANTITY] * [PRICE]';
+}
+
+/** Year-month values such as 2026-01 (CWBA-785 D5): the server reads dates as a whole day, so they stay text. */
+const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const isYearMonth = (p: ColumnProfile | undefined) =>
+  !!p && p.values > p.empty && YEAR_MONTH.test(String(p.min ?? '')) && YEAR_MONTH.test(String(p.max ?? ''));

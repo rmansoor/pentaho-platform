@@ -309,7 +309,7 @@ describe('Datasets', () => {
     expect(datasets.calls).toEqual([]);
 
     await user.type(screen.getByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
 
@@ -380,7 +380,7 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const { datasets } = await open('/datasets/new');
     await user.type(await screen.findByLabelText('Name'), 'Sales workbook');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PK'], 'Sales 2026.xlsx'));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['PK'], 'Sales 2026.xlsx'));
     // A workbook has no separator or encoding to choose.
     expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
@@ -408,7 +408,7 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const { datasets } = await open('/datasets/new');
     await user.type(await screen.findByLabelText('Name'), 'Orders parquet');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PAR1'], 'orders.parquet'));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['PAR1'], 'orders.parquet'));
     expect(screen.queryByRole('checkbox', { name: 'The first row holds the column names' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Preview data' }));

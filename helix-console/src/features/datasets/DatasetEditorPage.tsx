@@ -77,6 +77,7 @@ import {
   acceptSuggestion,
   type FormProblems,
   isLive,
+  isYearMonth,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
@@ -565,7 +566,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           {multiTable && (
             <JoinsEditor datasetId={stored?.definition.id} tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
-          <CalculatedColumns calcs={calcs} onChange={setCalcs} problems={foundInCalcs} serverProblems={fromServer} checked={calcsChecked} />
+          <CalculatedColumns calcs={calcs} columns={rows} onChange={setCalcs} problems={foundInCalcs} serverProblems={fromServer} checked={calcsChecked} />
           {stored && (
             <ReportPreview
               datasetId={stored.definition.id!}
@@ -1359,6 +1360,9 @@ function ColumnsTable({
                     </option>
                   ))}
                 </select>
+                {r.type === 'STRING' && isYearMonth(profiles?.get(`${r.table ?? ''}\u0000${r.sourceName}`)) && (
+                  <p className="m-0 mt-1 max-w-[220px] text-[12px] text-fg-muted">{t('datasets.editor.yearMonthHint')}</p>
+                )}
               </td>
               <td className="px-3 py-1.5">
                 <Checkbox
