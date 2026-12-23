@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { openUrl } from '../../api/repo';
+import { pipelineRuns } from '../../api/pipeline-runs';
 
 /*
  * CWBA-372: Edit opens the editor each new content type registers (plugin.xml EDIT, read by
@@ -33,6 +34,11 @@ async function withStudioContent(options: Parameters<typeof createFixtureRepoSou
 const frame = (title: string) => document.querySelector<HTMLIFrameElement>(`iframe[title="${title}"]`);
 
 describe('Edit opens the editor (CWBA-372)', () => {
+  // Transformations and jobs run in the server here, so the viewer shows the plugin's page (CWDI-326).
+  beforeEach(() => {
+    vi.spyOn(pipelineRuns, 'status').mockResolvedValue({ enabled: false, ready: false });
+  });
+
   it.each(TYPES)('from the row menu: $title opens in $editor', async ({ file, title, editor }) => {
     const user = userEvent.setup();
     const folder = file.slice(0, file.lastIndexOf('/'));
