@@ -20,6 +20,7 @@ import org.pentaho.platform.api.action.IActionInvokeStatus;
 import org.pentaho.platform.api.action.IActionInvoker;
 import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.pipelines.IPipelineRunService;
+import org.pentaho.platform.api.pipelines.IPipelineServerRuns;
 import org.pentaho.platform.api.pipelines.PipelineRunRefused;
 import org.pentaho.platform.api.pipelines.PipelineRunSubmission;
 import org.pentaho.platform.api.scheduler2.IScheduler;
@@ -65,7 +66,12 @@ public class PipelineActionInvoker implements IActionInvoker {
 
   @Override
   public IActionInvokeStatus invokeAction( IAction action, String user, Map<String, Object> params ) throws Exception {
-    if ( params == null || !isPipeline( action ) || !settings.useRunService() ) {
+    if ( params == null || !isPipeline( action ) ) {
+      return delegate.invokeAction( action, user, params );
+    }
+    if ( !settings.useRunService() ) {
+      // CWDI-327: runs inside the server are allowed, and each one is recorded
+      recordServerRun( user, params );
       return delegate.invokeAction( action, user, params );
     }
     ActionInvokeStatus status = new ActionInvokeStatus();
@@ -82,6 +88,21 @@ public class PipelineActionInvoker implements IActionInvoker {
       status.setExecutionStatus( false );
     }
     return status;
+  }
+
+  private static void recordServerRun( String user, Map<String, Object> params ) {
+    try {
+      IPipelineServerRuns serverRuns = PentahoSystem.get( IPipelineServerRuns.class );
+      if ( serverRuns != null ) {
+        String path = ScheduledPipeline.of( params ).path();
+        asUser( user, () -> {
+          serverRuns.record( "schedule", path );
+          return null;
+        } );
+      }
+    } catch ( Exception e ) {
+      logger.warn( "A scheduled pipeline run inside this server couldn't be recorded: " + e.getMessage() );
+    }
   }
 
   private void handOver( String user, Map<String, Object> params ) throws PipelineRunRefused {

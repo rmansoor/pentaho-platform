@@ -62,6 +62,7 @@ import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.util.RepositoryPathEncoder;
 import org.pentaho.platform.web.http.api.resources.utils.XactionSaxonExtensions;
 import org.pentaho.platform.web.http.messages.Messages;
+import org.pentaho.platform.api.pipelines.IPipelineServerRuns;
 import org.pentaho.platform.plugin.services.pipelines.PipelineRunPage;
 import org.pentaho.platform.plugin.services.pipelines.PipelineRunSettings;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -846,6 +847,13 @@ public class RepositoryResource extends AbstractJaxRSResource {
         // [helix] CWDI-326: transformations and jobs run on workers, and never because a link was opened
         return Response.seeOther( PipelineRunPage.of( httpServletRequest.getContextPath(), file.getPath(), queryParameters() ) )
           .header( "Cache-Control", "no-store" ).build();
+      }
+      if ( PipelineRunPage.runs( file.getName(), fac.getContentGeneratorId() ) ) {
+        // [helix] CWDI-327: runs inside the server are allowed here, and each one is recorded
+        IPipelineServerRuns serverRuns = PentahoSystem.get( IPipelineServerRuns.class );
+        if ( serverRuns != null ) {
+          serverRuns.record( "run", file.getPath() );
+        }
       }
       response = getContentGeneratorResponse( fac );
       if ( response != null ) {
