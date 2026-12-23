@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/render-app';
@@ -14,7 +14,7 @@ function dockedRail() {
 
 describe('AppShell navigation rail', () => {
   beforeEach(() => {
-    useLayoutStore.setState({ railCollapsed: false, drawerOpen: false });
+    useLayoutStore.setState({ railCollapsed: false, narrow: false, narrowExpanded: false, drawerOpen: false });
   });
 
   it('lists every area and marks the current one', async () => {
@@ -50,6 +50,22 @@ describe('AppShell navigation rail', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Labels remain accessible names when only icons are visible.
     expect(within(rail).getByRole('link', { name: 'Schedules' })).toHaveAttribute('title', 'Schedules');
+  });
+
+  it('starts as icons below 1200 px, and opens for this page only (CWBA-785, H7)', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('1199'), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      await renderAt('/home');
+      const rail = dockedRail();
+      expect(rail).toHaveAttribute('data-collapsed', 'true');
+      await user.click(within(rail).getByRole('button', { name: 'Expand menu' }));
+      expect(rail).toHaveAttribute('data-collapsed', 'false');
+      // the wide-window choice is not touched
+      expect(useLayoutStore.getState().railCollapsed).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('remembers the collapsed state across reloads', async () => {

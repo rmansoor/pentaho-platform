@@ -25,7 +25,7 @@ import { kindLabel, type RepoItem } from '../../api/repo';
 import { useRepoSource } from '../../api/repo-context';
 import { ApiError } from '../../api/http';
 import { useJobs } from '../../api/scheduler-context';
-import { useNewActions, useNewTarget } from '../../shell/new-actions';
+import { NEW_GROUPS, useNewActions, useNewTarget } from '../../shell/new-actions';
 import { useFileActions } from '../files/use-file-actions';
 import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
@@ -240,24 +240,36 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
         <h2 id="home-create" className="m-0 text-[15px] font-bold">
           {t('home.create')}
         </h2>
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 p-0">
-          {create.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={c.run}
-                title={c.label}
-                className="flex h-full w-full items-center gap-3 rounded-card bg-surface p-3.5 text-left font-semibold text-fg shadow-card hover:ring-2 hover:ring-accent-soft"
-              >
-                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
-                  <c.Icon size={19} strokeWidth={1.9} />
-                </span>
-                {/* CWBA-732: long labels (German, French, qps) wrap instead of being cut. */}
-                <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{c.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {/* Grouped as people think of them (CWBA-785, H2): make something, prepare data, files. */}
+        {NEW_GROUPS.map((group) => {
+          const items = create.filter((c) => c.group === group);
+          if (!items.length) return null;
+          return (
+            <div key={group} role="group" aria-labelledby={`home-create-${group}`} className="flex flex-col gap-2">
+              <h3 id={`home-create-${group}`} className="m-0 text-[12.5px] font-semibold text-fg-muted">
+                {t(`home.createGroups.${group}`)}
+              </h3>
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 p-0">
+                {items.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={c.run}
+                      title={c.label}
+                      className="flex h-full w-full items-center gap-3 rounded-card bg-surface p-3.5 text-left font-semibold text-fg shadow-card hover:ring-2 hover:ring-accent-soft"
+                    >
+                      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">
+                        <c.Icon size={19} strokeWidth={1.9} />
+                      </span>
+                      {/* CWBA-732: long labels (German, French, qps) wrap instead of being cut; CWBA-785 (L1): hyphenated by language. */}
+                      <span className="min-w-0 leading-snug [hyphens:auto] [overflow-wrap:anywhere]">{c.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </section>
       )}
 
@@ -272,8 +284,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
               <Icon size={19} strokeWidth={1.9} />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="font-bold">{t(label)}</span>
-              <span className="line-clamp-2 text-[12.5px] text-fg-muted">{t(detail)}</span>
+              <span className="font-bold [hyphens:auto]">{t(label)}</span>
+              <span className="line-clamp-2 text-[12.5px] text-fg-muted [hyphens:auto]">{t(detail)}</span>
             </span>
           </Link>
         ))}

@@ -18,6 +18,7 @@ export const home: Catalog['home'] = {
   open: '打开 {name}',
   justNow: '刚刚',
   create: '新建',
+  createGroups: { present: '分析与展示', data: '准备数据', files: '文件' },
   moreFor: '{name} 的更多操作',
   showInFolder: '在文件夹中显示',
   showInFolderNamed: '在所在文件夹中显示 {name}',

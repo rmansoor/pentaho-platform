@@ -21,6 +21,7 @@ export const shell: Catalog['shell'] = {
   newFolder: 'Nueva carpeta',
   uploadFiles: 'Subir archivos',
   databaseConnection: 'Conexión de base de datos',
+  newDataset: 'Conjunto de datos',
   notFound: 'Página no encontrada',
   notFoundHint: 'Esta dirección no corresponde a ninguna parte de la consola.',
   tabs: {

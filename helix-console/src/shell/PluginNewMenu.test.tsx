@@ -22,22 +22,24 @@ const open = (overlays = SAMPLE_OVERLAYS) =>
   );
 
 describe('The New menu', () => {
-  it('adds what deployed plugins declare after its own entries, and opens them in the content frame', async () => {
+  it('groups its own entries and what deployed plugins declare, and opens those in the content frame', async () => {
     const user = userEvent.setup();
     const { router } = await open();
     await user.click(await screen.findByRole('button', { name: 'New' }));
     const menu = await screen.findByRole('menu');
     await within(menu).findByRole('menuitem', { name: 'CDE Dashboard' });
+    // make something, prepare data, files (CWBA-785, H2)
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
-      'New folder',
-      'Upload files',
-      'Database connection',
-      'CDE Dashboard',
+      'Studio Report',
       'Studio Analysis',
       'Studio Dashboard',
-      'Studio Report',
+      'CDE Dashboard',
+      'Dataset',
+      'Database connection',
+      'New folder',
+      'Upload files',
     ]);
-    expect(within(menu).getAllByRole('separator')).toHaveLength(1);
+    expect(within(menu).getAllByRole('separator')).toHaveLength(2);
 
     await user.click(within(menu).getByRole('menuitem', { name: 'Studio Report' }));
     expect(router.state.location.pathname).toMatch(/\/content$/);
@@ -66,8 +68,8 @@ describe('The New menu', () => {
     await open([]);
     await user.click(await screen.findByRole('button', { name: 'New' }));
     const menu = await screen.findByRole('menu');
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
-    expect(within(menu).queryByRole('separator')).not.toBeInTheDocument();
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Dataset', 'Database connection', 'New folder', 'Upload files']);
+    expect(within(menu).getAllByRole('separator')).toHaveLength(1);
   });
 });
 

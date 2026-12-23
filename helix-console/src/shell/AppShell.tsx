@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { cn, Toaster } from '@helix/ui';
 import { t } from '../i18n';
-import { useLayoutStore } from './layout-store';
+import { NARROW_QUERY, railIsCollapsed, useLayoutStore } from './layout-store';
 import { NAV_RAIL_ID, NavRail } from './NavRail';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
@@ -30,7 +30,16 @@ function pageFilter(): HTMLInputElement | null {
  * From 768 px up the rail is docked and collapsible (Ctrl/Cmd+B); below that it is a drawer.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const railCollapsed = useLayoutStore((s) => s.railCollapsed);
+  const railCollapsed = useLayoutStore(railIsCollapsed);
+  // Below 1200 px the rail starts as icons (CWBA-785, H7).
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(NARROW_QUERY);
+    const apply = () => useLayoutStore.getState().setNarrow(query.matches);
+    apply();
+    query.addEventListener?.('change', apply);
+    return () => query.removeEventListener?.('change', apply);
+  }, []);
   const toggleRail = useLayoutStore((s) => s.toggleRail);
   const drawerOpen = useLayoutStore((s) => s.drawerOpen);
   const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);

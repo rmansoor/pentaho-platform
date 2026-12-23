@@ -18,6 +18,7 @@ export const shell = {
   newFolder: 'New folder',
   uploadFiles: 'Upload files',
   databaseConnection: 'Database connection',
+  newDataset: 'Dataset',
   notFound: 'Page not found',
   notFoundHint: "This address doesn't match any part of the console.",
   tabs: {
