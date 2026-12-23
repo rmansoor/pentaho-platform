@@ -1,0 +1,238 @@
+/*! ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+package org.pentaho.platform.tray.launcher;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** CWDI-330: what the launcher does before it starts anything, and when it starts nothing. */
+public class LauncherTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+  private Layout l;
+
+  @Before
+  public void server() throws Exception {
+    l = new Layout( tmp.getRoot().toPath() );
+    Files.createDirectories( l.serverProperties().getParent() );
+    Files.writeString( l.serverProperties(), "fully-qualified-server-url=http://localhost:8080/pentaho/\n" );
+    Files.createDirectories( l.trayJar().getParent() );
+    Files.writeString( l.trayJar(), "" );
+    Files.createDirectories( l.workerLib() );
+    Files.createDirectories( l.workerPlugins() );
+    Files.createDirectories( l.webInf().resolve( "lib" ) );
+  }
+
+  private void settings( String text ) throws Exception {
+    Files.writeString( l.settings(), text );
+  }
+
+  private Properties status() {
+    return Status.read( l.status() );
+  }
+
+  @Test
+  public void theDefaultsAreTheMeasuredSizes() throws Exception {
+    BundledSettings s = BundledSettings.read( l.settings() );
+    assertEquals( BundledSettings.Mode.BUNDLED, s.mode() );
+    assertEquals( 8099, s.trayPort() );
+    assertEquals( 8098, s.workerPort() );
+    assertEquals( "256m", s.trayHeap() );
+    assertEquals( "2g", s.workerHeap() );
+    assertEquals( 3, s.workerSlots() );
+    assertTrue( s.problems().isEmpty() );
+  }
+
+  @Test
+  public void wrongSettingsStartNothingAndSayWhy() throws Exception {
+    settings( "mode=sometimes\nworker.heap=lots\ntray.port=8098\n" );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertEquals( Status.NOT_RUNNING, status().getProperty( "state" ) );
+    String why = status().getProperty( "reason" );
+    assertTrue( why, why.contains( "mode must be bundled, external or off" ) );
+    assertTrue( why, why.contains( "worker.heap" ) );
+    assertTrue( why, why.contains( "must differ" ) );
+    assertFalse( Files.exists( l.secrets() ) );
+  }
+
+  @Test
+  public void offAndExternalStartNothing() throws Exception {
+    settings( "mode=off\n" );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertEquals( Status.OFF, status().getProperty( "state" ) );
+    settings( "mode=external\n" );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertEquals( Status.EXTERNAL, status().getProperty( "state" ) );
+    assertFalse( "no tokens are made", Files.exists( l.secrets() ) );
+    assertEquals( 0, Launcher.command( "wait-ready", l ) ); // returns at once
+  }
+
+  @Test
+  public void aServerThatAlreadyUsesAnotherTrayKeepsIt() throws Exception {
+    settings( "# comment\nmode=bundled\n" );
+    Files.createDirectories( l.trayPluginSettings().getParent() );
+    Files.writeString( l.trayPluginSettings(), "tray.enabled=true\ntray.url=https://tray.internal:8443\ntray.adminToken=x\n" );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertEquals( Status.EXTERNAL, status().getProperty( "state" ) );
+    assertTrue( status().getProperty( "reason" ).contains( "https://tray.internal:8443" ) );
+    assertEquals( "# comment\nmode=external\n", Files.readString( l.settings() ) );
+    assertFalse( Files.exists( l.secrets() ) );
+    assertEquals( "tray.enabled=true\ntray.url=https://tray.internal:8443\ntray.adminToken=x\n",
+      Files.readString( l.trayPluginSettings() ) );
+  }
+
+  @Test
+  public void anotherTrayInStudioPipelinesCountsToo() throws Exception {
+    Files.createDirectories( l.pipelinesSettings().getParent() );
+    Files.writeString( l.pipelinesSettings(), "<settings>\n  <tray-url>https://tray.internal:8443/</tray-url>\n</settings>\n" );
+    assertEquals( "https://tray.internal:8443", ServerSettings.otherTray( l, "http://127.0.0.1:8099" ) );
+    Files.writeString( l.pipelinesSettings(), "<settings>\n  <tray-url>http://127.0.0.1:8099</tray-url>\n</settings>\n" );
+    assertNull( ServerSettings.otherTray( l, "http://127.0.0.1:8099" ) );
+  }
+
+  @Test
+  public void aTakenPortStartsNothingAndSaysWhich() throws Exception {
+    int port;
+    try ( ServerSocket taken = new ServerSocket() ) {
+      taken.bind( new InetSocketAddress( InetAddress.getLoopbackAddress(), 0 ) );
+      port = taken.getLocalPort();
+      settings( "tray.port=" + port + "\nworker.port=" + ( port == 65535 ? 65534 : port + 1 ) + "\n" );
+      assertEquals( 0, Launcher.command( "run", l ) );
+    }
+    assertEquals( Status.NOT_RUNNING, status().getProperty( "state" ) );
+    assertTrue( status().getProperty( "reason" ), status().getProperty( "reason" ).contains( "port " + port ) );
+    assertEquals( 0, Launcher.command( "wait-ready", l ) );
+  }
+
+  @Test
+  public void aServerAddressWorkersCantUseStartsNothing() throws Exception {
+    Files.writeString( l.serverProperties(), "fully-qualified-server-url=http://bi.example.com:8080/pentaho/\n" );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertEquals( Status.NOT_RUNNING, status().getProperty( "state" ) );
+    assertTrue( status().getProperty( "reason" ).contains( "must be https, or an address of this machine" ) );
+  }
+
+  @Test
+  public void aPackageWithoutTrayStartsNothing() throws Exception {
+    Files.delete( l.trayJar() );
+    assertEquals( 0, Launcher.command( "run", l ) );
+    assertTrue( status().getProperty( "reason" ).contains( "tray-server.jar is missing" ) );
+  }
+
+  @Test
+  public void theServerAddressIsTakenAsTheServerChecksIt() throws Exception {
+    assertEquals( "http://localhost:8080/pentaho", ServerSettings.serverUrl( l.serverProperties() ) );
+    assertTrue( ServerSettings.usable( "https://bi.example.com/pentaho" ) );
+    assertTrue( ServerSettings.usable( "http://127.0.0.1:8080/pentaho" ) );
+    assertFalse( ServerSettings.usable( "http://bi.example.com/pentaho" ) );
+    assertFalse( ServerSettings.usable( "ftp://localhost/pentaho" ) );
+  }
+
+  @Test
+  public void stopWithNothingRunningDoesNothing() throws Exception {
+    assertEquals( 0, Launcher.command( "stop-worker", l ) );
+    assertEquals( 0, Launcher.command( "stop", l ) );
+    assertEquals( 0, Launcher.command( "status", l ) );
+  }
+
+  @Test
+  public void aRecordedProcessCountsOnlyWithItsStartTime() throws Exception {
+    Files.createDirectories( l.data() );
+    Pids.put( l.pids(), "me", ProcessHandle.current() );
+    assertTrue( Pids.alive( l.pids(), "me" ).isPresent() );
+    Files.writeString( l.pids(), "me=" + ProcessHandle.current().pid() + "@2001-01-01T00:00:00Z\n" );
+    assertFalse( "another process with the same id", Pids.alive( l.pids(), "me" ).isPresent() );
+  }
+
+  @Test
+  public void theTokensAreMadeOnceAndOnlyTheOwnerReadsThem() throws Exception {
+    Secrets first = Secrets.loadOrCreate( l.secrets() );
+    assertTrue( first.created() );
+    for ( String k : new String[] { Secrets.REGISTRATION, Secrets.ADMIN, Secrets.SUBMIT, Secrets.CARTE } ) {
+      assertEquals( 43, first.get( k ).length() );
+    }
+    assertNotEquals( first.get( Secrets.ADMIN ), first.get( Secrets.REGISTRATION ) );
+    assertTrue( OwnerOnly.isClosed( l.secrets() ) );
+    assertTrue( OwnerOnly.isClosed( l.data() ) );
+    assertFalse( first.toString().contains( first.get( Secrets.ADMIN ) ) );
+
+    Secrets again = Secrets.loadOrCreate( l.secrets() );
+    assertFalse( again.created() );
+    assertEquals( first.get( Secrets.ADMIN ), again.get( Secrets.ADMIN ) );
+
+    // A missing one is added; the others stay.
+    String text = Files.readString( l.secrets() ).replaceAll( "(?m)^submit-token=.*\\n", "" );
+    Files.writeString( l.secrets(), text );
+    Secrets third = Secrets.loadOrCreate( l.secrets() );
+    assertEquals( first.get( Secrets.ADMIN ), third.get( Secrets.ADMIN ) );
+    assertNotEquals( first.get( Secrets.SUBMIT ), third.get( Secrets.SUBMIT ) );
+    assertTrue( OwnerOnly.isClosed( l.secrets() ) );
+  }
+
+  @Test
+  public void emptySettingsAreFilledAndAnAdministratorsAreKept() throws Exception {
+    Path page = l.trayPluginSettings();
+    Files.createDirectories( page.getParent() );
+    Files.writeString( page, "# The Tray page\ntray.enabled=false\ntray.url=\ntray.adminToken=\ntray.timeoutMs=5000\n" );
+    assertTrue( ServerSettings.fillTrayPage( page, "http://127.0.0.1:8099", "tok" ) );
+    assertEquals( "# The Tray page\ntray.enabled=true\ntray.url=http://127.0.0.1:8099\ntray.adminToken=tok\n"
+      + "tray.timeoutMs=5000\n", Files.readString( page ) );
+    assertTrue( OwnerOnly.isClosed( page ) );
+    assertFalse( "filled once", ServerSettings.fillTrayPage( page, "http://127.0.0.1:8099", "other" ) );
+
+    Files.writeString( page, "tray.enabled=false\ntray.url=https://tray.internal\ntray.adminToken=\n" );
+    assertFalse( "someone else's Tray", ServerSettings.fillTrayPage( page, "http://127.0.0.1:8099", "tok" ) );
+    assertFalse( "not installed", ServerSettings.fillTrayPage( l.server().resolve( "none.properties" ), "u", "t" ) );
+
+    Path pipelines = l.pipelinesSettings();
+    Files.createDirectories( pipelines.getParent() );
+    Files.writeString( pipelines, "<settings>\n  <server-runs-enabled>false</server-runs-enabled>\n  <tray-url></tray-url>\n"
+      + "  <tray-submit-token></tray-submit-token>\n</settings>\n" );
+    assertTrue( ServerSettings.fillPipelines( pipelines, "http://127.0.0.1:8099", "s&t" ) );
+    String xml = Files.readString( pipelines, StandardCharsets.UTF_8 );
+    assertTrue( xml, xml.contains( "<server-runs-enabled>true</server-runs-enabled>" ) );
+    assertTrue( xml, xml.contains( "<tray-url>http://127.0.0.1:8099</tray-url>" ) );
+    assertTrue( xml, xml.contains( "<tray-submit-token>s&amp;t</tray-submit-token>" ) );
+    assertEquals( "s&t", ServerSettings.element( xml, "tray-submit-token" ) );
+    assertFalse( "filled once", ServerSettings.fillPipelines( pipelines, "http://127.0.0.1:8099", "x" ) );
+
+    Files.writeString( pipelines, "<settings>\n</settings>\n" );
+    assertTrue( ServerSettings.fillPipelines( pipelines, "http://127.0.0.1:8099", "t" ) );
+    xml = Files.readString( pipelines );
+    assertTrue( xml, xml.contains( "  <tray-url>http://127.0.0.1:8099</tray-url>\n" ) );
+    assertTrue( xml, xml.contains( "  <server-runs-enabled>true</server-runs-enabled>\n" ) );
+    assertTrue( xml, xml.endsWith( "</settings>\n" ) );
+  }
+
+  @Test
+  public void tokensGoToTrayAsJsonText() {
+    assertEquals( "\"a\\\"b\\\\c\\u000a\"", Supervisor.quote( "a\"b\\c\n" ) );
+  }
+}

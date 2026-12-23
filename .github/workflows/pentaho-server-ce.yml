@@ -383,6 +383,39 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # CWDI-330: a fresh server from this zip starts its own Tray and one worker, and Tray approves that worker by
+  # itself; stop, a second start and a taken port are checked too.
+  bundled-tray:
+    needs: build
+    name: Bundled Tray
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: bt/zip
+      - name: First start, stop, second start, taken port
+        run: bash .github/ci-bundled-tray.sh bt/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/bundled-tray"
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundled-tray-logs
+          path: |
+            ${{ runner.temp }}/bundled-tray/pentaho-server/tomcat/logs
+            ${{ runner.temp }}/bundled-tray/pentaho-server/tray/logs
+            ${{ runner.temp }}/bundled-tray/pentaho-server/tray/status.properties
+          retention-days: 14
+          if-no-files-found: ignore
+
   # CWBA-711: a connector plugin on a fresh server from this zip (point 9 of the connector design's tests): the
   # connector loads, a saved connection on it is browsed through the pooled data source, and Mondrian and a report run
   # on it. The connector is H2's driver packaged as a plugin, reaching an H2 TCP server started in the job.

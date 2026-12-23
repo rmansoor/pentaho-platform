@@ -35,6 +35,11 @@
     <!-- the Plugin Manager's command line (CWBA-564), from rmansoor/helix-plugin-core: keep with extensions/pom.xml -->
     <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
     <helix.provides.directory>${project.build.directory}/provides</helix.provides.directory>
+    <!-- CWDI-330: the Tray and the one worker that come with the server (tray/). Tray from rmansoor/kettle-tray's
+         registry; the worker is Carte from the server's own libraries, plus the Tray plugin and the Jetty jars Carte
+         needs and WEB-INF/lib doesn't have (keep their version with jetty-util in WEB-INF/lib). -->
+    <tray-server.version>0.1.0-SNAPSHOT</tray-server.version>
+    <helix.tray.jetty.version>12.0.39</helix.tray.jetty.version>
   </properties>
   <dependencies>
     <dependency>
@@ -65,6 +70,112 @@
       <groupId>pentaho</groupId>
       <artifactId>pentaho-tomcat-logs</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <!-- CWDI-330: the bundled Tray and worker -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>helix-tray-launcher</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.rmansoor</groupId>
+      <artifactId>tray-server</artifactId>
+      <version>${tray-server.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.pentaho.di.plugins</groupId>
+      <artifactId>pentaho-tray-plugin</artifactId>
+      <version>${project.version}</version>
+      <type>zip</type>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-server</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-http</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-io</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-security</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-session</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty</groupId>
+      <artifactId>jetty-ee</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.jetty.ee10</groupId>
+      <artifactId>jetty-ee10-servlet</artifactId>
+      <version>${helix.tray.jetty.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <!-- the Plugin Manager's command line in plugin-manager/lib, run by helix-plugins.sh (CWBA-564) -->
     <dependency>

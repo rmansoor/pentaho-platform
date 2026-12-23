@@ -188,6 +188,49 @@
       <useProjectArtifact>false</useProjectArtifact>
     </dependencySet>
 
+    <!-- CWDI-330: the Tray and the one worker that come with the server; tray/README.txt says how they run -->
+    <dependencySet>
+      <includes>
+        <include>pentaho:helix-tray-launcher</include>
+      </includes>
+      <outputFileNameMapping>helix-tray-launcher.jar</outputFileNameMapping>
+      <outputDirectory>tray/lib</outputDirectory>
+      <useTransitiveDependencies>false</useTransitiveDependencies>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+    <dependencySet>
+      <includes>
+        <include>io.github.rmansoor:tray-server</include>
+      </includes>
+      <outputFileNameMapping>tray-server.jar</outputFileNameMapping>
+      <outputDirectory>tray/lib</outputDirectory>
+      <useTransitiveDependencies>false</useTransitiveDependencies>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+    <dependencySet>
+      <unpack>true</unpack>
+      <includes>
+        <include>org.pentaho.di.plugins:pentaho-tray-plugin:zip</include>
+      </includes>
+      <outputDirectory>tray/worker/plugins</outputDirectory>
+      <useTransitiveDependencies>false</useTransitiveDependencies>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+    <dependencySet>
+      <includes>
+        <include>org.eclipse.jetty:jetty-server</include>
+        <include>org.eclipse.jetty:jetty-http</include>
+        <include>org.eclipse.jetty:jetty-io</include>
+        <include>org.eclipse.jetty:jetty-security</include>
+        <include>org.eclipse.jetty:jetty-session</include>
+        <include>org.eclipse.jetty:jetty-ee</include>
+        <include>org.eclipse.jetty.ee10:jetty-ee10-servlet</include>
+      </includes>
+      <outputDirectory>tray/worker/lib</outputDirectory>
+      <useTransitiveDependencies>false</useTransitiveDependencies>
+      <useProjectArtifact>false</useProjectArtifact>
+    </dependencySet>
+
     <!-- copy third party tools to third-party-tools/wkhtmltoimage -->
     <dependencySet>
       <includes>

@@ -28,6 +28,17 @@ DIR=`pwd`
 
 setPentahoEnv "$DIR/jre"
 
+# CWDI-330: the bundled worker stops first, so the pipelines it runs can finish while the server still answers it
+TRAY_LAUNCHER="$DIR/tray/lib/helix-tray-launcher.jar"
+if [ -f "$TRAY_LAUNCHER" ]; then
+  "$_PENTAHO_JAVA" -jar "$TRAY_LAUNCHER" stop-worker "$DIR"
+fi
+
 cd "$DIR/tomcat/bin"
 JAVA_HOME=$_PENTAHO_JAVA_HOME
 sh shutdown.sh
+
+# then Tray, and the launcher that watched both
+if [ -f "$TRAY_LAUNCHER" ]; then
+  "$_PENTAHO_JAVA" -jar "$TRAY_LAUNCHER" stop "$DIR"
+fi
