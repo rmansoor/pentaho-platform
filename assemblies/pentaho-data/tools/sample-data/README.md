@@ -123,6 +123,14 @@ more. Change these reports the same way: open one in the editor, save, download 
 - **Dates:** give a date parameter a default value formula such as `=DATE(2026;10;1)`. A plain default is saved as a
   moment in the author's time zone, so it can be another day on a server elsewhere.
 
+## How the models' SQL is ordered
+
+Pentaho Metadata lists a query's tables in the alphabetical order of their logical table ids, and HSQLDB joins them in
+that order. When the first two tables have no join between them (CUSTOMER and DIM_DATE, for example) it builds their
+cross product first, which took from seconds to over a minute. `MetadataBuilder.java` therefore gives each model's
+first table, its fact table, the id `BT_<model>_0_<table>`, so it comes first and every other table joins to it.
+Reports and queries name models, categories and columns, never these ids. List the fact table first in a new model.
+
 ## Who can read the metadata models
 
 Everyone signed in can read the models of all three domains, and administrators can change them
