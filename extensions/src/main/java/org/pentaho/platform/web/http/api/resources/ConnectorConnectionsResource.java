@@ -34,6 +34,8 @@ import org.codehaus.enunciate.Facet;
 import org.pentaho.helix.connector.spi.ConnectorException;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
+import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
+import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
@@ -75,6 +77,8 @@ public class ConnectorConnectionsResource {
   private final Supplier<Optional<ConnectorRegistry>> registry;
   private final Supplier<ConnectionResolver> resolver;
   private final Predicate<String> allowed;
+  private final java.util.function.BiFunction<String, NativeConnectionResolver.Access,
+    Optional<NativeConnectionResolver.Resolved>> natives;
 
   public ConnectorConnectionsResource() {
     this( PentahoSessionHolder::getSession, Connectors::registry, () -> new ServerConnectionResolver().outsideServer(),
@@ -83,6 +87,14 @@ public class ConnectorConnectionsResource {
 
   ConnectorConnectionsResource( Supplier<IPentahoSession> session, Supplier<Optional<ConnectorRegistry>> registry,
                                 Supplier<ConnectionResolver> resolver, Predicate<String> allowed ) {
+    this( session, registry, resolver, allowed, NativeServerConnections::resolve );
+  }
+
+  ConnectorConnectionsResource( Supplier<IPentahoSession> session, Supplier<Optional<ConnectorRegistry>> registry,
+                                Supplier<ConnectionResolver> resolver, Predicate<String> allowed,
+                                java.util.function.BiFunction<String, NativeConnectionResolver.Access,
+                                  Optional<NativeConnectionResolver.Resolved>> natives ) {
+    this.natives = natives;
     this.session = session;
     this.registry = registry;
     this.resolver = resolver;
@@ -162,6 +174,72 @@ public class ConnectorConnectionsResource {
     try {
       return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).cacheControl( noStore() )
         .header( "Pragma", "no-cache" ).build();
+    } catch ( Exception e ) {
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * A native connection for the designer's "Connector input" and "Connector output" steps (CWBA-624e). Body
+   * {@code {"name": "<connection name>", "access": "READ" | "WRITE"}}. The user needs Create Content, and the
+   * connection must be shared with them for that access; 200 with {@code connector}, {@code settings} and
+   * {@code secrets}, 404 when there is none they may use, 403 {@code SERVER_ONLY} when it is kept on the server.
+   */
+  @POST
+  @Path( "/native" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response resolveNative( String body, @Context HttpServletRequest request ) {
+    String client = client( request );
+    IPentahoSession s = session.get();
+    if ( s == null || !s.isAuthenticated() ) {
+      return Response.status( Response.Status.UNAUTHORIZED ).build();
+    }
+    String name;
+    NativeConnectionResolver.Access access;
+    try {
+      JsonNode req = JSON.readTree( body == null ? "" : body );
+      name = text( req, "name" );
+      access = NativeServerConnections.access( text( req, "access" ) );
+    } catch ( Exception e ) {
+      name = null;
+      access = null;
+    }
+    if ( name == null || access == null ) {
+      return answer( Response.Status.BAD_REQUEST, "BAD_REQUEST", "give the connection name and READ or WRITE" );
+    }
+    String user = s.getName();
+    if ( !allowed.test( RepositoryCreateAction.NAME ) ) {
+      audit.info( "native connection for the designer refused: connection={} access={} by={} client={} "
+        + "reason=create-content", name, access, user, client );
+      return answer( Response.Status.FORBIDDEN, "FORBIDDEN",
+        "you need the Create Content permission to use this server's connections in the PDI designer" );
+    }
+    Optional<NativeConnectionResolver.Resolved> resolved;
+    try {
+      resolved = natives.apply( name, access );
+    } catch ( ServerConnectionResolver.ServerOnlyException e ) {
+      audit.info( "native connection for the designer refused: connection={} access={} by={} client={} "
+        + "reason=server-only", name, access, user, client );
+      return answer( Response.Status.FORBIDDEN, "SERVER_ONLY", e.getMessage() );
+    } catch ( ConnectorException e ) {
+      audit.info( "native connection for the designer refused: connection={} access={} by={} client={} reason={}",
+        name, access, user, client, e.reason() );
+      return e.reason() == ConnectorException.Reason.AUTH
+        ? answer( Response.Status.FORBIDDEN, "FORBIDDEN", e.getMessage() )
+        : answer( Response.Status.CONFLICT, e.reason().name(), e.getMessage() );
+    }
+    if ( resolved.isEmpty() ) {
+      audit.info( "native connection for the designer not found: connection={} access={} by={} client={}", name,
+        access, user, client );
+      return notFound( Response.Status.NOT_FOUND );
+    }
+    audit.info( "native connection given to the designer: connection={} access={} by={} client={}", name, access,
+      user, client );
+    try {
+      return Response.ok( JSON.writeValueAsString( NativeServerConnections.body( resolved.get() ) ), APPLICATION_JSON )
+        .cacheControl( noStore() ).header( "Pragma", "no-cache" ).build();
     } catch ( Exception e ) {
       return Response.serverError().build();
     }
