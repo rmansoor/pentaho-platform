@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Blockable } from '../../shell/Blockable';
 import { ExternalLink } from 'lucide-react';
 import { ContentFrame } from './ContentFrame';
 import { ContentActions } from './ContentActions';
@@ -31,7 +32,7 @@ export function ContentPage({ url, title }: { url: string; title: string }) {
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
       {studioTool && <h1 className="sr-only">{heading}</h1>}
-      {!studioTool && <header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
+      {!studioTool && <Blockable><header className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-8">
         <h1 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-[-0.02em]">{heading}</h1>
         {src && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex flex-wrap items-center gap-2">
@@ -52,7 +53,7 @@ export function ContentPage({ url, title }: { url: string; title: string }) {
             </a>
           </div>
         )}
-      </header>}
+      </header></Blockable>}
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
         {src ? (
           <ContentFrame key={`${src}#${reloads}`} src={src} title={title || t('files.viewer.content')} />

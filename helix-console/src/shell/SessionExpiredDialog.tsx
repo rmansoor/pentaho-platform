@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { resetPluginModal } from '../compat/plugin-modal';
 import { LogIn } from 'lucide-react';
 import { Button, Dialog } from '@helix/ui';
 import { CONTEXT_ROOT, signInUrl } from '../api/http';
@@ -67,6 +68,8 @@ export function SessionExpiredDialog() {
       (previous) =>
         new Promise<void>((resolve, reject) => {
           waiting.current = { resolve, reject };
+          // CWBA-829: the session ended; a plugin dialog must not keep the console blocked.
+          resetPluginModal();
           setUser(previous ?? '');
           setPassword('');
           setError(null);
