@@ -516,6 +516,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | --- | --- | --- |
 | `sso.registrations` | (none) | Comma-separated ids of the IdPs, using letters, digits, `_` and `-`. Each id appears in the URLs above and gets its own **Sign in with** button. |
 | `sso.registration.<id>.display-name` | the id | The name on the button: "Sign in with *Company sign-in*". |
+| `sso.registration.<id>.show-on-sign-in` | `true` | `false` takes the provider's button off the sign-in page. Nothing else changes: its own sign-in address (`/pentaho/oauth2/authorization/<id>`) and its bearer tokens still work. |
 | `sso.registration.<id>.provider` | `oidc` | A preset: `entra` (also `azure`), `google`, `okta`, `auth0`, `cognito`, `keycloak`, or `oidc` for any other provider. A preset works out the issuer from the settings below and picks the claims that provider sends. |
 | `sso.registration.<id>.issuer-uri` | from the preset; else required | The IdP's issuer (http or https). Helix reads its discovery document on first use, so the server starts even while the IdP is down. Set, it wins over the preset. |
 | `sso.registration.<id>.tenant` | (entra: required) | The Entra directory (tenant) id or a verified domain; `organizations` or `common` for multi-tenant. |
@@ -564,7 +565,7 @@ server. The console screen above applies its own changes at once. Two settings a
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `sso.auto-redirect` | `false` | With exactly one IdP, `/pentaho/Login` goes straight to it. `/pentaho/Login?local=1` always shows the password form. |
+| `sso.auto-redirect` | `false` | With exactly one IdP shown on the sign-in page, `/pentaho/Login` goes straight to it; hidden ones don't count, and with none shown the page shows the password form. `/pentaho/Login?local=1` always shows the password form. |
 | `sso.post-login-url` | `/console/home` | Where people land after signing in, when they weren't on their way to another page. The classic `/Home` still works: it redirects to the Helix console. |
 
 ### Access tokens

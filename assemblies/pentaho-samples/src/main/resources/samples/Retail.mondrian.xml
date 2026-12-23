@@ -16,7 +16,8 @@
   tools/sample-data/retail.py (NAME), so this schema doesn't use it. All people, places and products are synthetic.
 
   Net Sales are after line discounts and before refunds. On Hand is a balance: it shows the closing month of whatever
-  period is selected. Web orders have no store and store orders no delivery time: slicing by Store shows store sales only.
+  period is selected. Web orders are in the store "Web shop" (region Online), and orders and lines without a promotion
+  in "No promotion". Store orders have no delivery time.
 -->
 <Schema name="Retail">
 

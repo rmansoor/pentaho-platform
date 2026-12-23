@@ -32,6 +32,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAce;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.VersionSummary;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.repository2.unified.DataSourceFiles;
@@ -499,7 +500,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     if ( etcFolder != null ) {
       String etcFolderId = etcFolder.getId().toString();
       if ( etcFolderId.equals( parentFolderId ) ) {
-        throw new RuntimeException( "This service is not allowed to access the ETC folder in JCR." );
+        // CWBA-826: a refusal, which the REST API answers with a 403
+        throw new UnifiedRepositoryAccessDeniedException( "This service is not allowed to access the ETC folder in JCR." );
       }
     }
   }
@@ -545,7 +547,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
     boolean isAdmin = policy.isAllowed( AdministerSecurityAction.NAME );
     if ( !isAdmin && path.startsWith( "/etc" ) ) {
-      throw new RuntimeException( "This user is not allowed to access the ETC folder in JCR." );
+      // CWBA-826: a refusal, which the REST API answers with a 403
+      throw new UnifiedRepositoryAccessDeniedException( "This user is not allowed to access the ETC folder in JCR." );
     }
   }
 

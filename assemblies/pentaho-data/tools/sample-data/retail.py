@@ -25,6 +25,11 @@ from sqlscript import Script, add_date_dimension, date_key, month_key
 NAME = "Larkfield"
 COMPANY = NAME + " Outfitters"
 PRIVATE_LABEL = NAME + " Home"
+# Web orders belong to the store "Web shop" and lines without a promotion to "No promotion", so every order and line
+# has a store and a promotion: the metadata models join them with inner joins, which Pentaho Metadata writes as a flat
+# join that HSQLDB answers at once (its nested outer joins took 10-15 s a query; CWBA-525).
+WEB_STORE_ID = 0
+NO_PROMO_ID = 0
 SKU_PREFIX = "RT"   # SKUs and order numbers: neutral, so a rename leaves them as they are
 START = datetime.date(2022, 1, 1)
 END = datetime.date(2026, 11, 30)
@@ -224,8 +229,9 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
             products.append({"id": pid, "cat": c, "price": round(price, 2), "cost": cost, "pop": pop, "launch": launch})
 
     # ---- stores, warehouses
-    t_store = s.table("STORE", [("STORE_ID", "INTEGER"), ("STORE_NAME", "VARCHAR(30)"), ("CITY", "VARCHAR(20)"),
-                                ("STATE", "CHAR(2)"), ("REGION", "VARCHAR(10)"), ("OPEN_YEAR", "INTEGER")], "STORE_ID")
+    t_store = s.table("STORE", [("STORE_ID", "INTEGER"), ("STORE_NAME", "VARCHAR(30)"), ("CITY", "VARCHAR(20)", True),
+                                ("STATE", "CHAR(2)", True), ("REGION", "VARCHAR(10)"), ("OPEN_YEAR", "INTEGER")], "STORE_ID")
+    t_store.add(WEB_STORE_ID, "Web shop", None, None, "Online", 2019)
     stores = []
     for i, (city, st, region, yr) in enumerate(STORES, 1):
         t_store.add(i, "%s %s" % (NAME, city), city, st, region, yr)
@@ -239,6 +245,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
     t_promo = s.table("PROMOTION", [("PROMO_ID", "INTEGER"), ("PROMO_NAME", "VARCHAR(32)"), ("START_DATE", "DATE"),
                                     ("END_DATE", "DATE"), ("DISCOUNT_PCT", "DECIMAL(4,2)"), ("DEPARTMENT", "VARCHAR(20)"),
                                     ("CATEGORY_ID", "INTEGER", True)], "PROMO_ID")
+    t_promo.add(NO_PROMO_ID, "No promotion", START, END, 0.0, "All", None)
     promos = []
     for i, (name, a, b, disc, scope) in enumerate(promotions(), 1):
         b = min(b, END)
@@ -271,7 +278,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
     # ---- orders and order lines
     t_ord = s.table("SALES_ORDER", [
         ("ORDER_ID", "INTEGER"), ("ORDER_NO", "VARCHAR(12)"), ("CUSTOMER_ID", "INTEGER"), ("ORDER_DATE_KEY", "INTEGER"),
-        ("CHANNEL", "VARCHAR(5)"), ("STORE_ID", "INTEGER", True), ("PROMO_ID", "INTEGER", True),
+        ("CHANNEL", "VARCHAR(5)"), ("STORE_ID", "INTEGER"), ("PROMO_ID", "INTEGER"),
         ("SHIP_METHOD", "VARCHAR(16)"), ("PAYMENT_METHOD", "VARCHAR(16)"), ("SHIP_DATE", "DATE", True),
         ("DELIVERED_DATE", "DATE", True), ("DELIVERY_DAYS", "INTEGER", True), ("ITEM_COUNT", "INTEGER"),
         ("SUBTOTAL", "DECIMAL(10,2)"), ("DISCOUNT", "DECIMAL(10,2)"), ("SHIPPING", "DECIMAL(8,2)"),
@@ -282,9 +289,10 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
         ("QUANTITY", "INTEGER"), ("UNIT_PRICE", "DECIMAL(8,2)"), ("DISCOUNT_AMT", "DECIMAL(8,2)"),
         ("LINE_TOTAL", "DECIMAL(10,2)"), ("LINE_COST", "DECIMAL(10,2)"),
         # the order's keys again, so the sales fact needs no join (cubes, metadata models, datasets)
-        ("CUSTOMER_ID", "INTEGER"), ("CHANNEL", "VARCHAR(5)"), ("STORE_ID", "INTEGER", True),
-        ("PROMO_ID", "INTEGER", True), ("RETURNED", "INTEGER")], "LINE_ID",
-        "Order lines: the sales fact. PROMO_ID is the promotion that discounted this line; RETURNED is 1 when it came back.")
+        ("CUSTOMER_ID", "INTEGER"), ("CHANNEL", "VARCHAR(5)"), ("STORE_ID", "INTEGER"),
+        ("PROMO_ID", "INTEGER"), ("RETURNED", "INTEGER")], "LINE_ID",
+        "Order lines: the sales fact. STORE_ID is the web shop's (0) for web lines; PROMO_ID is the promotion that discounted "
+        "this line, or 0 (no promotion); RETURNED is 1 when it came back.")
     s.index("ORDER_LINE", "ORDER_DATE_KEY")
     s.index("ORDER_LINE", "PRODUCT_ID")
     t_ret = s.table("RETURN_LINE", [
@@ -360,7 +368,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                 cu = customers[min(ci, len(customers) - 1)]
                 if cu["signup"] <= d:
                     break
-            store_id = None
+            store_id = WEB_STORE_ID
             if channel == "Store":
                 near = stores_by_region.get(cu["region"]) or [st["id"] for st in stores]
                 store_id = rng.choice(near) if rng.random() < 0.85 else rng.choice(stores)["id"]
@@ -418,7 +426,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                 total_days = None                   # collected in the store: no delivery time
             tax = round(net * rng.choice([0.0, 0.0425, 0.0625, 0.07, 0.0825]), 2)
             t_ord.add(order_id, "%s-%06d" % (SKU_PREFIX, 100000 + order_id), cu["id"], date_key(d), channel, store_id,
-                      order_promo["id"] if order_promo else None, method, wpick(rng, PAYMENT)[0],
+                      order_promo["id"] if order_promo else NO_PROMO_ID, method, wpick(rng, PAYMENT)[0],
                       ship_date, delivered, total_days, sum(l[4] for l in lines), round(subtotal, 2), round(discount, 2),
                       shipping, tax, round(net + shipping + tax, 2))
             # returns, decided before the lines are written so each line can say whether it came back
@@ -436,7 +444,7 @@ products, promotions, orders and order lines, returns and monthly stock. Load in
                                      channel, l[4]))
             back = {r[0] for r in returned}
             for l in lines:
-                t_line.add(*l[:9], cu["id"], channel, store_id, l[10], 1 if l[0] in back else 0)
+                t_line.add(*l[:9], cu["id"], channel, store_id, NO_PROMO_ID if l[10] is None else l[10], 1 if l[0] in back else 0)
             for r in returned:
                 t_ret.add(*r)
 

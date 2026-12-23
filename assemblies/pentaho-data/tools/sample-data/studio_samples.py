@@ -317,6 +317,11 @@ PRPTS = {
         "Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges.",
     "public/Meridian Health/Reports/Service Line Financial Summary.prpt":
         "Encounters, charges, net payments and direct cost by service line and department.",
+    # CWBA-525: retail reports finished in the web Report Designer (a year prompt from the data, a chart, colours)
+    RETAIL + "/Reports/Sales Review.prpt":
+        "One year of sales: net sales, orders, cost and returns by department, category and channel, with a chart by department.",
+    RETAIL + "/Reports/Store Scorecard.prpt":
+        "Each store's year: net sales, orders, units and returns, by store region, with return rates above 7% in red.",
     RETAIL + "/Reports/Returns by Reason.prpt":
         "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
     RETAIL + "/Reports/Stock-outs.prpt":

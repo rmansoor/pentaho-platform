@@ -386,6 +386,8 @@ public class SsoSettingsResource {
       ObjectNode r = registrations.addObject();
       r.put( "id", id );
       r.put( "displayName", value( p, prefix + "display-name" ) );
+      // no key means shown
+      r.put( "showOnSignIn", !"false".equalsIgnoreCase( value( p, prefix + "show-on-sign-in" ) ) );
       // a provider preset (provider=entra, tenant=...) works the issuer out: show it, so the screen can save
       SsoSettings.Registration resolved = effective == null ? null : effective.registration( id );
       String issuer = value( p, prefix + "issuer-uri" );
@@ -498,6 +500,10 @@ public class SsoSettingsResource {
       ids.add( id );
       String prefix = "sso.registration." + id + ".";
       changes.put( prefix + "display-name", text( r, "displayName" ) );
+      if ( r.has( "showOnSignIn" ) ) {
+        // shown is the default: write only the exception
+        changes.put( prefix + "show-on-sign-in", r.path( "showOnSignIn" ).asBoolean( true ) ? null : "false" );
+      }
       String issuer = text( r, "issuerUri" );
       if ( r.has( "roleMap" ) ) {
         // this provider's own map: when it has rows, the global map no longer applies to it

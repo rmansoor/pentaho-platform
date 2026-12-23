@@ -185,6 +185,8 @@ export type SsoSecret = { kind: 'none' } | { kind: 'value' } | { kind: 'env'; en
 export interface SsoProvider {
   id: string;
   displayName: string | null;
+  /** False: no button on the sign-in page; its own sign-in address and bearer tokens still work. Missing = shown. */
+  showOnSignIn?: boolean;
   /** The issuer that applies: the one written, or the one a preset works out. */
   issuerUri: string | null;
   /** The preset (sso.registration.<id>.provider); oidc for any other provider. */
@@ -290,6 +292,7 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
     registrations: edit.registrations.map((r) => ({
       id: r.id,
       displayName: r.displayName,
+      showOnSignIn: r.showOnSignIn !== false,
       provider: r.provider,
       // oidc: the issuer; a preset: an optional override (null = the issuer the preset works out)
       issuerUri: r.provider === 'oidc' ? r.issuerUri : r.issuerUriOverride,

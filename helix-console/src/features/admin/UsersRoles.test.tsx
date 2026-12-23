@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -76,7 +76,7 @@ describe('Users and roles (CWBA-36)', () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();
     await open(admin);
-    await user.click(screen.getByRole('tab', { name: 'Roles' }));
+    await user.click((await adminPageLink('Roles')));
     expect(await screen.findByRole('button', { name: 'Report Author, 2 members' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Schedule Power User, No members' })).toBeInTheDocument();
 
@@ -106,7 +106,7 @@ describe('Users and roles (CWBA-36)', () => {
     expect(screen.queryByRole('button', { name: 'Delete user' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /^Select / })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Roles' }));
+    await user.click((await adminPageLink('Roles')));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'New role' })).not.toBeInTheDocument());
     expect(await screen.findByRole('checkbox', { name: 'admin' })).toBeDisabled();
   });

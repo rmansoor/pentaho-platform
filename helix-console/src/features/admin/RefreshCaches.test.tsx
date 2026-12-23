@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -37,7 +37,7 @@ async function render(path: string, { overlays = SAMPLE_OVERLAYS, administrator 
 
 async function openSettings(options?: Parameters<typeof render>[1]) {
   const r = await render('/admin', options);
-  await r.user.click(await screen.findByRole('tab', { name: 'Settings' }));
+  await r.user.click(await adminPageLink('Maintenance'));
   return r;
 }
 

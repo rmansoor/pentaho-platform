@@ -1616,6 +1616,10 @@ public class FileService {
    */
   public RepositoryFileAclDto doGetFileAcl( String pathId, boolean forceInheriting ) {
     RepositoryFileDto file = getRepoWs().getFile( FileUtils.idToPath( pathId ) );
+    if ( file == null ) {
+      // CWBA-826: a file that isn't there, or that the caller can't read, is a 404, not a server error
+      throw new jakarta.ws.rs.WebApplicationException( jakarta.ws.rs.core.Response.Status.NOT_FOUND );
+    }
     RepositoryFileAclDto fileAcl = getRepoWs().getAcl( file.getId() );
 
     if ( forceInheriting || fileAcl.isEntriesInheriting() ) {

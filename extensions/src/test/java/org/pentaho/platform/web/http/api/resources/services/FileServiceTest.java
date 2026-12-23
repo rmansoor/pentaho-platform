@@ -52,6 +52,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.ArgumentMatchers.any;
@@ -105,6 +106,17 @@ public class FileServiceTest {
     DefaultUnifiedRepositoryWebService repoWs = mock( DefaultUnifiedRepositoryWebService.class );
     doReturn( List.of( '/', '\\', '\t', '\r', '\n' ) ).when( repoWs ).getReservedChars();
     doReturn( repoWs ).when( fileService ).getRepoWs();
+  }
+
+  @Test
+  public void theAclOfAFileThatIsntThereOrCantBeReadIsA404() {
+    // CWBA-826: was a NullPointerException, a 500 page
+    try {
+      fileService.doGetFileAcl( ":home:nobody:missing.prpt" );
+      fail( "answered" );
+    } catch ( jakarta.ws.rs.WebApplicationException e ) {
+      assertEquals( 404, e.getResponse().getStatus() );
+    }
   }
 
   @Test( expected = FileService.InvalidNameException.class )

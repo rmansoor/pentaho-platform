@@ -128,14 +128,16 @@
       <scope>provided</scope>
     </dependency>
 
-    <!-- test -->
     <dependency>
-      <!-- the Plugin Manager's manifest reader, to check helix-plugin.json -->
+      <!-- the server's copy (WEB-INF/lib): HttpHeaderLogs (CWBA-791); in tests also the Plugin Manager's manifest
+           reader, to check helix-plugin.json -->
       <groupId>org.pentaho.helix</groupId>
       <artifactId>helix-plugin-core</artifactId>
       <version>${helix-plugin-core.version}</version>
-      <scope>test</scope>
+      <scope>provided</scope>
     </dependency>
+
+    <!-- test -->
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>

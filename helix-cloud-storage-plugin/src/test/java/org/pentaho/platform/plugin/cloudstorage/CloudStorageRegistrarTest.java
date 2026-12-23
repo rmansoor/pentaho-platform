@@ -126,6 +126,19 @@ public class CloudStorageRegistrarTest {
   }
 
   @Test
+  public void startingHoldsTheHttpHeaderLoggersAtInfo() {
+    // CWBA-791: no log level makes the cloud SDKs' HTTP clients write a token
+    registrar = registrar( () -> Optional.of( new MemoryHandle() ) );
+    registrar.register();
+    assertTrue( org.pentaho.helix.connector.spi.HttpHeaderLogs.held() );
+    java.util.logging.Logger transport = java.util.logging.Logger.getLogger( "com.google.api.client.http.HttpTransport" );
+    transport.setLevel( java.util.logging.Level.ALL );
+    java.util.logging.LogRecord fine = new java.util.logging.LogRecord( java.util.logging.Level.FINE, "Authorization: Bearer x" );
+    assertTrue( "a FINE record is dropped", !transport.getFilter().isLoggable( fine ) );
+    transport.setLevel( java.util.logging.Level.INFO );
+  }
+
+  @Test
   public void itDoesntRegisterWhenAServiceIsThereAlready() {
     IVfsConnectionService existing = mock( IVfsConnectionService.class );
     registry.published.put( IVfsConnectionService.class, existing );

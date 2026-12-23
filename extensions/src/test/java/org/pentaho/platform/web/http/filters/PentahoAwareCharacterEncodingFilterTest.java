@@ -139,6 +139,34 @@ public class PentahoAwareCharacterEncodingFilterTest {
     assertNotNull( req.getSession( false ) );
   }
 
+  @Test
+  public void theEmbedAddressesGetNoSessionButTheirNeighboursDo() throws Exception {
+    // CWBA-715: Studio Dashboards embedded in another site; exactly these addresses
+    for ( String a : new String[] { "view", "app.js", "app.css", "session", "refresh", "dashboard" } ) {
+      MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-dashboards/api/embed/" + a );
+      req.setServletPath( "/plugin" );
+      req.setPathInfo( "/studio-dashboards/api/embed/" + a );
+      filter.init( filterConfig );
+      filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+      assertNull( a, req.getSession( false ) );
+    }
+    for ( String a : new String[] { "authorize", "keys/rotate", "view/", "View", "appxjs", "session/x", "sessions", "",
+      "dashboard/../x", "dashboard;x", "data", "members", "file" } ) {
+      MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/plugin/studio-dashboards/api/embed/" + a );
+      req.setServletPath( "/plugin" );
+      req.setPathInfo( "/studio-dashboards/api/embed/" + a );
+      filter.init( filterConfig );
+      filter.doFilter( req, new MockHttpServletResponse(), new MockFilterChain() );
+      assertNotNull( a, req.getSession( false ) );
+    }
+    MockHttpServletRequest other = new MockHttpServletRequest( "POST", "/plugin/other/api/embed/session" );
+    other.setServletPath( "/plugin" );
+    other.setPathInfo( "/other/api/embed/session" );
+    filter.init( filterConfig );
+    filter.doFilter( other, new MockHttpServletResponse(), new MockFilterChain() );
+    assertNotNull( other.getSession( false ) );
+  }
+
   // CWBA-521: anonymous requests for the web app's own files get no session; everything else is as before
 
   @Rule

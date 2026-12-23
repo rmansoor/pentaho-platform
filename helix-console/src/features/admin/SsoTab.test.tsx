@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp } from '../../test/render-app';
+import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
@@ -14,7 +14,7 @@ import { createFixturePluginMenuSource, MODELS_EXTENSION_OVERLAY } from '../../a
 async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS })) {
   const user = userEvent.setup();
   await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), admin);
-  await user.click(await screen.findByRole('tab', { name: 'Single sign-on' }));
+  await user.click(await adminPageLink('Single sign-on'));
   await screen.findByRole('heading', { name: 'Identity providers' });
   return { user, admin };
 }
@@ -22,15 +22,15 @@ async function openSso(admin = createFixtureAdminSource({ ssoSettings: SAMPLE_SS
 describe('Single sign-on settings', () => {
   it('is hidden without the SSO plugin', async () => {
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource());
-    await screen.findByRole('tab', { name: 'Users' });
-    expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+    await adminPageLink('Users');
+    expect(screen.queryByRole('button', { name: 'Single sign-on' })).not.toBeInTheDocument();
   });
 
   it('is hidden when no installed plugin declares it, even if its settings answer (CWBA-590)', async () => {
     await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(),
       createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS }), createFixtureDatasetSource(), createFixturePluginMenuSource([MODELS_EXTENSION_OVERLAY]));
-    await screen.findByRole('tab', { name: 'Users' });
-    expect(screen.queryByRole('tab', { name: 'Single sign-on' })).not.toBeInTheDocument();
+    await adminPageLink('Users');
+    expect(screen.queryByRole('button', { name: 'Single sign-on' })).not.toBeInTheDocument();
   });
 
   it('shows "not found" for an SSO address when no plugin declares it', async () => {
@@ -141,6 +141,33 @@ describe('Single sign-on settings', () => {
     await user.click(within(await screen.findByRole('dialog', { name: 'Remove keycloak?' })).getByRole('button', { name: 'Remove' }));
     expect(screen.getByText(/No identity providers yet/)).toBeInTheDocument();
     expect(auto).toBeDisabled();
+  });
+
+  it('hides a provider on the sign-in page; going straight to one counts only those shown', async () => {
+    const second = { ...structuredClone(SAMPLE_SSO_SETTINGS.registrations[0]!), id: 'backup', displayName: '' };
+    const admin = createFixtureAdminSource({ ssoSettings: { ...structuredClone(SAMPLE_SSO_SETTINGS), registrations: [...structuredClone(SAMPLE_SSO_SETTINGS.registrations), second] } });
+    const { user } = await openSso(admin);
+    const auto = screen.getByRole('checkbox', { name: 'Go straight to the identity provider' });
+    expect(auto).toBeDisabled();
+    // no display name: named by its id
+    const row = screen.getByText('backup', { selector: 'p.font-semibold' }).closest('li')!;
+    const show = within(row).getByRole('switch', { name: /Show on sign-in/ });
+    expect(show).toHaveAttribute('aria-checked', 'true');
+    await user.click(show);
+    expect(show).toHaveAttribute('aria-checked', 'false');
+    expect(within(row).getByText('Hidden on sign-in')).toBeInTheDocument();
+    expect(auto).toBeEnabled();
+    await user.click(auto);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Single sign-on settings saved/)).toBeInTheDocument();
+    const saved = await admin.getSsoSettings();
+    expect(saved?.registrations.map((r) => [r.id, r.showOnSignIn])).toEqual([['keycloak', true], ['backup', false]]);
+    expect(saved?.autoRedirect).toBe(true);
+
+    // shown again: two on the sign-in page, so going straight to one is off
+    await user.click(show);
+    expect(auto).toBeDisabled();
+    expect(auto).not.toBeChecked();
   });
 
   it('adds a Google provider: allowed domains are required, and the issuer is worked out', async () => {
@@ -384,6 +411,8 @@ describe('Single sign-on settings', () => {
     expect(body.registrations[0]).toEqual({
       id: 'kc',
       displayName: null,
+      // not in the edit: shown, the default
+      showOnSignIn: true,
       provider: 'entra',
       issuerUri: null,
       preset: { ...EMPTY_PRESET, tenant: 't1' },

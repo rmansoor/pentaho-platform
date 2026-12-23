@@ -122,6 +122,13 @@ public class BearerTokenAuthenticatorTest {
   }
 
   @Test
+  public void aProviderHiddenOnTheSignInPageStillTakesBearerTokens() throws Exception {
+    // show-on-sign-in only removes its button
+    Authentication a = authenticator( true, "show-on-sign-in", "false" ).authenticate( serviceToken() );
+    assertEquals( "svc-automation", a.getName() );
+  }
+
+  @Test
   public void aServiceAccountActsAsItsHelixUserWithThatUsersRoles() throws Exception {
     Authentication a = authenticator( true ).authenticate( serviceToken() );
     assertEquals( "svc-automation", a.getName() );
