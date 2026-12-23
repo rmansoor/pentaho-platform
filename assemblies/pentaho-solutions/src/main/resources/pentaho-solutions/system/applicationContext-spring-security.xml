@@ -52,7 +52,7 @@
   -->
   <bean id="csrfProtectionFilter" class="org.pentaho.platform.web.http.security.CsrfProtectionFilter">
     <property name="enforce" value="${system.csrf-enforce:true}" />
-    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check,^/api/repos/[^/]+/(parameter|generatedContent|reportjob)$,^/plugin/reporting/api/jobs/(reserveId|[^/]+/content)$,pentaho-cdf:^/api/repos/pentaho-cdf/,pentaho-cdf-dd:^/api/repos/pentaho-cdf-dd/,cda:^/plugin/cda/api/doQuery,pentaho-cdf:^/plugin/pentaho-cdf/api/getResource,studio-dashboards:^/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)$}" />
+    <property name="exemptPaths" value="${system.csrf-exempt-paths:^/j_spring_security_check,^/api/repos/[^/]+/(parameter|generatedContent|reportjob)$,^/plugin/reporting/api/jobs/(reserveId|[^/]+/content)$,pentaho-cdf:^/api/repos/pentaho-cdf/,pentaho-cdf-dd:^/api/repos/pentaho-cdf-dd/,cda:^/plugin/cda/api/doQuery,pentaho-cdf:^/plugin/pentaho-cdf/api/getResource,studio-dashboards:^/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|issue)$}" />
   </bean>
 
   <bean id="authenticationExtensionFilter" class="org.pentaho.platform.web.http.security.AuthenticationExtensionFilter" />
@@ -87,6 +87,7 @@
                                    basicProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -104,6 +105,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -122,6 +124,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -139,6 +142,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -178,6 +182,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -198,6 +203,7 @@
                                    requestParameterProcessingFilter,
                                    anonymousProcessingFilter,
                                    reservedUserNameFilter,
+                                   serviceIdentityFilter,
                                    scopedSignInFilter,
                                    sessionMgmtFilter,
                                    mdcFilter,
@@ -231,6 +237,14 @@
     <constructor-arg ref="reservedUserNames" />
   </bean>
 
+  <!-- [helix] CWBA-819: a service identity (a user with the role named by the system setting service-identity-role,
+       "Service Identity" by default) exists only so a site's server can show Studio Dashboards with an API key. The
+       filter, after every sign-in filter, refuses it whichever way it signed in: form, Basic, SSO, API or bearer
+       tokens, a trusted proxy. Work run as a user without a request (the scheduler, runAsUser) isn't affected. -->
+  <bean id="serviceIdentities" class="org.pentaho.platform.web.http.security.ServiceIdentities" />
+  <bean id="serviceIdentityFilter" class="org.pentaho.platform.web.http.security.ServiceIdentityFilter">
+    <constructor-arg ref="serviceIdentities" />
+  </bean>
   <!-- [helix] CWBA-565: scripts sign in to the Plugin Manager's API with a Plugin Manager token (hpm_...). The provider,
        before the user store, signs them in for that API only; the filter, after every sign-in filter, refuses such a
        sign-in anywhere else. -->
@@ -495,7 +509,7 @@
        The same list as the access rules in filterInvocationInterceptorForWS and as SESSIONLESS in
        PentahoAwareCharacterEncodingFilter; EmbedAddressesTest keeps them in step. -->
   <bean id="studioDashboardsEmbedRequestMatcher" class="org.springframework.security.web.util.matcher.RegexRequestMatcher">
-    <constructor-arg value="\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css|session|refresh|dashboard)\Z" />
+    <constructor-arg value="\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css|session|refresh|dashboard|issue)\Z" />
     <constructor-arg><null /></constructor-arg>
   </bean>
 
@@ -768,7 +782,7 @@
             <!-- [helix] CWBA-715: Studio Dashboards embedded in another site, with a signed embed token instead of a sign-in.
                  Only these addresses, only these methods, no query, case as written ((?-i): the rules are otherwise case-insensitive). The plugin checks the token on every request. -->
             <bean parent="accessRule" p:pattern="(?-i)\A/plugin/studio-dashboards/api/embed/(view|app\.js|app\.css)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
-            <bean parent="accessRule" p:pattern="(?-i)\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="(?-i)\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|issue)\Z" p:method="POST" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/unifiedrepository\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userrolelistservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/webservices/userroleservice\?wsdl.*\Z" p:access="Anonymous,Authenticated" />

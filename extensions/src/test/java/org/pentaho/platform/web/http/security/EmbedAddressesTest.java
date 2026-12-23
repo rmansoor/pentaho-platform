@@ -57,7 +57,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * CWBA-715: Studio Dashboards embedded in another site. Exactly six addresses answer without a sign-in and without a
+ * CWBA-715: Studio Dashboards embedded in another site. Exactly seven addresses (CWBA-819: embed/issue, where a site's server asks for a token with an API key) answer without a sign-in and without a
  * session; nothing else became anonymous, and no session is made on the way through.
  */
 public class EmbedAddressesTest {
@@ -65,7 +65,7 @@ public class EmbedAddressesTest {
   private static final File SYSTEM = new File( "../assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system" );
   private static final String BASE = "/plugin/studio-dashboards/api/embed/";
   private static final List<String> GETS = List.of( "view", "app.js", "app.css" );
-  private static final List<String> POSTS = List.of( "session", "refresh", "dashboard" );
+  private static final List<String> POSTS = List.of( "session", "refresh", "dashboard", "issue" );
   private static final String STATELESS_FILTERS =
     "webSecurityExtensionFilter,csrfProtectionFilter,anonymousProcessingFilter,statelessExceptionTranslationFilter,"
       + "filterInvocationInterceptorForWS";
@@ -74,7 +74,7 @@ public class EmbedAddressesTest {
   private static final String[] NEIGHBOURS = {
     BASE + "authorize", BASE + "authorize/consent", BASE + "keys/rotate", BASE + "settings", BASE, BASE.substring( 0, BASE.length() - 1 ),
     BASE + "view/", BASE + "View", BASE + "VIEW", BASE + "view/x", BASE + "viewx", BASE + "appxjs", BASE + "app.jsx", BASE + "app.js/x",
-    BASE + "session/", BASE + "sessions", BASE + "session/x", BASE + "dashboard/../x", BASE + "dashboard;x", BASE + "dashboard%2Fx", BASE + "data", BASE + "members", BASE + "file",
+    BASE + "session/", BASE + "sessions", BASE + "session/x", BASE + "dashboard/../x", BASE + "dashboard;x", BASE + "dashboard%2Fx", BASE + "data", BASE + "issue/", BASE + "issues", BASE + "Issue", BASE + "grants", BASE + "grants/x/keys", BASE + "members", BASE + "file",
     BASE + "x/session", BASE + "embed/session", "/plugin/studio-dashboards/api/dashboards", "/plugin/studio-dashboards/api/alerts",
     "/plugin/studio-dashboards/embed/view", "/plugin/studio-dashboards/api/embedview", "/plugin/studio-dashboardsx/api/embed/session",
     "/plugin/other/api/embed/session", "/api/embed/session", "/plugin/reporting/api/embed/view", "/api/repos/x/content",
@@ -277,7 +277,7 @@ public class EmbedAddressesTest {
     }
     assertEquals( List.of(
       "filterInvocationInterceptorForWS GET (?-i)\\A/plugin/studio-dashboards/api/embed/(view|app\\.js|app\\.css)\\Z => Anonymous,Authenticated",
-      "filterInvocationInterceptorForWS POST (?-i)\\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)\\Z => Anonymous,Authenticated" ),
+      "filterInvocationInterceptorForWS POST (?-i)\\A/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|issue)\\Z => Anonymous,Authenticated" ),
       found );
   }
 
@@ -336,7 +336,7 @@ public class EmbedAddressesTest {
   public void theXmlDefaultExemptsTheSameAsSystemProperties() throws Exception {
     String xml = new String( java.nio.file.Files.readAllBytes(
       new File( SYSTEM, "applicationContext-spring-security.xml" ).toPath() ), java.nio.charset.StandardCharsets.UTF_8 );
-    String entry = "studio-dashboards:^/plugin/studio-dashboards/api/embed/(session|refresh|dashboard)$";
+    String entry = "studio-dashboards:^/plugin/studio-dashboards/api/embed/(session|refresh|dashboard|issue)$";
     assertTrue( xml.contains( entry ) );
     assertTrue( shipped().getProperty( "csrf-exempt-paths" ).contains( entry ) );
   }

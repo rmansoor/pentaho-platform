@@ -156,6 +156,11 @@ public class ScheduleOutputFolderFilter implements Filter {
 
     boolean userExists( String user );
 
+    /** CWBA-819: is `user` a service identity, which may never own a schedule? */
+    default boolean isServiceIdentity( String user ) {
+      return false;
+    }
+
     /** May `user` (null: the signed-in user) create content at all ("Create Content")? */
     default boolean canCreateContent( String user ) {
       return true;
@@ -281,6 +286,12 @@ public class ScheduleOutputFolderFilter implements Filter {
     }
     if ( otherOwner && !platform.userExists( owner ) ) {
       refuse( res, HttpServletResponse.SC_BAD_REQUEST, "There is no user " + owner + "." );
+      return;
+    }
+    // CWBA-819: a service identity only shows embedded dashboards; it never owns a schedule
+    if ( otherOwner && platform.isServiceIdentity( owner ) ) {
+      logger.warn( "Schedule refused for " + me + ": asked to run it as the service identity " + owner );
+      refuse( res, HttpServletResponse.SC_BAD_REQUEST, owner + " is a service identity, so no schedule can run as them." );
       return;
     }
     String path = schedulePath( req );
@@ -723,6 +734,14 @@ public class ScheduleOutputFolderFilter implements Filter {
       IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
     }
+
+    @Override
+    public boolean isServiceIdentity( String user ) {
+      return SERVICE_IDENTITIES.is( user, java.util.List.of() );
+    }
+
+    private static final org.pentaho.platform.web.http.security.ServiceIdentities SERVICE_IDENTITIES =
+      new org.pentaho.platform.web.http.security.ServiceIdentities();
 
     @Override
     public boolean userExists( String user ) {
