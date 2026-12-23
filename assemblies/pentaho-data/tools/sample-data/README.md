@@ -103,15 +103,17 @@ The last argument names a pair that is empty by design: store orders have no del
 
 ## Reports made in the web Report Designer
 
-The seven `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/Reports` were made in the web Report
+Seven of the `.prpt` files under `samples/public/{Meridian Health,Flowboard SaaS}/Reports` were made in the web Report
 Designer, on the metadata domains. `studio_samples.py` doesn't write them, only their manifest entries (`PRPTS`), and it
 stops when one is missing. To change one, edit it in the designer, download it and replace the file here.
 
-The three retail reports under `samples/public/Retail/Reports` (Top Products, Stock-outs, Returns by Reason) are Quick
-reports saved as `.prpt` from the report editor (CWBA-525): they open in Quick and in Designer, and carry their Quick
-settings inside the file (`studio/quick-report.json`). They were made as Quick reports, converted with the editor's
-Quick report conversion, and given their title and description under Report properties. Change them the same way: open
-one in the editor, save, download it and replace the file here.
+The other ten reports are Quick reports saved as `.prpt` from the report editor (CWBA-525): four in Meridian Health
+(Inpatient Discharge Register, Denied Claims Worklist, Critical Lab Results, Service Line Financial Summary), three in
+Flowboard SaaS (Account Health Register, Churned Accounts by Reason, Failed and Overdue Invoices) and three in Retail
+(Top Products, Stock-outs, Returns by Reason). They open in Quick and in Designer, and carry their Quick settings inside
+the file (`studio/quick-report.json`). They were made as Quick reports (`.xtable`), converted with the editor's Quick
+report conversion, and given their title and description under Report properties. The samples hold no `.xtable` any
+more. Change these reports the same way: open one in the editor, save, download it and replace the file here.
 
 - **Description:** set it under Report properties in the designer. The importer takes a report's title and description
   from the file, not from the manifest; keep the text in `PRPTS` the same.
