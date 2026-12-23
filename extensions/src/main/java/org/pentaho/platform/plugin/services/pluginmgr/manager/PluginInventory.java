@@ -62,17 +62,20 @@ public class PluginInventory {
    * the API still lists them with {@code part: true}. The value names the plugin that needs the part, if one does.
    */
   static final Map<String, String> PARTS = partsMap();
-  /** Plugins in the server's own assembly, listed as plugins that come with Helix. */
-  static final Set<String> SHIPPED = Set.of( "pentaho-cdf", "pentaho-cdf-dd", "monitoring-eventbus-plugin" );
+  /**
+   * Plugins in the server's own assembly, listed as plugins that come with Helix. CDF, CDE, CDA and CGG are not: they
+   * are the optional Legacy dashboards packages (CWBA-773), plugins when installed with the Plugin Manager and plugins
+   * added by hand when copied in (a server upgraded from Pentaho).
+   */
+  static final Set<String> SHIPPED = Set.of( "monitoring-eventbus-plugin" );
 
   private static Map<String, String> partsMap() {
     Map<String, String> m = new TreeMap<>();
     for ( String f : List.of( "data-access", "helix-security-web", "helix-cloud-storage", "scheduler-plugin",
-      "pdi-pur-plugin", "common-ui", "pentaho-pdi-platform-plugin", "reporting", "xaction", "url", "cgg",
+      "pdi-pur-plugin", "common-ui", "pentaho-pdi-platform-plugin", "reporting", "xaction", "url",
       "default-plugin", "test-plugin-perspective" ) ) {
       m.put( f, null );
     }
-    m.put( "cda", "pentaho-cdf-dd" );
     return java.util.Collections.unmodifiableMap( m );
   }
 

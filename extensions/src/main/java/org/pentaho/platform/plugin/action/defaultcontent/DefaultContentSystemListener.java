@@ -15,6 +15,7 @@
 package org.pentaho.platform.plugin.action.defaultcontent;
 
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -24,6 +25,8 @@ import org.pentaho.platform.plugin.services.importer.IPlatformImporter;
 import org.pentaho.platform.util.logging.Logger;
 
 import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.concurrent.Callable;
 
 public class DefaultContentSystemListener implements IPentahoSystemListener {
@@ -62,6 +65,14 @@ public class DefaultContentSystemListener implements IPentahoSystemListener {
               IPlatformImporter importer = PentahoSystem.get( IPlatformImporter.class );
               ArchiveLoader archiveLoader = new ArchiveLoader( importer );
               archiveLoader.loadAll( directory, ArchiveLoader.ZIPS_FILTER );
+
+              // CWBA-773: then each registered plugin's own system/<id>/default-content/*.zip, once per version
+              IPluginManager plugins = PentahoSystem.get( IPluginManager.class );
+              if ( plugins != null ) {
+                Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
+                PluginDefaultContent.importNew( system, plugins.getRegisteredPlugins(),
+                  zip -> archiveLoader.loadOne( zip.toFile() ) );
+              }
               return null;
             }
           } );

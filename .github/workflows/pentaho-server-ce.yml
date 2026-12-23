@@ -110,6 +110,23 @@ jobs:
       - name: Check that the zip's samples define no connections
         run: python3 .github/check-samples.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-773: CDF, CDE, CDA and CGG are the optional Legacy dashboards packages (job legacy-dashboards), not part
+      # of the server, and their samples come with the packages
+      - name: Check that the zip has no legacy dashboards
+        run: |
+          set -euo pipefail
+          left=$(unzip -Z1 "${{ steps.zip.outputs.path }}" | grep -E \
+            '/pentaho-solutions/system/(pentaho-cdf|pentaho-cdf-dd|cda|cgg)/|/default-content/plugin-samples\.zip|/pentaho-solutions/plugin-samples/' \
+            | head -5 || true)
+          [ -z "$left" ] || { echo "::error::The zip still has the legacy dashboards: $left"; exit 1; }
+
+      - name: Find the Legacy dashboards layout
+        id: legacy
+        run: |
+          layout=$(ls assemblies/helix-legacy-dashboards/target/helix-legacy-dashboards-*.zip | head -1)
+          [ -f "$layout" ] || { echo "::error::No helix-legacy-dashboards zip in assemblies/helix-legacy-dashboards/target"; exit 1; }
+          echo "path=$layout" >> "$GITHUB_OUTPUT"
+
       # CWBA-661: the Jackrabbit 2 -> Oak migration tool is its own download, not part of the server zip
       - name: Find the migration tool zip
         id: tool
@@ -182,6 +199,14 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          name: helix-legacy-dashboards-layout
+          path: ${{ steps.legacy.outputs.path }}
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
           name: ${{ steps.tool.outputs.name }}
           path: ${{ steps.tool.outputs.path }}
           compression-level: 0
@@ -197,6 +222,94 @@ jobs:
       zip-name: ${{ steps.zip.outputs.name }}
       tool-name: ${{ steps.tool.outputs.name }}
       provides-sha256: ${{ steps.public.outputs.provides-sha256 }}
+
+  # CWBA-773: the four Legacy dashboards packages (CDF, CDA, CGG and CDE) for sites upgrading from Pentaho, from the
+  # layout assemblies/helix-legacy-dashboards made. Built as artifacts only, unsigned like the other CI packages: a
+  # server accepts them only with allow-unsigned until signing (sign-hpk, decision A5) is set up.
+  legacy-dashboards:
+    needs: build
+    name: Legacy dashboards package (${{ matrix.id }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [pentaho-cdf, cda, cgg, pentaho-cdf-dd]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: helix-legacy-dashboards-layout
+          path: legacy-layout
+      - name: Package contents
+        run: unzip -q legacy-layout/helix-legacy-dashboards-*.zip -d "$RUNNER_TEMP/legacy"
+      - name: Bill of materials
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/legacy/server/${{ matrix.id }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/bom.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        with:
+          manifest: ${{ runner.temp }}/legacy/manifests/${{ matrix.id }}/helix-plugin.json
+          version: 11.1.0-ci.${{ github.run_number }}
+          server: ${{ runner.temp }}/legacy/server/${{ matrix.id }}
+          sbom: ${{ runner.temp }}/bom.json
+          out: hpk
+      # CWDI-339: the samples the package imports define no connection
+      - name: Check the package's samples
+        run: python3 .github/check-samples.py "${{ steps.hpk.outputs.package }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-dashboards-hpk-${{ matrix.id }}
+          path: ${{ steps.hpk.outputs.package }}
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+
+  # CWBA-773: a server from this zip without the Legacy dashboards, then with the four packages installed, then with
+  # them removed (.github/ci-legacy-dashboards-e2e.sh)
+  legacy-dashboards-e2e:
+    needs: [build, legacy-dashboards]
+    name: Legacy dashboards e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: e2e/zip
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: legacy-dashboards-hpk-*
+          merge-multiple: true
+          path: e2e/hpk
+      - name: Without them, installed, removed
+        run: bash .github/ci-legacy-dashboards-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} e2e/hpk "$RUNNER_TEMP/legacy-e2e"
+      - name: Server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-dashboards-e2e-logs
+          path: ${{ runner.temp }}/legacy-e2e/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
 
   # CWBA-281: the zip starts with the plugins, without startup errors, and every plugin registers; CWBA-340: the Helix
   # console loads. Plugins: each repository's latest green build of its default branch (public artifacts). CWBA-181:

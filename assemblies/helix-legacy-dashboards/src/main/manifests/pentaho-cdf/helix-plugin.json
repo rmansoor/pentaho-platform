@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "id": "pentaho-cdf",
+  "name": "Legacy dashboards: CDF",
+  "version": "11.1.0",
+  "vendor": "Helix",
+  "description": "Community Dashboard Framework (.xcdf dashboards). Legacy dashboards: kept for sites upgrading from Pentaho, with security fixes only. New dashboards are made in Studio Dashboards.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  },
+  "provides": {
+    "contentTypes": [
+      "xcdf"
+    ],
+    "restPaths": [
+      "/plugin/pentaho-cdf/api"
+    ]
+  }
+}

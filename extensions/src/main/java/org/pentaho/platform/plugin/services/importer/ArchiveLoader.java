@@ -70,6 +70,19 @@ public class ArchiveLoader {
     }
   }
 
+  /**
+   * Imports one archive and leaves the file where it is: a plugin's own default content, which belongs to the plugin's
+   * folder (CWBA-773). Errors are thrown, not logged.
+   */
+  public void loadOne( File file ) throws Exception {
+    ImportSession.getSession().setAclProperties( true, true, false );
+    try {
+      importer.importFile( createBundle( file ) );
+    } finally {
+      ImportSession.clearSession();
+    }
+  }
+
   private IPlatformImportBundle createBundle( File file ) throws FileNotFoundException {
 
     RepositoryFileImportBundle.Builder bundleBuilder = new RepositoryFileImportBundle.Builder();
