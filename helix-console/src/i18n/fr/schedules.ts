@@ -90,12 +90,14 @@ export const schedules: Catalog['schedules'] = {
     edit: 'Modifier « {name} »',
     runInBackground: 'Exécuter en arrière-plan',
     nextRuns: 'Prochaines exécutions',
+    when: 'Quand',
+    where: 'Où',
     noMoreRuns: 'Plus aucune exécution : la planification est terminée.',
-    name: 'Nom du contenu généré',
+    name: 'Nom du fichier de sortie',
     nameHint: 'Le nom du fichier de sortie et de la planification. Son extension dépend du format de sortie.',
     timestamp: 'Ajouter un horodatage au nom',
     timestampFormat: 'Format de l’horodatage',
-    output: 'Emplacement du contenu généré',
+    output: 'Dossier',
     outputHint: 'Chaque exécution enregistre son résultat dans ce dossier.',
     browse: 'Parcourir…',
     chooseFolder: 'Choisir où enregistrer le résultat',
@@ -127,6 +129,8 @@ export const schedules: Catalog['schedules'] = {
 
   form: {
     repeat: 'Répétition',
+    moreRepeats: 'Plus',
+    fewerRepeats: 'Moins',
     repeats: {
       once: 'Une fois',
       seconds: 'Toutes les quelques secondes',
@@ -158,6 +162,8 @@ export const schedules: Catalog['schedules'] = {
     from: 'À partir de',
     ending: 'Fin (facultatif)',
     timeZone: 'Fuseau horaire',
+    timeZoneHint: 'Tapez pour chercher, par exemple Paris ou New York',
+    yourTimeZone: 'Votre fuseau horaire',
     problems: {
       name: 'Saisissez un nom pour le fichier de sortie',
       nameCharacters: 'Les noms ne peuvent pas contenir « / », « \\ » ni de tabulations',
@@ -285,7 +291,7 @@ export const schedules: Catalog['schedules'] = {
   },
   /** Les lignes d’un rapport écrites dans une table de connecteur (CWBA-729). */
   connector: {
-    kind: 'Table de connecteur',
+    kind: 'Table de base de données',
     connection: 'Connexion de connecteur',
     chooseConnection: 'Choisissez une connexion de connecteur',
     connectionHint: 'Connexions partagées avec vous en écriture.',
@@ -311,8 +317,8 @@ export const schedules: Catalog['schedules'] = {
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Enregistrer le résultat dans',
-    repository: 'Référentiel',
-    cloud: 'Connexion VFS',
+    repository: 'Dossier Helix',
+    cloud: 'Stockage cloud',
     connection: 'Connexion VFS',
     connections: 'Connexions VFS',
     chooseConnection: 'Choisissez une connexion VFS',

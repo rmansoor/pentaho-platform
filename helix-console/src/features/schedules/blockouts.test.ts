@@ -157,8 +157,8 @@ describe('blockout form', () => {
     expect(back).toMatchObject({ hours: 4, minutes: 0, recurrence: { repeat: 'weekly', weekdays: [2, 3, 4, 5, 6], startTime: '22:00', timeZone: NY } });
   });
   it('describes it in words', () => {
-    expect(describeBlockout(form.recurrence, 14_400_000)).toBe('Weekdays at 22:00 for 4 hours, until 02:00 the next day');
-    expect(describeBlockout(rec({ startTime: '12:00' }), 90 * 60_000)).toBe('Every day at 12:00 for 1 hour 30 minutes, until 13:30');
+    expect(describeBlockout(form.recurrence, 14_400_000)).toBe('Weekdays at 10:00 PM for 4 hours, until 2:00 AM the next day');
+    expect(describeBlockout(rec({ startTime: '12:00' }), 90 * 60_000)).toBe('Every day at 12:00 PM for 1 hour 30 minutes, until 1:30 PM');
   });
   it('checks the duration', () => {
     expect(blockoutProblem({ ...form, hours: 0 })).toBe('Enter how long it lasts');

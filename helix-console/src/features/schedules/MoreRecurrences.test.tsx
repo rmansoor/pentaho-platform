@@ -40,7 +40,12 @@ describe('Schedule sheet: more recurrences and the next runs (CWBA-33)', () => {
 
   it('yearly, every N seconds, and the Weekdays shortcut', async () => {
     const { user, sheet } = await openSheet();
+    // the rarer repeats wait behind More (CWBA-785, S3)
+    for (const r of ['Once', 'Daily', 'Weekly', 'Monthly']) expect(within(sheet).getByRole('radio', { name: r })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('radio', { name: 'Yearly' })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'More' }));
     await user.click(within(sheet).getByRole('radio', { name: 'Yearly' }));
+    expect(within(sheet).queryByRole('button', { name: 'Fewer' })).not.toBeInTheDocument(); // a rare repeat is chosen: they stay
     await user.selectOptions(within(sheet).getByLabelText('Month'), 'March');
     const day = within(sheet).getByLabelText('Day of the month');
     await user.clear(day);

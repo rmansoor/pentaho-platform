@@ -45,13 +45,15 @@ export interface ScheduleSheetProps {
 export function ScheduleSheet({ target, onClose, onSaved }: ScheduleSheetProps) {
   const file = target?.kind === 'new' ? target.file : target?.job.inputFile;
   const title = target?.kind === 'edit' ? t('schedules.sheet.edit', { name: target.job.name }) : t('schedules.sheet.new');
+  // The report's title, not its file name (CWBA-785, S1): the title given, else the file name without its extension.
+  const shown = target?.kind === 'new' && target.title?.trim() ? target.title.trim() : file?.slice(file.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
   return (
     <Dialog
       variant="sheet"
       open={target !== null}
       onClose={onClose}
       title={title}
-      description={file ? `${file.slice(file.lastIndexOf('/') + 1)} · ${displayFolder(file.slice(0, file.lastIndexOf('/')))}` : undefined}
+      description={file ? `${shown} · ${displayFolder(file.slice(0, file.lastIndexOf('/')))}` : undefined}
       actions={null}
     >
       {target && file && <ScheduleFormBody key={target.kind === 'edit' ? target.job.id : file} target={target} file={file} onClose={onClose} onSaved={onSaved} />}
@@ -157,7 +159,12 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
     mutationFn: async () => {
       let reportParameters: ReturnType<ReportParametersHandle['collect']> = [];
       if (hasParameters.data) {
+        // Create may come before the report's prompt has loaded: give it a few seconds before giving up.
         reportParameters = prompt.current?.collect() ?? null;
+        for (let waited = 0; !reportParameters && waited < 10_000; waited += 250) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          reportParameters = prompt.current?.collect() ?? null;
+        }
         if (!reportParameters) throw new Error(t('schedules.sheet.parametersNotLoaded'));
       }
       if (target.kind !== 'edit') {
@@ -202,154 +209,166 @@ function ScheduleFormBody({ target, file, onClose, onSaved }: { target: Schedule
   return (
     <div className="flex h-full flex-col">
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')} error={nameError}>
-          {(id, errorId) => (
-            <Input
-              id={id}
-              ref={nameInput}
-              value={form.name}
-              onChange={(e) => set('name', e.target.value)}
-              invalid={!!nameError}
-              aria-describedby={nameError ? errorId : undefined}
-              className="w-full"
-            />
+        {/* Two steps on one sheet (CWBA-785, S1): when it runs, then where its output goes. */}
+        <section aria-labelledby={`${formId}-when`} className="flex flex-col gap-5">
+          <h3 id={`${formId}-when`} className="m-0 text-[15px] font-bold text-fg">
+            {t('schedules.sheet.when')}
+          </h3>
+          <RecurrenceFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
+          <NextRuns recurrence={recurrence} />
+
+          {conflictText && (
+            <div role="status" className={cn('flex items-start gap-3 rounded-card px-4 py-3', neverRuns ? 'bg-danger-bg text-danger-fg' : 'bg-warning-bg text-warning-fg')}>
+              <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                {conflictText}
+                {conflict?.firstBlocked && !neverRuns ? ` ${t('schedules.blockouts.conflict.first', { when: formatDateTime(conflict.firstBlocked) })}` : ''}
+                {admin ? ` ${t('schedules.blockouts.conflict.listed')}` : ''}
+              </span>
+            </div>
           )}
-        </Field>
-        {!connector && (
-        <div className="flex flex-col gap-2">
-          <Checkbox
-            checked={form.dateFormat !== ''}
-            onChange={(on) => set('dateFormat', on ? DATE_FORMATS[0] : '')}
-            label={t('schedules.sheet.timestamp')}
-          />
-          {form.dateFormat !== '' && (
-            <Field label={t('schedules.sheet.timestampFormat')}>
+
+          <div role="status" className="flex items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
+            <CalendarClock size={18} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              <strong>{describeForm(form)}</strong>
+              <span className="text-fg-soft">
+                {' '}
+                · {form.timeZone.replace(/_/g, ' ')}
+                {form.endDate && form.repeat !== 'once' ? ` · ${t('schedules.sheet.until', { date: form.endDate })}` : ''}
+              </span>
+            </span>
+          </div>
+        </section>
+
+        <section aria-labelledby={`${formId}-where`} className="flex flex-col gap-5 border-t border-divider pt-5">
+          <h3 id={`${formId}-where`} className="m-0 text-[15px] font-bold text-fg">
+            {t('schedules.sheet.where')}
+          </h3>
+          <Field label={t('schedules.sheet.name')} hint={t('schedules.sheet.nameHint')} error={nameError}>
+            {(id, errorId) => (
+              <Input
+                id={id}
+                ref={nameInput}
+                value={form.name}
+                onChange={(e) => set('name', e.target.value)}
+                invalid={!!nameError}
+                aria-describedby={nameError ? errorId : undefined}
+                className="w-full"
+              />
+            )}
+          </Field>
+          {!connector && (
+          <div className="flex flex-col gap-2">
+            <Checkbox
+              checked={form.dateFormat !== ''}
+              onChange={(on) => set('dateFormat', on ? DATE_FORMATS[0] : '')}
+              label={t('schedules.sheet.timestamp')}
+            />
+            {form.dateFormat !== '' && (
+              <Field label={t('schedules.sheet.timestampFormat')}>
+                {(id) => (
+                  <Select id={id} value={form.dateFormat} onChange={(e) => set('dateFormat', e.target.value)} size="md" className="w-full">
+                    {DATE_FORMATS.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            )}
+          </div>
+          )}
+          <OutputKindChoice kind={kind} onChange={chooseKind} connector={connector || canWriteRows(file)} />
+          {cloud ? (
+            <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} onBrowse={() => setPicking(true)} />
+          ) : connector ? (
+            <ConnectorTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} otherOwner={cloudOwner} />
+          ) : (
+            <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
               {(id) => (
-                <Select id={id} value={form.dateFormat} onChange={(e) => set('dateFormat', e.target.value)} size="md" className="w-full">
-                  {DATE_FORMATS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </Select>
+                <div className="flex gap-2">
+                  <Input id={id} value={displayFolder(form.outputFolder)} readOnly className="w-full flex-1" />
+                  <Button size="sm" onClick={() => setPicking(true)}>
+                    {t('schedules.sheet.browse')}
+                  </Button>
+                </div>
               )}
             </Field>
           )}
-        </div>
-        )}
-        <OutputKindChoice kind={kind} onChange={chooseKind} connector={connector || canWriteRows(file)} />
-        {cloud ? (
-          <CloudTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} owner={cloudOwner} onBrowse={() => setPicking(true)} />
-        ) : connector ? (
-          <ConnectorTargetField value={form.outputFolder} onChange={(output) => set('outputFolder', output)} otherOwner={cloudOwner} />
-        ) : (
-          <Field label={t('schedules.sheet.output')} hint={outputReadOnly ? undefined : t('schedules.sheet.outputHint')}>
-            {(id) => (
-              <div className="flex gap-2">
-                <Input id={id} value={displayFolder(form.outputFolder)} readOnly className="w-full flex-1" />
-                <Button size="sm" onClick={() => setPicking(true)}>
-                  {t('schedules.sheet.browse')}
-                </Button>
-              </div>
-            )}
-          </Field>
-        )}
-        {outputReadOnly && (
-          <p role="alert" className="-mt-3 m-0 text-[13px] text-danger-fg">
-            {t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) })}
-          </p>
-        )}
-        {!connector && (
-        <div className="flex flex-col gap-1">
-          <Checkbox checked={form.overwrite} onChange={(on) => set('overwrite', on)} label={t('schedules.sheet.overwrite')} />
-          <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('schedules.sheet.overwriteHint')}</p>
-        </div>
-        )}
-
-        {isAdmin && <OwnerField value={owner} onChange={setOwner} />}
-
-        <RecurrenceFields value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
-        <NextRuns recurrence={recurrence} />
-
-        {conflictText && (
-          <div role="status" className={cn('flex items-start gap-3 rounded-card px-4 py-3', neverRuns ? 'bg-danger-bg text-danger-fg' : 'bg-warning-bg text-warning-fg')}>
-            <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              {conflictText}
-              {conflict?.firstBlocked && !neverRuns ? ` ${t('schedules.blockouts.conflict.first', { when: formatDateTime(conflict.firstBlocked) })}` : ''}
-              {admin ? ` ${t('schedules.blockouts.conflict.listed')}` : ''}
-            </span>
-          </div>
-        )}
-
-        {hasParameters.data && (
-          <section aria-labelledby={`${formId}-params`} className="flex flex-col gap-2">
-            <h3 id={`${formId}-params`} className="m-0 text-[13px] font-semibold text-fg-soft">
-              {t('schedules.sheet.reportParameters')}
-            </h3>
-            <ReportParameters ref={prompt} file={file} saved={form.savedParameters} onCompleteChange={onCompleteChange} />
-          </section>
-        )}
-
-        {!connector && (
-        <section aria-label={t('schedules.sheet.email')} className="flex flex-col gap-4 border-t border-divider pt-5">
-          <Switch
-            checked={form.email.enabled}
-            onChange={(on) => setEmail('enabled', on)}
-            disabled={emailReady.data === false && !form.email.enabled}
-            label={t('schedules.sheet.emailOutput')}
-            description={
-              emailReady.data === false
-                ? t('schedules.sheet.emailNotConfigured')
-                : t('schedules.sheet.emailHint')
-            }
-          />
-          {form.email.enabled && (
-            <>
-              <Field label={t('schedules.sheet.to')} hint={t('schedules.sheet.toHint')}>
-                {(id) => <Input id={id} type="text" inputMode="email" value={form.email.to} onChange={(e) => setEmail('to', e.target.value)} className="w-full" />}
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={t('schedules.sheet.cc')}>
-                  {(id) => <Input id={id} type="text" inputMode="email" value={form.email.cc} onChange={(e) => setEmail('cc', e.target.value)} className="w-full" />}
-                </Field>
-                <Field label={t('schedules.sheet.bcc')}>
-                  {(id) => <Input id={id} type="text" inputMode="email" value={form.email.bcc} onChange={(e) => setEmail('bcc', e.target.value)} className="w-full" />}
-                </Field>
-              </div>
-              <Field label={t('schedules.sheet.subject')}>
-                {(id) => <Input id={id} value={form.email.subject} onChange={(e) => setEmail('subject', e.target.value)} className="w-full" />}
-              </Field>
-              <Field label={t('schedules.sheet.message')}>
-                {(id) => (
-                  <textarea
-                    id={id}
-                    rows={3}
-                    value={form.email.message}
-                    onChange={(e) => setEmail('message', e.target.value)}
-                    className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-fg"
-                  />
-                )}
-              </Field>
-              <Field label={t('schedules.sheet.attachment')}>
-                {(id) => <Input id={id} value={form.email.attachmentName} onChange={(e) => setEmail('attachmentName', e.target.value)} className="w-full" />}
-              </Field>
-            </>
+          {outputReadOnly && (
+            <p role="alert" className="-mt-3 m-0 text-[13px] text-danger-fg">
+              {t('schedules.sheet.outputReadOnly', { folder: displayFolder(form.outputFolder) })}
+            </p>
           )}
-        </section>
-        )}
+          {!connector && (
+          <div className="flex flex-col gap-1">
+            <Checkbox checked={form.overwrite} onChange={(on) => set('overwrite', on)} label={t('schedules.sheet.overwrite')} />
+            <p className="m-0 pl-6 text-[12.5px] text-fg-muted">{t('schedules.sheet.overwriteHint')}</p>
+          </div>
+          )}
 
-        <div role="status" className="flex items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
-          <CalendarClock size={18} className="shrink-0 text-accent" aria-hidden="true" />
-          <span>
-            <strong>{describeForm(form)}</strong>
-            <span className="text-fg-soft">
-              {' '}
-              · {form.timeZone.replace(/_/g, ' ')}
-              {form.endDate && form.repeat !== 'once' ? ` · ${t('schedules.sheet.until', { date: form.endDate })}` : ''}
-            </span>
-          </span>
-        </div>
+          {isAdmin && <OwnerField value={owner} onChange={setOwner} />}
+
+          {hasParameters.data && (
+            <section aria-labelledby={`${formId}-params`} className="flex flex-col gap-2">
+              <h3 id={`${formId}-params`} className="m-0 text-[13px] font-semibold text-fg-soft">
+                {t('schedules.sheet.reportParameters')}
+              </h3>
+              <ReportParameters ref={prompt} file={file} saved={form.savedParameters} onCompleteChange={onCompleteChange} />
+            </section>
+          )}
+
+          {!connector && (
+          <section aria-label={t('schedules.sheet.email')} className="flex flex-col gap-4 border-t border-divider pt-5">
+            <Switch
+              checked={form.email.enabled}
+              onChange={(on) => setEmail('enabled', on)}
+              disabled={emailReady.data === false && !form.email.enabled}
+              label={t('schedules.sheet.emailOutput')}
+              description={
+                emailReady.data === false
+                  ? t('schedules.sheet.emailNotConfigured')
+                  : t('schedules.sheet.emailHint')
+              }
+            />
+            {form.email.enabled && (
+              <>
+                <Field label={t('schedules.sheet.to')} hint={t('schedules.sheet.toHint')}>
+                  {(id) => <Input id={id} type="text" inputMode="email" value={form.email.to} onChange={(e) => setEmail('to', e.target.value)} className="w-full" />}
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={t('schedules.sheet.cc')}>
+                    {(id) => <Input id={id} type="text" inputMode="email" value={form.email.cc} onChange={(e) => setEmail('cc', e.target.value)} className="w-full" />}
+                  </Field>
+                  <Field label={t('schedules.sheet.bcc')}>
+                    {(id) => <Input id={id} type="text" inputMode="email" value={form.email.bcc} onChange={(e) => setEmail('bcc', e.target.value)} className="w-full" />}
+                  </Field>
+                </div>
+                <Field label={t('schedules.sheet.subject')}>
+                  {(id) => <Input id={id} value={form.email.subject} onChange={(e) => setEmail('subject', e.target.value)} className="w-full" />}
+                </Field>
+                <Field label={t('schedules.sheet.message')}>
+                  {(id) => (
+                    <textarea
+                      id={id}
+                      rows={3}
+                      value={form.email.message}
+                      onChange={(e) => setEmail('message', e.target.value)}
+                      className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-fg"
+                    />
+                  )}
+                </Field>
+                <Field label={t('schedules.sheet.attachment')}>
+                  {(id) => <Input id={id} value={form.email.attachmentName} onChange={(e) => setEmail('attachmentName', e.target.value)} className="w-full" />}
+                </Field>
+              </>
+            )}
+          </section>
+          )}
+
+        </section>
       </form>
       {/* outside the schedule form: the picker has a form of its own ("Go to folder") */}
       <FolderPickerDialog

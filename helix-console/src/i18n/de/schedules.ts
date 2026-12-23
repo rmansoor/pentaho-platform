@@ -89,12 +89,14 @@ export const schedules: Catalog['schedules'] = {
     edit: '„{name}“ bearbeiten',
     runInBackground: 'Im Hintergrund ausführen',
     nextRuns: 'Nächste Ausführungen',
+    when: 'Wann',
+    where: 'Wohin',
     noMoreRuns: 'Keine weiteren Ausführungen: Der Zeitplan ist abgelaufen.',
-    name: 'Name des generierten Inhalts',
+    name: 'Name der Ausgabedatei',
     nameHint: 'Der Name der Ausgabedatei und des Zeitplans. Die Dateiendung ergibt sich aus dem Ausgabeformat.',
     timestamp: 'Zeitstempel an den Namen anhängen',
     timestampFormat: 'Format des Zeitstempels',
-    output: 'Speicherort des generierten Inhalts',
+    output: 'Ordner',
     outputHint: 'Jeder Lauf speichert seine Ausgabe in diesem Ordner.',
     browse: 'Durchsuchen…',
     chooseFolder: 'Speicherort der Ausgabe wählen',
@@ -126,6 +128,8 @@ export const schedules: Catalog['schedules'] = {
 
   form: {
     repeat: 'Wiederholen',
+    moreRepeats: 'Mehr',
+    fewerRepeats: 'Weniger',
     repeats: {
       once: 'Einmal',
       seconds: 'Alle paar Sekunden',
@@ -157,6 +161,8 @@ export const schedules: Catalog['schedules'] = {
     from: 'Von',
     ending: 'Endet (optional)',
     timeZone: 'Zeitzone',
+    timeZoneHint: 'Zum Suchen tippen, etwa Berlin oder New York',
+    yourTimeZone: 'Ihre Zeitzone',
     problems: {
       name: 'Geben Sie einen Namen für die Ausgabedatei ein',
       nameCharacters: 'Namen dürfen kein „/“, „\\“ und keine Tabulatoren enthalten',
@@ -284,7 +290,7 @@ export const schedules: Catalog['schedules'] = {
   },
   /** Zeilen eines Berichts in eine Konnektor-Tabelle (CWBA-729). */
   connector: {
-    kind: 'Konnektor-Tabelle',
+    kind: 'Datenbanktabelle',
     connection: 'Konnektor-Verbindung',
     chooseConnection: 'Konnektor-Verbindung wählen',
     connectionHint: 'Verbindungen, die mit Ihnen zum Schreiben geteilt sind.',
@@ -310,8 +316,8 @@ export const schedules: Catalog['schedules'] = {
   /** Ausgabe in eine VFS-Verbindung (CWBA-377). */
   cloud: {
     saveIn: 'Ausgabe speichern in',
-    repository: 'Repository',
-    cloud: 'VFS-Verbindung',
+    repository: 'Helix-Ordner',
+    cloud: 'Cloud-Speicher',
     connection: 'VFS-Verbindung',
     connections: 'VFS-Verbindungen',
     chooseConnection: 'VFS-Verbindung auswählen',
