@@ -26,6 +26,7 @@ import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorHost;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
+import org.pentaho.helix.plugins.connector.runtime.DriverStore;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,11 +51,36 @@ public final class Connectors {
   private Connectors() {
   }
 
+  /**
+   * Customer-installed drivers (CWBA-772), before the connectors load: a staged replacement takes effect, and jars put
+   * in {@code connector-drivers/<id>/} by hand are checked, then recorded or moved to {@code .refused/}. Each change is
+   * an audit line.
+   */
+  static void applyDriverChanges( Path system, Path drivers ) {
+    if ( !java.nio.file.Files.isDirectory( drivers ) ) {
+      return;
+    }
+    org.slf4j.Logger audit = org.slf4j.LoggerFactory.getLogger( "org.pentaho.helix.audit.connectors" );
+    DriverStore store = new DriverStore( drivers, java.time.Clock.systemUTC() );
+    try {
+      for ( ConnectorDescriptor d : DriverStore.customerConnectors( system ) ) {
+        try {
+          store.startUp( d ).forEach( c -> audit.info( "{} by=start-up", c.line() ) );
+        } catch ( java.io.IOException | RuntimeException e ) {
+          log.warn( "Connectors: the driver changes of {} could not be applied: {}", d.id(), e.getMessage() );
+        }
+      }
+    } catch ( java.io.IOException e ) {
+      log.warn( "Connectors: the customer-installed drivers could not be read: {}", e.getMessage() );
+    }
+  }
+
   /** Loads the connectors of {@code system}; a connector that can't be used is logged and left out. */
   public static synchronized ConnectorRegistry start( Path system ) {
     stop();
     addedLive.clear();
     drivers = system.resolve( CustomerDrivers.FOLDER );
+    applyDriverChanges( system, drivers );
     ConnectorRegistry r;
     try {
       r = ConnectorRegistry.loadPlugins( plugins( system ), drivers, ConnectorRegistry.Options.defaults() );

@@ -38,6 +38,10 @@ export const datasources: Catalog['datasources'] = {
     capabilities: '支持：{list}',
     loading: '正在加载连接器…',
     notInstalled: '服务器上未安装此连接所用的连接器。请安装其插件后再测试、更改或使用此连接。',
+    driverNeededOption: '{name}（需要驱动程序）',
+    driverNeededHint: '需要管理员先安装驱动程序：{names}。',
+    driverNeededLink: '获取 {driver}',
+    waitsForDriver: '{name} 需要由管理员安装的驱动程序（{driver}）。连接的设置会保留；安装驱动程序并重启服务器后即可再次使用。',
     required: '请输入{label}',
     can: {
       read: '读取',

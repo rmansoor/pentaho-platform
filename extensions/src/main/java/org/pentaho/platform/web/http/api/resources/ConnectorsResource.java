@@ -82,7 +82,15 @@ public class ConnectorsResource {
       .sorted( Comparator.comparing( ( ConnectorRegistry.Connector c ) -> c.descriptor().category().ordinal() )
         .thenComparing( c -> c.descriptor().name().toLowerCase( Locale.ROOT ) ) )
       .forEach( c -> list.add( describe( c ) ) ) );
-    return Response.ok( JSON.writeValueAsString( Map.of( "connectors", list ) ), APPLICATION_JSON ).build();
+    // CWBA-772: connection types that wait for a driver the customer installs, so the form can say "Driver needed"
+    List<Map<String, Object>> needed = new ArrayList<>();
+    registry.get().ifPresent( r -> r.waiting().stream()
+      .sorted( Comparator.comparing( ( ConnectorRegistry.Waiting w ) -> w.descriptor().name().toLowerCase( Locale.ROOT ) ) )
+      .forEach( w -> needed.add( driverNeeded( w.descriptor() ) ) ) );
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "connectors", list );
+    out.put( "driverNeeded", needed );
+    return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
   }
 
   /** A connector's icon.svg, or 404. */
@@ -152,6 +160,25 @@ public class ConnectorsResource {
     }
     m.put( "auth", auth );
     m.put( "capabilities", d.capabilities().stream().map( ConnectorDescriptor.Capability::json ).toList() );
+    return m;
+  }
+
+  /** A connection type that waits for its driver: what to get, from where, and under which licence. */
+  static Map<String, Object> driverNeeded( ConnectorDescriptor d ) {
+    ConnectorDescriptor.Driver dr = d.driver();
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put( "id", d.id() );
+    m.put( "name", d.name() );
+    m.put( "category", lower( d.category() ) );
+    m.put( "type", d.kind() == ConnectorDescriptor.Kind.JDBC ? ConnectorDialect.shortName( d.id() ) : null );
+    m.put( "status", "driver-needed" );
+    m.put( "driver", dr.name() );
+    m.put( "className", dr.className() );
+    m.put( "files", dr.files() );
+    m.put( "acceptedVersions", dr.acceptedVersions() == null ? null : dr.acceptedVersions().toString() );
+    m.put( "licence", dr.licence() );
+    m.put( "downloadUrl", dr.downloadUrl() != null && dr.downloadUrl().startsWith( "https://" ) ? dr.downloadUrl()
+      : null );
     return m;
   }
 

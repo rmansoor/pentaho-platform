@@ -20,6 +20,7 @@ export function createFixtureDataSourceSource(
   const connections = new Map<string, Record<string, unknown>>([
     ['Memory', { name: 'Memory', databaseType: { name: 'H2 (test connector)', shortName: 'CONNECTOR_H2' }, accessType: 'NATIVE', databaseName: 'mem1', username: 'sa', password: null, attributes: { HELIX_SECRETS_ID: 's-1', mode: 'regular', legacyToken: '', trace: 'false' } }],
     ['Gone', { name: 'Gone', databaseType: { name: 'Old connector', shortName: 'CONNECTOR_GONE' }, accessType: 'NATIVE', databaseName: 'x', password: null, attributes: {} }],
+    ['Shop MySQL', { name: 'Shop MySQL', databaseType: { name: 'MySQL', shortName: 'CONNECTOR_MYSQL' }, accessType: 'NATIVE', databaseName: 'shop', password: null, attributes: {} }],
     ['SampleData', { name: 'SampleData', databaseType: { name: 'Hypersonic', shortName: 'HYPERSONIC' }, accessType: 'JNDI', databaseName: 'SampleData', password: null, attributes: { keep: 'me' } }],
   ]);
   const saved: Array<Record<string, unknown>> = [];
@@ -62,6 +63,20 @@ export function createFixtureDataSourceSource(
           ],
         },
         SHOP_CONNECTOR,
+      ];
+    },
+    // CWBA-772: a connector whose driver an administrator installs, not installed yet
+    async driverNeeded() {
+      return [
+        {
+          id: 'mysql',
+          name: 'MySQL',
+          type: 'CONNECTOR_MYSQL',
+          driver: 'MySQL Connector/J',
+          acceptedVersions: '>=8.0.33 <10.0.0',
+          licence: 'GPL-2.0-only WITH Universal-FOSS-exception-1.0',
+          downloadUrl: 'https://dev.mysql.com/downloads/connector/j/',
+        },
       ];
     },
     async getConnection(name) {

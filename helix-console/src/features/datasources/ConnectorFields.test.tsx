@@ -11,6 +11,7 @@ const open = () => {
   const ds = createFixtureDataSourceSource([
     { kind: 'jdbc', id: 'Memory', detail: 'H2 (test connector)' },
     { kind: 'jdbc', id: 'Gone', detail: 'Old connector' },
+    { kind: 'jdbc', id: 'Shop MySQL', detail: 'MySQL' },
   ]);
   return renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), ds).then((r) => ({ ...r, ds }));
 };
@@ -83,6 +84,29 @@ describe('Connector connection form', () => {
     expect(await within(sheet).findByRole('alert')).toHaveTextContent("This connection's connector isn't installed");
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
+    expect(ds.saved).toHaveLength(0);
+  });
+});
+
+describe('Connection types that need a driver (CWBA-772)', () => {
+  it('lists them as "driver needed", not to be picked, with where to get the driver', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    const option = await within(sheet).findByRole('option', { name: 'MySQL (driver needed)' });
+    expect(option).toBeDisabled();
+    expect(sheet).toHaveTextContent('Needs a driver that an administrator installs first: MySQL.');
+    expect(within(sheet).getByRole('link', { name: 'Get MySQL Connector/J' })).toHaveAttribute('href', 'https://dev.mysql.com/downloads/connector/j/');
+  });
+
+  it('says a saved connection waits for its driver, and keeps it', async () => {
+    const user = userEvent.setup();
+    const { ds } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop MySQL' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Shop MySQL"' });
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('MySQL needs a driver that an administrator installs (MySQL Connector/J)');
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     expect(ds.saved).toHaveLength(0);
   });
 });

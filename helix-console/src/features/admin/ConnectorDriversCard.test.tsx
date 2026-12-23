@@ -27,12 +27,25 @@ const waiting = (over: Partial<DriverConnector> = {}): DriverConnector => ({
 });
 
 /** A fake server: an upload named vendordb-2*.jar is accepted, anything else refused. */
-function fakeApi(list: DriverConnector[]): DriversApi & { uploads: string[]; removed: string[] } {
+function fakeApi(list: DriverConnector[]): DriversApi & { uploads: string[]; removed: string[]; replaced: string[]; rolledBack: string[] } {
   const uploads: string[] = [];
   const removed: string[] = [];
+  const replaced: string[] = [];
+  const rolledBack: string[] = [];
   return {
     uploads,
     removed,
+    replaced,
+    rolledBack,
+    async replace(id, file) {
+      replaced.push(`${id}/${file.name}`);
+      const i = list.findIndex((c) => c.id === id);
+      list[i] = { ...list[i]!, staged: [file.name] };
+      return { accepted: true };
+    },
+    async rollback(id) {
+      rolledBack.push(id);
+    },
     async list() {
       return structuredClone(list);
     },
@@ -65,7 +78,7 @@ describe('Connector drivers card (CWBA-623)', () => {
   it('shows what a waiting connector expects and accepts, the vendor page, and why a file is not used', async () => {
     show(fakeApi([waiting()]));
     const card = await screen.findByRole('group', { name: 'Vendor DB' });
-    expect(within(card).getByText('Waiting for its driver')).toBeInTheDocument();
+    expect(within(card).getByText('Driver needed')).toBeInTheDocument();
     expect(card).toHaveTextContent('Expects: vendordb-*.jar · Accepts versions >=2.1.0 <3.0.0');
     const link = within(card).getByRole('link', { name: /Vendor download page/ });
     expect(link).toHaveAttribute('href', 'https://vendor.example.com/jdbc');
@@ -92,7 +105,7 @@ describe('Connector drivers card (CWBA-623)', () => {
     expect(await screen.findByText("other.jar wasn't kept: the connector expects vendordb-*.jar")).toBeInTheDocument();
   });
 
-  it('removes a file the waiting connector does not use; a loaded connector offers no removal', async () => {
+  it('removes a file the waiting connector does not use, and a loaded connector\'s driver too', async () => {
     const user = userEvent.setup();
     const api = fakeApi([waiting(), waiting({ id: 'used', name: 'Used DB', status: 'loaded', found: [{ file: 'u.jar', accepted: true }], missing: [] })]);
     show(api);
@@ -101,7 +114,43 @@ describe('Connector drivers card (CWBA-623)', () => {
     expect(api.removed).toEqual(['vendor/vendordb-1.9.jar']);
     const used = screen.getByRole('group', { name: 'Used DB' });
     expect(within(used).getByText('In use')).toBeInTheDocument();
-    expect(within(used).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+    expect(within(used).getByRole('button', { name: 'Remove u.jar' })).toBeInTheDocument();
+  });
+
+  it('shows the driver, its licence and who installed it; replaces a driver in use and rolls back (CWBA-772)', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi([
+      waiting({
+        id: 'mysql',
+        name: 'MySQL',
+        status: 'loaded',
+        driver: 'MySQL Connector/J',
+        className: 'com.mysql.cj.jdbc.Driver',
+        licence: 'GPL-2.0-only WITH Universal-FOSS-exception-1.0',
+        licenceUrl: 'https://oss.oracle.com/licenses/universal-foss-exception/',
+        found: [{ file: 'mysql-connector-j-9.1.0.jar', accepted: true, version: '9.1.0', installedBy: 'admin', installedAt: '2026-12-22T21:04:11Z', source: 'upload' }],
+        missing: [],
+        previous: ['mysql-connector-j-8.4.0.jar'],
+      }),
+    ]);
+    show(api);
+    const card = await screen.findByRole('group', { name: 'MySQL' });
+    expect(card).toHaveTextContent('MySQL Connector/J (com.mysql.cj.jdbc.Driver)');
+    expect(within(card).getByRole('link', { name: 'Licence: GPL-2.0-only WITH Universal-FOSS-exception-1.0' })).toHaveAttribute(
+      'href',
+      'https://oss.oracle.com/licenses/universal-foss-exception/',
+    );
+    expect(card).toHaveTextContent(/installed by admin on .* \(upload\)/);
+    expect(within(card).queryByRole('button', { name: /Upload a driver/ })).not.toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'Roll back to mysql-connector-j-8.4.0.jar' }));
+    expect(await screen.findByText('The earlier driver comes back at the next start of the server.')).toBeInTheDocument();
+    expect(api.rolledBack).toEqual(['mysql']);
+
+    await user.upload(within(card).getByLabelText('Replace the driver of MySQL', { selector: 'input' }), jar('mysql-connector-j-9.2.0.jar'));
+    expect(await screen.findByText('Staged mysql-connector-j-9.2.0.jar. It replaces the current driver at the next start of the server.')).toBeInTheDocument();
+    expect(api.replaced).toEqual(['mysql/mysql-connector-j-9.2.0.jar']);
+    expect(await within(card).findByText('Waiting for the next start: mysql-connector-j-9.2.0.jar')).toBeInTheDocument();
   });
 
   it('shows nothing when no connector needs a driver or the server has no list', async () => {
