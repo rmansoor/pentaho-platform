@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/render-app';
 import { createFixtureRepoSource } from '../api/mock/repo-fixture';
-import { canUploadTo, hasRequired } from './new-actions';
+import { canUploadTo, hasRequired, pluginKind } from './new-actions';
 import type { Permissions } from '../api/bootstrap';
 
 const banner = () => screen.getAllByRole('banner')[0]!;
@@ -46,6 +46,27 @@ describe('New menu and Create cards offer only what the user may do (CWBA-412)',
     await within(screen.getAllByRole('navigation', { name: 'Areas' })[0]!).findByRole('button', { name: 'Account: pat' });
     // Nothing the user may create, and no plugin items in this fixture: no New button at all.
     expect(within(banner()).queryByRole('button', { name: /^New/ })).not.toBeInTheDocument();
+  });
+
+  it('groups the Create cards: make something, prepare data, files, with Dataset among them (CWBA-785, H2)', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderApp('/home', createFixtureRepoSource({ user: 'pat', administrator: false }));
+    const create = await screen.findByRole('region', { name: 'Create' });
+    const groups = within(create).getAllByRole('group');
+    expect(groups.map((g) => within(g).getByRole('heading').textContent)).toEqual(['Prepare data', 'Files']);
+    expect(within(groups[0]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Dataset', 'Database connection']);
+    expect(within(groups[1]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['New folder', 'Upload files']);
+    await user.click(within(groups[0]!).getByRole('button', { name: 'Dataset' }));
+    expect(router.state.location.pathname).toMatch(/\/datasets\/new$/);
+  });
+
+  it('knows what each Studio tool makes from its address', () => {
+    expect(pluginKind('/pentaho/api/repos/studio-reporting/reporting.new?type=report')).toMatchObject({ group: 'present', rank: 0 });
+    expect(pluginKind('/pentaho/api/repos/analytics-studio/studio.new?type=analysis')).toMatchObject({ group: 'present', rank: 1 });
+    expect(pluginKind('/pentaho/api/repos/studio-dashboards/dashboards.new?type=dashboard')).toMatchObject({ group: 'present', rank: 2 });
+    expect(pluginKind('/pentaho/api/repos/studio-models/models.edit')).toMatchObject({ group: 'data', rank: 2 });
+    expect(pluginKind('/pentaho/api/repos/studio-pipelines/pipelines.edit')).toMatchObject({ group: 'data', rank: 3 });
+    expect(pluginKind('/pentaho/plugin/something/else')).toMatchObject({ group: 'present', rank: 3 });
   });
 
   it('shows no Create section to a user who can’t create anything', async () => {
