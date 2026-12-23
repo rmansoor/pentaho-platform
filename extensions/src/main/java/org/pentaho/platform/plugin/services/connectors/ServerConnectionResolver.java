@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.pentaho.database.DatabaseDialectException;
 import org.pentaho.database.IDatabaseDialect;
@@ -30,6 +31,7 @@ import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceExcep
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,8 +47,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Runs without a signed-in user resolve as the user they belong to, never as the system: a scheduled run is
  * started by the scheduler inside a session of the schedule's owner ({@code SecurityHelper.runAsUser}), and the run's
- * threads inherit that session. The system session ({@code SecurityHelper.runAsSystem}, named after the reserved
- * repository administrator, which no one can sign in as) is refused outright, so a run that lost its owner fails
+ * threads inherit that session. A system session (one the platform marked as its own, {@link SystemSessions}: those of
+ * {@code SecurityHelper.runAsSystem}, the start-up identity and the repository's administrator) is refused outright,
+ * whatever its name, so a run that lost its owner fails
  * instead of reading connections with the system's rights. Tray and Carte workers never come here: they use run grants
  * minted for the run's owner (CWBA-624d).
  */
@@ -68,23 +71,23 @@ public class ServerConnectionResolver implements ConnectionResolver {
   private static final Logger log = LoggerFactory.getLogger( ServerConnectionResolver.class );
 
   private final Supplier<IPentahoSession> session;
-  private final Supplier<String> systemUser;
+  /** Whether a session is the platform's own (CWBA-789): the system acts under a real account's name, "admin". */
+  private final Predicate<IPentahoSession> system;
   private final Function<IPentahoSession, IDatasourceMgmtService> connections;
   private final Function<IPentahoSession, IDatabaseDialectService> dialects;
   private boolean outsideServer;
 
   public ServerConnectionResolver() {
-    this( PentahoSessionHolder::getSession,
-      () -> PentahoSystem.get( String.class, "singleTenantAdminUserName", null ),
+    this( PentahoSessionHolder::getSession, SystemSessions::isSystem,
       s -> PentahoSystem.get( IDatasourceMgmtService.class, s ),
       s -> PentahoSystem.get( IDatabaseDialectService.class, s ) );
   }
 
-  ServerConnectionResolver( Supplier<IPentahoSession> session, Supplier<String> systemUser,
+  ServerConnectionResolver( Supplier<IPentahoSession> session, Predicate<IPentahoSession> system,
                             Function<IPentahoSession, IDatasourceMgmtService> connections,
                             Function<IPentahoSession, IDatabaseDialectService> dialects ) {
     this.session = session;
-    this.systemUser = systemUser;
+    this.system = system;
     this.connections = connections;
     this.dialects = dialects;
   }
@@ -111,8 +114,7 @@ public class ServerConnectionResolver implements ConnectionResolver {
     if ( s == null || connectionName == null || connectionName.isBlank() ) {
       return Optional.empty();
     }
-    String system = systemUser.get();
-    if ( system != null && system.equals( s.getName() ) ) {
+    if ( system.test( s ) ) {
       log.warn( "Connectors: the connection {} was asked for in a system session; it is only resolved for the user a "
         + "run belongs to", connectionName );
       throw new ConnectorException( ConnectorException.Reason.AUTH,

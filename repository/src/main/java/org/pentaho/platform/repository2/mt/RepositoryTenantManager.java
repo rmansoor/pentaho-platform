@@ -31,6 +31,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileSid.Type;
 import org.pentaho.platform.core.mt.Tenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.repository2.unified.IRepositoryFileAclDao;
 import org.pentaho.platform.repository2.unified.IRepositoryFileDao;
 import org.pentaho.platform.repository2.unified.ServerRepositoryPaths;
@@ -253,13 +254,13 @@ public class RepositoryTenantManager extends AbstractRepositoryTenantManager {
   }
 
   protected IPentahoSession createAuthenticatedPentahoSession( String tenantId, String userName ) {
-    StandaloneSession pentahoSession = new StandaloneSession( userName );
+    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( userName ) );
     pentahoSession.setAuthenticated( tenantId, userName );
     return pentahoSession;
   }
 
   protected void login( final String username, String tenantAdminRoleId ) {
-    StandaloneSession pentahoSession = new StandaloneSession( username );
+    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( username ) );
     pentahoSession.setAuthenticated( null, username );
     PentahoSessionHolder.setSession( pentahoSession );
     final String password = "ignored";

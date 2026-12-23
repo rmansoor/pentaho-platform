@@ -46,6 +46,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -223,6 +224,18 @@ public class PentahoSystemTest {
     assertEquals( "admin", seen[ 0 ] );
     assertEquals( java.util.Arrays.asList( "Authenticated", "Administrator" ), during );
     assertSame( before, org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession() );
+  }
+
+  /** CWBA-789: the start-up identity is the system, under the administrator's name all the same. */
+  @Test
+  public void theStartUpIdentitySessionIsMarkedAsTheSystem() throws Exception {
+    IPentahoSession before = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
+    String during = PentahoSystem.asSystem( "admin", "Admin", null, () -> {
+      IPentahoSession s = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
+      return s.getName() + " " + SystemSessions.isSystem( s );
+    } );
+    assertEquals( "admin true", during );
+    assertFalse( SystemSessions.isSystem( before ) );
   }
 
   @Test
