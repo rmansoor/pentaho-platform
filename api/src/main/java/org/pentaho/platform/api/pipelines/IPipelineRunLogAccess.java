@@ -24,7 +24,8 @@ public interface IPipelineRunLogAccess {
 
   /**
    * Whether the current user may read the log of this run now. When it answers true, it has already written the audit
-   * record of the read, for administrators too, so ask only when the log is about to be sent.
+   * record of the read, for administrators too, so ask only when the log is about to be sent. When that record can't be
+   * written, it answers false.
    */
   boolean openLog( PipelineRun run );
 }
