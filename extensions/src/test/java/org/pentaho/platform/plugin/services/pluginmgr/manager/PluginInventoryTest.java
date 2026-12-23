@@ -178,4 +178,68 @@ public class PluginInventoryTest {
     InstalledPlugin p = list().get( "evil" );
     assertEquals( "evil", p.name() );
   }
+
+  @Test
+  public void platformPartsAreMarkedAndCdaIsNeededByCde() throws Exception {
+    plugin( "data-access", "<plugin name=\"data-access\"/>" );
+    plugin( "cda", "<plugin name=\"cda\" title=\"Community Data Access\"/>" );
+    plugin( "pentaho-cdf-dd", "<plugin name=\"pentaho-cdf-dd\"/>" );
+    plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
+    Map<String, InstalledPlugin> all = list();
+    assertTrue( all.get( "data-access" ).part() );
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "data-access" ).origin() );
+    assertTrue( all.get( "cda" ).part() );
+    assertEquals( "pentaho-cdf-dd", all.get( "cda" ).neededBy() );
+    // CDE ships with Helix and is a plugin; a Studio plugin copied in by hand is a plugin added outside the manager
+    assertFalse( all.get( "pentaho-cdf-dd" ).part() );
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "pentaho-cdf-dd" ).origin() );
+    assertFalse( all.get( "studio-reporting" ).part() );
+    assertEquals( InstalledPlugin.FROM_ADDED, all.get( "studio-reporting" ).origin() );
+  }
+
+  @Test
+  public void aPackageInstalledByThePluginManagerIsAPluginEvenWithAPartsName() throws Exception {
+    plugin( "cgg", "<plugin name=\"cgg\"/>" );
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.manifest( "cgg" ).getParent() );
+    Files.writeString( f.manifest( "cgg" ), MANIFEST.replace( "studio-reporting", "cgg" ) );
+    InstalledPlugin p = list().get( "cgg" );
+    assertFalse( p.part() );
+    assertEquals( InstalledPlugin.FROM_PACKAGE, p.origin() );
+    assertEquals( "0.2.0", p.version() );
+  }
+
+  @Test
+  public void aTitleKeyIsLookedUpInThePluginsMessagesOrMadeReadable() throws Exception {
+    Path da = plugin( "data-access", "<plugin name=\"data-access\" title=\"${title-data-access}\"/>" );
+    Files.createDirectories( da.resolve( "resources/messages" ) );
+    Files.writeString( da.resolve( "resources/messages/messages.properties" ), "title-data-access=Pentaho Data Access\n" );
+    Files.writeString( da.resolve( "resources/messages/messages_de.properties" ), "title-data-access=Pentaho-Datenzugriff\n" );
+    plugin( "pentaho-pdi-platform-plugin", "<plugin name=\"pentaho-pdi-platform-plugin\" title=\"${title-pdi-platform-plugin}\"/>" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( "Pentaho Data Access", all.get( "data-access" ).name() );
+    assertEquals( "Pentaho pdi platform plugin", all.get( "pentaho-pdi-platform-plugin" ).name() );
+    assertEquals( "Pentaho-Datenzugriff", PluginInventory.message( da, "title-data-access", java.util.Locale.GERMANY ) );
+    assertEquals( "Pentaho Data Access", PluginInventory.message( da, "title-data-access", java.util.Locale.FRENCH ) );
+  }
+
+  @Test
+  public void withoutVersionXmlTheVersionComesFromThePluginsOwnJar() throws Exception {
+    Path sso = plugin( "helix-sso", "<plugin name=\"helix-sso\"/>" );
+    Files.createDirectories( sso.resolve( "lib" ) );
+    java.util.jar.Manifest m = new java.util.jar.Manifest();
+    m.getMainAttributes().put( java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0" );
+    m.getMainAttributes().put( java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION, "1.2.3" );
+    try ( java.util.jar.JarOutputStream j = new java.util.jar.JarOutputStream(
+      Files.newOutputStream( sso.resolve( "lib/helix-sso-plugin.jar" ) ), m ) ) {
+      j.flush();
+    }
+    Files.writeString( sso.resolve( "lib/other-9.9.jar" ), "" );
+    Path tray = plugin( "helix-tray", "<plugin name=\"helix-tray\"/>" );
+    Files.createDirectories( tray.resolve( "lib" ) );
+    Files.writeString( tray.resolve( "lib/helix-tray-0.4.1.jar" ), "not a jar" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( "1.2.3", all.get( "helix-sso" ).version() );
+    assertEquals( "0.4.1", all.get( "helix-tray" ).version() );
+  }
 }

@@ -27,6 +27,12 @@ const pluginSchema = z.object({
   signIn: z.boolean().nullish(),
   /** A previous version is kept, so it can be rolled back. */
   canRollBack: z.boolean().nullish(),
+  /** A part of the platform, not a plugin a customer installs (CWBA-761): hidden unless asked for. */
+  part: z.boolean().nullish(),
+  /** The plugin that needs this part (cda: pentaho-cdf-dd). */
+  neededBy: z.string().nullish(),
+  /** package: installed with the Plugin Manager; helix: comes with Helix; added: copied in by hand. */
+  origin: z.enum(['package', 'helix', 'added']).nullish(),
 });
 
 const pendingSchema = z.object({
