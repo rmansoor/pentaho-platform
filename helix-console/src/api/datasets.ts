@@ -485,6 +485,21 @@ export interface DatasetImport {
   warnings?: string[];
 }
 
+/**
+ * A file dataset's first rows, loaded for its previews before the first save (CWBA-828): for this user and browser
+ * session only, on the server node that answered. `loaded`: the dataset reads its own table, nothing was made.
+ */
+export interface DraftTableState {
+  ready: boolean;
+  loaded: boolean;
+  rows: number;
+  capped: boolean;
+  cap: number;
+  warnings: string[];
+  /** Why previews can't read the rows yet, in words to show. */
+  reason?: string;
+}
+
 export interface StagedTable {
   connection: string;
   table: string;
@@ -838,6 +853,10 @@ export interface DatasetSource {
    * `definition`, the editor's unsaved definition is previewed; nothing is stored. The server stops it after 15 seconds.
    */
   previewModel(id: string, request: PreviewRequest, signal?: AbortSignal): Promise<ModelPreview>;
+  /** Loads a FILE dataset's first rows for this session's previews, before it is saved (CWBA-828). */
+  prepareDraftTable(id: string, signal?: AbortSignal): Promise<DraftTableState>;
+  /** The editor closed without saving: drops this session's preview rows of the dataset. */
+  dropDraftTable(id: string): Promise<void>;
   /** Loads a FILE dataset's file into its staging table; the dataset's version changes. */
   stage(id: string, version: string): Promise<{ table: StagedTable; version: string }>;
   /** Starts loading a FILE dataset's file in the background. */
@@ -1025,6 +1044,11 @@ export const datasetKeys = {
   schedule: (id: string) => ['datasets', 'schedule', id] as const,
   versions: (id: string) => ['datasets', 'versions', id] as const,
   diff: (id: string, from: number, to?: number) => ['datasets', 'diff', id, from, to ?? 'now'] as const,
+  /**
+   * A file dataset's first rows for previews before the first save, by the file they come from (CWBA-828). Outside
+   * `all`: refreshing the datasets after a save mustn't load them again.
+   */
+  draftTable: (id: string, file: string) => ['dataset-draft-table', id, file] as const,
   /** A model preview, by the request it answers (draft included). */
   preview: (id: string, request: string) => ['datasets', 'preview', id, request] as const,
   /** A dataset version's profile: a new version (its source changed) is profiled again. */

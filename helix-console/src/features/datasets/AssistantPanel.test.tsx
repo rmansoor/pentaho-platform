@@ -30,7 +30,7 @@ async function toModelStep(datasets: FixtureDatasetSource) {
 }
 
 describe('Modeling assistant (CWBA-79)', () => {
-  it('suggests for a new file dataset before its file is loaded; only the report preview waits (CWBA-812)', async () => {
+  it('suggests for a new file dataset before its file is loaded, with example values from its first rows (CWBA-812, CWBA-828)', async () => {
     const datasets = createFixtureDatasetSource();
     datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
     const user = userEvent.setup();
@@ -43,13 +43,53 @@ describe('Modeling assistant (CWBA-79)', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
 
     const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
-    expect(panel).toHaveTextContent("The file isn't loaded yet: suggestions come from the uploaded file");
+    expect(await within(panel).findByText("Not saved yet: example values come from the file's first 1,000 rows; save to use all of it.")).toBeInTheDocument();
+    expect(datasets.calls).toContain('draft-table regional-sales-2026');
     const suggest = within(panel).getByRole('button', { name: 'Suggest' });
     expect(suggest).toBeEnabled();
     await user.click(suggest);
     await waitFor(() => expect(datasets.calls).toContain('suggestions regional-sales-2026'));
-    // what reports will see still needs the loaded table
-    expect(within(screen.getByRole('region', { name: 'What reports will see' })).getByText(/Load the file to see what reports will show/)).toBeInTheDocument();
+    // what reports will see reads the same first rows, and says so
+    const preview = screen.getByRole('region', { name: 'What reports will see' });
+    expect(within(preview).getByText('From the file’s first 1,000 rows; save to see all.')).toBeInTheDocument();
+    await waitFor(() => expect(datasets.calls.some((c) => c.startsWith('preview regional-sales-2026'))).toBe(true));
+  });
+
+  it('drops the first rows when the editor is left without saving (CWBA-828)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    const user = userEvent.setup();
+    await open('/datasets/new', datasets);
+    await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await waitFor(() => expect(datasets.draftTables.has('regional-sales-2026')).toBe(true));
+
+    await user.click(screen.getByRole('button', { name: 'Back to datasets' }));
+    await waitFor(() => expect(datasets.calls).toContain('drop draft-table regional-sales-2026'));
+    expect(datasets.draftTables.size).toBe(0);
+  });
+
+  it('without first rows (a token call, another server node), says to save first (CWBA-828)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    datasets.draftTableRefused = 'Save to load the file; then this shows what reports will see.';
+    const user = userEvent.setup();
+    await open('/datasets/new', datasets);
+    await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
+    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
+    await user.click(screen.getByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).toHaveTextContent("The file isn't loaded yet: suggestions come from the uploaded file");
+    const preview = screen.getByRole('region', { name: 'What reports will see' });
+    expect(await within(preview).findByText('Save to load the file; then this shows what reports will see.')).toBeInTheDocument();
+    expect(datasets.calls.some((c) => c.startsWith('preview '))).toBe(false);
   });
 
   it('says why Suggest is unavailable, as a tooltip and as the button\'s description (CWBA-812)', async () => {

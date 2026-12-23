@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, FileSpreadsheet, Table2, type LucideIcon } from 'lucide-react';
 import { Button, Card, Checkbox, Dialog, cn, toast } from '@helix/ui';
@@ -354,6 +354,27 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     return { ...d, ...(withModel && model ? { model: modelFrom(model) } : {}), ...(security ? { security } : {}), excludedColumns: excludedFrom(rows) };
   };
   const draftFileUnloaded = form.sourceType === 'FILE' && !isLive(form) && !(stored?.definition.source?.connection && stored.definition.source.file?.path === form.filePath);
+  // Before the first save, the server loads the file's first rows for this session's previews (CWBA-828), once the
+  // stored draft has the file the form shows; dropped when the editor closes (and by the server on load, idle or sign-out).
+  const draftId = stored?.definition.id;
+  const draftFile = stored?.definition.source?.file?.path ?? '';
+  const draftTable = useQuery({
+    queryKey: datasetKeys.draftTable(draftId ?? '', draftFile),
+    queryFn: ({ signal }) => api.prepareDraftTable(draftId!, signal),
+    enabled: draftFileUnloaded && !!draftId && !!draftFile && draftFile === form.filePath && step > 0,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const madeDraftTable = useRef<string | undefined>(undefined);
+  if (draftTable.data?.ready && !draftTable.data.loaded && draftId) madeDraftTable.current = draftId;
+  useEffect(
+    () => () => {
+      if (madeDraftTable.current) void api.dropDraftTable(madeDraftTable.current).catch(() => {});
+    },
+    [api],
+  );
+  const firstRows = draftFileUnloaded && !!draftTable.data?.ready && !draftTable.data.loaded;
+  const firstRowsNote = firstRows ? t('datasets.editor.reportPreview.firstRows', { count: draftTable.data!.cap }) : undefined;
   const modelBlocked =
     kept === 0
       ? t('datasets.editor.noColumns')
@@ -364,7 +385,12 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           : undefined;
   // Reports read the loaded table, so their preview waits for the file to be loaded; the assistant doesn't (CWBA-812):
   // the server profiles the uploaded file itself.
-  const previewBlocked = draftFileUnloaded ? t('datasets.editor.reportPreview.loadFirst') : modelBlocked;
+  // Without them (a token call, another server node, a file that can't be read) the preview says to save first.
+  const previewBlocked = !draftFileUnloaded || firstRows
+    ? modelBlocked
+    : draftTable.isFetching
+      ? t('datasets.editor.reportPreview.readingFile')
+      : (draftTable.data?.reason ?? t('datasets.editor.reportPreview.loadFirst'));
 
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -545,6 +571,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               datasetId={stored.definition.id!}
               definition={draft(false)}
               rows={allRows}
+              note={firstRowsNote}
               blocked={previewBlocked ?? (Object.keys(foundInCalcs).length > 0 ? t('datasets.editor.reportPreview.fixCalcs') : undefined)}
               onError={setPreviewError}
             />
@@ -574,7 +601,8 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               datasetId={stored.definition.id!}
               definition={() => draft(true)}
               blocked={modelBlocked}
-              fileNotLoaded={draftFileUnloaded}
+              fileNotLoaded={draftFileUnloaded && !firstRows}
+              firstRows={firstRows}
               onAccept={(suggestion) => {
                 // Each piece from its latest state, so accepting several at once builds on each one.
                 const context = { rows, model, joins };
@@ -592,6 +620,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
               definition={draft(true)}
               rows={allRows}
               model={model}
+              note={firstRowsNote}
               asRole={rules.length > 0}
               onError={setPreviewError}
               blocked={

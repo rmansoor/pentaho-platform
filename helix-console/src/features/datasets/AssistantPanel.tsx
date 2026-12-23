@@ -16,6 +16,7 @@ export function AssistantPanel({
   onAccept,
   blocked,
   fileNotLoaded,
+  firstRows,
 }: {
   datasetId: string;
   /** The editor's unsaved definition: suggestions are for it, not the stored one. */
@@ -28,6 +29,8 @@ export function AssistantPanel({
    * but without example values, which are read from the loaded table under row security.
    */
   fileNotLoaded?: boolean;
+  /** Not saved yet, but its first rows are loaded for this session (CWBA-828): example values come from those. */
+  firstRows?: boolean;
 }) {
   const settings = useAssistantSettings();
   const api = useDatasetSource();
@@ -81,7 +84,9 @@ export function AssistantPanel({
           {blocked}
         </p>
       )}
-      {!blocked && fileNotLoaded && <p className="m-0 text-[12.5px] text-fg-muted">{t('datasets.assistant.fileNotLoaded')}</p>}
+      {!blocked && (firstRows || fileNotLoaded) && (
+        <p className="m-0 text-[12.5px] text-fg-muted">{t(firstRows ? 'datasets.assistant.firstRows' : 'datasets.assistant.fileNotLoaded')}</p>
+      )}
       {ask.isError && (
         <p role="alert" className="m-0 text-[13px] text-danger-fg">
           {t('datasets.assistant.failed', { message: describeError(ask.error) })}
