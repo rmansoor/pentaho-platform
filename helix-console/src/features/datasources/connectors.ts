@@ -6,6 +6,7 @@ import {
   type ConnectionForm,
   type Connector,
   type ConnectorProperty,
+  type DriverNeeded,
 } from '../../api/datasources';
 
 export type FieldKey = (typeof CONNECTOR_FIELDS)[keyof typeof CONNECTOR_FIELDS];
@@ -46,6 +47,15 @@ export function useConnectors() {
   });
 }
 
+/** Connection types that wait for a driver an administrator installs (CWBA-772). */
+export function useDriverNeeded() {
+  const source = useDataSourceSource();
+  return useQuery({
+    queryKey: ['datasources', 'driver-needed'],
+    queryFn: async ({ signal }) => (source.driverNeeded ? source.driverNeeded(signal).catch(() => [] as DriverNeeded[]) : []),
+    staleTime: 60_000,
+  });
+}
 
 /** Whether a connector connection may be used by workers and the PDI designer (CWBA-624d): on unless it says `N`. */
 export function usableByWorkers(form: ConnectionForm): boolean {

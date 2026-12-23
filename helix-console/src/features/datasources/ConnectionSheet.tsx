@@ -13,7 +13,7 @@ import {
 import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
-import { missingSetting, useConnectors } from './connectors';
+import { missingSetting, useConnectors, useDriverNeeded } from './connectors';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
@@ -55,6 +55,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const queryClient = useQueryClient();
   const types = useDatabaseTypes();
   const connectors = useConnectors();
+  const driverNeeded = useDriverNeeded();
   const existing = useQuery({
     queryKey: ['datasources', 'connection', target.kind === 'edit' ? target.name : ''],
     queryFn: ({ signal }) => source.getConnection((target as { name: string }).name, signal),
@@ -99,6 +100,12 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const connector = isConnector ? connectors.data?.find((c) => c.type === form.typeShortName) : undefined;
   // A connector connection whose plugin isn't installed: shown, but not tested or saved
   const notInstalled = isConnector && (!type || (connectors.data !== undefined && !connector));
+  // CWBA-772: types whose connector waits for a driver are listed but can't be picked
+  const needingDriver = (driverNeeded.data ?? []).filter((d) => !d.type || !types.data.some((ty) => ty.shortName === d.type));
+  const waitsForDriver = notInstalled ? (driverNeeded.data ?? []).find((d) => d.type === form.typeShortName) : undefined;
+  const notInstalledText = waitsForDriver
+    ? t('datasources.connector.waitsForDriver', { name: waitsForDriver.name, driver: waitsForDriver.driver ?? waitsForDriver.name })
+    : t('datasources.connector.notInstalled');
   const accessTypes = type?.accessTypes.length ? type.accessTypes : ['NATIVE', 'JNDI'];
   const set = <K extends keyof ConnectionForm>(key: K, value: ConnectionForm[K]) => {
     setForm({ ...form, [key]: value });
@@ -111,7 +118,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
     : /[/\\:]/.test(form.name)
       ? t('datasources.connection.problems.nameCharacters')
       : notInstalled
-        ? t('datasources.connector.notInstalled')
+        ? notInstalledText
         : isConnector
           ? connector
             ? missing
@@ -162,7 +169,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                     {t.name}
                   </option>
                 ))}
-              {types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) && (
+              {(types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) || needingDriver.length > 0) && (
                 <optgroup label={t('datasources.connector.group')}>
                   {types.data
                     .filter((ty) => ty.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
@@ -171,12 +178,33 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                         {ty.name}
                       </option>
                     ))}
+                  {needingDriver.map((d) => (
+                    <option key={d.id} value={d.type ?? d.id} disabled>
+                      {t('datasources.connector.driverNeededOption', { name: d.name })}
+                    </option>
+                  ))}
                 </optgroup>
               )}
               {notInstalled && !type && <option value={form.typeShortName}>{form.typeShortName}</option>}
             </select>
           )}
         </Field>
+
+        {needingDriver.length > 0 && (
+          <p className="m-0 -mt-3 text-[13px] text-fg-muted">
+            {t('datasources.connector.driverNeededHint', { names: needingDriver.map((d) => d.name).join(', ') })}
+            {needingDriver
+              .filter((d) => d.downloadUrl)
+              .map((d) => (
+                <span key={d.id}>
+                  {' · '}
+                  <a href={d.downloadUrl!} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                    {t('datasources.connector.driverNeededLink', { driver: d.driver ?? d.name })}
+                  </a>
+                </span>
+              ))}
+          </p>
+        )}
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-[13px] font-semibold text-fg-soft">{t('datasources.connection.connectUsing')}</legend>
@@ -198,7 +226,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
 
         {notInstalled ? (
           <p role="alert" className="m-0 rounded-card bg-danger-bg px-4 py-3 text-danger-fg">
-            {t('datasources.connector.notInstalled')}
+            {notInstalledText}
           </p>
         ) : isConnector ? (
           connector ? (

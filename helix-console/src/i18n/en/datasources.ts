@@ -35,6 +35,10 @@ export const datasources = {
     capabilities: 'Can: {list}',
     loading: 'Loading the connector…',
     notInstalled: "This connection's connector isn't installed on the server. Install its plugin to test, change or use it.",
+    driverNeededOption: '{name} (driver needed)',
+    driverNeededHint: 'Needs a driver that an administrator installs first: {names}.',
+    driverNeededLink: 'Get {driver}',
+    waitsForDriver: "{name} needs a driver that an administrator installs ({driver}). The connection's settings are kept; it works again once the driver is installed and the server restarted.",
     required: 'Enter {label}',
     can: {
       read: 'read',

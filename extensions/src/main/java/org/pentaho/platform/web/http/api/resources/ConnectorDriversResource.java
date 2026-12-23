@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -42,6 +43,7 @@ import org.codehaus.enunciate.Facet;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
+import org.pentaho.helix.plugins.connector.runtime.DriverStore;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
@@ -67,16 +69,25 @@ public class ConnectorDriversResource {
   private final Supplier<Optional<ConnectorRegistry>> registry;
   private final Supplier<Optional<java.nio.file.Path>> driversRoot;
   private final Predicate<String> allowed;
+  private final java.time.Clock clock;
 
   public ConnectorDriversResource() {
-    this( Connectors::registry, Connectors::drivers, ConnectorDriversResource::policyAllows );
+    this( Connectors::registry, Connectors::drivers, ConnectorDriversResource::policyAllows,
+      java.time.Clock.systemUTC() );
   }
 
   ConnectorDriversResource( Supplier<Optional<ConnectorRegistry>> registry,
                             Supplier<Optional<java.nio.file.Path>> driversRoot, Predicate<String> allowed ) {
+    this( registry, driversRoot, allowed, java.time.Clock.systemUTC() );
+  }
+
+  ConnectorDriversResource( Supplier<Optional<ConnectorRegistry>> registry,
+                            Supplier<Optional<java.nio.file.Path>> driversRoot, Predicate<String> allowed,
+                            java.time.Clock clock ) {
     this.registry = registry;
     this.driversRoot = driversRoot;
     this.allowed = allowed;
+    this.clock = clock;
   }
 
   /** A connector whose driver the customer supplies: loaded (its driver was accepted at start) or waiting. */
@@ -106,7 +117,13 @@ public class ConnectorDriversResource {
       m.put( "files", d.files() );
       m.put( "acceptedVersions", d.acceptedVersions() == null ? null : d.acceptedVersions().toString() );
       m.put( "acceptedChecksums", d.acceptedSha256().size() );
-      m.put( "downloadUrl", d.downloadUrl() != null && d.downloadUrl().startsWith( "https://" ) ? d.downloadUrl() : null );
+      m.put( "downloadUrl", https( d.downloadUrl() ) );
+      m.put( "driver", d.name() );
+      m.put( "className", d.className() );
+      m.put( "licence", d.licence() );
+      m.put( "licenceUrl", https( d.licenceUrl() ) );
+      DriverStore store = new DriverStore( root.orElse( java.nio.file.Path.of( "." ) ), clock );
+      DriverStore.Record record = root.isPresent() ? store.record( c.descriptor().id() ) : new DriverStore.Record( null );
       List<Map<String, Object>> files = new ArrayList<>();
       for ( CustomerDrivers.Accepted a : found.accepted() ) {
         Map<String, Object> f = new LinkedHashMap<>();
@@ -114,6 +131,12 @@ public class ConnectorDriversResource {
         f.put( "accepted", true );
         f.put( "version", a.version() );
         f.put( "sha256", a.sha256() );
+        // who installed it, when and how (CWBA-772); none for a file from before the record
+        record.entry( a.fileName() ).filter( e -> a.sha256().equals( e.sha256() ) ).ifPresent( e -> {
+          f.put( "installedBy", e.installedBy() );
+          f.put( "installedAt", e.installedAt() );
+          f.put( "source", e.source() );
+        } );
         files.add( f );
       }
       for ( CustomerDrivers.Refused r : found.refused() ) {
@@ -127,6 +150,8 @@ public class ConnectorDriversResource {
       m.put( "missing", found.missing() );
       // connectors load at start-up: a waiting connector whose driver is now complete loads at the next start
       m.put( "restartToLoad", !c.loaded() && found.ready() );
+      m.put( "staged", root.isPresent() ? store.staged( c.descriptor().id() ) : List.of() );
+      m.put( "previous", root.isPresent() ? store.previous( c.descriptor().id() ) : List.of() );
       out.add( m );
     }
     return Response.ok( JSON.writeValueAsString( Map.of( "connectors", out ) ), APPLICATION_JSON ).build();
@@ -134,8 +159,8 @@ public class ConnectorDriversResource {
 
   /**
    * Uploads {@code file} for connector {@code id}. 200 with the accepted build; 422 with the reason when the connector
-   * doesn't accept it (nothing is kept); 409 when a file of that name is already there (remove it first: a running
-   * connector may be using it).
+   * doesn't accept it (nothing is kept); 409 when a file of that name is already there (replace the driver instead: a
+   * running connector may be using it). The install record keeps who uploaded it and when (CWBA-772).
    */
   @PUT
   @Path( "/{id}/{file}" )
@@ -152,15 +177,67 @@ public class ConnectorDriversResource {
     if ( c.isEmpty() || root.isEmpty() ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
-    ConnectorDescriptor.Driver driver = c.get().descriptor().driver();
+    return receive( c.get(), root.get(), file, body, false );
+  }
+
+  /**
+   * Stages {@code file} as the replacement of connector {@code id}'s driver (CWBA-772): it takes the place of the file it
+   * matches at the next start, and the old one is kept for one roll back. 200 when staged, 422 with the reason when
+   * the connector doesn't accept it.
+   */
+  @PUT
+  @Path( "/{id}/replace/{file}" )
+  @Consumes( APPLICATION_OCTET_STREAM )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response replace( @PathParam( "id" ) String id, @PathParam( "file" ) String file, InputStream body )
+    throws IOException {
+    if ( !allowed.test( ManagePluginsAction.NAME ) ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    Optional<Customer> c = customer( id );
+    Optional<java.nio.file.Path> root = driversRoot.get();
+    if ( c.isEmpty() || root.isEmpty() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    return receive( c.get(), root.get(), file, body, true );
+  }
+
+  /** Stages the files the last replacement of connector {@code id}'s driver took out; 409 when there are none. */
+  @POST
+  @Path( "/{id}/rollback" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response rollback( @PathParam( "id" ) String id ) throws IOException {
+    if ( !allowed.test( ManagePluginsAction.NAME ) ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    Optional<Customer> c = customer( id );
+    Optional<java.nio.file.Path> root = driversRoot.get();
+    if ( c.isEmpty() || root.isEmpty() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      DriverStore.Change change = new DriverStore( root.get(), clock ).rollback( c.get().descriptor(), user() );
+      audit.info( "{} by={}", change.line(), user() );
+      return Response.ok( json( Map.of( "staged", change.file(), "restartToLoad", true ) ), APPLICATION_JSON ).build();
+    } catch ( DriverStore.RefusedChange e ) {
+      return Response.status( Response.Status.CONFLICT ).entity( json( Map.of( "reason", e.getMessage() ) ) )
+        .type( APPLICATION_JSON ).build();
+    }
+  }
+
+  private Response receive( Customer c, java.nio.file.Path root, String file, InputStream body, boolean replace )
+    throws IOException {
+    String id = c.descriptor().id();
+    ConnectorDescriptor.Driver driver = c.descriptor().driver();
     if ( !CustomerDrivers.expected( driver, file ) ) {
       return refused( file, "the connector expects " + String.join( " or ", driver.files() ) );
     }
-    java.nio.file.Path folder = CustomerDrivers.folder( root.get(), id );
-    java.nio.file.Path target = folder.resolve( file );
-    if ( Files.exists( target, LinkOption.NOFOLLOW_LINKS ) ) {
+    java.nio.file.Path folder = CustomerDrivers.folder( root, id );
+    if ( !replace && Files.exists( folder.resolve( file ), LinkOption.NOFOLLOW_LINKS ) ) {
       return Response.status( Response.Status.CONFLICT ).entity( json( Map.of( "file", file, "reason",
-        "a file of that name is already there; remove it first" ) ) ).type( APPLICATION_JSON ).build();
+        "a file of that name is already there; replace the driver instead" ) ) ).type( APPLICATION_JSON ).build();
     }
     Files.createDirectories( folder );
     // the upload goes to a hidden temporary file (never matched as *.jar) and becomes the driver only once accepted
@@ -169,27 +246,36 @@ public class ConnectorDriversResource {
       if ( !copy( body, temp ) ) {
         return refused( file, "larger than " + ( CustomerDrivers.MAX_BYTES / ( 1024 * 1024 ) ) + " MB" );
       }
-      CustomerDrivers.Verdict v = CustomerDrivers.check( driver, file, temp );
-      if ( v instanceof CustomerDrivers.Refused r ) {
-        audit.info( "connector driver refused: connector={} file={} by={}", id, file, user() );
-        return refused( file, r.reason() );
-      }
-      CustomerDrivers.Accepted a = (CustomerDrivers.Accepted) v;
-      Files.move( temp, target, StandardCopyOption.ATOMIC_MOVE );
-      audit.info( "connector driver added: connector={} file={} sha256={} by={}", id, file, a.sha256(), user() );
+      DriverStore store = new DriverStore( root, clock );
+      DriverStore.Change change = replace
+        ? store.replace( c.descriptor(), file, temp, user(), DriverStore.Source.UPLOAD )
+        : store.add( c.descriptor(), file, temp, user(), DriverStore.Source.UPLOAD );
+      audit.info( "{} by={}", change.line(), user() );
       Map<String, Object> m = new LinkedHashMap<>();
       m.put( "file", file );
       m.put( "accepted", true );
-      m.put( "version", a.version() );
-      m.put( "sha256", a.sha256() );
+      m.put( "version", change.version() );
+      m.put( "sha256", change.sha256() );
+      m.put( "staged", replace );
       m.put( "restartToLoad", true );
       return Response.ok( json( m ), APPLICATION_JSON ).build();
+    } catch ( DriverStore.RefusedChange e ) {
+      if ( e.conflict() ) {
+        return Response.status( Response.Status.CONFLICT ).entity( json( Map.of( "file", file, "reason",
+          e.getMessage() ) ) ).type( APPLICATION_JSON ).build();
+      }
+      audit.info( "connector driver refused: connector={} file={} reason=\"{}\" source=upload by={}", id, file,
+        e.getMessage(), user() );
+      return refused( file, e.getMessage() );
     } finally {
       Files.deleteIfExists( temp );
     }
   }
 
-  /** Removes {@code file}; refused (409) while the connector is loaded, since its driver may be in use. */
+  /**
+   * Removes {@code file}. A loaded connector keeps using its driver until the next start; from then on its connections
+   * show "Driver needed" and are kept.
+   */
   @DELETE
   @Path( "/{id}/{file}" )
   @Produces( APPLICATION_JSON )
@@ -204,18 +290,20 @@ public class ConnectorDriversResource {
       || file.contains( "\\" ) || file.startsWith( "." ) ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
-    if ( c.get().loaded() ) {
+    try {
+      DriverStore.Change change = new DriverStore( root.get(), clock ).remove( c.get().descriptor(), file );
+      audit.info( "{} by={}", change.line(), user() );
+    } catch ( DriverStore.RefusedChange e ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    } catch ( IOException e ) {
+      // a file the running connector holds open can't be deleted on some systems
       return Response.status( Response.Status.CONFLICT ).entity( json( Map.of( "file", file, "reason",
-        "the connector is loaded and may be using it; remove the connector or restart without it first" ) ) )
+        "the file is in use; stop the server and remove it with helix-plugins driver remove" ) ) )
         .type( APPLICATION_JSON ).build();
     }
-    java.nio.file.Path folder = CustomerDrivers.folder( root.get(), id );
-    java.nio.file.Path target = folder.resolve( file ).normalize();
-    if ( !folder.equals( target.getParent() ) || !Files.deleteIfExists( target ) ) {
-      return Response.status( Response.Status.NOT_FOUND ).build();
-    }
-    audit.info( "connector driver removed: connector={} file={} by={}", id, file, user() );
-    return Response.noContent().build();
+    // a loaded connector keeps its driver until the next start; its connections then show "Driver needed"
+    return Response.ok( json( Map.of( "file", file, "restartToUnload", c.get().loaded() ) ), APPLICATION_JSON )
+      .build();
   }
 
   private List<Customer> customers() {
@@ -252,6 +340,10 @@ public class ConnectorDriversResource {
       }
     }
     return true;
+  }
+
+  private static String https( String url ) {
+    return url != null && url.startsWith( "https://" ) ? url : null;
   }
 
   private static Response refused( String file, String reason ) throws JsonProcessingException {

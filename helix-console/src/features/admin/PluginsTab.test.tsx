@@ -226,10 +226,12 @@ describe('Plugins tab', () => {
       ],
       upload: async () => ({ accepted: true }),
       remove: async () => undefined,
+      replace: async () => ({ accepted: true }),
+      rollback: async () => undefined,
     };
     await openPluginsTab(admin);
     const section = await screen.findByRole('region', { name: 'Connector drivers' });
-    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Waiting for its driver');
+    expect(within(section).getByRole('group', { name: 'Vendor DB' })).toHaveTextContent('Driver needed');
   });
 
   it('tells a user who may not see plugins so', async () => {
