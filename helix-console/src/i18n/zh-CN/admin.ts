@@ -138,6 +138,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: '在下次启动时安装',
       upgrade: '在下次启动时升级',
     },
+    rollBackDialog: {
+      title: '回滚 {name}？',
+      fromTo: '服务器下次启动时，{name} 将从 {from} 回到 {to}。',
+      toPrevious: '服务器下次启动时，{name} 将回到保留的上一个版本。',
+      failedBefore: '{version} 上次在此服务器上使用时未能加载。',
+      when: '在下次启动之前，您可以取消。',
+      confirm: '在下次启动时回滚',
+      staged: '{name} 将在下次启动时回到 {version}。',
+    },
     removeDialog: {
       title: '移除 {name}？',
       intro: '该插件将在服务器下次启动时移除。在此之前您可以取消。',

@@ -246,12 +246,46 @@ describe('Plugins tab', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('rolls back a plugin with a kept version', async () => {
+  it('asks before rolling back, naming both versions (CWBA-841)', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
     await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
-    expect(await screen.findByText('Studio Reporting goes back to its previous version at the next start.')).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
+    expect(dialog).toHaveTextContent('Studio Reporting goes from 0.2.0 back to 0.1.0 at the next start of the server.');
+    expect(dialog).toHaveTextContent('Until the next start you can cancel it.');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    expect(admin.pluginActions.calls).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: 'Roll back at the next start' }));
+    expect(await screen.findByText('Studio Reporting goes back to 0.1.0 at the next start.')).toBeInTheDocument();
     expect(admin.pluginActions.calls).toEqual(['rollback studio-reporting']);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stages nothing when the roll back question is cancelled', async () => {
+    const admin = createFixtureAdminSource();
+    const user = await openPluginsTab(admin);
+    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual([]);
+  });
+
+  it('warns when the kept version failed to load before (CWBA-841)', async () => {
+    const plugins = structuredClone(SAMPLE_INSTALLED_PLUGINS);
+    const reporting = plugins.plugins.find((p) => p.id === 'studio-reporting')!;
+    Object.assign(reporting, { previousVersion: '0.3.0', previousFailed: true });
+    const user = await openPluginsTab(createFixtureAdminSource({ plugins }));
+    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent("0.3.0 didn't load the last time it was used on this server.");
+  });
+
+  it('asks without versions when an older server names none', async () => {
+    const user = await openPluginsTab();
+    await user.click(await screen.findByRole('button', { name: 'Roll back Helix SSO' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Roll back Helix SSO?' });
+    expect(dialog).toHaveTextContent('Helix SSO goes back to its kept previous version at the next start of the server.');
   });
 
   it('shows connectors waiting for a driver the customer supplies (CWBA-623)', async () => {
@@ -291,7 +325,7 @@ describe('Plugins tab', () => {
 
   it('has every text in both languages', () => {
     expect(Object.keys(de.plugins).sort()).toEqual(Object.keys(en.plugins).sort());
-    for (const k of ['status', 'change', 'preview', 'removeDialog', 'signIn', 'columns'] as const) {
+    for (const k of ['status', 'change', 'preview', 'removeDialog', 'rollBackDialog', 'signIn', 'columns'] as const) {
       expect(Object.keys(de.plugins[k]).sort()).toEqual(Object.keys(en.plugins[k]).sort());
     }
   });

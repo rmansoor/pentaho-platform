@@ -137,6 +137,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: 'Beim nächsten Start installieren',
       upgrade: 'Beim nächsten Start aktualisieren',
     },
+    rollBackDialog: {
+      title: '{name} zurücksetzen?',
+      fromTo: '{name} wechselt beim nächsten Start des Servers von {from} zurück zu {to}.',
+      toPrevious: '{name} kehrt beim nächsten Start des Servers zur aufbewahrten vorherigen Version zurück.',
+      failedBefore: '{version} wurde beim letzten Einsatz auf diesem Server nicht geladen.',
+      when: 'Bis zum nächsten Start können Sie es abbrechen.',
+      confirm: 'Beim nächsten Start zurücksetzen',
+      staged: '{name} kehrt beim nächsten Start zu {version} zurück.',
+    },
     removeDialog: {
       title: '{name} entfernen?',
       intro: 'Das Plugin wird beim nächsten Start des Servers entfernt. Bis dahin können Sie es abbrechen.',

@@ -135,6 +135,15 @@ export const admin = {
       install: 'Install at the next start',
       upgrade: 'Upgrade at the next start',
     },
+    rollBackDialog: {
+      title: 'Roll back {name}?',
+      fromTo: '{name} goes from {from} back to {to} at the next start of the server.',
+      toPrevious: '{name} goes back to its kept previous version at the next start of the server.',
+      failedBefore: "{version} didn't load the last time it was used on this server.",
+      when: 'Until the next start you can cancel it.',
+      confirm: 'Roll back at the next start',
+      staged: '{name} goes back to {version} at the next start.',
+    },
     removeDialog: {
       title: 'Remove {name}?',
       intro: 'The plugin is taken out at the next start of the server. Until then you can cancel it.',

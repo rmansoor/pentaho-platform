@@ -138,6 +138,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: 'Installer au prochain démarrage',
       upgrade: 'Mettre à niveau au prochain démarrage',
     },
+    rollBackDialog: {
+      title: 'Revenir en arrière pour {name} ?',
+      fromTo: '{name} passe de {from} à {to} au prochain démarrage du serveur.',
+      toPrevious: '{name} revient à sa version précédente conservée au prochain démarrage du serveur.',
+      failedBefore: '{version} ne s’est pas chargée la dernière fois qu’elle a été utilisée sur ce serveur.',
+      when: 'Jusqu’au prochain démarrage, vous pouvez l’annuler.',
+      confirm: 'Revenir en arrière au prochain démarrage',
+      staged: '{name} revient à {version} au prochain démarrage.',
+    },
     removeDialog: {
       title: 'Retirer {name} ?',
       intro: 'Le plugin est retiré au prochain démarrage du serveur. D’ici là, vous pouvez annuler.',

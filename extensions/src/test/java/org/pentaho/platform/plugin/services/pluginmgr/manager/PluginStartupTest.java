@@ -96,6 +96,62 @@ public class PluginStartupTest {
     assertEquals( List.of(), PluginStartup.apply( system, CLOCK ) );
   }
 
+  private InstalledPlugin listed( String id ) throws Exception {
+    return new PluginInventory( system, () -> List.of( id ), List::of ).list().stream()
+      .filter( p -> p.id().equals( id ) ).findFirst().orElseThrow();
+  }
+
+  /** CWBA-841: the list says which version Roll back puts back. */
+  @Test
+  public void theKeptVersionIsNamed() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    InstalledPlugin first = listed( "sales" );
+    assertFalse( first.canRollBack() );
+    assertEquals( null, first.previousVersion() );
+
+    stage( "sales", "1.1.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    InstalledPlugin p = listed( "sales" );
+    assertTrue( p.canRollBack() );
+    assertEquals( "1.0.0", p.previousVersion() );
+    assertFalse( p.previousFailed() );
+  }
+
+  /** CWBA-841: after rolling back a failed upgrade, the kept copy is the version that failed; the list says so. */
+  @Test
+  public void aKeptVersionThatFailedToLoadIsFlagged() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    stage( "sales", "1.1.0", PluginStager.Action.UPGRADE );
+    PluginStartup.apply( system, CLOCK );
+    PluginStartup.checkHealth( system, List.of(), CLOCK ); // 1.1.0 didn't load
+    new org.pentaho.helix.plugins.stage.Stager( org.pentaho.helix.plugins.stage.Layout.server( system ), CLOCK )
+      .stageRollback( "sales", "admin" );
+    PluginStartup.apply( system, CLOCK );
+    InstalledPlugin p = listed( "sales" );
+    assertEquals( "1.0.0", p.version() );
+    assertEquals( "1.1.0", p.previousVersion() );
+    assertTrue( p.previousFailed() );
+    assertTrue( "still offered, with a warning", p.canRollBack() );
+  }
+
+  /** CWBA-841: removed and installed again, the kept copy is the same version: nothing to roll back to. */
+  @Test
+  public void noRollBackToTheSameVersion() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    PluginParts.stageRemove( system, "sales", false, "admin", CLOCK );
+    PluginStartup.apply( system, CLOCK );
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    InstalledPlugin p = listed( "sales" );
+    assertEquals( "1.0.0", p.version() );
+    assertFalse( p.canRollBack() );
+    assertEquals( null, p.previousVersion() );
+    assertFalse( p.previousFailed() );
+  }
+
   @Test
   public void aPluginThatDidNotLoadIsRecordedAsFailed() throws Exception {
     stage( "sales", "1.0.0", PluginStager.Action.INSTALL );

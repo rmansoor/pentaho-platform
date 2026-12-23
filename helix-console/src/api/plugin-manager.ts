@@ -27,6 +27,10 @@ const pluginSchema = z.object({
   signIn: z.boolean().nullish(),
   /** A previous version is kept, so it can be rolled back. */
   canRollBack: z.boolean().nullish(),
+  /** The version Roll back puts back (CWBA-841); an older server doesn't say. */
+  previousVersion: z.string().nullish(),
+  /** That version didn't load the last time it was used here (CWBA-841). */
+  previousFailed: z.boolean().nullish(),
   /** A part of the platform, not a plugin a customer installs (CWBA-761): hidden unless asked for. */
   part: z.boolean().nullish(),
   /** The plugin that needs this part (cda: pentaho-cdf-dd). */
