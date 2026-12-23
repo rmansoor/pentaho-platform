@@ -940,6 +940,8 @@ public class FileService {
    * @throws FileNotFoundException
    */
   public void setFileAcls( String pathId, RepositoryFileAclDto acl ) throws FileNotFoundException {
+    // CWBA-832: a Report Designer draft stays its author's alone until it is saved in a folder
+    org.pentaho.platform.repository2.unified.StudioDrafts.refuseDraft( idToPath( pathId ) );
     RepositoryFileDto file = getRepoWs().getFile( idToPath( pathId ) );
     if ( file == null ) {
       // file does not exist or is not readable but we can't tell at this point
