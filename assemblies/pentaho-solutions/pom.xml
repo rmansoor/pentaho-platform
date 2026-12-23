@@ -151,6 +151,16 @@
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
                   <excludes>*/lib/helix-plugin-core-*.jar</excludes>
                 </artifactItem>
+                <!-- CWBA-758: the helix-vfs plugin (vfsc://, CWBA-395 and CWBA-741), built and tested on the server's
+                     kettle-core by pentaho-kettle's server-jars and published by patched-libraries. The server's runs
+                     read and write its VFS connections through it as the acting user. -->
+                <artifactItem>
+                  <groupId>org.pentaho.di.plugins</groupId>
+                  <artifactId>pdi-helix-vfs-plugin</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>pdi-core-plugins</artifactId>

@@ -61,6 +61,12 @@
         <hsw:regex-request-matcher pattern="^/api/theme/set\b.*" methods="POST" />
 
         <!--
+          POST /api/pipeline-runs
+          POST /api/pipeline-runs/{id}/stop
+        -->
+        <hsw:regex-request-matcher pattern="^/api/pipeline-runs\b.*" methods="POST" />
+
+        <!--
           GET /api/system/refresh/globalActions
           GET /api/system/refresh/metadata
           GET /api/system/refresh/systemSettings

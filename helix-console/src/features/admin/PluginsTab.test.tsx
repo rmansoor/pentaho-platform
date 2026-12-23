@@ -9,6 +9,7 @@ import { createFixtureAdminSource, SAMPLE_INSTALLED_PLUGINS } from '../../api/mo
 import { httpAdminSource } from '../../api/admin';
 import { ApiError } from '../../api/http';
 import { PluginRefusedError } from '../../api/plugin-manager';
+import { sourceName } from './PluginsTab';
 import { applyLanguage } from '../../i18n';
 import { admin as de } from '../../i18n/de/admin';
 import { admin as en } from '../../i18n/en/admin';
@@ -31,22 +32,44 @@ describe('Plugins tab', () => {
   it('lists built-in and Plugin Manager plugins with version, origin and status', async () => {
     await openPluginsTab();
     const table = await screen.findByRole('table', { name: 'Installed plugins' });
-    expect(within(table).getAllByRole('row')).toHaveLength(1 + SAMPLE_INSTALLED_PLUGINS.plugins.length);
+    // the platform's own parts (cda, data-access) aren't listed as plugins
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + SAMPLE_INSTALLED_PLUGINS.plugins.filter((p) => !p.part).length);
+    expect(within(table).queryByRole('rowheader', { name: /Community Data Access/ })).not.toBeInTheDocument();
 
-    const cda = rowOf(table, 'Community Data Access');
-    expect(cda).toHaveTextContent('11.1.0.0-SNAPSHOT');
-    expect(cda).toHaveTextContent('Built in');
-    expect(within(cda).getByText('Running')).toBeInTheDocument();
+    const cde = rowOf(table, 'Community Dashboard Editor');
+    expect(cde).toHaveTextContent('11.1.0.0-SNAPSHOT');
+    expect(cde).toHaveTextContent('Comes with Helix');
+    expect(within(cde).getByText('Running')).toBeInTheDocument();
+    expect(rowOf(table, 'old-reports')).toHaveTextContent('Added outside the Plugin Manager');
 
     const reporting = rowOf(table, 'Studio Reporting');
     expect(reporting).toHaveTextContent('Plugin Manager');
     expect(reporting).toHaveTextContent('Installed by admin on 2026-12-22');
     expect(reporting).toHaveTextContent('SHA-256 9f86d081884c');
+    expect(reporting).toHaveTextContent('studio-reporting-0.2.0.hpk');
     expect(reporting).toHaveTextContent('Helix');
 
     expect(within(rowOf(table, 'old-reports')).getByText('Turned off')).toBeInTheDocument();
     expect(rowOf(table, 'old-reports')).toHaveTextContent('—');
     expect(within(rowOf(table, 'Studio Pipelines')).getByText('Restart needed')).toBeInTheDocument();
+  });
+
+  it('shows the platform’s own parts only when asked, and what needs them (CWBA-761)', async () => {
+    const user = await openPluginsTab();
+    const table = await screen.findByRole('table', { name: 'Installed plugins' });
+    await user.click(screen.getByRole('checkbox', { name: 'Show the platform’s own parts (2)' }));
+    expect(rowOf(table, 'Community Data Access')).toHaveTextContent('Part of the platform, needed by Community Dashboard Editor');
+    expect(rowOf(table, 'Pentaho Data Access')).toHaveTextContent('Part of the platform');
+    expect(within(rowOf(table, 'Pentaho Data Access')).queryAllByRole('button')).toHaveLength(0);
+    await user.click(screen.getByRole('checkbox', { name: 'Show the platform’s own parts (2)' }));
+    expect(within(table).queryByRole('rowheader', { name: /Community Data Access/ })).not.toBeInTheDocument();
+  });
+
+  it('names the package a plugin came from', () => {
+    expect(sourceName('file:/tmp/helix/studio-reporting-0.2.0.hpk')).toBe('studio-reporting-0.2.0.hpk');
+    expect(sourceName('https://plugins.example.com/p/helix%20sso-1.0.hpk?x=1')).toBe('helix sso-1.0.hpk');
+    expect(sourceName('upload:studio-reporting-0.2.0.hpk')).toBe('studio-reporting-0.2.0.hpk');
+    expect(sourceName('C:\\pkgs\\a.hpk')).toBe('a.hpk');
   });
 
   it('shows what plugins.yaml could not match at the last start, and nothing when all was in place', async () => {
@@ -105,7 +128,7 @@ describe('Plugins tab', () => {
   it('offers changes only for Plugin Manager plugins that have none waiting', async () => {
     await openPluginsTab();
     const table = await screen.findByRole('table', { name: 'Installed plugins' });
-    expect(within(rowOf(table, 'Community Data Access')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(rowOf(table, 'Community Dashboard Editor')).queryAllByRole('button')).toHaveLength(0);
     expect(within(rowOf(table, 'Studio Pipelines')).queryAllByRole('button')).toHaveLength(0);
     const reporting = within(rowOf(table, 'Studio Reporting')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(reporting).toEqual(['Turn off Studio Reporting', 'Roll back Studio Reporting', 'Remove Studio Reporting']);
@@ -222,8 +245,8 @@ describe('Plugins tab', () => {
     await applyLanguage('de_DE');
     await openPluginsTab(createFixtureAdminSource(), 'Plugins');
     const table = await screen.findByRole('table', { name: 'Installierte Plugins' });
-    expect(within(rowOf(table, 'Community Data Access')).getByText('Läuft')).toBeInTheDocument();
-    expect(rowOf(table, 'Community Data Access')).toHaveTextContent('Mitgeliefert');
+    expect(within(rowOf(table, 'Community Dashboard Editor')).getByText('Läuft')).toBeInTheDocument();
+    expect(rowOf(table, 'Community Dashboard Editor')).toHaveTextContent('Gehört zu Helix');
     expect(within(rowOf(table, 'Studio Pipelines')).getByText('Neustart nötig')).toBeInTheDocument();
   });
 

@@ -37,7 +37,9 @@ public class PipelineRunRefused extends Exception {
      * 409: the pipeline needs an administrator's approval before it may run this way, for example a schedule of a person
      * without administrator rights whose pipeline has script steps. The message says what to ask for.
      */
-    APPROVAL_NEEDED
+    APPROVAL_NEEDED,
+    /** 409: the user has sent this {@link PipelineRunRequest#requestId()} before, with another file or other values. */
+    REQUEST_ID_REUSED
   }
 
   private final Kind kind;

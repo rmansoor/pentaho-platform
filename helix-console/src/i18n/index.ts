@@ -3,6 +3,7 @@ import { en } from './en';
 import type { admin } from './en/admin';
 import type { datasets } from './en/datasets';
 import type { applyChildren } from './en/apply-children';
+import type { runs } from './en/runs';
 import type { fileDialogs } from './en/file-dialogs';
 import type { schedules } from './en/schedules';
 
@@ -27,7 +28,7 @@ import type { schedules } from './en/schedules';
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 /** The texts in the first download. */
 export type FirstTexts = Shape<typeof en>;
-type English = Omit<typeof en, 'admin'> & { admin: (typeof en)['admin'] & typeof admin; datasets: typeof datasets; applyChildren: typeof applyChildren; fileDialogs: typeof fileDialogs; schedules: typeof schedules };
+type English = Omit<typeof en, 'admin'> & { admin: (typeof en)['admin'] & typeof admin; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules };
 export type Catalog = Shape<English>;
 
 type Paths<T, P extends string = ''> = {
@@ -76,6 +77,14 @@ const AREAS = {
     fr: () => import('./fr/apply-children').then((m) => m.applyChildren),
     'zh-CN': () => import('./zh-CN/apply-children').then((m) => m.applyChildren),
   } satisfies Record<Language, () => Promise<Shape<typeof applyChildren>>>,
+  /** The run panel's texts: a transformation or job that runs on a worker. */
+  runs: {
+    en: () => import('./en/runs').then((m) => m.runs),
+    de: () => import('./de/runs').then((m) => m.runs),
+    es: () => import('./es/runs').then((m) => m.runs),
+    fr: () => import('./fr/runs').then((m) => m.runs),
+    'zh-CN': () => import('./zh-CN/runs').then((m) => m.runs),
+  } satisfies Record<Language, () => Promise<Shape<typeof runs>>>,
   /** The Schedules area's texts, also the schedule sheets' and the jobs list's (useJobs loads them first). */
   schedules: {
     en: () => import('./en/schedules').then((m) => m.schedules),

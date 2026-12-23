@@ -56,7 +56,10 @@ Das Plugin ist nicht Teil des ZIP-Archivs des Helix-CE-Servers.
      Pentaho-Paket-Registry (`PACKAGES_READ_TOKEN`, siehe `.github/ci-maven-settings.sh`).
 2. Stoppen Sie den Server und entpacken Sie das Archiv nach `pentaho-solutions/system/`. Dabei
    entsteht `system/helix-sso/`.
-3. Bearbeiten Sie `system/helix-sso/sso.properties` (siehe unten).
+3. Fügen Sie einen Identitätsanbieter hinzu: in der Konsole (Verwaltung > Single Sign-on), sobald
+   der Server läuft, oder in `system/helix-sso/sso.properties` (siehe unten). Im Auslieferungszustand
+   richtet die Datei keinen Identitätsanbieter ein und ordnet keiner Gruppe eine Rolle zu: Single
+   Sign-on bleibt aus, und die Anmeldeseite zeigt nur das Passwortformular, bis Sie einen hinzufügen.
 4. Starten Sie den Server und suchen Sie in `tomcat/logs/pentaho.log` eine Zeile je Identitätsanbieter:
 
    ```
@@ -66,6 +69,11 @@ Das Plugin ist nicht Teil des ZIP-Archivs des Helix-CE-Servers.
    Öffnen Sie dann `https://<server>/pentaho/Login`: Dort sollte **Mit &lt;Anzeigename&gt; anmelden**
    stehen. Ein Fehler in `sso.properties` hält das Plugin beim Start an, mit einer Meldung, die die
    Einstellung nennt (und ohne „published“-Zeile).
+
+**Von Hand aktualisieren:** Das Archiv enthält die ausgelieferte `sso.properties`, ohne Ihre Anbieter.
+Sichern Sie `system/helix-sso/sso.properties`, bevor Sie eine neue Version entpacken, und legen Sie
+die Datei vor dem Start des Servers wieder zurück. Der Plugin-Manager erledigt das selbst, wenn er
+das Plugin aktualisiert.
 
 Um SSO zu entfernen, stoppen Sie den Server und löschen `system/helix-sso/`. Die erfassten Benutzer
 bleiben im Repository unter `/etc/helix-sso`, bis Sie sie entfernen (siehe

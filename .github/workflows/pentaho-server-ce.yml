@@ -136,6 +136,22 @@ jobs:
             || { echo "::error::helix-connectors-kettle brings its own helix-plugin-core"; exit 1; }
           echo "$entries"
 
+      # CWBA-758: the helix-vfs plugin (vfsc://), from the registry (patched-libraries), at #22 or later, without a
+      # Kettle of its own
+      - name: Check that the zip has the helix-vfs plugin
+        run: |
+          set -euo pipefail
+          z="${{ steps.zip.outputs.path }}"
+          entries=$(unzip -Z1 "$z" | grep '/pentaho-solutions/system/kettle/plugins/helix-vfs/' || true)
+          core=$(grep -E '/helix-vfs/pdi-helix-vfs-core-[^/]+\.jar$' <<< "$entries" || true)
+          [ -n "$core" ] || { echo "::error::No pdi-helix-vfs-core jar in system/kettle/plugins/helix-vfs"; exit 1; }
+          unzip -p "$z" "$core" > "$RUNNER_TEMP/helix-vfs-core.jar"
+          unzip -Z1 "$RUNNER_TEMP/helix-vfs-core.jar" | grep -qx 'org/pentaho/di/plugins/helixvfs/MadeFolders.class' \
+            || { echo "::error::The helix-vfs plugin in the zip is older than pentaho-kettle #22 (no MadeFolders)"; exit 1; }
+          ! grep -qE '/helix-vfs/lib/kettle-(core|engine)-' <<< "$entries" \
+            || { echo "::error::The helix-vfs plugin brings its own Kettle"; exit 1; }
+          grep -c . <<< "$entries" | xargs echo "helix-vfs entries:"
+
       - name: Check that the zip has that data-access build
         run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
@@ -418,20 +434,25 @@ jobs:
           jar=e2e/h2/h2-2.3.232.jar
           mkdir -p e2e/h2
           if [ "${{ steps.h2-cache.outputs.cache-hit }}" != true ]; then
-            # Central, then its other name, then Maven (own retries and settings); waits grow on 429 and 5xx.
+            # Central, its other name and Google's copy of it, then Maven (own retries); waits grow on 429 and 5xx.
+            # Maven runs outside the project: inside it, it would first try to read the platform's own POMs.
             got=
             for wait in 0 30 60 120 240; do
               sleep "$wait"
-              for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+              for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2 \
+                  https://maven-central.storage-download.googleapis.com/maven2; do
                 code=$(curl -sSL -o "$jar.part" -w '%{http_code}' "$base/com/h2database/h2/2.3.232/h2-2.3.232.jar" || true)
                 if [ "$code" = 200 ]; then mv "$jar.part" "$jar"; got=1; break 2; fi
                 echo "::warning::$base answered $code for H2; trying again"
               done
             done
             if [ -z "$got" ]; then
-              mvn -B -ntp -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.interval=30000 \
+              out="$PWD/e2e/h2"
+              (cd "$RUNNER_TEMP" && mvn -B -ntp -Daether.connector.http.retryHandler.count=5 \
+                -Daether.connector.http.retryHandler.interval=30000 \
                 -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504 \
-                dependency:copy -Dartifact=com.h2database:h2:2.3.232 -DoutputDirectory=e2e/h2
+                org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
+                -Dartifact=com.h2database:h2:2.3.232 -DoutputDirectory="$out")
             fi
           fi
           echo "$H2_SHA256  $jar" | sha256sum -c -

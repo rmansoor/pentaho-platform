@@ -1,8 +1,8 @@
-# Scheduled transformations and jobs on workers
+# Transformations and jobs on workers
 
 For administrators. [Deutsch](scheduled-pipelines-on-workers.de.md)
 
-Schedules can hand their transformations and jobs to workers instead of running them in the Pentaho server. This is off until you turn it on. "Run in background" works the same way.
+Schedules, "Run in background" and "Run" on a file can hand transformations and jobs to workers instead of running them in the Pentaho server. This is off until you turn it on.
 
 ## Turn it on
 
@@ -15,7 +15,16 @@ In `pentaho-solutions/system/pentaho.xml`, then restart the server:
 </pipelines>
 ```
 
-Without a worker service, a schedule's run then fails and says so. It never runs in the server instead.
+Without a worker service, a run then fails and says so. It never runs in the server instead.
+
+Turn it off again, and new runs go to the server as before. Runs that are already on workers go on, and people can still see and stop them.
+
+## "Run" on a file
+
+- **Opening a transformation or job no longer runs it.** The page shows the file, and any values that a link sets, and runs it when you press **Run**.
+- **You can leave the page or reload it.** The run goes on, and the page's address shows the same run again.
+- **Who sees a run:** the person who started it, and administrators. The same people can stop it and read its log.
+- **The log** loads only when somebody opens or refreshes it. The server records each read in its audit, by administrators too.
 
 ## What changes for a schedule
 
@@ -40,3 +49,25 @@ With `scheduler.failure.email.enabled` in `pentaho.xml`, failed runs on workers 
 - **Who gets it:** the schedule's recipients at that moment, and the administrators in `scheduler_failure_email.properties`.
 - **Stored addresses:** a schedule that runs once is gone when its run ends, so the server keeps recipients in `system/pipelines/failure-email-recipients.json`, readable only by the server's account. They are deleted when the run's end is recorded, after 30 days at the latest, and when failure emails are switched off (at the next restart or run).
 - **Several servers in a cluster:** if another server records the end of such a one-time run, only the administrators get the email.
+
+## For other programs
+
+Runs have an address of their own, `/pentaho/api/pipeline-runs`. Sign in as for every other address of the server, and send changing requests as `application/json`.
+
+| Request | What it does |
+|---|---|
+| `GET /status` | Whether files run on workers here, and whether a run would be accepted now |
+| `POST /` | Runs a saved file: `{"path": "/public/etl/Load.ktr", "parameters": {"YEAR": "2026"}, "requestId": "load-2026-12-21"}` |
+| `GET /{id}` | How the run is doing |
+| `GET /{id}/log?lines=500` | The last lines of its log, as text |
+| `POST /{id}/stop` | Stops it. Send `{}` |
+
+- **More fields for `POST /`:** `variables`, `arguments`, `logLevel`, `safeMode`, `gatherMetrics`, `startEntry` (jobs). A field the server doesn't know is refused.
+- **`requestId`:** if you get no answer, send the same request again with the same id. You get the first run instead of a second one. The same id with another file or other values is refused.
+- **Refusals** have a `code` and a `message`. 503 means that running on workers is switched off, isn't set up, or can't be reached now.
+
+## When you turn this on for an existing server
+
+- **Links and bookmarks** to `/pentaho/api/repos/<file>/viewer` used to run a transformation or job by being opened. Now they lead to its page, which asks first.
+- **Scripts that called such a link** to run a file must use `POST /pentaho/api/pipeline-runs`.
+- **Values that the scheduler adds for itself** aren't there on workers: see "Parameters and variables".

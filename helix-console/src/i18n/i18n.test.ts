@@ -9,6 +9,8 @@ import { admin as adminDe } from './de/admin';
 import { datasets as datasetsDe } from './de/datasets';
 import { applyChildren as applyChildrenEn } from './en/apply-children';
 import { applyChildren as applyChildrenDe } from './de/apply-children';
+import { runs as runsEn } from './en/runs';
+import { runs as runsDe } from './de/runs';
 import { fileDialogs as fileDialogsEn } from './en/file-dialogs';
 import { fileDialogs as fileDialogsDe } from './de/file-dialogs';
 import { schedules as schedulesEn } from './en/schedules';
@@ -31,13 +33,16 @@ import { datasets as datasetsZh } from './zh-CN/datasets';
 import { applyChildren as applyChildrenZh } from './zh-CN/apply-children';
 import { fileDialogs as fileDialogsZh } from './zh-CN/file-dialogs';
 import { schedules as schedulesZh } from './zh-CN/schedules';
+import { runs as runsEs } from './es/runs';
+import { runs as runsFr } from './fr/runs';
+import { runs as runsZh } from './zh-CN/runs';
 
 /** The whole catalogs: the first download and the areas' texts. */
-const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
-const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
-const es: Catalog = { ...firstEs, admin: { ...firstEs.admin, ...adminEs }, datasets: datasetsEs, applyChildren: applyChildrenEs, fileDialogs: fileDialogsEs, schedules: schedulesEs };
-const fr: Catalog = { ...firstFr, admin: { ...firstFr.admin, ...adminFr }, datasets: datasetsFr, applyChildren: applyChildrenFr, fileDialogs: fileDialogsFr, schedules: schedulesFr };
-const zh: Catalog = { ...firstZh, admin: { ...firstZh.admin, ...adminZh }, datasets: datasetsZh, applyChildren: applyChildrenZh, fileDialogs: fileDialogsZh, schedules: schedulesZh };
+const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, runs: runsEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
+const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, runs: runsDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
+const es: Catalog = { ...firstEs, admin: { ...firstEs.admin, ...adminEs }, datasets: datasetsEs, applyChildren: applyChildrenEs, runs: runsEs, fileDialogs: fileDialogsEs, schedules: schedulesEs };
+const fr: Catalog = { ...firstFr, admin: { ...firstFr.admin, ...adminFr }, datasets: datasetsFr, applyChildren: applyChildrenFr, runs: runsFr, fileDialogs: fileDialogsFr, schedules: schedulesFr };
+const zh: Catalog = { ...firstZh, admin: { ...firstZh.admin, ...adminZh }, datasets: datasetsZh, applyChildren: applyChildrenZh, runs: runsZh, fileDialogs: fileDialogsZh, schedules: schedulesZh };
 /** Every translation, by language (CWBA-54). */
 const TRANSLATIONS: [string, Catalog][] = [['de', de], ['es', es], ['fr', fr], ['zh-CN', zh]];
 
@@ -88,7 +93,7 @@ describe('catalogs', () => {
 
   it('marks every machine translation as not reviewed (CWBA-54)', async () => {
     const files = import.meta.glob<{ reviewed?: boolean }>(['./es/*.ts', './fr/*.ts', './zh-CN/*.ts', '!**/index.ts'], { eager: true });
-    expect(Object.keys(files).length).toBe(33);
+    expect(Object.keys(files).length).toBe(36);
     for (const [file, m] of Object.entries(files)) expect(m.reviewed, file).toBe(false);
   });
 
