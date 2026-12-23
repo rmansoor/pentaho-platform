@@ -73,6 +73,7 @@ class ScheduledRunRecords {
     Map.entry( "EXPIRED", "The run wasn't started, because no worker was free in time." ),
     Map.entry( "NOT_ALLOWED", "The run wasn't started: the schedule's owner needs the right to run transformations and jobs." ),
     Map.entry( "NOT_FOUND", "The run wasn't started: the file isn't there any more, or the schedule's owner may not read it." ),
+    Map.entry( "REQUEST_ID_REUSED", "The run wasn't started: the request was used before." ),
     Map.entry( "INVALID", "The run wasn't started: the file can't run as it is. Check its connections." ),
     Map.entry( "TOO_MANY", "The run wasn't started: too many runs were waiting or running." ),
     Map.entry( "NOT_CONFIGURED", "The run wasn't started: no worker is set up on this server." ),

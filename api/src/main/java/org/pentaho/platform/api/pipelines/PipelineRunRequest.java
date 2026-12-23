@@ -130,6 +130,8 @@ public final class PipelineRunRequest {
   /**
    * The same id submitted twice by one user gives the first run again instead of a second one, so a caller that got no
    * answer can repeat its call. Null when the caller doesn't repeat.
+   * The same id with another file or other values is refused as
+   * {@link PipelineRunRefused.Kind#REQUEST_ID_REUSED}.
    */
   public String requestId() {
     return requestId;
