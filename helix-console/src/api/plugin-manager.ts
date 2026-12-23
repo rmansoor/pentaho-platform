@@ -61,10 +61,21 @@ const wantedSchema = z.object({
   steps: z.array(z.object({ kind: z.string(), id: z.string(), message: z.string().nullish() })).nullish(),
 });
 
+/** A staged change the last start couldn't apply (CWBA-839): undone, the server started without it. */
+const failedChangeSchema = z.object({
+  id: z.string(),
+  version: z.string().nullish(),
+  action: z.string().nullish(),
+  message: z.string().nullish(),
+  at: z.string().nullish(),
+  part: z.string().nullish(),
+});
+
 export const installedPluginsSchema = z.object({
   restartNeeded: z.boolean(),
   plugins: z.array(pluginSchema),
   pending: z.array(pendingSchema).nullish(),
+  failedChanges: z.array(failedChangeSchema).nullish(),
   wanted: wantedSchema.nullish(),
 });
 
@@ -90,6 +101,7 @@ export const LEGACY_DASHBOARDS_CSV_PATH = `${PLUGIN_MANAGER_ROOT}/legacy-dashboa
 export type InstalledPlugin = z.infer<typeof pluginSchema>;
 export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
 export type PendingPluginChange = z.infer<typeof pendingSchema>;
+export type FailedPluginChange = z.infer<typeof failedChangeSchema>;
 export type WantedReport = z.infer<typeof wantedSchema>;
 export type PluginStatus = InstalledPlugin['status'];
 
@@ -120,6 +132,8 @@ export interface PluginActions {
   rollback(id: string, ticket?: string): Promise<void>;
   /** Cancels the change waiting for the next start. */
   cancel(id: string): Promise<void>;
+  /** Stops listing a change the last start couldn't apply (CWBA-839). */
+  dismissFailed(id: string): Promise<void>;
   setEnabled(id: string, enabled: boolean, ticket?: string): Promise<void>;
   /** removeData also removes the data folders; the server wants the id repeated as confirmation. */
   remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
@@ -237,6 +251,10 @@ export const httpPluginActions: PluginActions = {
   },
   async cancel(id) {
     const path = `${PLUGIN_MANAGER_ROOT}/pending/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async dismissFailed(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/failed-changes/${encodeURIComponent(id)}`;
     await ok(await send('DELETE', path), path);
   },
   async setEnabled(id, enabled, ticket) {

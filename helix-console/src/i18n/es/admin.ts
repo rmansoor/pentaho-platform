@@ -158,6 +158,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Comprobar y continuar',
       tooMany: 'Demasiadas comprobaciones fallidas. Vuelva a intentarlo en 15 minutos.',
     },
+    failed: {
+      title: 'Algunos cambios no se pudieron aplicar en el último inicio',
+      next: 'Cada uno se deshizo y el servidor se inició sin él. Corrija la causa e instale el paquete de nuevo.',
+      dismiss: 'Descartar',
+      dismissNamed: 'Descartar el mensaje sobre {name}',
+      dismissed: 'Se descartó el mensaje sobre {name}.',
+    },
     wanted: {
       title: 'No se pudo cumplir plugins.yaml en el último inicio',
       next: 'El servidor se inició con los plugins que tiene. Corrija el archivo o añada los paquetes; el próximo inicio lo intentará de nuevo.',
