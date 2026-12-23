@@ -613,6 +613,8 @@ export const datasets: Catalog['datasets'] = {
     warnings: 'Mit Hinweisen geladen',
     done: 'Fertig',
     draftNote: 'Der Datensatz wird als Entwurf gespeichert, sobald die Vorschau seiner Quelle geladen wurde.',
+    reusedDraft: 'Ihr Entwurf „{name}“ wird weiterverwendet, statt einen weiteren mit demselben Namen zu speichern.',
+    nameTaken: 'Es gibt bereits einen Datensatz „{name}“. Geben Sie diesem einen anderen Namen.',
     noColumns: 'Behalten Sie mindestens eine Spalte.',
     problems: {
       name: 'Geben Sie dem Datensatz einen Namen',

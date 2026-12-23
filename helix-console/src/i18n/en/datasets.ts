@@ -610,6 +610,8 @@ export const datasets = {
     warnings: 'Loaded with notes',
     done: 'Done',
     draftNote: 'The dataset is saved as a draft as soon as its source is previewed.',
+    reusedDraft: 'Went on with your draft "{name}" instead of saving another with the same name.',
+    nameTaken: 'A dataset named "{name}" already exists. Give this one another name.',
     noColumns: 'Keep at least one column.',
     problems: {
       name: 'Give the dataset a name',
