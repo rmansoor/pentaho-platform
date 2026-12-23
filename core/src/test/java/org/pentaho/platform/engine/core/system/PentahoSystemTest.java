@@ -46,6 +46,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -197,6 +198,31 @@ public class PentahoSystemTest {
   @Test
   public void beforeTheUserRoleListServiceExistsOnlyTheAdminRole() {
     assertEquals( java.util.Arrays.asList( "Admin" ), names( PentahoSystem.systemAuthorities( "admin", "Admin", null ) ) );
+  }
+
+  /** CWBA-759: the roles are read with the system session in place; reading them needs its tenant. */
+  @Test
+  public void theRolesAreReadWithTheSystemSessionInPlace() throws Exception {
+    final org.pentaho.platform.api.engine.IUserRoleListService userRoles =
+      mock( org.pentaho.platform.api.engine.IUserRoleListService.class );
+    final String[] seen = new String[ 1 ];
+    when( userRoles.getRolesForUser( null, "admin" ) ).thenAnswer( invocation -> {
+      IPentahoSession current = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
+      seen[ 0 ] = current == null ? null : current.getName();
+      return java.util.Arrays.asList( "Authenticated", "Administrator" );
+    } );
+    IPentahoSession before = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
+    java.util.List<String> during = PentahoSystem.asSystem( "admin", "Admin", userRoles, () -> {
+      java.util.List<String> names = new java.util.ArrayList<>();
+      for ( org.springframework.security.core.GrantedAuthority a
+        : org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getAuthorities() ) {
+        names.add( a.getAuthority() );
+      }
+      return names;
+    } );
+    assertEquals( "admin", seen[ 0 ] );
+    assertEquals( java.util.Arrays.asList( "Authenticated", "Administrator" ), during );
+    assertSame( before, org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession() );
   }
 
   @Test

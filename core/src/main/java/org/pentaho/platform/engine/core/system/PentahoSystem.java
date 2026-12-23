@@ -484,6 +484,24 @@ public class PentahoSystem {
       Logger.trace( PentahoSystem.class, String.format( "runAsSystem BEGIN '%s'", name ) );
     }
 
+    ISystemSettings settings = PentahoSystem.getSystemSettings();
+    String roleName = ( settings != null ) ? settings.getSystemSetting( "acl-voter/admin-role", "Admin" ) : "Admin";
+    try {
+      return asSystem( name, roleName, PentahoSystem.get( IUserRoleListService.class, null ), callable );
+    } finally {
+      if ( doTrace ) {
+        Logger.trace( PentahoSystem.class, String.format( "runAsSystem END '%s'", name ) );
+      }
+    }
+  }
+
+  /**
+   * Runs {@code callable} as the system user {@code name}, with that user's roles (CWBA-759). As in
+   * SecurityHelper.runAsSystem, the session is in place before the roles are read: reading them needs the session's
+   * tenant.
+   */
+  static <T> T asSystem( String name, String adminRole, IUserRoleListService userRoles, Callable<T> callable )
+    throws Exception {
     IPentahoSession origSession = PentahoSessionHolder.getSession();
     SecurityContext originalContext = SecurityContextHolder.getContext();
 
@@ -492,33 +510,21 @@ public class PentahoSystem {
       // create pentaho session
       systemSession = new StandaloneSession( name );
       systemSession.setAuthenticated( name );
-      // create authentication
-
-      List<GrantedAuthority> roles;
-
-      ISystemSettings settings = PentahoSystem.getSystemSettings();
-      String roleName = ( settings != null ) ? settings.getSystemSetting( "acl-voter/admin-role", "Admin" ) : "Admin";
-
-      roles = systemAuthorities( name, roleName, PentahoSystem.get( IUserRoleListService.class, null ) );
-
-      User user = new User( name, "", true, true, true, true, roles );
-      UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken( user, "", roles ); //$NON-NLS-1$
-
-      // set holders
       PentahoSessionHolder.setSession( systemSession );
 
       // Clearing the SecurityContext to force the subsequent call to getContext() to generate a new SecurityContext.
       // This prevents us from modifying the Authentication on a SecurityContext isntance which may be shared between
       // threads.
       SecurityContextHolder.clearContext();
+
+      // create authentication
+      List<GrantedAuthority> roles = systemAuthorities( name, adminRole, userRoles );
+      User user = new User( name, "", true, true, true, true, roles );
+      UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken( user, "", roles ); //$NON-NLS-1$
       SecurityContextHolder.getContext().setAuthentication( auth );
       return callable.call();
     } finally {
       if ( systemSession != null ) {
-        if ( doTrace ) {
-          Logger.trace( PentahoSystem.class, String.format( "runAsSystem destroying system session for '%s'", name ) );
-        }
-
         try {
           systemSession.destroy();
         } catch ( Exception e ) {
@@ -528,10 +534,6 @@ public class PentahoSystem {
 
       PentahoSessionHolder.setSession( origSession );
       SecurityContextHolder.setContext( originalContext );
-
-      if ( doTrace ) {
-        Logger.trace( PentahoSystem.class, String.format( "runAsSystem END '%s'", name ) );
-      }
     }
   }
 
