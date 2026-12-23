@@ -403,13 +403,38 @@ jobs:
         with:
           name: ${{ needs.build.outputs.zip-name }}
           path: e2e/zip
+      # The jar is cached under its version and checksum: Maven Central answers 429 to busy runners (CWBA-624f).
+      - name: H2 from the cache
+        id: h2-cache
+        uses: actions/cache@v4
+        with:
+          path: e2e/h2/h2-2.3.232.jar
+          key: h2-2.3.232-8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
       - name: H2 (the test source and the connector's driver)
+        env:
+          H2_SHA256: 8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
         run: |
           set -euo pipefail
+          jar=e2e/h2/h2-2.3.232.jar
           mkdir -p e2e/h2
-          curl -fsSL --retry 3 -o e2e/h2/h2-2.3.232.jar \
-            https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar
-          echo "8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3  e2e/h2/h2-2.3.232.jar" | sha256sum -c -
+          if [ "${{ steps.h2-cache.outputs.cache-hit }}" != true ]; then
+            # Central, then its other name, then Maven (own retries and settings); waits grow on 429 and 5xx.
+            got=
+            for wait in 0 30 60 120 240; do
+              sleep "$wait"
+              for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+                code=$(curl -sSL -o "$jar.part" -w '%{http_code}' "$base/com/h2database/h2/2.3.232/h2-2.3.232.jar" || true)
+                if [ "$code" = 200 ]; then mv "$jar.part" "$jar"; got=1; break 2; fi
+                echo "::warning::$base answered $code for H2; trying again"
+              done
+            done
+            if [ -z "$got" ]; then
+              mvn -B -ntp -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.interval=30000 \
+                -Daether.connector.http.retryHandler.serviceUnavailable=429,500,502,503,504 \
+                dependency:copy -Dartifact=com.h2database:h2:2.3.232 -DoutputDirectory=e2e/h2
+            fi
+          fi
+          echo "$H2_SHA256  $jar" | sha256sum -c -
       - name: Install a connector plugin, then Test connection, a pooled connection, Mondrian and a report on it
         run: bash .github/ci-connector-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connector-e2e" e2e/h2/h2-2.3.232.jar
       - name: Server logs
