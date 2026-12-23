@@ -35,7 +35,7 @@ for (const size of SIZES) {
   test.describe(`at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
 
-    test('the account menu shows Sign out @SHL', async ({ page }) => {
+    test('the account menu shows Sign out', { tag: ['@ACC-05'] }, async ({ page }) => {
       await page.goto('/pentaho/console/home');
       await page.getByRole('button', { name: /^Account/ }).first().click();
       const menu = page.getByRole('menu');
@@ -44,7 +44,8 @@ for (const size of SIZES) {
       await page.keyboard.press('Escape');
     });
 
-    test('a file’s ⋯ menu is not cut off by the table @FIL', async ({ page }) => {
+    // Rename (FIL-12) and Send to trash (FIL-13) were among the actions the cut-off menus hid.
+    test('a file’s ⋯ menus are not cut off by the table', { tag: ['@FIL-12', '@FIL-13'] }, async ({ page }) => {
       await page.goto(`/pentaho/console/files?path=${encodeURIComponent(REPORTS)}`);
       const grid = page.getByRole('grid', { name: 'Files in Reports' });
       const rows = grid.getByRole('row');
