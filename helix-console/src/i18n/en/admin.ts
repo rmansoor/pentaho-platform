@@ -25,6 +25,9 @@ export const admin = {
   connectorDrivers: {
     title: 'Connector drivers',
     intro: 'These connectors use a driver you supply. Download it from the vendor and upload it here. Only builds the connector accepts are kept.',
+    none: 'No installed connector needs a driver you supply.',
+    noneHint: 'A connector that needs one is listed here once its plugin is installed.',
+    openPlugins: 'Installed plugins',
     loaded: 'In use',
     waiting: 'Waiting for its driver',
     expects: 'Expects: {files}',

@@ -28,6 +28,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   connectorDrivers: {
     title: 'Pilotes des connecteurs',
     intro: 'Ces connecteurs utilisent un pilote que vous fournissez. Téléchargez-le chez l’éditeur, puis téléversez-le ici. Seules les versions acceptées par le connecteur sont conservées.',
+    none: 'Aucun connecteur installé n’a besoin d’un pilote que vous fournissez.',
+    noneHint: 'Un connecteur qui en a besoin apparaît ici dès que son plugin est installé.',
+    openPlugins: 'Plugins installés',
     loaded: 'En service',
     waiting: 'En attente de son pilote',
     expects: 'Attend : {files}',
