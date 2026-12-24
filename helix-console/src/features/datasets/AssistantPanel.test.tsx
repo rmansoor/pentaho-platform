@@ -36,7 +36,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });
@@ -61,7 +61,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });
@@ -79,7 +79,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     const user = userEvent.setup();
     await open('/datasets/new', datasets);
     await user.type(await screen.findByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
     await screen.findByRole('region', { name: 'First rows' });
@@ -137,7 +137,7 @@ describe('Modeling assistant (CWBA-79)', () => {
     expect(panel).toHaveTextContent('Every suggestion is accepted or dismissed.');
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => {
       const columns = datasets.stored.get('big-orders')!.definition.columns!;
       expect(columns.find((c) => c.name === 'ORDERNUMBER')!.description).toBe('What ORDERNUMBER holds.');

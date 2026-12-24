@@ -151,7 +151,9 @@ function toItem(dto: z.output<typeof fileDtoSchema>): RepoItem {
     id: dto.id || dto.path,
     path: dto.path,
     name: dto.name,
-    title: dto.title?.trim() || bare || dto.path,
+    // CWBA-785 F3: the server's title is the file name, extension included, when none was saved (a report saved
+    // from Studio Report, an upload): list it as the name without the extension, as a file without a title
+    title: (dto.title?.trim() && dto.title.trim() !== dto.name ? dto.title.trim() : '') || bare || dto.path,
     description: dto.description || undefined,
     folder: dto.folder,
     hidden: dto.hidden,

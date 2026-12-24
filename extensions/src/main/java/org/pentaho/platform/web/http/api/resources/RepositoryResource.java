@@ -167,7 +167,10 @@ public class RepositoryResource extends AbstractJaxRSResource {
     String extension = path.substring( path.lastIndexOf( '.' ) + 1 );
     IPluginManager pluginManager = PentahoSystem.get( IPluginManager.class, PentahoSessionHolder.getSession() );
     IContentInfo info = pluginManager.getContentTypeInfo( extension );
-    for ( IPluginOperation operation : info.getOperations() ) {
+    // No plugin registers this type (or the file has no extension): open it like a type without a RUN operation
+    // rather than failing with a NullPointerException (CWBA-851).
+    List<IPluginOperation> operations = info == null ? null : info.getOperations();
+    for ( IPluginOperation operation : operations == null ? List.<IPluginOperation>of() : operations ) {
       if ( operation.getId().equalsIgnoreCase( "RUN" ) ) {
         perspective = operation.getPerspective();
         break;

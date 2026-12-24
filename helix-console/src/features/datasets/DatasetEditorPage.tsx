@@ -77,6 +77,7 @@ import {
   acceptSuggestion,
   type FormProblems,
   isLive,
+  isYearMonth,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
 
@@ -565,7 +566,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           {multiTable && (
             <JoinsEditor datasetId={stored?.definition.id} tables={tableList(form.tables)} sample={sample} joins={joins} onChange={setJoins} problems={foundInJoins} checked={joinsChecked} />
           )}
-          <CalculatedColumns calcs={calcs} onChange={setCalcs} problems={foundInCalcs} serverProblems={fromServer} checked={calcsChecked} />
+          <CalculatedColumns calcs={calcs} columns={rows} onChange={setCalcs} problems={foundInCalcs} serverProblems={fromServer} checked={calcsChecked} />
           {stored && (
             <ReportPreview
               datasetId={stored.definition.id!}
@@ -685,9 +686,13 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <Button variant="primary" size="sm" onClick={() => (wasPublished ? checkImpact.mutate() : save.mutate({ publish: true }))} disabled={save.isPending || checkImpact.isPending || outputIncomplete(output)}>
               {save.isPending ? (load ? t('datasets.editor.loadingFile') : t('datasets.editor.publishing')) : t('datasets.editor.publish')}
             </Button>
+            {/* CWBA-785 D7: one primary Publish, a secondary Save as draft, and what the difference is */}
             <Button size="sm" onClick={() => save.mutate({ publish: false })} disabled={save.isPending || outputIncomplete(output)}>
-              {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.saveAndLoad') : t('datasets.editor.saveOnly')}
+              {t('datasets.editor.saveOnly')}
             </Button>
+            <p className="m-0 basis-full text-[12.5px] text-fg-muted">
+              {form.sourceType === 'FILE' && !isLive(form) ? t('datasets.editor.draftHintFile') : t('datasets.editor.draftHint')}
+            </p>
           </div>
         </Card>
       )}
@@ -698,7 +703,7 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
             <>
               <p className="m-0 flex items-center gap-2 font-semibold">
                 <CheckCircle2 size={18} aria-hidden="true" className="text-success-fg" />
-                {t('datasets.editor.loaded', { count: result.staged.rows, table: result.staged.table })}
+                {t('datasets.editor.loaded', { count: result.staged.rows })}
               </p>
               <Notes title={t('datasets.editor.warnings')} notes={result.staged.warnings} />
             </>
@@ -1359,6 +1364,9 @@ function ColumnsTable({
                     </option>
                   ))}
                 </select>
+                {r.type === 'STRING' && isYearMonth(profiles?.get(`${r.table ?? ''}\u0000${r.sourceName}`)) && (
+                  <p className="m-0 mt-1 max-w-[220px] text-[12px] text-fg-muted">{t('datasets.editor.yearMonthHint')}</p>
+                )}
               </td>
               <td className="px-3 py-1.5">
                 <Checkbox
