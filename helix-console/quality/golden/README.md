@@ -40,8 +40,6 @@ Reports are rendered with fixed parameter values (`reports.ts`), never with a de
 
 A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, one issue per note), so its fix shows up as an intended difference:
 
-- `invoice`: CWBA-487, Price/Unit shows the line total.
-- `top-customers`: CWBA-488, the charts' axes end below the largest bar.
 - `invoice`: CWBA-497. Without Tahoma on the Linux server, the table formats cut "Qty Ordered" to "Qty.." and use serif stand-ins.
 
 ## Making goldens

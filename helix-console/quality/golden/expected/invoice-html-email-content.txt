@@ -299,7 +299,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_4027</td>
 <td colspan="10" valign="middle" style="#43">1970 Triumph Spitfire</td>
-<td colspan="3" valign="middle" style="#44">$4,524.10</td>
+<td colspan="3" valign="middle" style="#44">$129.26</td>
 <td valign="middle" style="#45">35</td>
 <td colspan="3" valign="middle" style="#44">$4,524.10</td>
 <td style="#20">&nbsp;</td>
@@ -307,7 +307,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S32_3207</td>
 <td colspan="10" valign="middle" style="#43">1950's Chicago Surface Lines Streetcar</td>
-<td colspan="3" valign="middle" style="#44">$1,681.35</td>
+<td colspan="3" valign="middle" style="#44">$50.95</td>
 <td valign="middle" style="#45">33</td>
 <td colspan="3" valign="middle" style="#44">$1,681.35</td>
 <td style="#20">&nbsp;</td>
@@ -315,7 +315,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S24_4048</td>
 <td colspan="10" valign="middle" style="#43">1992 Porsche Cayenne Turbo Silver</td>
-<td colspan="3" valign="middle" style="#44">$2,802.09</td>
+<td colspan="3" valign="middle" style="#44">$121.83</td>
 <td valign="middle" style="#45">23</td>
 <td colspan="3" valign="middle" style="#44">$2,802.09</td>
 <td style="#20">&nbsp;</td>
@@ -323,7 +323,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S24_1444</td>
 <td colspan="10" valign="middle" style="#43">1970 Dodge Coronet</td>
-<td colspan="3" valign="middle" style="#44">$1,632.75</td>
+<td colspan="3" valign="middle" style="#44">$65.31</td>
 <td valign="middle" style="#45">25</td>
 <td colspan="3" valign="middle" style="#44">$1,632.75</td>
 <td style="#20">&nbsp;</td>
@@ -713,7 +713,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S12_1666</td>
 <td colspan="10" valign="middle" style="#43">1958 Setra Bus</td>
-<td colspan="3" valign="middle" style="#44">$6,817.22</td>
+<td colspan="3" valign="middle" style="#44">$158.54</td>
 <td valign="middle" style="#45">43</td>
 <td colspan="3" valign="middle" style="#44">$6,817.22</td>
 <td style="#20">&nbsp;</td>
@@ -721,7 +721,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_4668</td>
 <td colspan="10" valign="middle" style="#43">1939 Cadillac Limousine</td>
-<td colspan="3" valign="middle" style="#44">$2,194.22</td>
+<td colspan="3" valign="middle" style="#44">$44.78</td>
 <td valign="middle" style="#45">49</td>
 <td colspan="3" valign="middle" style="#44">$2,194.22</td>
 <td style="#20">&nbsp;</td>
@@ -729,7 +729,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_1097</td>
 <td colspan="10" valign="middle" style="#43">1940 Ford Pickup Truck</td>
-<td colspan="3" valign="middle" style="#44">$4,480.32</td>
+<td colspan="3" valign="middle" style="#44">$93.34</td>
 <td valign="middle" style="#45">48</td>
 <td colspan="3" valign="middle" style="#44">$4,480.32</td>
 <td style="#20">&nbsp;</td>
@@ -737,7 +737,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S10_1949</td>
 <td colspan="10" valign="middle" style="#43">1952 Alpine Renault 1300</td>
-<td colspan="3" valign="middle" style="#44">$8,014.82</td>
+<td colspan="3" valign="middle" style="#44">$235.73</td>
 <td valign="middle" style="#45">34</td>
 <td colspan="3" valign="middle" style="#44">$8,014.82</td>
 <td style="#20">&nbsp;</td>
@@ -745,7 +745,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_2949</td>
 <td colspan="10" valign="middle" style="#43">1913 Ford Model T Speedster</td>
-<td colspan="3" valign="middle" style="#44">$5,592.22</td>
+<td colspan="3" valign="middle" style="#44">$121.57</td>
 <td valign="middle" style="#45">46</td>
 <td colspan="3" valign="middle" style="#44">$5,592.22</td>
 <td style="#20">&nbsp;</td>
@@ -1135,7 +1135,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S10_4698</td>
 <td colspan="10" valign="middle" style="#43">2003 Harley-Davidson Eagle Drag Bike</td>
-<td colspan="3" valign="middle" style="#44">$3,834.38</td>
+<td colspan="3" valign="middle" style="#44">$174.29</td>
 <td valign="middle" style="#45">22</td>
 <td colspan="3" valign="middle" style="#44">$3,834.38</td>
 <td style="#20">&nbsp;</td>
@@ -1143,7 +1143,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_2581</td>
 <td colspan="10" valign="middle" style="#43">P-51-D Mustang</td>
-<td colspan="3" valign="middle" style="#44">$2,909.34</td>
+<td colspan="3" valign="middle" style="#44">$69.27</td>
 <td valign="middle" style="#45">42</td>
 <td colspan="3" valign="middle" style="#44">$2,909.34</td>
 <td style="#20">&nbsp;</td>
@@ -1151,7 +1151,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S24_1785</td>
 <td colspan="10" valign="middle" style="#43">1928 British Royal Navy Airplane</td>
-<td colspan="3" valign="middle" style="#44">$4,328.60</td>
+<td colspan="3" valign="middle" style="#44">$94.10</td>
 <td valign="middle" style="#45">46</td>
 <td colspan="3" valign="middle" style="#44">$4,328.60</td>
 <td style="#20">&nbsp;</td>
@@ -1159,7 +1159,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S18_2625</td>
 <td colspan="10" valign="middle" style="#43">1936 Harley Davidson El Knucklehead</td>
-<td colspan="3" valign="middle" style="#44">$1,172.60</td>
+<td colspan="3" valign="middle" style="#44">$53.30</td>
 <td valign="middle" style="#45">22</td>
 <td colspan="3" valign="middle" style="#44">$1,172.60</td>
 <td style="#20">&nbsp;</td>
@@ -1167,7 +1167,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S10_2016</td>
 <td colspan="10" valign="middle" style="#43">1996 Moto Guzzi 1100i</td>
-<td colspan="3" valign="middle" style="#44">$5,288.01</td>
+<td colspan="3" valign="middle" style="#44">$135.59</td>
 <td valign="middle" style="#45">39</td>
 <td colspan="3" valign="middle" style="#44">$5,288.01</td>
 <td style="#20">&nbsp;</td>
@@ -1175,7 +1175,7 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <tr style="#42">
 <td colspan="4" valign="middle" style="#43">S24_1578</td>
 <td colspan="10" valign="middle" style="#43">1997 BMW R 1100 S</td>
-<td colspan="3" valign="middle" style="#44">$4,197.10</td>
+<td colspan="3" valign="middle" style="#44">$110.45</td>
 <td valign="middle" style="#45">38</td>
 <td colspan="3" valign="middle" style="#44">$4,197.10</td>
 <td style="#20">&nbsp;</td>

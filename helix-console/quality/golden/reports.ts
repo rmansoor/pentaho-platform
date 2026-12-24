@@ -95,7 +95,6 @@ export const REPORTS: GoldenReport[] = [
     path: '/public/Steel Wheels/Reports/Invoice (report).prpt',
     values: {},
     knownIssues: [
-      { issue: 'CWBA-487', note: 'Price/Unit shows the line total (TOTALPRICE), not the unit price.' },
       { issue: 'CWBA-497', note: 'Without Tahoma on the server, the table formats cut "Qty Ordered" to "Qty.." and use serif stand-ins.' },
     ],
     figures: [
@@ -114,7 +113,6 @@ export const REPORTS: GoldenReport[] = [
     id: 'top-customers',
     path: '/public/Steel Wheels/Reports/Top Customers (report).prpt',
     values: {},
-    knownIssues: [{ issue: 'CWBA-488', note: 'Both charts end their axis below the largest bar, which is clipped with its label.' }],
     figures: [
       {
         what: 'sales, all customers (grand total)',

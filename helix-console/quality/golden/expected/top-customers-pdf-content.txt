@@ -13,19 +13,19 @@ Top 3 Customers
 
 Customers  Sales ($)  Volume (units)
 
-0  100,000  200,000  300,000  0
+0  250,000  500,000  0  1,000  2,000  3,000
 
 
-Muscle Machine Inc  95,657  Muscle Machine Inc  774
+Muscle Machine Inc  95,657  774
 
 
-Mini Gifts Distributors Ltd.  94,211  Mini Gifts Distributors Ltd.  791
+Mini Gifts Distributors Ltd.  94,211  791
 
 
-Online Diecast Creations Co.  63,981  Online Diecast Creations Co.  585
+Online Diecast Creations Co.  63,981  585
 
 
-Other Customers  333,579  Other Customers  2,809
+Other Customers  333,579  2,809
 
 
 

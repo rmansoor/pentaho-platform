@@ -339,6 +339,6 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 
 
 --- part image/png
-8360 bytes
+8515 bytes
 --- part image/png
-6563 bytes
+3661 bytes
