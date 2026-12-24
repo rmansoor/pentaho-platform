@@ -140,6 +140,16 @@ and left out: Pentaho Metadata then lists ACCOUNT and DIM_DATE first, with no jo
 queries went from 0.1 s to 5.9 s. An index on DIM_DATE.YEAR_ID helped only with the inner join. Nothing shipped uses the
 Trials model, so it stays as it is (CWBA-525).
 
+## Sample pipelines
+
+One transformation per subject, under `samples/public/<subject>/Pipelines`: Retail *Monthly Sales by Channel*, Meridian
+Health *Readmissions by Facility*, Flowboard SaaS *MRR Movements by Month*. `PipelineSamples.java` makes them with the
+Kettle API and can run them against loaded copies of the databases (see its header). Each one is Table input on the
+subject's connection, Group by, Calculator, Sort rows and a final Dummy step whose rows the Pipelines editor shows: steps
+the server runs for anyone. The connection is only named, never defined (`.github/check-samples.py`). The database sums
+by day or by month and plan first, so a run on the server reads well under its 10,000 input rows. To change one, change
+`PipelineSamples.java`, run it, and keep the description in `PIPELINES` (`studio_samples.py`) the same.
+
 ## Who can read the metadata models
 
 Everyone signed in can read the models of all three domains, and administrators can change them

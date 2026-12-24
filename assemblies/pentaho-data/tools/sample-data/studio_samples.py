@@ -334,6 +334,18 @@ PRPTS = {
 }
 
 
+# CWBA-525: the sample pipelines, written by PipelineSamples.java (only rows and database steps, so they run on the
+# server for anyone); listed here for the manifest, with the description each file has.
+PIPELINES = {
+    "public/Retail/Pipelines/Monthly Sales by Channel.ktr":
+        "Net sales, cost, gross margin and return rate by month and channel, from the order lines.",
+    "public/Meridian Health/Pipelines/Readmissions by Facility.ktr":
+        "Inpatient discharges, 30-day readmissions and the readmission rate by facility, highest rate first.",
+    "public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr":
+        "New, expansion, contraction, churned and reactivated MRR by month, with the month's net change.",
+}
+
+
 def main():
     docs = {}
     docs.update(healthcare_docs())
@@ -349,7 +361,7 @@ def main():
         parts = path.split("/")
         for i in range(2, len(parts)):
             folders.add("/".join(parts[:i]))
-    for path in PRPTS:
+    for path in list(PRPTS) + list(PIPELINES):
         if not os.path.isfile(os.path.join(SAMPLES, *path.split("/"))):
             raise SystemExit("missing " + path)
         parts = path.split("/")   # a folder that holds only .prpt files is a folder too
@@ -358,6 +370,7 @@ def main():
     entries = "".join(entity(f, f.rsplit("/", 1)[-1], True, FOLDER_DESC.get(f)) for f in sorted(folders))
     entries += "".join(entity(p, d["title"], False, d.get("description")) for p, d in sorted(docs.items()))
     entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".prpt")], False, d) for p, d in sorted(PRPTS.items()))
+    entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".ktr")], False, d) for p, d in sorted(PIPELINES.items()))
 
     mpath = os.path.join(SAMPLES, "exportManifest.xml")
     with open(mpath, encoding="utf-8") as f:
