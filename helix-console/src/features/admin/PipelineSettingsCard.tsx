@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Shuffle } from 'lucide-react';
+import { Cog } from 'lucide-react';
 import { Card } from '@helix/ui';
 import { usePluginNewItems } from '../../api/plugin-menu';
 import { t } from '../../i18n';
@@ -17,7 +17,7 @@ export function PipelineSettingsCard() {
   return (
     <Card className="flex flex-wrap items-center gap-3 px-[18px] py-3.5">
       <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent">
-        <Shuffle size={16} />
+        <Cog size={16} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <h2 className="m-0 text-[15px] font-bold">{t('admin.pipelineSettings.title')}</h2>
