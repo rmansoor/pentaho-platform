@@ -18,3 +18,6 @@ done
 for z in $PLUGIN_ZIPS; do
   [ -s "jars/$z.zip" ] && [ -s "jars/$z.pom" ] || { echo "::error::$z is missing from the builds"; exit 1; }
 done
+# CWBA-749: the reporting plugin's web package (system/reporting), from pentaho-platform-plugin-reporting's build
+[ -s jars/classic-core-platform-plugin-package.zip ] && [ -s jars/classic-core-platform-plugin-package.pom ] || {
+  echo "::error::classic-core-platform-plugin-package is missing from the builds"; exit 1; }
