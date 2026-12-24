@@ -1,14 +1,4 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 
 /*
  * The sample pipelines (CWBA-525): one transformation per sample subject, made with the Kettle API so the files are what
