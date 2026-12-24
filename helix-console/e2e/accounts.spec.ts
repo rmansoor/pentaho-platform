@@ -25,10 +25,10 @@ test('A wrong password is refused with a message, and the right one still works'
 test('A bookmark opened while signed out leads there after the sign-in', { tag: ['@LOG-02'] }, async ({ newUser, visitor }) => {
   const user = await newUser('bookmark');
   const page = await visitor();
-  await page.goto(`/pentaho/console/files?path=${encodeURIComponent('/public/Steel Wheels')}`);
+  await page.goto(`/pentaho/console/files?path=${encodeURIComponent('/public/Retail')}`);
   await sendLogin(page, user);
   await expect(page).toHaveURL(/\/pentaho\/console\/files\?path=/);
-  await expect(page.getByRole('grid', { name: 'Files in Steel Wheels' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Files in Retail' })).toBeVisible();
 });
 
 test('Sign out ends the session, and Back shows nothing', { tag: ['@ACC-05'] }, async ({ newUser, visitor }) => {
