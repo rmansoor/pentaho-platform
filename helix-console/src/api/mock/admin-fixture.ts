@@ -160,7 +160,8 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
     { id: 'old-reports', name: 'old-reports', version: null, builtIn: true, status: 'disabled', origin: 'added' },
     {
       id: 'sales-widgets', name: 'sales-widgets', builtIn: true, status: 'failed', origin: 'added',
-      reason: 'PluginManager.ERROR_0011 sales-widgets: class org.example.SalesWidget not found',
+      reason: 'PluginManager.ERROR_0011 - Failed to register plugin sales-widgets (caused by java.lang.ClassNotFoundException: org.example.SalesWidget)',
+      reasonCode: 'class-missing', reasonSubject: 'org.example.SalesWidget',
     },
     {
       id: 'studio-pipelines', name: 'Studio Pipelines', version: '0.3.0', vendor: 'Helix', kind: 'both', license: 'none',

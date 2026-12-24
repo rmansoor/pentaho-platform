@@ -300,7 +300,8 @@ public class PentahoSystemPluginManager implements IPluginManager {
         String msg =
           Messages.getInstance().getErrorString( "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
         org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg, t );
-        PluginMessageLogger.add( msg );
+        // with its root cause, so the Plugins page can say why plainly (CWBA-843)
+        PluginMessageLogger.add( org.pentaho.platform.plugin.services.pluginmgr.manager.FailureReason.withCause( msg, t ) );
       }
     }
 
@@ -314,7 +315,8 @@ public class PentahoSystemPluginManager implements IPluginManager {
         String msg =
           Messages.getInstance().getErrorString( "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
         org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg, t );
-        PluginMessageLogger.add( msg );
+        // with its root cause, so the Plugins page can say why plainly (CWBA-843)
+        PluginMessageLogger.add( org.pentaho.platform.plugin.services.pluginmgr.manager.FailureReason.withCause( msg, t ) );
       }
     }
 

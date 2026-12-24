@@ -17,6 +17,10 @@ const pluginSchema = z.object({
   builtIn: z.boolean(),
   status: z.enum(['running', 'failed', 'disabled', 'restart-needed']),
   reason: z.string().nullish(),
+  /** The kind of reason a failed plugin has (CWBA-843); the page says it plainly and keeps reason as details. */
+  reasonCode: z.enum(['class-missing', 'plugin-xml', 'not-registered', 'other', 'unknown']).nullish().catch(null),
+  /** The missing class, or the cause's message. */
+  reasonSubject: z.string().nullish(),
   source: z.string().nullish(),
   sha256: z.string().nullish(),
   installedAt: z.string().nullish(),

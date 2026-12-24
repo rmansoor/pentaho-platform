@@ -39,12 +39,15 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * @param canRollBack a previous version is kept, and it isn't the installed version again
  * @param previousVersion the version Roll back puts back, or null (CWBA-841)
  * @param previousFailed  that version didn't load the last time it was used (CWBA-841)
+ * @param reasonCode    for a failed plugin, the kind of reason (FailureReason, CWBA-843); null otherwise
+ * @param reasonSubject the missing class or the cause's message, when there is one
  */
 public record InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
                                boolean builtIn, Status status, String reason, String source, String sha256,
                                String installedAt, String installedBy, java.util.List<String> data,
                                boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin,
-                               String previousVersion, boolean previousFailed ) {
+                               String previousVersion, boolean previousFailed, String reasonCode,
+                               String reasonSubject ) {
 
   /** Where a plugin came from (CWBA-761). */
   public static final String FROM_PACKAGE = "package";
@@ -53,13 +56,23 @@ public record InstalledPlugin( String id, String name, String version, String ve
   /** Copied into the system folder by hand, not installed with the Plugin Manager. */
   public static final String FROM_ADDED = "added";
 
-  /** Without the CWBA-841 fields: nothing said about the kept version. */
+  /** Without the CWBA-841 and CWBA-843 fields: nothing said about the kept version, no kind of reason. */
   public InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
                           boolean builtIn, Status status, String reason, String source, String sha256,
                           String installedAt, String installedBy, java.util.List<String> data,
                           boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin ) {
     this( id, name, version, vendor, kind, license, builtIn, status, reason, source, sha256, installedAt, installedBy,
-      data, signIn, canRollBack, part, neededBy, origin, null, false );
+      data, signIn, canRollBack, part, neededBy, origin, null, false, null, null );
+  }
+
+  /** Without the CWBA-843 fields: no kind of reason. */
+  public InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
+                          boolean builtIn, Status status, String reason, String source, String sha256,
+                          String installedAt, String installedBy, java.util.List<String> data,
+                          boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin,
+                          String previousVersion, boolean previousFailed ) {
+    this( id, name, version, vendor, kind, license, builtIn, status, reason, source, sha256, installedAt, installedBy,
+      data, signIn, canRollBack, part, neededBy, origin, previousVersion, previousFailed, null, null );
   }
 
   /**
@@ -70,7 +83,7 @@ public record InstalledPlugin( String id, String name, String version, String ve
     boolean same = previous != null && previous.equals( version );
     return new InstalledPlugin( id, name, version, vendor, kind, license, builtIn, status, reason, source, sha256,
       installedAt, installedBy, data, signIn, canRollBack && !same, part, neededBy, origin,
-      canRollBack && !same ? previous : null, canRollBack && !same && failed );
+      canRollBack && !same ? previous : null, canRollBack && !same && failed, reasonCode, reasonSubject );
   }
 
   /** Without the CWBA-761 fields: not a part; from a package unless built in. */
