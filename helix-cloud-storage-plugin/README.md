@@ -10,6 +10,8 @@ Installed as `system/helix-cloud-storage/`. It provides:
 - `/plugin/helix-cloud-storage/api/v1/connections`: the administrators' connections (Administer Security), with the
   same requests and answers as data-access's former `/settings/vfs-connections`;
 - `/plugin/helix-cloud-storage/api/v1/output`: the schedule dialog's output targets and folders.
+- `/plugin/helix-cloud-storage/api/v1/shared`: the connections shared with the caller, as `[{id, name, type, access}]`
+  (CWBA-785), for the console's Connections and models page. Never a setting, bucket, path or secret.
 
 ## Where the connections are kept
 

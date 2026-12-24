@@ -2,7 +2,19 @@
 import type { Catalog } from '..';
 
 export const datasources: Catalog['datasources'] = {
-  title: 'Orígenes de datos',
+  title: 'Conexiones y modelos',
+  listLabel: 'Bases de datos y modelos',
+  tabs: { label: 'Tipos de conexión', sources: 'Bases de datos y modelos', cloud: 'Almacenamiento en la nube', apis: 'API' },
+  shared: {
+    cloudIntro: 'Almacenamiento en la nube que un administrador compartió con usted y lo que puede hacer con cada uno.',
+    apisIntro: 'API web de las que pueden leer los conjuntos de datos. Sus direcciones y credenciales permanecen en el servidor.',
+    noCloud: 'No se ha compartido almacenamiento en la nube con usted.',
+    noApis: 'Todavía no hay conexiones de API.',
+    loading: 'Cargando…',
+    manage: 'Administrar en Administración',
+    seeAsUsers: 'Verlas como los usuarios',
+    access: { READ: 'Lectura (conjuntos de datos)', WRITE: 'Escritura', SCHEDULED_OUTPUT: 'Salida programada' },
+  },
   kind: { jdbc: 'Conexión de base de datos', analysis: 'Análisis', metadata: 'Metadatos', dsw: 'Asistente de origen de datos' },
   newConnection: 'Nueva conexión de base de datos',
   search: 'Buscar orígenes de datos',

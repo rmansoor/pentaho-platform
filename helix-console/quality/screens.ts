@@ -43,7 +43,8 @@ export const SCREENS: Screen[] = [
   },
   { name: 'trash', route: '/files/trash', url: '/files/trash', ready: text('The trash is empty') },
   { name: 'schedules', route: '/schedules', url: '/schedules', ready: text('Orders refresh') },
-  { name: 'datasources', route: '/datasources', url: '/datasources', ready: text('AgileBI') },
+  { name: 'datasources', route: '/connections', url: '/connections', ready: text('AgileBI') },
+  { name: 'connections-cloud', route: '/connections', url: '/connections?tab=cloud', ready: text('Cloud storage an administrator shared with you, and what you may do with each.') },
   { name: 'datasets', route: '/datasets', url: '/datasets', ready: text('Steel Wheels orders') },
   { name: 'dataset-new', route: '/datasets/new', url: '/datasets/new', ready: text('Where does the data come from?') },
   { name: 'dataset-edit', route: '/datasets/$id', url: '/datasets/orders', ready: text('Where does the data come from?') },
@@ -77,4 +78,4 @@ export const SCREENS: Screen[] = [
 ];
 
 /** Routes that only send the browser on to another one. */
-export const REDIRECTS = ['/', '/index.html'];
+export const REDIRECTS = ['/', '/index.html', '/datasources'];

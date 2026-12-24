@@ -235,6 +235,11 @@ public class PluginInventory {
     return out;
   }
 
+  /** Staged changes that could not be applied at a start and haven't been dismissed, newest first (CWBA-839). */
+  public List<FailedChanges.Failed> failedChanges() {
+    return FailedChanges.list( folders.system() );
+  }
+
   /** True when a change waits for the next start. */
   public boolean restartNeeded() throws IOException {
     if ( PluginToggles.anyChangedSinceStart() ) {

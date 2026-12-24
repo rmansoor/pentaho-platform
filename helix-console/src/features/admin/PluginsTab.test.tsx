@@ -194,6 +194,33 @@ describe('Plugins tab', () => {
     expect(admin.pluginActions.calls).toEqual(['check studio-reporting-0.1.0.hpk']);
   });
 
+  it('says which changes the last start could not apply, until dismissed (CWBA-839)', async () => {
+    const failedChanges = [
+      { id: 'lanea-two', version: '1.0.0', action: 'install', message: 'step 1 (move) failed: lanea-two is in the way', at: '2026-12-23T21:00:00Z', part: 'server' },
+      { id: 'studio-reporting', version: '0.3.0', action: 'upgrade', message: null, at: '2026-12-23T20:00:00Z', part: 'server' },
+    ];
+    const admin = createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), failedChanges } });
+    const user = await openPluginsTab(admin);
+    const banner = await screen.findByRole('alert', { name: "Some changes couldn't be applied at the last start" });
+    expect(banner).toHaveTextContent('Install lanea-two 1.0.0');
+    expect(banner).toHaveTextContent('step 1 (move) failed: lanea-two is in the way');
+    // a plugin on the server goes by its name
+    expect(banner).toHaveTextContent('Upgrade Studio Reporting to 0.3.0');
+    expect(banner).toHaveTextContent('Fix the cause and install the package again.');
+
+    await user.click(within(banner).getByRole('button', { name: 'Dismiss the message about lanea-two' }));
+    expect(await screen.findByText('The message about lanea-two is dismissed.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['dismissFailed lanea-two']);
+    const after = await screen.findByRole('alert', { name: "Some changes couldn't be applied at the last start" });
+    expect(after).not.toHaveTextContent('lanea-two');
+  });
+
+  it('shows no failed-changes banner when nothing failed, also from an older server', async () => {
+    await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), failedChanges: [] } }));
+    await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(screen.queryByRole('alert', { name: /couldn't be applied/ })).toBeNull();
+  });
+
   it('cancels a waiting change from the banner', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);

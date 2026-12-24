@@ -164,6 +164,13 @@ export const admin = {
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
     },
+    failed: {
+      title: "Some changes couldn't be applied at the last start",
+      next: 'Each was undone and the server started without it. Fix the cause and install the package again.',
+      dismiss: 'Dismiss',
+      dismissNamed: 'Dismiss the message about {name}',
+      dismissed: 'The message about {name} is dismissed.',
+    },
     wanted: {
       title: "plugins.yaml couldn't be matched at the last start",
       next: 'The server started with the plugins it has. Fix the file or add the packages; the next start tries again.',

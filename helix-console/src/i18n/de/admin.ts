@@ -166,6 +166,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
     },
+    failed: {
+      title: 'Einige Änderungen konnten beim letzten Start nicht angewendet werden',
+      next: 'Jede wurde rückgängig gemacht, und der Server ist ohne sie gestartet. Beheben Sie die Ursache und installieren Sie das Paket erneut.',
+      dismiss: 'Ausblenden',
+      dismissNamed: 'Meldung zu {name} ausblenden',
+      dismissed: 'Die Meldung zu {name} ist ausgeblendet.',
+    },
     wanted: {
       title: "plugins.yaml konnte beim letzten Start nicht umgesetzt werden",
       next: 'Der Server ist mit den vorhandenen Plugins gestartet. Korrigieren Sie die Datei oder ergänzen Sie die Pakete; der nächste Start versucht es erneut.',

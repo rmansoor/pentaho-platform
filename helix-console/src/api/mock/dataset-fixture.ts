@@ -2,6 +2,7 @@ import {
   DatasetError,
   type AssistantSettings,
   type ApiConnectionChange,
+  type VfsAccess,
   type VfsConnection,
   type VfsConnectionChange,
   type VfsType,
@@ -1198,6 +1199,17 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       const saved = source.vfs.find((x) => x.id === id);
       const secret = change?.secrets?.secretKey ?? saved?.secretValues.secretKey;
       return secret === 'wrong' ? { ok: false, error: 'The request signature we calculated does not match (403)' } : { ok: true };
+    },
+    async sharedCloudConnections() {
+      await wait();
+      // the fixture's caller may read every connection; what else each share gives them
+      return source.vfs
+        .map((c) => ({ id: c.id, name: c.name, type: c.type, access: [...new Set<VfsAccess>(['READ', ...c.shares.flatMap((s) => s.access)])] }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    async apiConnectionNames() {
+      await wait();
+      return source.apiConnectionsSaved.map((c) => c.name).sort((a, b) => a.localeCompare(b));
     },
     async apiConnections() {
       return source.apiConnectionsSaved.map((c) => ({ name: c.name, baseUrl: c.baseUrl, headers: Object.keys(c.headers) }));

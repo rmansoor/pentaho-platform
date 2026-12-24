@@ -3,9 +3,11 @@
 # headless, with the zip's own command line (helix-plugins.sh) and plain requests:
 #
 #   1. the server without them   -> a clean start, none of the four registered, a report and the scheduler work,
-#                                   the console's pages name none of them, CDA's CSRF exemption is gone
+#                                   the console's pages name none of them, CDA's CSRF exemption is gone, the report
+#                                   prompt's libraries are there (CWBA-834)
 #   2. install the four packages -> a clean start, all four registered, their samples imported, a CDE and a CDF
-#                                   dashboard render, CDA's query read is exempt again
+#                                   dashboard render, CDA's query read is exempt again, the framework's configuration
+#                                   takes the report prompt's library ids over (CWBA-834)
 #   3. remove them               -> a clean start, none registered, the CDE dashboard no longer renders, the CSRF
 #                                   exemption is gone again; the samples stay in the repository (users' content)
 #
@@ -26,6 +28,8 @@ TIMEOUT=${PENTAHO_E2E_TIMEOUT:-900}
 IDS=(pentaho-cdf cda cgg pentaho-cdf-dd)   # install order: CDE needs the other three
 CDE=":public:plugin-samples:pentaho-cdf-dd:tests:ccc_bullet.wcdf"
 CDF=":public:plugin-samples:pentaho-cdf:50-dashboardtypes:4-clean:clean_dashboard.xcdf"
+PROMPT_LIBS_CFG="content/helix-prompt-libs/js/prompt-libs-require-js-cfg.js"
+CHECK_PROMPT_LIBS="$(cd "$(dirname "$0")" && pwd)/ci-prompt-libs-check.js"
 
 fail() { echo "::error title=Legacy dashboards e2e::$*"; exit 1; }
 step() { echo; echo "== $*"; }
@@ -158,6 +162,24 @@ code=$(get "api/repos/:public:Meridian Health:Reports:Encounter Summary.prpt/vie
 [ "$code" = 200 ] || fail "without: the report viewer answered $code"
 code=$(get "plugin/scheduler-plugin/api/scheduler/getJobs")
 [ "$code" = 200 ] || fail "without: the scheduler's job list answered $code"
+# CWBA-834: the classic report prompt loads the framework's libraries ("cdf/lib/...") through RequireJS; without the
+# Legacy dashboards they come from system/helix-prompt-libs, configured on every page, each file there
+registered helix-prompt-libs || fail "without: helix-prompt-libs (the report prompt's libraries) is not registered"
+[ -s "$SYSTEM/helix-prompt-libs/THIRD-PARTY-NOTICES.txt" ] || fail "without: helix-prompt-libs has no THIRD-PARTY-NOTICES.txt"
+code=$(get "webcontext.js?context=reporting")
+[ "$code" = 200 ] && grep -q "$PROMPT_LIBS_CFG" "$WORK/body" \
+  || fail "without: webcontext.js ($code) doesn't load the report prompt's library configuration"
+code=$(get "$PROMPT_LIBS_CFG")
+[ "$code" = 200 ] || fail "without: the report prompt's library configuration answered $code"
+cp "$WORK/body" "$WORK/prompt-libs-cfg.js"
+urls=$(node "$CHECK_PROMPT_LIBS" files "$WORK/prompt-libs-cfg.js" /pentaho/) || fail "without: cannot read $PROMPT_LIBS_CFG"
+n=0
+for url in $urls; do
+  code=$(get "${url#/pentaho/}")
+  [ "$code" = 200 ] || fail "without: $url, which the report prompt loads, answered $code"
+  n=$(( n + 1 ))
+done
+echo "  the report prompt's $n library files answer 200"
 for page in "" "webcontext.js?context=mantle" "console/home"; do
   code=$(get "$page")
   case "$code" in 200|302) ;; *) fail "without: /$page answered $code" ;; esac
@@ -198,6 +220,17 @@ for n in 1 2 3 4 5 6; do
 done
 grep -q "^pentaho-cdf-dd/pentaho-cdf-dd-samples.zip=" "$SYSTEM/.plugin-manager/imported-default-content.properties" \
   || fail "install: imported-default-content.properties doesn't list CDE's samples"
+# CWBA-834: both configurations are loaded now; whichever runs first, every library id the prompt uses must end up
+# with the framework's own file, so nothing is loaded twice or from helix-prompt-libs
+code=$(get "webcontext.js?context=reporting")
+[ "$code" = 200 ] && grep -q "$PROMPT_LIBS_CFG" "$WORK/body" && grep -q "content/pentaho-cdf/js/cdf-require-js-cfg.js" "$WORK/body" \
+  || fail "install: webcontext.js ($code) doesn't load both library configurations"
+code=$(get "$PROMPT_LIBS_CFG"); [ "$code" = 200 ] || fail "install: $PROMPT_LIBS_CFG answered $code"
+cp "$WORK/body" "$WORK/prompt-libs-cfg.js"
+code=$(get "content/pentaho-cdf/js/cdf-require-js-cfg.js"); [ "$code" = 200 ] || fail "install: CDF's configuration answered $code"
+cp "$WORK/body" "$WORK/cdf-cfg.js"
+node "$CHECK_PROMPT_LIBS" takeover "$WORK/prompt-libs-cfg.js" "$WORK/cdf-cfg.js" /pentaho/ \
+  || fail "install: the report prompt's library ids are not all the framework's (above)"
 csrf_rejected plugin/cda/api/doQuery && fail "install: CDA's query path is not exempt from the CSRF check"
 csrf_rejected plugin/cda/api/clearCache || fail "install: CDA's clearCache is exempt from the CSRF check"
 stop

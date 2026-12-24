@@ -790,6 +790,14 @@ export interface VfsShare {
   access: VfsAccess[];
 }
 
+/** A cloud storage connection shared with the caller (CWBA-785): what it is called and what it allows, nothing else. */
+export interface SharedCloudConnection {
+  id: string;
+  name: string;
+  type: string;
+  access: VfsAccess[];
+}
+
 /** A VFS connection as administrators see it: secrets only say whether one is saved. */
 export interface VfsConnection {
   id: string;
@@ -950,6 +958,10 @@ export interface DatasetSource {
   testVfsConnection(change: VfsConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
   /** Administrators (CWBA-376): roles or users whose names contain `q`, searched on the server. */
   vfsPrincipals(kind: 'roles' | 'users', q: string, signal?: AbortSignal): Promise<Principals>;
+  /** The cloud storage connections shared with the caller and what each allows (CWBA-785); empty without the plugin. */
+  sharedCloudConnections(signal?: AbortSignal): Promise<SharedCloudConnection[]>;
+  /** The API connections' names for dataset authors (CWBA-785), never an address; empty on an older server. */
+  apiConnectionNames(signal?: AbortSignal): Promise<string[]>;
   /** The named API connections for REST sources (names, addresses and header names). */
   apiConnections(signal?: AbortSignal): Promise<ApiConnectionView[]>;
   /** Administrators: replace the API connections. */
@@ -1031,6 +1043,8 @@ export const datasetKeys = {
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  sharedCloudConnections: ['datasets', 'shared-cloud-connections'] as const,
+  apiConnectionNames: ['datasets', 'api-connection-names'] as const,
   remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
   vfsConnections: ['datasets', 'vfs-connections'] as const,
   vfsConnectionTypes: ['datasets', 'vfs-connection-types'] as const,

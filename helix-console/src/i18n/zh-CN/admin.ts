@@ -167,6 +167,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: '检查并继续',
       tooMany: '检查失败次数过多。请在 15 分钟后重试。',
     },
+    failed: {
+      title: '上次启动时有些更改无法应用',
+      next: '每项更改都已撤销，服务器在没有它的情况下启动。请修复原因后重新安装该包。',
+      dismiss: '忽略',
+      dismissNamed: '忽略关于 {name} 的消息',
+      dismissed: '已忽略关于 {name} 的消息。',
+    },
     wanted: {
       title: '上次启动时无法匹配 plugins.yaml',
       next: '服务器已使用现有插件启动。请修复该文件或添加软件包；下次启动时会再次尝试。',
