@@ -59,7 +59,6 @@ ALLOWED = [
     ('*/pentaho-platform-extensions-*.jar!/org/pentaho/platform/plugin/action/jfreereport/JFreeReportGeneratorComponent.class',
      'legacy JFreeReport generator, names SampleData'),
     ('*/pentaho-platform-extensions-*.jar!/META-INF/maven/*', 'the build file: depends on classic-extensions-sampledata'),
-    ('*/tomcat/webapps/pentaho/welcome/welcome.html', 'the old console welcome page: links to Steel Wheels samples'),
     ('*/pentaho-solutions/system/data-access/resources/test/test-harness.html', 'data-access: a test page'),
     ('*/pentaho-solutions/system/common-ui/resources/chartseriescolor/mdx.json', 'common-ui: chart colours example'),
 ]

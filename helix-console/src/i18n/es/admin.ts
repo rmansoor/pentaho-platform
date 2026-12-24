@@ -339,6 +339,23 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleteAdministrator: 'Los miembros pierden los derechos de administrador y se quitan las entradas de uso compartido de este rol. Esto puede dejar a todos sin acceso a la administración.',
     deleteDescription: 'Los miembros pierden lo que les daba el rol y se quitan las entradas de uso compartido de este rol.',
   },
+  legacy: {
+    open: 'Ejemplos antiguos…',
+    title: 'Ejemplos antiguos',
+    intro: 'Este servidor aún tiene los ejemplos Steel Wheels o la base de datos SampleData de una versión anterior. Vea lo que se puede quitar y quítelo.',
+    short: 'Steel Wheels y SampleData, de una versión anterior',
+    description: 'Solo se quita lo que sigue como se entregó y no usa nada de lo que se queda. Los archivos van a la papelera. Los archivos de la base de datos se renombran a *.removed, no se borran. No se quita nada hasta que pulse Quitar.',
+    checking: 'Comprobando lo que queda…',
+    nothing: 'No queda nada de los ejemplos antiguos.',
+    going: '{count, plural, one {Se quita: # elemento} other {Se quitan: # elementos}}',
+    staying: '{count, plural, one {Se queda: # elemento} other {Se quedan: # elementos}}',
+    remove: '{count, plural, one {Quitar # elemento} other {Quitar # elementos}}',
+    removing: 'Quitando…',
+    removed: '{count, plural, one {Ejemplos antiguos: # elemento quitado.} other {Ejemplos antiguos: # elementos quitados.}}',
+    failed: 'La limpieza se detuvo: {message}',
+    restart: 'Listo. Si la base de datos se renombró, deja de servirse tras el próximo reinicio.',
+    kind: { file: 'Archivo', folder: 'Carpeta', catalog: 'Modelo de análisis', domain: 'Modelo de metadatos', connection: 'Conexión', database: 'Base de datos', user: 'Usuario' },
+  },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {
     open: 'Usuarios de ejemplo…',

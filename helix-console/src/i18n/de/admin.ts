@@ -338,6 +338,23 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       'Mitglieder verlieren ihre Administratorrechte, und Freigaben für diese Rolle werden entfernt. Dadurch kann niemand mehr auf die Verwaltung zugreifen.',
     deleteDescription: 'Mitglieder verlieren, was ihnen die Rolle gegeben hat, und Freigaben für diese Rolle werden entfernt.',
   },
+  legacy: {
+    open: 'Alte Beispiele…',
+    title: 'Alte Beispiele',
+    intro: 'Dieser Server hat noch die Steel-Wheels-Beispiele oder die SampleData-Datenbank einer früheren Version. Sehen Sie, was entfernt werden kann, und entfernen Sie es.',
+    short: 'Steel Wheels und SampleData aus einer früheren Version',
+    description: 'Entfernt wird nur, was noch wie ausgeliefert ist und von nichts verwendet wird, das bleibt. Dateien kommen in den Papierkorb. Die Datenbankdateien werden in *.removed umbenannt, nicht gelöscht. Nichts wird entfernt, bevor Sie auf Entfernen klicken.',
+    checking: 'Prüfe, was noch da ist…',
+    nothing: 'Von den alten Beispielen ist nichts mehr da.',
+    going: '{count, plural, one {Wird entfernt: # Eintrag} other {Wird entfernt: # Einträge}}',
+    staying: '{count, plural, one {Bleibt: # Eintrag} other {Bleibt: # Einträge}}',
+    remove: '{count, plural, one {# Eintrag entfernen} other {# Einträge entfernen}}',
+    removing: 'Wird entfernt…',
+    removed: '{count, plural, one {Alte Beispiele: # Eintrag entfernt.} other {Alte Beispiele: # Einträge entfernt.}}',
+    failed: 'Die Bereinigung wurde abgebrochen: {message}',
+    restart: 'Fertig. Wurde die Datenbank umbenannt, wird sie nach dem nächsten Neustart nicht mehr bereitgestellt.',
+    kind: { file: 'Datei', folder: 'Ordner', catalog: 'Analysemodell', domain: 'Metadatenmodell', connection: 'Verbindung', database: 'Datenbank', user: 'Benutzer' },
+  },
   /** Beispielbenutzer (CWBA-525): von einem Administrator mit eigenen Passwörtern angelegt; der Server liefert keine mit. */
   samples: {
     open: 'Beispielbenutzer…',

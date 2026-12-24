@@ -24,6 +24,8 @@ public final class BundledHsqldb {
 
   private static volatile int port = -1;
   private static volatile Set<String> databases = Set.of();
+  /** CWBA-525: the legacy databases served because their files exist (web.xml hsqldb-legacy-databases), name to URL. */
+  private static volatile java.util.Map<String, String> legacy = java.util.Map.of();
 
   private BundledHsqldb() {
   }
@@ -41,6 +43,24 @@ public final class BundledHsqldb {
   static void reset() {
     port = -1;
     databases = Set.of();
+    legacy = java.util.Map.of();
+  }
+
+  /** CWBA-525: the legacy databases this server serves, as name to URL ({@code file:./data/hsqldb/sampledatadb}). */
+  public static void configureLegacy( java.util.Map<String, String> served ) {
+    legacy = java.util.Map.copyOf( served );
+  }
+
+  /** The URL of a legacy database this server serves, or null. */
+  public static String legacyDatabase( String name ) {
+    return name == null ? null : legacy.get( name );
+  }
+
+  /** The old samples' clean-up renamed its files: it is no longer served (until the server stops, then not at all). */
+  public static void legacyDatabaseRetired( String name ) {
+    java.util.Map<String, String> m = new java.util.LinkedHashMap<>( legacy );
+    m.remove( name );
+    legacy = java.util.Map.copyOf( m );
   }
 
   /** The configured port, or -1 when this webapp runs no bundled HSQLDB. */
