@@ -120,6 +120,11 @@ jobs:
             | head -5 || true)
           [ -z "$left" ] || { echo "::error::The zip still has the legacy dashboards: $left"; exit 1; }
 
+      # CWBA-525: a new server has none of the old samples (SampleData, Steel Wheels, the old sample users), searched
+      # in every file of the zip and of the archives in it; what may keep a match is listed in the script
+      - name: Check that the zip has none of the old samples
+        run: python3 .github/check-old-samples.py "${{ steps.zip.outputs.path }}"
+
       - name: Find the Legacy dashboards layout
         id: legacy
         run: |

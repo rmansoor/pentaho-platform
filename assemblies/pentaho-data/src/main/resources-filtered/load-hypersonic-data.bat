@@ -53,16 +53,6 @@ if "%tempclasspath%"=="" (
 
 echo classpath is %tempclasspath%
 
-REM Load sampledata script
-echo Loading sampledata...
-"%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/sampledata,user=SA,password= "%~dp0..\data\hsqldb\sampledata.script"
-
-if %ERRORLEVEL% equ 0 (
-  echo Sampledata loaded successfully
-) else (
-  echo Error loading sampledata
-)
-
 echo Loading healthcare...
 "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "%~dp0..\data\hsqldb\healthcare.script"
 

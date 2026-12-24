@@ -36,8 +36,8 @@
   <!-- [BEGIN HSQLDB DATABASES] -->
   <!--
     The bundled HSQLDB server's port: the one place to change it (CWBA-341). The data sources in
-    META-INF/context.xml and the repository's connections to these databases (SampleData, Healthcare,
-    SaaS, Retail) follow it at start-up, so a second server on the same machine needs only this changed.
+    META-INF/context.xml and the repository's connections to these databases (Healthcare, SaaS,
+    Retail) follow it at start-up, so a second server on the same machine needs only this changed.
     "datasets" (CWBA-413) holds the data of files uploaded to datasets, apart from the server's own databases.
   -->
   <context-param>
@@ -55,7 +55,16 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb,hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb,datasets@file:./data/hsqldb/datasetsdb</param-value>
+    <param-value>hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb,datasets@file:./data/hsqldb/datasetsdb</param-value>
+  </context-param>
+  <context-param>
+    <param-name>hsqldb-legacy-databases</param-name>
+    <!--
+      CWBA-525: databases no build ships any more, served only where their files exist already: a server updated
+      from a build that had them keeps its old samples working. A new server has no such files, so they aren't
+      served there. Same form as hsqldb-databases.
+    -->
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   

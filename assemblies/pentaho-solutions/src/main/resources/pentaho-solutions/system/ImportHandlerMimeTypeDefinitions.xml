@@ -153,7 +153,7 @@
       </MimeTypeDefinition>
       <!-- CWBA-514: interactive/snippet reports (.prpti) are stored as repository files and opened
            through prpti.view. Without a registered type the importer skips them, which is why the one
-           .prpti sample (Steel Wheels Report Snippets) logged "Some files have invalid mime types". -->
+           .prpti sample of the old samples logged "Some files have invalid mime types". -->
       <MimeTypeDefinition mimeType="application/vnd.pentaho.reporting.classic.interactive">
         <extension>prpti</extension>
       </MimeTypeDefinition>

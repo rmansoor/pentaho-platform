@@ -190,21 +190,22 @@ public class SeedScriptTest {
     assertEquals( 1, SeedScript.rows( "INSERT INTO T SELECT * FROM U" ) );
   }
 
-  /** The bundled sample data, as shipped: its keyless tables keep their counts over two starts. */
+  /** A bundled sample database, as shipped (retail, CWBA-525): every table keeps its count over two starts. */
   @Test
   public void theBundledSampleDataKeepsItsCounts() throws Exception {
-    Path seed = Paths.get( "../assemblies/pentaho-data/src/main/resources/data/hsqldb/sampledata.script" );
+    Path seed = Paths.get( "../assemblies/pentaho-data/src/main/resources/data/hsqldb/retail.script" );
     org.junit.Assume.assumeTrue( "sample data script not in this checkout", Files.exists( seed ) );
     String script = new String( Files.readAllBytes( seed ), StandardCharsets.UTF_8 );
     File dir = tmp.newFolder();
     SeedScript.Result first = start( dir, script );
     SeedScript.Result second = start( dir, script );
     assertTrue( second.grown().isEmpty() );
+    assertTrue( first.scriptRows().containsKey( "PUBLIC.ORDER_LINE" ) );
     try ( Connection c = open( dir ); Statement s = c.createStatement() ) {
-      for ( String t : new String[] { "ORDERFACT", "SALES_DATA", "DIM_TIME", "TRIAL_BALANCE" } ) {
-        try ( ResultSet rs = s.executeQuery( "SELECT COUNT(*) FROM PUBLIC." + t ) ) {
+      for ( Map.Entry<String, Long> t : first.scriptRows().entrySet() ) {
+        try ( ResultSet rs = s.executeQuery( "SELECT COUNT(*) FROM " + t.getKey() ) ) {
           rs.next();
-          assertEquals( t, first.scriptRows().get( "PUBLIC." + t ).longValue(), rs.getLong( 1 ) );
+          assertEquals( t.getKey(), t.getValue().longValue(), rs.getLong( 1 ) );
         }
       }
       s.execute( "SHUTDOWN" );

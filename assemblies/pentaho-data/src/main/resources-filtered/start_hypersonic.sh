@@ -61,7 +61,7 @@ echo "Starting HSQLDB Server..."
 
 # Persistent (file-based) data directory for HSQLDB databases.
 # hibernate and quartz are file-backed so user changes survive server restarts.
-# sampledata, healthcare, saas and retail stay in-memory (read-only demo data, re-seeded on every start).
+# healthcare, saas and retail stay in-memory (read-only demo data, re-seeded on every start).
 DATA_DIR="$DIR/../data/hsqldb"
 
 # Detect first run for each persistent database, BEFORE the server creates the files.
@@ -75,13 +75,12 @@ if [ ! -f "$DATA_DIR/quartzdb.properties" ]; then QUARTZ_NEEDS_INIT=true; fi
 if [ ! -f "$DATA_DIR/jackrabbitdb.properties" ]; then JACKRABBIT_NEEDS_INIT=true; fi
 
 "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.Server \
-  -database.0 mem:sampledata -dbname.0 sampledata \
-  -database.1 file:"$DATA_DIR/hibernatedb" -dbname.1 hibernate \
-  -database.2 file:"$DATA_DIR/quartzdb" -dbname.2 quartz \
-  -database.3 file:"$DATA_DIR/jackrabbitdb" -dbname.3 jackrabbit \
-  -database.4 mem:healthcare -dbname.4 healthcare \
-  -database.5 mem:saas -dbname.5 saas \
-  -database.6 mem:retail -dbname.6 retail \
+  -database.0 file:"$DATA_DIR/hibernatedb" -dbname.0 hibernate \
+  -database.1 file:"$DATA_DIR/quartzdb" -dbname.1 quartz \
+  -database.2 file:"$DATA_DIR/jackrabbitdb" -dbname.2 jackrabbit \
+  -database.3 mem:healthcare -dbname.3 healthcare \
+  -database.4 mem:saas -dbname.4 saas \
+  -database.5 mem:retail -dbname.5 retail \
   -port 9001 &
 
 SERVER_PID=$!
@@ -93,14 +92,6 @@ sleep 5
 
 # Load data in background so it doesn't block the server
 (
-echo "Loading sampledata..."
-"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/sampledata,user=SA,password= "$DIR_REL"/../data/hsqldb/sampledata.script
-if [ $? -eq 0 ]; then
-  echo "Sampledata loaded successfully"
-else
-  echo "Error loading sampledata"
-fi
-
 echo "Loading healthcare..."
 "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "$DIR_REL"/../data/hsqldb/healthcare.script
 if [ $? -eq 0 ]; then

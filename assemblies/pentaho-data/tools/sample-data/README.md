@@ -1,6 +1,6 @@
 # Healthcare, SaaS and retail sample data
 
-Three synthetic data sets for Analytics Studio, Studio Reporting and Studio Dashboards, alongside SteelWheels.
+Three synthetic data sets for Analytics Studio, Studio Reporting and Studio Dashboards. They replace the old Steel Wheels samples and their SampleData database (CWBA-525).
 Everything here is generated: no real patients, providers, companies or people.
 
 | Database | Connection | Mondrian catalog | Metadata domain | Studio samples |

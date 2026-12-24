@@ -21,10 +21,18 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.pentaho.platform.web.hsqldb.HsqlDatabaseStarterBean;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -140,5 +148,36 @@ public class HsqldbStartupListenerTest {
     // Should not throw exception when script path is null
     startupListener.contextInitialized( contextEvent );
     assertNotNull( startupListener );
+  }
+
+  // CWBA-525: a legacy database is served only where its files exist already
+
+  @Test
+  public void parseDatabases_keepsOrderAndSkipsMalformedEntries() {
+    Map<String, String> dbs = HsqldbStartupListener.parseDatabases( "a@file:./x/adb, broken ,b@mem:b" );
+    assertEquals( List.of( "a", "b" ), List.copyOf( dbs.keySet() ) );
+    assertEquals( "file:./x/adb", dbs.get( "a" ) );
+    assertTrue( HsqldbStartupListener.parseDatabases( null ).isEmpty() );
+  }
+
+  @Test
+  public void hasDatabaseFiles_onlyWhenThePropertiesOrScriptFileExists() throws Exception {
+    File dir = Files.createTempDirectory( "hsqldb-legacy" ).toFile();
+    try {
+      String url = "file:" + new File( dir, "olddb" ).getPath();
+      assertFalse( "a new server has no files", HsqldbStartupListener.hasDatabaseFiles( url ) );
+      assertTrue( new File( dir, "olddb.properties" ).createNewFile() );
+      assertTrue( "an updated server has them", HsqldbStartupListener.hasDatabaseFiles( url ) );
+      assertTrue( new File( dir, "olddb.properties" ).delete() );
+      assertTrue( new File( dir, "olddb.script" ).createNewFile() );
+      assertTrue( HsqldbStartupListener.hasDatabaseFiles( url ) );
+      assertFalse( "a folder of that name isn't a database", HsqldbStartupListener.hasDatabaseFiles( "file:" + dir.getPath() ) );
+      assertFalse( "in-memory databases never have files", HsqldbStartupListener.hasDatabaseFiles( "mem:olddb" ) );
+    } finally {
+      for ( File f : dir.listFiles() ) {
+        f.delete();
+      }
+      dir.delete();
+    }
   }
 }
