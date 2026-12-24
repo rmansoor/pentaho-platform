@@ -1,10 +1,41 @@
-# Tray and one worker come with the server
+# Install guide: the Tray and worker that come with the server
 
-For administrators installing or upgrading the server.
+For administrators who install, run or upgrade the Helix server.
 
-Pipelines run on Tray workers, not inside the Pentaho server. So that a new server can run pipelines without any setup, it brings Tray and one worker in the `tray` folder. `start-pentaho` starts both with the server, and `stop-pentaho` stops them.
+Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` starts both with the server, and `stop-pentaho` stops them.
 
-## Memory: plan for about 3 GB more
+- To see the workers, the queue and the runs, use the console's Tray page: see the [Tray page guide](tray-page-guide.md).
+- To add more workers on other machines, or run Tray on a machine of its own, see the administrator guide in the Tray repository (`docs/admin-guide.md` in kettle-tray).
+- To choose whether pipelines may still run inside the server, see [Transformations and jobs on workers](scheduled-pipelines-on-workers.md).
+
+## Who can do what
+
+| Task | Who |
+|---|---|
+| Change `tray/bundled.properties`, start and stop the server | Whoever runs the server: the operating-system account that owns the server folder |
+| See the Tray page, approve workers, stop runs, read run logs | Users with the **Administer Security** permission |
+| Run pipelines on the worker | Users with the **Execute** permission (Run pipelines). Schedules also need **Schedule Content** |
+
+## What is in the `tray` folder
+
+| Path | What it is |
+|---|---|
+| `bundled.properties` | Your settings: mode, ports, memory, database. See [Settings](#settings-in-traybundledproperties) |
+| `README.txt` | A short version of this guide |
+| `lib/tray-server.jar` | Tray |
+| `lib/helix-tray-launcher.jar` | The launcher that starts, watches and stops Tray and the worker |
+| `worker/plugins` | The Tray plugin for the worker |
+| `worker/lib` | The web server the worker needs |
+| `worker/drivers` | Put extra database drivers for the worker here (you create this folder) |
+| `data/` | Made at the first start: tokens, Tray's database, the worker's home folder and keys. Only the server's account can read it |
+| `logs/` | `launcher.log`, `tray.log`, `worker.log` |
+| `status.properties` | What the launcher is doing now. See [The status file](#the-status-file) |
+
+The worker is a Carte server built from the server's own libraries and plugins (`tomcat/webapps/pentaho/WEB-INF`). So it has the same steps and job entries as the server, without a second installation.
+
+## Before you start
+
+### Memory: plan for about 3 GB more
 
 With the default sizes, the machine needs about **3 GB more** than the server alone:
 
@@ -15,39 +46,164 @@ With the default sizes, the machine needs about **3 GB more** than the server al
 
 The sizes were measured with a pipeline of 1 million rows, a sort in memory and a lookup in 100,000 rows. Three of them at once used about half of the worker's 2 GB. Wider rows, or bigger sorts in memory, need more.
 
-On a small machine, set `worker.heap=1g` and `worker.slots=2` in `tray/bundled.properties`. Big pipelines then run out of memory sooner.
+On a small machine, set `worker.heap=1g` and `worker.slots=2`. Big pipelines then run out of memory sooner.
 
-## Ports
+### Ports
 
-Tray listens on `127.0.0.1:8099` and the worker on `127.0.0.1:8098`. Neither port can be reached from other machines. To use other ports, change `tray.port` and `worker.port` in `tray/bundled.properties`.
+Tray listens on `127.0.0.1:8099` and the worker on `127.0.0.1:8098`. Neither port can be reached from other machines. To use other ports, change `tray.port` and `worker.port`. They must differ, and be between 1024 and 65535.
 
-If a port is taken, the server starts anyway. Pipelines then wait, and the reason is shown in two places: on the Tray page, and in `tray/status.properties`.
+If a port is taken by another program, the server starts anyway. Pipelines then wait, and the reason is shown in two places: on the Tray page, and in `tray/status.properties`.
+
+### The server's address
+
+The worker reads each run from the server at the server's `fully-qualified-server-url` (in `pentaho-solutions/system/server.properties`). That address must be:
+
+- **https**, or
+- an address of this machine: `localhost` or `127.0.0.1`.
+
+If it is plain http to another host name, Tray and the worker don't start, and the status file says why. The server itself starts anyway.
 
 ## What happens at the first start
 
 1. **Tokens are made.** The tokens that Tray, the worker and the server share are made with a secure random generator. They are written to `tray/data/secrets.properties`, which only the server's account can read. They are never logged, and a token that exists is never replaced.
-2. **The worker's keys are made.** Tray approves exactly these keys, once, for runs of this server. If the keys change later, an administrator approves them on the Tray page, as for any other worker.
-3. **Empty settings are filled in.** If the Tray page (`system/helix-tray/tray.properties`) and Studio Pipelines (`system/studio-pipelines/settings.xml`) have no Tray yet, they get this one. Settings an administrator already made are never changed.
+2. **The worker's keys are made.** The worker gets a pair of keys for runs of the server. Their fingerprint is written to `logs/launcher.log`. Tray approves exactly these keys, once, for runs of this server. If the approval ends later, an administrator approves the keys on the Tray page, as for any other worker.
+3. **Empty settings are filled in.** If the Tray page (`pentaho-solutions/system/helix-tray/tray.properties`) and Studio Pipelines (`pentaho-solutions/system/studio-pipelines/settings.xml`) have no Tray yet, they get this one. Settings an administrator already made are never changed.
+4. **Tray starts, then the worker.** The worker registers with Tray under the id `helix-bundled-worker`, takes up to `worker.slots` runs at once, and takes only runs of this server.
 
-The worker reads runs from the server at its `fully-qualified-server-url` (`system/server.properties`). That address must be https, or an address of this machine (`localhost` or `127.0.0.1`).
+You don't need to restart anything after the first start. Open **Administration > Tray** in the console to check that the worker is **Online**.
+
+## Settings in `tray/bundled.properties`
+
+Changes take effect at the next start of the server. A value that isn't valid stops Tray and the worker from starting (the server still starts), and the status file names the setting.
+
+| Setting | Default | Allowed values | What it does |
+|---|---|---|---|
+| `mode` | `bundled` | `bundled`, `external`, `off` | `bundled` starts Tray and the worker. `external` starts nothing: this server uses a Tray set up elsewhere. `off` starts nothing, and pipelines that must run on Tray wait with a message saying why |
+| `tray.port` | `8099` | 1024–65535 | Tray's port on 127.0.0.1 |
+| `worker.port` | `8098` | 1024–65535, not the same as `tray.port` | The worker's port on 127.0.0.1 |
+| `tray.heap` | `256m` | A number followed by `m` or `g`, such as `512m` or `1g` | The most memory Tray's Java heap may use |
+| `worker.heap` | `2g` | As above | The most memory the worker's Java heap may use |
+| `worker.slots` | `3` | 1–64 | How many pipelines the worker runs at once |
+| `worker.stop-wait-seconds` | `60` | 0–3600 | When the server stops, how long the worker's running pipelines may take to finish |
+| `worker.connector-rescan-seconds` | `30` | 0–3600 | How often the worker looks for connector plugins that were installed, turned off or removed on the server. `0`: only when it starts |
+| `tray.start-wait-seconds` | `30` | 5–600 | How long `start-pentaho` waits for Tray before it starts the server anyway |
+| `tray.database.url` | empty | A JDBC address | Tray's own database. Empty: a file in `tray/data` (H2). See [Tray's database](#trays-database) |
+| `tray.database.username` | empty | | The user name for that database |
+
+### Tray's database
+
+Tray keeps its list of workers, the queue and the run history in a database. Out of the box this is a file in `tray/data`. For production, PostgreSQL is recommended:
+
+```properties
+tray.database.url=jdbc:postgresql://db.internal:5432/tray
+tray.database.username=tray
+```
+
+Put the password as `database-password=...` in `tray/data/secrets.properties`, which only the server's account can read. Never put it in `bundled.properties`.
+
+### Database drivers for the worker
+
+The worker uses the drivers in `tomcat/lib` for HSQLDB, PostgreSQL and MySQL. For any other database, put its driver jar in `tray/worker/drivers` (create the folder) and restart the server.
+
+### Connectors
+
+The worker uses the connector plugins installed on this server. It reads only each connector's description and driver files, and checks them against what the Plugin Manager installed. Connectors that are turned off on the server are not used. Connections can only be used on workers when **Usable by workers** is on for them.
 
 ## Starting and stopping
 
-- **Start:** `start-pentaho` starts Tray, waits up to 30 seconds for it, then starts the worker and the server. If Tray or the worker can't start, the server starts anyway.
-- **While running:** if Tray or the worker stops by itself, it is started again. The wait between attempts grows each time, up to five minutes.
-- **Stop:** `stop-pentaho` stops the worker first. Its running pipelines get `worker.stop-wait-seconds` (60) to finish. Then it stops the server, then Tray. Only the processes the launcher started are stopped; each is recognised by its process id and start time.
+- **Start:** `start-pentaho` starts Tray, waits up to `tray.start-wait-seconds` (30) for it, then starts the worker and the server. If Tray or the worker can't start, the server starts anyway.
+- **While running:** if Tray or the worker stops by itself, the launcher starts it again. The wait between attempts doubles each time, up to five minutes. A process that ran for ten minutes starts the count over.
+- **Stop:** `stop-pentaho` stops the worker first. Its running pipelines get `worker.stop-wait-seconds` (60) to finish, and it takes no new ones. Then it stops the server, then Tray. Only the processes that the launcher started are stopped; each is recognised by its process id and start time.
 
 On Windows, the worker is stopped at once, without waiting for its pipelines.
+
+### Commands
+
+Run these from the server folder (on Windows, the same with `java` or `javaw`):
+
+```sh
+java -jar tray/lib/helix-tray-launcher.jar status .
+java -jar tray/lib/helix-tray-launcher.jar stop .
+```
+
+- `status` prints one line, such as `Bundled Tray: running` or `Bundled Tray: not_running - <reason>`.
+- `stop` stops the worker, then Tray, without stopping the server. They start again at the next `start-pentaho`.
+
+## The status file
+
+The launcher keeps `tray/status.properties` up to date. Don't edit it. It has three lines: `state`, `at` (when it was written) and, when something is wrong, `reason`.
+
+| State | What it means |
+|---|---|
+| `starting` | The launcher is starting Tray and the worker |
+| `running` | Tray answers and the worker runs |
+| `not_running` | Something stopped them; `reason` says what (see [Troubleshooting](#troubleshooting)) |
+| `stopped` | They were stopped with the server, or with the `stop` command |
+| `external` | `mode=external`: this server uses a Tray set up elsewhere |
+| `off` | `mode=off`: nothing runs here |
+
+When Tray can't be reached or isn't set up, the Tray page adds this state to its message, for example "The Tray that comes with this server doesn't run: port 8099 on 127.0.0.1 is taken by another program".
 
 ## Using your own Tray, or none
 
 In `tray/bundled.properties`:
 
-- `mode=external`: this server uses a Tray set up elsewhere, and nothing starts here. Set that Tray's address and tokens on the Tray page's settings and in Studio Pipelines' settings.
+- `mode=external`: this server uses a Tray set up elsewhere, and nothing starts here. Set that Tray's address and tokens in two places:
+  - the Tray page: `pentaho-solutions/system/helix-tray/tray.properties` (`tray.enabled`, `tray.url`, `tray.adminToken`), and
+  - Studio Pipelines: `pentaho-solutions/system/studio-pipelines/settings.xml` (`tray-url`, `tray-submit-token`).
 - `mode=off`: nothing starts. Pipelines that must run on Tray wait, with a message saying why.
 
-**Upgrading:** a server whose Tray page or Studio Pipelines already points to another Tray keeps it. At the first start, `mode` becomes `external` by itself, and nothing new starts.
+You can also keep `mode=bundled` and add more workers on other machines to the same Tray. Because the bundled Tray only listens on 127.0.0.1, workers on other machines can't reach it. For more than one machine, run Tray on its own (see the Tray administrator guide) and switch to `mode=external`.
+
+## Upgrading
+
+- **A server that already uses another Tray keeps it.** At the first start after the upgrade, if the Tray page or Studio Pipelines already points to another Tray, `mode` becomes `external` by itself, and nothing new starts.
+- **Keep `tray/data` and `tray/bundled.properties`.** They hold the tokens, Tray's database, and the worker's keys. If you copy a new server package over the old one, copy these two back. Without them:
+  - new tokens are made, but the Tray page and Studio Pipelines keep the old ones (settings that exist are never changed). The Tray page then says "Tray refused this server". Clear `tray.adminToken` in `tray.properties` and `tray-url` and `tray-submit-token` in Studio Pipelines' `settings.xml`, and restart, so they are filled in again;
+  - the worker gets new keys. Check the worker on the Tray page under **Runs of the Pentaho Server**.
+- **Pipelines inside the server.** After an upgrade, pipelines may stop running inside the server. See "Upgrading" in [Transformations and jobs on workers](scheduled-pipelines-on-workers.md).
 
 ## Security
 
-The worker runs under the same account as the server. A pipeline can therefore read every file that account can read, including the server's settings and these tokens. For production, run the worker under an account of its own, or use workers on other machines (`mode=external`).
+- Tray and the worker listen on 127.0.0.1 only, and the tokens are in files only the server's account can read.
+- The worker runs under the same operating-system account as the server. A pipeline can therefore read every file that account can read, including the server's settings. For production, run workers under an account of their own, or on other machines (`mode=external`).
+- Back up `tray/data` with the server. Treat it like a password file.
+
+## Troubleshooting
+
+| What you see | Why | What to do |
+|---|---|---|
+| Status `not_running`: "port 8099 on 127.0.0.1 is taken by another program" (or 8098) | Another program uses the port | Stop that program, or set another `tray.port` or `worker.port`, then restart the server |
+| Status `not_running`: "fully-qualified-server-url isn't set" or "must be https, or an address of this machine" | The worker can't fetch runs from that address | Set `fully-qualified-server-url` in `server.properties` to an https address or to `http://localhost:<port>/pentaho`, then restart |
+| Status `not_running`: "... is missing; this server package has no bundled Tray" | The package was built without Tray | Use a full server package, or `mode=external` |
+| Status `not_running`: "... must be a number from ... to ..." or "must look like 512m or 2g" or "mode must be bundled, external or off" | A value in `bundled.properties` isn't valid | Correct it and restart |
+| Status `not_running`: "the worker's keys couldn't be made or read" | The worker's key file in `tray/data` can't be read | See `logs/launcher.log`. Check that the server's account owns `tray/data` |
+| Status `not_running`: "Tray didn't answer within 30 s" or "Tray stopped while starting" | Tray failed to start | See `logs/tray.log`. A slow machine may need a higher `tray.start-wait-seconds` |
+| Status `not_running`: "Tray stopped by itself" or "the worker stopped by itself; it starts again soon" | The process ended. The launcher starts it again | See `logs/tray.log` or `logs/worker.log`. Out of memory? Raise `worker.heap` or lower `worker.slots` |
+| Tray page: "Tray refused this server" | The admin token in `tray.properties` doesn't match Tray's | See [Upgrading](#upgrading): clear `tray.adminToken` and restart |
+| Tray page: "Tray can't be reached" | Tray doesn't run, or the address in `tray.properties` is wrong | Check `status.properties` and `logs/tray.log` |
+| Users see "No worker is connected" | The worker hasn't registered | Check the Tray page and `logs/worker.log` |
+| The worker is **Online** but runs of the server wait with "an administrator must first allow workers to run it" | Its approval for runs of the server ended | Open the worker on the Tray page and approve it under **Runs of the Pentaho Server** |
+| A pipeline fails with a missing driver | The worker lacks the driver | Put the jar in `tray/worker/drivers` and restart |
+| Out of memory errors in `worker.log` | Pipelines need more heap | Raise `worker.heap`, or lower `worker.slots` |
+
+### FAQ
+
+**Do I have to use the bundled Tray?** No. Set `mode=external` to use your own Tray, or `mode=off` to run nothing.
+
+**Can I stop Tray without stopping the server?** Yes: `java -jar tray/lib/helix-tray-launcher.jar stop .`. Pipelines then wait until Tray runs again, after the next server start.
+
+**Where do I see why a run waits?** On the Tray page, in the **Queue**, under **Placement**. The person who started the run sees a short reason too.
+
+**Can other machines use this Tray?** No. It listens on 127.0.0.1 only. Run Tray on its own for several machines.
+
+## Screenshots to add
+
+None of these are in the guide yet. Take them on a test server with sample data.
+
+1. The console's **Administration > Tray** page right after a first start, with `helix-bundled-worker` **Online** and 0 of 3 slots in use. File: `docs/images/bundled-tray/tray-page-first-start.png`.
+2. The worker's details sheet, showing **Runs of the Pentaho Server** as **Approved** with "Approved by: bundled setup". File: `docs/images/bundled-tray/bundled-worker-approved.png`.
+3. The Tray page's red banner "Tray can't be reached" with the bundled Tray's status added (for example a port taken). File: `docs/images/bundled-tray/tray-unreachable-port-taken.png`.
+4. A terminal with `java -jar tray/lib/helix-tray-launcher.jar status .` printing `Bundled Tray: running`. File: `docs/images/bundled-tray/launcher-status.png`.
+
+<!-- ![The Tray page after the first start](images/bundled-tray/tray-page-first-start.png) -->
