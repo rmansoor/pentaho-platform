@@ -5,6 +5,7 @@ import { KeyRound, KeySquare, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
+import { useSsoInstalled } from '../api/plugin-extensions';
 import { lazyDialog } from './lazy-sheet';
 
 const AccessTokensDialog = lazyDialog(() => import('./AccessTokensDialog').then((m) => m.AccessTokensDialog));
@@ -31,8 +32,8 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const setShellDialog = useLayoutStore((s) => s.setShellDialog);
   // the language, Help › Documentation (pentaho.xml's documentation-url) and About, as the palette has them
   const help = useHelpCommands();
-  // The menu item shows only where the SSO plugin offers access tokens.
-  const tokens = useMyTokens();
+  // The menu item shows only where the SSO plugin offers access tokens; without the plugin nothing is asked (CWBA-844).
+  const tokens = useMyTokens(useSsoInstalled());
   const name = session.data?.userName ?? '';
 
   return (

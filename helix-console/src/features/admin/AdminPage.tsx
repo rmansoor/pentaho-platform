@@ -72,8 +72,11 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   // settings answer; removing the plugin removes the page.
   const extensions = useConsoleExtensions();
   const ssoTab = extensions.data?.adminTabs.find((x) => x.view === 'sso');
-  const sso = useSsoSettings();
+  // asked only when helix-sso declares its page, so a server without it sees no 404 (CWBA-844)
+  const sso = useSsoSettings(!!ssoTab);
   const showSso = !!ssoTab && entryState(ssoTab.plugin) === 'open' && !!sso.data;
+  // without helix-sso its settings are never asked, so they don't count as loading
+  const ssoLoading = extensions.isPending || (!!ssoTab && sso.isPending);
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
   const panels = useMemo(() => pluginPanels.data ?? [], [pluginPanels.data]);
@@ -149,8 +152,8 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
               <SsoTab />
             ) : (
               // From an address: not known yet, or no installed plugin declares it.
-              <p role={extensions.isPending || sso.isPending ? 'status' : 'alert'} className="m-0 text-fg-muted">
-                {extensions.isPending || sso.isPending ? t('common.loading') : t('shell.plugins.notFoundTitle')}
+              <p role={ssoLoading ? 'status' : 'alert'} className="m-0 text-fg-muted">
+                {ssoLoading ? t('common.loading') : t('shell.plugins.notFoundTitle')}
               </p>
             )
           ) : (
