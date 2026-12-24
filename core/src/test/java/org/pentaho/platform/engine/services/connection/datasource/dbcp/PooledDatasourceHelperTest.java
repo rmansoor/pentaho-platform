@@ -149,8 +149,9 @@ public class PooledDatasourceHelperTest {
     try {
       PooledDatasourceHelper.setupPooledDataSource( con );
       fail( "Expecting the exception to be thrown" );
-    } catch ( DBDatasourceServiceException ex ) {
-      assertNotNull( ex );
+    } catch ( DialectNotAvailableException ex ) {
+      // CWBA-869: not wrapped, so start-up logs it as one warning
+      assertThat( ex.getMessage(), containsString( "No dialect" ) );
     }
 
   }
@@ -230,6 +231,17 @@ public class PooledDatasourceHelperTest {
       assertNotNull( ex );
     }
 
+  }
+
+  /** CWBA-869: a kept connection with no type and no dialect is "no dialect", which start-up logs as a warning. */
+  @Test( expected = DialectNotAvailableException.class )
+  public void testConvertWithNoTypeAndNoDialectSaysNoDialect() throws Exception {
+    IDatabaseConnection noType = mock( IDatabaseConnection.class );
+    when( noType.getName() ).thenReturn( "SampleData" );
+    when( noType.getDatabaseType() ).thenReturn( null );
+    IDatabaseDialectService none = mock( IDatabaseDialectService.class );
+    when( none.getDialect( noType ) ).thenReturn( null );
+    PooledDatasourceHelper.convert( noType, () -> none );
   }
 
   @Test

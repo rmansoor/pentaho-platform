@@ -39,6 +39,8 @@ public class PooledDatasourceSystemListener extends NonPooledDatasourceSystemLis
       } else {
         ds = PooledDatasourceHelper.getJndiDataSource( connection.getDatabaseName() );
       }
+    } catch ( DialectNotAvailableException e ) {
+      warnNoDialect( connection );
     } catch ( DBDatasourceServiceException e ) {
 
       Logger.error( this, Messages.getInstance().getErrorString(
