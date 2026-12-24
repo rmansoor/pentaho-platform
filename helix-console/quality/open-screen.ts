@@ -14,6 +14,8 @@ const ANSWERS: Array<{ path: RegExp; type: string; body: string }> = [
   { path: /^\/pentaho\/plugin\/reporting\/api\/jobs\/config$/, type: 'application/json', body: '{"supportAsync":false}' },
   { path: /^\/pentaho\/api\/repos\/[^/]+\/report$/, type: 'text/html', body: frame('Sample report') },
   { path: /^\/pentaho\/plugin\/sample\/page$/, type: 'text/html', body: frame('Sample plugin page') },
+  // the old samples' preview (CWBA-525): nothing left, as on a new server, so Maintenance shows no clean-up card
+  { path: /^\/pentaho\/api\/system\/legacy-samples$/, type: 'application/json', body: '{"items":[],"dryRun":true,"applied":false}' },
 ];
 
 /** Opens a screen with its data loaded and nothing moving, and fails if it needs a real server. */
