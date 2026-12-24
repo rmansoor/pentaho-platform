@@ -1021,7 +1021,12 @@
             </overlay>
           </overlays>
           <outputDirectory>${project.build.directory}</outputDirectory>
-          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**</packagingExcludes>
+          <!-- CWBA-872: Metro's webservices-rt / webservices-api carry their own Jakarta XML Binding
+               (API, runtime, core, txw2). The separate jars below hold the same classes at other versions; which copy a
+               class came from depended on the order Tomcat listed WEB-INF/lib, and a runtime class from one copy calling
+               a core class from the other stopped start-up (NoSuchMethodError XmlFactory.createTransformerFactory).
+               Only Metro's copy ships. -->
+          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar</packagingExcludes>
         </configuration>
       </plugin>
       <plugin>
