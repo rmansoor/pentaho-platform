@@ -21,11 +21,32 @@ describe('Connections and models: databases and models', () => {
     await open();
     await screen.findByRole('list', { name: 'Databases and models' });
 
-    expect(names()).toEqual(['AgileBI', 'SampleData', 'SampleData', 'SteelWheels', 'steel-wheels.xmi']);
+    // a metadata model is shown without its .xmi (CWBA-785, C1)
+    expect(names()).toEqual(['AgileBI', 'SampleData', 'SampleData', 'SteelWheels', 'steel-wheels']);
     expect(within(items()[1]!).getByText('Database connection · Hypersonic · localhost:9001/SampleData (JNDI)')).toBeInTheDocument();
-    expect(within(items()[3]!).getByRole('link', { name: 'Export SteelWheels' })).toHaveAttribute('download');
-    // Connections have no export.
-    expect(within(items()[0]!).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('gives each row a labelled Edit and a menu with Export and Delete (CWBA-785, C1)', async () => {
+    const user = userEvent.setup();
+    await open();
+    await screen.findByRole('list', { name: 'Databases and models' });
+
+    // a connection: Edit as text, and only Delete in the menu (connections have no export)
+    expect(within(items()[0]!).getByRole('button', { name: 'Edit AgileBI' })).toHaveTextContent('Edit');
+    await user.click(within(items()[0]!).getByRole('button', { name: 'More actions for AgileBI' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Delete']);
+    await user.keyboard('{Escape}');
+
+    // a model: Export and Delete
+    await user.click(within(items()[3]!).getByRole('button', { name: 'More actions for SteelWheels' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Export', 'Delete']);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.getAttribute('href')).toBe('#SteelWheels.mondrian.xml');
+      expect(this.hasAttribute('download')).toBe(true);
+    });
+    await user.click(screen.getByRole('menuitem', { name: 'Export' }));
+    expect(click).toHaveBeenCalledTimes(1);
+    click.mockRestore();
   });
 
   it('filters by type with counts, and by search', async () => {
@@ -37,7 +58,7 @@ describe('Connections and models: databases and models', () => {
     expect(names()).toEqual(['SampleData', 'SteelWheels']);
     await user.click(screen.getByRole('button', { name: 'All' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search data sources' }), 'steel');
-    expect(names()).toEqual(['SteelWheels', 'steel-wheels.xmi']);
+    expect(names()).toEqual(['SteelWheels', 'steel-wheels']);
   });
 
   it('deletes after a warning about what depends on it', async () => {
@@ -45,7 +66,8 @@ describe('Connections and models: databases and models', () => {
     await open();
     await screen.findByRole('list', { name: 'Databases and models' });
 
-    await user.click(screen.getByRole('button', { name: 'Delete AgileBI' }));
+    await user.click(within(items()[0]!).getByRole('button', { name: 'More actions for AgileBI' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete "AgileBI"?' });
     expect(dialog).toHaveTextContent('will stop working');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -72,9 +94,10 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(WITH_WIZARD));
     await screen.findByRole('list', { name: 'Databases and models' });
     expect(await within(items()[2]!).findByRole('link', { name: 'Edit the model SteelWheels' })).toHaveAttribute('href', inConsole(`${D}analysis/SteelWheels`, 'SteelWheels'));
-    expect(within(items()[3]!).getByRole('link', { name: 'Edit the model steel-wheels.xmi' })).toHaveAttribute('href', inConsole(`${D}metadata/steel-wheels.xmi`, 'steel-wheels.xmi'));
+    expect(within(items()[3]!).getByRole('link', { name: 'Edit the model steel-wheels' })).toHaveAttribute('href', inConsole(`${D}metadata/steel-wheels.xmi`, 'steel-wheels'));
     // a wizard data source opens its metadata domain
-    expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV.xmi' })).toHaveAttribute('href', inConsole(`${D}metadata/Sample_CSV.xmi`, 'Sample_CSV.xmi'));
+    expect(within(items()[4]!).getByRole('link', { name: 'Edit the model Sample_CSV' })).toHaveAttribute('href', inConsole(`${D}metadata/Sample_CSV.xmi`, 'Sample_CSV'));
+    expect(within(items()[4]!).getByText('Wizard model')).toBeInTheDocument();
     // not connections
     expect(editLink(0)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'New model' })).toHaveAttribute('href', inConsole(D, 'Models'));
@@ -86,7 +109,7 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     for (const [link, title, page] of [
       ['New model', 'Models', D],
       ['Edit the model SteelWheels', 'SteelWheels', `${D}analysis/SteelWheels`],
-      ['Edit the model steel-wheels.xmi', 'steel-wheels.xmi', `${D}metadata/steel-wheels.xmi`],
+      ['Edit the model steel-wheels', 'steel-wheels', `${D}metadata/steel-wheels.xmi`],
     ] as const) {
       await user.click(await screen.findByRole('link', { name: link }));
       expect(await screen.findByRole('tab', { name: title, selected: true })).toBeInTheDocument();
@@ -118,7 +141,7 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     expect(editLink(3)).not.toBeInTheDocument();
     expect(editLink(4)).not.toBeInTheDocument();
     // the other actions are still there
-    expect(within(items()[3]!).getByRole('button', { name: 'Delete steel-wheels.xmi' })).toBeInTheDocument();
+    expect(within(items()[3]!).getByRole('button', { name: 'More actions for steel-wheels' })).toBeInTheDocument();
   });
 
   it('shows no designer actions when the plugin is missing or the user may not design models', async () => {
