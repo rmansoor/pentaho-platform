@@ -58,7 +58,7 @@ test('A folder downloaded, deleted and uploaded again has the same files', { tag
   const parent = await newFolder('round-trip');
   const folder = `${parent}/Monthly reports`;
   await server.createFolder(folder);
-  const files = [REPORT.file, 'Product Sales.prpt'];
+  const files = [REPORT.file, 'Stock-outs.prpt'];
   for (const file of files) await server.copyInto(folder, `${REPORT.folder}/${file}`);
   const before = await Promise.all(files.map((file) => server.read(`${folder}/${file}`)));
 
@@ -84,7 +84,7 @@ test('A folder downloaded, deleted and uploaded again has the same files', { tag
 });
 
 /** A report whose HTML output is one file; others write each picture next to it. */
-const SCHEDULED = { file: 'Income Statement (report).prpt', title: 'Income Statement' };
+const SCHEDULED = { file: 'Returns by Reason.prpt', title: 'Returns by Reason' };
 
 /** The files a schedule wrote: they have its name, with a number from the second one on. */
 const outputs = async (server: Server, folder: string, name: string) => (await server.list(folder)).filter((file) => file.startsWith(name));

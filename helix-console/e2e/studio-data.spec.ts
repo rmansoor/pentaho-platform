@@ -40,8 +40,8 @@ const starts: Record<string, (bytes: Buffer) => boolean> = {
   xlsx: (b) => b.subarray(0, 4).toString('latin1') === 'PK\u0003\u0004',
   rtf: (b) => b.subarray(0, 5).toString() === '{\\rtf',
   html: (b) => /<html/i.test(b.toString()) && /<table/i.test(b.toString()),
-  csv: (b) => b.includes('Trains') && !/<html/i.test(b.toString()),
-  txt: (b) => b.includes('Trains') && !/<html/i.test(b.toString()),
+  csv: (b) => b.includes('Garden') && !/<html/i.test(b.toString()),
+  txt: (b) => b.includes('Garden') && !/<html/i.test(b.toString()),
   eml: (b) => /MIME-Version/i.test(b.toString()),
 };
 
@@ -70,10 +70,10 @@ test('A report downloads in every format it offers', { tag: ['@RPT-07'] }, async
 test('The sample data sources are listed, and an analysis can be exported', { tag: ['@DS-01', '@DS-03'] }, async ({ page }) => {
   await page.goto('/pentaho/console/connections');
   const list = page.getByRole('list', { name: 'Databases and models' });
-  await page.getByRole('searchbox', { name: 'Search data sources' }).fill('steelwheels');
-  await expect(list.getByRole('listitem').filter({ hasText: 'Analysis' })).toContainText('SteelWheels');
+  await page.getByRole('searchbox', { name: 'Search data sources' }).fill('retail');
+  await expect(list.getByRole('listitem').filter({ hasText: 'Analysis' })).toContainText('Retail');
   const started = page.waitForEvent('download');
-  await list.getByRole('link', { name: 'Export SteelWheels', exact: true }).click();
+  await list.getByRole('link', { name: 'Export Retail', exact: true }).click();
   const bytes = readFileSync(await (await started).path());
   // the Mondrian schema, alone or in a zip
   expect(bytes.includes('<Schema') || bytes.subarray(0, 2).toString() === 'PK').toBe(true);
@@ -85,7 +85,7 @@ const fillConnection = async (sheet: Locator, name: string, password: string) =>
   await sheet.getByLabel('Database type').selectOption({ label: 'Hypersonic' });
   await sheet.getByLabel('Server (host name)').fill('localhost');
   await sheet.getByLabel('Port').fill('9001');
-  await sheet.getByLabel('Database name').fill('sampledata');
+  await sheet.getByLabel('Database name').fill('retail');
   await sheet.getByLabel('User name').fill('pentaho_user');
   await sheet.getByLabel('Password').fill(password);
 };
@@ -105,7 +105,7 @@ test('A new connection is saved, listed, opened again without its password, and 
     const row = page.getByRole('list', { name: 'Databases and models' }).getByRole('listitem').filter({ hasText: name });
     await row.getByRole('button', { name: `Edit ${name}` }).click();
     const edit = page.getByRole('dialog', { name: `Edit "${name}"` });
-    await expect(edit.getByLabel('Database name')).toHaveValue('sampledata');
+    await expect(edit.getByLabel('Database name')).toHaveValue('retail');
     await expect(edit.getByLabel('Password'), 'the saved password is never sent back').toHaveValue('');
     await page.keyboard.press('Escape');
     await expect(edit).toBeHidden();
@@ -134,7 +134,7 @@ test('Test connection tells a right password from a wrong one, and uses the save
     await expect(answer).toContainText('refused the user name or password', { timeout: 30_000 });
     await sheet.getByLabel('Password').fill('password');
     await test();
-    await expect(answer).toContainText('Connected to "sampledata".', { timeout: 30_000 });
+    await expect(answer).toContainText('Connected to "retail".', { timeout: 30_000 });
     await sheet.getByRole('button', { name: 'Create connection' }).click();
     await expect(sheet).toBeHidden();
 
@@ -142,7 +142,7 @@ test('Test connection tells a right password from a wrong one, and uses the save
     const edit = page.getByRole('dialog', { name: `Edit "${name}"` });
     await expect(edit.getByLabel('Password')).toHaveValue('');
     await test();
-    await expect(edit.getByRole('status'), 'the saved password').toContainText('Connected to "sampledata".', { timeout: 30_000 });
+    await expect(edit.getByRole('status'), 'the saved password').toContainText('Connected to "retail".', { timeout: 30_000 });
     await edit.getByLabel('Server (host name)').fill('127.0.0.1');
     await test();
     await expect(edit.getByRole('status'), 'another address').toContainText('Type the password to test this');
