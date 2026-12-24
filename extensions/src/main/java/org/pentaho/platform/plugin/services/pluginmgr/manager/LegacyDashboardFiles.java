@@ -17,6 +17,8 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -43,6 +45,8 @@ import java.util.regex.Pattern;
  * {@code /public} and {@code /home} are searched; {@code /etc} is the server's own.
  */
 public final class LegacyDashboardFiles {
+  private static final Logger log = LoggerFactory.getLogger( LegacyDashboardFiles.class );
+
 
   /** The packages that, all installed, keep these files working. */
   public static final List<String> PACKAGES = List.of( "pentaho-cdf", "cda", "cgg", "pentaho-cdf-dd" );
@@ -137,8 +141,14 @@ public final class LegacyDashboardFiles {
       @Override
       public List<RepositoryFile> children( String folderPath ) {
         try {
-          return repo.getChildren( new RepositoryRequest( folderPath, true, 1, "*" ) );
+          // A RepositoryRequest names the folder by its id, not its path
+          RepositoryFile folder = repo.getFile( folderPath );
+          if ( folder == null || !folder.isFolder() ) {
+            return List.of();
+          }
+          return repo.getChildren( new RepositoryRequest( String.valueOf( folder.getId() ), true, 1, "*" ) );
         } catch ( RuntimeException e ) {
+          log.warn( "Plugin Manager: the legacy dashboards check could not list " + folderPath, e );
           return List.of();
         }
       }
