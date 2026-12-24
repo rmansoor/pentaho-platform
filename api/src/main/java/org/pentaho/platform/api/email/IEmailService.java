@@ -20,8 +20,8 @@
 
 package org.pentaho.platform.api.email;
 
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
+import javax.mail.Session;
+import javax.mail.internet.MimeMessage;
 
 /**
  * The Email Service used in the Pentaho Platform

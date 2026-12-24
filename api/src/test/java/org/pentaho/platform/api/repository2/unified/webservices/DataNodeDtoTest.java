@@ -20,12 +20,12 @@
 
 package org.pentaho.platform.api.repository2.unified.webservices;
 
-import org.junit.jupiter.api.Test;
+import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.Assert.assertEquals;
 
 /**
  * Created by efreitas on 27-07-2018.

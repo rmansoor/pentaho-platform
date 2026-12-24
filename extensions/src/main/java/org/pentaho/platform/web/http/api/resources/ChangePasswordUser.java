@@ -20,7 +20,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
-import jakarta.xml.bind.annotation.XmlRootElement;
+import javax.xml.bind.annotation.XmlRootElement;
 
 @XmlRootElement( name = "ChangePasswordUser" )
 public class ChangePasswordUser {

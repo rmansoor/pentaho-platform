@@ -23,7 +23,7 @@ package org.pentaho.platform.web.http.filters;
 import org.junit.Test;
 import org.springframework.mock.web.MockFilterConfig;
 
-import jakarta.servlet.ServletException;
+import javax.servlet.ServletException;
 
 public class CheckRefererFilterTest {
 

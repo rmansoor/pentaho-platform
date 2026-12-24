@@ -14,16 +14,15 @@
  * See the GNU Lesser General Public License for more details.
  *
  *
- * Copyright (c) 2002-2024 Hitachi Vantara. All rights reserved.
+ * Copyright (c) 2002-2018 Hitachi Vantara. All rights reserved.
  *
  */
 
 package org.pentaho.platform.api.engine.security.userroledao;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.Assert.*;
 import java.lang.reflect.Constructor;
-
-import static org.junit.jupiter.api.Assertions.fail;
+import org.junit.Test;
 
 public class AccessDeniedExceptionTest {
 

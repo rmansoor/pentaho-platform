@@ -20,8 +20,8 @@
 
 package org.pentaho.platform.util;
 
-import jakarta.mail.Authenticator;
-import jakarta.mail.PasswordAuthentication;
+import javax.mail.Authenticator;
+import javax.mail.PasswordAuthentication;
 
 /**
  * Password Authenticator for Pentaho stored encrypted passwords.

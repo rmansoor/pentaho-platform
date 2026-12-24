@@ -20,8 +20,8 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.core.Response;
 
 public class UnauthorizedException extends WebApplicationException {
 

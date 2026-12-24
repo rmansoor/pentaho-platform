@@ -20,7 +20,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
-import jakarta.xml.bind.annotation.XmlRootElement;
+import javax.xml.bind.annotation.XmlRootElement;
 
 /**
  * POJO to simply represent authentication providers in SystemResource endpoints

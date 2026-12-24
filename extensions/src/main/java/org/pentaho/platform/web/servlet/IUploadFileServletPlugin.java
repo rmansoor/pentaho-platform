@@ -20,7 +20,7 @@
 
 package org.pentaho.platform.web.servlet;
 
-import jakarta.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpServletResponse;
 
 /**
  * Allows a platform plugin to provide it's own file uploading capability which is not currently supported in
