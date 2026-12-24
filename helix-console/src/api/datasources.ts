@@ -18,6 +18,13 @@ const BASE = `${PLUGIN_ROOT}/data-access/api/datasource`;
 
 export type DataSourceKind = 'jdbc' | 'analysis' | 'metadata' | 'dsw';
 
+/**
+ * The name to show for a data source: metadata models are stored as "<name>.xmi", and the file extension means nothing
+ * to users (CWBA-785, C1). The id stays as it is for every request.
+ */
+export const dataSourceName = (source: { kind: DataSourceKind; id: string }): string =>
+  source.kind === 'metadata' || source.kind === 'dsw' ? source.id.replace(/\.xmi$/i, '') : source.id;
+
 /** "Database connection", "Analysis"…, in the console's language. */
 export const dataSourceLabel = (kind: DataSourceKind): string => t(`datasources.kind.${kind}`);
 
