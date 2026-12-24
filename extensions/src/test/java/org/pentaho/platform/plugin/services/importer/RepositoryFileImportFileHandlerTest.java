@@ -126,6 +126,29 @@ public class RepositoryFileImportFileHandlerTest {
     assertHasDefaultOwner( acl );
   }
 
+  // CWBA-853: a new file takes the description the import brings (the manifest's).
+  @Test
+  public void testImportNewFileKeepsTheDescriptionItWasGiven() throws Exception {
+    ImportTester tester = new ImportTestBuilder().build().initialSetup();
+    when( mockBundle.getDescription() ).thenReturn( " Net sales by month and channel. " );
+    tester.execute();
+
+    RepositoryFile repositoryFile = mockRepository.getFile( PATH + "/" + TARGET_RESOURCE_NAME );
+    assertNotNull( repositoryFile );
+    assertEquals( "Net sales by month and channel.", repositoryFile.getLocalePropertiesMap()
+      .get( RepositoryFile.DEFAULT_LOCALE ).getProperty( RepositoryFile.FILE_DESCRIPTION ) );
+  }
+
+  @Test
+  public void testImportNewFileWithoutADescriptionHasNone() throws Exception {
+    new ImportTestBuilder().build().initialSetup().execute();
+
+    RepositoryFile repositoryFile = mockRepository.getFile( PATH + "/" + TARGET_RESOURCE_NAME );
+    assertNotNull( repositoryFile );
+    assertNull( repositoryFile.getLocalePropertiesMap().get( RepositoryFile.DEFAULT_LOCALE )
+      .getProperty( RepositoryFile.FILE_DESCRIPTION ) );
+  }
+
   @Test
   public void testImportNewFileWithNoManifestNoEXT() throws Exception {
     ImportTestBuilder importTesterBuilder = new ImportTestBuilder();
