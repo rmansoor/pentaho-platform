@@ -63,11 +63,12 @@ public class PluginInventory {
    */
   static final Map<String, String> PARTS = partsMap();
   /**
-   * Plugins in the server's own assembly, listed as plugins that come with Helix. CDF, CDE, CDA and CGG are not: they
-   * are the optional Legacy dashboards packages (CWBA-773), plugins when installed with the Plugin Manager and plugins
-   * added by hand when copied in (a server upgraded from Pentaho).
+   * Plugins in the server's own assembly, listed as plugins that come with Helix. The build lists them in provides.json
+   * ({@code plugins}); this list is for servers whose provides.json is older than that. CDF, CDE, CDA and CGG are not
+   * here: they are the optional Legacy dashboards packages (CWBA-773), plugins when installed with the Plugin Manager
+   * and plugins added by hand when copied in (a server upgraded from Pentaho).
    */
-  static final Set<String> SHIPPED = Set.of( "monitoring-eventbus-plugin" );
+  static final Set<String> SHIPPED = Set.of( "monitoring-eventbus-plugin", "helix-prompt-libs" );
 
   private static Map<String, String> partsMap() {
     Map<String, String> m = new TreeMap<>();
@@ -101,10 +102,29 @@ public class PluginInventory {
   }
 
   /** Every plugin, sorted by id. */
+  /**
+   * The plugins that come with Helix: provides.json's {@code plugins}, written by the build from the server's own
+   * assembly, and {@link #SHIPPED} for a provides.json older than that list.
+   */
+  static Set<String> shipped( Path provides ) {
+    Set<String> out = new java.util.HashSet<>( SHIPPED );
+    if ( Files.isRegularFile( provides ) ) {
+      try {
+        for ( JsonNode p : JSON.readTree( provides.toFile() ).path( "plugins" ) ) {
+          out.add( p.asText() );
+        }
+      } catch ( IOException e ) {
+        log.warn( "Plugin Manager: {} can't be read: {}", provides, e.getMessage() );
+      }
+    }
+    return out;
+  }
+
   public List<InstalledPlugin> list() throws IOException {
     Set<String> running = Set.copyOf( registered.get() );
     // connector plugins installed while the server runs: their connectors are in use, the platform loads them at start
     Set<String> addedLive = org.pentaho.platform.plugin.services.connectors.Connectors.addedLive();
+    Set<String> shipped = shipped( folders.provides() );
     List<String> messages = loadMessages.get();
     Map<String, JsonNode> state = state();
     Map<String, InstalledPlugin> out = new TreeMap<>();
@@ -135,7 +155,7 @@ public class PluginInventory {
         String version = manifest != null ? manifest.version().toString() : versionOf( dir, folder );
         boolean part = manifest == null && PARTS.containsKey( folder );
         String origin = manifest != null ? InstalledPlugin.FROM_PACKAGE
-          : part || SHIPPED.contains( folder ) ? InstalledPlugin.FROM_HELIX : InstalledPlugin.FROM_ADDED;
+          : part || shipped.contains( folder ) ? InstalledPlugin.FROM_HELIX : InstalledPlugin.FROM_ADDED;
         out.put( folder, new InstalledPlugin( folder, name, version,
           manifest != null ? manifest.vendor() : null,
           manifest != null ? manifest.kind().json() : null,

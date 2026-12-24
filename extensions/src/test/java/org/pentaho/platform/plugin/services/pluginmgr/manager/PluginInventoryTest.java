@@ -235,6 +235,27 @@ public class PluginInventoryTest {
     assertEquals( "evil", p.name() );
   }
 
+  /** The plugins provides.json names come with Helix; others copied in are added; an older provides.json falls back. */
+  @Test
+  public void pluginsNamedInProvidesComeWithHelix() throws Exception {
+    plugin( "helix-prompt-libs", "<plugin name=\"helix-prompt-libs\" title=\"Report prompt libraries\"/>" );
+    plugin( "new-shipped", "<plugin name=\"new-shipped\"/>" );
+    plugin( "copied-in", "<plugin name=\"copied-in\"/>" );
+    // an older provides.json, without a plugins list: the built-in list still knows helix-prompt-libs
+    Path provides = Files.createDirectories( system.resolve( ".plugin-manager" ) ).resolve( "provides.json" );
+    Files.writeString( provides, "{\"schema\": 1, \"product\": \"helix-server\"}" );
+    Map<String, InstalledPlugin> all = list();
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "helix-prompt-libs" ).origin() );
+    assertEquals( InstalledPlugin.FROM_ADDED, all.get( "new-shipped" ).origin() );
+
+    Files.writeString( provides, "{\"schema\": 1, \"product\": \"helix-server\", "
+      + "\"plugins\": [\"helix-prompt-libs\", \"new-shipped\"]}" );
+    all = list();
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "helix-prompt-libs" ).origin() );
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "new-shipped" ).origin() );
+    assertEquals( InstalledPlugin.FROM_ADDED, all.get( "copied-in" ).origin() );
+  }
+
   @Test
   public void platformPartsAreMarkedAndLegacyDashboardsCopiedInAreAddedPlugins() throws Exception {
     plugin( "data-access", "<plugin name=\"data-access\"/>" );
