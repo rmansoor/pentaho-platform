@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Download, Link2, Play, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { Button, cn, IconButton, Menu, toast } from '@helix/ui';
-import { useRepoSource } from '../../api/repo-context';
+import { useRepoSource, useSession } from '../../api/repo-context';
 import {
   formatExtension,
   isViewable,
@@ -16,7 +16,7 @@ import {
   type ReportValues,
 } from '../../api/reports';
 import { ParameterField } from './ParameterField';
-import { useReportRun, type RunView } from './report-run';
+import { runFailureKey, useReportRun, type RunView } from './report-run';
 import { clearReportDataCache } from '../../api/report-jobs';
 import { t } from '../../i18n';
 
@@ -92,6 +92,7 @@ export function ReportViewer({
   onValuesChange?: (values: ReportValues) => void;
 }) {
   const source = useRepoSource();
+  const { data: session } = useSession();
   const { prompt, values, loading, error, change, reload } = useReportPrompt(file, initialValues);
   const [run, setRun] = useState<Run | null>(null);
   const [panel, setPanel] = useState<boolean | null>(null);
@@ -322,7 +323,13 @@ export function ReportViewer({
           {!message && view?.kind === 'running' && <RunProgress view={view} onCancel={cancel} />}
           {!message && (view?.kind === 'failed' || view?.kind === 'cancelled') && (
             <div role={view.kind === 'failed' ? 'alert' : 'status'} className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-fg-muted">
-              <p className="m-0">{view.kind === 'failed' ? t('files.report.failed', { message: view.message || t('files.report.failedUnknown') }) : t('files.report.cancelled')}</p>
+              <p className="m-0">{view.kind === 'failed' ? t(runFailureKey(view.message)) : t('files.report.cancelled')}</p>
+              {view.kind === 'failed' && view.message && session?.isAdministrator === true && (
+                <details className="max-w-[560px] text-left text-[12.5px]">
+                  <summary className="cursor-pointer text-center font-semibold">{t('files.report.details')}</summary>
+                  <p className="m-0 mt-1 whitespace-pre-wrap break-words font-mono">{view.message}</p>
+                </details>
+              )}
               <Button size="sm" icon={<Play size={15} aria-hidden="true" />} onClick={runAgain}>
                 {t('files.report.runAgain')}
               </Button>
