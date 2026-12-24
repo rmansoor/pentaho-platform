@@ -57,7 +57,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     licence: 'Lizenz: {licence}',
     installed: 'installiert von {by} am {at} ({how})',
   },
-  pipelineSettings: { title: 'Pipeline-Einstellungen', text: 'Ausführungsrichtlinie, Ordner zum Durchsuchen und die Assistenten-Einstellungen finden Sie auf der Startseite von Pipelines.', open: 'Pipelines öffnen', tab: 'Pipelines' },
+  pipelineSettings: { title: 'Pipeline-Einstellungen', text: 'Ausführungsrichtlinie, Ordner und Assistenten-Einstellungen finden Sie auf der Startseite von Pipelines.', open: 'Pipelines öffnen' },
   plugins: {
     loading: 'Plugins werden geladen…',
     caption: 'Installierte Plugins',

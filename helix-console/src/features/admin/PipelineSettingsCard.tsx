@@ -25,7 +25,7 @@ export function PipelineSettingsCard() {
       </span>
       <Link
         to="/content"
-        search={{ url: home, title: t('admin.pipelineSettings.tab') }}
+        search={{ url: home, title: entry.label }}
         className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
       >
         {t('admin.pipelineSettings.open')}

@@ -58,7 +58,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     licence: '许可证：{licence}',
     installed: '由 {by} 于 {at} 安装（{how}）',
   },
-  pipelineSettings: { title: '管道设置', text: '执行策略、可浏览的文件夹和助手设置位于 Pipelines 的起始页。', open: '打开 Pipelines', tab: 'Pipelines' },
+  pipelineSettings: { title: '管道设置', text: '执行策略、文件夹和助手设置位于 Pipelines 的起始页。', open: '打开 Pipelines' },
   plugins: {
     loading: '正在加载插件…',
     caption: '已安装的插件',
