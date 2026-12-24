@@ -41,14 +41,18 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class HsqldbStartupListener implements ServletContextListener {
 
   private static final Log logger = LogFactory.getLog( HsqldbStartupListener.class );
+
+  /** The legacy databases served on this server (hsqldb-legacy-databases): no seed script ships for them. */
+  private final Set<String> legacyDatabases = new HashSet<>();
   private int dbPort = 9001; // default
 
   /**
@@ -127,12 +131,32 @@ public class HsqldbStartupListener implements ServletContextListener {
   }
 
   private Map<String, String> getDatabases( ServletContext ctx ) {
-    HashMap<String, String> map = new LinkedHashMap<String, String>();
-    String dbs = ctx.getInitParameter( "hsqldb-databases" ); //$NON-NLS-1$
+    Map<String, String> map = parseDatabases( ctx.getInitParameter( "hsqldb-databases" ) ); //$NON-NLS-1$
+    // CWBA-525: a database no build ships any more is served only where its files exist already (a server updated
+    // from a build that had it), so its old content keeps working. A new server has no such files.
+    for ( Map.Entry<String, String> legacy : parseDatabases( ctx.getInitParameter( "hsqldb-legacy-databases" ) ).entrySet() ) { //$NON-NLS-1$
+      if ( map.containsKey( legacy.getKey() ) ) {
+        continue;
+      }
+      if ( hasDatabaseFiles( legacy.getValue() ) ) {
+        logger.info( String.format( "HsqldbStartupListener: serving the legacy database %s: its files exist (%s)", //$NON-NLS-1$
+          legacy.getKey(), legacy.getValue() ) );
+        map.put( legacy.getKey(), legacy.getValue() );
+        legacyDatabases.add( legacy.getKey() );
+      } else {
+        logger.debug( String.format( "HsqldbStartupListener: legacy database %s has no files (%s): not served", //$NON-NLS-1$
+          legacy.getKey(), legacy.getValue() ) );
+      }
+    }
+    return map;
+  }
+
+  /** "name@url,name@url" as name to url, in order; a malformed entry is logged and left out. */
+  static Map<String, String> parseDatabases( String dbs ) {
+    Map<String, String> map = new LinkedHashMap<>();
     if ( dbs != null ) {
-      String[] dbEntries = dbs.split( "," ); //$NON-NLS-1$
-      for ( int i = 0; i < dbEntries.length; i++ ) {
-        String[] entry = dbEntries[i].split( "@" ); //$NON-NLS-1$
+      for ( String dbEntry : dbs.split( "," ) ) { //$NON-NLS-1$
+        String[] entry = dbEntry.trim().split( "@" ); //$NON-NLS-1$
         if ( ( entry.length != 2 ) || ( StringUtils.isEmpty( entry[0] ) ) || ( StringUtils.isEmpty( entry[1] ) ) ) {
           logger.error(
             Messages.getErrorString( "HsqlDatabaseStartupListener.ERROR_0001_HSQLDB_ENTRY_MALFORMED" ) ); //$NON-NLS-1$
@@ -142,6 +166,18 @@ public class HsqldbStartupListener implements ServletContextListener {
       }
     }
     return map;
+  }
+
+  /**
+   * Whether a file database exists already: HSQLDB keeps it as {@code <path>.properties} and {@code <path>.script}
+   * (relative paths from the server's working folder, as HSQLDB resolves them). Other URLs (mem:) never do.
+   */
+  static boolean hasDatabaseFiles( String url ) {
+    if ( !url.startsWith( "file:" ) ) { //$NON-NLS-1$
+      return false;
+    }
+    String path = url.substring( "file:".length() ); //$NON-NLS-1$
+    return new File( path + ".properties" ).isFile() || new File( path + ".script" ).isFile(); //$NON-NLS-1$ //$NON-NLS-2$
   }
 
   /**
@@ -200,6 +236,10 @@ public class HsqldbStartupListener implements ServletContextListener {
    */
   private void loadDatabaseFromScriptWithUrl( String dbName, String scriptPath, String configUrl ) {
     File scriptFile = new File( scriptPath );
+    if ( !scriptFile.exists() && legacyDatabases.contains( dbName ) ) {
+      logger.debug( String.format( "No seed script for the legacy database %s, as expected", dbName ) ); //$NON-NLS-1$
+      return;
+    }
     if ( !scriptFile.exists() ) {
       logger.warn( String.format( "Script file not found for database %s: %s", dbName, scriptPath ) ); //$NON-NLS-1$
       return;

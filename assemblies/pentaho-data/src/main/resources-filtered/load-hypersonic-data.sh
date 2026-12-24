@@ -55,16 +55,6 @@ fi
 
 echo "classpath is $THE_CLASSPATH"
 
-# Load sampledata script
-echo "Loading sampledata..."
-"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/sampledata,user=SA,password= "$DIR_REL"/../data/hsqldb/sampledata.script
-
-if [ $? -eq 0 ]; then
-  echo "Sampledata loaded successfully"
-else
-  echo "Error loading sampledata"
-fi
-
 echo "Loading healthcare..."
 "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "$DIR_REL"/../data/hsqldb/healthcare.script
 if [ $? -eq 0 ]; then
