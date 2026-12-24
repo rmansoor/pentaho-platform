@@ -92,6 +92,11 @@ java -cp "$W/lib/*:/tmp/spec" MetadataBuilder /tmp/spec/healthcare.json ../../..
 java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:/tmp/spec" MetadataBuilder --verify .../healthcare.xmi jdbc:hsqldb:file:/path/healthcaredb
 ```
 
+Numeric ids and years that a model lists as they are (columns ending in `_ID` or `YEAR`) get the mask `0`
+(`plain_numbers` in `metadata_spec.py`). Without a mask, reports show them with a thousands separator (`25,722`,
+`2,024`), and a format set in the report doesn't help: a Quick report's fields take the metadata's formatting
+(`allow-metadata-attributes`).
+
 `MondrianCheck.java` checks a Mondrian schema against its seed script: it loads the script into an in-memory HSQLDB and
 runs every visible measure of every cube against every level of every dimension of that cube (523 queries for
 `Retail`, 709 for `SaaS`):
