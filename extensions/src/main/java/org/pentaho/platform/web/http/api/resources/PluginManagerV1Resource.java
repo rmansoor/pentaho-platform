@@ -210,6 +210,10 @@ public class PluginManagerV1Resource {
       body.put( "data", p.data() );
       body.put( "signIn", p.signIn() || SignInSafety.appliesTo( folders.system(), p.id() ) );
       body.put( "warnings", p.warnings() );
+      if ( p.action() == PluginStager.Action.INSTALL ) {
+        // a new connector-only plugin is added at once on install (CWBA-633), so the question can say so (CWBA-840)
+        body.put( "appliesNow", LiveConnectorInstall.wouldApplyNow( folders.system(), config, upload, fileName ).isEmpty() );
+      }
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
       return refusedResponse( e.refusals() );

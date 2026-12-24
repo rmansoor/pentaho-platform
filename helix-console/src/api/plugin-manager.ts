@@ -27,6 +27,10 @@ const pluginSchema = z.object({
   signIn: z.boolean().nullish(),
   /** A previous version is kept, so it can be rolled back. */
   canRollBack: z.boolean().nullish(),
+  /** The version Roll back puts back (CWBA-841); an older server doesn't say. */
+  previousVersion: z.string().nullish(),
+  /** That version didn't load the last time it was used here (CWBA-841). */
+  previousFailed: z.boolean().nullish(),
   /** A part of the platform, not a plugin a customer installs (CWBA-761): hidden unless asked for. */
   part: z.boolean().nullish(),
   /** The plugin that needs this part (cda: pentaho-cdf-dd). */
@@ -117,6 +121,15 @@ export interface PluginPreview {
   data: string[];
   signIn: boolean;
   warnings: string[];
+  /** A new connector-only plugin is added at once on install, no restart (CWBA-633, CWBA-840). */
+  appliesNow?: boolean | null;
+}
+
+/** What staging answered: a connector-only install may already be in use (CWBA-633, CWBA-840). */
+export interface StageResult {
+  appliedNow: boolean;
+  connectors: string[];
+  connectorProblems: string[];
 }
 
 export interface PluginRefusal {
@@ -128,7 +141,8 @@ export interface PluginRefusal {
 export interface PluginActions {
   /** Checks a package and says what would change; stages nothing. */
   check(file: File): Promise<PluginPreview>;
-  stage(file: File, action: 'install' | 'upgrade', ticket?: string): Promise<void>;
+  /** Stages it; a new connector-only plugin is applied at once and says so (appliedNow). */
+  stage(file: File, action: 'install' | 'upgrade', ticket?: string): Promise<StageResult>;
   rollback(id: string, ticket?: string): Promise<void>;
   /** Cancels the change waiting for the next start. */
   cancel(id: string): Promise<void>;
@@ -175,6 +189,13 @@ const pluginPreviewSchema = z.object({
   data: z.array(z.string()),
   signIn: z.boolean(),
   warnings: z.array(z.string()),
+  appliesNow: z.boolean().nullish(),
+});
+
+const stageResultSchema = z.object({
+  appliedNow: z.boolean().nullish(),
+  connectors: z.array(z.string()).nullish(),
+  connectorProblems: z.array(z.string()).nullish(),
 });
 
 const scriptTokenSchema = z.object({
@@ -243,7 +264,11 @@ export const httpPluginActions: PluginActions = {
   },
   async stage(file, action, ticket) {
     const path = `${PLUGIN_MANAGER_ROOT}/${action}`;
-    await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json', headers: ticketHeader(ticket) }), path);
+    const response = await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json', headers: ticketHeader(ticket) }), path);
+    // an older server answers without these: staged for the next start
+    const body = stageResultSchema.safeParse(await response.json().catch(() => ({})));
+    const r = body.success ? body.data : {};
+    return { appliedNow: r.appliedNow === true, connectors: r.connectors ?? [], connectorProblems: r.connectorProblems ?? [] };
   },
   async rollback(id, ticket) {
     const path = pluginPath(id, 'rollback');

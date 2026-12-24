@@ -170,7 +170,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
       id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
       builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk', origin: 'package',
       sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
-      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true,
+      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true, previousVersion: '0.1.0',
     },
     { id: 'helix-sso', name: 'Helix SSO', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', signIn: true, canRollBack: true },
   ],
