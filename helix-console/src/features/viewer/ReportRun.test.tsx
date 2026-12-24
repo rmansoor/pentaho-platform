@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
+import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { parseJobStatus } from '../../api/report-jobs';
 import { wireLinks } from './ReportViewer';
 
 const REPORT = '/view?path=/public/Steel Wheels/Reports/Inventory List.prpt';
 
 /** A fake reporting plugin: background runs that need `steps` status calls to finish. */
-function fakeJobs({ steps = 1, finalStatus = 'FINISHED', rowLimit = false, supportAsync = true } = {}) {
+function fakeJobs({ steps = 1, finalStatus = 'FINISHED', rowLimit = false, supportAsync = true, errorMessage = 'Query timed out' } = {}) {
   const log: string[] = [];
   let polls = 0;
   let cancelled = false;
@@ -34,7 +35,7 @@ function fakeJobs({ steps = 1, finalStatus = 'FINISHED', rowLimit = false, suppo
       if (url.endsWith('/jobs/job-1/status')) {
         polls++;
         const status = cancelled ? 'CANCELED' : polls >= steps ? finalStatus : 'WORKING';
-        return json({ status, progress: Math.min(100, polls * 30), row: polls * 10, totalRows: 40, generatedPage: polls, totalPages: 0, activity: 'AsyncGeneratingContentTitle', errorMessage: status === 'FAILED' ? 'Query timed out' : null, isQueryLimitReached: rowLimit });
+        return json({ status, progress: Math.min(100, polls * 30), row: polls * 10, totalRows: 40, generatedPage: polls, totalPages: 0, activity: 'AsyncGeneratingContentTitle', errorMessage: status === 'FAILED' ? errorMessage : null, isQueryLimitReached: rowLimit });
       }
       if (url.endsWith('/reporting/api/cache/clear')) return new Response(null, { status: 204 });
       return new Response('', { status: 404 });
@@ -76,10 +77,39 @@ describe('Report runs in the background (CWBA-365)', () => {
     expect(jobs.log.filter((l) => l.endsWith('/reserveId'))).toHaveLength(2);
   });
 
-  it('says why a run failed', async () => {
+  it('says why a run failed, in plain words', async () => {
     fakeJobs({ finalStatus: 'FAILED' });
     await renderApp(REPORT);
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the report: Query timed out");
+    expect(await screen.findByRole('alert')).toHaveTextContent('This report took too long to run.');
+  });
+
+  // CWBA-904: the engine's own text names the model's internal ids; a reader gets a plain sentence
+  it.each([
+    ['Failed to parse query'],
+    ['SqlOpenFormula.ERROR_0001 - Formula [BC_ORDERS].[BC_ORDERS_STATUS] references a column that is not visible'],
+  ])('a reader whose report fails getting its data gets a plain message: %s', async (engine) => {
+    fakeJobs({ finalStatus: 'FAILED', errorMessage: engine });
+    await renderApp(REPORT, createFixtureRepoSource({ user: 'pat', administrator: false }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("This report couldn't get its data. It may use fields you aren't allowed to see.");
+    expect(alert.textContent).not.toMatch(/parse query|SqlOpenFormula|BC_ORDERS|ERROR_/);
+    expect(within(alert).queryByText('Technical details')).not.toBeInTheDocument();
+  });
+
+  it("an administrator can still read the engine's text", async () => {
+    const user = userEvent.setup();
+    fakeJobs({ finalStatus: 'FAILED', errorMessage: 'Failed to parse query' });
+    await renderApp(REPORT);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("This report couldn't get its data.");
+    await user.click(within(alert).getByText('Technical details'));
+    expect(within(alert).getByText('Failed to parse query')).toBeVisible();
+  });
+
+  it('any other failure is "couldn\'t be run"', async () => {
+    fakeJobs({ finalStatus: 'FAILED', errorMessage: 'java.lang.IllegalStateException: layout' });
+    await renderApp(REPORT, createFixtureRepoSource({ user: 'pat', administrator: false }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("This report couldn't be run.");
   });
 
   it('notes a row limit', async () => {

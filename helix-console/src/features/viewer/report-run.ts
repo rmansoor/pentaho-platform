@@ -4,6 +4,17 @@ import { cancelJob, getJobsConfig, jobContentUrl, jobStatus, startJob, type JobS
 import { reportUrl, type ReportValues } from '../../api/reports';
 
 /** What the viewer shows for a run (CWBA-365). */
+/**
+ * The reporting engine's reason for a failed run is its own text ("Failed to parse query", a formula error naming the
+ * model's internal ids). Readers get a plain sentence instead (CWBA-904); the engine's text stays in the server log,
+ * and administrators can still read it under Technical details. A failure getting the report's data most often means
+ * the report uses fields or data the reader may not see.
+ */
+export function runFailureKey(message: string): 'files.report.noData' | 'files.report.tooLong' | 'files.report.runFailed' {
+  if (/timed? ?out|timeout/i.test(message)) return 'files.report.tooLong';
+  return /parse (the )?query|SqlOpenFormula|PentahoMetadata|MetadataQuery|ReportDataFactory/i.test(message) ? 'files.report.noData' : 'files.report.runFailed';
+}
+
 export type RunView =
   /** The server has no background runs: the frame loads the report itself, as before. */
   | { kind: 'direct'; src: string }
