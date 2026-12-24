@@ -9,6 +9,7 @@ import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { RefreshCachesCard } from './RefreshCachesCard';
 import { SampleUsersDialog } from './SampleUsersDialog';
+import { LegacySamplesDialog, useLegacySamples } from './LegacySamplesDialog';
 import { ClusterWarnings } from './ClusterWarnings';
 import { t } from '../../i18n';
 
@@ -16,10 +17,14 @@ const inputClass = 'h-10 rounded-control border border-border-strong bg-surface 
 
 /**
  * Maintenance (CWBA-786): what is done now and then. Clear the server's caches; clean up generated content (report
- * output, background runs) now or every day; make the sample users. The scheduler cluster's warnings show here too.
+ * output, background runs) now or every day; make the sample users; remove the old samples of an earlier version (shown
+ * only while some are left, CWBA-525). The scheduler cluster's warnings show here too.
  */
 export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
   const [samples, setSamples] = useState(false);
+  const [legacy, setLegacy] = useState(false);
+  // the old samples' preview: the card shows only while something of them is left (administrators only)
+  const legacyPreview = useLegacySamples(usersEditable);
   const jobs = useJobs();
   const scheduler = useSchedulerSource();
   const session = useSession();
@@ -142,6 +147,21 @@ export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
         </Card>
       )}
       <SampleUsersDialog open={samples} onClose={() => setSamples(false)} />
+
+      {usersEditable && (legacyPreview.data?.items.length ?? 0) > 0 && (
+        <Card className="flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="m-0 text-[17px] font-extrabold">{t('admin.legacy.title')}</h2>
+            <p className="m-0 mt-1 text-fg-muted">{t('admin.legacy.intro')}</p>
+          </div>
+          <div>
+            <Button size="sm" onClick={() => setLegacy(true)}>
+              {t('admin.legacy.open')}
+            </Button>
+          </div>
+        </Card>
+      )}
+      <LegacySamplesDialog open={legacy} onClose={() => setLegacy(false)} />
 
       <Dialog
         open={confirming}

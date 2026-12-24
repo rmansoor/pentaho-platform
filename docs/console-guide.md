@@ -686,6 +686,32 @@ stored encrypted for this server: after a move to another server, type them agai
 - **Automatic clean-up** runs every day at the time you choose and deletes generated files older than the age you set.
   **Turn on** / **Turn off**.
 - **Sample users:** see [Users](#users).
+- **Old samples** shows only on a server updated from a version that had the Steel Wheels samples and the SampleData
+  database. A new server never has them. See [Old samples](#old-samples).
+
+#### Old samples
+
+**Old samples…** first shows a preview: what would be removed and what stays, each with its reason. Nothing is removed
+until you choose **Remove**. The rules:
+
+- **Files** in `/public/Steel Wheels` are removed only if they are still as shipped by one of the versions that had them.
+  Transformations and jobs are removed only if they were never saved after they were imported. A file you changed or
+  added, or one that a schedule runs, stays. A folder goes only when nothing is left in it. The CDF, CDE and CDA samples
+  in `Steel Wheels/Dashboards` are never touched.
+- **Removed files go to the trash**, where an administrator can still restore them. Transformations and jobs are
+  deleted for good: in the trash they would still refer to the SampleData connection, which then couldn't go.
+- **The SteelWheels and SampleData analysis models, the steel-wheels metadata model and the SampleData connection** are
+  removed only if nothing that stays uses them: no file, dataset or other model names them, and no transformation or
+  job refers to the connection (also one in a trash). The preview says what uses one that stays. If one can't be removed,
+  the rest goes on, and the result says why.
+- **The SampleData database** is not deleted: once its connection is gone, its files
+  (`tomcat/bin/data/hsqldb/sampledatadb.*`) are renamed to `*.removed`. After the next restart the server no longer
+  serves it. To bring it back, rename the files back and restart.
+- **The old sample users** (suzy, pat, tiffany, bob, joe) are removed only if they own nothing, have no schedule, and
+  still have the password they were shipped with. The server checks the password itself and never shows it. A user whose
+  password was changed stays.
+
+Each removal writes a line to the audit log (`org.pentaho.helix.audit.legacy-samples`).
 
 ### Installed plugins
 

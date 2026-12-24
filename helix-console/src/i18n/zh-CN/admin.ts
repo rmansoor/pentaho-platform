@@ -341,6 +341,23 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleteAdministrator: '成员将失去管理员权限，并且此角色的共享条目将被移除。这可能导致所有人都无法进行管理。',
     deleteDescription: '成员将失去此角色赋予的权限，并且此角色的共享条目将被移除。',
   },
+  legacy: {
+    open: '旧示例…',
+    title: '旧示例',
+    intro: '此服务器仍有早期版本的 Steel Wheels 示例或 SampleData 数据库。查看可以删除的内容，然后删除。',
+    short: '早期版本的 Steel Wheels 和 SampleData',
+    description: '只删除仍与发布时相同、且未被保留内容使用的项。文件移到回收站。数据库文件重命名为 *.removed，不会删除。在您点击“删除”之前不会删除任何内容。',
+    checking: '正在检查剩余内容…',
+    nothing: '旧示例已全部清除。',
+    going: '{count, plural, other {将删除：# 项}}',
+    staying: '{count, plural, other {保留：# 项}}',
+    remove: '{count, plural, other {删除 # 项}}',
+    removing: '正在删除…',
+    removed: '{count, plural, other {旧示例：已删除 # 项。}}',
+    failed: '清理已停止：{message}',
+    restart: '完成。如果数据库已重命名，下次重启后将不再提供。',
+    kind: { file: '文件', folder: '文件夹', catalog: '分析模型', domain: '元数据模型', connection: '连接', database: '数据库', user: '用户' },
+  },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {
     open: '示例用户…',

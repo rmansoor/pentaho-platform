@@ -338,6 +338,24 @@ export const admin = {
     deleteAdministrator: 'Members lose administrator rights, and sharing entries for this role are removed. This can lock everyone out of administration.',
     deleteDescription: 'Members lose what the role gave them, and sharing entries for this role are removed.',
   },
+  /** The old samples' clean-up (CWBA-525): Steel Wheels and SampleData on a server updated from a version that had them. */
+  legacy: {
+    open: 'Old samples…',
+    title: 'Old samples',
+    intro: 'This server still has the Steel Wheels samples or the SampleData database of an earlier version. See what can go, then remove it.',
+    short: 'Steel Wheels and SampleData, from an earlier version',
+    description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. The database files are renamed to *.removed, not deleted. Nothing is removed until you press Remove.',
+    checking: 'Checking what is left…',
+    nothing: 'Nothing of the old samples is left.',
+    going: '{count, plural, one {Removed: # item} other {Removed: # items}}',
+    staying: '{count, plural, one {Stays: # item} other {Stays: # items}}',
+    remove: '{count, plural, one {Remove # item} other {Remove # items}}',
+    removing: 'Removing…',
+    removed: '{count, plural, one {Old samples: # item removed.} other {Old samples: # items removed.}}',
+    failed: 'The clean-up stopped: {message}',
+    restart: 'Done. If the database was renamed, it is no longer served after the next restart.',
+    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User' },
+  },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {
     open: 'Sample users…',

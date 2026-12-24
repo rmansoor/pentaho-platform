@@ -341,6 +341,23 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleteAdministrator: 'Les membres perdent leurs droits d’administrateur, et les partages accordés à ce rôle sont supprimés. Cela peut bloquer l’accès de tous à l’administration.',
     deleteDescription: 'Les membres perdent ce que le rôle leur accordait, et les partages accordés à ce rôle sont supprimés.',
   },
+  legacy: {
+    open: 'Anciens exemples…',
+    title: 'Anciens exemples',
+    intro: 'Ce serveur a encore les exemples Steel Wheels ou la base SampleData d’une version précédente. Voyez ce qui peut partir, puis retirez-le.',
+    short: 'Steel Wheels et SampleData, d’une version précédente',
+    description: 'Seul ce qui est encore tel que livré, et utilisé par rien de ce qui reste, est retiré. Les fichiers vont à la corbeille. Les fichiers de la base sont renommés en *.removed, pas supprimés. Rien n’est retiré avant que vous cliquiez sur Retirer.',
+    checking: 'Vérification de ce qui reste…',
+    nothing: 'Il ne reste rien des anciens exemples.',
+    going: '{count, plural, one {Retiré : # élément} other {Retirés : # éléments}}',
+    staying: '{count, plural, one {Reste : # élément} other {Restent : # éléments}}',
+    remove: '{count, plural, one {Retirer # élément} other {Retirer # éléments}}',
+    removing: 'Retrait…',
+    removed: '{count, plural, one {Anciens exemples : # élément retiré.} other {Anciens exemples : # éléments retirés.}}',
+    failed: 'Le nettoyage s’est arrêté : {message}',
+    restart: 'Terminé. Si la base a été renommée, elle n’est plus servie après le prochain redémarrage.',
+    kind: { file: 'Fichier', folder: 'Dossier', catalog: 'Modèle d’analyse', domain: 'Modèle de métadonnées', connection: 'Connexion', database: 'Base de données', user: 'Utilisateur' },
+  },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {
     open: 'Utilisateurs d’exemple…',
