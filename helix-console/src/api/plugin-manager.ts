@@ -31,6 +31,10 @@ const pluginSchema = z.object({
   signIn: z.boolean().nullish(),
   /** A previous version is kept, so it can be rolled back. */
   canRollBack: z.boolean().nullish(),
+  /** The version Roll back puts back (CWBA-841); an older server doesn't say. */
+  previousVersion: z.string().nullish(),
+  /** That version didn't load the last time it was used here (CWBA-841). */
+  previousFailed: z.boolean().nullish(),
   /** A part of the platform, not a plugin a customer installs (CWBA-761): hidden unless asked for. */
   part: z.boolean().nullish(),
   /** The plugin that needs this part (cda: pentaho-cdf-dd). */
@@ -65,10 +69,21 @@ const wantedSchema = z.object({
   steps: z.array(z.object({ kind: z.string(), id: z.string(), message: z.string().nullish() })).nullish(),
 });
 
+/** A staged change the last start couldn't apply (CWBA-839): undone, the server started without it. */
+const failedChangeSchema = z.object({
+  id: z.string(),
+  version: z.string().nullish(),
+  action: z.string().nullish(),
+  message: z.string().nullish(),
+  at: z.string().nullish(),
+  part: z.string().nullish(),
+});
+
 export const installedPluginsSchema = z.object({
   restartNeeded: z.boolean(),
   plugins: z.array(pluginSchema),
   pending: z.array(pendingSchema).nullish(),
+  failedChanges: z.array(failedChangeSchema).nullish(),
   wanted: wantedSchema.nullish(),
 });
 
@@ -94,6 +109,7 @@ export const LEGACY_DASHBOARDS_CSV_PATH = `${PLUGIN_MANAGER_ROOT}/legacy-dashboa
 export type InstalledPlugin = z.infer<typeof pluginSchema>;
 export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
 export type PendingPluginChange = z.infer<typeof pendingSchema>;
+export type FailedPluginChange = z.infer<typeof failedChangeSchema>;
 export type WantedReport = z.infer<typeof wantedSchema>;
 export type PluginStatus = InstalledPlugin['status'];
 
@@ -109,6 +125,15 @@ export interface PluginPreview {
   data: string[];
   signIn: boolean;
   warnings: string[];
+  /** A new connector-only plugin is added at once on install, no restart (CWBA-633, CWBA-840). */
+  appliesNow?: boolean | null;
+}
+
+/** What staging answered: a connector-only install may already be in use (CWBA-633, CWBA-840). */
+export interface StageResult {
+  appliedNow: boolean;
+  connectors: string[];
+  connectorProblems: string[];
 }
 
 export interface PluginRefusal {
@@ -120,10 +145,13 @@ export interface PluginRefusal {
 export interface PluginActions {
   /** Checks a package and says what would change; stages nothing. */
   check(file: File): Promise<PluginPreview>;
-  stage(file: File, action: 'install' | 'upgrade', ticket?: string): Promise<void>;
+  /** Stages it; a new connector-only plugin is applied at once and says so (appliedNow). */
+  stage(file: File, action: 'install' | 'upgrade', ticket?: string): Promise<StageResult>;
   rollback(id: string, ticket?: string): Promise<void>;
   /** Cancels the change waiting for the next start. */
   cancel(id: string): Promise<void>;
+  /** Stops listing a change the last start couldn't apply (CWBA-839). */
+  dismissFailed(id: string): Promise<void>;
   setEnabled(id: string, enabled: boolean, ticket?: string): Promise<void>;
   /** removeData also removes the data folders; the server wants the id repeated as confirmation. */
   remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
@@ -165,6 +193,13 @@ const pluginPreviewSchema = z.object({
   data: z.array(z.string()),
   signIn: z.boolean(),
   warnings: z.array(z.string()),
+  appliesNow: z.boolean().nullish(),
+});
+
+const stageResultSchema = z.object({
+  appliedNow: z.boolean().nullish(),
+  connectors: z.array(z.string()).nullish(),
+  connectorProblems: z.array(z.string()).nullish(),
 });
 
 const scriptTokenSchema = z.object({
@@ -233,7 +268,11 @@ export const httpPluginActions: PluginActions = {
   },
   async stage(file, action, ticket) {
     const path = `${PLUGIN_MANAGER_ROOT}/${action}`;
-    await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json', headers: ticketHeader(ticket) }), path);
+    const response = await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json', headers: ticketHeader(ticket) }), path);
+    // an older server answers without these: staged for the next start
+    const body = stageResultSchema.safeParse(await response.json().catch(() => ({})));
+    const r = body.success ? body.data : {};
+    return { appliedNow: r.appliedNow === true, connectors: r.connectors ?? [], connectorProblems: r.connectorProblems ?? [] };
   },
   async rollback(id, ticket) {
     const path = pluginPath(id, 'rollback');
@@ -241,6 +280,10 @@ export const httpPluginActions: PluginActions = {
   },
   async cancel(id) {
     const path = `${PLUGIN_MANAGER_ROOT}/pending/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async dismissFailed(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/failed-changes/${encodeURIComponent(id)}`;
     await ok(await send('DELETE', path), path);
   },
   async setEnabled(id, enabled, ticket) {

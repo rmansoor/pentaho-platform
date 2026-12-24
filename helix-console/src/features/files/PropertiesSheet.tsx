@@ -34,6 +34,11 @@ const permissionLabel = (p: Permission) => t(`files.props.permission.${p}`);
  */
 /** The role every signed-in user has, said in plain words (CWBA-785, F4); its real name stays under it. */
 const everyone = (entry: AclEntry) => entry.kind === 'role' && entry.recipient === 'Authenticated';
+/** The name of the folder a file or folder is in, as the breadcrumb shows it ("Public" for /public). */
+const lastFolderName = (path: string) => {
+  const folder = path.slice(0, path.lastIndexOf('/')) || '/';
+  return displayFolder(folder).split(' / ').at(-1) ?? folder;
+};
 const recipientLabel = (entry: AclEntry) => (everyone(entry) ? t('files.props.everyone') : entry.recipient);
 
 export function togglePermission(current: ReadonlySet<Permission>, permission: Permission, on: boolean): Set<Permission> {
@@ -456,6 +461,12 @@ function SharingTab({
           );
         })}
       </div>
+      {/* CWBA-785 F4: say why the boxes are greyed, and where the access comes from */}
+      {locked && (
+        <p className="m-0 -mt-3 text-[12.5px] text-fg-muted">
+          {t('files.props.setByFolder', { folder: lastFolderName(item.path) })}
+        </p>
+      )}
 
       {!locked && (
         <div className="flex items-end gap-2">

@@ -136,18 +136,24 @@ export function mailTestResult(result: string): MailTestResult {
 export interface RolePermissions {
   /** Permission id ("org.pentaho.scheduler.manage") and its localized name ("Schedule Content"). */
   permissions: { id: string; label: string }[];
-  roles: { name: string; granted: string[]; immutable: boolean }[];
+  /**
+   * system: a role the server binds for itself (SysAdmin, its own system account's role) that isn't among the
+   * roles people get, so Roles doesn't list it.
+   */
+  roles: { name: string; granted: string[]; immutable: boolean; system?: boolean }[];
 }
 
 const asList = <T,>(v: T | T[] | null | undefined): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
 export function parseRolePermissions(json: unknown, allRoles: string[] = []): RolePermissions {
   const o = (json ?? {}) as { assignments?: unknown; localizedRoleNames?: unknown };
-  const assignments = asList(o.assignments as Record<string, unknown> | Record<string, unknown>[]).map((a) => ({
-    name: String(a.roleName),
-    granted: asList(a.logicalRoles as string | string[]).map(String),
-    immutable: a.immutable === true || a.immutable === 'true',
-  }));
+  const listed = new Set(allRoles);
+  const assignments = asList(o.assignments as Record<string, unknown> | Record<string, unknown>[]).map((a) => {
+    const name = String(a.roleName);
+    const immutable = a.immutable === true || a.immutable === 'true';
+    const role = { name, granted: asList(a.logicalRoles as string | string[]).map(String), immutable };
+    return immutable && listed.size > 0 && !listed.has(name) ? { ...role, system: true } : role;
+  });
   const permissions = asList(o.localizedRoleNames as Record<string, unknown> | Record<string, unknown>[]).map((p) => ({
     id: String(p.roleName),
     label: String(p.localizedName ?? p.roleName),
@@ -499,14 +505,16 @@ export function useSsoUsers() {
   return useQuery({ queryKey: adminKeys.ssoUsers, queryFn: ({ signal }) => s.listSsoUsers(signal) });
 }
 
-export function useSsoSettings() {
+/** helix-sso's settings; pass enabled = false when the plugin isn't installed, so nothing is asked (CWBA-844). */
+export function useSsoSettings(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.ssoSettings, queryFn: ({ signal }) => s.getSsoSettings(signal) });
+  return useQuery({ queryKey: adminKeys.ssoSettings, queryFn: ({ signal }) => s.getSsoSettings(signal), enabled });
 }
 
-export function useMyTokens() {
+/** The caller's access tokens from helix-sso; pass enabled = false when the plugin isn't installed (CWBA-844). */
+export function useMyTokens(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.myTokens, queryFn: ({ signal }) => s.listMyTokens(signal) });
+  return useQuery({ queryKey: adminKeys.myTokens, queryFn: ({ signal }) => s.listMyTokens(signal), enabled });
 }
 
 export function useTokensOf(user: string | null) {

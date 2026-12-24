@@ -75,6 +75,25 @@ public final class PluginParts {
     return layouts( system ).stream().anyMatch( l -> Files.exists( l.previous( id ) ) );
   }
 
+  /** The version of the kept previous copy, from its manifest: the server part's, else the Kettle part's (CWBA-841). */
+  public static Optional<String> previousVersion( Path system, String id ) {
+    for ( Layout l : layouts( system ) ) {
+      Path m = l.previousManifest( id );
+      if ( Files.isRegularFile( m ) ) {
+        try {
+          com.fasterxml.jackson.databind.JsonNode v =
+            new com.fasterxml.jackson.databind.ObjectMapper().readTree( m.toFile() ).path( "version" );
+          if ( v.isTextual() ) {
+            return Optional.of( v.asText() );
+          }
+        } catch ( java.io.IOException e ) {
+          // an unreadable kept manifest: say nothing about its version
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
   /** The manifest of the installed version: the server part's, else the Kettle part's. */
   public static Optional<Manifest> installed( Path system, String id ) {
     for ( Layout l : layouts( system ) ) {

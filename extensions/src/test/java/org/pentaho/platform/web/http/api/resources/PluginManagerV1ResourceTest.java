@@ -175,6 +175,51 @@ public class PluginManagerV1ResourceTest {
     assertFalse( Files.exists( f.action( "sales" ) ) );
   }
 
+  /** CWBA-839: the list says which change failed at the last start, and the administrator can dismiss it. */
+  @Test
+  public void aFailedChangeIsListedAndCanBeDismissed() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system839" ).toPath();
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.root() );
+    Files.writeString( f.state(), """
+      {"version":1,"history":[
+        {"at":"2026-12-23T21:00:00Z","action":"apply-failed","id":"sales","version":"1.0.0","change":"install",
+         "message":"step 1 (move) failed"}]}
+      """ );
+    PluginManagerV1Resource r = new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return f;
+      }
+
+      @Override
+      protected PluginInventory inventory() {
+        return new PluginInventory( system, List::of, List::of );
+      }
+    };
+    JsonNode failed = new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "failedChanges" );
+    assertEquals( 1, failed.size() );
+    assertEquals( "sales", failed.get( 0 ).get( "id" ).asText() );
+    assertEquals( "install", failed.get( 0 ).get( "action" ).asText() );
+    assertEquals( "step 1 (move) failed", failed.get( 0 ).get( "message" ).asText() );
+
+    assertEquals( 404, r.dismissFailed( "other" ).getStatus() );
+    assertEquals( 404, r.dismissFailed( "../x" ).getStatus() );
+    assertEquals( 204, r.dismissFailed( "sales" ).getStatus() );
+    assertEquals( 0, new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "failedChanges" ).size() );
+    assertEquals( 403, resource( false, null ).dismissFailed( "sales" ).getStatus() );
+  }
+
   @Test
   public void onlyAdministratorsMayRollBackOrCancel() {
     assertEquals( 403, resource( false, null ).rollback( "sales" ).getStatus() );
@@ -339,7 +384,7 @@ public class PluginManagerV1ResourceTest {
       r.install( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.upgrade( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.rollback( "sales" ), r.cancel( "sales" ), r.disable( "sales" ), r.enable( "sales" ),
-      r.remove( "sales", null ) ) ) {
+      r.remove( "sales", null ), r.dismissFailed( "sales" ) ) ) {
       assertEquals( 403, res.getStatus() );
     }
   }
@@ -543,6 +588,33 @@ public class PluginManagerV1ResourceTest {
     assertFalse( "not put in place", Files.exists( system.resolve( id ) ) );
     assertFalse( "not staged", Files.exists( new PluginManagerFolders( system ).action( id ) ) );
     assertTrue( "not loaded", Connectors.registry().orElseThrow().connector( connectorId ).isEmpty() );
+  }
+
+  /** CWBA-840: the check says whether the install will be added at once, so the question can say so. */
+  @Test
+  public void theCheckSaysWhenAnInstallAppliesAtOnce() throws Exception {
+    try {
+      java.security.KeyPair key = TestHpk.newKey();
+      java.nio.file.Path system = liveSystem( "live-check", key );
+      PluginManagerV1Resource r = asCaller( system, true );
+      assertTrue( checked( r, h2Connector( "connector-check", "h2check" ).signedBy( key ) ).get( "appliesNow" )
+        .asBoolean() );
+      assertFalse( "nothing staged", Files.exists( new PluginManagerFolders( system ).action( "connector-check" ) ) );
+      // more than connectors: waits for the next start
+      assertFalse( checked( r, h2Connector( "connector-lib", "h2lib" ).text( "server/lib/extra.jar", "x" ).signedBy( key ) )
+        .get( "appliesNow" ).asBoolean() );
+    } finally {
+      Connectors.stop();
+    }
+  }
+
+  JsonNode checked( PluginManagerV1Resource r, TestHpk p ) throws Exception {
+    java.nio.file.Path file = p.write( tmp.newFolder().toPath() );
+    try ( var in = Files.newInputStream( file ) ) {
+      Response res = r.check( in, file( p.fileName() ) );
+      assertEquals( String.valueOf( res.getEntity() ), 200, res.getStatus() );
+      return new ObjectMapper().readTree( (String) res.getEntity() );
+    }
   }
 
   @Test

@@ -169,6 +169,37 @@ public class LiveConnectorInstallTest {
     waits( "connector-early", "connectors are not loaded" );
   }
 
+  java.util.Optional<String> wouldApplyNow( TestHpk p, PluginManagerConfig config ) throws Exception {
+    return LiveConnectorInstall.wouldApplyNow( system, config, p.write( uploads ), p.fileName() );
+  }
+
+  /** CWBA-840: the check says, before anything is staged, whether an install will be added at once. */
+  @Test
+  public void theCheckSaysWhetherAnInstallAppliesAtOnce() throws Exception {
+    assertEquals( java.util.Optional.empty(), wouldApplyNow( TestHpk.connector( "connector-two", "1.0.0", "h2two", h2 ),
+      LIVE ) );
+    assertFalse( "nothing staged or put in place", Files.exists( PluginParts.server( system ).action( "connector-two" ) )
+      || Files.exists( system.resolve( "connector-two" ) ) );
+
+    assertEquals( "live-connectors is false", wouldApplyNow( TestHpk.connector( "connector-two", "1.0.0", "h2two", h2 ),
+      new PluginManagerConfig( TrustedKeys.of( List.of() ), true, false, false ) ).orElseThrow() );
+    assertTrue( wouldApplyNow( TestHpk.connector( "connector-lib", "1.0.0", "h2lib", h2 )
+      .text( "server/lib/extra.jar", "x" ), LIVE ).orElseThrow().contains( "more than connectors (lib)" ) );
+    assertTrue( wouldApplyNow( TestHpk.server( "plain", "1.0.0" ), LIVE ).orElseThrow()
+      .contains( "provides no connector" ) );
+    assertTrue( wouldApplyNow( TestHpk.connector( "connector-dup", "1.0.0", "h2one", h2 ), LIVE ).orElseThrow()
+      .contains( "the connector h2one is already on the server" ) );
+    assertEquals( "it is not a new plugin", wouldApplyNow( TestHpk.connector( "connector-one", "1.0.0", "h2one", h2 ),
+      LIVE ).orElseThrow() );
+    install( TestHpk.connector( "connector-three", "1.0.0", "h2three", h2 ) );
+    assertEquals( "already staged", "it is not a new plugin",
+      wouldApplyNow( TestHpk.connector( "connector-three", "1.0.0", "h2three", h2 ), LIVE ).orElseThrow() );
+
+    Connectors.stop();
+    assertEquals( "the server's connectors are not loaded",
+      wouldApplyNow( TestHpk.connector( "connector-two", "1.0.0", "h2two", h2 ), LIVE ).orElseThrow() );
+  }
+
   @Test
   public void aBarePluginXmlIsOnlyTheElement() throws Exception {
     Path f = tmp.newFile( "plugin.xml" ).toPath();

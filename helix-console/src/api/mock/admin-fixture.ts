@@ -171,7 +171,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
       id: 'studio-reporting', name: 'Studio Reporting', version: '0.2.0', vendor: 'Helix', kind: 'server', license: 'helix.studio-reporting',
       builtIn: false, status: 'running', source: 'upload:studio-reporting-0.2.0.hpk', origin: 'package',
       sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', installedAt: '2026-12-22T10:00:00Z', installedBy: 'admin',
-      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true,
+      data: ['solution:public/studio-reporting', 'system:studio-reporting/settings'], canRollBack: true, previousVersion: '0.1.0',
     },
     { id: 'helix-sso', name: 'Helix SSO', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', signIn: true, canRollBack: true },
   ],
@@ -217,9 +217,18 @@ export function createFixtureAdminSource(
     ['org.pentaho.scheduler.manage', 'Schedule Content'],
     ['org.pentaho.security.publish', 'Publish Content'],
     ['org.pentaho.security.administerSecurity', 'Administer Security'],
+    ['org.pentaho.scheduler.execute', 'Execute Schedules'],
+    ['org.pentaho.platform.dataaccess.datasource.security.manage', 'Manage Data Sources'],
+    ['org.pentaho.platform.dataaccess.dataset.security.certify', 'Certify Datasets'],
+    ['org.pentaho.studio.reporting.writeQueries', 'Write Report Queries'],
+    ['org.pentaho.repository.use-shared-connections', 'Use Shared Connections'],
+    ['org.pentaho.helix.plugins.manage', 'Manage Plugins'],
   ];
+  const LOCKED = new Set(['Administrator', 'SysAdmin']);
   const grants = new Map<string, string[]>([
     ['Administrator', PERMS.map(([id]) => id!)],
+    // as on a real server: the role of its own system account, bound and locked, but not a role people get
+    ['SysAdmin', PERMS.map(([id]) => id!)],
     ['Authenticated', ['org.pentaho.repository.read']],
     ['Business Analyst', ['org.pentaho.security.publish']],
     ['Power User', ['org.pentaho.repository.read', 'org.pentaho.repository.create', 'org.pentaho.scheduler.manage']],
@@ -275,14 +284,14 @@ export function createFixtureAdminSource(
     async getRolePermissions() {
       return parseRolePermissions(
         {
-          assignments: [...grants].map(([roleName, logicalRoles]) => ({ roleName, logicalRoles, immutable: roleName === 'Administrator' })),
+          assignments: [...grants].map(([roleName, logicalRoles]) => ({ roleName, logicalRoles, immutable: LOCKED.has(roleName) })),
           localizedRoleNames: PERMS.map(([roleName, localizedName]) => ({ roleName, localizedName })),
         },
         [...roles],
       );
     },
     async setRolePermissions(role, ids) {
-      if (role === 'Administrator') throw new ApiError(403, role, 'The Administrator role cannot be changed.');
+      if (LOCKED.has(role)) throw new ApiError(403, role, `The ${role} role cannot be changed.`);
       grants.set(role, [...ids]);
     },
     // As the server does: saved secrets go out as SAVED_SECRET, and SAVED_SECRET coming back keeps them.

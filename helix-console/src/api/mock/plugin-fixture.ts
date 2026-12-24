@@ -65,6 +65,8 @@ export function createFixturePluginActions(
         id, name: installed?.name ?? id, version, action: installed ? 'upgrade' : 'install', from: installed?.version ?? null,
         sha256: 'ab'.repeat(32), signedBy: 'helix-release', requires: ['Helix >=1.0.0 <2.0.0'], data: [`solution:${id}`],
         signIn: !!installed?.signIn, warnings: [],
+        // like the server: a new connector-only plugin is added at once (CWBA-633)
+        appliesNow: !installed && id.startsWith('connector-'),
       };
       return preview;
     },
@@ -72,10 +74,15 @@ export function createFixturePluginActions(
       calls.push(`${action} ${file.name}`);
       const { id, version } = parse(file);
       if (action === 'upgrade') guard(id, ticket);
+      if (action === 'install' && id.startsWith('connector-')) {
+        state.current.plugins.push({ id, name: id, version, builtIn: false, status: 'running' });
+        return { appliedNow: true, connectors: [id.replace(/^connector-/, '')], connectorProblems: [] };
+      }
       if (action === 'install') {
         state.current.plugins.push({ id, name: id, version, builtIn: false, status: 'restart-needed' });
       }
       mark(id, action, version);
+      return { appliedNow: false, connectors: [], connectorProblems: [] };
     },
     async rollback(id, ticket) {
       calls.push(`rollback ${id}`);
@@ -96,6 +103,12 @@ export function createFixturePluginActions(
         if (p) p.status = 'running';
       }
       update();
+    },
+    async dismissFailed(id) {
+      calls.push(`dismissFailed ${id}`);
+      const list = state.current.failedChanges ?? [];
+      if (!list.some((f) => f.id === id)) throw new ApiError(404, `/plugin-manager/v1/failed-changes/${id}`, '404');
+      state.current.failedChanges = list.filter((f) => f.id !== id);
     },
     async setEnabled(id, enabled, ticket) {
       calls.push(`${enabled ? 'enable' : 'disable'} ${id}`);

@@ -85,6 +85,9 @@ public final class PluginStartup {
           PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), START_UP, "applied at start-up" + where );
         } else {
           PluginAudit.line( "apply-failed", r.id(), r.version(), START_UP, r.message() );
+          // so the Plugins page can say so (CWBA-839): the plugin is otherwise just not there
+          FailedChanges.record( layout, r.id(), r.version(), r.action() == null ? null : r.action().json(), r.message(),
+            clock );
           log.error( "Plugin Manager: {} {} {}{} could not be applied, the server starts without it: {}",
             r.action() == null ? "change" : r.action().json(), r.id(), r.version(), where, r.message() );
         }

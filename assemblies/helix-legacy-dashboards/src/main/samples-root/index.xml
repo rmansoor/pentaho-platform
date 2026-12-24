@@ -11,8 +11,8 @@
  ******************************************************************************* -->
 <index>
 
-	<name>%name</name>
-	<description>%description</description>
+	<name>Plugin samples</name>
+	<description>Samples for the Legacy dashboards: CDF, CDE, CDA and CGG</description>
 	<icon>samples.png</icon>
 	<visible>true</visible>
 	<display-type>icons</display-type>

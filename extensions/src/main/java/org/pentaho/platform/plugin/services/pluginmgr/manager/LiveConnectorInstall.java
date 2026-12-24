@@ -34,6 +34,8 @@ import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
+import org.pentaho.helix.plugins.pkg.Limits;
+import org.pentaho.helix.plugins.pkg.PluginPackage;
 import org.pentaho.helix.plugins.stage.Action;
 import org.pentaho.helix.plugins.stage.Applier;
 import org.pentaho.helix.plugins.stage.Layout;
@@ -147,24 +149,74 @@ public final class LiveConnectorInstall {
     if ( !m.id().equals( id ) || Files.exists( layout.live( id ), LinkOption.NOFOLLOW_LINKS ) ) {
       return Optional.of( "it is not a new plugin" );
     }
+    return connectorOnly( registry.get(), m, layout.pending( id ) );
+  }
+
+  /** The manifest and server files of a new plugin: connector-only, with connectors the server doesn't have yet. */
+  private static Optional<String> connectorOnly( ConnectorRegistry registry, Manifest m, Path serverPart )
+    throws IOException {
     Optional<String> manifest = notConnectorOnly( m );
     if ( manifest.isPresent() ) {
       return manifest;
     }
-    Path staged = layout.pending( id );
-    Optional<String> files = notConnectorOnly( staged );
+    Optional<String> files = notConnectorOnly( serverPart );
     if ( files.isPresent() ) {
       return files;
     }
     Set<String> taken = new HashSet<>();
-    registry.get().connectors().forEach( c -> taken.add( c.id() ) );
-    registry.get().waiting().forEach( w -> taken.add( w.descriptor().id() ) );
-    for ( String connector : connectorIds( staged ) ) {
+    registry.connectors().forEach( c -> taken.add( c.id() ) );
+    registry.waiting().forEach( w -> taken.add( w.descriptor().id() ) );
+    for ( String connector : connectorIds( serverPart ) ) {
       if ( taken.contains( connector ) ) {
         return Optional.of( "the connector " + connector + " is already on the server" );
       }
     }
     return Optional.empty();
+  }
+
+  /**
+   * Whether installing this checked package would apply at once (CWBA-840), so the check can say so before anything is
+   * staged: the same rules as {@link #tryNow}, on the package instead of its staged files. Empty when it would; else
+   * why it waits for the next start. Never throws.
+   */
+  public static Optional<String> wouldApplyNow( Path system, PluginManagerConfig config, Path upload, String fileName ) {
+    if ( !config.liveConnectors() ) {
+      return Optional.of( "live-connectors is false" );
+    }
+    Optional<ConnectorRegistry> registry = Connectors.registry();
+    if ( registry.isEmpty() ) {
+      return Optional.of( "the server's connectors are not loaded" );
+    }
+    Path tmp = null;
+    try ( PluginPackage pkg = PluginPackage.open( upload, fileName, Limits.DEFAULT ) ) {
+      Manifest m = pkg.manifest();
+      Layout layout = PluginParts.server( system );
+      if ( pkg.hasPart( PluginPackage.PDI ) ) {
+        return Optional.of( "it has a pdi/ part" );
+      }
+      if ( !pkg.hasPart( PluginPackage.SERVER ) ) {
+        return Optional.of( "it has no server part" );
+      }
+      if ( Files.exists( layout.live( m.id() ), LinkOption.NOFOLLOW_LINKS ) || Files.exists( layout.action( m.id() ) ) ) {
+        return Optional.of( "it is not a new plugin" );
+      }
+      tmp = Files.createTempDirectory( "helix-live-check" );
+      Path server = tmp.resolve( "server" );
+      pkg.unpack( PluginPackage.SERVER, server );
+      return connectorOnly( registry.get(), m, server );
+    } catch ( PackageRefusedException | IOException | RuntimeException e ) {
+      return Optional.of( "it could not be checked: " + e.getMessage() );
+    } finally {
+      if ( tmp != null ) {
+        try ( java.util.stream.Stream<Path> all = Files.walk( tmp ) ) {
+          for ( Path p : (Iterable<Path>) all.sorted( java.util.Comparator.reverseOrder() )::iterator ) {
+            Files.deleteIfExists( p );
+          }
+        } catch ( IOException | RuntimeException e ) {
+          log.warn( "Plugin Manager: {} could not be deleted: {}", tmp, e.getMessage() );
+        }
+      }
+    }
   }
 
   static Optional<String> notConnectorOnly( Manifest m ) {

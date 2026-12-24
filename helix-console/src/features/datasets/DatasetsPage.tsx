@@ -7,6 +7,7 @@ import {
   Code2,
   Database,
   Download,
+  Ellipsis,
   FileSpreadsheet,
   FileUp,
   GitFork,
@@ -21,16 +22,17 @@ import {
   ShieldCheck,
   Table2,
   Trash2,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import { Button, Card, Dialog, IconButton, cn, toast } from '@helix/ui';
+import { Button, Card, Dialog, IconButton, Menu, cn, toast, type MenuItem } from '@helix/ui';
 import { DatasetError, datasetKeys, describeError, useDatasets, useDatasetSource, useWizardSources, type DatasetSummary, type SourceType, type WizardSource } from '../../api/datasets';
 import { RefreshSheet } from './RefreshSheet';
 import { VersionsSheet } from './VersionsSheet';
 import { LineageSheet, ReportList } from './LineageSheet';
 import { ImportSheet } from './ImportSheet';
 import { ShareDialog } from './ShareDialog';
-import { TrustDialog } from './TrustDialog';
+import { TrustDialog, type TrustPart } from './TrustDialog';
 import { WizardUpgradeSheet } from './WizardUpgradeSheet';
 import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
@@ -62,7 +64,28 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   /** The reports the server said use the dataset being deleted (CWBA-80): deleting again confirms. */
   const [inUse, setInUse] = useState<Array<{ path: string; message: string }> | null>(null);
   const [importing, setImporting] = useState(false);
-  const [trusting, setTrusting] = useState<DatasetSummary | null>(null);
+  const [trusting, setTrusting] = useState<{ dataset: DatasetSummary; part: TrustPart } | null>(null);
+  /** A dataset's less used actions, with text (CWBA-785 D2, D6). */
+  const rowMenu = (d: DatasetSummary): MenuItem[] => [
+    { label: t('datasets.menu.versions'), icon: <History size={15} aria-hidden="true" />, onSelect: () => setVersioning(d) },
+    { label: t('datasets.menu.lineage'), icon: <GitFork size={15} aria-hidden="true" />, onSelect: () => setTracing(d) },
+    ...(d.sourceType === 'FILE' ? [{ label: t('datasets.menu.refresh'), icon: <FileUp size={15} aria-hidden="true" />, onSelect: () => setRefreshing(d) }] : []),
+    { label: t('datasets.menu.owner'), icon: <UserRound size={15} aria-hidden="true" />, onSelect: () => setTrusting({ dataset: d, part: 'owner' }), separatorBefore: true },
+    { label: t('datasets.menu.certify'), icon: <ShieldCheck size={15} aria-hidden="true" />, onSelect: () => setTrusting({ dataset: d, part: 'certification' }) },
+    { label: t('datasets.menu.export'), icon: <Download size={15} aria-hidden="true" />, onSelect: () => void exportDefinition(d), separatorBefore: true },
+    ...(d.upgraded
+      ? [{ label: t('datasets.menu.original'), icon: <Archive size={15} aria-hidden="true" />, onSelect: () => downloadOriginal(d) }]
+      : []),
+    { label: t('datasets.menu.delete'), icon: <Trash2 size={15} aria-hidden="true" />, tone: 'danger' as const, onSelect: () => setDeleting(d), separatorBefore: true },
+  ];
+  const downloadOriginal = (d: DatasetSummary) => {
+    const a = document.createElement('a');
+    a.href = api.wizardOriginalUrl(d.id);
+    a.download = '';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  };
   const [reviewing, setReviewing] = useState<WizardSource | null>(null);
   // Certified first, then by name, as the server lists them; searching and filtering keep that order.
   const all = datasets.data?.datasets;
@@ -270,74 +293,21 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                       </span>
                     )}
                   </button>
-                  <IconButton size="sm" variant="ghost" aria-label={t('datasets.editNamed', { name: d.name })} title={t('common.edit')} onClick={() => onEdit(d.id)}>
-                    <Pencil size={16} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('datasets.versions.action', { name: d.name })}
-                    title={t('datasets.versions.action', { name: d.name })}
-                    onClick={() => setVersioning(d)}
-                  >
-                    <History size={16} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('datasets.lineage.action', { name: d.name })}
-                    title={t('datasets.lineage.action', { name: d.name })}
-                    onClick={() => setTracing(d)}
-                  >
-                    <GitFork size={16} aria-hidden="true" />
-                  </IconButton>
-                  {d.sourceType === 'FILE' && (
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      aria-label={t('datasets.refresh.action', { name: d.name })}
-                      title={t('datasets.refresh.action', { name: d.name })}
-                      onClick={() => setRefreshing(d)}
-                    >
-                      <FileUp size={16} aria-hidden="true" />
-                    </IconButton>
-                  )}
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('datasets.trust.action', { name: d.name })}
-                    title={t('datasets.trust.action', { name: d.name })}
-                    onClick={() => setTrusting(d)}
-                  >
-                    <ShieldCheck size={16} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton size="sm" variant="ghost" aria-label={t('datasets.shareNamed', { name: d.name })} title={t('datasets.shareNamed', { name: d.name })} onClick={() => setSharing(d)}>
-                    <Share2 size={16} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton size="sm" variant="ghost" aria-label={t('datasets.exportNamed', { name: d.name })} title={t('datasets.exportNamed', { name: d.name })} onClick={() => void exportDefinition(d)}>
-                    <Download size={16} aria-hidden="true" />
-                  </IconButton>
-                  {d.upgraded && (
-                    <a
-                      href={api.wizardOriginalUrl(d.id)}
-                      download
-                      aria-label={t('datasets.wizard.downloadOriginal', { name: d.name })}
-                      title={t('datasets.wizard.downloadOriginal', { name: d.name })}
-                      className="grid size-8 shrink-0 place-items-center rounded-control text-fg-soft hover:bg-divider"
-                    >
-                      <Archive size={16} aria-hidden="true" />
-                    </a>
-                  )}
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('datasets.deleteNamed', { name: d.name })}
-                    title={t('common.delete')}
-                    onClick={() => setDeleting(d)}
-                    className="text-danger-fg"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </IconButton>
+                  {/* CWBA-785 D2: Edit and Share as labelled buttons; the rest in a menu with text */}
+                  <Button size="sm" icon={<Pencil size={15} aria-hidden="true" />} aria-label={t('datasets.editNamed', { name: d.name })} onClick={() => onEdit(d.id)}>
+                    {t('common.edit')}
+                  </Button>
+                  <Button size="sm" icon={<Share2 size={15} aria-hidden="true" />} aria-label={t('datasets.shareNamed', { name: d.name })} onClick={() => setSharing(d)}>
+                    {t('datasets.menu.share')}
+                  </Button>
+                  <Menu
+                    items={rowMenu(d)}
+                    trigger={(props) => (
+                      <IconButton size="sm" variant="ghost" aria-label={t('datasets.menu.moreFor', { name: d.name })} title={t('datasets.menu.moreFor', { name: d.name })} {...props}>
+                        <Ellipsis size={16} aria-hidden="true" />
+                      </IconButton>
+                    )}
+                  />
                 </li>
               );
             })}
@@ -397,7 +367,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
       <VersionsSheet dataset={versioning} onClose={() => setVersioning(null)} />
       <LineageSheet dataset={tracing} onClose={() => setTracing(null)} />
       <ImportSheet open={importing} onClose={() => setImporting(false)} />
-      <TrustDialog dataset={trusting} canCertify={canCertify} onClose={() => setTrusting(null)} />
+      <TrustDialog dataset={trusting?.dataset ?? null} part={trusting?.part ?? 'owner'} canCertify={canCertify} onClose={() => setTrusting(null)} />
       <WizardUpgradeSheet
         source={reviewing}
         onClose={() => setReviewing(null)}

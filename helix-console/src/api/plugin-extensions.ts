@@ -116,6 +116,15 @@ export function modelPage(template: string, id: string): string {
 }
 
 /** What installed plugins declare for the console; none while loading or when the server can't say. */
+/**
+ * Whether the helix-sso plugin is installed: it declares the Single sign-on admin tab (CWBA-590). False until the
+ * declarations are loaded, so its endpoints are never asked on a server without it (CWBA-844).
+ */
+export function useSsoInstalled(): boolean {
+  const extensions = useConsoleExtensions();
+  return !!extensions.data?.adminTabs.some((x) => x.view === 'sso');
+}
+
 export function useConsoleExtensions() {
   const source = useContext(PluginMenuContext);
   return useQuery({
