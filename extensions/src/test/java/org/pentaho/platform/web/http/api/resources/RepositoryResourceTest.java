@@ -24,6 +24,7 @@ import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.di.core.bowl.Bowl;
 import org.pentaho.di.core.vfs.IKettleVFS;
 import org.pentaho.di.core.vfs.KettleVFS;
@@ -92,6 +93,32 @@ public class RepositoryResourceTest {
       Response response = new RepositoryResource().doExecuteDefault( ":home:admin:comments.wcdf" );
 
       assertEquals( Response.Status.NOT_FOUND.getStatusCode(), response.getStatus() );
+    }
+  }
+
+  @Test
+  public void doExecuteDefaultOpensAFileOfAnUnknownTypeWithGeneratedContent() throws Exception {
+    // CWBA-851: no plugin registers the type, so getContentTypeInfo returns null.
+    for ( String[] c : new String[][] { { ":home:admin:notes.unknownext", "/home/admin/notes.unknownext" },
+      { ":home:admin:README", "/home/admin/README" } } ) {
+      try ( MockedStatic<FileResource> fileResource = Mockito.mockStatic( FileResource.class );
+            MockedStatic<PentahoSystem> pentahoSystem = Mockito.mockStatic( PentahoSystem.class ) ) {
+        fileResource.when( () -> FileResource.idToPath( nullable( String.class ) ) ).thenCallRealMethod();
+        fileResource.when( FileResource::getRepository ).thenReturn( repository );
+        pentahoSystem.when( () -> PentahoSystem.get( eq( IPluginManager.class ), any() ) ).thenReturn( pluginManager );
+        doReturn( mock( RepositoryFile.class ) ).when( repository ).getFile( c[ 1 ] );
+        when( pluginManager.getContentTypeInfo( anyString() ) ).thenReturn( null );
+
+        RepositoryResource resource = new RepositoryResource();
+        HttpServletRequest request = mock( HttpServletRequest.class );
+        when( request.getRequestURL() ).thenReturn( new StringBuffer( "http://localhost:8080/pentaho/api/repos/" + c[ 0 ] + "/default" ) );
+        resource.httpServletRequest = request;
+
+        Response response = resource.doExecuteDefault( c[ 0 ] );
+
+        assertEquals( Response.Status.SEE_OTHER.getStatusCode(), response.getStatus() );
+        assertEquals( "http://localhost:8080/pentaho/api/repos/" + c[ 0 ] + "/generatedContent", response.getLocation().toString() );
+      }
     }
   }
 

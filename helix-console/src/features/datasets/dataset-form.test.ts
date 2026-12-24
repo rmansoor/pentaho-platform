@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  exampleExpression,
+  isYearMonth,
   ruleProblems,
   ruleRowsFrom,
   securityFrom,
@@ -620,5 +622,24 @@ describe('accepting the modeling assistant’s suggestions (CWBA-79)', () => {
     expect(acceptSuggestion(s('MEASURE', { measure: { name: 'Gone', column: 'nope' } }), st)).toBe(st);
     expect(acceptSuggestion(s('HIERARCHY', { dimension: { name: 'year', levels: ['quarter'] } }), st)).toBe(st);
     expect(acceptSuggestion(s('TYPE', { column: 'qty', type: 'MONEY' }), st)).toBe(st);
+  });
+});
+
+describe('helps with columns (CWBA-785 D5)', () => {
+  const col = (name: string, type: ColumnRow['type'], keep = true): ColumnRow => ({ name, sourceName: name, type, label: name, keep });
+
+  it("builds the calculated-column example from the dataset's own columns", () => {
+    expect(exampleExpression([col('REGION', 'STRING'), col('UNITS', 'INTEGER'), col('REVENUE', 'DECIMAL')])).toBe('[UNITS] * [REVENUE]');
+    expect(exampleExpression([col('REGION', 'STRING'), col('UNITS', 'INTEGER')])).toBe('[UNITS] * 2');
+    expect(exampleExpression([col('UNITS', 'INTEGER', false), col('REGION', 'STRING')])).toBe('[REGION]');
+    expect(exampleExpression([])).toBe('[QUANTITY] * [PRICE]');
+  });
+
+  it('spots year-month text such as 2026-01', () => {
+    const profile = (min: string, max: string) => ({ name: 'month', type: 'STRING' as const, values: 3, empty: 0, distinct: 3, min, max, problems: [] });
+    expect(isYearMonth(profile('2026-01', '2026-12'))).toBe(true);
+    expect(isYearMonth(profile('2026-01-01', '2026-12-01'))).toBe(false);
+    expect(isYearMonth(profile('2026-00', '2026-13'))).toBe(false);
+    expect(isYearMonth(undefined)).toBe(false);
   });
 });

@@ -73,7 +73,7 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     const output = await toFinish(user);
     await user.click(within(output).getByRole('checkbox', { name: 'Write the rows to a connector table' }));
     // Not filled in: nothing can be saved yet.
-    expect(screen.getByRole('button', { name: 'Save and load file' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save as draft' })).toBeDisabled();
     expect(within(output).getByText('Enter the table to write to')).toBeInTheDocument();
 
     await user.selectOptions(within(output).getByLabelText('Connector connection'), 'Shop');
@@ -85,7 +85,7 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     expect(within(output).getByRole('radio', { name: /Add the rows/ })).toBeChecked();
     expect(within(output).getByRole('checkbox', { name: 'Write after each load, scheduled loads included' })).toBeChecked();
 
-    await user.click(screen.getByRole('button', { name: 'Save and load file' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() =>
       expect(datasets.stored.get('regional-sales')!.definition.connectorOutput).toEqual({
         nativeConnection: 'Shop',
@@ -105,7 +105,7 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     const replace = within(output).getByRole('radio', { name: /Replace the table's rows/ });
     await waitFor(() => expect(replace).toBeEnabled());
     await user.click(replace);
-    await user.click(screen.getByRole('button', { name: 'Save and load file' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(datasets.stored.get('regional-sales')!.definition.connectorOutput?.mode).toBe('REPLACE'));
   });
 
@@ -116,7 +116,7 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     await open('/datasets/regional-sales', datasets);
     const output = await toFinish(user);
     await user.click(within(output).getByRole('checkbox', { name: 'Write the rows to a connector table' }));
-    await user.click(screen.getByRole('button', { name: 'Save and load file' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(datasets.stored.get('regional-sales')!.definition).not.toHaveProperty('connectorOutput'));
   });
 
@@ -125,7 +125,8 @@ describe('Writing a dataset to a connector table (CWBA-628)', () => {
     const datasets = createFixtureDatasetSource();
     datasets.stored.get('regional-sales')!.definition.connectorOutput = { nativeConnection: 'Shop', nativeTable: { namespace: ['analytics'], name: 'sales' }, mode: 'APPEND' };
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Refresh data of Regional sales' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for Regional sales' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Refresh data…' }));
     const sheet = await screen.findByRole('dialog', { name: 'Refresh "Regional sales"' });
     await user.click(await within(sheet).findByRole('button', { name: 'Write to Shop: analytics.sales now' }));
     expect(await screen.findByText('Wrote 2 rows to analytics.sales')).toBeInTheDocument();

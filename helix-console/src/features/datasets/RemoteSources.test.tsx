@@ -162,7 +162,8 @@ describe('Files from cloud storage and REST APIs (CWBA-77)', () => {
       { id: 'r1', mode: 'LOAD', trigger: 'SCHEDULE', started: '2026-12-04T02:00:00Z', finished: '2026-12-04T02:00:05Z', state: 'FAILED', error: 'The transformation failed', warnings: [], runLog: 'log-9' },
     ]);
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Refresh data of Regional sales' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for Regional sales' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Refresh data…' }));
     const sheet = await screen.findByRole('dialog', { name: 'Refresh "Regional sales"' });
     expect(await within(sheet).findByRole('link', { name: 'Transformation run log' })).toHaveAttribute('href', '/mock/datasets/regional-sales/runlogs/log-9');
   });
