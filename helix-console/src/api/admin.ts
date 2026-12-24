@@ -136,18 +136,24 @@ export function mailTestResult(result: string): MailTestResult {
 export interface RolePermissions {
   /** Permission id ("org.pentaho.scheduler.manage") and its localized name ("Schedule Content"). */
   permissions: { id: string; label: string }[];
-  roles: { name: string; granted: string[]; immutable: boolean }[];
+  /**
+   * system: a role the server binds for itself (SysAdmin, its own system account's role) that isn't among the
+   * roles people get, so Roles doesn't list it.
+   */
+  roles: { name: string; granted: string[]; immutable: boolean; system?: boolean }[];
 }
 
 const asList = <T,>(v: T | T[] | null | undefined): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
 export function parseRolePermissions(json: unknown, allRoles: string[] = []): RolePermissions {
   const o = (json ?? {}) as { assignments?: unknown; localizedRoleNames?: unknown };
-  const assignments = asList(o.assignments as Record<string, unknown> | Record<string, unknown>[]).map((a) => ({
-    name: String(a.roleName),
-    granted: asList(a.logicalRoles as string | string[]).map(String),
-    immutable: a.immutable === true || a.immutable === 'true',
-  }));
+  const listed = new Set(allRoles);
+  const assignments = asList(o.assignments as Record<string, unknown> | Record<string, unknown>[]).map((a) => {
+    const name = String(a.roleName);
+    const immutable = a.immutable === true || a.immutable === 'true';
+    const role = { name, granted: asList(a.logicalRoles as string | string[]).map(String), immutable };
+    return immutable && listed.size > 0 && !listed.has(name) ? { ...role, system: true } : role;
+  });
   const permissions = asList(o.localizedRoleNames as Record<string, unknown> | Record<string, unknown>[]).map((p) => ({
     id: String(p.roleName),
     label: String(p.localizedName ?? p.roleName),
