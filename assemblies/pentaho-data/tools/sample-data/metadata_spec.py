@@ -62,6 +62,9 @@ USD = "$#,##0"
 USD2 = "$#,##0.00"
 D1 = "#,##0.0"
 D2 = "#,##0.00"
+# Ids and years: without a mask a report shows them as 25,722 and 2,024. The report's own format can't change that, as
+# a Quick report's fields take the metadata's formatting (allow-metadata-attributes).
+PLAIN = "0"
 
 DATE_COLS = ["FULL_DATE", ("YEAR_ID", "Year"), ("QTR_NAME", "Quarter"), ("MONTH_DESC", "Month"),
              ("YEAR_MONTH", "Year-Month"), ("WEEK_OF_YEAR", "Week of Year"), ("DAY_NAME", "Day of Week"),
@@ -442,12 +445,25 @@ def retail_spec():
             "connection": "Retail", "tables": table_defs(s), "models": models}
 
 
+def plain_numbers(spec):
+    """Numeric ids and years (..._ID, ...YEAR) that a category lists as they are get the PLAIN mask."""
+    types = {t: dict(cols) for t, cols in spec["tables"].items()}
+    for model in spec["models"]:
+        for c in model["categories"]:
+            for col in c["columns"]:
+                table, name, _, aggregation, mask = col
+                if (not mask and aggregation == "NONE" and types[table].get(name) == "NUMERIC"
+                        and (name.endswith("_ID") or name.endswith("YEAR"))):
+                    col[4] = PLAIN
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1]
     for spec in (healthcare_spec(), saas_spec(), retail_spec()):
         # the generator's Mondrian aggregate tables (AGG_*, CWBA-462) stay out of the metadata domains
         spec["tables"] = {t: c for t, c in spec["tables"].items() if not t.startswith("AGG_")}
+        plain_numbers(spec)
         with open("%s/%s.json" % (out, spec["domainId"]), "w") as f:
             json.dump(spec, f, indent=1)
         print("wrote", spec["domainId"])
