@@ -37,6 +37,9 @@ export default defineConfig(({ command }) => ({
     // e2e/ holds the Playwright live checks (npm run e2e).
     exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-sso/**'],
     css: false,
+    // with findBy… waiting up to 3 s (src/test/setup.ts), a test that waits for several pages needs more than 5 s on a
+    // busy machine (CWBA-846)
+    testTimeout: 15000,
     // Schedule and blockout tests expect wall-clock times in one zone; without this they pass only
     // on machines set to US Eastern time (CI runs in UTC).
     env: { TZ: 'America/New_York' },
