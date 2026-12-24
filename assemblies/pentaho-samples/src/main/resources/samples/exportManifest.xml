@@ -4471,6 +4471,18 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Pipelines">
+        <ExportManifestProperty>
+            <EntityMetaData name="Pipelines" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Flowboard SaaS/Pipelines" isHidden="false" locale="en_US" title="Pipelines"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Flowboard SaaS/Reports">
         <ExportManifestProperty>
             <EntityMetaData name="Reports" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Flowboard SaaS/Reports" isHidden="false" locale="en_US" title="Reports"/>
@@ -4507,6 +4519,18 @@
             </EntityAcl>
         </ExportManifestProperty>
     </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Pipelines">
+        <ExportManifestProperty>
+            <EntityMetaData name="Pipelines" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Meridian Health/Pipelines" isHidden="false" locale="en_US" title="Pipelines"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
     <ExportManifestEntity path="public/Meridian Health/Reports">
         <ExportManifestProperty>
             <EntityMetaData name="Reports" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Meridian Health/Reports" isHidden="false" locale="en_US" title="Reports"/>
@@ -4534,6 +4558,18 @@
     <ExportManifestEntity path="public/Retail/Analyses">
         <ExportManifestProperty>
             <EntityMetaData name="Analyses" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Retail/Analyses" isHidden="false" locale="en_US" title="Analyses"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Pipelines">
+        <ExportManifestProperty>
+            <EntityMetaData name="Pipelines" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="true" path="public/Retail/Pipelines" isHidden="false" locale="en_US" title="Pipelines"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>
@@ -5062,6 +5098,42 @@
     <ExportManifestEntity path="public/Retail/Reports/Top Products.prpt">
         <ExportManifestProperty>
             <EntityMetaData name="Top Products.prpt" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Reports/Top Products.prpt" isHidden="false" locale="en_US" description="Products by net sales within each department: units, net sales, margin and returns." title="Top Products"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr">
+        <ExportManifestProperty>
+            <EntityMetaData name="MRR Movements by Month.ktr" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr" isHidden="false" locale="en_US" description="New, expansion, contraction, churned and reactivated MRR by month, with the month's net change." title="MRR Movements by Month"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Meridian Health/Pipelines/Readmissions by Facility.ktr">
+        <ExportManifestProperty>
+            <EntityMetaData name="Readmissions by Facility.ktr" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Meridian Health/Pipelines/Readmissions by Facility.ktr" isHidden="false" locale="en_US" description="Inpatient discharges, 30-day readmissions and the readmission rate by facility, highest rate first." title="Readmissions by Facility"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+    <ExportManifestEntity path="public/Retail/Pipelines/Monthly Sales by Channel.ktr">
+        <ExportManifestProperty>
+            <EntityMetaData name="Monthly Sales by Channel.ktr" createdDate="2026-12-04T09:00:00.000-05:00" isFolder="false" path="public/Retail/Pipelines/Monthly Sales by Channel.ktr" isHidden="false" locale="en_US" description="Net sales, cost, gross margin and return rate by month and channel, from the order lines." title="Monthly Sales by Channel"/>
         </ExportManifestProperty>
         <ExportManifestProperty>
             <EntityAcl>
