@@ -37,11 +37,14 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * @param data        the data folders its manifest names, as root:path (kept on remove unless asked)
  * @param signIn      it takes part in signing in (CWBA-562)
  * @param canRollBack a previous version is kept
+ * @param reasonCode    for a failed plugin, the kind of reason (FailureReason, CWBA-843); null otherwise
+ * @param reasonSubject the missing class or the cause's message, when there is one
  */
 public record InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
                                boolean builtIn, Status status, String reason, String source, String sha256,
                                String installedAt, String installedBy, java.util.List<String> data,
-                               boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin ) {
+                               boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin,
+                               String reasonCode, String reasonSubject ) {
 
   /** Where a plugin came from (CWBA-761). */
   public static final String FROM_PACKAGE = "package";
@@ -49,6 +52,15 @@ public record InstalledPlugin( String id, String name, String version, String ve
   public static final String FROM_HELIX = "helix";
   /** Copied into the system folder by hand, not installed with the Plugin Manager. */
   public static final String FROM_ADDED = "added";
+
+  /** Without the CWBA-843 fields: no kind of reason. */
+  public InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,
+                          boolean builtIn, Status status, String reason, String source, String sha256,
+                          String installedAt, String installedBy, java.util.List<String> data,
+                          boolean signIn, boolean canRollBack, boolean part, String neededBy, String origin ) {
+    this( id, name, version, vendor, kind, license, builtIn, status, reason, source, sha256, installedAt, installedBy,
+      data, signIn, canRollBack, part, neededBy, origin, null, null );
+  }
 
   /** Without the CWBA-761 fields: not a part; from a package unless built in. */
   public InstalledPlugin( String id, String name, String version, String vendor, String kind, String license,

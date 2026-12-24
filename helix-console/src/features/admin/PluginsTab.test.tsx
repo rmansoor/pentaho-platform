@@ -132,11 +132,37 @@ describe('Plugins tab', () => {
     expect(screen.queryByRole('alert', { name: /plugins.yaml/ })).toBeNull();
   });
 
-  it('says why a plugin failed', async () => {
-    await openPluginsTab();
+  it('says plainly why a plugin failed, with the server’s message under Details (CWBA-843)', async () => {
+    const user = await openPluginsTab();
     const failed = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'sales-widgets');
     expect(within(failed).getByText('Failed')).toBeInTheDocument();
-    expect(failed).toHaveTextContent('class org.example.SalesWidget not found');
+    expect(failed).toHaveTextContent('A class the plugin needs is missing: org.example.SalesWidget.');
+    const details = within(failed).getByText('Details');
+    expect(within(failed).getByText(/ERROR_0011/)).not.toBeVisible();
+    await user.click(details);
+    expect(within(failed).getByText(/ERROR_0011 - Failed to register plugin sales-widgets/)).toBeVisible();
+  });
+
+  it('gives each kind of reason its own sentence, and an older server’s message as it is', async () => {
+    const base = structuredClone(SAMPLE_INSTALLED_PLUGINS);
+    const failed = (id: string, extra: object) => ({ id, name: id, builtIn: true, status: 'failed' as const, origin: 'added' as const, ...extra });
+    base.plugins = [
+      failed('bad-xml', { reason: 'SystemPathXmlPluginProvider.ERROR_0001 - Failed to process plugin in system/bad-xml', reasonCode: 'plugin-xml' }),
+      failed('no-start', { reason: 'PluginManager.ERROR_0011 - Failed to register plugin no-start (caused by x)', reasonCode: 'not-registered', reasonSubject: 'x' }),
+      failed('quiet', { reason: 'The plugin did not load. The server log from the last start says why.', reasonCode: 'unknown' }),
+      failed('old-server', { reason: 'raw message from an older server' }),
+      failed('new-kind', { reason: 'r', reasonCode: 'some-later-kind' }),
+    ];
+    await openPluginsTab(createFixtureAdminSource({ plugins: base }));
+    const table = await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(rowOf(table, 'bad-xml')).toHaveTextContent('plugin.xml can’t be read'.replace('’', "'"));
+    expect(rowOf(table, 'no-start')).toHaveTextContent("The plugin couldn't be started.");
+    expect(rowOf(table, 'quiet')).toHaveTextContent("The plugin didn't load. The server log from the last start says why.");
+    expect(within(rowOf(table, 'quiet')).queryByText('Details')).toBeNull();
+    expect(rowOf(table, 'old-server')).toHaveTextContent('raw message from an older server');
+    expect(within(rowOf(table, 'old-server')).queryByText('Details')).toBeNull();
+    // a kind this page doesn't know yet: shown as its message, like an older server
+    expect(rowOf(table, 'new-kind')).toHaveTextContent('r');
   });
 
   it('says when a change waits for a restart', async () => {

@@ -346,7 +346,7 @@ function PluginRow({
         <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATUS_TONE[p.status])}>
           {t(`admin.plugins.status.${p.status}`)}
         </span>
-        {p.reason && <span className="mt-1 block max-w-[48ch] text-[12.5px] text-danger-fg">{p.reason}</span>}
+        <FailureReason plugin={p} />
       </td>
       <td className="px-[18px] py-2.5">
         {!p.builtIn && !waiting && (
@@ -375,6 +375,32 @@ function PluginRow({
         )}
       </td>
     </tr>
+  );
+}
+
+const REASON_TEXT = { 'class-missing': 'other', 'plugin-xml': 'pluginXml', 'not-registered': 'notRegistered', other: 'other', unknown: 'unknown' } as const;
+
+/** Why a plugin failed, said plainly; the platform's own message is kept under Details for support (CWBA-843). */
+function FailureReason({ plugin: p }: { plugin: InstalledPlugin }) {
+  if (!p.reasonCode) {
+    // an older server: only its message
+    return p.reason ? <span className="mt-1 block max-w-[48ch] text-[12.5px] text-danger-fg">{p.reason}</span> : null;
+  }
+  const plain =
+    p.reasonCode === 'class-missing' && p.reasonSubject
+      ? t('admin.plugins.failedReason.classMissing', { name: p.reasonSubject })
+      : t(`admin.plugins.failedReason.${REASON_TEXT[p.reasonCode]}`);
+  const details = p.reason && p.reasonCode !== 'unknown' ? p.reason : null;
+  return (
+    <div className="mt-1 max-w-[48ch] text-[12.5px]">
+      <span className="block text-danger-fg">{plain}</span>
+      {details && (
+        <details className="mt-0.5">
+          <summary className="cursor-pointer text-fg-soft">{t('admin.plugins.failedReason.details')}</summary>
+          <span className="mt-0.5 block font-mono text-[12px] break-words text-fg-muted">{details}</span>
+        </details>
+      )}
+    </div>
   );
 }
 

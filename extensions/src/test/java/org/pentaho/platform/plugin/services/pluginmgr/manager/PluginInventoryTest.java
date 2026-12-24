@@ -117,8 +117,64 @@ public class PluginInventoryTest {
     Map<String, InstalledPlugin> all = list();
     assertEquals( InstalledPlugin.Status.FAILED, all.get( "broken" ).status() );
     assertEquals( "PluginManager.ERROR_0011 broken: class org.example.Missing not found", all.get( "broken" ).reason() );
+    assertEquals( FailureReason.NOT_REGISTERED, all.get( "broken" ).reasonCode() );
     assertEquals( InstalledPlugin.Status.FAILED, all.get( "quiet" ).status() );
     assertTrue( all.get( "quiet" ).reason().contains( "server log" ) );
+    assertEquals( FailureReason.UNKNOWN, all.get( "quiet" ).reasonCode() );
+    assertNull( all.get( "quiet" ).reasonSubject() );
+    assertNull( "only failed plugins have a reason", all.get( "other" ) == null ? null : all.get( "other" ).reasonCode() );
+  }
+
+  /** CWBA-843: the kind of reason is told apart, and the server's install folder is not shown. */
+  @Test
+  public void theReasonIsToldApartAndTheInstallFolderIsShortened() throws Exception {
+    Path badXml = plugin( "bad-xml", "<plugin name=\"bad-xml\"/>" );
+    plugin( "no-class", "<plugin name=\"no-class\"/>" );
+    plugin( "no-listener", "<plugin name=\"no-listener\"/>" );
+    String root = system.toAbsolutePath().toString();
+    messages = List.of(
+      "SystemPathXmlPluginProvider.ERROR_0001 - Failed to process plugin in " + badXml.toAbsolutePath()
+        + " (caused by org.xml.sax.SAXParseException: Content is not allowed in prolog.)",
+      "PluginManager.ERROR_0011 - Failed to register plugin no-class (caused by java.lang.ClassNotFoundException: "
+        + "org.example.Listener)",
+      "PluginManager.ERROR_0011 - Failed to register plugin no-listener (caused by java.lang.IllegalStateException: "
+        + "bean init failed in " + root + "/no-listener/plugin.spring.xml)" );
+    Map<String, InstalledPlugin> all = list();
+
+    InstalledPlugin xml = all.get( "bad-xml" );
+    assertEquals( FailureReason.PLUGIN_XML, xml.reasonCode() );
+    assertEquals( "org.xml.sax.SAXParseException: Content is not allowed in prolog.", xml.reasonSubject() );
+    assertEquals( "SystemPathXmlPluginProvider.ERROR_0001 - Failed to process plugin in system/bad-xml (caused by "
+      + "org.xml.sax.SAXParseException: Content is not allowed in prolog.)", xml.reason() );
+
+    InstalledPlugin cls = all.get( "no-class" );
+    assertEquals( FailureReason.CLASS_MISSING, cls.reasonCode() );
+    assertEquals( "org.example.Listener", cls.reasonSubject() );
+
+    InstalledPlugin reg = all.get( "no-listener" );
+    assertEquals( FailureReason.NOT_REGISTERED, reg.reasonCode() );
+    assertEquals( "java.lang.IllegalStateException: bean init failed in system/no-listener/plugin.spring.xml",
+      reg.reasonSubject() );
+    for ( InstalledPlugin p : all.values() ) {
+      assertFalse( p.id(), String.valueOf( p.reason() ).contains( root ) );
+    }
+  }
+
+  @Test
+  public void theRootCauseIsAddedToTheLoadMessage() {
+    Exception t = new RuntimeException( "outer", new IllegalStateException( "x", new NoClassDefFoundError(
+      "org/example/Gone" ) ) );
+    String m = FailureReason.withCause( "PluginManager.ERROR_0011 - Failed to register plugin p", t );
+    assertEquals( "PluginManager.ERROR_0011 - Failed to register plugin p (caused by java.lang.NoClassDefFoundError: "
+      + "org/example/Gone)", m );
+    FailureReason r = FailureReason.of( m, null );
+    assertEquals( FailureReason.CLASS_MISSING, r.code() );
+    assertEquals( "org.example.Gone", r.subject() );
+    // a path anywhere under some pentaho-solutions/system is shortened too
+    assertEquals( "in system/p (caused by x)", FailureReason.shorten( "in /opt/x/pentaho-solutions/system/p (caused by x)",
+      null ) );
+    assertEquals( "msg (caused by java.lang.IllegalStateException: a [b])",
+      FailureReason.withCause( "msg", new IllegalStateException( "a (b)" ) ) );
   }
 
   @Test

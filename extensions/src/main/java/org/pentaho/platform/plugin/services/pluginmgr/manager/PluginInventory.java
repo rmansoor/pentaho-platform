@@ -120,7 +120,7 @@ public class PluginInventory {
         Manifest manifest = manifest( folder );
         JsonNode s = state.get( folder );
         InstalledPlugin.Status status;
-        String reason = null;
+        FailureReason reason = null;
         if ( pending( folder ) || PluginToggles.changedSinceStart( folder ) ) {
           status = InstalledPlugin.Status.RESTART_NEEDED;
         } else if ( SKIP_MARKERS.stream().anyMatch( m -> Files.exists( dir.resolve( m ) ) ) ) {
@@ -129,7 +129,7 @@ public class PluginInventory {
           status = InstalledPlugin.Status.RUNNING;
         } else {
           status = InstalledPlugin.Status.FAILED;
-          reason = reason( messages, id, dir );
+          reason = FailureReason.of( reason( messages, id, dir ), folders.system() );
         }
         String name = manifest != null ? manifest.name() : idAndTitle[ 1 ] == null ? id : title( dir, idAndTitle[ 1 ], folder );
         String version = manifest != null ? manifest.version().toString() : versionOf( dir, folder );
@@ -140,10 +140,11 @@ public class PluginInventory {
           manifest != null ? manifest.vendor() : null,
           manifest != null ? manifest.kind().json() : null,
           manifest != null ? manifest.license() : null,
-          manifest == null, status, reason,
+          manifest == null, status, reason == null ? null : reason.details(),
           text( s, "source" ), text( s, "sha256" ), text( s, "installedAt" ), text( s, "installedBy" ),
           data( manifest ), SignInSafety.appliesTo( folders.system(), folder ),
-          PluginParts.hasPrevious( folders.system(), folder ), part, part ? PARTS.get( folder ) : null, origin ) );
+          PluginParts.hasPrevious( folders.system(), folder ), part, part ? PARTS.get( folder ) : null, origin,
+          reason == null ? null : reason.code(), reason == null ? null : reason.subject() ) );
       }
     }
     // plugins with only a pdi/ part, in the server's Kettle plugins (CWBA-589): Kettle loads them when it starts
@@ -284,7 +285,7 @@ public class PluginInventory {
         found = m;
       }
     }
-    return found != null ? found : "The plugin did not load. The server log from the last start says why.";
+    return found;
   }
 
   /** The id (name attribute) and title from plugin.xml; nulls when absent or unreadable. */
