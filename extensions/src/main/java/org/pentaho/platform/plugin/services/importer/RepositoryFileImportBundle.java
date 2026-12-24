@@ -38,6 +38,8 @@ public class RepositoryFileImportBundle implements IPlatformImportBundle {
   private String path = "/";
   private String name;
   private String title;
+  /** The description an import gives a new file (CWBA-853: from the manifest), or null. */
+  private String description;
   private String charSet;
   private String mimeType;
   private String comment;
@@ -128,6 +130,14 @@ public class RepositoryFileImportBundle implements IPlatformImportBundle {
 
   public void setTitle( String title ) {
     this.title = title;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription( String description ) {
+    this.description = description;
   }
 
   @Override
@@ -309,6 +319,11 @@ public class RepositoryFileImportBundle implements IPlatformImportBundle {
 
     public Builder title( String title ) {
       bundle.setTitle( title );
+      return this;
+    }
+
+    public Builder description( String description ) {
+      bundle.setDescription( description );
       return this;
     }
 
