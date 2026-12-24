@@ -499,14 +499,16 @@ export function useSsoUsers() {
   return useQuery({ queryKey: adminKeys.ssoUsers, queryFn: ({ signal }) => s.listSsoUsers(signal) });
 }
 
-export function useSsoSettings() {
+/** helix-sso's settings; pass enabled = false when the plugin isn't installed, so nothing is asked (CWBA-844). */
+export function useSsoSettings(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.ssoSettings, queryFn: ({ signal }) => s.getSsoSettings(signal) });
+  return useQuery({ queryKey: adminKeys.ssoSettings, queryFn: ({ signal }) => s.getSsoSettings(signal), enabled });
 }
 
-export function useMyTokens() {
+/** The caller's access tokens from helix-sso; pass enabled = false when the plugin isn't installed (CWBA-844). */
+export function useMyTokens(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.myTokens, queryFn: ({ signal }) => s.listMyTokens(signal) });
+  return useQuery({ queryKey: adminKeys.myTokens, queryFn: ({ signal }) => s.listMyTokens(signal), enabled });
 }
 
 export function useTokensOf(user: string | null) {

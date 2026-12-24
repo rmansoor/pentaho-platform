@@ -6,6 +6,8 @@ import { createFixtureRepoSource } from '../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../api/mock/datasource-fixture';
 import { createFixtureAdminSource, SAMPLE_SSO_USERS } from '../api/mock/admin-fixture';
+import { createFixtureDatasetSource } from '../api/mock/dataset-fixture';
+import { createFixturePluginMenuSource, MODELS_EXTENSION_OVERLAY } from '../api/mock/plugin-menu-fixture';
 
 const rail = () => screen.getAllByRole('navigation', { name: 'Areas' })[0]!;
 const open = (admin = createFixtureAdminSource(), path = '/home') =>
@@ -24,6 +26,31 @@ describe('Access tokens (CWBA-293)', () => {
     await user.click(await within(rail()).findByRole('button', { name: 'Account: admin' }));
     expect(screen.getByRole('menuitem', { name: 'Change password' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Access tokens' })).not.toBeInTheDocument();
+  });
+
+  it('asks neither the tokens nor the SSO settings when the SSO plugin is not installed (CWBA-844)', async () => {
+    const admin = createFixtureAdminSource();
+    const myTokens = vi.spyOn(admin, 'listMyTokens');
+    const settings = vi.spyOn(admin, 'getSsoSettings');
+    const user = userEvent.setup();
+    await renderApp('/admin', createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), admin,
+      createFixtureDatasetSource(), createFixturePluginMenuSource([MODELS_EXTENSION_OVERLAY]));
+    await screen.findByRole('heading', { name: 'Administration' });
+    await user.click(await within(rail()).findByRole('button', { name: 'Account: admin' }));
+    expect(screen.getByRole('menuitem', { name: 'Change password' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Access tokens' })).not.toBeInTheDocument();
+    expect(myTokens).not.toHaveBeenCalled();
+    expect(settings).not.toHaveBeenCalled();
+  });
+
+  it('asks both when the SSO plugin is installed', async () => {
+    const admin = createFixtureAdminSource({ sso: SAMPLE_SSO_USERS });
+    const myTokens = vi.spyOn(admin, 'listMyTokens');
+    const settings = vi.spyOn(admin, 'getSsoSettings');
+    await open(admin, '/admin');
+    await screen.findByRole('heading', { name: 'Administration' });
+    await waitFor(() => expect(myTokens).toHaveBeenCalled());
+    await waitFor(() => expect(settings).toHaveBeenCalled());
   });
 
   it('makes a token, shows it once with Copy, and revokes it', async () => {
