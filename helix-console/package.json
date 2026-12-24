@@ -1,0 +1,61 @@
+{
+  "name": "helix-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK_API=true vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:sample": "NODE_ENV=development VITE_MOCK_API=true vite build --mode development --outDir dist-sample",
+    "gate:axe": "npm run build:sample && playwright test -c playwright.gates.config.ts axe",
+    "gate:visual": "npm run build:sample && VISUAL=1 playwright test -c playwright.gates.config.ts visual",
+    "gate:scroll": "npm run build:sample && playwright test -c playwright.gates.config.ts scroll",
+    "lint:strings": "node quality/ui-strings.mjs --list",
+    "gate:text-size": "node quality/text-size.mjs src packages",
+    "gate:bundle": "vite build && node quality/bundle-budget.mjs",
+    "e2e": "playwright test",
+    "golden": "playwright test -c playwright.golden.config.ts",
+    "e2e:sso": "playwright test -c playwright.sso.config.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@helix/ui": "0.1.0",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "intl-messageformat": "12.1.5",
+    "lucide-react": "1.80.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@helix/diagram": "0.1.0",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@xyflow/react": "13.1.0",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}

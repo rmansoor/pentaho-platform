@@ -1,0 +1,293 @@
+/*
+ * The diagram's own look, in plain CSS so an app doesn't need Tailwind to see this package.
+ * Colours come from the Helix tokens; an app without them sets the --hxd-* ones.
+ */
+.hxd {
+  --hxd-surface: var(--hx-surface, #ffffff);
+  --hxd-bg: var(--hx-bg, #f7f8fc);
+  --hxd-fg: var(--hx-fg, #1a1d3a);
+  --hxd-muted: var(--hx-fg-muted, #5b6079);
+  --hxd-line: var(--hx-border-strong, #d2d7ea);
+  --hxd-accent: var(--hx-accent, #3451d1);
+  --hxd-accent-ink: var(--hx-accent-ink, #ffffff);
+  --hxd-accent-soft: var(--hx-accent-soft, #e8ecff);
+  --hxd-focus: var(--hx-focus, #3451d1);
+  --hxd-hop: light-dark(#64748b, #94a3b8);
+  --hxd-hop-good: light-dark(#15803d, #4ade80);
+  --hxd-hop-bad: light-dark(#dc2626, #f87171);
+  --hxd-hop-always: light-dark(#1e293b, #e2e8f0);
+  --hxd-hop-off: light-dark(#94a3b8, #64748b);
+  --hxd-good: #15803d;
+  --hxd-bad: #c42b1c;
+  --hxd-warn: #b45309;
+  width: 100%;
+  height: 100%;
+  background: var(--hxd-bg);
+  color: var(--hxd-fg);
+}
+
+/* React Flow has a dark background of its own. */
+.hxd .react-flow,
+.hxd .react-flow__background {
+  background: transparent;
+}
+
+.hxd-node {
+  position: relative;
+  display: flex;
+  width: 176px;
+  height: 52px;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--hxd-line);
+  border-radius: 8px;
+  background: var(--hxd-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+button.hxd-node {
+  cursor: pointer;
+  /* React Flow turns the mouse off for nodes that can't be moved or selected. */
+  pointer-events: all;
+}
+button.hxd-node:hover {
+  border-color: var(--hxd-accent);
+}
+button.hxd-node:focus-visible {
+  outline: 2px solid var(--hxd-focus);
+  outline-offset: 2px;
+}
+.hxd-node[data-missing] {
+  border-style: dashed;
+}
+.hxd-node[data-tone='warning'] {
+  border-color: var(--hxd-warn);
+}
+.hxd-node[data-tone='error'] {
+  border-color: var(--hxd-bad);
+}
+.hxd-node[data-focus] {
+  border-color: var(--hxd-accent);
+  box-shadow: 0 0 0 3px var(--hxd-accent-soft);
+}
+.hxd-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--hxd-muted);
+}
+.hxd-texts {
+  min-width: 0;
+  flex: 1;
+}
+.hxd-name,
+.hxd-category {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hxd-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.hxd-category {
+  color: var(--hxd-muted);
+  font-size: 11px;
+}
+.hxd-name,
+.hxd-category {
+  display: block;
+}
+.hxd-icon-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+/* Where the file's layout is tighter than cards: the icon where Spoon has it, the name underneath. */
+.hxd-node[data-density='compact'] {
+  width: 100px;
+  height: 66px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-density='compact'] .hxd-icon-box {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hxd-line);
+  border-radius: 6px;
+  background: var(--hxd-surface);
+}
+button[data-density='compact']:hover .hxd-icon-box,
+[data-density='compact'][data-focus] .hxd-icon-box {
+  border-color: var(--hxd-accent);
+}
+[data-density='compact'][data-missing] .hxd-icon-box {
+  border-style: dashed;
+}
+[data-density='compact'][data-tone='warning'] .hxd-icon-box {
+  border-color: var(--hxd-warn);
+}
+[data-density='compact'][data-tone='error'] .hxd-icon-box {
+  border-color: var(--hxd-bad);
+}
+[data-density='compact'] .hxd-texts {
+  max-width: 100%;
+  flex: none;
+}
+[data-density='compact'] .hxd-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--hxd-bg) 80%, transparent);
+  font-size: 11px;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+[data-density='compact'] .hxd-copies {
+  position: absolute;
+  top: -6px;
+  left: 20px;
+}
+[data-density='compact'] .hxd-badge {
+  right: 18px;
+}
+[data-density='compact'] .hxd-mark {
+  top: 18px;
+  bottom: auto;
+  left: 22px;
+}
+
+.hxd-copies {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--hxd-accent-soft);
+  color: var(--hxd-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.hxd-badge,
+.hxd-mark {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* React Flow gives each node a layer of its own; this one is above them. The mouse goes through to the node. */
+.hxd-badges {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.hxd-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.hxd-badge {
+  top: -8px;
+  right: -8px;
+}
+.hxd-mark {
+  bottom: -8px;
+  left: -8px;
+  background: var(--hxd-warn);
+}
+.hxd-mark[data-type='error'],
+.hxd-badge[data-state='error'] {
+  background: var(--hxd-bad);
+}
+.hxd-badge[data-state='running'] {
+  background: var(--hxd-accent);
+  color: var(--hxd-accent-ink);
+}
+.hxd-badge[data-state='done'] {
+  background: var(--hxd-good);
+}
+.hxd-badge[data-state='paused'],
+.hxd-badge[data-state='stopped'] {
+  background: var(--hxd-warn);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hxd-badge[data-state='running'] {
+    animation: hxd-pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes hxd-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.hxd-note {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid #e8d58a;
+  border-radius: 6px;
+  background: #fff5d6;
+  color: #4a3b00;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+/* Where hops end. Not a control: nothing can be joined here. */
+.hxd .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--hxd-line);
+  background: var(--hxd-surface);
+  pointer-events: none;
+}
+.hxd-hop-label {
+  position: absolute;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--hxd-bg);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.hxd .react-flow__controls-button {
+  border-color: var(--hxd-line);
+  background: var(--hxd-surface);
+  color: var(--hxd-fg);
+  fill: currentColor;
+}
+.hxd .react-flow__controls-button:focus-visible {
+  outline: 2px solid var(--hxd-focus);
+}
+.hxd-arrows {
+  position: absolute;
+  width: 0;
+  height: 0;
+}

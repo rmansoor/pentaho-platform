@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- CWBA-773: CDF, CDE, CDA and CGG are not part of the server any more. They are the optional "Legacy dashboards"
+       Plugin Manager packages, for sites upgrading from Pentaho. This module lays out what goes into the four
+       packages, one folder per plugin id:
+
+         server/<id>/                      the plugin folder, as it becomes pentaho-solutions/system/<id>/
+         server/<id>/default-content/      its samples, imported into the repository while the plugin is installed
+         manifests/<id>/helix-plugin.json  its manifest
+
+       and zips that up as helix-legacy-dashboards-<version>.zip. CI (pentaho-server-ce.yml, job legacy-dashboards)
+       turns each folder into <id>-<version>.hpk with helix-plugin-core's build-hpk. -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-assemblies</artifactId>
+    <version>11.1.0.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>helix-legacy-dashboards</artifactId>
+  <version>11.1.0.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <properties>
+    <legacy.directory>${project.build.directory}/legacy</legacy.directory>
+    <legacy.server.directory>${legacy.directory}/server</legacy.server.directory>
+    <legacy.samples.directory>${project.build.directory}/samples</legacy.samples.directory>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-legacy-plugins</id>
+            <phase>process-sources</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-cdf</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.server.directory}</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.ctools</groupId>
+                  <artifactId>cgg</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.server.directory}</outputDirectory>
+                  <!-- CWBA-693: its Rhino is replaced by the server's (execution cgg-rhino) -->
+                  <excludes>*/lib/rhino-*.jar</excludes>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>cda</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.server.directory}</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.ctools</groupId>
+                  <artifactId>pentaho-cdf-dd</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.server.directory}</outputDirectory>
+                </artifactItem>
+                <!-- the samples, one folder per plugin, each as the repository path public/plugin-samples/<id> -->
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-cdf-samples</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.samples.directory}/pentaho-cdf/public/plugin-samples</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>cda-samples</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.samples.directory}/cda/public/plugin-samples</outputDirectory>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.ctools</groupId>
+                  <artifactId>pentaho-cdf-dd-samples</artifactId>
+                  <version>${project.version}</version>
+                  <type>zip</type>
+                  <outputDirectory>${legacy.samples.directory}/pentaho-cdf-dd/public/plugin-samples</outputDirectory>
+                </artifactItem>
+              </artifactItems>
+              <overWriteReleases>false</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+            </configuration>
+          </execution>
+          <!-- CWBA-693: the CGG plugin zip is prebuilt with Rhino 1.7.13 (CVE-2025-66453). Its own Rhino is left out
+               when unpacking; it gets the server's ${rhino.version}. -->
+          <execution>
+            <id>cgg-rhino</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.mozilla</groupId>
+                  <artifactId>rhino</artifactId>
+                  <version>${rhino.version}</version>
+                  <outputDirectory>${legacy.server.directory}/cgg/lib</outputDirectory>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+        <inherited>false</inherited>
+      </plugin>
+      <plugin>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>legacy-packages</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <!-- CWDI-339: four fakeDS.ktr copies in the CDF and CDE samples define "AgileBI", a MonetDB connection
+                     on localhost:50006. Importing them made that data source on every server, where it can't work.
+                     Their only step that names it is a Sequence step that counts by itself (use_counter=Y), so the
+                     connection is taken out of them. .github/check-samples.py checks the packages for any left. -->
+                <replaceregexp match="&lt;connection&gt;\s*&lt;name&gt;AgileBI&lt;/name&gt;.*?&lt;/connection&gt;\s*"
+                               replace="" flags="gs" encoding="UTF-8">
+                  <fileset dir="${legacy.samples.directory}" includes="**/fakeDS.ktr" />
+                </replaceregexp>
+                <replaceregexp match="&lt;connection&gt;AgileBI&lt;/connection&gt;" replace="&lt;connection/&gt;"
+                               flags="g" encoding="UTF-8">
+                  <fileset dir="${legacy.samples.directory}" includes="**/fakeDS.ktr" />
+                </replaceregexp>
+                <!-- CWBA-697: CGG's DOM shim (cgg/dom.js in cgg-core) assigns to an undeclared refNodeEl in
+                     insertBefore ("var newNodeEl = refNodeEl = null;"). Under strict mode that is a ReferenceError,
+                     so d3 examples 2 and 5 (the ones that call insertBefore) answered 400. The prebuilt CGG zip has
+                     no source here, so the one line is fixed in the jar while packaging (a jar that is already fixed is
+                     left as it is). The build fails if the line is gone: then CGG has its own fix and this block can go. -->
+                <pathconvert property="cgg.core.jar" setonempty="false">
+                  <fileset dir="${legacy.server.directory}/cgg/lib" includes="cgg-core-*.jar" />
+                </pathconvert>
+                <fail unless="cgg.core.jar" message="CWBA-697: no cgg-core-*.jar in ${legacy.server.directory}/cgg/lib" />
+                <delete dir="${project.build.directory}/cgg-dom" />
+                <unzip src="${cgg.core.jar}" dest="${project.build.directory}/cgg-dom">
+                  <patternset includes="pt/webdetails/cgg/resources/cgg/dom.js" />
+                </unzip>
+                <replace file="${project.build.directory}/cgg-dom/pt/webdetails/cgg/resources/cgg/dom.js"
+                         token="var newNodeEl = refNodeEl = null;" value="var newNodeEl = null, refNodeEl = null;"
+                         encoding="UTF-8" />
+                <fail message="CWBA-697: cgg/dom.js no longer has the insertBefore line this patch fixes; check CGG's own fix and drop this block">
+                  <condition>
+                    <not>
+                      <resourcecontains substring="var newNodeEl = null, refNodeEl = null;"
+                                        resource="${project.build.directory}/cgg-dom/pt/webdetails/cgg/resources/cgg/dom.js" />
+                    </not>
+                  </condition>
+                </fail>
+                <jar destfile="${cgg.core.jar}" update="true">
+                  <fileset dir="${project.build.directory}/cgg-dom" />
+                </jar>
+                <!-- each plugin's samples, with the folder's own title and icon, as its default content -->
+                <zip destfile="${legacy.server.directory}/pentaho-cdf/default-content/pentaho-cdf-samples.zip">
+                  <zipfileset dir="${basedir}/src/main/samples-root" prefix="public/plugin-samples" />
+                  <zipfileset dir="${legacy.samples.directory}/pentaho-cdf" />
+                </zip>
+                <zip destfile="${legacy.server.directory}/pentaho-cdf-dd/default-content/pentaho-cdf-dd-samples.zip">
+                  <zipfileset dir="${basedir}/src/main/samples-root" prefix="public/plugin-samples" />
+                  <zipfileset dir="${legacy.samples.directory}/pentaho-cdf-dd" />
+                </zip>
+                <zip destfile="${legacy.server.directory}/cda/default-content/cda-samples.zip">
+                  <zipfileset dir="${basedir}/src/main/samples-root" prefix="public/plugin-samples" />
+                  <zipfileset dir="${legacy.samples.directory}/cda" />
+                </zip>
+                <copy todir="${legacy.directory}/manifests">
+                  <fileset dir="${basedir}/src/main/manifests" />
+                </copy>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+        <inherited>false</inherited>
+      </plugin>
+    </plugins>
+  </build>
+</project>

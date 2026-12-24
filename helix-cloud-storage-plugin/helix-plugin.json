@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "helix-cloud-storage",
+  "name": "Cloud storage",
+  "version": "1.1.0",
+  "vendor": "Helix",
+  "description": "Connections to Amazon S3, Azure Storage and Google Cloud Storage, for datasets, reports and scheduled output.",
+  "kind": "server",
+  "license": "helix.cloud-storage",
+  "requires": {
+    "helix": ">=1.1.0 <2.0.0",
+    "java": 17
+  },
+  "data": [
+    {
+      "root": "repository",
+      "path": "etc/datasets/secure/vfs-connections.json",
+      "secret": true
+    }
+  ]
+}

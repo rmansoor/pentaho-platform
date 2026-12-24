@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jobstatus>
+  <jobname>Nachtlauf &amp; Prüfung</jobname>
+  <id>d176e7ec-7cd1-4323-a712-9669fad5e376</id>
+  <status_desc>Finished</status_desc>
+  <error_desc/>
+  <log_date>2026/12/16 22:08:49.239</log_date>
+  <logging_string>&lt;![CDATA[H4sIAAAAAAAA/7WU3UrDMBTH7/cU50omuNKmXb+wd36giMpUBpZdxO50jXTpSFLQp/EtvPKuL7ak
+DFHotLDtJjkkJ7//Sf6cEJv4I4eMHB8Iie0wJqFFXAIjuKVZoUpa53AE96L5ymu+0MsPigoFVQ6v
+1QvgG2a1YhUfkC6OZ//DYTpErsQ7pDd0jjyGS9F8Nh8IpzDW+UssxKyb7Zsatx7Se2dMrqjKCqMh
+jRjOIa8EKEG51MGSmsIhfURWdmi4ruVGkeYskFvmHheMM1loyEpUGUppuMOrxD6BOzNMzDBNHFtP
+TyY+T+zjDmxoBa6vcVNTUU9yC+3JDjTwmWG5f3LU38wJZgVH3vWsmuSZGjcpuxvluVYYjPdulBfp
+PhgfxqiWHR7CqJb8h1HfOm33/jYLhgJlXaokVaLG2Z7o2/t6d73rn18Q5Bv1wRouLTZB1AQAAA==
+]]&gt;</logging_string>
+  <first_log_line_nr>0</first_log_line_nr>
+  <last_log_line_nr>9929</last_log_line_nr>
+<result><lines_input>0</lines_input>
+<lines_output>0</lines_output>
+<lines_read>0</lines_read>
+<lines_written>0</lines_written>
+<lines_updated>0</lines_updated>
+<lines_rejected>0</lines_rejected>
+<lines_deleted>0</lines_deleted>
+<nr_errors>0</nr_errors>
+<nr_files_retrieved>0</nr_files_retrieved>
+<entry_nr>2</entry_nr>
+<result>Y</result>
+<exit_status>0</exit_status>
+<is_stopped>N</is_stopped>
+<log_channel_id>a7620c32-9694-476a-bdcf-2b022b1fd8dc</log_channel_id>
+<log_text>2026-12-16 22:08:38.747 - Rechnen - Dispatching started for transformation [Teil]
+2026-12-16 22:08:43.875 - gen.0 - Finished processing (I=0, O=0, R=0, W=100, U=0, E=0)
+2026-12-16 22:08:49.235 - Warten.0 - Finished processing (I=0, O=0, R=100, W=100, U=0, E=0)
+2026-12-16 22:08:49.238 - Ziel.0 - Finished processing (I=0, O=0, R=100, W=100, U=0, E=0)
+</log_text>
+<elapsedTimeMillis>0</elapsedTimeMillis>
+<executionId/>
+</result></jobstatus>

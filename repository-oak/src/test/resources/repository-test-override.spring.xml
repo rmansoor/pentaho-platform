@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The repository IT harness (DefaultUnifiedRepositoryBase) loads repository.spring.xml and this file by name: in
+  repository-oak, this file puts the repository on Oak (CWBA-124), where the repository module's own one uses
+  Jackrabbit 2.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+  <import resource="classpath:/repository-oak.spring.xml"/>
+  <import resource="classpath:/oak-test-override.spring.xml"/>
+</beans>

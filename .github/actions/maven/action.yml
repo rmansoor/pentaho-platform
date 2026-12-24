@@ -1,0 +1,42 @@
+name: Maven setup
+description: >-
+  JDK, Maven settings and the cached Maven repository for a build of this repository. setup-java's own cache isn't used:
+  its key is the hash of every pom.xml with no fallback, so after any POM change each job downloaded everything again,
+  and one key served every workflow, so the smallest one's repository was cached for all. Here each job has its own
+  cache, and falls back to its newest earlier one. The maven-save-cache action saves it.
+inputs:
+  java-version:
+    description: JDK version
+    required: true
+  packages-token:
+    description: The PACKAGES_READ_TOKEN secret
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.m2/repository
+        key: m2-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          m2-${{ github.workflow }}-${{ github.job }}-
+          m2-${{ github.workflow }}-
+    - name: Maven settings
+      shell: bash
+      env:
+        PACKAGES_READ_TOKEN: ${{ inputs.packages-token }}
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        CACHE_KEY: ${{ steps.cache.outputs.cache-primary-key }}
+      run: |
+        bash .github/ci-maven-settings.sh
+        # helix-plugin-core is a SNAPSHOT from rmansoor/helix-plugin-core main, published on every push. Maven checks a
+        # cached SNAPSHOT only once a day, so drop it from the restored cache and fetch the current one (CWBA-558).
+        rm -rf ~/.m2/repository/org/pentaho/helix/helix-plugin-core ~/.m2/repository/org/pentaho/helix/helix-plugin-core-parent
+        # For maven-save-cache: nothing to save after an exact hit. It can't work out the key itself: the hash of the
+        # pom.xml files differs after a server build, which writes more of them.
+        { echo "M2_CACHE_HIT=$CACHE_HIT"; echo "M2_CACHE_KEY=$CACHE_KEY"; } >> "$GITHUB_ENV"

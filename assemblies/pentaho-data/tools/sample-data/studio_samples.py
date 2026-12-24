@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Writes the starter Studio documents (.xview analyses, .xboard dashboards) for the healthcare, saas and retail sample
+data, and registers them and the sample reports (.prpt, listed in PRPTS) in the samples exportManifest.xml.
+
+    python3 studio_samples.py          # writes into assemblies/pentaho-samples/src/main/resources/samples
+
+Analyses use the Healthcare / SaaS / Retail Mondrian catalogs. The reports are .prpt files made in the report editor
+(CWBA-525); nothing here writes them. Formats follow @studio/common lib/types.ts (version 1; Studio
+Dashboards upgrades version 1 dashboards when it opens them). The files carry no `exec` snapshot: opening and saving
+one in Studio adds it, which scheduling needs.
+"""
+
+import json
+import os
+
+import retail
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SAMPLES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "pentaho-samples", "src", "main", "resources", "samples"))
+CREATED = "2026-12-04T09:00:00.000-05:00"
+
+OPTIONS = {"showEmpty": False, "grandTotalRows": True, "grandTotalCols": False, "legend": "top", "dataLabels": False,
+           "palette": "studio", "emptyCellText": "-", "autoRefresh": True}
+
+
+def lvl(dim, level, caption=None):
+    return {"level": "[%s].[%s]" % (dim, level), "hierarchy": "[%s]" % dim, "caption": caption or level}
+
+
+_mid = [0]
+
+
+def mea(name, caption=None, fmt=None, cond=None, sort=None, totals=None):
+    _mid[0] += 1
+    m = {"id": "m%d" % _mid[0], "kind": "base", "base": "[Measures].[%s]" % name, "caption": caption or name}
+    if fmt:
+        m["format"] = fmt
+    if cond:
+        m["conditional"] = cond
+    if sort:
+        m["sort"] = sort
+    if totals:
+        m["totals"] = totals
+    return m
+
+
+def members(dim, level, values, mode="include"):
+    _mid[0] += 1
+    return {"id": "f%d" % _mid[0], "kind": "members", "mode": mode, "level": "[%s].[%s]" % (dim, level),
+            "hierarchy": "[%s]" % dim, "caption": level,
+            "members": [{"u": "[%s].[%s]" % (dim, v) if not v.startswith("[") else v, "c": v.split("].[")[-1].strip("[]")}
+                        for v in values]}
+
+
+def top_n(dim, level, count, measure):
+    _mid[0] += 1
+    return {"id": "f%d" % _mid[0], "kind": "topN", "mode": "top", "count": count, "measure": "[Measures].[%s]" % measure,
+            "level": "[%s].[%s]" % (dim, level), "hierarchy": "[%s]" % dim, "caption": level}
+
+
+def analysis(title, description, catalog, cube, rows, measures, view, columns=None, filters=None, **opts):
+    o = dict(OPTIONS)
+    o.update(opts)
+    return {"version": 1, "kind": "analysis", "title": title, "description": description, "catalog": catalog,
+            "cube": cube, "rows": rows, "columns": columns or [], "measures": measures, "filters": filters or [],
+            "view": view, "options": o}
+
+
+PCT = {"category": "percent", "decimals": 1}
+USD0 = {"category": "currency", "decimals": 0, "currencySymbol": "$"}
+USDM = {"category": "currency", "decimals": 1, "currencySymbol": "$", "scale": "M"}
+NUM0 = {"category": "number", "decimals": 0}
+NUM1 = {"category": "number", "decimals": 1}
+
+
+def widget(i, wtype, title, x, y, w, h, path=None, view=None, text=None):
+    d = {"id": "w%d" % i, "type": wtype, "title": title, "showTitle": wtype != "text", "x": x, "y": y, "w": w, "h": h}
+    if path:
+        d["path"] = path
+    if view:
+        d["viewOverride"] = view
+    if text:
+        d["text"] = text
+    return d
+
+
+def dashboard(title, description, theme, widgets):
+    return {"version": 1, "kind": "dashboard", "title": title, "description": description, "theme": theme,
+            "rowHeight": 40, "widgets": widgets, "parameters": []}
+
+
+# ====================================================================== healthcare
+
+def healthcare_docs():
+    base = "public/Meridian Health"
+    a, r = base + "/Analyses", base + "/Reports"
+    C = "Healthcare"
+    docs = {}
+    docs[a + "/Encounter Volume by Setting.xview"] = analysis(
+        "Encounter Volume by Setting", "Encounters per year by care setting: telehealth settling after 2022, ED and "
+        "inpatient growing with the population.", C, "Encounters",
+        [lvl("Date", "Year")], [mea("Encounters", fmt=NUM0)], "stackedColumn",
+        columns=[lvl("Encounter Type", "Encounter Type")])
+    docs[a + "/Readmission Rate by Diagnosis.xview"] = analysis(
+        "Readmission Rate by Diagnosis", "30-day readmission rate for the ten diagnoses with the most admissions.", C,
+        "Encounters", [lvl("Primary Diagnosis", "Diagnosis")],
+        [mea("Admissions", fmt=NUM0), mea("Readmission Rate", fmt=PCT, cond="scale-gyr", sort="DESC"),
+         mea("Avg Length of Stay", fmt=NUM1)], "table",
+        filters=[top_n("Primary Diagnosis", "Diagnosis", 10, "Admissions")])
+    docs[a + "/Encounters by State.xview"] = analysis(
+        "Encounters by State", "Where Meridian's encounters happen: facility states on a US map.", C, "Encounters",
+        [lvl("Facility", "State")], [mea("Encounters", fmt=NUM0), mea("Net Revenue", fmt=USDM)], "usmap")
+    docs[a + "/Payer Mix and Denials.xview"] = analysis(
+        "Payer Mix and Denials", "Net revenue, margin and claim denial rate by payer type and payer.", C, "Encounters",
+        [lvl("Payer", "Payer Type"), lvl("Payer", "Payer")],
+        [mea("Encounters", fmt=NUM0), mea("Net Revenue", fmt=USD0), mea("Margin %", fmt=PCT, cond="scale-ryg"),
+         mea("Denial Rate", fmt=PCT, cond="bar-red")], "table")
+    docs[a + "/ED Wait Time Trend.xview"] = analysis(
+        "ED Wait Time Trend", "Average door-to-provider minutes by quarter and region: winter peaks, slow improvement.",
+        C, "Encounters", [lvl("Date", "Year"), lvl("Date", "Quarter")], [mea("Avg ED Wait (min)", fmt=NUM1)], "line",
+        columns=[lvl("Facility", "Region")], filters=[members("Encounter Type", "Encounter Type", ["Emergency"])])
+    docs[a + "/Diabetes and Obesity Therapy Trends.xview"] = analysis(
+        "Diabetes and Obesity Therapy Trends", "Orders by year for GLP-1 / GIP agonists, SGLT2 inhibitors, metformin "
+        "and insulin.", C, "Medications", [lvl("Date", "Year")], [mea("Orders", fmt=NUM0)], "line",
+        columns=[lvl("Drug", "Drug Class")],
+        filters=[members("Drug", "Drug Class", ["GLP-1 receptor agonist", "GIP/GLP-1 receptor agonist",
+                                                "SGLT2 inhibitor", "Biguanide", "Long-acting insulin"])])
+    docs[a + "/Lab Abnormal Rates.xview"] = analysis(
+        "Lab Abnormal Rates", "Result volume, abnormal and critical rates and turnaround by lab test.", C,
+        "Lab Results", [lvl("Lab Test", "Lab Category"), lvl("Lab Test", "Lab Test")],
+        [mea("Results", fmt=NUM0), mea("Abnormal Rate", fmt=PCT, cond="scale-gyr"), mea("Critical Results", fmt=NUM0),
+         mea("Avg Turnaround (hrs)", fmt=NUM1)], "table")
+
+    # The Quick reports are .prpt files saved from the report editor (CWBA-525): see their entries in PRPTS.
+
+    docs[base + "/Meridian Health Overview.xboard"] = dashboard(
+        "Meridian Health Overview", "Volume, quality, access and revenue cycle at a glance.", "light", [
+            widget(1, "text", "About", 0, 0, 12, 2, text="Meridian Health: a synthetic multi-state health system, "
+                   "January 2022 to November 2026."),
+            widget(2, "analysis", "Encounter volume by setting", 0, 2, 6, 7, a + "/Encounter Volume by Setting.xview"),
+            widget(3, "analysis", "Encounters by state", 6, 2, 6, 7, a + "/Encounters by State.xview"),
+            widget(4, "analysis", "Readmission rate, top diagnoses", 0, 9, 6, 7, a + "/Readmission Rate by Diagnosis.xview"),
+            widget(5, "analysis", "ED wait time trend", 6, 9, 6, 7, a + "/ED Wait Time Trend.xview"),
+            widget(6, "analysis", "Payer mix and denials", 0, 16, 12, 8, a + "/Payer Mix and Denials.xview"),
+        ])
+    return docs
+
+
+# ====================================================================== saas
+
+def saas_docs():
+    base = "public/Flowboard SaaS"
+    a, r = base + "/Analyses", base + "/Reports"
+    C = "SaaS"
+    docs = {}
+    docs[a + "/MRR by Plan.xview"] = analysis(
+        "MRR by Plan", "Closing MRR by quarter and plan: the 2024 Business plan launch and enterprise expansion.", C,
+        "Revenue", [lvl("Month", "Year"), lvl("Month", "Quarter")], [mea("MRR", fmt=USD0)], "stackedArea",
+        columns=[lvl("Plan", "Plan")])
+    docs[a + "/MRR Movements.xview"] = analysis(
+        "MRR Movements", "New, expansion, reactivation, contraction and churned MRR by year, and the quick ratio.", C,
+        "Revenue", [lvl("Month", "Year")],
+        [mea("New MRR", fmt=USD0), mea("Expansion MRR", fmt=USD0), mea("Reactivation MRR", fmt=USD0),
+         mea("Contraction MRR", fmt=USD0), mea("Churned MRR", fmt=USD0), mea("Net New MRR", fmt=USD0),
+         mea("Quick Ratio", fmt={"category": "number", "decimals": 2})], "table")
+    docs[a + "/Logo Churn by Segment.xview"] = analysis(
+        "Logo Churn by Segment", "Average monthly logo churn by segment and year: note the 2025 price-increase bump.",
+        C, "Revenue", [lvl("Segment", "Segment")],
+        [mea("Monthly Logo Churn", fmt={"category": "percent", "decimals": 2}, cond="scale-gyr")],
+        "table", columns=[lvl("Month", "Year")])
+    docs[a + "/ARR by Country.xview"] = analysis(
+        "ARR by Country", "Current ARR by customer country.", C, "Revenue", [lvl("Geography", "Country")],
+        [mea("ARR", fmt=USD0), mea("Active Accounts", fmt=NUM0)], "geomap")
+    docs[a + "/Trial Conversion by Channel.xview"] = analysis(
+        "Trial Conversion by Channel", "Trials and conversion rate by acquisition channel.", C, "Trials",
+        [lvl("Channel", "Channel")], [mea("Trials", fmt=NUM0, sort="DESC"), mea("Conversion Rate", fmt=PCT)], "combo")
+    docs[a + "/Support SLA by Priority.xview"] = analysis(
+        "Support SLA by Priority", "Ticket volume, first response, SLA attainment and CSAT by priority and year.", C,
+        "Support", [lvl("Priority", "Priority")],
+        [mea("Tickets", fmt=NUM0), mea("Avg First Response (hrs)", fmt=NUM1),
+         mea("SLA Attainment", fmt=PCT, cond="scale-ryg"), mea("Avg CSAT", fmt={"category": "number", "decimals": 2})],
+        "table", columns=[lvl("Date", "Year")])
+    docs[a + "/AI Feature Adoption.xview"] = analysis(
+        "AI Feature Adoption", "AI actions and AI actions per active user by quarter since the 2024 launch.", C,
+        "Product Usage", [lvl("Month", "Year"), lvl("Month", "Quarter")],
+        [mea("AI Actions", fmt=NUM0), mea("AI Actions per User", fmt=NUM1)], "combo",
+        filters=[members("Month", "Year", ["2024", "2025", "2026"])])
+
+    # The Quick reports are .prpt files saved from the report editor (CWBA-525): see their entries in PRPTS.
+
+    docs[base + "/Flowboard SaaS Metrics.xboard"] = dashboard(
+        "Flowboard SaaS Metrics", "Revenue, retention, acquisition and support for the board deck.", "slate", [
+            widget(1, "text", "About", 0, 0, 12, 2, text="Flowboard: a synthetic B2B SaaS company, "
+                   "January 2022 to November 2026. MRR and ARR show the closing month of each period."),
+            widget(2, "analysis", "MRR by plan", 0, 2, 8, 8, a + "/MRR by Plan.xview"),
+            widget(3, "analysis", "Logo churn by segment", 8, 2, 4, 8, a + "/Logo Churn by Segment.xview"),
+            widget(4, "analysis", "MRR movements", 0, 10, 12, 6, a + "/MRR Movements.xview"),
+            widget(5, "analysis", "Trial conversion by channel", 0, 16, 6, 8, a + "/Trial Conversion by Channel.xview"),
+            widget(6, "analysis", "ARR by country", 6, 16, 6, 8, a + "/ARR by Country.xview"),
+        ])
+    return docs
+
+
+RETAIL = "public/Retail"   # CWBA-525: the folder says "Retail", never the company's working name (retail.NAME)
+
+
+def retail_docs():
+    base = RETAIL
+    a, r = base + "/Analyses", base + "/Reports"
+    C = "Retail"
+    docs = {}
+    docs[a + "/Sales by Channel.xview"] = analysis(
+        "Sales by Channel", "Net sales by quarter, stores and web shop: the November-December peak and the web shop's "
+        "growing share.", C, "Sales", [lvl("Date", "Year"), lvl("Date", "Quarter")], [mea("Net Sales", fmt=USD0)],
+        "stackedColumn", columns=[lvl("Channel", "Channel")])
+    docs[a + "/Promotions and Margin.xview"] = analysis(
+        "Promotions and Margin", "Each promotion's net sales, discount and gross margin: the deeper the discount, "
+        "the thinner the margin.", C, "Sales", [lvl("Promotion", "Promotion")],
+        [mea("Net Sales", fmt=USD0, sort="DESC"), mea("Discount %", fmt=PCT), mea("Gross Margin %", fmt=PCT, cond="scale-ryg")],
+        "table")
+    docs[a + "/Return Rate by Category.xview"] = analysis(
+        "Return Rate by Category", "Share of order lines returned, by category, in stores and on the web.", C, "Sales",
+        [lvl("Product", "Category")], [mea("Return Rate", fmt=PCT, cond="scale-gyr")], "table",
+        columns=[lvl("Channel", "Channel")])
+    docs[a + "/Patio Heater Supply.xview"] = analysis(
+        "Patio Heater Supply", "Patio heaters sold and stock-out days by month, 2022-2024: the autumn 2023 supply gap.",
+        C, "Stock", [lvl("Month", "Year"), lvl("Month", "Month")],
+        [mea("Units Sold", fmt=NUM0), mea("Stock-out Days", fmt=NUM0)], "combo",
+        filters=[members("Product", "Category", ["[Product].[Outdoor Living].[Patio Heaters]"]),
+                 members("Month", "Year", ["2022", "2023", "2024"])])
+    docs[a + "/Sales by State.xview"] = analysis(
+        "Sales by State", "Where the customers are: net sales by customer state on a US map.", C, "Sales",
+        [lvl("Customer", "State")], [mea("Net Sales", fmt=USD0), mea("Customers", fmt=NUM0)], "usmap")
+    docs[a + "/Loyalty Tiers.xview"] = analysis(
+        "Loyalty Tiers", "Customers and net sales per customer by loyalty tier: Platinum customers are few and spend more "
+        "than eight times as much as members, in more orders of about the same size.", C, "Sales", [lvl("Loyalty Tier", "Loyalty Tier")],
+        [mea("Customers", fmt=NUM0), mea("Sales per Customer", fmt=USD0), mea("Average Order Value", fmt=USD0)], "table")
+
+    # The three Quick reports are .prpt files saved from the report editor (CWBA-525, CWBA-707): see their entries in PRPTS.
+
+    docs[base + "/Retail Overview.xboard"] = dashboard(
+        "%s Overview" % retail.COMPANY, "Sales, channels, promotions, returns and supply at a glance.", "light", [
+            widget(1, "text", "About", 0, 0, 12, 2, text="%s: a synthetic home, garden and outdoor retailer with stores "
+                   "and a web shop, January 2022 to November 2026." % retail.COMPANY),
+            widget(2, "analysis", "Sales by channel", 0, 2, 8, 8, a + "/Sales by Channel.xview"),
+            widget(3, "analysis", "Loyalty tiers", 8, 2, 4, 8, a + "/Loyalty Tiers.xview"),
+            widget(4, "analysis", "Promotions and margin", 0, 10, 6, 8, a + "/Promotions and Margin.xview"),
+            widget(5, "analysis", "Return rate by category", 6, 10, 6, 8, a + "/Return Rate by Category.xview"),
+            widget(6, "analysis", "Patio heater supply", 0, 18, 6, 8, a + "/Patio Heater Supply.xview"),
+            widget(7, "analysis", "Sales by state", 6, 18, 6, 8, a + "/Sales by State.xview"),
+        ])
+    return docs
+
+
+# ====================================================================== manifest
+
+def entity(path, title, folder, description=None):
+    name = path.rsplit("/", 1)[-1]
+    desc = ' description="%s"' % xml_attr(description) if description else ""
+    return """    <ExportManifestEntity path="%s">
+        <ExportManifestProperty>
+            <EntityMetaData name="%s" createdDate="%s" isFolder="%s" path="%s" isHidden="false" locale="en_US"%s title="%s"/>
+        </ExportManifestProperty>
+        <ExportManifestProperty>
+            <EntityAcl>
+                <entriesInheriting>true</entriesInheriting>
+                <owner>admin</owner>
+                <ownerType>USER</ownerType>
+            </EntityAcl>
+        </ExportManifestProperty>
+    </ExportManifestEntity>
+""" % (xml_attr(path), xml_attr(name), CREATED, "true" if folder else "false", xml_attr(path), desc, xml_attr(title))
+
+
+def xml_attr(s):
+    return s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+FOLDER_DESC = {
+    "public/Meridian Health": "Sample analyses, reports and a dashboard on synthetic health system data (Healthcare connection).",
+    "public/Flowboard SaaS": "Sample analyses, reports and a dashboard on synthetic SaaS company data (SaaS connection).",
+    RETAIL: "Sample analyses, reports and a dashboard on synthetic retail data (Retail connection).",
+}
+
+
+# CWBA-445: reports made in the web Report Designer. The .prpt files are kept as they are (nothing here writes them);
+# only their manifest entries are. The server shows the description in the file (Report properties); keep both the same.
+PRPTS = {
+    "public/Meridian Health/Reports/Encounter Summary.prpt":
+        "Encounters, days of stay, charges and payments by region, facility and department for one admission year.",
+    "public/Meridian Health/Reports/Lab Results Review.prpt":
+        "Lab results that need attention, by category, test, flag and date, with colours for abnormal values.",
+    "public/Meridian Health/Reports/Patient Sheet.prpt":
+        "One page about one patient: details, a barcode and the list of visits.",
+    "public/Flowboard SaaS/Reports/MRR Review.prpt":
+        "Monthly recurring revenue on one page: summary figures, two charts and a table with sparklines.",
+    "public/Flowboard SaaS/Reports/Support Tickets.prpt":
+        "One customer's support tickets, grouped by priority, with service level results.",
+    "public/Flowboard SaaS/Reports/Customer Health.prpt":
+        "Survey answers per customer, with a link from each customer to its tickets.",
+    "public/Flowboard SaaS/Reports/Chart Gallery.prpt":
+        "All 17 chart types on the same four rows.",
+    # CWBA-525: Quick reports (retail, healthcare, SaaS) saved as .prpt in the report editor, with their Quick settings
+    # inside the file. To change one, open it in the editor, save, download it and replace the file here; keep its
+    # description (Report properties) the same.
+    "public/Flowboard SaaS/Reports/Account Health Register.prpt":
+        "Active accounts by segment, least healthy first: plan, MRR, seats, owner.",
+    "public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt":
+        "Churned accounts grouped by churn reason, with lifetime revenue.",
+    "public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt":
+        "Invoices needing collection follow-up, by payment method.",
+    "public/Meridian Health/Reports/Critical Lab Results.prpt":
+        "Lab results outside critical limits, by facility.",
+    "public/Meridian Health/Reports/Denied Claims Worklist.prpt":
+        "Denied and appealed claims by payer type with the denial reason, for revenue cycle follow-up.",
+    "public/Meridian Health/Reports/Inpatient Discharge Register.prpt":
+        "Inpatient stays by facility with diagnosis, length of stay, disposition, readmission flag and charges.",
+    "public/Meridian Health/Reports/Service Line Financial Summary.prpt":
+        "Encounters, charges, net payments and direct cost by service line and department.",
+    # CWBA-525: retail reports finished in the web Report Designer (a year prompt from the data, a chart, colours)
+    RETAIL + "/Reports/Sales Review.prpt":
+        "One year of sales: net sales, orders, cost and returns by department, category and channel, with a chart by department.",
+    RETAIL + "/Reports/Store Scorecard.prpt":
+        "Each store's year: net sales, orders, units and returns, by store region, with return rates above 7% in red.",
+    # CWBA-525: a retail report finished in the web Report Designer (a Code 128 barcode of the order number)
+    RETAIL + "/Reports/Order Sheet.prpt":
+        "One order on one page: its number as a barcode, the date, channel, store, customer and promotion, and its lines.",
+    RETAIL + "/Reports/Returns by Reason.prpt":
+        "Returned lines grouped by reason: product, channel, refund and whether it was restocked.",
+    RETAIL + "/Reports/Stock-outs.prpt":
+        "Months in which a product ran out in a warehouse, by warehouse: days out and units sold.",
+    RETAIL + "/Reports/Top Products.prpt":
+        "Products by net sales within each department: units, net sales, margin and returns.",
+}
+
+
+# CWBA-525: the sample pipelines, written by PipelineSamples.java (only rows and database steps, so they run on the
+# server for anyone); listed here for the manifest, with the description each file has.
+PIPELINES = {
+    "public/Retail/Pipelines/Monthly Sales by Channel.ktr":
+        "Net sales, cost, gross margin and return rate by month and channel, from the order lines.",
+    "public/Meridian Health/Pipelines/Readmissions by Facility.ktr":
+        "Inpatient discharges, 30-day readmissions and the readmission rate by facility, highest rate first.",
+    "public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr":
+        "New, expansion, contraction, churned and reactivated MRR by month, with the month's net change.",
+}
+
+
+def main():
+    docs = {}
+    docs.update(healthcare_docs())
+    docs.update(saas_docs())
+    docs.update(retail_docs())
+    folders = set()
+    for path, doc in docs.items():
+        full = os.path.join(SAMPLES, *path.split("/"))
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(doc, f, indent=2)
+            f.write("\n")
+        parts = path.split("/")
+        for i in range(2, len(parts)):
+            folders.add("/".join(parts[:i]))
+    for path in list(PRPTS) + list(PIPELINES):
+        if not os.path.isfile(os.path.join(SAMPLES, *path.split("/"))):
+            raise SystemExit("missing " + path)
+        parts = path.split("/")   # a folder that holds only .prpt files is a folder too
+        for i in range(2, len(parts)):
+            folders.add("/".join(parts[:i]))
+    entries = "".join(entity(f, f.rsplit("/", 1)[-1], True, FOLDER_DESC.get(f)) for f in sorted(folders))
+    entries += "".join(entity(p, d["title"], False, d.get("description")) for p, d in sorted(docs.items()))
+    entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".prpt")], False, d) for p, d in sorted(PRPTS.items()))
+    entries += "".join(entity(p, p.rsplit("/", 1)[-1][:-len(".ktr")], False, d) for p, d in sorted(PIPELINES.items()))
+
+    mpath = os.path.join(SAMPLES, "exportManifest.xml")
+    with open(mpath, encoding="utf-8") as f:
+        manifest = f.read()
+    begin, end = "    <!-- BEGIN studio samples (studio_samples.py) -->\n", "    <!-- END studio samples -->\n"
+    if begin in manifest:
+        manifest = manifest[:manifest.index(begin)] + manifest[manifest.index(end) + len(end):]
+    anchor = manifest.index("    <ExportManifestMondrian ")
+    manifest = manifest[:anchor] + begin + entries + end + manifest[anchor:]
+    with open(mpath, "w", encoding="utf-8") as f:
+        f.write(manifest)
+    print("wrote %d documents in %d folders" % (len(docs), len(folders)))
+
+
+if __name__ == "__main__":
+    main()

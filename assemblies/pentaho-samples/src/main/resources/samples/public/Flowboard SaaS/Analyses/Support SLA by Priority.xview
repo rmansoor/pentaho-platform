@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Support SLA by Priority",
+  "description": "Ticket volume, first response, SLA attainment and CSAT by priority and year.",
+  "catalog": "SaaS",
+  "cube": "Support",
+  "rows": [
+    {
+      "level": "[Priority].[Priority]",
+      "hierarchy": "[Priority]",
+      "caption": "Priority"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Date].[Year]",
+      "hierarchy": "[Date]",
+      "caption": "Year"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m33",
+      "kind": "base",
+      "base": "[Measures].[Tickets]",
+      "caption": "Tickets",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m34",
+      "kind": "base",
+      "base": "[Measures].[Avg First Response (hrs)]",
+      "caption": "Avg First Response (hrs)",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "m35",
+      "kind": "base",
+      "base": "[Measures].[SLA Attainment]",
+      "caption": "SLA Attainment",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-ryg"
+    },
+    {
+      "id": "m36",
+      "kind": "base",
+      "base": "[Measures].[Avg CSAT]",
+      "caption": "Avg CSAT",
+      "format": {
+        "category": "number",
+        "decimals": 2
+      }
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

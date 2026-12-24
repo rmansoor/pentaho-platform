@@ -1,0 +1,107 @@
+# Helix SSO CI: the optional helix-sso plugin's tests, and the core SSO hooks it plugs into (the
+# authentication, provider and user-source slots, the sign-in methods endpoint, the user-role composite).
+#
+# Dependencies as in pentaho-server-ce.yml (.github/ci-maven-settings.sh): Maven Central, and Pentaho's 11.1 artifacts
+# from rmansoor's GitHub Packages registry with the PACKAGES_READ_TOKEN repository secret.
+#
+# The browser checks (helix-console/e2e-sso) need a server and Keycloak, so they are not run here; see
+# helix-sso-plugin/README.md.
+name: Helix SSO
+
+on:
+  push:
+    branches: [ 'helix-rebrand' ]
+  pull_request:
+    paths: [ 'helix-sso-plugin/**', 'extensions/src/main/java/org/pentaho/platform/web/http/security/**',
+             'extensions/src/main/java/org/pentaho/platform/plugin/services/security/userrole/**',
+             'extensions/src/main/java/org/pentaho/platform/web/http/api/resources/AuthenticationMethodsResource.java',
+             'assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/applicationContext-spring-security.xml',
+             'assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/pentahoObjects.spring.xml',
+             '.mvn/**', 'pom.xml', '.github/workflows/helix-sso.yml', '.github/ci-maven-settings.sh',
+             '.github/ci-mvn.sh', '.github/actions/**' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # read by the Maven settings (~/.m2/settings.xml) in every Maven step
+  PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+  MAVEN_ARGS: -B -ntp
+  MAVEN_OPTS: -Xmx3g
+  # the core hooks the plugin depends on (CWBA-287, CWBA-289, CWBA-290)
+  CORE_SSO_TESTS: 'AuthenticationProviderSlotTest,UserSourceSlot*Test,AuthenticationMethodsResourceTest,WebSecurityExtensionFilterTest,CompositeUserRoleListServiceTest,HttpSessionPentahoSessionIntegrationFilterTest,PentahoWebContextFilterTest'
+
+jobs:
+  sso:
+    name: helix-sso plugin and core hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/maven
+        with:
+          java-version: '17'
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - name: Build
+        id: build
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions,helix-sso-plugin -am install -DskipTests
+      - name: Core SSO hook tests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions test -Dtest="$CORE_SSO_TESTS" -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Plugin tests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-sso-plugin test
+      - name: Plugin zip
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-sso-plugin package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helix-sso-plugin
+          path: helix-sso-plugin/target/helix-sso-plugin-*.zip
+          if-no-files-found: error
+      # CWBA-570: the plugin as a Helix plugin package (.hpk), for the Plugin Manager. Built as an artifact only;
+      # nothing is published. Signing (sign-hpk, decision A5) needs the signing key service set up first; until
+      # then the package is unsigned and a server accepts it only with allow-unsigned.
+      - name: Package contents
+        id: parts
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/hpk-sso"
+          mkdir -p "$dir"
+          unzip -q helix-sso-plugin/target/helix-sso-plugin-*.zip -d "$dir"
+          echo "server=$dir/helix-sso" >> "$GITHUB_OUTPUT"
+      - name: Bill of materials
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ steps.parts.outputs.server }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/bom.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        with:
+          manifest: helix-sso-plugin/helix-plugin.json
+          version: 1.0.0-ci.${{ github.run_number }}
+          server: ${{ steps.parts.outputs.server }}
+          sbom: ${{ runner.temp }}/bom.json
+          out: helix-sso-plugin/target/hpk
+      - name: The package carries the sign-in safety rule (CWBA-562)
+        run: unzip -p "${{ steps.hpk.outputs.package }}" helix-plugin.json | jq -e '.safety | index("sign-in")'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helix-sso-hpk
+          path: ${{ steps.hpk.outputs.package }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: helix-sso-reports
+          path: |
+            extensions/target/surefire-reports
+            helix-sso-plugin/target/surefire-reports
+      - name: Save the Maven repository
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/maven-save-cache

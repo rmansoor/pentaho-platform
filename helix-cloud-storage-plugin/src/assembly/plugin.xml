@@ -1,0 +1,54 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.1.1"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.1.1 https://maven.apache.org/xsd/assembly-2.1.1.xsd">
+  <!-- Unzip into pentaho-solutions/system/ to install. -->
+  <id>plugin</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <fileSets>
+    <fileSet>
+      <directory>src/main/plugin</directory>
+      <outputDirectory>helix-cloud-storage</outputDirectory>
+    </fileSet>
+    <fileSet>
+      <directory>.</directory>
+      <outputDirectory>helix-cloud-storage</outputDirectory>
+      <includes><include>helix-plugin.json</include></includes>
+    </fileSet>
+  </fileSets>
+  <files>
+    <file>
+      <source>${project.build.directory}/${project.build.finalName}.jar</source>
+      <outputDirectory>helix-cloud-storage/lib</outputDirectory>
+      <destName>helix-cloud-storage-plugin.jar</destName>
+    </file>
+  </files>
+  <dependencySets>
+    <dependencySet>
+      <outputDirectory>helix-cloud-storage/lib</outputDirectory>
+      <useProjectArtifact>false</useProjectArtifact>
+      <scope>runtime</scope>
+      <excludes>
+        <!-- in the webapp's WEB-INF/lib already, as data-access leaves them out -->
+        <exclude>com.google.code.gson:gson</exclude>
+        <exclude>io.grpc:grpc-api</exclude>
+        <exclude>io.grpc:grpc-context</exclude>
+        <exclude>commons-codec:commons-codec</exclude>
+        <exclude>com.google.guava:listenablefuture</exclude>
+        <exclude>org.checkerframework:checker-qual</exclude>
+        <exclude>com.google.code.findbugs:jsr305</exclude>
+        <exclude>com.google.j2objc:j2objc-annotations</exclude>
+        <exclude>com.google.errorprone:error_prone_annotations</exclude>
+        <!-- annotations only, not needed when running -->
+        <exclude>org.codehaus.mojo:animal-sniffer-annotations</exclude>
+        <exclude>com.google.auto.value:auto-value-annotations</exclude>
+        <exclude>javax.annotation:javax.annotation-api</exclude>
+        <exclude>org.jspecify:jspecify</exclude>
+        <exclude>io.perfmark:perfmark-api</exclude>
+        <exclude>com.google.android:annotations</exclude>
+      </excludes>
+    </dependencySet>
+  </dependencySets>
+</assembly>
