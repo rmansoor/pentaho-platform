@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Boxes, Cable, Cloud, Database, Download, FileCode2, Globe, Pencil, PencilRuler, Plus, RefreshCw, Search, Settings, Trash2, type LucideIcon } from 'lucide-react';
-import { Button, Card, cn, Dialog, IconButton, Tabs, toast } from '@helix/ui';
+import { Boxes, Cable, Cloud, Database, Download, Ellipsis, FileCode2, Globe, Pencil, Plus, RefreshCw, Search, Settings, Trash2, type LucideIcon } from 'lucide-react';
+import { Button, Card, cn, Dialog, IconButton, Menu, Tabs, toast, type MenuItem } from '@helix/ui';
 import {
   dataSourceLabel,
   dataSourceKeys,
+  dataSourceName,
   modelEditUrl,
   useDataSources,
   useEditableModels,
@@ -46,11 +47,24 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
   const [kind, setKind] = useState<'' | DataSourceKind>('');
   const [deleting, setDeleting] = useState<DataSource | null>(null);
   const [editing, setEditing] = useState<ConnectionTarget | null>(null);
+  /** A row's less used actions, with text (CWBA-785, C1). */
+  const rowMenu = (source: DataSource): MenuItem[] => [
+    ...(source.downloadUrl
+      ? [{ label: t('datasources.export'), icon: <Download size={15} aria-hidden="true" />, onSelect: () => download(source.downloadUrl!) }]
+      : []),
+    {
+      label: t('common.delete'),
+      icon: <Trash2 size={15} aria-hidden="true" />,
+      tone: 'danger' as const,
+      onSelect: () => setDeleting(source),
+      separatorBefore: !!source.downloadUrl,
+    },
+  ];
 
   const remove = useMutation({
     mutationFn: (source: DataSource) => api.remove(source),
     onSuccess: (_, source) => {
-      toast(t('datasources.deleted', { kind: source.kind, name: source.id }));
+      toast(t('datasources.deleted', { kind: source.kind, name: dataSourceName(source) }));
       setDeleting(null);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: dataSourceKeys.all }),
@@ -60,8 +74,8 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (sources.data ?? [])
-      .filter((s) => (!kind || s.kind === kind) && (!q || s.id.toLowerCase().includes(q) || (s.detail ?? '').toLowerCase().includes(q)))
-      .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.id.localeCompare(b.id));
+      .filter((s) => (!kind || s.kind === kind) && (!q || dataSourceName(s).toLowerCase().includes(q) || (s.detail ?? '').toLowerCase().includes(q)))
+      .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || dataSourceName(a).localeCompare(dataSourceName(b)));
   }, [sources.data, query, kind]);
 
   const counts = useMemo(() => {
@@ -164,54 +178,47 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
                     <Icon size={16} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{source.id}</span>
+                    <span className="truncate font-semibold">{dataSourceName(source)}</span>
                     <span className="truncate text-[12.5px] text-fg-muted">
                       {dataSourceLabel(source.kind)}
                       {source.detail ? ` · ${source.detail}` : ''}
                     </span>
                   </span>
-                  {source.downloadUrl && (
-                    <a
-                      href={source.downloadUrl}
-                      download
-                      aria-label={t('datasources.exportNamed', { name: source.id })}
-                      title={t('datasources.export')}
-                      className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
-                    >
-                      <Download size={16} aria-hidden="true" />
-                    </a>
-                  )}
+                  {/* CWBA-785 C1: Edit as a labelled button; Export and Delete in a menu with text */}
                   {(() => {
-                    const href = modelEditUrl(source, editable, designer ? editor : undefined);
+                    const name = dataSourceName(source);
+                    const href = source.kind === 'jdbc' ? undefined : modelEditUrl(source, editable, designer ? editor : undefined);
                     return (
-                      href && (
-                        <Link
-                          to="/content"
-                          search={{ url: href, title: source.id }}
-                          aria-label={t('datasources.editModelNamed', { name: source.id })}
-                          title={t('datasources.editModel')}
-                          className="grid size-9 place-items-center rounded-control text-fg-soft hover:bg-accent-soft hover:text-fg"
-                        >
-                          <PencilRuler size={16} aria-hidden="true" />
-                        </Link>
-                      )
+                      <>
+                        {source.kind === 'jdbc' && (
+                          <Button size="sm" icon={<Pencil size={15} aria-hidden="true" />} aria-label={t('datasources.editNamed', { name })} onClick={() => setEditing({ kind: 'edit', name: source.id })}>
+                            {t('common.edit')}
+                          </Button>
+                        )}
+                        {href && (
+                          // a link, so it opens in a console tab (CWBA-387) and can be opened in a new window
+                          <Link
+                            to="/content"
+                            search={{ url: href, title: name }}
+                            aria-label={t('datasources.editModelNamed', { name })}
+                            title={t('datasources.editModel')}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
+                          >
+                            <Pencil size={15} aria-hidden="true" />
+                            {t('common.edit')}
+                          </Link>
+                        )}
+                        <Menu
+                          items={rowMenu(source)}
+                          trigger={(props) => (
+                            <IconButton size="sm" variant="ghost" aria-label={t('datasources.moreFor', { name })} title={t('datasources.moreFor', { name })} {...props}>
+                              <Ellipsis size={16} aria-hidden="true" />
+                            </IconButton>
+                          )}
+                        />
+                      </>
                     );
                   })()}
-                  {source.kind === 'jdbc' && (
-                    <IconButton size="sm" variant="ghost" aria-label={t('datasources.editNamed', { name: source.id })} title={t('common.edit')} onClick={() => setEditing({ kind: 'edit', name: source.id })}>
-                      <Pencil size={16} aria-hidden="true" />
-                    </IconButton>
-                  )}
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t('datasources.deleteNamed', { name: source.id })}
-                    title={t('common.delete')}
-                    onClick={() => setDeleting(source)}
-                    className="text-danger-fg"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </IconButton>
                 </li>
               );
             })}
@@ -229,7 +236,7 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
       <Dialog
         open={deleting !== null}
         onClose={() => !remove.isPending && setDeleting(null)}
-        title={t('datasources.deleteTitle', { name: deleting?.id ?? '' })}
+        title={t('datasources.deleteTitle', { name: deleting ? dataSourceName(deleting) : '' })}
         description={
           deleting?.kind === 'jdbc'
             ? t('datasources.deleteConnection')
@@ -340,4 +347,14 @@ function ApiNamesList() {
       </Card>
     </div>
   );
+}
+
+/** Starts a download of an export, as the dataset rows do. */
+function download(href: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = '';
+  document.body.append(a);
+  a.click();
+  a.remove();
 }

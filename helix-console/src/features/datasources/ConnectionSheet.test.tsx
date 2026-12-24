@@ -17,9 +17,10 @@ describe('Database connection editor', () => {
     await user.click(await screen.findByRole('button', { name: 'New database connection' }));
     const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
 
-    // First non-generic type and its default port.
-    await waitFor(() => expect(within(sheet).getByLabelText('Database type')).toHaveValue('HYPERSONIC'));
-    expect(within(sheet).getByLabelText('Port')).toHaveValue('9001');
+    // No type is chosen at first (CWBA-785, C3); picking one fills in its default port.
+    const type = await within(sheet).findByLabelText('Database type');
+    expect(type).toHaveValue('');
+    expect(within(type).getByRole('option', { name: 'Choose a database type' })).toBeDisabled();
     await user.selectOptions(within(sheet).getByLabelText('Database type'), 'POSTGRESQL');
     expect(within(sheet).getByLabelText('Port')).toHaveValue('5432');
 
@@ -63,6 +64,13 @@ describe('Database connection editor', () => {
 
     await user.type(name, 'Warehouse');
     await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
+    const type = within(sheet).getByLabelText('Database type');
+    expect(type).toHaveAttribute('aria-invalid', 'true');
+    expect(type).toHaveAccessibleDescription('Choose a database type');
+    expect(type).toHaveFocus();
+
+    await user.selectOptions(type, 'HYPERSONIC');
+    await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
     const database = within(sheet).getByLabelText('Database name');
     expect(database).toHaveAttribute('aria-invalid', 'true');
     expect(database).toHaveAccessibleDescription('Enter the database name');
@@ -77,6 +85,7 @@ describe('Database connection editor', () => {
     await user.click(await screen.findByRole('button', { name: 'New database connection' }));
     const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
     await user.type(within(sheet).getByLabelText('Connection name'), 'Broken');
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), 'HYPERSONIC');
     await user.type(within(sheet).getByLabelText('Database name'), 'x');
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
     expect(await within(sheet).findByText("Couldn't connect: no database answers at localhost:9001. Check the server and port.")).toBeInTheDocument();
