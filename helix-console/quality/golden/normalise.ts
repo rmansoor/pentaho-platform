@@ -31,6 +31,8 @@ export function todayPattern(today: Date): RegExp {
     // a field too narrow for the year (Buyer Report in the Text format): "December 17," and no year after it
     `${escape(month)} ${d},(?! *\\d)`,
     `${d} ${escape(month)} ${y}`,
+    // "24 Dec 2026, 11:14" (the healthcare reports' footers)
+    `${d} ${escape(month.slice(0, 3))} ${y}`,
     `${pad(m + 1)}/${pad(d)}/${y}`,
     `${m + 1}/${d}/${y}`,
     `${y}-${pad(m + 1)}-${pad(d)}`,
