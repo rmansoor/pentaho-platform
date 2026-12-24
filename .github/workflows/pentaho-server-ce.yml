@@ -106,6 +106,19 @@ jobs:
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
 
+      # CWBA-872: Jakarta XML Binding comes from one jar only. With two copies at different versions, the copy a class
+      # loads from depends on the order Tomcat lists WEB-INF/lib, and a mix stopped start-up (NoSuchMethodError).
+      - name: Check that the web application has one copy of the JAXB classes
+        run: |
+          set -euo pipefail
+          lib=$(mktemp -d)
+          unzip -q -o "${{ steps.zip.outputs.path }}" '*/tomcat/webapps/pentaho/WEB-INF/lib/*.jar' -d "$lib"
+          dup=$(for j in "$lib"/*/tomcat/webapps/pentaho/WEB-INF/lib/*.jar; do
+                  unzip -Z1 "$j" | grep -E '^(org/glassfish/jaxb|jakarta/xml/bind|com/sun/xml/txw2)/.*\.class$' || true
+                done | sort | uniq -d | head -5)
+          rm -rf "$lib"
+          [ -z "$dup" ] || { echo "::error title=JAXB twice::Classes in more than one WEB-INF/lib jar: $dup"; exit 1; }
+
       # CWDI-339: the CDF, CDE and CDA samples come from other builds; the zip must not bring a connection with them
       - name: Check that the zip's samples define no connections
         run: python3 .github/check-samples.py "${{ steps.zip.outputs.path }}"
