@@ -13,7 +13,9 @@
 package org.pentaho.platform.plugin.services.pluginmgr.manager;
 
 import org.junit.Test;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -25,6 +27,9 @@ import java.util.stream.Collectors;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class LegacyDashboardFilesTest {
 
@@ -96,6 +101,28 @@ public class LegacyDashboardFilesTest {
       "xcdf /home/suzy/Mine.XCDF suzy" ), paths( r ) );
     assertFalse( "an action sequence beside a dashboard isn't read", repo.read.contains( "/public/Sales/top10.xaction" ) );
     assertTrue( LegacyDashboardFiles.find( repo, LegacyDashboardFiles.PACKAGES ).installed() );
+  }
+
+  /** The repository names a folder in a RepositoryRequest by its id; asking by path finds nothing. */
+  @Test
+  public void theRepositorySearchAsksForChildrenByFolderId() {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    RepositoryFile pub = new RepositoryFile.Builder( "id-public", "public" ).path( "/public" ).folder( true ).build();
+    RepositoryFile dash = new RepositoryFile.Builder( "id-dash", "Sales.xcdf" ).path( "/public/Sales.xcdf" )
+      .lastModificationDate( new Date( 0 ) ).build();
+    when( repo.getFile( "/public" ) ).thenReturn( pub );
+    when( repo.getChildren( any( RepositoryRequest.class ) ) ).thenAnswer( inv -> {
+      RepositoryRequest req = inv.getArgument( 0 );
+      if ( "id-public".equals( req.getPath() ) ) {
+        return List.of( dash );
+      }
+      throw new IllegalStateException( "no folder with id " + req.getPath() );
+    } );
+
+    LegacyDashboardFiles.Result r = LegacyDashboardFiles.find( LegacyDashboardFiles.of( repo ), List.of() );
+
+    assertEquals( List.of( "/public/Sales.xcdf" ),
+      r.files().stream().map( LegacyDashboardFiles.Found::path ).collect( Collectors.toList() ) );
   }
 
   @Test

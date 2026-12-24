@@ -9,7 +9,7 @@ const SIZES = [
   { width: 1024, height: 768 },
   { width: 1440, height: 900 },
 ];
-const REPORTS = '/public/Steel Wheels/Reports';
+const REPORTS = '/public/Retail/Reports';
 
 /** Every item of the open menu lies inside the window, or the menu scrolls to it. */
 async function expectWhollyInView(page: Page, menu: Locator) {

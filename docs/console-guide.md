@@ -1,0 +1,732 @@
+# The Helix console: user guide
+
+The Helix console is the web page you work in after you sign in: Home, Files, Schedules, Datasets, Connections and
+models, and Administration. This guide covers the console itself. The Studio tools (reports, analyses, dashboards,
+models, pipelines), Datasets and single sign-on have guides of their own.
+
+- [Who can do what](#who-can-do-what)
+- [Signing in and out](#signing-in-and-out)
+- [Finding your way around](#finding-your-way-around)
+- [Home](#home)
+- [Files](#files)
+- [Opening and viewing content](#opening-and-viewing-content)
+- [Sharing and permissions on files and folders](#sharing-and-permissions-on-files-and-folders)
+- [Trash](#trash)
+- [Schedules](#schedules)
+- [Your account: language, appearance, password](#your-account-language-appearance-password)
+- [Administration](#administration)
+- [Troubleshooting and questions](#troubleshooting-and-questions)
+
+## Who can do what
+
+What you see in the console depends on the permissions your roles give you. An area you may not use is left out of the
+left-hand menu. If you open its address anyway, the console says "You don't have access to this area".
+
+| Area or action | What it needs |
+| --- | --- |
+| Home, Files | Any signed-in user. What you see in Files depends on each file's sharing. |
+| Make folders, save content | **Create Content** |
+| Upload files | **Read Content** and **Create Content**, plus **Publish Content** or **Administer Security**. In your own home folder you don't need Publish Content. |
+| Download a file or folder as .zip | **Read Content** and **Create Content**, read access to the file, and one of: **Administer Security**, a role allowed to download (by default every signed-in user), or the file is in your own home folder. |
+| Schedules (the area), Schedule… | **Schedule Content** |
+| Run in background, see and run other people's schedules | **Execute Schedules** |
+| Datasets, Connections and models | **Manage Data Sources**. Making a dataset or a connection also needs **Create Content**. |
+| Administration | **Administer Security** |
+| Installed plugins (changing them) | **Manage Plugins** |
+
+Every permission is explained in [The permissions table](#the-permissions-table).
+
+## Signing in and out
+
+### Sign in with a password
+
+1. Open the Helix address your administrator gave you, for example `https://bi.example.com/pentaho`.
+2. Enter your **User name** and **Password**, then choose **Sign in**.
+3. You arrive on Home, or on the page whose address you opened.
+
+If your organisation uses single sign-on, the page shows **Sign in with &lt;your organisation&gt;** buttons; see the
+single sign-on user guide. **Use a password instead** opens the password form for local accounts, such as an
+administrator's.
+
+### Messages on the sign-in page
+
+| Message | What it means | What to do |
+| --- | --- | --- |
+| "That user name and password do not match. Check them and try again." | The user name or password is wrong. | Check Caps Lock and try again. |
+| "Too many failed sign-ins. This account is locked for a while: try again later, or ask your administrator." | After 10 failed sign-ins in a row the account is locked. | Wait, or ask your administrator. |
+| "You have signed out." | You chose **Sign out**. | Sign in again when you need to. |
+| "Sign-in through &lt;provider&gt; is not available right now…" | Single sign-on can't reach your organisation's sign-in service. | Try again in a few minutes. |
+
+### When your session ends
+
+After a while without activity, or when the server restarts, your session ends. The console doesn't throw your work
+away: a small **Your session has ended** window asks you to sign in again. Your open pages and anything you were
+changing are kept.
+
+- Enter your user name and password and choose **Sign in**, or choose **Sign in with &lt;provider&gt;**.
+- **Not now** closes the window. The console stays as it is, but nothing can be loaded or saved until you sign in.
+- **Use the full sign-in page instead** leaves the console for the normal sign-in page. Unsaved changes are lost.
+
+### Sign out
+
+Open your user menu (your name at the bottom of the left-hand menu) and choose **Sign out**. With single sign-on this
+also signs you out of your organisation's sign-in service.
+
+## Finding your way around
+
+![The console's Home page](images/console/home.png)
+
+- **Left-hand menu:** Home, Files, Schedules, Datasets, Connections and models, Administration (only the ones you may
+  use). **Collapse menu** at its foot, or Ctrl+B (⌘B on a Mac), narrows it to icons. Your choice is kept.
+- **Go to…** (top bar, or Ctrl+K / ⌘K) is the command palette. Type to jump to an area, open a favourite or a recent
+  file, make something new, or run a command such as **Theme: Dark**. Administrators also find **Refresh caches**
+  commands here. The palette doesn't search inside folders: to find a file, use Files and its filter.
+- **New** (top bar) lists what you may make: **New folder**, **Upload files**, **Dataset**, **Database connection**, and
+  the Studio tools' new items. New folders and uploads go into the folder you're browsing in Files, otherwise into your
+  home folder.
+- **Open documents:** reports, dashboards and other content open as tabs above the page. Each tab's menu has
+  **Reload**, **Open in new window**, **Close**, **Close others** and **Close all**.
+- **Keyboard shortcuts:** press **?** to see them all. The main ones:
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl+K (⌘K) | Open the command palette |
+| / | Filter or search this page |
+| ? | Show the shortcuts |
+| Ctrl+B (⌘B) | Collapse or expand the menu |
+| Esc | Close a dialog, menu or the palette |
+| ↑ ↓ Home End | Move between files |
+| Shift+↑ Shift+↓ | Select a range of files |
+| Space | Select or clear the file |
+| Ctrl+A (⌘A) | Select all files |
+| Enter | Open |
+| F2 | Rename |
+| Del | Move to the trash (in Files); close the tab (in the tab bar) |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut, paste here |
+| Shift+F10 | Open the file's menu |
+| ← → | Move between open document tabs |
+| Alt+Shift+← → | Move a tab |
+
+### When something goes wrong in the console
+
+- **"Can't reach the server."** The server may be restarting. The console checks every few seconds and carries on by
+  itself when the server answers.
+- **"This area ran into a problem"** One area failed; the rest of the console still works. Choose **Reload area**. If it
+  happens again, give your administrator the **Error ID** shown.
+- **"Page not found"** The address doesn't match any part of the console. Use the menu to go on.
+
+## Home
+
+Home is where you start after signing in.
+
+- **Create:** cards for what you may make, grouped as **Analyse and present**, **Prepare data** and **Files**. These are
+  the same items as the **New** menu.
+- **Quick actions:** **Browse files**, **Schedules**, **Connections and models** and **Trash**, each shown only if you
+  may use it.
+- **Favorites:** files and folders you starred. A card's **⋯** menu has **Show in folder**, **Remove from favorites**,
+  and **Move up** / **Move down** to change the order.
+- **Recent:** the last 10 files you opened, newest first. **Remove from Recent** takes one off the list; the file stays.
+- **Latest scheduled output:** the newest files your schedules made (up to 5). **Show in folder** opens the folder.
+
+Favourites, recent files and your view settings are stored with your account on the server, so they follow you to other
+browsers and computers.
+
+## Files
+
+Files shows the repository: the folders and files stored on the Helix server.
+
+![Files](images/console/files.png)
+
+### The folders
+
+- **Home** holds one folder per user. Your own home folder is private to you by default.
+- **Public** holds content shared with others.
+- The folder tree is on the left; the breadcrumb above the list shows where you are. **View > Folder tree** hides or
+  shows the tree.
+
+### The list
+
+The columns are **Name**, **Type**, **Modified** and **Size**. Click a column title to sort. The list loads 200 items at
+a time; **Show more** loads the next ones. Sorting or filtering a large folder first loads the rest of it ("Loading the
+rest of the folder to sort it…").
+
+- **Filter this folder** (or press /) narrows the list to names that contain what you type. It looks only in the folder
+  you're in, not its subfolders. "3 of 120 items" shows how many match.
+- **View** menu:
+  - **Hidden files**: shows files and folders marked hidden (they appear dimmed, marked **Hidden**).
+  - **Descriptions as tooltips**: shows a file's description when you point at it, instead of its title.
+  - **Folder tree**: shows or hides the tree.
+- **Details panel** (button at the right of the toolbar): the selected item's details, or for several items how many
+  there are and their total size. **Properties…** opens the full properties.
+
+Your View choices are saved with your account.
+
+### Select files
+
+Click a row to select it, Ctrl-click (⌘-click) to add or remove one, Shift-click to select a range. With the keyboard,
+use ↑ ↓ to move, Space to select, Shift+↑ ↓ to extend, Ctrl+A to select all. "3 selected" shows how many are selected.
+
+### File actions
+
+Each row has an **Actions** menu (**⋯**); the toolbar has the main actions and **More actions** for the rest.
+Right-click or Shift+F10 also opens the menu. An action you can't use is greyed out, with the reason when you point at it
+(for example "Select one item to rename it").
+
+| Action | What it does |
+| --- | --- |
+| **Open** | Opens the file in a tab (see [Opening and viewing content](#opening-and-viewing-content)). Opening a folder goes into it. |
+| **Edit** | Opens the file in its editor, where one is installed. |
+| **Open in new window** | Opens the file in a new browser window. |
+| **Run in background** | Runs a report on the server and saves its output to a folder. Needs **Execute Schedules**. |
+| **Schedule…** | Makes a schedule for a report or transformation. See [Schedules](#schedules). Folders can't be scheduled. |
+| **Download** | Downloads the file as it is stored. |
+| **Download as .zip** | Downloads the file or folder as a .zip, with its permissions and owners. With nothing selected: **Download this folder as .zip**. |
+| **Share…** | Opens the item's Sharing settings. |
+| **Move…** | Moves the selected items to a folder you choose. |
+| **Duplicate** | Makes a copy next to the original, named "Name (copy)". |
+| **Rename** | Renames the item in place (or press F2). |
+| **Add to favorites** / **Remove from favorites** | Stars the item for Home and the palette. |
+| **Info** / **Properties** | Shows and changes the item's properties and sharing. |
+| **Send to trash** | Moves the selected items to your trash (or press Del). **Undo** in the message puts them back. |
+| **New folder…**, **Upload…** | On a folder: make a folder or upload files into it. |
+
+### Make a folder
+
+1. Go to the folder that should hold it, then choose **New > New folder** (or **New folder…** in a folder's menu).
+2. Enter a **Name** and choose **Create**.
+
+Names can't contain `/`, `\`, tabs or some other characters, and some names are reserved; the dialog says which
+character is the problem. A name that already exists in the folder is refused.
+
+### Upload files
+
+1. Go to the folder, then choose **New > Upload files** (or **Upload…** in a folder's menu).
+2. Drop files in the box, or choose them. Remove a file from the list with its ✕.
+3. Choose options:
+   - **Replace files that already have the same name.** Off by default: files with a name that already exists are then
+     not uploaded.
+   - **More import options:** **Character encoding** for text files, and the **Import log**: **Errors only**,
+     **Warnings too**, **Each file imported** or **Everything (for support)**.
+   - For a .zip downloaded from Helix: **Use the permissions saved in the .zip** (otherwise new files get this folder's
+     permissions and replaced files keep theirs) and **Use the owners saved in the .zip** (otherwise you own new files
+     and replaced files keep their owner).
+4. Choose **Upload**. A bar shows the upload ("Sending… 40%"), then "Sent. The server is importing the files…".
+
+A .zip is unpacked into the folder. **Show the server's import log** shows what the server did with each file.
+
+| Message | What to do |
+| --- | --- |
+| "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
+| "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
+| "The server could not import the file. It may be damaged or not a valid file of its type." | Check that the file opens on your computer, then try again. |
+
+### Rename, move, copy and paste
+
+- **Rename:** select one item, choose **Rename** or press F2, type the new name, press Enter. "There is already an item
+  called … here" means the name is taken.
+- **Move…:** choose the target folder and **Move here**. A folder can't move into itself.
+- **Cut, copy, paste:** Ctrl+X or Ctrl+C, go to another folder, Ctrl+V (or **Paste # items here** in the menu). You can
+  also drag items onto a folder in the tree.
+- **Duplicate:** makes "Name (copy)", then "Name (copy 2)" and so on.
+
+When pasted items have the same names as items already there, Helix asks what to do with them:
+
+- **Keep both:** paste with a number added to the name.
+- **Replace:** overwrite what is there with what you paste.
+- **Skip:** leave those items out and paste the rest.
+
+**Moving can make content visible to more people.** Items that use their folder's permissions take the new folder's.
+If that lets more people see them, Helix says who ("Moving makes 2 items visible to more people… they can also be seen
+by: …") and asks you to **Move anyway** or cancel. Copies are checked the same way (**Copy anyway**).
+
+If a schedule is saving its output into the folder at that moment, you see "A scheduled report is saving its output in
+this folder right now". Try again a moment later, or pause the schedule.
+
+### Properties
+
+**Properties** (or **Info**) has two tabs.
+
+**General** shows **Name**, **Type**, **Location**, **Owner**, **Size**, **Created** and **Modified**, and lets you
+change:
+
+- **Description:** shown as a tooltip when Descriptions as tooltips is on, and in pickers.
+- **Hidden:** hides the item unless people turn on **View > Hidden files**. Hiding isn't security: use Sharing for that.
+- **Allow scheduling:** off stops new schedules for this file. Existing schedules aren't changed; the tab lists the
+  **Schedules that run this file**.
+
+**Sharing** is described in [Sharing and permissions](#sharing-and-permissions-on-files-and-folders).
+
+Choose **Save**. If you close the dialog with unsaved changes, Helix asks whether to **Discard changes** or
+**Keep editing**.
+
+### Versions
+
+The console doesn't list earlier versions of a file: saving a file replaces it. Datasets and some Studio tools keep
+versions of their own content and show them in the tool (for a dataset, its **Versions**).
+
+## Opening and viewing content
+
+Open a file from Files, Home, a favourite or the palette. It opens as a tab in the console.
+
+- **Reports (.prpt)** open in the console's report viewer:
+  - **Report parameters** on the left. Fill in the required ones (marked **Required**), then choose **View report**.
+    **Hide parameters** gives the report more room.
+  - **View as** chooses the format shown. **First page**, **Previous page**, **Next page** and **Last page** move through
+    the pages.
+  - **Download** saves the report in a format you choose; **Print** prints it.
+  - **Copy link** copies an address that opens this report with these parameter values.
+  - While it runs, **Progress** shows the step ("Running the query…", "Paginating…") and the rows done; you can cancel
+    it. "This report reached its row limit: not every row is shown" means the server stopped at its row limit.
+  - **Full report viewer** opens the reporting plugin's own viewer, for links between reports and other features this
+    viewer doesn't have; **Built-in viewer** comes back.
+- **Other content** (analyses, dashboards, Studio files, plugin pages) opens in its plugin's page inside the tab. The
+  tab's toolbar has **Refresh**, **Edit** (where the plugin allows it), **Save**, **Save as…** and **Print**, as the
+  content supports them.
+  - **Save as…** asks for a **Name** and a **Folder**. If the name exists, Helix asks before it replaces the file.
+  - Going back from **Edit** to viewing reloads the page, so unsaved changes are lost; Helix asks first.
+- **Files no plugin opens** show "No viewer for .xyz files", with a **Download** button.
+
+## Sharing and permissions on files and folders
+
+Each file and folder says who may do what with it. Open **Share…**, or **Properties > Sharing**.
+
+![The Sharing tab of a folder](images/console/sharing.png)
+
+### The four permissions
+
+| Permission | Allows |
+| --- | --- |
+| **Read** | See the item and open it. On a folder: see what is inside. |
+| **Write** | Change and save the item. On a folder: add, rename and replace items in it. |
+| **Delete** | Move the item to the trash. |
+| **Manage** | Change the item's sharing. Gives all of the above. |
+
+The **owner** and the **Administrator** role always have full access ("Always has full access").
+
+### Use the folder's permissions
+
+By default a file or folder has **Use the folder's permissions** on: it has the same access as the folder it is in, and
+changes to that folder reach it. The list then says "Set by the folder …" and can't be changed here.
+
+To give an item its own access:
+
+1. Turn off **Use the folder's permissions**. The current entries are copied, so nothing changes yet.
+2. Under **Who has access**, change the ticks, remove people with their ✕, or **Add a user or role**: choose **Users** or
+   **Roles**, pick one, and **Add**. "Everyone who can sign in" is the Authenticated role.
+3. Choose **Save**.
+
+Turning **Use the folder's permissions** back on drops the item's own entries.
+
+### Apply a folder's permissions to everything inside
+
+On a folder, **Apply to everything inside…** makes the items inside that have their own permissions use this folder's
+instead.
+
+1. Save the folder's permissions first.
+2. Choose **Apply to everything inside…**. Helix reads the items you can see and shows a preview: which items change,
+   and for each who **gains access** and who **loses access**. Items that become visible to more people are listed
+   first.
+3. Choose **Replace permissions on # items**. A bar shows the progress.
+4. **Undo** in the result puts the items' own permissions back, as long as you stay on the page.
+
+Limits: it isn't offered on the repository's top folder, on system folders under /etc, or on the folder of all home
+folders (use it on one home folder). A folder with more than 2,000 items inside is refused: apply it to smaller folders.
+Items you can't see are not changed. Items someone changed since the preview are left alone and listed. Owners don't
+change.
+
+## Trash
+
+Items you send to the trash stay there until you delete them permanently. Each person has their own trash. Open it with
+**Trash** at the foot of the folder tree in Files, the **Trash** quick action on Home, or **Go to Trash** in the palette.
+
+![Trash](images/console/trash.png)
+
+The list shows **Name**, **Original location** and **Deleted**.
+
+- **Restore** puts the selected items back where they were.
+  - If you may no longer write there, Helix offers **Restore to home folder**.
+  - If your home folder already has items with those names, choose **Skip them**, **Replace** or **Keep both**.
+- **Delete permanently** removes the selected items from the repository. This can't be undone.
+- **Empty trash** deletes everything in your trash. This can't be undone.
+
+Schedules of a file in the trash stay, but their runs fail until the file is restored.
+
+## Schedules
+
+A schedule runs a report, analysis, dashboard, transformation or job at set times. It saves the result to a Helix
+folder, cloud storage or a database table, and can e-mail it. Each run runs as the schedule's **owner**, with the
+owner's permissions.
+
+You need **Schedule Content** to make schedules and to open the Schedules area. The file must allow scheduling
+(**Properties > Allow scheduling**).
+
+![Schedules](images/console/schedules.png)
+
+### Make a schedule
+
+1. In Files, select one report or transformation and choose **Schedule…** (toolbar or the file's menu). The **New
+   schedule** sheet opens on the right.
+
+   ![The New schedule sheet](images/console/schedule-sheet.png)
+
+2. **When:** choose **Repeat**, then its fields. **Next runs** lists the coming run times, and a line below sums the
+   schedule up ("Every day at 7:00 PM · America/New_York"), so you can check it.
+
+   | Repeat | Fields |
+   | --- | --- |
+   | **Once** | Date and time |
+   | **Daily** (the default) | Time |
+   | **Weekly** | Days (**Weekdays** preset) and time |
+   | **Monthly** | **Day** of the month, or **The** first, second, third, fourth or last weekday; time |
+   | **More** shows | **Every few seconds**, **Every few minutes**, **Every few hours**, **Yearly** (month, day and time), **Cron expression**. **Fewer** hides them again. |
+
+   - **Starting** (date) and **At** (time): the first run. A new schedule starts at the next whole hour.
+   - **Ending (optional):** the last date it runs.
+   - **Time zone:** your browser's time zone by default. Type to search, such as "Berlin". The schedule keeps its time
+     in that zone, also across daylight saving changes.
+   - **Cron expression** uses Quartz syntax: seconds minutes hours day-of-month month day-of-week [year], with days as
+     numbers (1 = Sunday). Example: `0 0 7 ? * 2-6` is 07:00, Monday to Friday. A cron expression has at least six
+     fields.
+3. **Where:**
+   - **Output file name:** the output's name, and the schedule's. Its extension comes from the output format. It can't
+     contain `/`, `\` or tabs.
+   - **Append a timestamp to the name**, with a **Timestamp format**: `yyyy-MM-dd`, `yyyyMMdd`, `yyyyMMddHHmmss`,
+     `MM-dd-yyyy`, `MM-dd-yy` or `dd-MM-yyyy`.
+   - Where the output is saved: see [Where the output goes](#where-the-output-goes).
+4. **Report parameters:** for a report with parameters, the values each run uses. Required ones must be filled in.
+5. **Email** (optional): turn on **Email the output**, then fill in **To** (addresses separated by commas), **Cc**,
+   **Bcc**, **Subject**, **Message** and **Attachment name**. Each run sends the result as an attachment. This needs a
+   mail server set up by an administrator; until then the sheet says so.
+6. Choose **Create schedule**. "Scheduled "Sales" · Every day at 07:00" confirms it.
+
+If a run falls in a **blockout time** (see below), the sheet warns: "This run falls in a blockout time, so it would be
+skipped", or that every run would be skipped. Change when it runs.
+
+### Where the output goes
+
+**Save output to** offers up to three places:
+
+- **Helix folder** (the default): **Folder** is your home folder at first; **Browse…** picks another. You must be able
+  to write there ("You can't save output in … Choose another folder."). **Overwrite files with the same name** replaces
+  the previous output; otherwise a number is added to the new file's name.
+- **Cloud storage:** choose a **VFS connection** and a **Folder** under the connection's root (empty for the root). Type
+  a path, or open folders in the list. A folder that doesn't exist yet is made by the first run. Output is saved as PDF,
+  Excel, CSV, or for a report also as HTML (one page with its pictures in it). Links in the report back to the server
+  don't work from there, and output saved to cloud storage isn't attached to e-mails. Only connections an
+  administrator opened to the schedule's owner for **Scheduled output** are offered.
+- **Database table** (reports): a **Connector connection** shared with you for **Write**, and a **Table** that already
+  exists with matching columns. **Each run** either **Adds its rows** or **Replaces the table's rows** (in one
+  transaction, so a failed run leaves the table as it was). Each run writes the rows of the report's main query, as the
+  owner, up to a row limit.
+
+### Run in background
+
+**Run in background** (on a report in Files, or in the report viewer) runs a report once on the server while you carry
+on working. Choose the **Output name**, whether to add the date to it, the folder (**Save in**), and **Replace a file
+with the same name**, then **Run**. "Running "Sales" in the background; the output goes to …" confirms it, with **Open
+folder**. It needs **Execute Schedules**.
+
+### The Schedules list
+
+- **Search by name or file**, and filter by **Owner**, **State** and **Next run** dates.
+- Columns: **Schedule**, **Repeats**, **Next run**, **Last run**, **Owner**, **State** (Active, Paused, Finished, Error,
+  Blocked).
+- Each row's actions: **Run now**, **Pause** / **Resume**, **Edit**, **History**, **Delete**.
+- Tick several schedules to **Delete # schedules** at once. Output they already made stays.
+- Without **Execute Schedules** you see your own schedules. With it you see everyone's and can pause, resume and run
+  them.
+
+Notes under a schedule:
+
+- **"Last run failed, &lt;time&gt;"**, with the reason in plain words where it is known. Only the owner and
+  administrators see why. Without a reason, an administrator can look in the server log at that time.
+- **"Waiting: you already have 2 runs going"**: each person can have only a few Studio analyses, reports or dashboards
+  running in the background at once on a server (2 by default). The run starts when one of them finishes.
+- **"The rows of the last run may not match the screen"**: open the file and save it again.
+- For a transformation or job run on a worker: "A run was skipped, because the one before it hadn't ended", or why the
+  last run wasn't started (no worker free in time, the file needs an administrator's approval, and so on).
+
+**One-time schedules that failed** are listed below the schedules, because a one-time schedule leaves the list after it
+runs. **Dismiss** one when you've dealt with it.
+
+### Edit, run now, pause, delete
+
+- **Edit** opens the same sheet. Choose **Save changes**. Changes apply from the next run.
+- **Run now** starts a run at once, also for a paused schedule. It doesn't change the next run.
+- **Pause** stops the schedule's runs until you **Resume** it.
+- **Delete:** "The schedule stops and is removed. Output it already produced stays where it is."
+
+### History
+
+**History** shows what happened at each due time in the last 30 days, and on which server: **Ran** (Running, Finished,
+Failed), **Skipped: the previous run was still going**, **Missed: no server ran it in time**, **Skipped: the scheduler
+was paused for all servers**, **Interrupted, then run again on another server**, **Interrupted: its server stopped, and
+it wasn't run again**, and **Queued** (waiting for a free server, or because the owner already has runs going). This
+needs the scheduler cluster setup; otherwise History says "This server doesn't record skipped runs".
+
+### Running a schedule from another scheduler
+
+A tool such as Airflow, Control-M or cron can run a Helix schedule as a step of a larger flow. Make an access token with
+**Can be used for: Running schedules from another scheduler** (user menu > **Access tokens**, where single sign-on is
+installed). Such a token can only run your schedules now and list them. The tool then calls
+`POST /pentaho/api/scheduler/jobs/run-now` with the schedule's id. The scheduler plugin's guide "Running a schedule from
+an external scheduler" has the details.
+
+### For administrators: scheduler, blockouts, owners
+
+- **Pause scheduler** / **Start scheduler** (top of Schedules) pauses or starts every schedule on the server. Everyone
+  sees "The scheduler is paused" until it is started again. Others only see whether it runs.
+- **Blockout times:** times when no schedule runs, such as during database maintenance. **Add blockout time**, choose
+  when it repeats and how long it **Lasts** (hours and minutes). The card says how many schedules it holds back in the
+  coming weeks. Runs that fall inside a blockout are skipped, not delayed. A blockout that lasts as long as it repeats is
+  refused, because nothing would ever run.
+- **Change owner…:** tick schedules and choose the **New owner**. From the next run they run as that user, who must be
+  able to write to the output folder. Schedules that weren't changed are listed with the reason.
+- **Background runs per person:** `scheduler.per-person-background-runs` in `pentaho-solutions/system/pentaho.xml`
+  (default 2). See [Limit on background runs per person](background-run-limit.md).
+
+### Several Helix servers with one scheduler
+
+Several Helix servers can share one schedule store: each run then runs on exactly one server, and the others take over
+when one stops. It is off by default, and an administrator sets it up; see the administrator guide "Several Helix servers
+with one scheduler" (scheduler plugin, `docs/cluster-admin-guide.md`). What you notice in the console:
+
+- Schedules can be made, changed and listed on every server.
+- **History** says which server ran each due time.
+- Pausing the scheduler pauses it for all servers ("The scheduler is paused for all servers by … since …").
+- Administration shows a **Scheduler cluster** card when something needs attention: a server whose clock is more than 5
+  seconds off the database's (above 7.5 seconds it stops picking up runs until its clock is right), a server running a
+  different scheduler version, or a server set not to run schedules.
+
+## Your account: language, appearance, password
+
+Open your user menu: your name at the bottom of the left-hand menu.
+
+- **Language:** English, Deutsch, Español, Français or 简体中文. The console reloads in the language you choose; reports
+  and other content use it too. Until you choose, the browser's language is used.
+- **Appearance:** **Theme** (System, Light, Dark) and **Density** (Comfortable: more room around lists and forms;
+  Compact: more rows on screen). Saved with your account, so it follows you to other browsers.
+- **Change password:** your **Current password**, then the **New password** twice, then **Change password**. Not offered
+  when your account comes from single sign-on or a directory. If the server has password rules, it says why it refused
+  ("The server refused the new password: …").
+- **Access tokens:** only where single sign-on is installed; see its guide.
+- **Documentation**, **About Helix** (the version and licence), **Sign out**.
+
+## Administration
+
+Administration needs **Administer Security**. Its pages are grouped in a side list; **Find a setting** searches the pages
+and their cards. A page that needs attention is marked.
+
+- **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts.
+- **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, Modeling assistant, Connector
+  drivers.
+- **Server:** Mail server, Maintenance.
+- **Plugins:** Installed plugins, and pages that plugins add.
+
+![Administration: Users](images/console/admin-users.png)
+
+### Users
+
+- **Search users**, then select one to see **Roles this user has**. Tick or clear roles; each change saves at once
+  ("Gave suzy the Power User role").
+- **New user:** **User name**, **Password**, **Confirm password**, and roles. **Create**.
+- **Change password** for a user: the new password twice, and **Your password** to confirm. They use the new password
+  the next time they sign in.
+- **Delete user:** they can no longer sign in. Their files and schedules stay in the repository. You can't delete
+  yourself. Tick several users to delete them at once.
+- **Single sign-on users** are listed separately; see the single sign-on guides.
+- When users come from LDAP or another directory, Users and Roles are read-only here ("Users and roles come from … on
+  this server"). Change them in the directory.
+
+**Sample users…** (on Maintenance) makes five users for the samples (power, analyst, author, viewer, regional), with
+passwords you choose. No password ships with the server. Passwords need at least 10 characters, can't be a well-known
+password, and can't contain the user name. **Remove sample users** removes them again.
+
+### Roles
+
+- **Search roles**, then select one to see its **Members**. Add or remove members; each change saves at once.
+- **New role:** a **Role name**, then **Create**. A new role grants nothing until you tick permissions for it.
+- **Delete role:** members lose what the role gave them, and sharing entries for the role are removed. Built-in roles
+  (shown with a lock) can't be deleted. Deleting the Administrator role can lock everyone out of administration, and
+  Helix warns first.
+
+### The permissions table
+
+**Permissions** shows what members of each role may do: one row per role, one column per permission, grouped as
+Content, Data and Administration. Point at or focus a column name to see what it allows. Tick or clear a box; each
+change saves that role at once. **Changes apply the next time a user signs in.**
+
+![Administration: Permissions](images/console/admin-permissions.png)
+
+| Permission | Group | What it allows |
+| --- | --- | --- |
+| **Read Content** | Content | See and open content in the repository. |
+| **Create Content** | Content | Create, import, save and delete content, and see the data sources needed to build reports and dashboards. |
+| **Execute** | Content | Run pipelines (transformations and jobs), directly or on a schedule. |
+| **Schedule Content** | Content | Add, change and delete their own schedules. |
+| **Publish Content** | Content | Publish reports and models from desktop tools such as Report Designer, and upload outside their home folder. |
+| **Manage Data Sources** | Data | Create, change and delete data sources, datasets and connections. Needs Create Content too. |
+| **Certify Datasets** | Data | Mark datasets as certified (trusted), and withdraw a certification. |
+| **Write Report Queries** | Data | Write SQL or MDX queries for reports, on approved connections. Without it, queries are shown read-only. |
+| **Use Shared Connections** | Data | Let PDI clients receive the passwords of the server's shared database connections (see below). |
+| **Administer Security** | Administration | Full administration: every page, all content and all schedules, whatever else is ticked. |
+| **Execute Schedules** | Administration | See every schedule, and pause, resume or run any of them now, including other people's; run reports in the background. |
+| **Manage Plugins** | Administration | Install, upgrade, turn off and remove plugins. Changes apply at the next start of the server. |
+
+Plugins can add permissions of their own; they appear under **Other**.
+
+- **Locked rows:** Administrator and SysAdmin can't be changed.
+- **SysAdmin** is the role of the server's own system account, which it uses for start-up and maintenance tasks. No
+  person has it, so it isn't listed under Roles.
+- On a narrow screen the table scrolls sideways; the role column stays in place, and a shadow shows there is more.
+- After an upgrade that adds a permission (such as Use Shared Connections or Write Report Queries), only administrators
+  have it. Tick it for the roles that need it.
+
+### The "Use Shared Connections" permission
+
+PDI clients (Spoon and the command-line tools) read the server's shared database connections (`/etc/pdi/databases`)
+through the repository. **Use Shared Connections** decides who receives their stored passwords:
+
+- With the permission, or as an administrator, a connection comes with its password.
+- Without it, a connection comes without its password. Saving it back without a password, or with PDI's empty one, keeps
+  the stored password. A new password that is sent is stored.
+- The same holds for slave servers (`/etc/pdi/slaveServers`), and for connection options whose names say they hold a
+  password, secret, token, credential or key (such as `sslKeyPassword`). Other options, such as the port or `useSSL`,
+  come and are stored as before.
+- Reports, schedules and pipelines that run on the server read connections directly and aren't affected.
+
+### System folders under /etc
+
+The repository folder `/etc` holds the server's and plugins' own files. Files shows it only with **View > Hidden
+files** on.
+
+**Changes under /etc are for administrators.** Users who aren't administrators can't create, change, move, copy into,
+remove, lock or restore files there, or change their permissions, metadata or texts. They get "Only an administrator may
+change …". Reading isn't affected. These folders stay open to such users, as before:
+
+- `/etc/mondrian` and `/etc/metadata`: analysis models and metadata domains, which follow their data source's own
+  permissions;
+- `/etc/olap-servers`: remote OLAP servers, which data source managers add;
+- `/etc/pdi`: the shared objects PDI clients save.
+
+**System folders** stay with the system. Users who aren't administrators can't read, change, move, copy or remove files
+there, by path or by id, and listings, trees, the trash and referrer lists leave these files out:
+
+- `/etc/helix-sso`: single sign-on's users and access tokens;
+- `/etc/plugin-manager`: the Plugin Manager's tokens for scripts;
+- `/etc/datasets`: datasets' definitions, run logs, versions, refreshes, lineage, settings and secrets;
+- `/etc/studio-dashboards` and `/etc/studio-reporting/sources.json`: Studio settings kept there before;
+- `/etc/studio-pipelines`: Studio Pipelines' settings and run history;
+- `/etc/studio-models/versions`: the versions Studio Models keeps.
+
+Each plugin reads and writes its folder as the system, so nothing changes for people using it.
+
+**Sealed records.** Single sign-on seals each stored access token and SSO user record with a key that stays on the
+server (`pentaho-solutions/system/helix-sso/record.key`, made at the first start, readable only by the server's
+account). A record without a valid seal is ignored and logged once. Servers that share one repository need the same key:
+copy it to every server, owner-only, before you start them, and back it up with the server's other secrets.
+
+### Tokens for scripts
+
+Scripts and the `helix-plugins` command line use a **script account** and a token to work with the Plugin Manager. Such
+a token works on the Plugin Manager only. Give the account a name (2 to 40 characters: lower-case letters, digits and -,
+starting with a letter) and the token a name, then copy the token: it is shown only once. Use it with `--account` and
+`--token-file`. **Revoke** stops a token at once.
+
+### Pipeline runs
+
+Shows the transformations and jobs that run on this server itself (from Spoon, or from plugins that use Carte), and the
+server's memory, CPU, load and uptime. **Open steps and log** shows each step's rows and the log (only the last lines).
+A run can be **Stopped**, **Paused**, **Resumed**, or **Removed** from the list once it has ended. Runs on Tray workers
+are on the Tray page instead. The server forgets runs after a while, and when it restarts.
+
+### Connections, Data storage, Modeling assistant, Connector drivers
+
+These pages hold the settings that Datasets and connections use: **VFS connections** (cloud storage, with who may read
+it, write to it or receive scheduled output), **API connections**, **File connections for datasets**, **Uploaded files**
+(the database that CSV uploads are loaded into), **Transformations for datasets**, the **Modeling assistant**, and the
+**Connector drivers** you upload yourself. The Data access user guide describes them.
+
+### Mail server
+
+The mail server sends scheduled output and other e-mail.
+
+![Administration: Mail server](images/console/admin-mail.png)
+
+| Field | What it is |
+| --- | --- |
+| **Mail server (SMTP host)** | Your mail server's host name. Required. |
+| **Port** | 1 to 65535. 25 by default; usually 587 with STARTTLS, 465 with SSL. |
+| **Protocol** | smtp or smtps. |
+| **Use SSL** / **Use STARTTLS** | Encryption, as your mail server needs it. |
+| **Sign-in** | **None**, **User name and password**, or **OAuth 2.0**. |
+| **From address**, **From name** | Who the mail comes from. The From address is required. |
+
+With **OAuth 2.0**, choose the **Grant type** (**Client credentials**, **Refresh token** or **Authorization code**) and
+fill in **Client ID**, **Client secret**, **Token URL**, **Scope**, and the refresh token, or the redirect URI and
+authorization code. The user name is the mailbox to send as, if the provider asks for one.
+
+Saved passwords and secrets are never shown again ("Saved"). Type a new one to replace it, or **Remove** it. They are
+stored encrypted for this server: after a move to another server, type them again.
+
+**Send test email** sends a message to the From address with the settings on screen, before you save. Then choose
+**Save**. Leaving with unsaved changes asks first.
+
+### Maintenance
+
+![Administration: Maintenance](images/console/admin-maintenance.png)
+
+- **Refresh caches** makes the server read again what it keeps in memory, after a change made outside the console.
+  **Refresh all**, or one at a time: **System settings** (the files in `pentaho-solutions/system`), **Reporting
+  metadata**, **Global variables**, **Analysis schema cache** (reloads every analysis schema and drops its cached
+  results), **Reporting data cache** (drops the query results reports keep), **Authorization cache** (forgets remembered
+  permission decisions, so changed roles and permissions apply at once).
+- **Delete generated files** removes output that reports and schedules produced, older than a number of days, from
+  every user's folders. Not the reports themselves. This can't be undone.
+- **Automatic clean-up** runs every day at the time you choose and deletes generated files older than the age you set.
+  **Turn on** / **Turn off**.
+- **Sample users:** see [Users](#users).
+
+### Installed plugins
+
+Lists the server's plugins with their version, where they come from, and their status (Running, Failed, Turned off,
+Restart needed). With **Manage Plugins** you can **Install or upgrade…** from a package (.hpk), **Turn off**, **Turn
+on**, **Roll back** and **Remove**. Most changes wait for the next start of the server, and can be cancelled until then.
+The Plugin Manager's guide describes it in full.
+
+### For administrators: settings files
+
+| Setting | File | Default |
+| --- | --- | --- |
+| Failed sign-ins before an account is locked | `loginAttemptService` (`maxAttempt`, `cacheMinutes`) in `pentaho-solutions/system/applicationContext-spring-security.xml` | 10 attempts, remembered for 1,440 minutes |
+| Roles that may download | `download-roles` in `pentaho-solutions/system/pentaho.xml` | `Administrator,Authenticated` |
+| Background runs per person | `scheduler.per-person-background-runs` in `pentaho.xml` | 2 |
+| Scheduler cluster | `pentaho-solutions/system/scheduler-plugin/quartz/quartz.properties` | off |
+
+Restart the server after changing these files.
+
+## Troubleshooting and questions
+
+**An area is missing from the menu.** Your roles don't give you its permission (see [Who can do what](#who-can-do-what)).
+Ask an administrator.
+
+**I ticked a permission, but the user still can't do it.** Permissions apply the next time the user signs in. An
+administrator can also use **Refresh caches > Authorization cache**.
+
+**Upload or New folder is greyed out.** You may not write in this folder, or you lack Create Content or Publish Content.
+With Create Content, your home folder always works.
+
+**I can't find a file.** Go to the right folder in Files and use **Filter this folder**; turn on **View > Hidden files**.
+The palette finds areas, favourites and recent files, not every file.
+
+**I moved a file, and now others can see it.** It uses its new folder's permissions. Open **Share…** and turn off **Use
+the folder's permissions** to give it its own.
+
+**My schedule didn't run.** Check its note on the Schedules list and its **History**. Common reasons: the scheduler is
+paused, the run fell in a blockout time, the file was moved or deleted, the owner may no longer write to the output
+folder, or the owner already had runs going ("Waiting").
+
+**E-mail from schedules doesn't arrive.** An administrator checks **Administration > Mail server** and uses **Send test
+email**.
+
+**The console says "Can't reach the server".** Wait: it carries on by itself when the server is back.
