@@ -1,7 +1,7 @@
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react';
-import { RefreshCw, Upload } from 'lucide-react';
+import { Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, Dialog, IconButton, cn, toast } from '@helix/ui';
+import { Button, Card, Checkbox, Dialog, IconButton, Menu, cn, toast, type MenuItem } from '@helix/ui';
 import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin';
 import { ApiError } from '../../api/http';
 import {
@@ -383,7 +383,6 @@ function PluginRow({
   onRemove: () => void;
 }) {
   const off = p.status === 'disabled';
-  const press = (f: () => void) => () => !busy && f();
   return (
     <tr className="border-t border-divider align-top">
       <th scope="row" className="px-[18px] py-2.5 font-normal">
@@ -420,27 +419,21 @@ function PluginRow({
       </td>
       <td className="px-[18px] py-2.5">
         {!p.builtIn && !waiting && (
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {/* turning off works on a plugin folder in system/; a pdi-only plugin has none (CWBA-589) */}
-            {p.kind !== 'pdi' && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-disabled={busy}
-                aria-label={t(off ? 'admin.plugins.turnOnNamed' : 'admin.plugins.turnOffNamed', { name: p.name })}
-                onClick={press(() => onToggle(off))}
-              >
-                {t(off ? 'admin.plugins.turnOn' : 'admin.plugins.turnOff')}
-              </Button>
-            )}
-            {p.canRollBack && (
-              <Button size="sm" variant="ghost" aria-disabled={busy} aria-label={t('admin.plugins.rollBackNamed', { name: p.name })} onClick={press(onRollBack)}>
-                {t('admin.plugins.rollBack')}
-              </Button>
-            )}
-            <Button size="sm" variant="danger-outline" aria-disabled={busy} aria-label={t('admin.plugins.removeNamed', { name: p.name })} onClick={press(onRemove)}>
-              {t('admin.plugins.remove')}
-            </Button>
+          // CWBA-785 AD1: one menu with text instead of a row of mixed buttons
+          <div className="flex justify-end">
+            <Menu
+              items={[
+                // turning off works on a plugin folder in system/; a pdi-only plugin has none (CWBA-589)
+                ...(p.kind !== 'pdi' ? [{ label: t(off ? 'admin.plugins.turnOn' : 'admin.plugins.turnOff'), icon: <Power size={15} aria-hidden="true" />, disabled: busy, onSelect: () => onToggle(off) }] : []),
+                ...(p.canRollBack ? [{ label: t('admin.plugins.rollBack'), icon: <Undo2 size={15} aria-hidden="true" />, disabled: busy, onSelect: onRollBack }] : []),
+                { label: t('admin.plugins.remove'), icon: <Trash2 size={15} aria-hidden="true" />, tone: 'danger', disabled: busy, onSelect: onRemove, separatorBefore: p.kind !== 'pdi' || !!p.canRollBack },
+              ] satisfies MenuItem[]}
+              trigger={(props) => (
+                <IconButton size="sm" variant="ghost" aria-label={t('admin.plugins.moreFor', { name: p.name })} title={t('admin.plugins.moreFor', { name: p.name })} {...props}>
+                  <Ellipsis size={16} aria-hidden="true" />
+                </IconButton>
+              )}
+            />
           </div>
         )}
       </td>

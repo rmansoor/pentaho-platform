@@ -58,6 +58,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     licence: 'Licencia: {licence}',
     installed: 'instalado por {by} el {at} ({how})',
   },
+  pipelineSettings: { title: 'Ajustes de pipelines', text: 'La política de ejecución, las carpetas para examinar y los ajustes del asistente están en la página de inicio de Pipelines.', open: 'Abrir Pipelines', tab: 'Pipelines' },
   plugins: {
     loading: 'Cargando plugins…',
     caption: 'Plugins instalados',
@@ -104,12 +105,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     refused: '{file} no se puede instalar: {why}',
     turnOn: 'Activar',
     turnOff: 'Desactivar',
-    turnOnNamed: 'Activar {name}',
-    turnOffNamed: 'Desactivar {name}',
     rollBack: 'Revertir',
-    rollBackNamed: 'Revertir {name}',
     remove: 'Quitar',
-    removeNamed: 'Quitar {name}',
+    moreFor: 'Más acciones para {name}',
     cancelChange: 'Cancelar el cambio en {name}',
     changeBy: 'por {user}',
     change: {

@@ -25,6 +25,7 @@ import { usePluginAdminPanels } from '../../api/plugin-menu';
 import { entryState, useConsoleExtensions } from '../../api/plugin-extensions';
 import { LeaveMailDialog, MailTab, useMailDirty } from './MailTab';
 import { PdiStatusTab } from './PdiStatusTab';
+import { PipelineSettingsCard } from './PipelineSettingsCard';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
 import { DriversPage, PluginsTab, TokensPage } from './PluginsTab';
@@ -134,6 +135,7 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <div className="flex flex-col gap-5">
               <ClusterWarnings />
               <PdiStatusTab onOpenTray={trayPanel ? () => setPage(`plugin:${trayPanel.id}`) : undefined} />
+              <PipelineSettingsCard />
             </div>
           ) : page === 'connections' ? (
             <ConnectionsPage />
