@@ -96,6 +96,53 @@ public class PluginStartupTest {
     assertEquals( List.of(), PluginStartup.apply( system, CLOCK ) );
   }
 
+  /** CWBA-839: a change that can't be applied is undone, and stays listed until dismissed or applied later. */
+  @Test
+  public void aChangeThatCouldNotBeAppliedIsListedUntilDismissed() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    Files.createDirectories( system.resolve( "sales" ) ); // something is in the way
+    Files.writeString( system.resolve( "sales/by-hand.txt" ), "kept" );
+    List<Applier.Result> results = PluginStartup.apply( system, CLOCK );
+    assertEquals( Applier.Outcome.FAILED, results.get( 0 ).outcome() );
+    assertEquals( "kept", Files.readString( system.resolve( "sales/by-hand.txt" ) ) );
+
+    List<FailedChanges.Failed> failed = FailedChanges.list( system );
+    assertEquals( 1, failed.size() );
+    FailedChanges.Failed f = failed.get( 0 );
+    assertEquals( "sales", f.id() );
+    assertEquals( "1.0.0", f.version() );
+    assertEquals( "install", f.action() );
+    assertEquals( "server", f.part() );
+    assertEquals( "2026-12-22T10:00:00Z", f.at() );
+    assertTrue( f.message(), f.message() != null && !f.message().isBlank() );
+    assertEquals( failed, new PluginInventory( system, List::of, List::of ).failedChanges() );
+
+    assertFalse( "only a listed one can be dismissed", FailedChanges.dismiss( system, "other", "admin", CLOCK ) );
+    assertTrue( FailedChanges.dismiss( system, "sales", "admin", CLOCK ) );
+    assertEquals( List.of(), FailedChanges.list( system ) );
+    assertFalse( FailedChanges.dismiss( system, "sales", "admin", CLOCK ) );
+  }
+
+  @Test
+  public void aLaterApplyOfTheSamePluginEndsItsFailedChange() throws Exception {
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    Files.createDirectories( system.resolve( "sales" ) );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( 1, FailedChanges.list( system ).size() );
+
+    Files.delete( system.resolve( "sales" ) );
+    stage( "sales", "1.0.0", PluginStager.Action.INSTALL );
+    PluginStartup.apply( system, CLOCK );
+    assertTrue( Files.isRegularFile( system.resolve( "sales/plugin.xml" ) ) );
+    assertEquals( List.of(), FailedChanges.list( system ) );
+  }
+
+  @Test
+  public void aStateFileThatCantBeReadListsNothing() throws Exception {
+    Files.writeString( folders.state(), "{ not json" );
+    assertEquals( List.of(), FailedChanges.list( system ) );
+  }
+
   @Test
   public void aPluginThatDidNotLoadIsRecordedAsFailed() throws Exception {
     stage( "sales", "1.0.0", PluginStager.Action.INSTALL );

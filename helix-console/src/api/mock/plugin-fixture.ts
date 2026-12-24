@@ -97,6 +97,12 @@ export function createFixturePluginActions(
       }
       update();
     },
+    async dismissFailed(id) {
+      calls.push(`dismissFailed ${id}`);
+      const list = state.current.failedChanges ?? [];
+      if (!list.some((f) => f.id === id)) throw new ApiError(404, `/plugin-manager/v1/failed-changes/${id}`, '404');
+      state.current.failedChanges = list.filter((f) => f.id !== id);
+    },
     async setEnabled(id, enabled, ticket) {
       calls.push(`${enabled ? 'enable' : 'disable'} ${id}`);
       if (!enabled) guard(id, ticket);

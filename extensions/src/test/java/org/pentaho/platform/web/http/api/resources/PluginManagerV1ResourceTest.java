@@ -175,6 +175,51 @@ public class PluginManagerV1ResourceTest {
     assertFalse( Files.exists( f.action( "sales" ) ) );
   }
 
+  /** CWBA-839: the list says which change failed at the last start, and the administrator can dismiss it. */
+  @Test
+  public void aFailedChangeIsListedAndCanBeDismissed() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system839" ).toPath();
+    PluginManagerFolders f = new PluginManagerFolders( system );
+    Files.createDirectories( f.root() );
+    Files.writeString( f.state(), """
+      {"version":1,"history":[
+        {"at":"2026-12-23T21:00:00Z","action":"apply-failed","id":"sales","version":"1.0.0","change":"install",
+         "message":"step 1 (move) failed"}]}
+      """ );
+    PluginManagerV1Resource r = new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return true;
+      }
+
+      @Override
+      protected String user() {
+        return "admin";
+      }
+
+      @Override
+      protected PluginManagerFolders folders() {
+        return f;
+      }
+
+      @Override
+      protected PluginInventory inventory() {
+        return new PluginInventory( system, List::of, List::of );
+      }
+    };
+    JsonNode failed = new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "failedChanges" );
+    assertEquals( 1, failed.size() );
+    assertEquals( "sales", failed.get( 0 ).get( "id" ).asText() );
+    assertEquals( "install", failed.get( 0 ).get( "action" ).asText() );
+    assertEquals( "step 1 (move) failed", failed.get( 0 ).get( "message" ).asText() );
+
+    assertEquals( 404, r.dismissFailed( "other" ).getStatus() );
+    assertEquals( 404, r.dismissFailed( "../x" ).getStatus() );
+    assertEquals( 204, r.dismissFailed( "sales" ).getStatus() );
+    assertEquals( 0, new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "failedChanges" ).size() );
+    assertEquals( 403, resource( false, null ).dismissFailed( "sales" ).getStatus() );
+  }
+
   @Test
   public void onlyAdministratorsMayRollBackOrCancel() {
     assertEquals( 403, resource( false, null ).rollback( "sales" ).getStatus() );
@@ -339,7 +384,7 @@ public class PluginManagerV1ResourceTest {
       r.install( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.upgrade( new ByteArrayInputStream( new byte[ 0 ] ), file( "a-1.0.0.hpk" ) ),
       r.rollback( "sales" ), r.cancel( "sales" ), r.disable( "sales" ), r.enable( "sales" ),
-      r.remove( "sales", null ) ) ) {
+      r.remove( "sales", null ), r.dismissFailed( "sales" ) ) ) {
       assertEquals( 403, res.getStatus() );
     }
   }

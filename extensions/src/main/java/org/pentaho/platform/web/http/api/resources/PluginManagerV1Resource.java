@@ -35,6 +35,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.FailedChanges;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfig;
@@ -115,6 +116,8 @@ public class PluginManagerV1Resource {
       body.put( "restartNeeded", inventory.restartNeeded() );
       body.put( "plugins", plugins );
       body.put( "pending", inventory.pendingChanges() );
+      // staged changes that could not be applied at a start, until dismissed (CWBA-839)
+      body.put( "failedChanges", inventory.failedChanges() );
       inventory.wanted().ifPresent( w -> body.put( "wanted", w ) );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
@@ -489,6 +492,32 @@ public class PluginManagerV1Resource {
       return Response.noContent().build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the waiting change of {} could not be cancelled", id, e );
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * Dismisses the failed change of a plugin (CWBA-839): the Plugins page stops listing it. 404 when none is listed.
+   */
+  @DELETE
+  @Path( "/failed-changes/{id}" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response dismissFailed( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      if ( !FailedChanges.dismiss( folders().system(), id, user(), Clock.systemUTC() ) ) {
+        return Response.status( Response.Status.NOT_FOUND ).build();
+      }
+      PluginAudit.line( "dismiss-failed", id, null, user(), null );
+      return Response.noContent().build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the failed change of {} could not be dismissed", id, e );
       return Response.serverError().build();
     }
   }

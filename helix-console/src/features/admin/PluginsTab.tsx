@@ -6,6 +6,7 @@ import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin'
 import { ApiError } from '../../api/http';
 import {
   PluginRefusedError,
+  type FailedPluginChange,
   type InstalledPlugin,
   type PendingPluginChange,
   type PluginPreview,
@@ -124,6 +125,14 @@ export function PluginsTab() {
         </IconButton>
       </div>
       {plugins.data.wanted && <WantedProblems report={plugins.data.wanted} />}
+      {(plugins.data.failedChanges ?? []).length > 0 && (
+        <FailedChanges
+          failed={plugins.data.failedChanges ?? []}
+          nameOf={nameOf}
+          busy={busy}
+          onDismiss={(f) => void apply({ run: () => actions.dismissFailed(f.id), done: t('admin.plugins.failed.dismissed', { name: nameOf(f.id) }) })}
+        />
+      )}
       {(restartNeeded || pending.length > 0) && (
         <Waiting
           pending={pending}
@@ -236,6 +245,47 @@ function WantedProblems({ report }: { report: WantedReport }) {
         ))}
       </ul>
       <p className="m-0 mt-1.5 text-[13px]">{t('admin.plugins.wanted.next')}</p>
+    </section>
+  );
+}
+
+/** Staged changes the last start couldn't apply (CWBA-839): undone, so without this the plugin just isn't there. */
+function FailedChanges({
+  failed,
+  nameOf,
+  busy,
+  onDismiss,
+}: {
+  failed: FailedPluginChange[];
+  nameOf: (id: string) => string;
+  busy: boolean;
+  onDismiss: (f: FailedPluginChange) => void;
+}) {
+  return (
+    <section role="alert" aria-label={t('admin.plugins.failed.title')} className="rounded-control bg-warning-bg px-3.5 py-2.5 text-warning-fg">
+      <p className="m-0 font-semibold">{t('admin.plugins.failed.title')}</p>
+      <ul className="m-0 mt-1.5 flex list-none flex-col gap-1.5 p-0">
+        {failed.map((f) => (
+          <li key={`${f.id}-${f.part ?? ''}`} className="flex items-start gap-2 text-[13.5px]">
+            <span className="min-w-0 flex-1">
+              <span className="font-semibold">
+                {t(`admin.plugins.change.${changeKind(f.action)}`, { name: nameOf(f.id), version: f.version ?? '' })}
+              </span>
+              {f.message && <span className="block break-words font-mono text-[12.5px]">{f.message}</span>}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-disabled={busy}
+              aria-label={t('admin.plugins.failed.dismissNamed', { name: nameOf(f.id) })}
+              onClick={() => !busy && onDismiss(f)}
+            >
+              {t('admin.plugins.failed.dismiss')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-1.5 text-[13px]">{t('admin.plugins.failed.next')}</p>
     </section>
   );
 }

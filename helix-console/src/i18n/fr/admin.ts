@@ -158,6 +158,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Vérifier et continuer',
       tooMany: 'Trop de vérifications échouées. Réessayez dans 15 minutes.',
     },
+    failed: {
+      title: 'Certaines modifications n’ont pas pu être appliquées au dernier démarrage',
+      next: 'Chacune a été annulée et le serveur a démarré sans elle. Corrigez la cause et installez à nouveau le paquet.',
+      dismiss: 'Ignorer',
+      dismissNamed: 'Ignorer le message concernant {name}',
+      dismissed: 'Le message concernant {name} est ignoré.',
+    },
     wanted: {
       title: 'plugins.yaml n’a pas pu être appliqué au dernier démarrage',
       next: 'Le serveur a démarré avec les plugins dont il dispose. Corrigez le fichier ou ajoutez les paquets ; le prochain démarrage réessaiera.',
