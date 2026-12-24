@@ -4,9 +4,11 @@
     check-provides.py <pentaho-server-ce zip>
 
 pentaho-solutions/system/.plugin-manager/provides.json states the server's Helix, platform and Kettle versions and every
-copy of the libraries we patch, with its SHA-256; the Plugin Manager checks a package's requirements against it. The
-build writes it (assemblies/pentaho-server, src/build/ServerProvides.java). This checks that it names every library
-check-patched-jars.py knows, and that its copies and checksums are exactly the jars in the zip.
+copy of the libraries we patch, with its SHA-256, and the plugins that come with the server; the Plugin Manager checks
+a package's requirements against it, and the Plugins page lists those plugins as coming with Helix. The build writes it
+(assemblies/pentaho-server, src/build/ServerProvides.java). This checks that it names every library
+check-patched-jars.py knows, that its copies and checksums are exactly the jars in the zip, and that its plugins are
+exactly the plugin folders (system/<id>/plugin.xml) in the zip, leaving out plugins the Plugin Manager installed.
 """
 import hashlib
 import importlib.util
@@ -65,6 +67,31 @@ def problems(zip_path):
                 yield f'has the wrong name or version for {path}'
         for path in sorted(set(stated) - set(actual)):
             yield f'names {path}, which is not in the zip'
+        for p in plugin_problems(doc, entries, top):
+            yield p
+
+
+def plugin_problems(doc, entries, top):
+    """provides.json's plugins against the zip's system/<id>/plugin.xml folders, Plugin Manager installs left out."""
+    system = top + 'pentaho-solutions/system/'
+    folders, installed = set(), set()
+    for entry in entries:
+        if not entry.startswith(system):
+            continue
+        parts = entry[len(system):].split('/')
+        if len(parts) == 2 and parts[1] == 'plugin.xml':
+            folders.add(parts[0])
+        elif len(parts) >= 3 and parts[0] == '.plugin-manager' and parts[1] == 'installed' and parts[2]:
+            installed.add(parts[2])
+    stated = doc.get('plugins')
+    if not isinstance(stated, list) or not all(isinstance(p, str) for p in stated):
+        yield f'has no list of plugins: {stated!r}'
+        return
+    shipped = folders - installed
+    for p in sorted(shipped - set(stated)):
+        yield f'leaves out the plugin {p}, which comes with the server (the Plugins page would say "Added outside the Plugin Manager")'
+    for p in sorted(set(stated) - shipped):
+        yield f'names the plugin {p}, which is not in the zip'
 
 
 def main():
