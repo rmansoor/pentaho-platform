@@ -812,4 +812,24 @@ public class SolutionImportHandlerTest {
       return null;
     }
   }
+
+  // CWBA-853: the description a file has in the manifest, for .ktr, .xview, .xboard and the rest.
+  @Test
+  public void manifestDescriptionIsTheEntitysDescription() {
+    ExportManifest manifest = org.mockito.Mockito.mock( ExportManifest.class );
+    org.pentaho.platform.plugin.services.importexport.exportManifest.ExportManifestEntity entity =
+      org.mockito.Mockito.mock( org.pentaho.platform.plugin.services.importexport.exportManifest.ExportManifestEntity.class );
+    org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.EntityMetaData meta =
+      new org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.EntityMetaData();
+    meta.setDescription( "Net sales by month and channel." );
+    org.mockito.Mockito.when( entity.getEntityMetaData() ).thenReturn( meta );
+    org.mockito.Mockito.when( manifest.getExportManifestEntity( "public/Retail/Sales.ktr" ) ).thenReturn( entity );
+
+    Assert.assertEquals( "Net sales by month and channel.",
+      SolutionImportHandler.manifestDescription( manifest, "public/Retail/Sales.ktr" ) );
+    Assert.assertNull( SolutionImportHandler.manifestDescription( manifest, "public/Retail/Other.xview" ) );
+    Assert.assertNull( SolutionImportHandler.manifestDescription( null, "public/Retail/Sales.ktr" ) );
+    meta.setDescription( "  " );
+    Assert.assertNull( SolutionImportHandler.manifestDescription( manifest, "public/Retail/Sales.ktr" ) );
+  }
 }

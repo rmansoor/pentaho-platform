@@ -1,19 +1,12 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 
 package org.pentaho.platform.security.sso;
 
+import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.mt.ITenant;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -68,7 +61,21 @@ public class FederatedUserRoleListService implements IUserRoleListService {
     return store.usersInRole( role );
   }
 
+  /**
+   * The roles of a federated user. The platform's own system identity is never a federated user: when
+   * {@code runAsSystem} makes it, the answer is empty without asking the store, whose first read itself runs as the
+   * system and would ask again.
+   */
   @Override public List<String> getRolesForUser( ITenant tenant, String username ) {
+    if ( isSystemIdentity( username ) ) {
+      return List.of();
+    }
     return store.rolesFor( username );
+  }
+
+  /** Whether the name is that of the platform's system session on this thread. */
+  static boolean isSystemIdentity( String username ) {
+    IPentahoSession session = PentahoSessionHolder.getSession();
+    return username != null && SystemSessions.isSystem( session ) && username.equals( session.getName() );
   }
 }

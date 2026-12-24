@@ -78,6 +78,9 @@ public class PooledDatasourceHelper {
         cacheManager.putInRegionCache( IDBDatasourceService.JDBC_DATASOURCE, databaseConnection.getName(), poolingDataSource );
       }
       return poolingDataSource;
+    } catch ( DialectNotAvailableException e ) {
+      // CWBA-869: kept as it is, so start-up can tell a missing dialect from other failures
+      throw e;
     } catch ( Exception e ) {
       throw new DBDatasourceServiceException( e );
     }
@@ -254,12 +257,14 @@ public class PooledDatasourceHelper {
   private static IDatabaseDialect getDatabaseDialect( IDatabaseConnection databaseConnection ) throws DBDatasourceServiceException {
     IDatabaseDialectService databaseDialectService = PentahoSystem.get( IDatabaseDialectService.class );
     if ( databaseDialectService == null ) {
-      throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0005_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT_SERVICE" );
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0005_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT_SERVICE", databaseConnection.getName() ) );
     }
     IDatabaseDialect dialect = databaseDialectService.getDialect( databaseConnection );
     requireLoadedConnector( databaseConnection, dialect );
     if ( dialect == null || dialect.getDatabaseType() == null ) {
-      throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT" );
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT", databaseConnection.getName() ) );
     }
     return dialect;
   }
@@ -325,7 +330,7 @@ public class PooledDatasourceHelper {
     requireLoadedConnector( databaseConnection, dialect );
     if ( databaseConnection.getDatabaseType() == null && dialect == null ) {
       // We do not have enough information to create a DataSource. Throwing exception
-      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CREATE_ERROR_NO_DIALECT", databaseConnection.getName() ) );
     }
 

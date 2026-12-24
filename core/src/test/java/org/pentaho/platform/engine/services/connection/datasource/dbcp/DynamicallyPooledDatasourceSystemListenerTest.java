@@ -66,6 +66,17 @@ public class DynamicallyPooledDatasourceSystemListenerTest {
     assertNull( ds );
   }
 
+  /** CWBA-869: no dialect or driver for the connection's type is one warning that names it, not an error. */
+  @Test
+  public void testGetDataSourceWarnsWhenThereIsNoDialect() throws Exception {
+    when( listener.getDatasourceService() ).thenReturn( datasourceService );
+    when( datasourceService.getDataSource( CONNECTION_NAME ) ).thenThrow( new DialectNotAvailableException( "no dialect" ) );
+
+    DataSource ds = listener.getDataSource( connection );
+    assertNull( ds );
+    org.mockito.Mockito.verify( listener ).warnNoDialect( connection );
+  }
+
   @Test
   public void testGetDataSourceHanldeDriverNotInitializedException() throws Exception {
 

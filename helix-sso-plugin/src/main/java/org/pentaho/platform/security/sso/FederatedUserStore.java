@@ -1,14 +1,4 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 package org.pentaho.platform.security.sso;
 
 import org.apache.commons.logging.Log;
@@ -69,6 +59,12 @@ public class FederatedUserStore {
   private volatile Instant loadedAt;
   /** Set while this thread reads one user: the repository may ask about users itself, and is answered from memory. */
   private static final ThreadLocal<Boolean> LOOKING_UP = new ThreadLocal<>();
+  /**
+   * Set while this thread reads every user. Reading runs as the system user, and making that identity asks the
+   * platform for roles, which may come back here: such a nested call is answered from memory (what is held so far)
+   * instead of reading again, which would never end.
+   */
+  private final ThreadLocal<Boolean> loading = new ThreadLocal<>();
   /** Names looked up and not found, with when. */
   private final Map<String, Instant> missing = java.util.Collections.synchronizedMap(
     new java.util.LinkedHashMap<>( 16, 0.75f, false ) {
@@ -143,7 +139,7 @@ public class FederatedUserStore {
     if ( missedAt != null && Duration.between( missedAt, now ).compareTo( MISS_RECHECK ) < 0 ) {
       return null;
     }
-    if ( LOOKING_UP.get() != null ) {
+    if ( LOOKING_UP.get() != null || loading.get() != null ) {
       return null;
     }
     LOOKING_UP.set( Boolean.TRUE );
@@ -281,6 +277,9 @@ public class FederatedUserStore {
 
   /** Loads on first use and when the copy in memory is older than {@link #RELOAD_EVERY}. */
   private void load() {
+    if ( loading.get() != null ) {
+      return; // asked from within this thread's own read: answer from memory
+    }
     Instant now = clock.instant();
     Instant last = loadedAt;
     if ( last != null && Duration.between( last, now ).compareTo( RELOAD_EVERY ) < 0 ) {
@@ -296,6 +295,10 @@ public class FederatedUserStore {
 
   /** Call with the lock held; false when the repository could not be read. */
   private boolean loadNow( Instant now, boolean first ) {
+    if ( loading.get() != null ) {
+      return false; // already reading on this thread; the outer read finishes the job
+    }
+    loading.set( Boolean.TRUE );
     try {
       List<FederatedUser> stored = persistence.loadAll();
       if ( first ) {
@@ -314,6 +317,8 @@ public class FederatedUserStore {
       // Not ready yet (start-up) or a repository failure: answer from memory, retry on the next call.
       logger.debug( "Could not load SSO users from the repository yet", e );
       return false;
+    } finally {
+      loading.remove();
     }
   }
 

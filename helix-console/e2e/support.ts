@@ -211,7 +211,8 @@ export const adminPage = (page: Page, name: string | RegExp, nav = 'Administrati
   page.getByRole('navigation', { name: nav }).getByRole('button', { name });
 
 /** A report of the sample data that runs without choosing anything: its parameters have defaults. */
-export const REPORT = { folder: '/public/Steel Wheels/Reports', file: 'Inventory List (report).prpt', title: 'Inventory List' };
+// CWBA-525: the retail sample (a Quick report saved as .prpt, no prompt)
+export const REPORT = { folder: '/public/Retail/Reports', file: 'Top Products.prpt', title: 'Top Products' };
 
 /** The rows of the folder's file table. */
 export const fileRow = (page: Page, text: string) => page.getByRole('grid', { name: /^Files in / }).getByRole('row').filter({ hasText: text });

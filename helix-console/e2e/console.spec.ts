@@ -14,7 +14,7 @@ import { adminPage } from './support';
  * opens the page it needs. Only the upload needs an earlier test: it uses the file the download got.
  */
 
-const REPORTS = '/public/Steel Wheels/Reports';
+const REPORTS = '/public/Retail/Reports';
 const CHECK_FOLDER = 'helix-ci-check';
 
 let page: Page;
@@ -74,7 +74,7 @@ test('Files lists a folder through the paged /children call, and the tree asks f
   expect(await rows.count()).toBeGreaterThan(1);
   // A folder this size fits in one page whether or not the server pages.
   await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'View' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View', exact: true })).toBeVisible();
 });
 
 test('Refreshing a console page or opening it from a bookmark works (ConsolePageFilter)', { tag: ['@G-01'] }, async () => {
@@ -188,7 +188,7 @@ test('Administration > PDI status reads the Carte servlet', { tag: ['@SYS-09'] }
 test('Opening a report loads the plugins without unsupported-bridge warnings', { tag: ['@FIL-16', '@TAB-03'] }, async () => {
   await go(`/files?path=${encodeURIComponent(REPORTS)}`);
   const grid = page.getByRole('grid', { name: 'Files in Reports' });
-  const report = grid.getByRole('row').filter({ hasText: /Report|List|Statement|Customers/ }).first();
+  const report = grid.getByRole('row').filter({ hasText: /Products|Review|Scorecard|Sheet/ }).first();
   await report.dblclick();
   await expect(page.locator('iframe').first()).toBeVisible({ timeout: 30_000 });
   // Give the report viewer and data-access time to call into the bridge.

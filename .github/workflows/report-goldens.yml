@@ -25,6 +25,12 @@ on:
         description: 'Move the clock, as date -d understands it, e.g. +30 days; empty for the real date'
         type: string
         default: ''
+      # As in console-e2e.yml (CWBA-834): test a server that is not published yet, such as a pull request's: the id of a
+      # pentaho-server-ce.yml run (dispatched on that branch); its server zip is used instead of helix-rebrand-latest.
+      server_run:
+        description: "Optional: a pentaho-server-ce run id whose server zip to test"
+        type: string
+        default: ''
   pull_request:
     paths:
       - 'helix-console/quality/golden/**'
@@ -50,8 +56,21 @@ jobs:
     steps:
       - name: Download the latest server build
         id: build
+        env:
+          SERVER_RUN: ${{ inputs.server_run }}
         run: |
           WORK="$RUNNER_TEMP/golden-server"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          if [ -n "$SERVER_RUN" ]; then
+            mkdir -p "$WORK/zip" "$WORK/plugins" "$WORK/dl-server"
+            sha=$(gh run view "$SERVER_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha) \
+              && gh run download "$SERVER_RUN" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/dl-server" \
+              || { echo "::error title=No server build::Could not download the server zip of run $SERVER_RUN"; exit 1; }
+            find "$WORK/dl-server" -name 'pentaho-server-ce-*.zip' -type f -exec mv {} "$WORK/zip/" \;
+            ls "$WORK"/zip/pentaho-server-ce-*.zip >/dev/null || { echo "::error::Run $SERVER_RUN has no server zip"; exit 1; }
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "Server build: run $SERVER_RUN, [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           for try in 1 2 3; do
             rm -rf "$WORK" && mkdir -p "$WORK/zip" "$WORK/plugins"
             sha=$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish) \

@@ -53,6 +53,8 @@ import org.pentaho.platform.plugin.services.importexport.RoleExport;
 import org.pentaho.platform.plugin.services.importexport.UserExport;
 import org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.DatabaseConnection;
 import org.pentaho.platform.plugin.services.importexport.exportManifest.ExportManifest;
+import org.pentaho.platform.plugin.services.importexport.exportManifest.ExportManifestEntity;
+import org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.EntityMetaData;
 import org.pentaho.platform.plugin.services.importexport.exportManifest.Parameters;
 import org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.ExportManifestMetaStore;
 import org.pentaho.platform.plugin.services.importexport.exportManifest.bindings.ExportManifestMetadata;
@@ -391,6 +393,9 @@ public class SolutionImportHandler implements IPlatformImportHandler {
       ManifestFile manifestFile = getImportSession().getManifestFile( sourcePath, file != null );
 
       bundleBuilder.hidden( isFileHidden( file, manifestFile, sourcePath ) );
+      if ( !fileBundle.getFile().isFolder() ) {
+        bundleBuilder.description( manifestDescription( manifest, sourcePath ) );
+      }
       boolean isSchedulable = isSchedulable( file, manifestFile );
 
       if ( isSchedulable ) {
@@ -921,6 +926,17 @@ public class SolutionImportHandler implements IPlatformImportHandler {
   }
 
   @VisibleForTesting
+  /**
+   * The description the manifest gives a file, or null (CWBA-853). Applied when the file is created, so .ktr, .xview,
+   * .xboard and the like keep the description they were exported with.
+   */
+  static String manifestDescription( ExportManifest manifest, String sourcePath ) {
+    ExportManifestEntity entity = manifest == null ? null : manifest.getExportManifestEntity( sourcePath );
+    EntityMetaData meta = entity == null ? null : entity.getEntityMetaData();
+    String description = meta == null ? null : meta.getDescription();
+    return description == null || description.isBlank() ? null : description;
+  }
+
   protected boolean isFileHidden( RepositoryFile file, ManifestFile manifestFile, String sourcePath ) {
     Boolean result = manifestFile.isFileHidden();
     if ( result != null ) {

@@ -400,11 +400,17 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
   protected RepositoryFile createFile( final RepositoryFileImportBundle bundle, final String repositoryPath,
       final IRepositoryFileData data ) throws PlatformImportException {
     if ( solutionHelper.isInApprovedExtensionList( repositoryPath ) ) {
-      final RepositoryFile file =
+      final RepositoryFile.Builder builder =
           new RepositoryFile.Builder( bundle.getName() ).hidden( isHiddenBundle( bundle ) ).schedulable( bundle
               .isSchedulable() ).title(
               RepositoryFile.DEFAULT_LOCALE,
-              getTitle( bundle.getTitle() != null ? bundle.getTitle() : bundle.getName() ) ).versioned( true ).build();
+              getTitle( bundle.getTitle() != null ? bundle.getTitle() : bundle.getName() ) ).versioned( true );
+      // CWBA-853: the description the import brings (the manifest's), as the title above. A handler that reads one
+      // from the file itself (PRPT's meta.xml) applies that afterwards, so the file's own wins.
+      if ( bundle.getDescription() != null && !bundle.getDescription().isBlank() ) {
+        builder.description( RepositoryFile.DEFAULT_LOCALE, bundle.getDescription().strip() );
+      }
+      final RepositoryFile file = builder.build();
       final Serializable parentId = checkAndCreatePath( repositoryPath, getImportSession().getCurrentManifestKey() );
 
       final RepositoryFileAcl acl = bundle.getAcl();

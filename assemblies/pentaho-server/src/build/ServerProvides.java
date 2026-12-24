@@ -1,14 +1,4 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,8 +21,9 @@ import java.util.zip.ZipInputStream;
 
 /**
  * CWBA-554: writes {@code pentaho-solutions/system/.plugin-manager/provides.json}, the server's statement of what it
- * provides: its Helix and platform versions, the Kettle version it embeds, and every copy of the libraries we patch,
- * with version and SHA-256. The Plugin Manager checks a package's requirements against it, with the server stopped or
+ * provides: its Helix and platform versions, the Kettle version it embeds, every copy of the libraries we patch,
+ * with version and SHA-256, and the plugins that come with it (each {@code pentaho-solutions/system/<id>/plugin.xml}
+ * in the solutions zip; the Plugins page lists them as coming with Helix). The Plugin Manager checks a package's requirements against it, with the server stopped or
  * running. Run by the pentaho-server-ce build (pom.xml, exec-maven-plugin) as a single-file Java program:
  *
  * <pre>
@@ -49,6 +40,8 @@ public class ServerProvides {
   /** {@code <name>-<version>.jar}, the version starting with a digit. */
   static final Pattern JAR = Pattern.compile( "([A-Za-z][A-Za-z0-9._-]*?)-(\\d[A-Za-z0-9._-]*)\\.jar" );
   static final String WEBAPP = "tomcat/webapps/pentaho/";
+  /** A plugin in the solutions zip: {@code pentaho-solutions/system/<id>/plugin.xml}. */
+  static final Pattern PLUGIN = Pattern.compile( "pentaho-solutions/system/([^/]+)/plugin\\.xml" );
 
   record Library( String name, String version, String path, String sha256 ) { }
 
@@ -86,6 +79,11 @@ public class ServerProvides {
       }
     } );
     scan( archives.get( 1 ), "", names, libraries, ( name, version ) -> { } );
+    List<String> plugins = plugins( archives.get( 1 ) );
+    if ( plugins.isEmpty() ) {
+      System.err.println( "ServerProvides: no plugins (pentaho-solutions/system/<id>/plugin.xml) in " + archives.get( 1 ) );
+      System.exit( 1 );
+    }
     libraries.sort( Comparator.comparing( Library::name ).thenComparing( Library::path ) );
 
     List<String> missing = new ArrayList<>();
@@ -105,8 +103,22 @@ public class ServerProvides {
 
     Path file = Path.of( out );
     Files.createDirectories( file.toAbsolutePath().getParent() );
-    Files.writeString( file, json( helix, platform, kettle[ 0 ], commit, libraries ), StandardCharsets.UTF_8 );
-    System.out.println( "ServerProvides: wrote " + file + " (" + libraries.size() + " library copies)" );
+    Files.writeString( file, json( helix, platform, kettle[ 0 ], commit, plugins, libraries ), StandardCharsets.UTF_8 );
+    System.out.println( "ServerProvides: wrote " + file + " (" + libraries.size() + " library copies, " + plugins.size() + " plugins)" );
+  }
+
+  /** The plugin folders in the solutions zip, sorted. */
+  static List<String> plugins( Path archive ) throws IOException {
+    java.util.TreeSet<String> out = new java.util.TreeSet<>();
+    try ( ZipInputStream zip = new ZipInputStream( Files.newInputStream( archive ) ) ) {
+      for ( ZipEntry e; ( e = zip.getNextEntry() ) != null; ) {
+        Matcher m = PLUGIN.matcher( e.getName() );
+        if ( !e.isDirectory() && m.matches() ) {
+          out.add( m.group( 1 ) );
+        }
+      }
+    }
+    return List.copyOf( out );
   }
 
   interface Seen {
@@ -149,7 +161,8 @@ public class ServerProvides {
     }
   }
 
-  static String json( String helix, String platform, String kettle, String commit, List<Library> libraries ) {
+  static String json( String helix, String platform, String kettle, String commit, List<String> plugins,
+                      List<Library> libraries ) {
     StringBuilder b = new StringBuilder( "{\n" );
     b.append( "  \"schema\": " ).append( SCHEMA ).append( ",\n" );
     b.append( "  \"product\": \"helix-server\",\n" );
@@ -160,6 +173,11 @@ public class ServerProvides {
     if ( commit != null && !commit.isBlank() && !commit.startsWith( "${" ) ) {
       b.append( "  \"commit\": " ).append( str( commit ) ).append( ",\n" );
     }
+    b.append( "  \"plugins\": [" );
+    for ( int i = 0; i < plugins.size(); i++ ) {
+      b.append( i == 0 ? "" : ", " ).append( str( plugins.get( i ) ) );
+    }
+    b.append( "],\n" );
     b.append( "  \"libraries\": [" );
     for ( int i = 0; i < libraries.size(); i++ ) {
       Library l = libraries.get( i );

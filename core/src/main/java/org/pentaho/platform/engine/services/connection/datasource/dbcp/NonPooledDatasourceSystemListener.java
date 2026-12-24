@@ -195,11 +195,28 @@ public class NonPooledDatasourceSystemListener implements IPentahoSystemListener
     DataSource ds = null;
     try {
       ds = getDataSource( databaseConnection );
+    } catch ( DialectNotAvailableException e ) {
+      warnNoDialect( databaseConnection );
     } catch ( DBDatasourceServiceException e ) {
       Logger.error( this, "Error retrieving DataSource", e );
     }
 
     return ds;
+  }
+
+  /** The logger for connections this server can't use; the shipped log4j2.xml shows it at WARN (CWBA-869). */
+  public static final String DATASOURCES_LOG = "org.pentaho.helix.datasources";
+
+  /**
+   * A connection whose type has no dialect or driver on this server, such as one kept from older content for a
+   * database this server doesn't come with: one warning that names it and its type, instead of an error each start.
+   */
+  protected void warnNoDialect( IDatabaseConnection databaseConnection ) {
+    String type = databaseConnection.getDatabaseType() == null ? null
+      : databaseConnection.getDatabaseType().getShortName();
+    org.apache.commons.logging.LogFactory.getLog( DATASOURCES_LOG ).warn( Messages.getInstance().getString(
+      "DatasourceSystemListener.WARN_0001_NO_DIALECT", databaseConnection.getName(),
+      type == null || type.isBlank() ? "none" : type ) );
   }
 
   private InetAddress getAdressFromString( String connectionHostName ) throws UnknownHostException {

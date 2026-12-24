@@ -179,6 +179,8 @@
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
         <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
         <Logger name="org.pentaho.helix.audit.reports" level="INFO"/>
+        <!-- [helix] A saved connection this server has no driver or dialect for: one warning each (CWBA-869) -->
+        <Logger name="org.pentaho.helix.datasources" level="WARN"/>
         <!-- [helix] CWBA-624b-2: the Kettle connector types registered at start (helix-connectors-kettle), one line -->
         <Logger name="org.pentaho.helix.connectors.kettle" level="INFO"/>
         <!-- [helix] CWDI-327: whether pipelines may run inside this server, said at start (a warning when it isn't chosen
