@@ -9,6 +9,12 @@ import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
 import { DatasetError } from '../../api/datasets';
 
+/** Opens a dataset row's More menu and picks an action (CWBA-785 D2). */
+async function rowAction(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
+  await user.click(await screen.findByRole('button', { name: `More actions for ${name}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+
 const open = (path: string, datasets: FixtureDatasetSource = createFixtureDatasetSource()) =>
   renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource(), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets).then(
     (r) => ({ ...r, datasets }),
@@ -60,16 +66,18 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
-    let dialog = await screen.findByRole('dialog');
+    await rowAction(user, 'Orders', 'Certify…');
+    let dialog = await screen.findByRole('dialog', { name: 'Certification of "Orders"' });
     expect(dialog).toHaveTextContent('Not certified.');
+    // CWBA-785 D6: certifying and handing over are separate dialogs
+    expect(within(dialog).queryByLabelText('New owner')).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent('Only people with the Certify Datasets permission can certify datasets.');
     expect(within(dialog).queryByRole('button', { name: 'Certify' })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     datasets.canCertify = true;
     await user.click(screen.getByRole('button', { name: 'Refresh' }));
-    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    await rowAction(user, 'Orders', 'Certify…');
     dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Certify' })).toBeInTheDocument());
     await user.type(within(dialog).getByLabelText('Note'), 'Checked against finance');
@@ -79,7 +87,7 @@ describe('Datasets', () => {
     expect(datasets.stored.get('orders')!.definition.certification).toMatchObject({ note: 'Checked against finance' });
     await waitFor(() => expect(items()[0]).toHaveTextContent('Certified'));
 
-    await user.click(screen.getByRole('button', { name: 'Owner and certification of Orders' }));
+    await rowAction(user, 'Orders', 'Certify…');
     dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Certified by admin');
     await user.click(within(dialog).getByRole('button', { name: 'Withdraw certification' }));
@@ -91,8 +99,9 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const datasets = createFixtureDatasetSource();
     await open('/datasets', datasets);
-    await user.click(await screen.findByRole('button', { name: 'Owner and certification of Orders' }));
-    const dialog = await screen.findByRole('dialog');
+    await rowAction(user, 'Orders', 'Change owner…');
+    const dialog = await screen.findByRole('dialog', { name: 'Owner of "Orders"' });
+    expect(dialog).not.toHaveTextContent('Certification');
     await user.type(within(dialog).getByLabelText('New owner'), 'suzy');
     await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
     await waitFor(() => expect(datasets.stored.get('orders')!.definition.owner).toBe('suzy'));
@@ -163,10 +172,17 @@ describe('Datasets', () => {
     const row = items().find((i) => i.textContent!.startsWith('Inventory'))!;
     // Not published: until then reports keep running on the wizard source.
     expect(row).toHaveTextContent('InventoryNot publishedUpgraded');
-    expect(within(row).getByRole('link', { name: 'Download the wizard source Inventory was upgraded from' })).toHaveAttribute(
-      'href',
-      '/fixture/datasets/inventory/wizard-original',
-    );
+    const click = HTMLAnchorElement.prototype.click;
+    let fetched = '';
+    HTMLAnchorElement.prototype.click = function () {
+      fetched = this.getAttribute('href') ?? '';
+    };
+    try {
+      await rowAction(user, 'Inventory', 'Download the wizard source');
+      expect(fetched).toBe('/fixture/datasets/inventory/wizard-original');
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+    }
     const wizard = screen.getByRole('list', { name: 'From the Data Source Wizard' });
     expect(within(wizard).getAllByRole('listitem')[0]).toHaveTextContent('InventoryUpgraded');
     await user.click(within(wizard).getByRole('button', { name: 'Open the dataset Inventory was upgraded to' }));
@@ -257,7 +273,7 @@ describe('Datasets', () => {
     try {
       await open('/datasets');
       await screen.findByRole('list', { name: 'Datasets' });
-      await user.click(screen.getByRole('button', { name: 'Export Orders' }));
+      await rowAction(user, 'Orders', 'Export definition');
       await waitFor(() => expect(downloaded).toBe('orders-dataset.zip'));
       // The fixture's "zip" is the portable dataset.json: no owner, which is this server's.
       const exported = JSON.parse(await urls[0]!.text());
@@ -274,7 +290,7 @@ describe('Datasets', () => {
     const { datasets } = await open('/datasets');
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Delete Orders' }));
+    await rowAction(user, 'Orders', 'Delete…');
     const dialog = screen.getByRole('dialog', { name: 'Delete "Orders"?' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(items()).toHaveLength(1));
@@ -293,7 +309,7 @@ describe('Datasets', () => {
     expect(datasets.calls).toEqual([]);
 
     await user.type(screen.getByLabelText('Name'), 'Regional sales 2026');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['region,units\nEMEA,1\n'], 'Sales 2026.csv', { type: 'text/csv' }));
     await user.selectOptions(screen.getByLabelText('Separator'), 'Comma (,)');
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
 
@@ -327,8 +343,9 @@ describe('Datasets', () => {
     expect(screen.getByText('3 columns kept of 4')).toBeInTheDocument();
     expect(screen.getByText('1 dimension, 2 measures')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
-    expect(await screen.findByText(/Loaded 2 rows into DS_REGIONAL_SALES_2026_/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Loaded 2 rows. Ready for reports.')).toBeInTheDocument();
+    expect(screen.queryByText(/DS_REGIONAL_SALES_2026_/)).not.toBeInTheDocument();
     expect(screen.getByText('Published as "Regional sales 2026"')).toBeInTheDocument();
     expect(screen.getByText(/Choose it as a data source in analyses and reports/)).toBeInTheDocument();
     // loaded now: its first rows aren't loaded again
@@ -363,7 +380,7 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const { datasets } = await open('/datasets/new');
     await user.type(await screen.findByLabelText('Name'), 'Sales workbook');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PK'], 'Sales 2026.xlsx'));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['PK'], 'Sales 2026.xlsx'));
     // A workbook has no separator or encoding to choose.
     expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
@@ -391,7 +408,7 @@ describe('Datasets', () => {
     const user = userEvent.setup();
     const { datasets } = await open('/datasets/new');
     await user.type(await screen.findByLabelText('Name'), 'Orders parquet');
-    await user.upload(screen.getByLabelText('CSV, Excel or Parquet file'), new File(['PAR1'], 'orders.parquet'));
+    await user.upload(screen.getByLabelText('CSV, Excel, Parquet or JSON file'), new File(['PAR1'], 'orders.parquet'));
     expect(screen.queryByRole('checkbox', { name: 'The first row holds the column names' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Separator')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Preview data' }));
@@ -412,7 +429,7 @@ describe('Datasets', () => {
     expect(screen.getByText('The source has more rows than shown.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
     expect(datasets.calls.filter((c) => !c.startsWith('profile ') && !c.startsWith('preview '))).toEqual(['create big-orders', 'sample big-orders', 'update big-orders']);
@@ -541,7 +558,7 @@ describe('Datasets', () => {
     await user.type(screen.getByRole('textbox', { name: 'Description of Share' }), 'Always one');
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets$/));
     const saved = datasets.stored.get('big-orders')!.definition;
     expect(saved.columns?.find((c) => c.name === 'DOUBLED')).toEqual({
@@ -581,7 +598,7 @@ describe('Datasets', () => {
     expect(datasets.calls.some((c) => c.startsWith('preview big-orders STATUS|'))).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(datasets.stored.get('big-orders')!.definition.security).toEqual({ rules: [{ role: 'Shipping', column: 'STATUS', values: ['Shipped'] }] }));
   });
 
@@ -595,7 +612,7 @@ describe('Datasets', () => {
     await open('/datasets', datasets);
     await screen.findByRole('list', { name: 'Datasets' });
 
-    await user.click(screen.getByRole('button', { name: 'Versions of Orders' }));
+    await rowAction(user, 'Orders', 'Versions');
     const sheet = await screen.findByRole('dialog', { name: 'Versions of Orders' });
     const versions = await within(sheet).findByRole('list', { name: 'Published versions' });
     expect(within(versions).getAllByRole('listitem').map((i) => i.getAttribute('aria-label'))).toEqual(['Version 2', 'Version 1']);
@@ -678,7 +695,7 @@ describe('Datasets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save without publishing' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() => expect(datasets.calls).toContain('update orders'));
     await waitFor(() => expect(datasets.stored.get('orders')!.definition.excludedColumns).toEqual([{ table: 'ORDERS', sourceName: 'CUSTOMERNUMBER' }]));
@@ -762,7 +779,7 @@ describe('Datasets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Start from the suggestion' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
     expect(datasets.calls).not.toContain('update big-orders');
   });
 
@@ -838,7 +855,7 @@ describe('Datasets', () => {
     // Measures come from the fact table only.
     expect(screen.getAllByRole('textbox', { name: /^Name of measure/ }).map((e) => (e as HTMLInputElement).value)).toEqual(['AMOUNT']);
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published as "Orders by customer"')).toBeInTheDocument();
 
     const saved = datasets.stored.get('orders-by-customer')!.definition;
@@ -886,7 +903,7 @@ describe('Datasets', () => {
     await user.selectOptions(within(joins).getByRole('combobox', { name: 'ORDERS column joined to CUSTOMERS' }), 'CUSTOMERNUMBER');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published as "Orders by sales rep"')).toBeInTheDocument();
 
     expect(datasets.stored.get('orders-by-sales-rep')!.definition.relationships).toEqual([
@@ -965,7 +982,7 @@ describe('Datasets', () => {
     await screen.findByRole('region', { name: 'First rows' });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
 
     expect(await screen.findByText(/Checked 2,000 rows, loaded 1,000…/, undefined, { timeout: 3000 })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Stop loading' }));
@@ -973,6 +990,6 @@ describe('Datasets', () => {
     expect(datasets.calls).toContain('cancel load regional-sales');
     expect(datasets.calls).not.toContain('stage regional-sales');
     expect(datasets.calls).not.toContain('publish regional-sales');
-    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
   });
 });
