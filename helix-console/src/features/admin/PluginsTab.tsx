@@ -6,6 +6,7 @@ import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin'
 import { ApiError } from '../../api/http';
 import {
   PluginRefusedError,
+  type FailedPluginChange,
   type InstalledPlugin,
   type PendingPluginChange,
   type PluginPreview,
@@ -50,6 +51,7 @@ export function PluginsTab() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ file: File; preview: PluginPreview } | null>(null);
   const [removing, setRemoving] = useState<InstalledPlugin | null>(null);
+  const [rollingBack, setRollingBack] = useState<InstalledPlugin | null>(null);
   const [signIn, setSignIn] = useState<Change | null>(null);
   const [busy, setBusy] = useState(false);
   const [showParts, setShowParts] = useState(false);
@@ -65,6 +67,7 @@ export function PluginsTab() {
       toast(typeof change.done === 'function' ? change.done(result) : change.done);
       setPreview(null);
       setRemoving(null);
+      setRollingBack(null);
       return true;
     } catch (e) {
       if (!ticket && e instanceof PluginRefusedError && e.needsSignInCheck) setSignIn(change);
@@ -126,6 +129,14 @@ export function PluginsTab() {
         </IconButton>
       </div>
       {plugins.data.wanted && <WantedProblems report={plugins.data.wanted} />}
+      {(plugins.data.failedChanges ?? []).length > 0 && (
+        <FailedChanges
+          failed={plugins.data.failedChanges ?? []}
+          nameOf={nameOf}
+          busy={busy}
+          onDismiss={(f) => void apply({ run: () => actions.dismissFailed(f.id), done: t('admin.plugins.failed.dismissed', { name: nameOf(f.id) }) })}
+        />
+      )}
       {(restartNeeded || pending.length > 0) && (
         <Waiting
           pending={pending}
@@ -167,7 +178,7 @@ export function PluginsTab() {
                         done: t(enabled ? 'admin.plugins.turnedOn' : 'admin.plugins.turnedOff', { name: p.name }),
                       })
                     }
-                    onRollBack={() => void apply({ run: (ticket) => actions.rollback(p.id, ticket), done: t('admin.plugins.rolledBack', { name: p.name }) })}
+                    onRollBack={() => setRollingBack(p)}
                     onRemove={() => setRemoving(p)}
                   />
                 ))}
@@ -190,6 +201,22 @@ export function PluginsTab() {
               run: (ticket) => actions.stage(file, p.action, ticket),
               done: (r) => stagedText(p, r as StageResult),
             } as Change);
+          }}
+        />
+      )}
+      {rollingBack && (
+        <RollBackDialog
+          plugin={rollingBack}
+          busy={busy}
+          onClose={() => setRollingBack(null)}
+          onConfirm={() => {
+            const p = rollingBack;
+            void apply({
+              run: (ticket) => actions.rollback(p.id, ticket),
+              done: p.previousVersion
+                ? t('admin.plugins.rollBackDialog.staged', { name: p.name, version: p.previousVersion })
+                : t('admin.plugins.rolledBack', { name: p.name }),
+            });
           }}
         />
       )}
@@ -238,6 +265,47 @@ function WantedProblems({ report }: { report: WantedReport }) {
         ))}
       </ul>
       <p className="m-0 mt-1.5 text-[13px]">{t('admin.plugins.wanted.next')}</p>
+    </section>
+  );
+}
+
+/** Staged changes the last start couldn't apply (CWBA-839): undone, so without this the plugin just isn't there. */
+function FailedChanges({
+  failed,
+  nameOf,
+  busy,
+  onDismiss,
+}: {
+  failed: FailedPluginChange[];
+  nameOf: (id: string) => string;
+  busy: boolean;
+  onDismiss: (f: FailedPluginChange) => void;
+}) {
+  return (
+    <section role="alert" aria-label={t('admin.plugins.failed.title')} className="rounded-control bg-warning-bg px-3.5 py-2.5 text-warning-fg">
+      <p className="m-0 font-semibold">{t('admin.plugins.failed.title')}</p>
+      <ul className="m-0 mt-1.5 flex list-none flex-col gap-1.5 p-0">
+        {failed.map((f) => (
+          <li key={`${f.id}-${f.part ?? ''}`} className="flex items-start gap-2 text-[13.5px]">
+            <span className="min-w-0 flex-1">
+              <span className="font-semibold">
+                {t(`admin.plugins.change.${changeKind(f.action)}`, { name: nameOf(f.id), version: f.version ?? '' })}
+              </span>
+              {f.message && <span className="block break-words font-mono text-[12.5px]">{f.message}</span>}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-disabled={busy}
+              aria-label={t('admin.plugins.failed.dismissNamed', { name: nameOf(f.id) })}
+              onClick={() => !busy && onDismiss(f)}
+            >
+              {t('admin.plugins.failed.dismiss')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-1.5 text-[13px]">{t('admin.plugins.failed.next')}</p>
     </section>
   );
 }
@@ -487,6 +555,42 @@ function RemoveDialog({ plugin: p, busy, onClose, onConfirm }: { plugin: Install
           </div>
         )}
         <p className="m-0 text-fg-muted">{t('admin.plugins.removeDialog.rollBack')}</p>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Roll back asks first and says which version comes back (CWBA-841); the kept copy may be one that failed. */
+function RollBackDialog({ plugin: p, busy, onClose, onConfirm }: { plugin: InstalledPlugin; busy: boolean; onClose: () => void; onConfirm: () => void }) {
+  const to = p.previousVersion;
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('admin.plugins.rollBackDialog.title', { name: p.name })}
+      description={
+        to && p.version
+          ? t('admin.plugins.rollBackDialog.fromTo', { name: p.name, from: p.version, to })
+          : t('admin.plugins.rollBackDialog.toPrevious', { name: p.name })
+      }
+      actions={
+        <>
+          <Button size="sm" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button size="sm" variant={p.previousFailed ? 'danger' : 'primary'} aria-disabled={busy} onClick={() => !busy && onConfirm()}>
+            {t('admin.plugins.rollBackDialog.confirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-[13.5px]">
+        {p.previousFailed && to && (
+          <p role="alert" className="m-0 rounded-control bg-warning-bg px-3 py-2 text-warning-fg">
+            {t('admin.plugins.rollBackDialog.failedBefore', { version: to })}
+          </p>
+        )}
+        <p className="m-0 text-fg-muted">{t('admin.plugins.rollBackDialog.when')}</p>
       </div>
     </Dialog>
   );

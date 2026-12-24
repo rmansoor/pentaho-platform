@@ -4,7 +4,7 @@ import type { Permission, Session } from '../api/bootstrap';
 import { CalendarClock, Database, FolderClosed, House, Settings, Table2 } from 'lucide-react';
 
 export interface NavItem {
-  to: '/home' | '/files' | '/schedules' | '/datasets' | '/datasources' | '/admin';
+  to: '/home' | '/files' | '/schedules' | '/datasets' | '/connections' | '/admin';
   /** Message key of the label; call t() at render time. */
   label: MessageKey;
   icon: LucideIcon;
@@ -21,7 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/files', label: 'shell.nav.files', icon: FolderClosed },
   { to: '/schedules', label: 'shell.nav.schedules', icon: CalendarClock, requires: 'canSchedule' },
   { to: '/datasets', label: 'shell.nav.datasets', icon: Table2, requires: 'hasDataAccess' },
-  { to: '/datasources', label: 'shell.nav.datasources', icon: Database, requires: 'hasDataAccess' },
+  { to: '/connections', label: 'shell.nav.datasources', icon: Database, requires: 'hasDataAccess' },
   { to: '/admin', label: 'shell.nav.admin', icon: Settings, requires: 'canAdminister' },
 ];
 

@@ -141,6 +141,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: 'Beim nächsten Start installieren',
       upgrade: 'Beim nächsten Start aktualisieren',
     },
+    rollBackDialog: {
+      title: '{name} zurücksetzen?',
+      fromTo: '{name} wechselt beim nächsten Start des Servers von {from} zurück zu {to}.',
+      toPrevious: '{name} kehrt beim nächsten Start des Servers zur aufbewahrten vorherigen Version zurück.',
+      failedBefore: '{version} wurde beim letzten Einsatz auf diesem Server nicht geladen.',
+      when: 'Bis zum nächsten Start können Sie es abbrechen.',
+      confirm: 'Beim nächsten Start zurücksetzen',
+      staged: '{name} kehrt beim nächsten Start zu {version} zurück.',
+    },
     removeDialog: {
       title: '{name} entfernen?',
       intro: 'Das Plugin wird beim nächsten Start des Servers entfernt. Bis dahin können Sie es abbrechen.',
@@ -160,6 +169,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       password: 'Passwort',
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
+    },
+    failed: {
+      title: 'Einige Änderungen konnten beim letzten Start nicht angewendet werden',
+      next: 'Jede wurde rückgängig gemacht, und der Server ist ohne sie gestartet. Beheben Sie die Ursache und installieren Sie das Paket erneut.',
+      dismiss: 'Ausblenden',
+      dismissNamed: 'Meldung zu {name} ausblenden',
+      dismissed: 'Die Meldung zu {name} ist ausgeblendet.',
     },
     wanted: {
       title: "plugins.yaml konnte beim letzten Start nicht umgesetzt werden",

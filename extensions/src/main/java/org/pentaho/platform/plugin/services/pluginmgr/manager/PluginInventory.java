@@ -178,7 +178,35 @@ public class PluginInventory {
         }
       }
     }
-    return List.copyOf( out.values() );
+    // what Roll back would put back, and whether that version already failed to load here (CWBA-841)
+    Set<String> failedVersions = healthFailed();
+    List<InstalledPlugin> list = new ArrayList<>();
+    for ( InstalledPlugin p : out.values() ) {
+      if ( p.canRollBack() ) {
+        String previous = PluginParts.previousVersion( folders.system(), p.id() ).orElse( null );
+        p = p.withPrevious( previous, previous != null && failedVersions.contains( p.id() + "@" + previous ) );
+      }
+      list.add( p );
+    }
+    return List.copyOf( list );
+  }
+
+  /** id@version of every version recorded as not loading after it was put in place (health-failed). */
+  private Set<String> healthFailed() {
+    Set<String> out = new java.util.HashSet<>();
+    if ( !Files.isRegularFile( folders.state() ) ) {
+      return out;
+    }
+    try {
+      for ( JsonNode e : JSON.readTree( folders.state().toFile() ).path( "history" ) ) {
+        if ( "health-failed".equals( e.path( "action" ).asText() ) ) {
+          out.add( e.path( "id" ).asText() + "@" + e.path( "version" ).asText() );
+        }
+      }
+    } catch ( IOException e ) {
+      log.warn( "Plugin Manager: {} can't be read: {}", folders.state(), e.getMessage() );
+    }
+    return out;
   }
 
   private static List<String> data( Manifest m ) {
@@ -205,6 +233,11 @@ public class PluginInventory {
       out.add( m );
     }
     return out;
+  }
+
+  /** Staged changes that could not be applied at a start and haven't been dismissed, newest first (CWBA-839). */
+  public List<FailedChanges.Failed> failedChanges() {
+    return FailedChanges.list( folders.system() );
   }
 
   /** True when a change waits for the next start. */

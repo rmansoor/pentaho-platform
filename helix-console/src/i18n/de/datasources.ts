@@ -1,7 +1,19 @@
 import type { Catalog } from '..';
 
 export const datasources: Catalog['datasources'] = {
-  title: 'Datenquellen',
+  title: 'Verbindungen und Modelle',
+  listLabel: 'Datenbanken und Modelle',
+  tabs: { label: 'Arten von Verbindungen', sources: 'Datenbanken und Modelle', cloud: 'Cloud-Speicher', apis: 'APIs' },
+  shared: {
+    cloudIntro: 'Cloud-Speicher, die ein Administrator für Sie freigegeben hat, und was Sie damit tun dürfen.',
+    apisIntro: 'Web-APIs, aus denen Datensätze lesen können. Adressen und Anmeldedaten bleiben auf dem Server.',
+    noCloud: 'Für Sie ist kein Cloud-Speicher freigegeben.',
+    noApis: 'Noch keine API-Verbindungen.',
+    loading: 'Wird geladen…',
+    manage: 'In der Verwaltung bearbeiten',
+    seeAsUsers: 'So sehen Benutzer sie',
+    access: { READ: 'Lesen (Datensätze)', WRITE: 'Schreiben', SCHEDULED_OUTPUT: 'Geplante Ausgabe' },
+  },
   kind: { jdbc: 'Datenbankverbindung', analysis: 'Analyse', metadata: 'Metadaten', dsw: 'Datenquellen-Assistent' },
   newConnection: 'Neue Datenbankverbindung',
   search: 'Datenquellen suchen',

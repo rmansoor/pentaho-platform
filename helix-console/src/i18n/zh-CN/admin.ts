@@ -142,6 +142,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: '在下次启动时安装',
       upgrade: '在下次启动时升级',
     },
+    rollBackDialog: {
+      title: '回滚 {name}？',
+      fromTo: '服务器下次启动时，{name} 将从 {from} 回到 {to}。',
+      toPrevious: '服务器下次启动时，{name} 将回到保留的上一个版本。',
+      failedBefore: '{version} 上次在此服务器上使用时未能加载。',
+      when: '在下次启动之前，您可以取消。',
+      confirm: '在下次启动时回滚',
+      staged: '{name} 将在下次启动时回到 {version}。',
+    },
     removeDialog: {
       title: '移除 {name}？',
       intro: '该插件将在服务器下次启动时移除。在此之前您可以取消。',
@@ -161,6 +170,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       password: '密码',
       check: '检查并继续',
       tooMany: '检查失败次数过多。请在 15 分钟后重试。',
+    },
+    failed: {
+      title: '上次启动时有些更改无法应用',
+      next: '每项更改都已撤销，服务器在没有它的情况下启动。请修复原因后重新安装该包。',
+      dismiss: '忽略',
+      dismissNamed: '忽略关于 {name} 的消息',
+      dismissed: '已忽略关于 {name} 的消息。',
     },
     wanted: {
       title: '上次启动时无法匹配 plugins.yaml',

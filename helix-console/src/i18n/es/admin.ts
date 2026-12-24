@@ -142,6 +142,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: 'Instalar en el próximo inicio',
       upgrade: 'Actualizar en el próximo inicio',
     },
+    rollBackDialog: {
+      title: '¿Revertir {name}?',
+      fromTo: '{name} pasa de {from} a {to} en el próximo inicio del servidor.',
+      toPrevious: '{name} vuelve a su versión anterior guardada en el próximo inicio del servidor.',
+      failedBefore: '{version} no se cargó la última vez que se usó en este servidor.',
+      when: 'Hasta el próximo inicio puede cancelarlo.',
+      confirm: 'Revertir en el próximo inicio',
+      staged: '{name} vuelve a {version} en el próximo inicio.',
+    },
     removeDialog: {
       title: '¿Quitar {name}?',
       intro: 'El plugin se quita en el próximo inicio del servidor. Hasta entonces puede cancelarlo.',
@@ -161,6 +170,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       password: 'Contraseña',
       check: 'Comprobar y continuar',
       tooMany: 'Demasiadas comprobaciones fallidas. Vuelva a intentarlo en 15 minutos.',
+    },
+    failed: {
+      title: 'Algunos cambios no se pudieron aplicar en el último inicio',
+      next: 'Cada uno se deshizo y el servidor se inició sin él. Corrija la causa e instale el paquete de nuevo.',
+      dismiss: 'Descartar',
+      dismissNamed: 'Descartar el mensaje sobre {name}',
+      dismissed: 'Se descartó el mensaje sobre {name}.',
     },
     wanted: {
       title: 'No se pudo cumplir plugins.yaml en el último inicio',

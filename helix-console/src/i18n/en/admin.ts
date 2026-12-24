@@ -139,6 +139,15 @@ export const admin = {
       install: 'Install at the next start',
       upgrade: 'Upgrade at the next start',
     },
+    rollBackDialog: {
+      title: 'Roll back {name}?',
+      fromTo: '{name} goes from {from} back to {to} at the next start of the server.',
+      toPrevious: '{name} goes back to its kept previous version at the next start of the server.',
+      failedBefore: "{version} didn't load the last time it was used on this server.",
+      when: 'Until the next start you can cancel it.',
+      confirm: 'Roll back at the next start',
+      staged: '{name} goes back to {version} at the next start.',
+    },
     removeDialog: {
       title: 'Remove {name}?',
       intro: 'The plugin is taken out at the next start of the server. Until then you can cancel it.',
@@ -158,6 +167,13 @@ export const admin = {
       password: 'Password',
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
+    },
+    failed: {
+      title: "Some changes couldn't be applied at the last start",
+      next: 'Each was undone and the server started without it. Fix the cause and install the package again.',
+      dismiss: 'Dismiss',
+      dismissNamed: 'Dismiss the message about {name}',
+      dismissed: 'The message about {name} is dismissed.',
     },
     wanted: {
       title: "plugins.yaml couldn't be matched at the last start",

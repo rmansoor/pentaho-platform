@@ -35,6 +35,10 @@
   <bean class="org.pentaho.platform.plugin.cloudstorage.OutputResource">
     <constructor-arg ref="cloudStorage"/>
   </bean>
+  <!-- the connections shared with the caller, names, types and allowed uses only (any signed-in user, CWBA-785) -->
+  <bean class="org.pentaho.platform.plugin.cloudstorage.SharedResource">
+    <constructor-arg ref="cloudStorage"/>
+  </bean>
   <!-- CSRF protection (CWBA-573): every change under /plugin/helix-cloud-storage/api, as data-access had for these
        addresses. To disable, comment out the bean. -->
   <bean class="org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">

@@ -20,7 +20,7 @@ describe('AppShell navigation rail', () => {
   it('lists every area and marks the current one', async () => {
     await renderAt('/files');
     const rail = dockedRail();
-    for (const label of ['Home', 'Files', 'Schedules', 'Data sources', 'Administration']) {
+    for (const label of ['Home', 'Files', 'Schedules', 'Connections and models', 'Administration']) {
       expect(within(rail).getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(within(rail).getByRole('link', { name: 'Files' })).toHaveAttribute('aria-current', 'page');

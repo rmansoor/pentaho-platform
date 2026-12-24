@@ -142,6 +142,15 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       install: 'Installer au prochain démarrage',
       upgrade: 'Mettre à niveau au prochain démarrage',
     },
+    rollBackDialog: {
+      title: 'Revenir en arrière pour {name} ?',
+      fromTo: '{name} passe de {from} à {to} au prochain démarrage du serveur.',
+      toPrevious: '{name} revient à sa version précédente conservée au prochain démarrage du serveur.',
+      failedBefore: '{version} ne s’est pas chargée la dernière fois qu’elle a été utilisée sur ce serveur.',
+      when: 'Jusqu’au prochain démarrage, vous pouvez l’annuler.',
+      confirm: 'Revenir en arrière au prochain démarrage',
+      staged: '{name} revient à {version} au prochain démarrage.',
+    },
     removeDialog: {
       title: 'Retirer {name} ?',
       intro: 'Le plugin est retiré au prochain démarrage du serveur. D’ici là, vous pouvez annuler.',
@@ -161,6 +170,13 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       password: 'Mot de passe',
       check: 'Vérifier et continuer',
       tooMany: 'Trop de vérifications échouées. Réessayez dans 15 minutes.',
+    },
+    failed: {
+      title: 'Certaines modifications n’ont pas pu être appliquées au dernier démarrage',
+      next: 'Chacune a été annulée et le serveur a démarré sans elle. Corrigez la cause et installez à nouveau le paquet.',
+      dismiss: 'Ignorer',
+      dismissNamed: 'Ignorer le message concernant {name}',
+      dismissed: 'Le message concernant {name} est ignoré.',
     },
     wanted: {
       title: 'plugins.yaml n’a pas pu être appliqué au dernier démarrage',

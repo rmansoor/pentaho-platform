@@ -1,5 +1,17 @@
 export const datasources = {
-  title: 'Data sources',
+  title: 'Connections and models',
+  listLabel: 'Databases and models',
+  tabs: { label: 'Kinds of connection', sources: 'Databases and models', cloud: 'Cloud storage', apis: 'APIs' },
+  shared: {
+    cloudIntro: 'Cloud storage an administrator shared with you, and what you may do with each.',
+    apisIntro: 'Web APIs that datasets can read from. Their addresses and sign-in details stay on the server.',
+    noCloud: 'No cloud storage is shared with you.',
+    noApis: 'No API connections yet.',
+    loading: 'Loading…',
+    manage: 'Manage in Administration',
+    seeAsUsers: 'See them as users do',
+    access: { READ: 'Read (datasets)', WRITE: 'Write', SCHEDULED_OUTPUT: 'Scheduled output' },
+  },
   kind: { jdbc: 'Database connection', analysis: 'Analysis', metadata: 'Metadata', dsw: 'Data source wizard' },
   newConnection: 'New database connection',
   search: 'Search data sources',
