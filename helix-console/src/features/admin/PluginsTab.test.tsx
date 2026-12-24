@@ -28,6 +28,13 @@ async function openPluginsTab(admin = createFixtureAdminSource(), tab = 'Install
 
 const rowOf = (table: HTMLElement, name: string) => within(table).getByRole('rowheader', { name: new RegExp(name) }).closest('tr')!;
 
+
+/** A plugin row's action, through its "More actions" menu (CWBA-785, AD1). */
+async function choose(user: ReturnType<typeof userEvent.setup>, plugin: string, action: string) {
+  await user.click(await screen.findByRole('button', { name: `More actions for ${plugin}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+
 describe('Plugins tab', () => {
   it('lists built-in and Plugin Manager plugins with version, origin and status', async () => {
     await openPluginsTab();
@@ -177,8 +184,8 @@ describe('Plugins tab', () => {
     await openPluginsTab(createFixtureAdminSource({ plugins: { restartNeeded: false, plugins: [steps] } }));
     const row = rowOf(await screen.findByRole('table', { name: 'Installed plugins' }), 'CDC');
     expect(row).toHaveTextContent("Pipeline steps, in the server's Kettle plugins");
-    expect(within(row).queryByRole('button', { name: /Turn off/ })).not.toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: /Remove/ })).toBeInTheDocument();
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'More actions for CDC' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Remove']);
   });
 
   it('has no restart note when nothing waits', async () => {
@@ -192,8 +199,10 @@ describe('Plugins tab', () => {
     const table = await screen.findByRole('table', { name: 'Installed plugins' });
     expect(within(rowOf(table, 'Monitoring event bus')).queryAllByRole('button')).toHaveLength(0);
     expect(within(rowOf(table, 'Studio Pipelines')).queryAllByRole('button')).toHaveLength(0);
-    const reporting = within(rowOf(table, 'Studio Reporting')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(reporting).toEqual(['Turn off Studio Reporting', 'Roll back Studio Reporting', 'Remove Studio Reporting']);
+    // one menu with text (CWBA-785, AD1)
+    expect(within(rowOf(table, 'Studio Reporting')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['More actions for Studio Reporting']);
+    await userEvent.setup().click(within(rowOf(table, 'Studio Reporting')).getByRole('button', { name: 'More actions for Studio Reporting' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Turn off', 'Roll back', 'Remove']);
   });
 
   it('checks a package and shows what changes before staging it', async () => {
@@ -294,7 +303,7 @@ describe('Plugins tab', () => {
   it('removes keeping the data, and removes the data only after the id is typed', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
-    await user.click(await screen.findByRole('button', { name: 'Remove Studio Reporting' }));
+    await choose(user, 'Studio Reporting', 'Remove');
     let dialog = await screen.findByRole('dialog', { name: 'Remove Studio Reporting?' });
     const folders = within(dialog).getByRole('list', { name: 'Data folders' });
     expect(within(folders).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['solution:public/studio-reporting', 'system:studio-reporting/settings']);
@@ -310,7 +319,7 @@ describe('Plugins tab', () => {
     expect(admin.pluginActions.calls).toEqual(['remove studio-reporting with data']);
 
     await user.click(await screen.findByRole('button', { name: 'Cancel the change to Studio Reporting' }));
-    await user.click(await screen.findByRole('button', { name: 'Remove Studio Reporting' }));
+    await choose(user, 'Studio Reporting', 'Remove');
     dialog = await screen.findByRole('dialog', { name: 'Remove Studio Reporting?' });
     await user.click(within(dialog).getByRole('button', { name: 'Remove at the next start' }));
     expect(await screen.findByText('Studio Reporting is removed at the next start. Its data is kept.')).toBeInTheDocument();
@@ -320,7 +329,7 @@ describe('Plugins tab', () => {
   it('turns the SSO plugin off only after a local administrator sign-in is shown to work', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
-    await user.click(await screen.findByRole('button', { name: 'Turn off Helix SSO' }));
+    await choose(user, 'Helix SSO', 'Turn off');
     const dialog = await screen.findByRole('dialog', { name: 'Check a local administrator sign-in' });
     await user.type(within(dialog).getByLabelText('Local administrator'), 'admin');
     await user.type(within(dialog).getByLabelText('Password'), 'wrong');
@@ -337,7 +346,7 @@ describe('Plugins tab', () => {
   it('asks before rolling back, naming both versions (CWBA-841)', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
-    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    await choose(user, 'Studio Reporting', 'Roll back');
     const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
     expect(dialog).toHaveTextContent('Studio Reporting goes from 0.2.0 back to 0.1.0 at the next start of the server.');
     expect(dialog).toHaveTextContent('Until the next start you can cancel it.');
@@ -352,7 +361,7 @@ describe('Plugins tab', () => {
   it('stages nothing when the roll back question is cancelled', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
-    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    await choose(user, 'Studio Reporting', 'Roll back');
     const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -364,14 +373,14 @@ describe('Plugins tab', () => {
     const reporting = plugins.plugins.find((p) => p.id === 'studio-reporting')!;
     Object.assign(reporting, { previousVersion: '0.3.0', previousFailed: true });
     const user = await openPluginsTab(createFixtureAdminSource({ plugins }));
-    await user.click(await screen.findByRole('button', { name: 'Roll back Studio Reporting' }));
+    await choose(user, 'Studio Reporting', 'Roll back');
     const dialog = await screen.findByRole('dialog', { name: 'Roll back Studio Reporting?' });
     expect(within(dialog).getByRole('alert')).toHaveTextContent("0.3.0 didn't load the last time it was used on this server.");
   });
 
   it('asks without versions when an older server names none', async () => {
     const user = await openPluginsTab();
-    await user.click(await screen.findByRole('button', { name: 'Roll back Helix SSO' }));
+    await choose(user, 'Helix SSO', 'Roll back');
     const dialog = await screen.findByRole('dialog', { name: 'Roll back Helix SSO?' });
     expect(dialog).toHaveTextContent('Helix SSO goes back to its kept previous version at the next start of the server.');
   });

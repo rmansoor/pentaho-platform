@@ -55,6 +55,7 @@ export const admin = {
     licence: 'Licence: {licence}',
     installed: 'installed by {by} on {at} ({how})',
   },
+  pipelineSettings: { title: 'Pipeline settings', text: 'Execution policy, folders and assistant settings are on the Pipelines start page.', open: 'Open Pipelines' },
   plugins: {
     loading: 'Loading plugins…',
     caption: 'Installed plugins',
@@ -101,12 +102,9 @@ export const admin = {
     refused: '{file} can’t be installed: {why}',
     turnOn: 'Turn on',
     turnOff: 'Turn off',
-    turnOnNamed: 'Turn on {name}',
-    turnOffNamed: 'Turn off {name}',
     rollBack: 'Roll back',
-    rollBackNamed: 'Roll back {name}',
     remove: 'Remove',
-    removeNamed: 'Remove {name}',
+    moreFor: 'More actions for {name}',
     cancelChange: 'Cancel the change to {name}',
     changeBy: 'by {user}',
     change: {
