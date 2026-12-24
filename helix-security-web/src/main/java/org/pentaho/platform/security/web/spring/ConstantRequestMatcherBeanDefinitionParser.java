@@ -1,0 +1,37 @@
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+
+package org.pentaho.platform.security.web.spring;
+
+import org.pentaho.platform.security.web.model.matcher.RequestMatcher;
+import org.springframework.beans.factory.support.BeanDefinitionBuilder;
+import org.springframework.beans.factory.xml.AbstractSingleBeanDefinitionParser;
+import org.w3c.dom.Element;
+
+/**
+ * Parses {@code <hsw:all-request-matcher/>} / {@code <hsw:none-request-matcher/>} into a reference to
+ * the {@link RequestMatcher#ALL} / {@link RequestMatcher#NONE} constant.
+ */
+public class ConstantRequestMatcherBeanDefinitionParser extends AbstractSingleBeanDefinitionParser {
+
+  private final boolean all;
+
+  public ConstantRequestMatcherBeanDefinitionParser( boolean all ) {
+    this.all = all;
+  }
+
+  @Override
+  protected Class<?> getBeanClass( Element element ) {
+    return RequestMatcher.class;
+  }
+
+  @Override
+  protected boolean shouldGenerateIdAsFallback() {
+    return true;
+  }
+
+  @Override
+  protected void doParse( Element element, BeanDefinitionBuilder builder ) {
+    RequestMatcher matcher = all ? RequestMatcher.ALL : RequestMatcher.NONE;
+    builder.getRawBeanDefinition().setInstanceSupplier( () -> matcher );
+  }
+}

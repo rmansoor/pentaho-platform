@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Encounter Volume by Setting",
+  "description": "Encounters per year by care setting: telehealth settling after 2022, ED and inpatient growing with the population.",
+  "catalog": "Healthcare",
+  "cube": "Encounters",
+  "rows": [
+    {
+      "level": "[Date].[Year]",
+      "hierarchy": "[Date]",
+      "caption": "Year"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Encounter Type].[Encounter Type]",
+      "hierarchy": "[Encounter Type]",
+      "caption": "Encounter Type"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m1",
+      "kind": "base",
+      "base": "[Measures].[Encounters]",
+      "caption": "Encounters",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "filters": [],
+  "view": "stackedColumn",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

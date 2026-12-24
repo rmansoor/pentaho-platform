@@ -1,0 +1,332 @@
+#!/bin/bash
+# CWBA-281: start a fresh Pentaho Server CE with the plugins, and fail on a startup error or a plugin that is not
+# registered. By default on the zip's own repository settings, which must be Oak on its file store (backend=oak,
+# oak.store=segment, CWBA-181). PENTAHO_SMOKE_BACKEND=jackrabbit2 sets what an administrator staying on Jackrabbit 2
+# would: since CWBA-182 the server must refuse to start, say why and how to move to Oak, and touch no repository.
+#
+#   ci-oak-smoke.sh <pentaho-server-ce zip> <folder of plugins> <work folder> [plugin id ...]
+#
+# The plugins folder holds plugin zips, unzipped into pentaho-solutions/system, and Helix plugin packages (.hpk,
+# CWBA-571), installed the way an administrator does it: with the zip's own helix-plugins.sh while the server is
+# stopped, so the Plugin Manager applies them at the start. The CI packages are not signed yet (decision A5), so this
+# throwaway server gets allow-unsigned=true when there are any. With PENTAHO_SMOKE_RESTART=1 the server is then
+# stopped and started again, and must start as cleanly with the plugins in place, and the manager must have nothing
+# waiting and nothing failed.
+#
+# Startup is watched in the logs only (no requests with credentials while it starts: they can lock the admin
+# account). Once both "Server startup in" (Tomcat) and the Pentaho start-up line are logged,
+# one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
+# PENTAHO_SMOKE_PREINSTALLED="<id> ..." names plugins the zip already has installed (CWBA-692): checked like packages.
+# With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
+# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
+set -uo pipefail
+
+ZIP=$1
+PLUGINS=$2
+WORK=$3
+shift 3
+EXPECTED=( "$@" )
+PORT=${PENTAHO_SMOKE_PORT:-8080}
+SHUTDOWN_PORT=${PENTAHO_SMOKE_SHUTDOWN_PORT:-8005}
+TIMEOUT=${PENTAHO_SMOKE_TIMEOUT:-900}
+
+fail() { echo "::error title=Oak smoke test::$*"; exit 1; }
+
+rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
+unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
+SRV="$WORK/pentaho-server"
+[ -d "$SRV/pentaho-solutions/system" ] || fail "no pentaho-server/pentaho-solutions/system in $ZIP"
+
+for p in "$PLUGINS"/*.zip; do
+  [ -e "$p" ] || continue
+  echo "Plugin: $(basename "$p")"
+  unzip -q -o "$p" -d "$SRV/pentaho-solutions/system" || fail "cannot unzip $p"
+done
+
+# CWBA-571: packages through the Plugin Manager's command line in the zip (CWBA-564); exit code 3 = staged, applied at
+# the next start. Every package must stage: a refused one fails the smoke with the command line's reason.
+PACKAGES=()
+if compgen -G "$PLUGINS/*.hpk" >/dev/null; then
+  [ -x "$SRV/helix-plugins.sh" ] || fail "the zip has no helix-plugins.sh to install the plugin packages with (CWBA-564)"
+  printf '# the smoke test only: its plugin packages are not signed yet (decision A5)\nallow-unsigned=true\n' \
+    > "$SRV/pentaho-solutions/system/.plugin-manager/plugin-manager.properties" || fail "cannot write plugin-manager.properties"
+  for p in "$PLUGINS"/*.hpk; do
+    echo "Plugin package: $(basename "$p")"
+    out=$("$SRV/helix-plugins.sh" install --yes "$(cd "$(dirname "$p")" && pwd)/$(basename "$p")" 2>&1); code=$?
+    grep -v 'DEBUG' <<< "$out"
+    [ "$code" = 3 ] || fail "helix-plugins.sh install $(basename "$p") exited $code, not 3 (staged): see above"
+    PACKAGES+=( "$(basename "$p")" )
+  done
+  "$SRV/helix-plugins.sh" plan 2>/dev/null
+fi
+
+PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"
+BACKEND=${PENTAHO_SMOKE_BACKEND:-oak}
+if [ "$BACKEND" = oak ]; then
+  # the zip's own settings, as a fresh install gets them (CWBA-181): Oak on its file store
+  grep -q '^backend=oak$' "$PROPS" && grep -q '^oak.store=segment$' "$PROPS" \
+    || fail "the zip does not ship backend=oak and oak.store=segment in repository.spring.properties"
+else
+  # what an administrator sets to stay on (or go back to) Jackrabbit 2: refused since CWBA-182
+  sed -i.bak -e "s/^backend=.*/backend=$BACKEND/" "$PROPS"
+  grep -q "^backend=$BACKEND$" "$PROPS" || fail "could not set backend=$BACKEND in $PROPS"
+fi
+echo "Backend: $(grep -E '^(backend|oak.store)=' "$PROPS" | tr '\n' ' ')"
+
+sed -i.bak -e "s/port=\"8080\"/port=\"$PORT\"/" -e "s/port=\"8005\"/port=\"$SHUTDOWN_PORT\"/" \
+  "$SRV/tomcat/conf/server.xml"
+
+# On a machine already running a Pentaho server, the bundled HSQLDB must move too. Its port is one setting,
+# web.xml's hsqldb-port (CWBA-341): the datasources in context.xml and the sample connections follow it.
+HSQLDB_PORT=${PENTAHO_SMOKE_HSQLDB_PORT:-9001}
+if [ "$HSQLDB_PORT" != 9001 ]; then
+  WEBXML="$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml"
+  sed -i.bak -e "/<param-name>hsqldb-port<\/param-name>/{n;s#<param-value>[0-9]*</param-value>#<param-value>$HSQLDB_PORT</param-value>#;}" "$WEBXML"
+  grep -A1 '<param-name>hsqldb-port</param-name>' "$WEBXML" | grep -q "<param-value>$HSQLDB_PORT</param-value>" \
+    || fail "could not set hsqldb-port in $WEBXML (a zip from before CWBA-341?)"
+fi
+
+LOGS="$SRV/tomcat/logs"
+export JAVA_XMS=1024m JAVA_XMX=${JAVA_XMX:-4096m}
+
+stop() { ( cd "$SRV" && ./stop-pentaho.sh >/dev/null 2>&1 ); }
+
+# Starts the server and waits, in the logs only, until it started or failed: sets ready=yes when it started.
+start_and_wait() {
+  ( cd "$SRV" && ./start-pentaho.sh ) || fail "start-pentaho.sh failed"
+  ready=""
+  for (( i = 0; i < TIMEOUT; i += 5 )); do
+    if grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null; then
+      break
+    fi
+    # the server logs through log4j2 (pentaho.log); with another SLF4J provider it never writes the line waited on
+    if grep -q 'SLF4J(I): Actual provider is of type \[' "$LOGS/catalina.out" 2>/dev/null \
+      && ! grep -q 'SLF4J(I): Actual provider is of type \[org.apache.logging.slf4j' "$LOGS/catalina.out"; then
+      grep -n 'SLF4J' "$LOGS/catalina.out" | head -10
+      fail "SLF4J chose a provider other than log4j2 (above), so the server does not log to pentaho.log: a second SLF4J binding is in WEB-INF/lib or a plugin's lib"
+    fi
+    # New builds log "Helix BI Platform started in …"; a server published before that change still logs "The system has
+    # finished initializing". Accept either, so this works against both. Drop the old one once a build with the new line
+    # is the published helix-rebrand server.
+    if grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null \
+      && grep -qE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" 2>/dev/null; then
+      ready=yes
+      break
+    fi
+    sleep 5
+  done
+}
+
+start_and_wait
+trap stop EXIT
+
+if [ "$BACKEND" = jackrabbit2 ]; then
+  # CWBA-182: Jackrabbit 2 is retired. The webapp must stop with the message that says how to move to Oak, having
+  # created no repository: no Jackrabbit 2 workspace, no Oak store.
+  [ -z "$ready" ] || fail "the server started on backend=jackrabbit2: Jackrabbit 2 is retired (CWBA-182) and must be refused"
+  grep -q 'Context \[/pentaho\] startup failed\|One or more listeners failed to start' "$LOGS/catalina.out" 2>/dev/null \
+    || { tail -80 "$LOGS/catalina.out" 2>/dev/null; fail "backend=jackrabbit2: the webapp neither started nor failed within ${TIMEOUT}s"; }
+  said=$(cat "$LOGS/catalina.out" "$LOGS/pentaho.log" 2>/dev/null)
+  for text in 'Repository backend "jackrabbit2"' 'is not available in this release; available: oak' \
+              'Jackrabbit 2 was retired (CWBA-182)' 'migrate-repository.sh'; do
+    grep -qF "$text" <<< "$said" || { tail -80 "$LOGS/catalina.out" 2>/dev/null; fail "backend=jackrabbit2 was refused, but the logs don't say: $text"; }
+  done
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] || fail "backend=jackrabbit2 created Jackrabbit 2 workspaces"
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/oak" ] || fail "backend=jackrabbit2 created an Oak store"
+  echo "Smoke test passed: backend=jackrabbit2 is refused at startup with the move-to-Oak message, and no repository was created"
+  exit 0
+fi
+
+check_started() {
+  local errors=0 sev err end
+  # Tomcat's SEVERE lines and Pentaho's ERROR/FATAL lines written while starting
+  sev=$(grep -n 'SEVERE' "$LOGS/catalina.out" 2>/dev/null | head -40)
+  if [ -n "$sev" ]; then
+    echo "== SEVERE in catalina.out"; echo "$sev"; errors=1
+  fi
+  if [ -f "$LOGS/pentaho.log" ]; then
+    end=$(grep -nE 'Helix BI Platform started in|The system has finished initializing' "$LOGS/pentaho.log" | head -1 | cut -d: -f1)
+    err=$(head -n "${end:-999999}" "$LOGS/pentaho.log" | grep -nE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' | head -40)
+    if [ -n "$err" ]; then
+      echo "== ERROR/FATAL in pentaho.log while starting"; echo "$err"; errors=1
+    fi
+  fi
+  if [ -z "$ready" ]; then
+    echo "== catalina.out (last 80 lines)"; tail -80 "$LOGS/catalina.out" 2>/dev/null
+    echo "== pentaho.log (last 80 lines)"; tail -80 "$LOGS/pentaho.log" 2>/dev/null
+    fail "the server did not finish starting within ${TIMEOUT}s"
+  fi
+  [ "$errors" = 0 ] || fail "errors while starting (above)"
+}
+check_started
+
+if [ "$BACKEND" = oak ]; then
+  # on Oak's file store, not Jackrabbit 2
+  ls "$SRV/pentaho-solutions/system/jackrabbit/oak"/*.tar >/dev/null 2>&1 \
+    || fail "no Oak file store in pentaho-solutions/system/jackrabbit/oak: is backend=oak in effect?"
+  [ ! -d "$SRV/pentaho-solutions/system/jackrabbit/repository/workspaces" ] \
+    || fail "Jackrabbit 2 created workspaces: the server did not run on Oak"
+fi
+
+# one request, after startup: the registered plugins. The fresh server's own default administrator; the
+# password goes in the Authorization header, never in the URL.
+check_registered() {
+  local ids missing=()
+  ids=$(curl -sS --fail -u admin:password -H 'Accept: application/json' \
+    "http://localhost:$PORT/pentaho/api/plugin-manager/ids") || fail "the plugin list request failed"
+  echo "Registered plugins: $ids"
+  for id in "${EXPECTED[@]}"; do
+    grep -q "\"$id\"" <<< "$ids" || missing+=( "$id" )
+  done
+  [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
+}
+check_registered
+# CWBA-624b-2: the zip has the Kettle side of connector plugins (helix-connectors-kettle) in system/kettle/plugins,
+# without its own helix-plugin-core, and Kettle loaded it at start with the server's connectors. Required with
+# PENTAHO_SMOKE_KETTLE_CONNECTORS=1 (the server-ce build); older zips that other workflows start are only reported.
+check_kettle_connectors() {
+  local dir="$SRV/pentaho-solutions/system/kettle/plugins/helix-connectors-kettle" line
+  if ! ls "$dir"/helix-connectors-kettle-*.jar >/dev/null 2>&1; then
+    [ "${PENTAHO_SMOKE_KETTLE_CONNECTORS:-0}" = 1 ] || { echo "Kettle connector types: not in this zip"; return 0; }
+    fail "no helix-connectors-kettle jar in pentaho-solutions/system/kettle/plugins/helix-connectors-kettle"
+  fi
+  ! ls "$dir"/lib/helix-plugin-core-*.jar >/dev/null 2>&1 \
+    || fail "helix-connectors-kettle brings its own helix-plugin-core: the server's must be the only one"
+  line=$(grep -o 'Helix connectors for Kettle: .*' "$LOGS/pentaho.log" 2>/dev/null | head -1)
+  [ -n "$line" ] || fail "Kettle did not load helix-connectors-kettle: no 'Helix connectors for Kettle' line in pentaho.log"
+  grep -q "from the host's connectors" <<< "$line" \
+    || fail "helix-connectors-kettle did not get the server's connectors: $line"
+  echo "Kettle connector types: $line"
+}
+check_kettle_connectors
+# CWBA-340/58: the Helix console ships in the zip at /pentaho/console/, and the GWT console doesn't
+console=""
+if [ "${PENTAHO_SMOKE_CONSOLE:-0}" = 1 ]; then
+  BASE="http://localhost:$PORT/pentaho"
+  [ -f "$SRV/tomcat/webapps/pentaho/console/index.html" ] || fail "no console/index.html in the webapp: did the helix-console module build?"
+  # CWBA-58: the GWT console is gone: no /mantle in the webapp, and no GWT SDK jars in WEB-INF/lib
+  # (gwt-servlet stays: the GWT-RPC endpoints plugins use).
+  [ ! -e "$SRV/tomcat/webapps/pentaho/mantle" ] || fail "the webapp still has /mantle: the GWT console is back in the zip"
+  gwtjars=$(ls "$SRV/tomcat/webapps/pentaho/WEB-INF/lib" | grep -iE '^(gwt-user|gwt-dev|gwtx|gwt-fx|gwt-incubator|commons-gwt-widgets|commons-xul-gwt)' || true)
+  [ -z "$gwtjars" ] || fail "GWT SDK jars in the webapp: $gwtjars"
+  page=$(curl -sS --fail -u admin:password "$BASE/console/") || fail "GET /pentaho/console/ failed"
+  grep -q '<div id="root">' <<< "$page" || fail "/pentaho/console/ is not the console's index.html"
+  # a deep link gets the same page (Console Page Filter)
+  deep=$(curl -sS --fail -u admin:password "$BASE/console/files") || fail "GET /pentaho/console/files failed"
+  [ "$deep" = "$page" ] || fail "the deep link /pentaho/console/files did not get the console's index.html"
+  script=$(grep -o 'src="/pentaho/console/assets/[^"]*\.js"' <<< "$page" | head -1 | sed 's/^src="\/pentaho//; s/"$//')
+  [ -n "$script" ] || fail "no main script in the console's index.html"
+  ctype=$(curl -sS --fail -u admin:password -o /dev/null -w '%{content_type}' "$BASE$script") || fail "GET /pentaho$script failed"
+  grep -q javascript <<< "$ctype" || fail "/pentaho$script is served as '$ctype', not JavaScript"
+  # the classic console is retired (CWBA-57): /Home redirects to the Helix console
+  home=$(curl -sS -u admin:password -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/Home") || fail "GET /pentaho/Home failed"
+  [[ "$home" == "302 "*"/pentaho/console/home" ]] || fail "/pentaho/Home should redirect to /pentaho/console/home, got: $home"
+  console="; Helix console loads at /pentaho/console/ ($script)"
+
+  # CWBA-725: frame-ancestors 'self' and X-Frame-Options SAMEORIGIN on every response: the login page (anonymous) and
+  # a console page; a page with its own frame policy (the Studio Dashboards view) sends only that one. Only for a zip
+  # that has the filter: the console e2e runs this script against the last published zip, which may predate it.
+  if grep -q FrameAncestorsFilter "$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml"; then
+    frame_headers() { curl -sS -o /dev/null -D - "$@" | tr -d '\r' | grep -iE '^(content-security-policy|x-frame-options):' | sort; }
+    want=$'Content-Security-Policy: frame-ancestors \'self\'\nX-Frame-Options: SAMEORIGIN'
+    got=$(frame_headers "$BASE/Login")
+    [ "$got" = "$want" ] || fail "the login page's frame headers are wrong: ${got:-none}"
+    got=$(frame_headers -u admin:password "$BASE/console/home")
+    [ "$got" = "$want" ] || fail "the console's frame headers are wrong: ${got:-none}"
+    if [[ " ${EXPECTED[*]} " == *" studio-dashboards "* ]]; then
+      curl -sS --fail -u admin:password -X PUT -H 'Content-Type: application/octet-stream' \
+        --data-binary '{"version":1,"kind":"dashboard","title":"Frame check","widgets":[],"parameters":[]}' \
+        "$BASE/api/repo/files/:public:smoke-frame-check.xboard" >/dev/null || fail "couldn't save the frame-check dashboard"
+      got=$(frame_headers -u admin:password "$BASE/api/repos/:public:smoke-frame-check.xboard/xboard.view")
+      [ "$(grep -ci '^content-security-policy:.*frame-ancestors' <<< "$got")" = 1 ] && ! grep -qi '^x-frame-options' <<< "$got" \
+        || fail "the dashboard view should send only its own frame policy, got: ${got:-none}"
+    fi
+    console="$console; frame headers checked"
+  fi
+fi
+
+# CWBA-746: a write signed in by the browser session (form sign-in, cookie, no Authorization header) needs the session's
+# CSRF token: without it 403 with X-CSRF-REJECTED, with the token from /api/csrf/token it goes through. Only for a zip
+# that has the check: the console e2e runs this script against the last published zip, which may predate it.
+csrf=""
+if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContext-spring-security.xml" 2>/dev/null; then
+  B="http://localhost:$PORT/pentaho"
+  JAR=$(mktemp)
+  signin=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -c "$JAR" -b "$JAR" \
+    --data-urlencode j_username=admin --data-urlencode j_password=password "$B/j_spring_security_check") \
+    || fail "the form sign-in failed"
+  [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
+  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check"
+  got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X PUT "$target" | tr -d '\r')
+  { grep -qE '^HTTP/[0-9.]+ 403' <<< "$got" && grep -qi '^x-csrf-rejected: true' <<< "$got"; } \
+    || fail "a session write without the CSRF token should get 403 with X-CSRF-REJECTED, got: $(head -1 <<< "$got")"
+  hdrs=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" "$B/api/csrf/token?url=$target" | tr -d '\r')
+  name=$(grep -i '^x-csrf-header:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  token=$(grep -i '^x-csrf-token:' <<< "$hdrs" | head -1 | cut -d' ' -f2)
+  [ -n "$name" ] && [ -n "$token" ] || fail "/api/csrf/token handed out no token for the session"
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" -X PUT -H "$name: $token" "$target")
+  [ "$code" = 200 ] || fail "a session write with the CSRF token got $code, not 200"
+  rm -f "$JAR"
+  csrf="; session writes need the CSRF token"
+fi
+
+# CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
+# CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
+managed=""
+MANAGED_IDS=()
+for p in ${PACKAGES[@]+"${PACKAGES[@]}"}; do MANAGED_IDS+=( "${p%-[0-9]*.hpk}" ); done
+for id in ${PENTAHO_SMOKE_PREINSTALLED:-}; do MANAGED_IDS+=( "$id" ); done
+if [ ${#MANAGED_IDS[@]} -gt 0 ]; then
+  out=$("$SRV/helix-plugins.sh" status 2>/dev/null); code=$?
+  [ "$code" = 2 ] || { echo "$out"; fail "after the start the Plugin Manager still has changes waiting or failed (status exit $code, above)"; }
+  listed=$("$SRV/helix-plugins.sh" list 2>/dev/null) || fail "helix-plugins.sh list failed"
+  echo "$listed"
+  for id in "${MANAGED_IDS[@]}"; do
+    # "<id>  <version>  <name>" for a plugin the manager installed ("-" and "not installed by ..." otherwise)
+    grep -qE "^$id +[0-9]" <<< "$listed" || fail "helix-plugins.sh list does not show $id as installed by the Plugin Manager"
+  done
+  managed="; installed through the Plugin Manager: ${MANAGED_IDS[*]}"
+fi
+
+# CWBA-571: a second start with the plugins in place must be as clean as the first.
+restarted=""
+if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
+  stop
+  for (( i = 0; i < 120; i += 2 )); do
+    (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null || break
+    sleep 2
+  done
+  if (exec 3<>"/dev/tcp/localhost/$PORT") 2>/dev/null; then
+    # what keeps it up: a thread dump of this server's Tomcat, into the uploaded logs
+    pid=$(pgrep -f -- "-Dcatalina.base=$SRV/tomcat" | head -1)
+    [ -z "$pid" ] || jcmd "$pid" Thread.print > "$LOGS/stop-thread-dump.txt" 2>&1 || true
+    fail "the server still answers on port $PORT 120s after stop-pentaho.sh (thread dump: stop-thread-dump.txt in the logs)"
+  fi
+  for f in catalina.out pentaho.log; do
+    [ -f "$LOGS/$f" ] && mv "$LOGS/$f" "$LOGS/$f.first-start"
+  done
+  echo "Restarting"
+  start_and_wait
+  check_started
+  check_registered
+  if [ ${#PACKAGES[@]} -gt 0 ]; then
+    "$SRV/helix-plugins.sh" status >/dev/null 2>&1; code=$?
+    [ "$code" = 2 ] || fail "after the restart the Plugin Manager has changes waiting or failed (status exit $code)"
+  fi
+  restarted="; restarted cleanly"
+fi
+
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$restarted"
+if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
+  # The sample content is imported in the background, for about a minute after the start. The importer renames each
+  # zip when it is done with it, also after an error.
+  CONTENT="$SRV/pentaho-solutions/system/default-content"
+  for (( i = 0; i < 300; i += 2 )); do
+    compgen -G "$CONTENT/*.zip" >/dev/null || break
+    sleep 2
+  done
+  ! compgen -G "$CONTENT/*.zip" >/dev/null || fail "the sample content was not imported within 300s: $(ls "$CONTENT")"
+  echo "Sample content: $(ls "$CONTENT" | tr '\n' ' ') (${i}s after the checks)"
+  trap - EXIT
+  echo "The server keeps running on port $PORT"
+fi

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Helix Tray: the Carte workers registered with Tray (CWDI-168). Optional, not part of Helix CE. Install: unzip
+     helix-tray-plugin-<version>.zip into pentaho-solutions/system/, set helix-tray/tray.properties, restart. -->
+<plugin title="Helix Tray" loader="DEFAULT" name="helix-tray">
+
+  <!-- The page, /pentaho/content/helix-tray/resources/web/index.html, and the overlay's messages -->
+  <static-paths>
+    <static-path url="/helix-tray/resources" localFolder="resources"/>
+  </static-paths>
+
+  <!-- An administration panel, declared the way PUC plugins declare one. The Helix Console shows it as
+       Administration > Tray; the GWT console lists it under Administration too. -->
+  <overlays>
+    <overlay id="admin.perspective.overlay.helix-tray" resourcebundle="content/helix-tray/resources/messages" priority="20">
+      <treechildren id="adminCatTreeChildren">
+        <treeitem id="helix-tray" container="false"
+                  command="mantleXulHandler.loadAdminContent('helix-tray', 'content/helix-tray/resources/web/index.html')">
+          <treerow>
+            <treecell label="${admin.tray}"/>
+          </treerow>
+        </treeitem>
+      </treechildren>
+    </overlay>
+  </overlays>
+</plugin>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Helix cloud storage (CWBA-573): the VFS connections to S3, Azure Storage and Google Cloud Storage, which datasets,
+     reports and scheduled output read and write through. Needs data-access with secure settings handles. -->
+<plugin title="Helix Cloud Storage" name="helix-cloud-storage">
+</plugin>

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Promotions and Margin",
+  "description": "Each promotion's net sales, discount and gross margin: the deeper the discount, the thinner the margin.",
+  "catalog": "Retail",
+  "cube": "Sales",
+  "rows": [
+    {
+      "level": "[Promotion].[Promotion]",
+      "hierarchy": "[Promotion]",
+      "caption": "Promotion"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m41",
+      "kind": "base",
+      "base": "[Measures].[Net Sales]",
+      "caption": "Net Sales",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      },
+      "sort": "DESC"
+    },
+    {
+      "id": "m42",
+      "kind": "base",
+      "base": "[Measures].[Discount %]",
+      "caption": "Discount %",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "m43",
+      "kind": "base",
+      "base": "[Measures].[Gross Margin %]",
+      "caption": "Gross Margin %",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-ryg"
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

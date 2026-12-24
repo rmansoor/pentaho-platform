@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Payer Mix and Denials",
+  "description": "Net revenue, margin and claim denial rate by payer type and payer.",
+  "catalog": "Healthcare",
+  "cube": "Encounters",
+  "rows": [
+    {
+      "level": "[Payer].[Payer Type]",
+      "hierarchy": "[Payer]",
+      "caption": "Payer Type"
+    },
+    {
+      "level": "[Payer].[Payer]",
+      "hierarchy": "[Payer]",
+      "caption": "Payer"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m8",
+      "kind": "base",
+      "base": "[Measures].[Encounters]",
+      "caption": "Encounters",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "m9",
+      "kind": "base",
+      "base": "[Measures].[Net Revenue]",
+      "caption": "Net Revenue",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m10",
+      "kind": "base",
+      "base": "[Measures].[Margin %]",
+      "caption": "Margin %",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "scale-ryg"
+    },
+    {
+      "id": "m11",
+      "kind": "base",
+      "base": "[Measures].[Denial Rate]",
+      "caption": "Denial Rate",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      },
+      "conditional": "bar-red"
+    }
+  ],
+  "filters": [],
+  "view": "table",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

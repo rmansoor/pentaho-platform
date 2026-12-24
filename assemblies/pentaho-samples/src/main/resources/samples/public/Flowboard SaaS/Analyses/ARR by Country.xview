@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "ARR by Country",
+  "description": "Current ARR by customer country.",
+  "catalog": "SaaS",
+  "cube": "Revenue",
+  "rows": [
+    {
+      "level": "[Geography].[Country]",
+      "hierarchy": "[Geography]",
+      "caption": "Country"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m29",
+      "kind": "base",
+      "base": "[Measures].[ARR]",
+      "caption": "ARR",
+      "format": {
+        "category": "currency",
+        "decimals": 0,
+        "currencySymbol": "$"
+      }
+    },
+    {
+      "id": "m30",
+      "kind": "base",
+      "base": "[Measures].[Active Accounts]",
+      "caption": "Active Accounts",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "filters": [],
+  "view": "geomap",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

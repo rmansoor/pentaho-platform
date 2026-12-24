@@ -1,0 +1,324 @@
+import { z } from 'zod';
+import { ApiError, getJson, send } from './http';
+
+/** The Plugin Manager API, version 1 (CWBA-535). Needs the Manage Plugins permission (CWBA-561). */
+const PLUGIN_MANAGER_ROOT = '/plugin-manager/v1';
+export const PLUGIN_MANAGER_INSTALLED_PATH = `${PLUGIN_MANAGER_ROOT}/installed`;
+/** The request header that carries a ticket from the local administrator check (CWBA-562). */
+export const SIGN_IN_CHECK_HEADER = 'X-Helix-Sign-In-Check';
+
+const pluginSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  version: z.string().nullish(),
+  vendor: z.string().nullish(),
+  kind: z.string().nullish(),
+  license: z.string().nullish(),
+  builtIn: z.boolean(),
+  status: z.enum(['running', 'failed', 'disabled', 'restart-needed']),
+  reason: z.string().nullish(),
+  /** The kind of reason a failed plugin has (CWBA-843); the page says it plainly and keeps reason as details. */
+  reasonCode: z.enum(['class-missing', 'plugin-xml', 'not-registered', 'other', 'unknown']).nullish().catch(null),
+  /** The missing class, or the cause's message. */
+  reasonSubject: z.string().nullish(),
+  source: z.string().nullish(),
+  sha256: z.string().nullish(),
+  installedAt: z.string().nullish(),
+  installedBy: z.string().nullish(),
+  /** The data folders its manifest names, as root:path; kept on remove unless asked. */
+  data: z.array(z.string()).nullish(),
+  /** It takes part in signing in (helix-sso): risky changes need the local administrator check. */
+  signIn: z.boolean().nullish(),
+  /** A previous version is kept, so it can be rolled back. */
+  canRollBack: z.boolean().nullish(),
+  /** The version Roll back puts back (CWBA-841); an older server doesn't say. */
+  previousVersion: z.string().nullish(),
+  /** That version didn't load the last time it was used here (CWBA-841). */
+  previousFailed: z.boolean().nullish(),
+  /** A part of the platform, not a plugin a customer installs (CWBA-761): hidden unless asked for. */
+  part: z.boolean().nullish(),
+  /** The plugin that needs this part (cda: pentaho-cdf-dd). */
+  neededBy: z.string().nullish(),
+  /** package: installed with the Plugin Manager; helix: comes with Helix; added: copied in by hand. */
+  origin: z.enum(['package', 'helix', 'added']).nullish(),
+}).transform((p) => ({ ...p, name: readableName(p.name, p.id) }));
+
+/**
+ * A plugin whose plugin.xml title is a message key it never resolved (${title-data-access}), or that has none, is named
+ * from its id: data-access becomes "Data access" (CWBA-785, AD1). The id stays shown next to it.
+ */
+export function readableName(name: string, id: string): string {
+  if (name.trim() && !/^\$\{[^}]*\}$/.test(name.trim())) return name;
+  const words = id.replace(/[-_.]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : id;
+}
+
+const pendingSchema = z.object({
+  id: z.string(),
+  action: z.string().nullish(),
+  version: z.string().nullish(),
+  stagedBy: z.string().nullish(),
+  stagedAt: z.string().nullish(),
+});
+
+/** The last start's plugins.yaml result (CWBA-566). */
+const wantedSchema = z.object({
+  file: z.string(),
+  checkedAt: z.string().nullish(),
+  error: z.string().nullish(),
+  steps: z.array(z.object({ kind: z.string(), id: z.string(), message: z.string().nullish() })).nullish(),
+});
+
+/** A staged change the last start couldn't apply (CWBA-839): undone, the server started without it. */
+const failedChangeSchema = z.object({
+  id: z.string(),
+  version: z.string().nullish(),
+  action: z.string().nullish(),
+  message: z.string().nullish(),
+  at: z.string().nullish(),
+  part: z.string().nullish(),
+});
+
+export const installedPluginsSchema = z.object({
+  restartNeeded: z.boolean(),
+  plugins: z.array(pluginSchema),
+  pending: z.array(pendingSchema).nullish(),
+  failedChanges: z.array(failedChangeSchema).nullish(),
+  wanted: wantedSchema.nullish(),
+});
+
+/** The upgrade check for the Legacy dashboards (CWBA-774): files that need CDF, CDE or CDA. */
+export const legacyDashboardsSchema = z.object({
+  /** All four Legacy dashboards packages are installed. */
+  installed: z.boolean(),
+  packages: z.array(z.string()).nullish(),
+  truncated: z.boolean().nullish(),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      kind: z.string(),
+      owner: z.string().nullish(),
+      lastModified: z.string().nullish(),
+    }),
+  ),
+});
+export type LegacyDashboards = z.infer<typeof legacyDashboardsSchema>;
+/** The same list as CSV, for a spreadsheet or the command line. */
+export const LEGACY_DASHBOARDS_CSV_PATH = `${PLUGIN_MANAGER_ROOT}/legacy-dashboards?format=csv`;
+
+export type InstalledPlugin = z.infer<typeof pluginSchema>;
+export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
+export type PendingPluginChange = z.infer<typeof pendingSchema>;
+export type FailedPluginChange = z.infer<typeof failedChangeSchema>;
+export type WantedReport = z.infer<typeof wantedSchema>;
+export type PluginStatus = InstalledPlugin['status'];
+
+export interface PluginPreview {
+  id: string;
+  name: string;
+  version: string;
+  action: 'install' | 'upgrade';
+  from?: string | null;
+  sha256?: string | null;
+  signedBy?: string | null;
+  requires: string[];
+  data: string[];
+  signIn: boolean;
+  warnings: string[];
+  /** A new connector-only plugin is added at once on install, no restart (CWBA-633, CWBA-840). */
+  appliesNow?: boolean | null;
+}
+
+/** What staging answered: a connector-only install may already be in use (CWBA-633, CWBA-840). */
+export interface StageResult {
+  appliedNow: boolean;
+  connectors: string[];
+  connectorProblems: string[];
+}
+
+export interface PluginRefusal {
+  reason: string;
+  message: string;
+}
+
+/** The changing actions of the Plugins page; each applies at the next start of the server. */
+export interface PluginActions {
+  /** Checks a package and says what would change; stages nothing. */
+  check(file: File): Promise<PluginPreview>;
+  /** Stages it; a new connector-only plugin is applied at once and says so (appliedNow). */
+  stage(file: File, action: 'install' | 'upgrade', ticket?: string): Promise<StageResult>;
+  rollback(id: string, ticket?: string): Promise<void>;
+  /** Cancels the change waiting for the next start. */
+  cancel(id: string): Promise<void>;
+  /** Stops listing a change the last start couldn't apply (CWBA-839). */
+  dismissFailed(id: string): Promise<void>;
+  setEnabled(id: string, enabled: boolean, ticket?: string): Promise<void>;
+  /** removeData also removes the data folders; the server wants the id repeated as confirmation. */
+  remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
+  /** Shows that a local administrator signs in without SSO; answers a one-use ticket. */
+  signInCheck(user: string, password: string): Promise<string>;
+  /** Tokens for scripts (CWBA-565), newest first; never their secrets. */
+  listTokens(): Promise<ScriptToken[]>;
+  /** Makes a token for a script account; the secret is in this answer only. */
+  createToken(account: string, name: string, days: number): Promise<{ token: ScriptToken; secret: string }>;
+  revokeToken(id: string): Promise<void>;
+  /** The upgrade check for the Legacy dashboards (CWBA-774). */
+  legacyDashboards(): Promise<LegacyDashboards>;
+}
+
+/** A token a script signs in with, as `<account>:<token>`, on the Plugin Manager's API only (CWBA-565). */
+export interface ScriptToken {
+  id: string;
+  account: string;
+  name: string;
+  created: string | null;
+  expires: string | null;
+  lastUsed: string | null;
+}
+
+/** A script account's name, as the server accepts it. */
+export const SCRIPT_ACCOUNT = /^[a-z][a-z0-9-]{1,39}$/;
+/** The longest a token may be valid, in days. */
+export const SCRIPT_TOKEN_MAX_DAYS = 366;
+
+const pluginPreviewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  version: z.string(),
+  action: z.enum(['install', 'upgrade']),
+  from: z.string().nullish(),
+  sha256: z.string().nullish(),
+  signedBy: z.string().nullish(),
+  requires: z.array(z.string()),
+  data: z.array(z.string()),
+  signIn: z.boolean(),
+  warnings: z.array(z.string()),
+  appliesNow: z.boolean().nullish(),
+});
+
+const stageResultSchema = z.object({
+  appliedNow: z.boolean().nullish(),
+  connectors: z.array(z.string()).nullish(),
+  connectorProblems: z.array(z.string()).nullish(),
+});
+
+const scriptTokenSchema = z.object({
+  id: z.string(),
+  account: z.string(),
+  name: z.string().nullish(),
+  created: z.string().nullish(),
+  expires: z.string().nullish(),
+  lastUsed: z.string().nullish(),
+});
+const toScriptToken = (r: z.infer<typeof scriptTokenSchema>): ScriptToken => ({
+  id: r.id,
+  account: r.account,
+  name: r.name ?? '',
+  created: r.created ?? null,
+  expires: r.expires ?? null,
+  lastUsed: r.lastUsed ?? null,
+});
+
+const refusalSchema = z.object({ reason: z.string(), message: z.string() });
+const refusedSchema = z.object({ refusals: z.array(refusalSchema) });
+
+
+/** The server said no (422, or 409 when in use), with its reasons. */
+export class PluginRefusedError extends Error {
+  constructor(readonly refusals: PluginRefusal[]) {
+    super(refusals.map((r) => r.message).join(' '));
+    this.name = 'PluginRefusedError';
+  }
+
+  /** The change needs the local administrator check first (CWBA-562). */
+  get needsSignInCheck(): boolean {
+    return this.refusals.some((r) => r.reason === 'SIGN_IN_SAFETY');
+  }
+}
+
+async function ok(response: Response, path: string): Promise<Response> {
+  if (response.status === 422) {
+    const body = refusedSchema.safeParse(await response.json().catch(() => null));
+    throw new PluginRefusedError(body.success ? body.data.refusals : [{ reason: 'REFUSED', message: `422 ${response.statusText}`.trim() }]);
+  }
+  if (response.status === 409) {
+    // in use (CWBA-632: a connector plugin whose connectors saved connections use); other conflicts stay ApiErrors
+    const body = refusedSchema.safeParse(await response.clone().json().catch(() => null));
+    if (body.success) throw new PluginRefusedError(body.data.refusals);
+  }
+  if (!response.ok) throw new ApiError(response.status, response.url || path, `${response.status} ${response.statusText}`.trim());
+  return response;
+}
+
+const ticketHeader = (ticket?: string): Record<string, string> => (ticket ? { [SIGN_IN_CHECK_HEADER]: ticket } : {});
+
+function fileBody(file: File): FormData {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return form;
+}
+
+const pluginPath = (id: string, what: string) => `${PLUGIN_MANAGER_ROOT}/plugins/${encodeURIComponent(id)}/${what}`;
+
+export const httpPluginActions: PluginActions = {
+  async check(file) {
+    const path = `${PLUGIN_MANAGER_ROOT}/check`;
+    const response = await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json' }), path);
+    return pluginPreviewSchema.parse(await response.json()) as PluginPreview;
+  },
+  async stage(file, action, ticket) {
+    const path = `${PLUGIN_MANAGER_ROOT}/${action}`;
+    const response = await ok(await send('POST', path, { body: fileBody(file), accept: 'application/json', headers: ticketHeader(ticket) }), path);
+    // an older server answers without these: staged for the next start
+    const body = stageResultSchema.safeParse(await response.json().catch(() => ({})));
+    const r = body.success ? body.data : {};
+    return { appliedNow: r.appliedNow === true, connectors: r.connectors ?? [], connectorProblems: r.connectorProblems ?? [] };
+  },
+  async rollback(id, ticket) {
+    const path = pluginPath(id, 'rollback');
+    await ok(await send('POST', path, { accept: 'application/json', headers: ticketHeader(ticket) }), path);
+  },
+  async cancel(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/pending/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async dismissFailed(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/failed-changes/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async setEnabled(id, enabled, ticket) {
+    const path = pluginPath(id, enabled ? 'enable' : 'disable');
+    await ok(await send('POST', path, { accept: 'application/json', headers: ticketHeader(ticket) }), path);
+  },
+  async remove(id, removeData, ticket) {
+    const path = pluginPath(id, 'remove');
+    const body = JSON.stringify({ removeData, confirm: removeData ? id : '' });
+    await ok(await send('POST', path, { body, contentType: 'application/json', accept: 'application/json', headers: ticketHeader(ticket) }), path);
+  },
+  async signInCheck(user, password) {
+    const path = `${PLUGIN_MANAGER_ROOT}/sign-in-check`;
+    const response = await ok(
+      await send('POST', path, { body: JSON.stringify({ user, password }), contentType: 'application/json', accept: 'application/json' }),
+      path,
+    );
+    return z.object({ ticket: z.string() }).parse(await response.json()).ticket;
+  },
+  async listTokens() {
+    const list = await getJson(`${PLUGIN_MANAGER_ROOT}/tokens`, z.object({ tokens: z.array(scriptTokenSchema) }));
+    return list.tokens.map(toScriptToken);
+  },
+  async createToken(account, name, validDays) {
+    const path = `${PLUGIN_MANAGER_ROOT}/tokens`;
+    const body = JSON.stringify({ account, name, validDays });
+    const response = await ok(await send('POST', path, { body, contentType: 'application/json', accept: 'application/json' }), path);
+    const r = scriptTokenSchema.extend({ secret: z.string() }).parse(await response.json());
+    return { token: toScriptToken(r), secret: r.secret };
+  },
+  async revokeToken(id) {
+    const path = `${PLUGIN_MANAGER_ROOT}/tokens/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async legacyDashboards() {
+    return getJson(`${PLUGIN_MANAGER_ROOT}/legacy-dashboards`, legacyDashboardsSchema);
+  },
+};

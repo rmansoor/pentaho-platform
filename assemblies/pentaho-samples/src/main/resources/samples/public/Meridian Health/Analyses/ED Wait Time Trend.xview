@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "ED Wait Time Trend",
+  "description": "Average door-to-provider minutes by quarter and region: winter peaks, slow improvement.",
+  "catalog": "Healthcare",
+  "cube": "Encounters",
+  "rows": [
+    {
+      "level": "[Date].[Year]",
+      "hierarchy": "[Date]",
+      "caption": "Year"
+    },
+    {
+      "level": "[Date].[Quarter]",
+      "hierarchy": "[Date]",
+      "caption": "Quarter"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Facility].[Region]",
+      "hierarchy": "[Facility]",
+      "caption": "Region"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m12",
+      "kind": "base",
+      "base": "[Measures].[Avg ED Wait (min)]",
+      "caption": "Avg ED Wait (min)",
+      "format": {
+        "category": "number",
+        "decimals": 1
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f13",
+      "kind": "members",
+      "mode": "include",
+      "level": "[Encounter Type].[Encounter Type]",
+      "hierarchy": "[Encounter Type]",
+      "caption": "Encounter Type",
+      "members": [
+        {
+          "u": "[Encounter Type].[Emergency]",
+          "c": "Emergency"
+        }
+      ]
+    }
+  ],
+  "view": "line",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

@@ -1,0 +1,273 @@
+openapi: 3.0.3
+info:
+  title: Helix Plugin Manager API
+  version: "1"
+  description: >-
+    The Plugin Manager's API (epic CWBA-535). Served under /pentaho/api/plugin-manager/v1. The older
+    /pentaho/api/plugin-manager endpoints (overlays, perspectives, ids, settings) are separate and unchanged.
+    Only administrators may call it until the "Manage plugins" permission exists (CWBA-561).
+servers:
+  - url: /pentaho/api/plugin-manager/v1
+paths:
+  /installed:
+    get:
+      summary: List installed plugins (CWBA-555)
+      description: >-
+        Every plugin in pentaho-solutions/system: built-in ones (no Plugin Manager manifest) and those the Plugin
+        Manager installed, with version, status and, for the latter, where they came from and the package checksum.
+      responses:
+        "200":
+          description: The plugins, sorted by id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installed"
+        "401":
+          description: Not signed in
+        "403":
+          description: Not allowed to manage plugins
+  /install:
+    post:
+      summary: Stage a new plugin from an .hpk for the next start (CWBA-557)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "<id>-<version>.hpk, at most 512 MB" }
+      responses:
+        "200": { description: Staged, content: { application/json: { schema: { $ref: "#/components/schemas/Staged" } } } }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /upgrade:
+    post:
+      summary: Stage a newer version of an installed plugin (CWBA-557); an older version is refused (that is roll back, CWBA-559)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Staged, content: { application/json: { schema: { $ref: "#/components/schemas/Staged" } } } }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /plugins/{id}/rollback:
+    post:
+      summary: Put the kept previous version back at the next start (CWBA-559)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: Staged; applies at the next start }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not a plugin id }
+        "422": { description: "Refused: no kept previous version, or another change waits", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /pending/{id}:
+    delete:
+      summary: Cancel the change waiting for the next start (CWBA-559)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Cancelled }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: No change waits for this plugin }
+  /plugins/{id}/disable:
+    post:
+      summary: Turn a plugin off from the next start; files and data stay (CWBA-560)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{id, action, changed, restartNeeded}" }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not installed }
+  /plugins/{id}/enable:
+    post:
+      summary: Turn a turned-off plugin on again from the next start (CWBA-560)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{id, action, changed, restartNeeded}" }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not installed }
+  /plugins/{id}/remove:
+    post:
+      summary: Take a plugin out at the next start (CWBA-560)
+      description: >-
+        The folder is kept as the previous version (so it can be rolled back). The data folders the manifest names are
+        kept unless removeData is true and confirm repeats the plugin id. Refused while another installed plugin needs it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                removeData: { type: boolean, default: false }
+                confirm: { type: string, description: The plugin id, required with removeData }
+      responses:
+        "200": { description: Staged; applies at the next start }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: "Refused: not installed, needed by another plugin, another change waits, or removeData without the id", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /sign-in-check:
+    post:
+      summary: Show that a local administrator signs in without SSO (CWBA-562)
+      description: >-
+        Plugins that take part in signing in (manifest "safety": ["sign-in"], e.g. helix-sso) are turned off, removed,
+        upgraded or rolled back only with a ticket from this check, sent as the X-Helix-Sign-In-Check header. Only the
+        platform's own user store is asked (never SSO access tokens), and the account must hold Administer Security.
+        A ticket is for one change, by the user who ran the check, within ten minutes. Without one those changes answer
+        422 with reason SIGN_IN_SAFETY.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user, password]
+              properties:
+                user: { type: string }
+                password: { type: string, format: password }
+      responses:
+        "200": { description: "{ticket, expiresInSeconds}" }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: "SIGN_IN_CHECK: that account could not sign in without SSO as an administrator", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+        "429": { description: Five failed checks in fifteen minutes; try later }
+  /check:
+    post:
+      summary: Check a package and say what installing it would change, staging nothing (CWBA-563)
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: { type: string, format: binary } } }
+      responses:
+        "200": { description: "{id, name, version, action (install|upgrade), from, sha256, signedBy, requires[], data[], signIn, warnings[]}" }
+        "403": { description: Not allowed to manage plugins }
+        "422": { description: Refused, as install would be, content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /tokens:
+    get:
+      summary: Tokens for scripts, newest first; never the secret (CWBA-565)
+      description: >-
+        Scripts (the helix-plugins command line in online mode) sign in with Basic, <account>:hpm_..., on this API only;
+        anywhere else such a sign-in is refused. They can do what Manage Plugins allows here, except make or revoke
+        tokens and run the sign-in check. Audit lines name them script:<account>. Like every POST, PUT and DELETE on
+        this API, a script's writes need a CSRF token: GET /api/csrf/token?url=<the write's URL> answers it in the
+        X-CSRF-TOKEN header, bound to the session cookie it sets; send both with the write.
+      responses:
+        "200": { description: "{tokens: [{id, account, name, created, expires, lastUsed}]}" }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+    post:
+      summary: Make a token for a script account; the secret is in this answer only (CWBA-565)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, name, validDays]
+              properties:
+                account: { type: string, pattern: "^[a-z][a-z0-9-]{1,39}$" }
+                name: { type: string, maxLength: 80 }
+                validDays: { type: integer, minimum: 1, maximum: 366 }
+      responses:
+        "200": { description: "{id, account, name, created, expires, lastUsed, secret}" }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+        "422": { description: "TOKEN: a bad account, name or validDays", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /tokens/{id}:
+    delete:
+      summary: Revoke a token at once (CWBA-565)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Revoked }
+        "403": { description: Not allowed to manage plugins, or the caller is a script }
+        "404": { description: No such token }
+components:
+  schemas:
+    Installed:
+      type: object
+      required: [restartNeeded, plugins]
+      properties:
+        restartNeeded:
+          type: boolean
+          description: A change waits for the next start of the server
+        plugins:
+          type: array
+          items:
+            $ref: "#/components/schemas/Plugin"
+        pending:
+          type: array
+          description: "Changes waiting for the next start (CWBA-563): staged ones, then plugins turned off or on since this start"
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              action: { type: string, enum: [install, upgrade, rollback, remove, disable, enable] }
+              version: { type: string, nullable: true }
+              stagedBy: { type: string, nullable: true }
+              stagedAt: { type: string, format: date-time, nullable: true }
+        wanted:
+          type: object
+          description: "The last start's plugins.yaml result (CWBA-566); absent when the server has no such file"
+          properties:
+            file: { type: string }
+            checkedAt: { type: string, format: date-time }
+            error: { type: string, nullable: true, description: The file could not be used }
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  kind: { type: string, enum: [keep, install, upgrade, remove, problem] }
+                  id: { type: string }
+                  from: { type: string, nullable: true }
+                  to: { type: string, nullable: true }
+                  message: { type: string, nullable: true }
+    Plugin:
+      type: object
+      required: [id, name, builtIn, status]
+      properties:
+        id: { type: string, description: "Plugin id; also its folder in system/" }
+        name: { type: string }
+        version: { type: string, nullable: true, description: "Manifest version, else the folder's version.xml" }
+        vendor: { type: string, nullable: true }
+        kind: { type: string, nullable: true, enum: [server, pdi, both, library] }
+        license: { type: string, nullable: true, description: "License id, or none" }
+        builtIn: { type: boolean, description: "No Plugin Manager manifest: shipped with the server or copied in" }
+        status: { type: string, enum: [running, failed, disabled, restart-needed] }
+        reason: { type: string, nullable: true, description: "Why it failed, from the last plugin load" }
+        source: { type: string, nullable: true, description: "Where the Plugin Manager installed it from" }
+        sha256: { type: string, nullable: true, description: "The installed package's SHA-256" }
+        installedAt: { type: string, format: date-time, nullable: true }
+        installedBy: { type: string, nullable: true }
+        data: { type: array, items: { type: string }, description: "Data folders its manifest names, as root:path" }
+        signIn: { type: boolean, description: "It takes part in signing in (CWBA-562)" }
+        canRollBack: { type: boolean, description: "A previous version is kept" }
+    Staged:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        action: { type: string, enum: [install, upgrade] }
+        sha256: { type: string }
+        signedBy: { type: string, nullable: true, description: "Id of the trusted key; null when unsigned packages are allowed" }
+        warnings: { type: array, items: { type: string } }
+        restartNeeded: { type: boolean, description: "False when a new connector-only plugin was applied at once (CWBA-633)" }
+        appliedNow: { type: boolean, description: "Present and true when the install applied at once, with no restart (CWBA-633)" }
+        connectors: { type: array, items: { type: string }, description: "With appliedNow: the connector ids now loaded" }
+        connectorProblems: { type: array, items: { type: string }, description: "With appliedNow: connectors that could not be used, and why" }
+    Refused:
+      type: object
+      properties:
+        refusals:
+          type: array
+          items:
+            type: object
+            properties:
+              reason: { type: string, description: "helix-plugin-core Refusal.Reason, e.g. UNSIGNED, SIGNATURE, HELIX_VERSION, CLASH" }
+              message: { type: string }

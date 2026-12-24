@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Diabetes and Obesity Therapy Trends",
+  "description": "Orders by year for GLP-1 / GIP agonists, SGLT2 inhibitors, metformin and insulin.",
+  "catalog": "Healthcare",
+  "cube": "Medications",
+  "rows": [
+    {
+      "level": "[Date].[Year]",
+      "hierarchy": "[Date]",
+      "caption": "Year"
+    }
+  ],
+  "columns": [
+    {
+      "level": "[Drug].[Drug Class]",
+      "hierarchy": "[Drug]",
+      "caption": "Drug Class"
+    }
+  ],
+  "measures": [
+    {
+      "id": "m14",
+      "kind": "base",
+      "base": "[Measures].[Orders]",
+      "caption": "Orders",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f15",
+      "kind": "members",
+      "mode": "include",
+      "level": "[Drug].[Drug Class]",
+      "hierarchy": "[Drug]",
+      "caption": "Drug Class",
+      "members": [
+        {
+          "u": "[Drug].[GLP-1 receptor agonist]",
+          "c": "GLP-1 receptor agonist"
+        },
+        {
+          "u": "[Drug].[GIP/GLP-1 receptor agonist]",
+          "c": "GIP/GLP-1 receptor agonist"
+        },
+        {
+          "u": "[Drug].[SGLT2 inhibitor]",
+          "c": "SGLT2 inhibitor"
+        },
+        {
+          "u": "[Drug].[Biguanide]",
+          "c": "Biguanide"
+        },
+        {
+          "u": "[Drug].[Long-acting insulin]",
+          "c": "Long-acting insulin"
+        }
+      ]
+    }
+  ],
+  "view": "line",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

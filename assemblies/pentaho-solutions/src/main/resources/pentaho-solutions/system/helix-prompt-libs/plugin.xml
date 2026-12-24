@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<!-- CWBA-834: the JavaScript libraries the classic report prompt (the reporting plugin's parameter panel) loads under
+     the "cdf/..." module ids, and their RequireJS configuration. Since CWBA-773 the dashboard framework itself is the
+     optional Legacy dashboards package; the prompt's own copy of the framework is bundled in the reporting plugin,
+     but the libraries it needs were not. Only static files: no Java, no content type, no dashboards. When the Legacy
+     dashboards are installed, their configuration takes the "cdf" ids over and these files are not loaded. -->
+<plugin title="Report prompt libraries" name="helix-prompt-libs">
+  <static-paths>
+    <static-path url="/helix-prompt-libs/js" localFolder="js"/>
+  </static-paths>
+  <external-resources>
+    <file context="requirejs">content/helix-prompt-libs/js/prompt-libs-require-js-cfg.js</file>
+  </external-resources>
+</plugin>

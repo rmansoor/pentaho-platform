@@ -1,0 +1,74 @@
+# Input behind acl-decision-matrix.txt (AclDecisionMatrixIT, CWBA-120): session principals,
+# stored ACLs (metadata entry first) of every checked node and its ancestors, and whether owners exist.
+USER admin admin-/pentaho/acme Administrator_/pentaho/acme,Authenticated_/pentaho/acme,everyone
+LOGICAL admin com.pentaho.userconsole.plugins.pas-browse-files.display,com.pentaho.userconsole.plugins.pas-home.display,org.pentaho.repository.create,org.pentaho.repository.read,org.pentaho.scheduler.execute,org.pentaho.scheduler.manage,org.pentaho.security.administerSecurity,org.pentaho.security.publish
+TENANT /pentaho/acme
+USER suzy suzy-/pentaho/acme Authenticated_/pentaho/acme,everyone
+LOGICAL suzy com.pentaho.userconsole.plugins.pas-browse-files.display,com.pentaho.userconsole.plugins.pas-home.display,org.pentaho.repository.create,org.pentaho.repository.read,org.pentaho.scheduler.manage
+USER tiffany tiffany-/pentaho/acme Authenticated_/pentaho/acme,everyone
+LOGICAL tiffany com.pentaho.userconsole.plugins.pas-browse-files.display,com.pentaho.userconsole.plugins.pas-home.display,org.pentaho.repository.create,org.pentaho.repository.read,org.pentaho.scheduler.manage
+USER pat pat-/pentaho/acme Authenticated_/pentaho/acme,editors_/pentaho/acme,everyone
+LOGICAL pat com.pentaho.userconsole.plugins.pas-browse-files.display,com.pentaho.userconsole.plugins.pas-home.display,org.pentaho.repository.create,org.pentaho.repository.read,org.pentaho.scheduler.manage
+MAP /public /pentaho/acme/public
+ACL /pentaho/acme/public
+ACE allow org.pentaho.jcr:super:false jcr:retentionManagement
+ACE allow Administrator_/pentaho/acme jcr:all,pho:aclManagement
+ACE allow Authenticated_/pentaho/acme jcr:readAccessControl,jcr:read
+ACL /pentaho/acme
+ACE allow org.pentaho.jcr:super:false jcr:retentionManagement
+ACE allow Administrator_/pentaho/acme jcr:all,pho:aclManagement
+ACE allow Administrator_/pentaho jcr:all,pho:aclManagement
+ACL /pentaho
+ACE allow org.pentaho.jcr:pentahoRepoAdmin:false jcr:retentionManagement
+ACE allow Administrator_/pentaho jcr:all,pho:aclManagement
+ACL /
+ACE allow administrators jcr:all
+ACE allow everyone jcr:read,jcr:readAccessControl
+MAP /public/matrix /pentaho/acme/public/matrix
+ACL /pentaho/acme/public/matrix
+ACE allow org.pentaho.jcr:admin-/pentaho/acme:false jcr:retentionManagement
+ACE allow editors_/pentaho/acme jcr:readAccessControl,jcr:removeChildNodes,jcr:versionManagement,jcr:addChildNodes,jcr:read,jcr:modifyAccessControl,jcr:lockManagement,jcr:nodeTypeManagement,jcr:modifyProperties
+ACE allow suzy-/pentaho/acme jcr:readAccessControl,jcr:read
+MAP /public/matrix/inherit.sample /pentaho/acme/public/matrix/inherit.sample
+ACL /pentaho/acme/public/matrix/inherit.sample
+ACE allow org.pentaho.jcr:admin:true jcr:retentionManagement
+MAP /public/matrix/own.sample /pentaho/acme/public/matrix/own.sample
+ACL /pentaho/acme/public/matrix/own.sample
+ACE allow org.pentaho.jcr:tiffany-/pentaho/acme:false jcr:retentionManagement
+ACE allow editors_/pentaho/acme jcr:readAccessControl,jcr:read
+ACE allow Administrator_/pentaho/acme jcr:all,pho:aclManagement
+MAP /public/matrix/sub /pentaho/acme/public/matrix/sub
+ACL /pentaho/acme/public/matrix/sub
+ACE allow org.pentaho.jcr:admin:true jcr:retentionManagement
+MAP /public/matrix/sub/deep.sample /pentaho/acme/public/matrix/sub/deep.sample
+ACL /pentaho/acme/public/matrix/sub/deep.sample
+ACE allow org.pentaho.jcr:admin:true jcr:retentionManagement
+MAP /public/matrix/locked /pentaho/acme/public/matrix/locked
+ACL /pentaho/acme/public/matrix/locked
+ACE allow org.pentaho.jcr:admin-/pentaho/acme:false jcr:retentionManagement
+MAP /public/matrix/locked/secret.sample /pentaho/acme/public/matrix/locked/secret.sample
+ACL /pentaho/acme/public/matrix/locked/secret.sample
+ACE allow org.pentaho.jcr:admin:true jcr:retentionManagement
+MAP /home /pentaho/acme/home
+ACL /pentaho/acme/home
+ACE allow org.pentaho.jcr:super:false jcr:retentionManagement
+ACE allow Administrator_/pentaho/acme jcr:all,pho:aclManagement
+ACE allow Authenticated_/pentaho/acme jcr:readAccessControl,jcr:read
+MAP /home/suzy /pentaho/acme/home/suzy
+ACL /pentaho/acme/home/suzy
+ACE allow org.pentaho.jcr:suzy-/pentaho/acme:false jcr:retentionManagement
+ACE allow suzy-/pentaho/acme jcr:all,pho:aclManagement
+MAP /home/tiffany /pentaho/acme/home/tiffany
+ACL /pentaho/acme/home/tiffany
+ACE allow org.pentaho.jcr:tiffany-/pentaho/acme:false jcr:retentionManagement
+ACE allow tiffany-/pentaho/acme jcr:all,pho:aclManagement
+MAP /home/tiffany/private.sample /pentaho/acme/home/tiffany/private.sample
+ACL /pentaho/acme/home/tiffany/private.sample
+ACE allow org.pentaho.jcr:tiffany:true jcr:retentionManagement
+OWNER admin false
+OWNER admin-/pentaho/acme true
+OWNER pentahoRepoAdmin true
+OWNER super true
+OWNER suzy-/pentaho/acme true
+OWNER tiffany false
+OWNER tiffany-/pentaho/acme true

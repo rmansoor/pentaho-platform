@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<!--
+  Helix SSO: OpenID Connect sign-in. Fills three platform slots (CWBA-287):
+  the "authentication" filter slot, the "user-source" slot and the sign-in methods list.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:pen="http://www.pentaho.com/schema/pentaho-system"
+       xsi:schemaLocation="
+          http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+          http://www.pentaho.com/schema/pentaho-system http://www.pentaho.com/schema/pentaho-system.xsd">
+
+  <!-- Required for pen:publish in a plugin context. -->
+  <bean class="org.pentaho.platform.engine.core.system.objfac.spring.ApplicationContextPentahoSystemRegisterer" scope="singleton"/>
+
+  <!-- Read and checked at start-up; a mistake stops the plugin with a message naming the property.
+       Saved from the console's Single sign-on screen, it is checked the same way and applies at once. -->
+  <bean id="ssoSettings" class="org.pentaho.platform.security.sso.SsoSettings" factory-method="load">
+    <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
+  </bean>
+
+  <!-- SSO users and their roles, kept in the repository under /etc/helix-sso/users (or nowhere with
+       sso.user-store=none). The interim file of earlier builds is imported once. -->
+  <bean id="federatedUserStore" class="org.pentaho.platform.security.sso.FederatedUserStore">
+    <constructor-arg>
+      <bean class="org.pentaho.platform.security.sso.RepositoryFederatedUserPersistence"/>
+    </constructor-arg>
+    <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/data/federated-users.properties')}"/>
+    <constructor-arg value="#{@ssoSettings.userStoreEnabled()}"/>
+    <property name="roleFilter" ref="tenantRoles"/>
+  </bean>
+
+  <!-- CWBA-810: one user's verified email address (email_verified at their last sign-in), else null. Plugins find it by
+       this id to send alerts and mentions; it never lists users or addresses. -->
+  <bean id="verifiedEmailLookup" class="org.pentaho.platform.security.sso.VerifiedEmailLookup">
+    <constructor-arg ref="federatedUserStore"/>
+    <pen:publish as-type="java.util.function.Function">
+      <pen:attributes>
+        <pen:attr key="id" value="helix.verifiedEmail"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
+  <!-- Private keys instead of client secrets (client-auth=private_key_jwt), from PKCS#12 files. -->
+  <bean id="clientKeys" class="org.pentaho.platform.security.sso.ClientKeys">
+    <constructor-arg ref="ssoSettings"/>
+  </bean>
+
+  <!-- Issuer discovery on first use, so the server starts while an identity provider is down. -->
+  <bean id="clientRegistrationRepository" class="org.pentaho.platform.security.sso.LazyClientRegistrationRepository">
+    <constructor-arg ref="ssoSettings"/>
+    <constructor-arg ref="clientKeys"/>
+  </bean>
+
+  <!-- Sign-in only: access tokens are not kept in the HTTP session. -->
+  <bean id="authorizedClientRepository" class="org.pentaho.platform.security.sso.NoOpAuthorizedClientRepository"/>
+
+  <bean id="roleMapper" class="org.pentaho.platform.security.sso.RoleMapper">
+    <constructor-arg ref="ssoSettings"/>
+  </bean>
+
+  <!-- Several Microsoft Entra tenants: which of the mapped roles each may hand out, at sign-in and for the roles kept
+       in the store (its roleFilter). -->
+  <bean id="tenantRoles" class="org.pentaho.platform.security.sso.TenantRoles" factory-method="forPlatform">
+    <constructor-arg ref="ssoSettings"/>
+    <constructor-arg ref="roleMapper"/>
+  </bean>
+
+  <bean id="oidcUserService" class="org.pentaho.platform.security.sso.HelixOidcUserService">
+    <constructor-arg ref="ssoSettings"/>
+    <constructor-arg ref="roleMapper"/>
+    <constructor-arg ref="federatedUserStore"/>
+    <constructor-arg ref="namedUserRoles"/>
+    <constructor-arg ref="tenantRoles"/>
+  </bean>
+
+  <!-- Roles for people named by email address (Google); SsoReadyListener (plugin.xml) checks their names at start-up. -->
+  <bean id="namedUserRoles" class="org.pentaho.platform.security.sso.NamedUserRoles" factory-method="forPlatform">
+    <constructor-arg ref="ssoSettings"/>
+  </bean>
+
+  <!-- The OIDC sign-in's own authentication manager. Its events go to the PLATFORM's publisher
+       (published by the platform): plugin contexts have no parent, so a local publisher would reach
+       no Pentaho listener and no Pentaho session or home folder would be set up. -->
+  <bean id="oidcAuthenticationManager" class="org.springframework.security.authentication.ProviderManager">
+    <constructor-arg>
+      <list>
+        <bean class="org.springframework.security.oauth2.client.oidc.authentication.OidcAuthorizationCodeAuthenticationProvider">
+          <constructor-arg>
+            <bean factory-bean="clientKeys" factory-method="tokenClient"/>
+          </constructor-arg>
+          <constructor-arg ref="oidcUserService"/>
+          <!-- Spring's ID token checks; multi-tenant Microsoft Entra ID: the issuer of the user's own tenant -->
+          <property name="jwtDecoderFactory">
+            <bean class="org.pentaho.platform.security.sso.EntraIdTokenValidators" factory-method="decoderFactory">
+              <constructor-arg ref="ssoSettings"/>
+            </bean>
+          </property>
+        </bean>
+      </list>
+    </constructor-arg>
+    <property name="authenticationEventPublisher">
+      <pen:bean class="org.springframework.security.authentication.AuthenticationEventPublisher"/>
+    </property>
+  </bean>
+
+  <!-- Spring's OIDC callback, turned into a plain platform sign-in (User principal + roles).
+       Session fixation: the session id changes, as for the password form (the platform's "sas"). -->
+  <bean id="oidcLoginFilter" class="org.pentaho.platform.security.sso.HelixOidcLoginFilter">
+    <constructor-arg ref="clientRegistrationRepository"/>
+    <constructor-arg ref="authorizedClientRepository"/>
+    <constructor-arg value="/login/oauth2/code/*"/>
+    <property name="authenticationManager" ref="oidcAuthenticationManager"/>
+    <property name="sessionAuthenticationStrategy">
+      <bean class="org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy"/>
+    </property>
+    <property name="securityContextRepository">
+      <bean class="org.springframework.security.web.context.HttpSessionSecurityContextRepository"/>
+    </property>
+    <property name="authenticationSuccessHandler">
+      <bean class="org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler">
+        <property name="defaultTargetUrl" value="#{@ssoSettings.postLoginUrl()}"/>
+      </bean>
+    </property>
+    <property name="authenticationFailureHandler">
+      <bean class="org.pentaho.platform.security.sso.SsoFailureHandler"/>
+    </property>
+  </bean>
+
+  <!-- Everything the plugin adds to the request chains, in the platform's "authentication" slot. -->
+  <bean id="helixSsoFilter" class="org.springframework.web.filter.CompositeFilter">
+    <pen:publish as-type="jakarta.servlet.Filter">
+      <pen:attributes>
+        <pen:attr key="helix.filter-slot" value="authentication"/>
+      </pen:attributes>
+    </pen:publish>
+    <property name="filters">
+      <list>
+        <!-- Authorization: Bearer <IdP access token> on /api and /plugin (identity providers with bearer-audience) -->
+        <bean class="org.pentaho.platform.security.sso.BearerTokenFilter">
+          <constructor-arg>
+            <bean class="org.pentaho.platform.security.sso.BearerTokenAuthenticator">
+              <constructor-arg ref="ssoSettings"/>
+              <constructor-arg ref="tenantRoles"/>
+              <constructor-arg ref="federatedUserStore"/>
+            </bean>
+          </constructor-arg>
+          <constructor-arg>
+            <pen:bean class="org.springframework.security.authentication.AuthenticationEventPublisher"/>
+          </constructor-arg>
+        </bean>
+        <!-- /oauth2/authorization/{id} with the provider down or unknown: back to the sign-in page with a message -->
+        <bean class="org.pentaho.platform.security.sso.SsoStartFilter">
+          <constructor-arg ref="ssoSettings"/>
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
+        <!-- /oauth2/authorization/{id}: redirect to the identity provider -->
+        <bean class="org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter">
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
+        <!-- /login/oauth2/code/{id}: the identity provider's answer -->
+        <ref bean="oidcLoginFilter"/>
+        <!-- /Logout: also end the identity provider's session (runs before the platform's logoutFilter) -->
+        <bean class="org.pentaho.platform.security.sso.OidcLogoutRedirectFilter">
+          <constructor-arg ref="clientRegistrationRepository"/>
+        </bean>
+      </list>
+    </property>
+  </bean>
+
+  <!-- "Sign in with ..." for each identity provider: GET /api/auth/methods -->
+  <bean id="ssoAuthenticationMethods" class="org.pentaho.platform.security.sso.SsoAuthenticationMethods"
+        lazy-init="false" destroy-method="close">
+    <constructor-arg ref="ssoSettings"/>
+  </bean>
+
+  <!-- Personal access tokens for desktop and command-line tools, kept (as hashes) under /etc/helix-sso/tokens. -->
+  <bean id="accessTokenStore" class="org.pentaho.platform.security.tokens.AccessTokenStore">
+    <constructor-arg>
+      <bean class="org.pentaho.platform.security.tokens.RepositoryAccessTokenPersistence">
+        <constructor-arg value="/etc/helix-sso/tokens"/>
+        <constructor-arg value="system/helix-sso"/>
+      </bean>
+    </constructor-arg>
+  </bean>
+
+  <!-- <user>:hlx_... as the Basic password: the platform's "authentication provider" slot. -->
+  <bean id="accessTokenAuthenticationProvider" class="org.pentaho.platform.security.sso.AccessTokenAuthenticationProvider">
+    <constructor-arg ref="accessTokenStore"/>
+    <constructor-arg ref="federatedUserStore"/>
+    <pen:publish as-type="org.springframework.security.authentication.AuthenticationProvider">
+      <pen:attributes>
+        <pen:attr key="helix.auth-provider" value="true"/>
+        <pen:attr key="priority" value="-100"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
+  <!-- REST under /plugin/helix-sso/api: SSO users (admins), access tokens, and the settings screen (admins). -->
+  <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
+  <bean class="org.pentaho.platform.security.sso.FederatedUsersResource">
+    <constructor-arg ref="federatedUserStore"/>
+    <property name="accessTokens" ref="accessTokenStore"/>
+  </bean>
+  <bean class="org.pentaho.platform.security.sso.SsoSettingsResource">
+    <constructor-arg ref="ssoSettings"/>
+    <constructor-arg value="#{T(org.pentaho.platform.engine.core.system.PentahoSystem).getApplicationContext().getSolutionPath('system/helix-sso/sso.properties')}"/>
+  </bean>
+  <bean class="org.pentaho.platform.security.sso.AccessTokensResource">
+    <constructor-arg ref="accessTokenStore"/>
+    <constructor-arg ref="ssoSettings"/>
+    <property name="federatedUsers" ref="federatedUserStore"/>
+  </bean>
+
+  <!-- SSO users and their roles while they are signed out: the platform's "user-source" slot. -->
+  <bean id="federatedUserRoleListService" class="org.pentaho.platform.security.sso.FederatedUserRoleListService">
+    <constructor-arg ref="federatedUserStore"/>
+    <pen:publish as-type="org.pentaho.platform.api.engine.IUserRoleListService">
+      <pen:attributes>
+        <pen:attr key="helix.user-source" value="true"/>
+        <pen:attr key="priority" value="-100"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
+  <!-- Federated users have an unusable password: the same service backs the password form. -->
+  <bean id="federatedUserDetailsService" class="org.pentaho.platform.security.sso.FederatedUserDetailsService">
+    <constructor-arg ref="federatedUserStore"/>
+    <pen:publish as-type="org.springframework.security.core.userdetails.UserDetailsService">
+      <pen:attributes>
+        <pen:attr key="helix.user-source" value="true"/>
+        <pen:attr key="priority" value="-100"/>
+      </pen:attributes>
+    </pen:publish>
+  </bean>
+
+</beans>

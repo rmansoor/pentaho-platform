@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<!--
+  Flowboard: a synthetic B2B collaboration SaaS company (Jan 2022 - Nov 2026), on the SaaS connection
+  (HSQLDB database 'saas', seeded from data/hsqldb/saas.script). All companies and people are synthetic.
+
+  MRR, ARR, active accounts and seats are balances: the calculated measures of those names show the closing
+  month of whatever period is selected (a year shows December, the all-time total shows the latest month).
+  Movement measures (New, Expansion, Contraction, Churned, Reactivation MRR) add up over time as usual.
+-->
+<Schema name="SaaS">
+
+  <!-- ===================== shared dimensions ===================== -->
+
+  <Dimension type="TimeDimension" name="Month">
+    <Hierarchy hasAll="true" allMemberName="All Months" primaryKey="MONTH_KEY">
+      <Table name="DIM_MONTH"/>
+      <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy]</Annotation></Annotations>
+      </Level>
+      <Level name="Quarter" column="QTR_NAME" ordinalColumn="QTR_ID" type="String" uniqueMembers="false" levelType="TimeQuarters">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q]</Annotation></Annotations>
+      </Level>
+      <Level name="Month" column="MONTH_NAME" ordinalColumn="MONTH_ID" type="String" uniqueMembers="false" levelType="TimeMonths">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q].[MMM]</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension type="TimeDimension" name="Date">
+    <Hierarchy hasAll="true" allMemberName="All Dates" primaryKey="DATE_KEY">
+      <Table name="DIM_DATE"/>
+      <Level name="Year" column="YEAR_ID" type="Integer" uniqueMembers="true" levelType="TimeYears">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy]</Annotation></Annotations>
+      </Level>
+      <Level name="Quarter" column="QTR_NAME" ordinalColumn="QTR_ID" type="String" uniqueMembers="false" levelType="TimeQuarters">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q]</Annotation></Annotations>
+      </Level>
+      <Level name="Month" column="MONTH_NAME" ordinalColumn="MONTH_ID" type="String" uniqueMembers="false" levelType="TimeMonths">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q].[MMM]</Annotation></Annotations>
+      </Level>
+      <Level name="Day" column="DAY_OF_MONTH" type="Integer" uniqueMembers="false" levelType="TimeDays">
+        <Annotations><Annotation name="AnalyzerDateFormat">[yyyy].['QTR'q].[MMM].[d]</Annotation></Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Plan">
+    <Hierarchy hasAll="true" allMemberName="All Plans" primaryKey="PLAN_ID">
+      <Table name="PLAN"/>
+      <Level name="Plan" column="PLAN_NAME" ordinalColumn="PLAN_TIER" type="String" uniqueMembers="true">
+        <Property name="Price per Seat (2025)" column="PRICE_PER_SEAT_2025" type="Numeric"/>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Geography">
+    <Hierarchy hasAll="true" allMemberName="All Regions" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Region" column="REGION" type="String" uniqueMembers="true"/>
+      <Level name="Country" column="COUNTRY" type="String" uniqueMembers="true">
+        <Annotations>
+          <Annotation name="Data.Role">Geography</Annotation>
+          <Annotation name="Geo.Role">country</Annotation>
+        </Annotations>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Segment">
+    <Hierarchy hasAll="true" allMemberName="All Segments" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Segment" column="SEGMENT" type="String" uniqueMembers="true"/>
+      <Level name="Company Size" column="COMPANY_SIZE" type="String" uniqueMembers="false"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Industry">
+    <Hierarchy hasAll="true" allMemberName="All Industries" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Industry" column="INDUSTRY" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Acquisition Channel">
+    <Hierarchy hasAll="true" allMemberName="All Channels" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Acquisition Channel" column="ACQUISITION_CHANNEL" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Cohort">
+    <Hierarchy hasAll="true" allMemberName="All Cohorts" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Cohort Year" column="COHORT_YEAR" type="Integer" uniqueMembers="true"/>
+      <Level name="Cohort Quarter" column="COHORT_QUARTER" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Account">
+    <Hierarchy hasAll="true" allMemberName="All Accounts" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Account" column="ACCOUNT_ID" nameColumn="ACCOUNT_NAME" type="Integer" uniqueMembers="true">
+        <Property name="Status" column="STATUS" type="String"/>
+        <Property name="Health Score" column="HEALTH_SCORE" type="Numeric"/>
+        <Property name="Signup Date" column="SIGNUP_DATE" type="String"/>
+        <Property name="Churn Reason" column="CHURN_REASON" type="String"/>
+      </Level>
+    </Hierarchy>
+  </Dimension>
+
+  <Dimension name="Account Status">
+    <Hierarchy hasAll="true" allMemberName="All Statuses" primaryKey="ACCOUNT_ID">
+      <Table name="ACCOUNT"/>
+      <Level name="Account Status" column="STATUS" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <!-- ===================== Revenue (MRR) ===================== -->
+
+  <Cube name="Revenue" cache="true" enabled="true">
+    <Table name="MRR_MONTHLY"/>
+    <DimensionUsage name="Month" source="Month" foreignKey="MONTH_KEY"/>
+    <DimensionUsage name="Plan" source="Plan" foreignKey="PLAN_ID"/>
+    <DimensionUsage name="Geography" source="Geography" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Segment" source="Segment" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Industry" source="Industry" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Acquisition Channel" source="Acquisition Channel" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Cohort" source="Cohort" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Account" source="Account" foreignKey="ACCOUNT_ID"/>
+    <Dimension name="Billing Period">
+      <Hierarchy hasAll="true" allMemberName="All Billing Periods">
+        <Level name="Billing Period" column="BILLING_PERIOD" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Tenure (months)">
+      <Hierarchy hasAll="true" allMemberName="All Tenures">
+        <Level name="Tenure (months)" column="TENURE_MONTHS" type="Integer" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+
+    <Measure name="MRR (month sum)" column="MRR" aggregator="sum" formatString="$#,##0" visible="false"/>
+    <Measure name="Active Account-Months" column="IS_ACTIVE" aggregator="sum" formatString="#,##0" visible="false"/>
+    <Measure name="Seat-Months" column="SEATS" aggregator="sum" formatString="#,##0" visible="false"/>
+    <Measure name="New MRR" column="NEW_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Expansion MRR" column="EXPANSION_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Contraction MRR" column="CONTRACTION_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Churned MRR" column="CHURNED_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Reactivation MRR" column="REACTIVATION_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Net New MRR" column="NET_NEW_MRR" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="New Accounts" column="IS_NEW" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Churned Accounts" column="IS_CHURNED" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg Discount %" column="DISCOUNT_PCT" aggregator="avg" formatString="0.0"/>
+
+    <CalculatedMember name="MRR" dimension="Measures"
+                      formula="([Measures].[MRR (month sum)], ClosingPeriod([Month].[Month], [Month].CurrentMember))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="ARR" dimension="Measures" formula="[Measures].[MRR] * 12">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Active Accounts" dimension="Measures"
+                      formula="([Measures].[Active Account-Months], ClosingPeriod([Month].[Month], [Month].CurrentMember))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Seats" dimension="Measures"
+                      formula="([Measures].[Seat-Months], ClosingPeriod([Month].[Month], [Month].CurrentMember))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="ARPA" dimension="Measures"
+                      formula="IIf([Measures].[Active Accounts] = 0, NULL, [Measures].[MRR] / [Measures].[Active Accounts])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="$#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Monthly Logo Churn" dimension="Measures"
+                      formula="IIf([Measures].[Active Account-Months] = 0, NULL, [Measures].[Churned Accounts] / [Measures].[Active Account-Months])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Monthly Gross MRR Churn" dimension="Measures"
+                      formula="IIf([Measures].[MRR (month sum)] = 0, NULL, -([Measures].[Churned MRR] + [Measures].[Contraction MRR]) / [Measures].[MRR (month sum)])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Quick Ratio" dimension="Measures"
+                      formula="IIf([Measures].[Churned MRR] + [Measures].[Contraction MRR] = 0, NULL, ([Measures].[New MRR] + [Measures].[Expansion MRR] + [Measures].[Reactivation MRR]) / -([Measures].[Churned MRR] + [Measures].[Contraction MRR]))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Product Usage ===================== -->
+
+  <Cube name="Product Usage" cache="true" enabled="true">
+    <Table name="USAGE_MONTHLY"/>
+    <DimensionUsage name="Month" source="Month" foreignKey="MONTH_KEY"/>
+    <DimensionUsage name="Geography" source="Geography" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Segment" source="Segment" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Industry" source="Industry" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Cohort" source="Cohort" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Account" source="Account" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Account Status" source="Account Status" foreignKey="ACCOUNT_ID"/>
+    <Measure name="User-Months" column="MONTHLY_ACTIVE_USERS" aggregator="sum" formatString="#,##0" visible="false"/>
+    <Measure name="Sessions" column="SESSIONS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Boards Created" column="BOARDS_CREATED" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Automation Runs" column="AUTOMATION_RUNS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="API Calls" column="API_CALLS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="AI Actions" column="AI_ACTIONS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg Seat Utilization" column="SEAT_UTILIZATION" aggregator="avg" formatString="0.0%"/>
+    <Measure name="Storage GB (month sum)" column="STORAGE_GB" aggregator="sum" formatString="#,##0" visible="false"/>
+    <Measure name="Accounts Using" column="ACCOUNT_ID" aggregator="distinct-count" formatString="#,##0"/>
+    <CalculatedMember name="Monthly Active Users" dimension="Measures"
+                      formula="([Measures].[User-Months], ClosingPeriod([Month].[Month], [Month].CurrentMember))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="Storage GB" dimension="Measures"
+                      formula="([Measures].[Storage GB (month sum)], ClosingPeriod([Month].[Month], [Month].CurrentMember))">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0"/>
+    </CalculatedMember>
+    <CalculatedMember name="AI Actions per User" dimension="Measures"
+                      formula="IIf([Measures].[User-Months] = 0, NULL, [Measures].[AI Actions] / [Measures].[User-Months])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0.0"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Support ===================== -->
+
+  <Cube name="Support" cache="true" enabled="true">
+    <Table name="SUPPORT_TICKET"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="CREATED_DATE_KEY"/>
+    <DimensionUsage name="Geography" source="Geography" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Segment" source="Segment" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Account" source="Account" foreignKey="ACCOUNT_ID"/>
+    <Dimension name="Category">
+      <Hierarchy hasAll="true" allMemberName="All Categories">
+        <Level name="Category" column="CATEGORY" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Priority">
+      <Hierarchy hasAll="true" allMemberName="All Priorities">
+        <Level name="Priority" column="PRIORITY" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Support Channel">
+      <Hierarchy hasAll="true" allMemberName="All Channels">
+        <Level name="Support Channel" column="CHANNEL" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Ticket Status">
+      <Hierarchy hasAll="true" allMemberName="All Statuses">
+        <Level name="Ticket Status" column="STATUS" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Agent">
+      <Hierarchy hasAll="true" allMemberName="All Agents">
+        <Level name="Agent" column="AGENT_NAME" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Tickets" column="TICKET_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg First Response (hrs)" column="FIRST_RESPONSE_HOURS" aggregator="avg" formatString="#,##0.0"/>
+    <Measure name="Avg Resolution (hrs)" column="RESOLUTION_HOURS" aggregator="avg" formatString="#,##0.0"/>
+    <Measure name="SLA Met" column="SLA_MET" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg CSAT" column="CSAT_SCORE" aggregator="avg" formatString="0.00"/>
+    <Measure name="CSAT Responses" column="CSAT_SCORE" aggregator="count" formatString="#,##0"/>
+    <Measure name="Reopened" column="REOPENED" aggregator="sum" formatString="#,##0"/>
+    <CalculatedMember name="SLA Attainment" dimension="Measures"
+                      formula="IIf([Measures].[Tickets] = 0, NULL, [Measures].[SLA Met] / [Measures].[Tickets])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Trials ===================== -->
+
+  <Cube name="Trials" cache="true" enabled="true">
+    <Table name="TRIAL"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="SIGNUP_DATE_KEY"/>
+    <Dimension name="Channel">
+      <Hierarchy hasAll="true" allMemberName="All Channels">
+        <Level name="Channel" column="CHANNEL" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Trial Geography">
+      <Hierarchy hasAll="true" allMemberName="All Regions">
+        <Level name="Region" column="REGION" type="String" uniqueMembers="true"/>
+        <Level name="Country" column="COUNTRY" type="String" uniqueMembers="true">
+          <Annotations>
+            <Annotation name="Data.Role">Geography</Annotation>
+            <Annotation name="Geo.Role">country</Annotation>
+          </Annotations>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Company Size">
+      <Hierarchy hasAll="true" allMemberName="All Sizes">
+        <Level name="Company Size" column="COMPANY_SIZE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Trials" column="TRIAL_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Activated" column="ACTIVATED" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Converted" column="CONVERTED" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg Days to Convert" column="DAYS_TO_CONVERT" aggregator="avg" formatString="0.0"/>
+    <Measure name="Avg Invited Users" column="INVITED_USERS" aggregator="avg" formatString="0.0"/>
+    <CalculatedMember name="Activation Rate" dimension="Measures"
+                      formula="IIf([Measures].[Trials] = 0, NULL, [Measures].[Activated] / [Measures].[Trials])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Conversion Rate" dimension="Measures"
+                      formula="IIf([Measures].[Trials] = 0, NULL, [Measures].[Converted] / [Measures].[Trials])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Billing ===================== -->
+
+  <Cube name="Billing" cache="true" enabled="true">
+    <Table name="INVOICE"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="INVOICE_DATE_KEY"/>
+    <DimensionUsage name="Plan" source="Plan" foreignKey="PLAN_ID"/>
+    <DimensionUsage name="Geography" source="Geography" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Segment" source="Segment" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Account" source="Account" foreignKey="ACCOUNT_ID"/>
+    <Dimension name="Invoice Status">
+      <Hierarchy hasAll="true" allMemberName="All Statuses">
+        <Level name="Invoice Status" column="STATUS" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Payment Method">
+      <Hierarchy hasAll="true" allMemberName="All Methods">
+        <Level name="Payment Method" column="PAYMENT_METHOD" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Billing Period">
+      <Hierarchy hasAll="true" allMemberName="All Billing Periods">
+        <Level name="Billing Period" column="BILLING_PERIOD" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Invoices" column="INVOICE_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Billings" column="TOTAL" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Subtotal" column="SUBTOTAL" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Discounts" column="DISCOUNT" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Tax" column="TAX" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Avg Days to Pay" column="DAYS_TO_PAY" aggregator="avg" formatString="0.0"/>
+    <Measure name="Failed Payments" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN STATUS = 'Failed' THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+  </Cube>
+
+  <!-- ===================== NPS ===================== -->
+
+  <Cube name="NPS" cache="true" enabled="true">
+    <Table name="NPS_RESPONSE"/>
+    <DimensionUsage name="Date" source="Date" foreignKey="RESPONSE_DATE_KEY"/>
+    <DimensionUsage name="Geography" source="Geography" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Segment" source="Segment" foreignKey="ACCOUNT_ID"/>
+    <DimensionUsage name="Industry" source="Industry" foreignKey="ACCOUNT_ID"/>
+    <Dimension name="NPS Category">
+      <Hierarchy hasAll="true" allMemberName="All Categories">
+        <Level name="NPS Category" column="NPS_CATEGORY" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Respondent Role">
+      <Hierarchy hasAll="true" allMemberName="All Roles">
+        <Level name="Respondent Role" column="RESPONDENT_ROLE" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Responses" column="RESPONSE_COUNT" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Avg Score" column="SCORE" aggregator="avg" formatString="0.00"/>
+    <Measure name="Promoters" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN SCORE &gt;= 9 THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+    <Measure name="Detractors" aggregator="sum" formatString="#,##0">
+      <MeasureExpression><SQL dialect="generic">CASE WHEN SCORE &lt;= 6 THEN 1 ELSE 0 END</SQL></MeasureExpression>
+    </Measure>
+    <CalculatedMember name="Net Promoter Score" dimension="Measures"
+                      formula="IIf([Measures].[Responses] = 0, NULL, 100 * ([Measures].[Promoters] - [Measures].[Detractors]) / [Measures].[Responses])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0"/>
+    </CalculatedMember>
+  </Cube>
+
+  <!-- ===================== Marketing ===================== -->
+
+  <Cube name="Marketing" cache="true" enabled="true">
+    <Table name="MARKETING_SPEND"/>
+    <DimensionUsage name="Month" source="Month" foreignKey="MONTH_KEY"/>
+    <Dimension name="Channel">
+      <Hierarchy hasAll="true" allMemberName="All Channels">
+        <Level name="Channel" column="CHANNEL" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Region">
+      <Hierarchy hasAll="true" allMemberName="All Regions">
+        <Level name="Region" column="REGION" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Measure name="Spend" column="SPEND" aggregator="sum" formatString="$#,##0"/>
+    <Measure name="Impressions" column="IMPRESSIONS" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Clicks" column="CLICKS" aggregator="sum" formatString="#,##0"/>
+    <CalculatedMember name="Click-through Rate" dimension="Measures"
+                      formula="IIf([Measures].[Impressions] = 0, NULL, [Measures].[Clicks] / [Measures].[Impressions])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.00%"/>
+    </CalculatedMember>
+  </Cube>
+
+</Schema>

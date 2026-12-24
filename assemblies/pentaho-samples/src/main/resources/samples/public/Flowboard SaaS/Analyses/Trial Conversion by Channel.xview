@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "kind": "analysis",
+  "title": "Trial Conversion by Channel",
+  "description": "Trials and conversion rate by acquisition channel.",
+  "catalog": "SaaS",
+  "cube": "Trials",
+  "rows": [
+    {
+      "level": "[Channel].[Channel]",
+      "hierarchy": "[Channel]",
+      "caption": "Channel"
+    }
+  ],
+  "columns": [],
+  "measures": [
+    {
+      "id": "m31",
+      "kind": "base",
+      "base": "[Measures].[Trials]",
+      "caption": "Trials",
+      "format": {
+        "category": "number",
+        "decimals": 0
+      },
+      "sort": "DESC"
+    },
+    {
+      "id": "m32",
+      "kind": "base",
+      "base": "[Measures].[Conversion Rate]",
+      "caption": "Conversion Rate",
+      "format": {
+        "category": "percent",
+        "decimals": 1
+      }
+    }
+  ],
+  "filters": [],
+  "view": "combo",
+  "options": {
+    "showEmpty": false,
+    "grandTotalRows": true,
+    "grandTotalCols": false,
+    "legend": "top",
+    "dataLabels": false,
+    "palette": "studio",
+    "emptyCellText": "-",
+    "autoRefresh": true
+  }
+}

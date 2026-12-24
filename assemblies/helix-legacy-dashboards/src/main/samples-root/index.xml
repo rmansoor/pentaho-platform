@@ -1,0 +1,20 @@
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<index>
+
+	<name>Plugin samples</name>
+	<description>Samples for the Legacy dashboards: CDF, CDE, CDA and CGG</description>
+	<icon>samples.png</icon>
+	<visible>true</visible>
+	<display-type>icons</display-type>
+	
+</index>
