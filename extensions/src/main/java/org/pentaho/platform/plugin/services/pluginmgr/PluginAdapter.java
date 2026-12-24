@@ -42,7 +42,8 @@ public class PluginAdapter implements IPentahoSystemListener, IPentahoPublisher 
     // did every plugin the Plugin Manager put in place at this start load? (CWBA-558)
     try {
       PluginStartup.checkHealth( java.nio.file.Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ),
-        pluginManager.getRegisteredPlugins(), java.time.Clock.systemUTC() );
+        org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins.of( pluginManager ),
+        java.time.Clock.systemUTC() );
     } catch ( RuntimeException e ) {
       Logger.error( getClass().toString(), "Plugin Manager: the plugin health check failed", e );
     }

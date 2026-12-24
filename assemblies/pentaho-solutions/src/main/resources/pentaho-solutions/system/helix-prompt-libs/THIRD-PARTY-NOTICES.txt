@@ -1,0 +1,275 @@
+Third-party notices: system/helix-prompt-libs (CWBA-834)
+
+The files under js/lib are the dashboard framework's (pentaho-cdf 11.1) compressed builds of the libraries below,
+copied with the framework's own theme style sheets (js/theme, js/dashboard/theme, js/components/theme). The
+framework's package carries no separate licence files for them; the minified copies drop their headers, so the
+notices below are the headers of the same libraries' readable copies in that package (pentaho-cdf/js/lib/...),
+copied word for word. chosen.jquery.js is the framework's modified copy, which also carries Pentaho's header.
+
+Licences in short: jQuery, jQuery UI, Sizzle, Impromptu, Underscore, Backbone, Select2 (with almond), Chosen and
+uriQueryParser are MIT; blockUI, jquery.i18n.properties and the MultiSelect widget are dual MIT and GPL (used here
+under MIT); xmla4js is LGPL 3 or Apache 2.0 (used here under Apache 2.0); the Google Caja sanitizer (html4, uri and
+sanitizer) is Apache 2.0; Base64 is webtoolkit.info's licence (http://www.webtoolkit.info/license).
+
+====================================================================================================
+js/lib/jQuery/jquery.js
+====================================================================================================
+/*!
+ * jQuery JavaScript Library v3.5.1
+ * https://jquery.com/
+ *
+ * Includes Sizzle.js
+ * https://sizzlejs.com/
+ *
+ * Copyright JS Foundation and other contributors
+ * Released under the MIT license
+ * https://jquery.org/license
+ *
+ * Date: 2020-05-04T22:49Z
+ */
+
+/*!
+ * Sizzle CSS Selector Engine v2.3.5
+ * https://sizzlejs.com/
+ *
+ * Copyright JS Foundation and other contributors
+ * Released under the MIT license
+ * https://js.foundation/
+ *
+ * Date: 2020-03-14
+ */
+
+====================================================================================================
+js/lib/jQuery/jquery.ui.js
+====================================================================================================
+/*! jQuery UI - v1.13.3 - 2024-04-26
+* https://jqueryui.com
+* Includes: widget.js, position.js, data.js, disable-selection.js, effect.js, effects/effect-blind.js, effects/effect-bounce.js, effects/effect-clip.js, effects/effect-drop.js, effects/effect-explode.js, effects/effect-fade.js, effects/effect-fold.js, effects/effect-highlight.js, effects/effect-puff.js, effects/effect-pulsate.js, effects/effect-scale.js, effects/effect-shake.js, effects/effect-size.js, effects/effect-slide.js, effects/effect-transfer.js, focusable.js, form-reset-mixin.js, jquery-patch.js, keycode.js, labels.js, scroll-parent.js, tabbable.js, unique-id.js, widgets/accordion.js, widgets/autocomplete.js, widgets/button.js, widgets/checkboxradio.js, widgets/controlgroup.js, widgets/datepicker.js, widgets/dialog.js, widgets/draggable.js, widgets/droppable.js, widgets/menu.js, widgets/mouse.js, widgets/progressbar.js, widgets/resizable.js, widgets/selectable.js, widgets/selectmenu.js, widgets/slider.js, widgets/sortable.js, widgets/spinner.js, widgets/tabs.js, widgets/tooltip.js
+* Copyright OpenJS Foundation and other contributors; Licensed MIT */
+
+/*!
+ * jQuery UI Widget 1.13.3
+ * https://jqueryui.com
+ *
+ * Copyright OpenJS Foundation and other contributors
+ * Released under the MIT license.
+ * https://jquery.org/license
+ */
+
+====================================================================================================
+js/lib/blockUI/jquery.blockUI.js
+====================================================================================================
+/*!
+ * jQuery blockUI plugin
+ * Version 2.66.0-2013.10.09
+ * Requires jQuery v1.7 or later
+ *
+ * Examples at: http://malsup.com/jquery/block/
+ * Copyright (c) 2007-2013 M. Alsup
+ * Dual licensed under the MIT and GPL licenses:
+ * http://www.opensource.org/licenses/mit-license.php
+ * http://www.gnu.org/licenses/gpl.html
+ *
+ * Thanks to Amir-Hossein Sobhi for some excellent contributions!
+ */
+
+====================================================================================================
+js/lib/impromptu/jquery-impromptu.js
+====================================================================================================
+/*! jQuery-Impromptu - v5.2.4 - 2014-05-26
+* http://trentrichardson.com/Impromptu
+* Copyright (c) 2014 Trent Richardson; Licensed MIT */
+
+====================================================================================================
+js/lib/underscore/underscore.js
+====================================================================================================
+//     Underscore.js 1.13.8
+  //     https://underscorejs.org
+  //     (c) 2009-2026 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors
+  //     Underscore may be freely distributed under the MIT license.
+
+====================================================================================================
+js/lib/backbone/backbone.js
+====================================================================================================
+//     (c) 2010-2015 Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
+//     Backbone may be freely distributed under the MIT license.
+//     For all details and documentation:
+//     http://backbonejs.org
+
+====================================================================================================
+js/lib/i18n/jquery.i18n.properties.js
+====================================================================================================
+/*! *****************************************************************************
+* jquery.i18n.properties
+*
+* Dual licensed under the GPL (http://dev.jquery.com/browser/trunk/jquery/GPL-LICENSE.txt) and
+* MIT (http://dev.jquery.com/browser/trunk/jquery/MIT-LICENSE.txt) licenses.
+*
+*              by Keith Wood (kbwood{at}iinet.com.au) June 2007
+*
+*****************************************************************************/
+
+====================================================================================================
+js/lib/uriQueryParser/jquery-queryParser.js
+====================================================================================================
+/*Copyright (c) 2013 Matt Snider
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.*/
+
+====================================================================================================
+js/lib/select2/select2.js
+====================================================================================================
+/*!
+ * Select2 4.0.3
+ * https://select2.github.io
+ *
+ * Released under the MIT license
+ * https://github.com/select2/select2/blob/master/LICENSE.md
+ */
+
+/**
+ * @license almond 0.3.1 Copyright (c) 2011-2014, The Dojo Foundation All Rights Reserved.
+ * Available via the MIT or new BSD license.
+ * see: http://github.com/jrburke/almond for details
+ */
+
+====================================================================================================
+js/lib/chosen/chosen.jquery.js
+====================================================================================================
+// Chosen, a Select Box Enhancer for jQuery and Protoype
+// by Patrick Filler for Harvest, http://getharvest.com
+// 
+// Version 0.9.1
+// Full source at https://github.com/harvesthq/chosen
+// Copyright (c) 2011 Harvest http://getharvest.com
+
+// MIT License, https://github.com/harvesthq/chosen/blob/master/LICENSE.md
+// This file is generated by `cake build`, do not edit it by hand.
+
+====================================================================================================
+js/lib/hynds/jquery.multiselect.js
+====================================================================================================
+/*!
+* jQuery MultiSelect UI Widget 1.12
+* Copyright (c) 2011 Eric Hynds
+*
+* http://www.erichynds.com/jquery/jquery-ui-multiselect-widget/
+*
+* Depends:
+*   - jQuery 1.4.2+
+*   - jQuery UI 1.8 widget factory
+*
+* Optional:
+*   - jQuery UI effects
+*   - jQuery UI position utility
+*
+* Dual licensed under the MIT and GPL licenses:
+*   http://www.opensource.org/licenses/mit-license.php
+*   http://www.gnu.org/licenses/gpl.html
+*
+*/
+
+====================================================================================================
+js/lib/xmla/Xmla.js
+====================================================================================================
+/*!
+Copyright 2009,2010,2011 Roland Bouman
+
+This is xmla4js - a stand-alone, cross-browser javascript library for working with "XML for Analysis".
+XML for Analysis (XML/A) is a vendor-neutral industry-standard protocol for OLAP services over HTTP.
+xmla4js enables web-browser-based analytical business intelligence applications.
+
+This file contains human-readable javascript source along with the YUI Doc compatible annotations.
+Note: some portions of the API documentation were adopted from the original XML/A specification.
+I believe that this constitutes fair use, but if you have reason to believe that the documentation
+violates any copyright, or is otherwise incompatible with the LGPL license please contact me.
+
+Include this in your web-pages for debug and development purposes only.
+For production purposes, consider using the minified/obfuscated versions in the /js directory.
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+Also available (dual-licensed) under the Apache 2.0 license - http://www.apache.org/licenses/LICENSE-2.0.html
+*/
+
+====================================================================================================
+js/lib/base64.js
+====================================================================================================
+/*! *
+*
+*  Base64 encode / decode
+*  http://www.webtoolkit.info
+*  http://www.webtoolkit.info/license
+*
+**/
+
+====================================================================================================
+js/lib/sanitizer/sanitizer.js
+====================================================================================================
+// Copyright (C) 2006 Google Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+====================================================================================================
+js/lib/sanitizer/lib/html4.js
+====================================================================================================
+/* Copyright Google Inc.
+ * Licensed under the Apache Licence Version 2.0
+ * Autogenerated at Fri Aug 13 11:26:55 PDT 2010
+ * @provides html4
+ */
+
+====================================================================================================
+js/lib/sanitizer/lib/uri.js
+====================================================================================================
+// Copyright (C) 2010 Google Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+

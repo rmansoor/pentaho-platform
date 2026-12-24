@@ -2,7 +2,19 @@
 import type { Catalog } from '..';
 
 export const datasources: Catalog['datasources'] = {
-  title: '数据源',
+  title: '连接和模型',
+  listLabel: '数据库和模型',
+  tabs: { label: '连接类型', sources: '数据库和模型', cloud: '云存储', apis: 'API' },
+  shared: {
+    cloudIntro: '管理员与您共享的云存储，以及您可以对每个云存储执行的操作。',
+    apisIntro: '数据集可以读取的 Web API。它们的地址和登录信息保留在服务器上。',
+    noCloud: '没有与您共享的云存储。',
+    noApis: '还没有 API 连接。',
+    loading: '正在加载…',
+    manage: '在管理中管理',
+    seeAsUsers: '以用户视角查看',
+    access: { READ: '读取（数据集）', WRITE: '写入', SCHEDULED_OUTPUT: '计划输出' },
+  },
   kind: { jdbc: '数据库连接', analysis: '分析', metadata: '元数据', dsw: '数据源向导' },
   newConnection: '新建数据库连接',
   search: '搜索数据源',

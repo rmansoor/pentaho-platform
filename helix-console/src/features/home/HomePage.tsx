@@ -40,10 +40,10 @@ export interface HomePageProps {
   onOpenFile: (path: string, title: string) => void;
 }
 
-const QUICK_ACTIONS: { to: '/files' | '/files/trash' | '/schedules' | '/datasources'; label: MessageKey; detail: MessageKey; icon: LucideIcon; requires?: Permission }[] = [
+const QUICK_ACTIONS: { to: '/files' | '/files/trash' | '/schedules' | '/connections'; label: MessageKey; detail: MessageKey; icon: LucideIcon; requires?: Permission }[] = [
   { to: '/files', label: 'home.browse', detail: 'home.browseDetail', icon: FolderClosed },
   { to: '/schedules', label: 'shell.nav.schedules', detail: 'home.schedulesDetail', icon: CalendarClock, requires: 'canSchedule' },
-  { to: '/datasources', label: 'shell.nav.datasources', detail: 'home.datasourcesDetail', icon: Database, requires: 'hasDataAccess' },
+  { to: '/connections', label: 'shell.nav.datasources', detail: 'home.datasourcesDetail', icon: Database, requires: 'hasDataAccess' },
   { to: '/files/trash', label: 'files.trash', detail: 'home.trashDetail', icon: Trash2 },
 ];
 

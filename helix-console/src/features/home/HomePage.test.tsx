@@ -22,7 +22,7 @@ describe('Home', () => {
     await renderApp('/home', createFixtureRepoSource({ settings }));
 
     const quick = screen.getByRole('navigation', { name: 'Quick actions' });
-    for (const name of [/Browse files/, /Schedules/, /Data sources/, /Trash/]) {
+    for (const name of [/Browse files/, /Schedules/, /Connections and models/, /Trash/]) {
       expect(within(quick).getByRole('link', { name })).toBeInTheDocument();
     }
     const favorites = await screen.findByRole('list', { name: 'Favorites' });

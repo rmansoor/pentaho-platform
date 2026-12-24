@@ -647,6 +647,25 @@ export const httpDatasetSource: DatasetSource = {
     return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/files/${enc(connection)}/folders?folder=${enc(folder)}`, signal), schema))
       .folders;
   },
+  async sharedCloudConnections(signal) {
+    const schema = z.array(z.object({ id: z.string(), name: z.string(), type: z.string(), access: z.array(z.enum(['READ', 'WRITE', 'SCHEDULED_OUTPUT'])) }));
+    try {
+      return read(await getResponse(`${PLUGIN_ROOT}/helix-cloud-storage/api/v1/shared`, signal), schema);
+    } catch (e) {
+      // no cloud storage plugin, or one older than this list
+      if ((e instanceof DatasetError || e instanceof ApiError) && e.status === 404) return [];
+      throw e;
+    }
+  },
+  async apiConnectionNames(signal) {
+    const schema = z.object({ connections: z.array(z.object({ name: z.string() })) });
+    try {
+      return (await read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/apis`, signal), schema)).connections.map((c) => c.name);
+    } catch (e) {
+      if ((e instanceof DatasetError || e instanceof ApiError) && e.status === 404) return [];
+      throw e;
+    }
+  },
   async vfsConnections(signal) {
     return read(await getResponse(VFS, signal), z.array(vfsConnectionSchema));
   },

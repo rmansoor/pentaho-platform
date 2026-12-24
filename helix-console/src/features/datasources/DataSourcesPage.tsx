@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Boxes, Cable, Database, Download, FileCode2, Pencil, PencilRuler, Plus, RefreshCw, Search, Trash2, type LucideIcon } from 'lucide-react';
-import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
+import { Boxes, Cable, Cloud, Database, Download, FileCode2, Globe, Pencil, PencilRuler, Plus, RefreshCw, Search, Settings, Trash2, type LucideIcon } from 'lucide-react';
+import { Button, Card, cn, Dialog, IconButton, Tabs, toast } from '@helix/ui';
 import {
   dataSourceLabel,
   dataSourceKeys,
@@ -19,12 +19,21 @@ import { ConnectionSheet, type ConnectionTarget } from './ConnectionSheet';
 import { ConnectorConnectionsCard } from './ConnectorConnectionsCard';
 import { t } from '../../i18n';
 import { entryState } from '../../api/plugin-extensions';
+import { datasetKeys, useDatasetSource } from '../../api/datasets';
+import { useSession } from '../../api/repo-context';
 
 const ICON: Record<DataSourceKind, LucideIcon> = { jdbc: Cable, analysis: Boxes, metadata: FileCode2, dsw: Database };
 const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
 
-/** Data sources: database connections, analysis schemas and metadata models, with export, edit (in Studio Models) and delete. */
-export function DataSourcesPage() {
+type ConnectionTab = 'sources' | 'cloud' | 'apis';
+
+/**
+ * Connections and models (CWBA-785, C2; "Data sources" before): database connections, analysis schemas and metadata
+ * models, with export, edit (in Studio Models) and delete; then, read only, the cloud storage shared with the user and
+ * the API connections datasets may read. Those are managed in Administration › Connections.
+ */
+export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?: (tab: 'cloud' | 'apis' | undefined) => void } = {}) {
+  const current: ConnectionTab = tab ?? 'sources';
   const sources = useDataSources();
   // The model editor an installed plugin declares (Studio Models, CWBA-314, CWBA-590), when the user may design models.
   const editor = useModelDesigner().data ?? undefined;
@@ -65,7 +74,7 @@ export function DataSourcesPage() {
     <div className="flex flex-col gap-5 pt-1">
       <header className="flex flex-wrap items-end gap-3">
         <h1 className="m-0 min-w-0 flex-1 text-[28px] font-extrabold tracking-[-0.02em]">{t('datasources.title')}</h1>
-        {designer && (
+        {current === 'sources' && designer && (
           // a console tab, so the rail and Home stay (CWBA-387)
           <Link
             to="/content"
@@ -77,11 +86,30 @@ export function DataSourcesPage() {
             {t('datasources.newModel')}
           </Link>
         )}
-        <Button variant="primary" size="sm" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setEditing({ kind: 'new' })}>
-          {t('datasources.newConnection')}
-        </Button>
+        {current === 'sources' && (
+          <Button variant="primary" size="sm" icon={<Plus size={15} aria-hidden="true" />} onClick={() => setEditing({ kind: 'new' })}>
+            {t('datasources.newConnection')}
+          </Button>
+        )}
       </header>
 
+      <Tabs
+        label={t('datasources.tabs.label')}
+        tabs={[
+          { id: 'sources', label: t('datasources.tabs.sources') },
+          { id: 'cloud', label: t('datasources.tabs.cloud') },
+          { id: 'apis', label: t('datasources.tabs.apis') },
+        ]}
+        value={current}
+        onChange={(next) => onTab?.(next === 'sources' ? undefined : next)}
+      >
+        {(shown) =>
+          shown === 'cloud' ? (
+            <SharedCloudList />
+          ) : shown === 'apis' ? (
+            <ApiNamesList />
+          ) : (
+      <div className="flex flex-col gap-5">
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-divider px-[18px] py-3.5">
           <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-control border border-border bg-surface px-3 sm:max-w-[320px]">
@@ -127,7 +155,7 @@ export function DataSourcesPage() {
             {sources.data.length ? t('datasources.noMatch') : t('datasources.none')}
           </p>
         ) : (
-          <ul aria-label={t('datasources.title')} className="m-0 list-none p-0">
+          <ul aria-label={t('datasources.listLabel')} className="m-0 list-none p-0">
             {visible.map((source) => {
               const Icon = ICON[source.kind];
               return (
@@ -192,6 +220,10 @@ export function DataSourcesPage() {
       </Card>
 
       <ConnectorConnectionsCard />
+      </div>
+          )
+        }
+      </Tabs>
 
       <ConnectionSheet target={editing} onClose={() => setEditing(null)} />
       <Dialog
@@ -214,6 +246,98 @@ export function DataSourcesPage() {
           </>
         }
       />
+    </div>
+  );
+}
+
+/** Administrators manage these in Administration › Connections; everyone else only sees them. */
+function ManageLink() {
+  const session = useSession();
+  if (session.data?.isAdministrator !== true) return null;
+  return (
+    <Link
+      to="/admin"
+      search={{ tab: 'connections' }}
+      className="inline-flex h-8 items-center gap-1.5 self-start rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-fg no-underline hover:bg-accent-soft"
+    >
+      <Settings size={15} aria-hidden="true" />
+      {t('datasources.shared.manage')}
+    </Link>
+  );
+}
+
+function SharedRows({ label, rows, icon: Icon }: { label: string; rows: { key: string; name: string; detail: string }[]; icon: LucideIcon }) {
+  return (
+    <ul aria-label={label} className="m-0 list-none p-0">
+      {rows.map((r) => (
+        <li key={r.key} className="flex items-center gap-3 border-t border-divider px-[18px] py-2.5 first:border-t-0">
+          <span aria-hidden="true" className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent">
+            <Icon size={16} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-semibold">{r.name}</span>
+            <span className="truncate text-[12.5px] text-fg-muted">{r.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The cloud storage shared with the user (names, types and what each allows; never an address or a secret). */
+function SharedCloudList() {
+  const api = useDatasetSource();
+  const shared = useQuery({ queryKey: datasetKeys.sharedCloudConnections, queryFn: ({ signal }) => api.sharedCloudConnections(signal) });
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-fg-soft">{t('datasources.shared.cloudIntro')}</p>
+      <ManageLink />
+      <Card className="overflow-hidden">
+        {shared.isPending ? (
+          <p className="m-0 px-[18px] py-10 text-fg-muted">{t('datasources.shared.loading')}</p>
+        ) : shared.isError ? (
+          <QueryError error={shared.error} onRetry={() => void shared.refetch()} />
+        ) : shared.data.length === 0 ? (
+          <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('datasources.shared.noCloud')}</p>
+        ) : (
+          <SharedRows
+            label={t('datasources.tabs.cloud')}
+            icon={Cloud}
+            rows={shared.data.map((c) => ({
+              key: c.id,
+              name: c.name,
+              detail: [c.type.toUpperCase(), ...c.access.map((a) => t(`datasources.shared.access.${a}`))].join(' · '),
+            }))}
+          />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/** The API connections datasets may read, by name only. */
+function ApiNamesList() {
+  const api = useDatasetSource();
+  const names = useQuery({ queryKey: datasetKeys.apiConnectionNames, queryFn: ({ signal }) => api.apiConnectionNames(signal) });
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="m-0 text-fg-soft">{t('datasources.shared.apisIntro')}</p>
+      <ManageLink />
+      <Card className="overflow-hidden">
+        {names.isPending ? (
+          <p className="m-0 px-[18px] py-10 text-fg-muted">{t('datasources.shared.loading')}</p>
+        ) : names.isError ? (
+          <QueryError error={names.error} onRetry={() => void names.refetch()} />
+        ) : names.data.length === 0 ? (
+          <p className="m-0 px-[18px] py-12 text-center text-fg-muted">{t('datasources.shared.noApis')}</p>
+        ) : (
+          <SharedRows
+            label={t('datasources.tabs.apis')}
+            icon={Globe}
+            rows={names.data.map((n) => ({ key: n, name: n, detail: t('datasources.shared.access.READ') }))}
+          />
+        )}
+      </Card>
     </div>
   );
 }

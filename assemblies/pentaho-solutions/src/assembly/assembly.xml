@@ -48,6 +48,14 @@
         <include>**</include>
       </includes>
     </fileSet>
+    <!-- CWBA-834: the report prompt's libraries, next to system/helix-prompt-libs/plugin.xml -->
+    <fileSet>
+      <directory>${prompt.libs.directory}/pentaho-cdf/js/compressed</directory>
+      <outputDirectory>pentaho-solutions/system/helix-prompt-libs/js</outputDirectory>
+      <includes>
+        <include>**</include>
+      </includes>
+    </fileSet>
   </fileSets>
 
   <dependencySets>

@@ -35,7 +35,8 @@ test('A file shared with a user is there for them, and is gone once it is not sh
 
   await sharing();
   await page.getByRole('switch', { name: "Use the folder's permissions" }).click();
-  await page.getByRole('button', { name: 'Remove Authenticated' }).click();
+  // the Authenticated role is shown as "Everyone who can sign in" in the Share dialog
+  await page.getByRole('button', { name: 'Remove Everyone who can sign in' }).click();
   await save();
   await readerSees(false);
 

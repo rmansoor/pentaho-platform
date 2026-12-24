@@ -118,6 +118,11 @@ public class PentahoSystemPluginManager implements IPluginManager {
   private ISystemConfig systemConfig;
   private final Logger logger = LoggerFactory.getLogger( getClass() );
   private final Set<IPluginManagerListener> listeners = new HashSet<>();
+  /**
+   * Ids of the plugins whose registration threw at the last reload (CWBA-838). Such a plugin can still be listed by
+   * {@link #getRegisteredPlugins()}: its {@link IPlatformPlugin} is registered before the steps that can fail.
+   */
+  private final Set<String> failedPlugins = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private ISystemConfig getSystemConfig() {
     if ( systemConfig == null ) {
@@ -232,6 +237,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
   public boolean reload( IPentahoSession session ) {
 
     boolean anyErrors = false;
+    failedPlugins.clear();
     IPluginProvider pluginProvider = PentahoSystem.get( IPluginProvider.class, "IPluginProvider", session );
     List<IPlatformPlugin> providedPlugins = Collections.emptyList();
     try {
@@ -290,6 +296,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
       } catch ( Throwable t ) {
         // this has been logged already
         anyErrors = true;
+        failedPlugins.add( plugin.getId() );
         String msg =
           Messages.getInstance().getErrorString( "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
         org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg, t );
@@ -303,6 +310,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
       } catch ( Throwable t ) {
         // this has been logged already
         anyErrors = true;
+        failedPlugins.add( plugin.getId() );
         String msg =
           Messages.getInstance().getErrorString( "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
         org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg, t );
@@ -1112,6 +1120,14 @@ public class PentahoSystemPluginManager implements IPluginManager {
       }
     }
     return null;
+  }
+
+  /**
+   * The ids of the plugins whose registration failed at the last reload, though {@link #getRegisteredPlugins()} may
+   * still list them (CWBA-838).
+   */
+  public Set<String> getFailedPlugins() {
+    return Set.copyOf( failedPlugins );
   }
 
   @Override
