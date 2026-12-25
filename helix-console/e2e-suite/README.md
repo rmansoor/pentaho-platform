@@ -48,6 +48,7 @@ How the local server is set up:
 - Its ports are `E2E_PORT` (8960), `E2E_SHUTDOWN_PORT` (8965) and `E2E_HSQLDB_PORT` (9960).
 - `server.sh` refuses a port in use and the ports of the team's shared servers.
 - It moves every HSQLDB URL off 9001, including the URLs without a port, and stops if one is left.
+- `harness/prepare-server.sh` applies the suite's own settings before the start: it lets pages on the server itself talk to an embedded dashboard (`embed-host-origins`). CI runs the same script.
 - It watches start-up in the logs only.
 - `down` stops only this server's Tomcat, by PID, and deletes `e2e-suite/.run`.
 
@@ -81,6 +82,7 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/admin.spec.ts` | CWBA-975 | users, roles, permissions, Administration pages |
 | `specs/files.spec.ts` | CWBA-976 | folders, rename, duplicate, move, trash, missing files, read-only folders |
 | `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
+| `specs/dashboards.spec.ts` | CWBA-982 | Studio Dashboards: filters, click-to-filter, details, building and saving, shared filtered links, embedding, Ask this dashboard (mock provider) |
 
 Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).
 

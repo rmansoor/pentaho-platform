@@ -179,7 +179,9 @@ jobs:
           PENTAHO_SMOKE_CONSOLE: '1'
           PENTAHO_SMOKE_KEEP: '1'
         run: |
-          PENTAHO_SMOKE_PREPARE="${SMOKE_PREPARE:-}" bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
+          # the suite's own settings, then the single sign-on variant's (CWBA-982)
+          E2E_ALSO_PREPARE="${SMOKE_PREPARE:-}" PENTAHO_SMOKE_PREPARE="$GITHUB_WORKSPACE/helix-console/e2e-suite/harness/prepare-server.sh" \
+            bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
             data-access analytics-studio studio-reporting studio-dashboards ${EXTRA_PLUGINS:-}
 
       # The published build has helix-rebrand's console; a pull request's tests need the pull request's console and
