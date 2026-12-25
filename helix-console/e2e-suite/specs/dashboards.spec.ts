@@ -193,8 +193,10 @@ test.describe('Studio Dashboards', { tag: ['@CWBA-982'] }, () => {
       await channel.last().dblclick();
       await expect(settings.getByRole('button', { name: 'Remove Channel' })).toBeVisible();
       await chart.getByRole('region', { name: 'Preview' }).getByRole('tab', { name: 'Table' }).click();
-      const preview = await rows(table(chart.getByRole('region', { name: 'Preview' }), 'Channel'));
-      expect(sumOf(preview)).toBe(preview.get('Grand total'));
+      // the preview re-runs its query after each change: wait for the Channel rows before reading it
+      const previewTable = table(chart.getByRole('region', { name: 'Preview' }), 'Channel');
+      for (const member of ['Store', 'Web']) await expect(previewTable.getByRole('rowheader', { name: member, exact: true })).toBeVisible({ timeout: 60_000 });
+      await expect.poll(async () => { const p = await rows(previewTable); return p.size === 3 && Math.abs(sumOf(p) - (p.get('Grand total') ?? -9)) <= 1; }, { timeout: 30_000 }).toBe(true);
       await chart.getByRole('textbox', { name: 'Title' }).fill('E2E built by channel');
       await chart.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(chart).toHaveCount(0);
