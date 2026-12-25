@@ -44,7 +44,7 @@ Aug 22, 2025  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
 Aug 17, 2025  Plum & Pine Orchard Wall Clock  Store  Y  $138.85
 
 
-Returns by Reason  Dec 22, 2026  Page 1 of 33
+Returns by Reason  <TODAY>  Page 1 of 33
 --- page 2
 Returned  Product  Channel  Restocked  Refund
 Jun 20, 2025  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
@@ -90,7 +90,7 @@ May 2, 2024  Hollow Creek Coastal Chef Knife  Store  Y  $117.01
 Apr 14, 2024  Marrow Lane Willow Hose Reel  Web  Y  $56.75
 Apr 13, 2024  Plum & Pine Ember Desk Organizer  Web  Y  $74.19
 
-Returns by Reason  Dec 22, 2026  Page 2 of 33
+Returns by Reason  <TODAY>  Page 2 of 33
 --- page 3
 Returned  Product  Channel  Restocked  Refund
 Mar 27, 2024  Marrow Lane Heritage Hanging  Store  Y  $89.03
@@ -137,7 +137,7 @@ Jan 13, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $182.38
 Jan 10, 2023  Fernhill Juniper Kettle  Store  Y  $114.99
 Jan 10, 2023  Larkfield Home Orchard Tulip Bulbs  Web  Y  $10.49
 
-Returns by Reason  Dec 22, 2026  Page 3 of 33
+Returns by Reason  <TODAY>  Page 3 of 33
 --- page 4
 Returned  Product  Channel  Restocked  Refund
 Dec 19, 2022  Oakbarrel Meadow Round Rug  Store  Y  $81.98
@@ -184,7 +184,7 @@ Sep 30, 2026  Plum & Pine Maple Bread Knife  Store  Y  $39.85
 Sep 27, 2026  Tidewater Sage Cat Tree  Web  Y  $60.39
 Sep 23, 2026  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
 
-Returns by Reason  Dec 22, 2026  Page 4 of 33
+Returns by Reason  <TODAY>  Page 4 of 33
 --- page 5
 Returned  Product  Channel  Restocked  Refund
 Sep 13, 2026  Fernhill Linen Room Spray  Store  Y  $19.06
@@ -230,7 +230,7 @@ Blanket
 Feb 7, 2026  Oakbarrel Juniper Glass Jar Set  Web  Y  $20.98
 
 
-Returns by Reason  Dec 22, 2026  Page 5 of 33
+Returns by Reason  <TODAY>  Page 5 of 33
 --- page 6
 Returned  Product  Channel  Restocked  Refund
 Feb 2, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
@@ -276,7 +276,7 @@ Heater
 Oct 10, 2025  Plum & Pine Copper Bolster  Store  Y  $84.78
 Oct 10, 2025  Plum & Pine Orchard Wall Clock  Store  Y  $138.85
 
-Returns by Reason  Dec 22, 2026  Page 6 of 33
+Returns by Reason  <TODAY>  Page 6 of 33
 --- page 7
 Returned  Product  Channel  Restocked  Refund
 Oct 4, 2025  Tidewater Classic Runner  Web  Y  $99.63
@@ -324,7 +324,7 @@ Bed
 Apr 23, 2025  Fernhill Juniper Kettle  Store  Y  $121.89
 
 
-Returns by Reason  Dec 22, 2026  Page 7 of 33
+Returns by Reason  <TODAY>  Page 7 of 33
 --- page 8
 Returned  Product  Channel  Restocked  Refund
 Apr 22, 2025  Plum & Pine Slate Travel Bowl  Store  Y  $110.22
@@ -372,7 +372,7 @@ Nov 26, 2024  Kestrel Linen Cleaver  Web  Y  $326.46
 Nov 25, 2024  Larkfield Home Copper Lounge  Web  Y  $575.57
 Chair
 Nov 24, 2024  Fernhill Heritage Lantern  Web  Y  $37.09
-Returns by Reason  Dec 22, 2026  Page 8 of 33
+Returns by Reason  <TODAY>  Page 8 of 33
 --- page 9
 Returned  Product  Channel  Restocked  Refund
 Nov 24, 2024  Plum & Pine Classic Shag Rug  Web  Y  $221.53
@@ -420,7 +420,7 @@ May 31, 2024  Hollow Creek Ember Floor Pillow  Store  Y  $139.06
 
 
 
-Returns by Reason  Dec 22, 2026  Page 9 of 33
+Returns by Reason  <TODAY>  Page 9 of 33
 --- page 10
 Returned  Product  Channel  Restocked  Refund
 May 21, 2024  Larkfield Home Sage Orthopedic  Web  Y  $77.37
@@ -467,7 +467,7 @@ Dec 13, 2023  Fernhill Sage Coffee Maker  Store  Y  $42.39
 Dec 12, 2023  Fernhill Juniper Kettle  Web  Y  $243.78
 Dec 3, 2023  Oakbarrel Alpine Porch Sconce  Store  Y  $79.49
 
-Returns by Reason  Dec 22, 2026  Page 10 of 33
+Returns by Reason  <TODAY>  Page 10 of 33
 --- page 11
 Returned  Product  Channel  Restocked  Refund
 Dec 3, 2023  Plum & Pine Orchard Arc Lamp  Web  Y  $19.50
@@ -513,7 +513,7 @@ Jun 9, 2023  Kestrel Coastal Sheet Pan Set  Store  Y  $155.81
 Jun 7, 2023  Larkfield Home Meadow Fire  Web  Y  $234.25
 Column
 
-Returns by Reason  Dec 22, 2026  Page 11 of 33
+Returns by Reason  <TODAY>  Page 11 of 33
 --- page 12
 Returned  Product  Channel  Restocked  Refund
 Jun 4, 2023  Tidewater Alpine Candle Trio  Store  Y  $19.60
@@ -561,7 +561,7 @@ Dec 25, 2022  Tidewater Sage Toaster Oven  Store  Y  $49.49
 
 
 
-Returns by Reason  Dec 22, 2026  Page 12 of 33
+Returns by Reason  <TODAY>  Page 12 of 33
 --- page 13
 Returned  Product  Channel  Restocked  Refund
 Dec 23, 2022  Larkfield Home Orchard Griddle  Store  Y  $55.99
@@ -607,7 +607,7 @@ Apr 19, 2022  Fernhill Heritage Lantern  Store  Y  $29.74
 Apr 18, 2022  Marrow Lane Willow Hose Reel  Web  Y  $53.54
 Apr 14, 2022  Fernhill Orchard Canvas Print  Store  Y  $17.59
 Apr 13, 2022  Marrow Lane Sage Wall Heater  Store  Y  $228.79
-Returns by Reason  Dec 22, 2026  Page 13 of 33
+Returns by Reason  <TODAY>  Page 13 of 33
 --- page 14
 Returned  Product  Channel  Restocked  Refund
 Apr 5, 2022  Fernhill Sage Coffee Maker  Store  Y  $39.99
@@ -655,7 +655,7 @@ Aug 22, 2026  Oakbarrel Meadow Metal Sign  Web  N  $37.30
 Aug 22, 2026  Plum & Pine Heritage Shelf Set  Store  N  $28.61
 
 
-Returns by Reason  Dec 22, 2026  Page 14 of 33
+Returns by Reason  <TODAY>  Page 14 of 33
 --- page 15
 Returned  Product  Channel  Restocked  Refund
 Aug 1, 2026  Marrow Lane Heritage Hanging  Web  N  $56.98
@@ -703,7 +703,7 @@ Jan 11, 2026  Marrow Lane Copper Standing  Store  N  $486.51
 Heater
 
 
-Returns by Reason  Dec 22, 2026  Page 15 of 33
+Returns by Reason  <TODAY>  Page 15 of 33
 --- page 16
 Returned  Product  Channel  Restocked  Refund
 Jan 4, 2026  Marrow Lane Classic Pyramid  Store  N  $157.72
@@ -751,7 +751,7 @@ Chair
 Jan 6, 2025  Larkfield Home Meadow Fire  Store  N  $234.25
 Column
 
-Returns by Reason  Dec 22, 2026  Page 16 of 33
+Returns by Reason  <TODAY>  Page 16 of 33
 --- page 17
 Returned  Product  Channel  Restocked  Refund
 Jan 1, 2025  Kestrel Linen Chew Toy Set  Web  N  $31.79
@@ -799,7 +799,7 @@ Smoker
 
 
 
-Returns by Reason  Dec 22, 2026  Page 17 of 33
+Returns by Reason  <TODAY>  Page 17 of 33
 --- page 18
 Returned  Product  Channel  Restocked  Refund
 Feb 15, 2024  Larkfield Home Juniper Notebook  Store  N  $34.95
@@ -847,7 +847,7 @@ Jun 18, 2023  Kestrel Summit Solar Spotlight  Store  N  $38.14
 Jun 11, 2023  Oakbarrel Orchard Path Light  Store  N  $90.09
 
 
-Returns by Reason  Dec 22, 2026  Page 18 of 33
+Returns by Reason  <TODAY>  Page 18 of 33
 --- page 19
 Returned  Product  Channel  Restocked  Refund
 May 29, 2023  Fernhill Juniper Kettle  Web  N  $195.02
@@ -892,7 +892,7 @@ Column
 Damaged in  $36,264.40
 shipping total
 Return Reason: Defective
-Returns by Reason  Dec 22, 2026  Page 19 of 33
+Returns by Reason  <TODAY>  Page 19 of 33
 --- page 20
 Returned  Product  Channel  Restocked  Refund
 Nov 7, 2026  Fernhill Juniper Kettle  Store  N  $243.78
@@ -938,7 +938,7 @@ Dec 4, 2025  Oakbarrel Juniper Glass Jar Set  Store  N  $23.31
 Nov 22, 2025  Oakbarrel Summit Hanging Basket  Store  N  $29.67
 Nov 20, 2025  Plum & Pine Orchard Wall Clock  Web  N  $416.55
 
-Returns by Reason  Dec 22, 2026  Page 20 of 33
+Returns by Reason  <TODAY>  Page 20 of 33
 --- page 21
 Returned  Product  Channel  Restocked  Refund
 Nov 15, 2025  Tidewater Classic Runner  Store  N  $99.63
@@ -986,7 +986,7 @@ Dec 23, 2024  Marrow Lane Classic Pyramid  Store  N  $197.15
 Heater
 Nov 21, 2024  Larkfield Home Meadow Fire  Store  N  $234.25
 Column
-Returns by Reason  Dec 22, 2026  Page 21 of 33
+Returns by Reason  <TODAY>  Page 21 of 33
 --- page 22
 Returned  Product  Channel  Restocked  Refund
 Oct 28, 2024  Marrow Lane Sage Wall Heater  Store  N  $303.15
@@ -1032,7 +1032,7 @@ Sep 26, 2023  Marrow Lane Orchard Slow Cooker  Web  N  $500.30
 Sep 4, 2023  Marrow Lane Classic Cooling Mat  Store  N  $80.54
 Aug 31, 2023  Tidewater Sage Toaster Oven  Web  N  $69.95
 
-Returns by Reason  Dec 22, 2026  Page 22 of 33
+Returns by Reason  <TODAY>  Page 22 of 33
 --- page 23
 Returned  Product  Channel  Restocked  Refund
 Aug 22, 2023  Fernhill Sage Coffee Maker  Store  N  $127.17
@@ -1080,7 +1080,7 @@ Pan
 Apr 23, 2022  Fernhill Juniper Kettle  Web  N  $229.98
 
 
-Returns by Reason  Dec 22, 2026  Page 23 of 33
+Returns by Reason  <TODAY>  Page 23 of 33
 --- page 24
 Returned  Product  Channel  Restocked  Refund
 Apr 16, 2022  Hollow Creek Coastal Throw  Web  N  $50.99
@@ -1126,7 +1126,7 @@ Smoker
 Apr 26, 2026  Larkfield Home Meadow Griddle  Store  Y  $1,835.90
 Apr 9, 2026  Hollow Creek Cedar Window Box  Web  Y  $14.83
 
-Returns by Reason  Dec 22, 2026  Page 24 of 33
+Returns by Reason  <TODAY>  Page 24 of 33
 --- page 25
 Returned  Product  Channel  Restocked  Refund
 Mar 25, 2026  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
@@ -1174,7 +1174,7 @@ Jul 20, 2025  Kestrel Ember Herb Seed Pack  Store  Y  $16.94
 Jul 19, 2025  Larkfield Home Heritage Pellet  Web  Y  $485.88
 Smoker
 
-Returns by Reason  Dec 22, 2026  Page 25 of 33
+Returns by Reason  <TODAY>  Page 25 of 33
 --- page 26
 Returned  Product  Channel  Restocked  Refund
 Jul 14, 2025  Tidewater Heritage Diffuser  Web  Y  $25.43
@@ -1220,7 +1220,7 @@ Dec 25, 2024  Fernhill Meadow Soy Candle  Store  Y  $16.95
 Dec 23, 2024  Fernhill Orchard Canvas Print  Store  Y  $59.44
 Dec 23, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $148.38
 
-Returns by Reason  Dec 22, 2026  Page 26 of 33
+Returns by Reason  <TODAY>  Page 26 of 33
 --- page 27
 Returned  Product  Channel  Restocked  Refund
 Dec 16, 2024  Tidewater Heritage Diffuser  Web  Y  $25.43
@@ -1268,7 +1268,7 @@ Mar 24, 2024  Fernhill Heritage Lantern  Web  Y  $37.09
 Mar 12, 2024  Plum & Pine Orchard Arc Lamp  Store  Y  $24.37
 Mar 7, 2024  Plum & Pine Harbor Reading Light  Store  Y  $36.03
 
-Returns by Reason  Dec 22, 2026  Page 27 of 33
+Returns by Reason  <TODAY>  Page 27 of 33
 --- page 28
 Returned  Product  Channel  Restocked  Refund
 Feb 29, 2024  Larkfield Home Classic Charcoal  Store  Y  $657.19
@@ -1314,7 +1314,7 @@ Aug 8, 2023  Plum & Pine Copper Bolster  Store  Y  $33.91
 Aug 6, 2023  Plum & Pine Summit Tunnel  Store  Y  $71.01
 Aug 5, 2023  Oakbarrel Alpine Porch Sconce  Store  Y  $84.79
 Jun 25, 2023  Kestrel Everyday Desk Mat  Web  Y  $67.83
-Returns by Reason  Dec 22, 2026  Page 28 of 33
+Returns by Reason  <TODAY>  Page 28 of 33
 --- page 29
 Returned  Product  Channel  Restocked  Refund
 Jun 19, 2023  Plum & Pine Copper Bolster  Store  Y  $84.78
@@ -1362,7 +1362,7 @@ Sep 12, 2022  Kestrel Linen Cleaver  Store  Y  $246.38
 Sep 11, 2022  Marrow Lane Slate Area Rug  Store  Y  $269.59
 Aug 30, 2022  Tidewater Sage Incense Set  Store  Y  $10.49
 
-Returns by Reason  Dec 22, 2026  Page 29 of 33
+Returns by Reason  <TODAY>  Page 29 of 33
 --- page 30
 Returned  Product  Channel  Restocked  Refund
 Aug 20, 2022  Tidewater Everyday Smoker Box  Store  Y  $1,169.97
@@ -1410,7 +1410,7 @@ Feb 11, 2022  Kestrel Heritage Wheelbarrow  Store  Y  $46.99
 Feb 5, 2022  Plum & Pine Cedar Watering Can  Store  Y  $21.99
 
 
-Returns by Reason  Dec 22, 2026  Page 30 of 33
+Returns by Reason  <TODAY>  Page 30 of 33
 --- page 31
 Returned  Product  Channel  Restocked  Refund
 Jan 31, 2022  Larkfield Home Harbor Quilt  Store  Y  $81.99
@@ -1457,7 +1457,7 @@ Jul 14, 2025  Hollow Creek Slate Trough Planter  Store  Y  $52.99
 Jun 28, 2025  Oakbarrel Classic Air Fryer  Store  Y  $158.99
 Jun 16, 2025  Hollow Creek Slate Trough Planter  Web  Y  $52.99
 
-Returns by Reason  Dec 22, 2026  Page 31 of 33
+Returns by Reason  <TODAY>  Page 31 of 33
 --- page 32
 Returned  Product  Channel  Restocked  Refund
 Jun 5, 2025  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
@@ -1505,7 +1505,7 @@ Nov 22, 2023  Oakbarrel Ember Adirondack Chair  Store  Y  $342.37
 Nov 7, 2023  Plum & Pine Harbor Stand Mixer  Web  Y  $129.30
 Oct 19, 2023  Plum & Pine Willow Blender  Store  Y  $32.85
 
-Returns by Reason  Dec 22, 2026  Page 32 of 33
+Returns by Reason  <TODAY>  Page 32 of 33
 --- page 33
 Returned  Product  Channel  Restocked  Refund
 Aug 24, 2023  Oakbarrel Juniper Dining Set  Store  Y  $486.53
@@ -1551,4 +1551,4 @@ Grand total  $192,471.84
 
 
 
-Returns by Reason  Dec 22, 2026  Page 33 of 33
+Returns by Reason  <TODAY>  Page 33 of 33

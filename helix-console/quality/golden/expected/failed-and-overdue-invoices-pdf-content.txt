@@ -63,7 +63,7 @@ INV-0125060  Sep 15, 2026  Quantum Clinics Inc.  Failed  $744.48
 INV-0125007  Sep 13, 2026  Pioneer Analytics BV  Failed  $537.68
 INV-0125013  Sep 13, 2026  River Security  Failed  $98.56
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 1 of 13
+Failed and Overdue Invoices  <TODAY>  Page 1 of 13
 --- page 2
 Invoice  Date  Account  Status  Total
 INV-0124994  Sep 12, 2026  Kestrel Capital Inc.  Failed  $7,997.62
@@ -131,7 +131,7 @@ INV-0122699  Jun 17, 2026  Silver Legal Co.  Failed  $390.00
 INV-0122671  Jun 16, 2026  Apex Digital BV  Failed  $95.04
 INV-0122673  Jun 16, 2026  Echo Learning BV  Failed  $120.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 2 of 13
+Failed and Overdue Invoices  <TODAY>  Page 2 of 13
 --- page 3
 Invoice  Date  Account  Status  Total
 INV-0122649  Jun 15, 2026  Pine Apparel Pty Ltd  Failed  $96.00
@@ -199,7 +199,7 @@ INV-0120350  Mar 17, 2026  Pine Foods  Failed  $66.00
 INV-0120327  Mar 16, 2026  Clear Analytics BV  Failed  $380.16
 INV-0120330  Mar 16, 2026  Lark Data LLC  Failed  $727.32
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 3 of 13
+Failed and Overdue Invoices  <TODAY>  Page 3 of 13
 --- page 4
 Invoice  Date  Account  Status  Total
 INV-0120301  Mar 15, 2026  Indigo Data GmbH  Failed  $9,184.56
@@ -267,7 +267,7 @@ INV-0117930  Dec 4, 2025  Umbra Ventures Pty Ltd  Failed  $3,613.72
 INV-0117876  Dec 2, 2025  Kite Bio Inc.  Failed  $60.00
 INV-0117765  Nov 28, 2025  Green Networks Ltd.  Failed  $220.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 4 of 13
+Failed and Overdue Invoices  <TODAY>  Page 4 of 13
 --- page 5
 Invoice  Date  Account  Status  Total
 INV-0117808  Nov 28, 2025  Apex Clinics S.A.  Failed  $362.88
@@ -335,7 +335,7 @@ INV-0115832  Aug 28, 2025  Vantage AI Co.  Failed  $242.00
 INV-0115866  Aug 28, 2025  Arc AI BV  Failed  $96.00
 INV-0115869  Aug 28, 2025  Bright Travel  Failed  $60.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 5 of 13
+Failed and Overdue Invoices  <TODAY>  Page 5 of 13
 --- page 6
 Invoice  Date  Account  Status  Total
 INV-0115714  Aug 22, 2025  Granite Dynamics Co.  Failed  $748.00
@@ -403,7 +403,7 @@ INV-0113327  Apr 18, 2025  Willow Academy S.A.  Failed  $43.20
 INV-0113332  Apr 18, 2025  Quantum Legal LLC  Failed  $190.08
 INV-0113280  Apr 16, 2025  Vertex Travel Ltd.  Failed  $213.84
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 6 of 13
+Failed and Overdue Invoices  <TODAY>  Page 6 of 13
 --- page 7
 Invoice  Date  Account  Status  Total
 INV-0113170  Apr 10, 2025  Summit Cloud  Failed  $468.00
@@ -471,7 +471,7 @@ INV-0110509  Nov 11, 2024  Maple Bio Ltd.  Failed  $10.00
 INV-0110511  Nov 11, 2024  Falcon Legal  Failed  $32.40
 INV-0110459  Nov 8, 2024  Clear Digital S.A.  Failed  $2,480.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 7 of 13
+Failed and Overdue Invoices  <TODAY>  Page 7 of 13
 --- page 8
 Invoice  Date  Account  Status  Total
 INV-0110447  Nov 7, 2024  Mesa Consulting Pty Ltd  Failed  $70.00
@@ -539,7 +539,7 @@ INV-0107829  May 18, 2024  Bright Cloud  Failed  $612.00
 INV-0107810  May 17, 2024  Kestrel Capital  Failed  $1,792.00
 INV-0107667  May 7, 2024  Vantage Data LLC  Failed  $60.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 8 of 13
+Failed and Overdue Invoices  <TODAY>  Page 8 of 13
 --- page 9
 Invoice  Date  Account  Status  Total
 INV-0107614  May 3, 2024  Zenith Data GmbH  Failed  $248.40
@@ -607,7 +607,7 @@ INV-0105337  Oct 25, 2023  Juniper Design Ltd.  Failed  $491.40
 INV-0105304  Oct 22, 2023  Crest Digital BV  Failed  $1,447.26
 INV-0105307  Oct 22, 2023  Juniper Partners Ltd.  Failed  $130.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 9 of 13
+Failed and Overdue Invoices  <TODAY>  Page 9 of 13
 --- page 10
 Invoice  Date  Account  Status  Total
 INV-0105273  Oct 20, 2023  North Digital S.A.  Failed  $60.00
@@ -675,7 +675,7 @@ INV-0103012  Feb 28, 2023  Ember Analytics S.A.  Failed  $1,674.62
 INV-0102954  Feb 22, 2023  Lark Energy Ltd.  Failed  $50.00
 INV-0102922  Feb 18, 2023  Summit Design S.A.  Failed  $40.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 10 of 13
+Failed and Overdue Invoices  <TODAY>  Page 10 of 13
 --- page 11
 Invoice  Date  Account  Status  Total
 INV-0102898  Feb 16, 2023  Apex Supply  Failed  $6,120.00
@@ -743,7 +743,7 @@ INV-0100708  Apr 28, 2022  Harbor AI GmbH  Failed  $60.00
 INV-0100649  Apr 21, 2022  Crest Systems  Failed  $194.40
 INV-0100552  Apr 4, 2022  Polar Apparel Pty Ltd  Failed  $110.00
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 11 of 13
+Failed and Overdue Invoices  <TODAY>  Page 11 of 13
 --- page 12
 Invoice  Date  Account  Status  Total
 INV-0100466  Mar 21, 2022  Falcon Cloud  Failed  $456.00
@@ -811,7 +811,7 @@ INV-0126911  Nov 17, 2026  Sol Robotics GmbH  Open  $258,660.00
 INV-0126863  Nov 16, 2026  Bright Consulting Inc.  Open  $34,476.29
 INV-0126866  Nov 16, 2026  Umbra Group BV  Open  $9,955.48
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 12 of 13
+Failed and Overdue Invoices  <TODAY>  Page 12 of 13
 --- page 13
 Invoice  Date  Account  Status  Total
 INV-0126823  Nov 15, 2026  Harbor Apparel Inc.  Open  $136,468.80
@@ -855,4 +855,4 @@ Grand total  $5,331,796.49
 
 
 
-Failed and Overdue Invoices  Dec 22, 2026  Page 13 of 13
+Failed and Overdue Invoices  <TODAY>  Page 13 of 13

@@ -19,6 +19,7 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentMatcher;
+import org.pentaho.platform.api.engine.IAuthorizationAction;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.IPentahoSession;
@@ -39,6 +40,7 @@ import org.pentaho.platform.security.policy.rolebased.RoleBindingStruct;
 import org.pentaho.platform.web.http.api.resources.LogicalRoleAssignment;
 import org.pentaho.platform.web.http.api.resources.LogicalRoleAssignments;
 import org.pentaho.platform.web.http.api.resources.RoleListWrapper;
+import org.pentaho.platform.web.http.api.resources.LocalizedLogicalRoleName;
 import org.pentaho.platform.web.http.api.resources.SystemRolesMap;
 import org.pentaho.platform.web.http.api.resources.User;
 import org.pentaho.platform.web.http.api.resources.UserListWrapper;
@@ -57,6 +59,7 @@ import java.util.Properties;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.argThat;
@@ -490,6 +493,51 @@ public class UserRoleDaoServiceTest {
     assert ( 1 == validateMap.getLocalizedRoleNames().size() );
     assertEquals( "testEntry", validateMap.getLocalizedRoleNames().get( 0 ).getRoleName() );
     assertEquals( "testValue", validateMap.getLocalizedRoleNames().get( 0 ).getLocalizedName() );
+  }
+
+  // CWBA-852: each permission carries its description in the request's language, plugin permissions included
+  @Test
+  public void testGetRoleBindingStructDescriptions() {
+    setupMockSessionUser( SESSION_USER_NAME, true );
+
+    Map<String, String> names = new HashMap<>();
+    names.put( "org.pentaho.repository.read", "Read Content" );
+    names.put( "com.example.plugin.use", "Use the plugin" );
+    names.put( "org.example.none", "No description" );
+    names.put( "org.example.broken", "Broken bundle" );
+    RoleBindingStruct roleBindingStruct = mock( RoleBindingStruct.class );
+    roleBindingStruct.logicalRoleNameMap = names;
+    roleBindingStruct.bindingMap = new HashMap<>();
+    roleBindingStruct.immutableRoles = new HashSet<>();
+    IRoleAuthorizationPolicyRoleBindingDao roleBindingDao = mock( IRoleAuthorizationPolicyRoleBindingDao.class );
+    when( roleBindingDao.getRoleBindingStruct( nullable( String.class ) ) ).thenReturn( roleBindingStruct );
+    PentahoSystem.registerObject( roleBindingDao );
+
+    PentahoSystem.registerObject( action( "org.pentaho.repository.read", "de", "Inhalte lesen" ) );
+    PentahoSystem.registerObject( action( "com.example.plugin.use", "de", "Das Plugin nutzen" ) );
+    PentahoSystem.registerObject( action( "org.example.none", "de", "" ) );
+    IAuthorizationAction broken = action( "org.example.broken", "de", null );
+    when( broken.getLocalizedDescription( "de" ) ).thenThrow( new java.util.MissingResourceException( "x", "y", "z" ) );
+    PentahoSystem.registerObject( broken );
+
+    Map<String, LocalizedLogicalRoleName> byName = new HashMap<>();
+    for ( LocalizedLogicalRoleName n : userRoleService.getRoleBindingStruct( "de" ).getLocalizedRoleNames() ) {
+      byName.put( n.getRoleName(), n );
+    }
+
+    assertEquals( 4, byName.size() );
+    assertEquals( "Inhalte lesen", byName.get( "org.pentaho.repository.read" ).getDescription() );
+    assertEquals( "Read Content", byName.get( "org.pentaho.repository.read" ).getLocalizedName() );
+    assertEquals( "Das Plugin nutzen", byName.get( "com.example.plugin.use" ).getDescription() );
+    assertNull( byName.get( "org.example.none" ).getDescription() );
+    assertNull( byName.get( "org.example.broken" ).getDescription() );
+  }
+
+  private static IAuthorizationAction action( String name, String locale, String description ) {
+    IAuthorizationAction action = mock( IAuthorizationAction.class );
+    when( action.getName() ).thenReturn( name );
+    when( action.getLocalizedDescription( locale ) ).thenReturn( description );
+    return action;
   }
 
   @Test( expected = SecurityException.class )

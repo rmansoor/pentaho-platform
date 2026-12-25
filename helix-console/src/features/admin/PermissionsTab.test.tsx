@@ -7,6 +7,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { parseRolePermissions } from '../../api/admin';
+import { groupPermissions } from './PermissionsTab';
 
 describe('Permissions', () => {
   it('shows a roles × permissions matrix, locks immutable roles, and saves one role per change', async () => {
@@ -130,5 +131,38 @@ describe('parseRolePermissions', () => {
     ]);
     // without the list of roles nothing is marked
     expect(parseRolePermissions({ assignments: { roleName: 'SysAdmin', immutable: true } }).roles[0]!.system).toBeUndefined();
+  });
+
+  // CWBA-852: the server sends each permission's description in the user's language
+  it('keeps the description the server sends, and none when it is empty or missing', () => {
+    const parsed = parseRolePermissions({
+      localizedRoleNames: [
+        { roleName: 'com.example.reports.share', localizedName: 'Share Reports', description: ' Share reports with other users. ' },
+        { roleName: 'org.example.none', localizedName: 'No text', description: '' },
+        { roleName: 'org.pentaho.repository.read', localizedName: 'Read Content' },
+      ],
+    });
+    expect(parsed.permissions).toEqual([
+      { id: 'com.example.reports.share', label: 'Share Reports', description: 'Share reports with other users.' },
+      { id: 'org.example.none', label: 'No text' },
+      { id: 'org.pentaho.repository.read', label: 'Read Content' },
+    ]);
+  });
+});
+
+describe('groupPermissions', () => {
+  it("explains a plugin's permission with the server's text, and the platform's own with the console's", () => {
+    const groups = groupPermissions([
+      { id: 'org.pentaho.repository.execute', label: 'Execute', description: 'Allows execution of transformations.' },
+      { id: 'com.example.reports.share', label: 'Share Reports', description: 'Share reports with other users.' },
+      { id: 'org.example.none', label: 'No text' },
+    ]);
+    const help = Object.fromEntries(groups.flatMap((g) => g.permissions.map((p) => [p.id, p.help])));
+    expect(help).toEqual({
+      'org.pentaho.repository.execute': 'Run pipelines (transformations and jobs), directly or on a schedule.',
+      'com.example.reports.share': 'Share reports with other users.',
+      'org.example.none': undefined,
+    });
+    expect(groups.map((g) => g.group)).toEqual(['content', 'other']);
   });
 });

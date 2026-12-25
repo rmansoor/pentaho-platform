@@ -38,9 +38,7 @@ Reports are rendered with fixed parameter values (`reports.ts`), never with a de
 
 ## Known bugs kept in the goldens
 
-A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, one issue per note), so its fix shows up as an intended difference. The Steel Wheels reports and their notes (CWBA-487, CWBA-488, CWBA-497) were replaced by the new sample reports (CWBA-525).
-
-- CWBA-960: the 13 reports made from Quick reports (Order Sheet, Returns by Reason, Sales Review, Stock-outs, Store Scorecard, Top Products, Critical Lab Results, Denied Claims Worklist, Inpatient Discharge Register, Service Line Financial Summary, Account Health Register, Churned Accounts by Reason, Failed and Overdue Invoices) print the day they were saved in their page footer.
+A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, one issue per note), so its fix shows up as an intended difference. None today: the Steel Wheels reports and their notes (CWBA-487, CWBA-488, CWBA-497) were replaced by the new sample reports (CWBA-525).
 
 ## The fast CSV export
 
