@@ -46,6 +46,39 @@ public class SystemPathXmlPluginProviderTest {
   @Rule
   public TemporaryFolder tempFolder = new TemporaryFolder();
 
+  private List<IPlatformPlugin> readPlugin( String pluginXmlText ) throws Exception {
+    File pluginDir = tempFolder.newFolder( "readPlugin" + System.nanoTime() );
+    new File( pluginDir, "plugin.xml" ).createNewFile();
+    List<IPlatformPlugin> plugins = new ArrayList<>();
+    IPentahoSession session = Mockito.mock( IPentahoSession.class );
+    try ( MockedStatic<ActionSequenceResource> mockedStatic = Mockito.mockStatic( ActionSequenceResource.class ) ) {
+      mockedStatic.when( () -> ActionSequenceResource.getInputStream( anyString(), any() ) )
+        .thenReturn( new ByteArrayInputStream( pluginXmlText.getBytes() ) );
+      systemPathXmlPluginProvider.processDirectory( plugins, pluginDir, session );
+    }
+    return plugins;
+  }
+
+  @Test
+  public void testRequiresPlugin_listsTheRequiredPluginsInOrderWithoutRepeats() throws Exception {
+    List<IPlatformPlugin> plugins = readPlugin( "<plugin title=\"designer\" name=\"designer\">"
+      + "<requires-plugin id=\"reporting\"/><requires-plugin id=\" other \"/><requires-plugin id=\"reporting\"/></plugin>" );
+    assertEquals( 1, plugins.size() );
+    assertEquals( java.util.Arrays.asList( "reporting", "other" ), ( (PlatformPlugin) plugins.get( 0 ) ).getRequiredPluginIds() );
+  }
+
+  @Test
+  public void testRequiresPlugin_isEmptyWhenNothingIsDeclared() throws Exception {
+    List<IPlatformPlugin> plugins = readPlugin( "<plugin title=\"runtime\" name=\"runtime\"></plugin>" );
+    assertTrue( ( (PlatformPlugin) plugins.get( 0 ) ).getRequiredPluginIds().isEmpty() );
+  }
+
+  @Test
+  public void testRequiresPlugin_ignoresAnElementWithoutAnId() throws Exception {
+    List<IPlatformPlugin> plugins = readPlugin( "<plugin title=\"d\" name=\"d\"><requires-plugin/></plugin>" );
+    assertTrue( ( (PlatformPlugin) plugins.get( 0 ) ).getRequiredPluginIds().isEmpty() );
+  }
+
   @Test
   public void testProcessDirectory_withPluginXml() throws Exception {
     File pluginDir = tempFolder.newFolder( "testPlugin" );
