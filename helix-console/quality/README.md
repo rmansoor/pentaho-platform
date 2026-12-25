@@ -51,6 +51,12 @@ Three things keep the first download small (CWBA-597). Keep them that way:
 - **Messages are parsed at build time** (`precompile-messages.ts`), so the build has no ICU parser. A message
   that isn't valid ICU fails the build.
 
+Splitting code out does not always help (CWBA-992). Each file the first page loads has its own import/export glue
+and is compressed on its own. A split that cuts through code the shell shares (the command palette, a menu
+handler) makes the bundler move that shared code into more small first-download files, and the total grows. Split
+self-contained pieces, like the sign-in-again dialog (`SessionRecovery` loads `SessionExpiredDialog`), and compare
+the exact bytes before and after.
+
 ## Accessibility
 
 `axe.gate.ts` opens each screen in `screens.ts`, light and dark, on a build that uses the sample data in
