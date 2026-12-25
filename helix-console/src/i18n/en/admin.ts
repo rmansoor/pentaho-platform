@@ -25,6 +25,9 @@ export const admin = {
   connectorDrivers: {
     title: 'Connector drivers',
     intro: 'These connectors use a driver you supply. Download it from the vendor and upload it here. Only builds the connector accepts are kept.',
+    none: 'No installed connector needs a driver you supply.',
+    noneHint: 'A connector that needs one is listed here once its plugin is installed.',
+    openPlugins: 'Installed plugins',
     loaded: 'In use',
     waiting: 'Waiting for its driver',
     expects: 'Expects: {files}',
@@ -55,6 +58,7 @@ export const admin = {
     licence: 'Licence: {licence}',
     installed: 'installed by {by} on {at} ({how})',
   },
+  pipelineSettings: { title: 'Pipeline settings', text: 'Execution policy, folders and assistant settings are on the Pipelines start page.', open: 'Open Pipelines' },
   plugins: {
     loading: 'Loading plugins…',
     caption: 'Installed plugins',
@@ -101,12 +105,9 @@ export const admin = {
     refused: '{file} can’t be installed: {why}',
     turnOn: 'Turn on',
     turnOff: 'Turn off',
-    turnOnNamed: 'Turn on {name}',
-    turnOffNamed: 'Turn off {name}',
     rollBack: 'Roll back',
-    rollBackNamed: 'Roll back {name}',
     remove: 'Remove',
-    removeNamed: 'Remove {name}',
+    moreFor: 'More actions for {name}',
     cancelChange: 'Cancel the change to {name}',
     changeBy: 'by {user}',
     change: {
@@ -337,6 +338,24 @@ export const admin = {
     deleteTitle: 'Delete role {name}?',
     deleteAdministrator: 'Members lose administrator rights, and sharing entries for this role are removed. This can lock everyone out of administration.',
     deleteDescription: 'Members lose what the role gave them, and sharing entries for this role are removed.',
+  },
+  /** The old samples' clean-up (CWBA-525): Steel Wheels and SampleData on a server updated from a version that had them. */
+  legacy: {
+    open: 'Old samples…',
+    title: 'Old samples',
+    intro: 'This server still has the Steel Wheels samples or the SampleData database of an earlier version. See what can go, then remove it.',
+    short: 'Steel Wheels and SampleData, from an earlier version',
+    description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. The database files are renamed to *.removed, not deleted. Nothing is removed until you press Remove.',
+    checking: 'Checking what is left…',
+    nothing: 'Nothing of the old samples is left.',
+    going: '{count, plural, one {Removed: # item} other {Removed: # items}}',
+    staying: '{count, plural, one {Stays: # item} other {Stays: # items}}',
+    remove: '{count, plural, one {Remove # item} other {Remove # items}}',
+    removing: 'Removing…',
+    removed: '{count, plural, one {Old samples: # item removed.} other {Old samples: # items removed.}}',
+    failed: 'The clean-up stopped: {message}',
+    restart: 'Done. If the database was renamed, it is no longer served after the next restart.',
+    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User' },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

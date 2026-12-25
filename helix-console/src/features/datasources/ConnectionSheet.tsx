@@ -71,13 +71,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   useEffect(() => {
     if (target.kind === 'edit' && existing.data && !form) setForm(existing.data);
   }, [existing.data, form, target.kind]);
-  // New connections start on the first type, with its default port.
-  useEffect(() => {
-    if (form && !form.typeShortName && types.data?.length) {
-      const first = types.data.find((t) => t.shortName !== 'GENERIC') ?? types.data[0]!;
-      setForm({ ...form, typeShortName: first.shortName, port: first.defaultPort ? String(first.defaultPort) : '' });
-    }
-  }, [form, types.data]);
+  // New connections start with no type chosen: the first in the list was a demo database (CWBA-785, C3).
 
   const test = useMutation({
     mutationFn: (body: string) => source.testConnection(body),
@@ -120,7 +114,9 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
     ? t('datasources.connection.problems.name')
     : /[/\\:]/.test(form.name)
       ? t('datasources.connection.problems.nameCharacters')
-      : notInstalled
+      : !form.typeShortName
+        ? t('datasources.connection.problems.type')
+        : notInstalled
         ? notInstalledText
         : isConnector
           ? connector
@@ -138,20 +134,22 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const body = () => connectionBody(form, types.data);
 
   // Test or Create pressed with something missing: mark that field, say why under it and go there (CWBA-785, C3).
-  const problemField: 'name' | 'host' | 'database' | null =
+  const problemField: 'name' | 'type' | 'host' | 'database' | null =
     !form.name.trim() || /[/\\:]/.test(form.name)
       ? 'name'
-      : isConnector
+      : !form.typeShortName
+        ? 'type'
+        : isConnector
         ? null
         : native && !form.host.trim()
           ? 'host'
           : !form.database.trim()
             ? 'database'
             : null;
-  const errorAt = (field: 'name' | 'host' | 'database') => (tried && problemField === field ? problem : null);
+  const errorAt = (field: 'name' | 'type' | 'host' | 'database') => (tried && problemField === field ? problem : null);
   const showProblem = () => {
     setTried(true);
-    if (problemField) formRef.current?.querySelector<HTMLInputElement>(`[data-field="${problemField}"]`)?.focus();
+    if (problemField) formRef.current?.querySelector<HTMLElement>(`[data-field="${problemField}"]`)?.focus();
   };
 
   const submit = (e: FormEvent) => {
@@ -176,10 +174,11 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
             />
           )}
         </Field>
-        <Field label={t('datasources.connection.type')}>
-          {(id) => (
+        <Field label={t('datasources.connection.type')} error={errorAt('type')}>
+          {(id, { className, ...invalid }) => (
             <select
               id={id}
+              data-field="type"
               value={form.typeShortName}
               onChange={(e) => {
                 const next = types.data.find((t) => t.shortName === e.target.value);
@@ -191,8 +190,14 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                 });
                 setResult(null);
               }}
-              className={inputClass}
+              {...invalid}
+              className={cn(inputClass, className)}
             >
+              {!form.typeShortName && (
+                <option value="" disabled>
+                  {t('datasources.connection.chooseType')}
+                </option>
+              )}
               {types.data
                 .filter((t) => !t.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
                 .map((t) => (

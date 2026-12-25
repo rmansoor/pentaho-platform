@@ -179,6 +179,8 @@
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
         <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
         <Logger name="org.pentaho.helix.audit.reports" level="INFO"/>
+        <!-- [helix] Audit: what the old samples' clean-up removed, one line each, and who ran it (CWBA-525); never a password -->
+        <Logger name="org.pentaho.helix.audit.legacy-samples" level="INFO"/>
         <!-- [helix] A saved connection this server has no driver or dialect for: one warning each (CWBA-869) -->
         <Logger name="org.pentaho.helix.datasources" level="WARN"/>
         <!-- [helix] CWBA-624b-2: the Kettle connector types registered at start (helix-connectors-kettle), one line -->

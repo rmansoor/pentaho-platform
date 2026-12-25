@@ -108,6 +108,30 @@ describe('Administration side list', () => {
     expect(within(data).getAllByRole('button').map((b) => b.textContent).slice(0, 2)).toEqual(['Pipeline runs', 'Tray']);
   });
 
+  it('points Pipeline runs to the pipeline settings on the Pipelines start page, when Pipelines is installed (CWBA-785, AD6)', async () => {
+    const pipelines = {
+      id: 'startup.studioPipelines',
+      priority: 4,
+      source: `<overlay id="startup.studioPipelines" priority="4">
+        <menubar id="newmenu">
+          <menuitem id="studio-new-pipeline" label="Pipeline" command="mantleXulHandler.openUrl('Pipeline','Pipeline','api/repos/studio-pipelines/pipelines.edit?new=ktr')"/>
+        </menubar>
+      </overlay>`,
+    };
+    await renderApp('/admin?tab=pdi', createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(),
+      createFixtureDatasetSource(), createFixturePluginMenuSource([pipelines]));
+    expect(await screen.findByRole('heading', { name: 'Pipeline settings' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Open Pipelines' });
+    const url = new URL(link.getAttribute('href')!, 'http://x').searchParams.get('url');
+    expect(url).toMatch(/\/api\/repos\/studio-pipelines\/pipelines\.edit$/);
+  });
+
+  it('shows no pipeline settings link without Pipelines', async () => {
+    await open('/admin?tab=pdi');
+    expect(await adminPageLink('Pipeline runs')).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('heading', { name: 'Pipeline settings' })).not.toBeInTheDocument();
+  });
+
   it('opens one Single sign-on section at a time, with a summary for the closed ones', async () => {
     const user = userEvent.setup();
     await open('/admin?tab=sso', createFixtureAdminSource({ ssoSettings: SAMPLE_SSO_SETTINGS }));

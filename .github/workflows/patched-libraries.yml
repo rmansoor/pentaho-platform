@@ -26,7 +26,10 @@ name: patched-libraries
 #                                           schedule ends at the same moment); the server build puts it in the
 #                                           scheduler plugin's lib folder
 #   rmansoor/pentaho-platform-plugin-reporting helix/11.1   classic-core-platform-plugin (CWBA-688 a report that fails
-#                                           before sending anything answers an error status, not 200)
+#                                           before sending anything answers an error status, not 200), and the
+#                                           plugin's web package classic-core-platform-plugin-package, the server's
+#                                           system/reporting folder (CWBA-749 viewer saves with POST and the CSRF
+#                                           token, CWBA-835 report.html)
 #
 # The jars are built and tested in those repositories (their server-jars workflow). This one takes the green build of
 # each branch's newest commit and publishes it. It runs here because a workflow's own token can publish Maven packages
@@ -154,6 +157,15 @@ jobs:
             fi
             published="$published $z"
           done
+          # CWBA-749: the reporting plugin's web package. Same coordinates as the stock upload, whose package already
+          # belongs to this repository.
+          if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+              -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/classic-core-platform-plugin-package.zip" \
+              -DpomFile="$PWD/jars/classic-core-platform-plugin-package.pom" -Dpackaging=zip; then
+            echo "::error::deploy of classic-core-platform-plugin-package failed; already published this run:${published:- (none)}"
+            exit 1
+          fi
+          published="$published classic-core-platform-plugin-package"
           echo "Published this run:$published" >> "$GITHUB_STEP_SUMMARY"
 
       # Resolve them again the way a build does, into an empty repository.
@@ -195,6 +207,15 @@ jobs:
               echo "::error::The registry serves another $z than the one published"; fail=1
             fi
           done
+          z=classic-core-platform-plugin-package
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.reporting.plugin:$z:$VERSION:zip" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+          if cmp "$served" "jars/$z.zip"; then
+            echo "- org.pentaho.reporting.plugin:$z:$VERSION:zip \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The registry serves another $z than the one published"; fail=1
+          fi
           exit $fail
 
   # A dispatch from any other branch: the same downloads, then what the registry serves now next to what would be
@@ -269,3 +290,11 @@ jobs:
             echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
             echo "$z Guava: built $(unzip -Z1 "jars/$z.zip" | grep -E '/guava-[^/]*\.jar$' || echo none), served $(unzip -Z1 "$served" | grep -E '/guava-[^/]*\.jar$' || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          z=classic-core-platform-plugin-package
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.reporting.plugin:$z:$VERSION:zip" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+          echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          # its web files, checked as the server build checks them (CWBA-749, CWBA-835)
+          mkdir -p would/pentaho-solutions/system && unzip -q -o "jars/$z.zip" -d would/pentaho-solutions/system
+          python3 "$GITHUB_WORKSPACE/.github/check-patched-jars.py" would 2>&1 | grep -E '^(ok|MISSING)' | tee -a "$GITHUB_STEP_SUMMARY"

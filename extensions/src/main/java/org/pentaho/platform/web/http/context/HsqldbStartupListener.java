@@ -325,6 +325,11 @@ public class HsqldbStartupListener implements ServletContextListener {
     // CWBA-341: hsqldb-port is the one setting. The webapp's data sources (META-INF/context.xml) and the
     // repository's sample connections follow it, so moving the port means changing web.xml only.
     BundledHsqldb.configure( dbPort, databases.keySet() );
+    Map<String, String> legacy = new LinkedHashMap<>();
+    for ( String name : legacyDatabases ) {
+      legacy.put( name, databases.get( name ) );
+    }
+    BundledHsqldb.configureLegacy( legacy );
     for ( String moved : pointAtBundledPort( jndiDataSources() ) ) {
       logger.info( String.format( "HsqldbStartupListener: data source %s now uses HSQLDB port %d (web.xml hsqldb-port)", //$NON-NLS-1$
         moved, dbPort ) );

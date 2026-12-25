@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fails when a Pentaho Server zip (or an unpacked server folder) ships a library jar without our fixes (CWBA-400).
+"""Fails when a Pentaho Server zip (or an unpacked server folder) ships a library jar without our fixes (CWBA-400), or
+the reporting plugin's stock web files instead of ours (CWBA-749).
 
     check-patched-jars.py <pentaho-server-ce zip or folder>
 
@@ -135,6 +136,47 @@ GUAVA = re.compile(r'guava-(\d[^/]*)\.jar$')
 WEBAPP_GUAVA = '*/tomcat/webapps/pentaho/WEB-INF/lib/guava-[0-9]*.jar'
 PLUGIN_ZIP_GUAVA = ['*/pdi-core-plugins/lib/guava-[0-9]*.jar']
 
+# CWBA-749, CWBA-835: the reporting plugin's web files (system/reporting) come from classic-core-platform-plugin-package,
+# which pentaho-platform-plugin-reporting builds from the stock upload with its own web files. The stock package has
+# none of these fixes. (fix, file pattern, text the file must have or None, text it must not have or None)
+REPORTING = '*/pentaho-solutions/system/reporting/'
+WEB_FIXES = [
+    ('CWBA-749 viewer saves with POST and the CSRF token', REPORTING + 'reportviewer/compressed/reportviewer-app.js',
+     '_csrfPost', 'pentahoGet(e,"confirm='),
+    ('CWBA-749 viewer saves with POST and the CSRF token', REPORTING + 'reportviewer/compressed/reportviewer-main-module.js',
+     '_csrfPost', 'pentahoGet(e,"confirm='),
+    ('CWBA-749 viewer saves with POST and the CSRF token', REPORTING + 'reportviewer/reportviewer.js',
+     '_csrfPost', 'pentahoGet(urlSchedule'),
+    ('CWBA-835 no pentaho-cdf style sheets', REPORTING + 'reportviewer/report.html', None, 'content/pentaho-cdf/'),
+    ('CWBA-749 one-day browser cache', REPORTING + 'settings.xml', '<max-age>86400</max-age>', None),
+]
+
+
+def read(root, path):
+    """A file's text, by its path from names()."""
+    if os.path.isdir(root):
+        with open(os.path.join(os.path.dirname(os.path.abspath(root)), path), encoding='utf-8') as f:
+            return f.read()
+    with zipfile.ZipFile(root) as z:
+        return z.read(path).decode('utf-8')
+
+
+def web_problems(root):
+    """The reporting web files that lack their fix, or are missing."""
+    paths = list(names(root))
+    problems = []
+    for fix, pattern, must, must_not in WEB_FIXES:
+        found = [p for p in paths if fnmatch.fnmatch('/' + p, pattern)]
+        if not found:
+            problems.append(f'no file matches {pattern}')
+        for p in found:
+            text = read(root, p)
+            ok = (must is None or must in text) and (must_not is None or must_not not in text)
+            print('ok' if ok else f'MISSING {fix}', p, sep='\t')
+            if not ok:
+                problems.append(f'{p} lacks {fix}')
+    return problems
+
 
 def names(root):
     """Every file path in the server zip or folder."""
@@ -220,10 +262,12 @@ def main():
         if not any(fnmatch.fnmatch('/' + path, pattern) for path in found):
             problems.append(f'no jar matches {pattern}')
     problems += guava_problems(sys.argv[1])
+    problems += web_problems(sys.argv[1])
     for p in problems:
         print(f'::error title=Patched jar missing::{p}')
     if problems:
-        sys.exit('The server would ship without fixes. Publish the jars (patched-libraries workflow), then build again.')
+        sys.exit('The server would ship without fixes. Publish the jars and packages (patched-libraries workflow), then '
+                 'build again.')
     print(f'{len(found)} jars have the fixes')
 
 

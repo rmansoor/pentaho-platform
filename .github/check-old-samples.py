@@ -44,6 +44,11 @@ ALLOWED = [
     ('*/default-content/samples.zip!/public/Steel Wheels/Dashboards/*', 'CDF/CDE/CDA sample (CWBA-773)'),
     ('*/default-content/samples.zip!/public/Steel Wheels/index*.locale', 'the folder of the CDF/CDE/CDA samples (CWBA-773)'),
     ('*/default-content/samples.zip!/exportManifest.xml', 'the entries of the CDF/CDE/CDA samples (CWBA-773)'),
+    # The old samples' clean-up on updated servers (CWBA-525 step 5) names what it removes: its manifest of the shipped
+    # files, and the console's messages for the removal preview (Administration > Server > Maintenance > Old samples).
+    ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/org/pentaho/platform/web/legacysamples/legacy-samples-manifest.json',
+     "step 5's manifest of the old samples as shipped"),
+    ('*/tomcat/webapps/pentaho/console/assets/admin-*.js', "the console's Old samples messages (the admin pages only)"),
     # --- libraries: their own names, not the server's samples
     ('*/classic-extensions-sampledata-*.jar', "Pentaho Reporting's Sample Data data source (an engine module)"),
     ('*/classic-extensions-sampledata-*.jar!/*', "Pentaho Reporting's Sample Data data source (an engine module)"),
@@ -59,8 +64,6 @@ ALLOWED = [
     ('*/pentaho-platform-extensions-*.jar!/org/pentaho/platform/plugin/action/jfreereport/JFreeReportGeneratorComponent.class',
      'legacy JFreeReport generator, names SampleData'),
     ('*/pentaho-platform-extensions-*.jar!/META-INF/maven/*', 'the build file: depends on classic-extensions-sampledata'),
-    ('*/tomcat/webapps/pentaho/welcome/welcome.html', 'the old console welcome page: links to Steel Wheels samples'),
-    ('*/pentaho-solutions/system/data-access/resources/test/test-harness.html', 'data-access: a test page'),
     ('*/pentaho-solutions/system/common-ui/resources/chartseriescolor/mdx.json', 'common-ui: chart colours example'),
 ]
 
