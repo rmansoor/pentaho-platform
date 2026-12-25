@@ -138,8 +138,29 @@
     <dependency>
       <groupId>jakarta.xml.bind</groupId>
       <artifactId>jakarta.xml.bind-api</artifactId>
+      <!-- helix-10.1: 4.x has the jakarta.xml.bind package (2.3.x still had javax) -->
+      <version>${jakarta.xml.bind.version}</version>
+    </dependency>
+    <!-- helix-10.1: Jakarta REST API, used by a few api types (was javax.ws.rs, transitive) -->
+    <dependency>
+      <groupId>jakarta.ws.rs</groupId>
+      <artifactId>jakarta.ws.rs-api</artifactId>
+      <version>${jakarta.ws.rs.version}</version>
     </dependency>
 
+    <!-- helix-10.1: our api tests are JUnit 5; vintage keeps the JUnit 4 tests -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit-jupiter.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.vintage</groupId>
+      <artifactId>junit-vintage-engine</artifactId>
+      <version>${junit-jupiter.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
@@ -159,6 +180,7 @@
       </exclusions>
     </dependency>
     <dependency>
+      <!-- helix-10.1: stays javax.mail until core moves to Jakarta Mail (core passes javax.mail.Session through this API) -->
       <groupId>com.sun.mail</groupId>
       <artifactId>javax.mail</artifactId>
       <version>${mail.version}</version>

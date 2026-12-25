@@ -11,6 +11,10 @@
   <artifactId>pentaho-platform-extensions</artifactId>
   <version>10.1.0.0-SNAPSHOT</version>
   <properties>
+    <!-- helix-10.1: stays at Java 11 until this module's own move (Jackrabbit 2 code uses java.security.acl, gone in 14+) -->
+    <maven.compiler.release>11</maven.compiler.release>
+    <maven.compiler.source>11</maven.compiler.source>
+    <maven.compiler.target>11</maven.compiler.target>
     <asm-attrs.version>2.2.3</asm-attrs.version>
     <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>
     <maven-failsafe-plugin.reuseForks>false</maven-failsafe-plugin.reuseForks>
