@@ -21,6 +21,7 @@ export type PageId =
   | 'mail'
   | 'maintenance'
   | 'plugins'
+  | 'catalog'
   | `plugin:${string}`;
 
 export interface AdminPageEntry {
@@ -50,7 +51,7 @@ export interface PageContext {
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
 
-const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'assistant', 'drivers', 'mail', 'maintenance', 'plugins'];
+const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'assistant', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
 
 /**
  * The old tabs' ids (until CWBA-786): kept for at least one release so saved links and bookmarks still open the
@@ -86,6 +87,7 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
       cards: [t('admin.refresh.title'), t('admin.settings.deleteTitle'), t('admin.settings.autoTitle'), ...(c.usersEditable ? [t('admin.samples.title')] : [])],
     },
     { id: 'plugins', group: 'plugins', label: t('admin.pages.installed'), cards: [] },
+    { id: 'catalog', group: 'plugins', label: t('admin.pages.catalog'), cards: [t('admin.plugins.portal.catalogTitle')] },
     ...c.panels.filter((p) => !isDataPanel(p)).map(panel),
   ];
   return pages;

@@ -147,6 +147,16 @@ export async function getResponse(path: string, signal?: AbortSignal, accept = '
   return response;
 }
 
+/** GET a resource and return the response whatever its status but 401, for callers that show a 5xx's own reason. */
+export async function getResponseWithErrors(path: string, signal?: AbortSignal, accept = 'application/json'): Promise<Response> {
+  const url = resolve(path);
+  const response = await doFetch(url, { method: 'GET', headers: { Accept: accept }, signal });
+  if (response.status === 401) {
+    throw new ApiError(response.status, url, `${response.status} ${response.statusText}`.trim());
+  }
+  return response;
+}
+
 /** GET a resource as text; '' for 204 No Content. Some endpoints only answer `text/plain`. */
 export async function getText(path: string, signal?: AbortSignal, accept = 'application/json'): Promise<string> {
   const url = resolve(path);

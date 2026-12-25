@@ -33,7 +33,7 @@
     <helix.version>1.0.0-SNAPSHOT</helix.version>
     <helix.patched.libraries>classic-core,classic-extensions-olap4j,classic-extensions-xpath,classic-extensions-kettle,legacy-charts,libdocbundle,pentaho-metadata,mondrian,kettle-core,kettle-engine,pentaho-scheduler-core,pdi-pur-plugin-core,classic-core-platform-plugin,oak-shaded-guava</helix.patched.libraries>
     <!-- the Plugin Manager's command line (CWBA-564), from rmansoor/helix-plugin-core: keep with extensions/pom.xml -->
-    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
     <helix.provides.directory>${project.build.directory}/provides</helix.provides.directory>
     <!-- CWDI-330: the Tray and the one worker that come with the server (tray/). Tray from rmansoor/kettle-tray's
          registry; the worker is Carte from the server's own libraries, plus the Tray plugin and the Jetty jars Carte
