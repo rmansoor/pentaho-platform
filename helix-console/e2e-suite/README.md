@@ -18,7 +18,7 @@ It builds on, and does not replace:
 | Fixtures: a signed-in page and an API context per account | `support/fixtures.ts` |
 | A summary by Jira story, with known bugs | `support/story-report.ts` |
 | Configuration: HTML + JUnit report, traces of failed tests | `../playwright.suite.config.ts` |
-| CI: `@smoke` on pull requests, the full suite nightly | `../../.github/workflows/helix-e2e.yml` |
+| CI: `@smoke` on pull requests, the full suite nightly (and the SSO checks on a second server) | `../../.github/workflows/helix-e2e.yml` |
 
 The accounts:
 
@@ -50,6 +50,27 @@ How the local server is set up:
 - It moves every HSQLDB URL off 9001, including the URLs without a port, and stops if one is left.
 - It watches start-up in the logs only.
 - `down` stops only this server's Tomcat, by PID, and deletes `e2e-suite/.run`.
+
+## Single sign-on (CWBA-974)
+
+The single sign-on checks are in `../e2e-sso`. They need a server with the Helix SSO plugin and the test Keycloak.
+The nightly run starts a second server for them (variant `sso` of `helix-e2e.yml`). Locally:
+
+```bash
+# Keycloak on a free port; keycloak.sh keeps the realm's client secrets next to itself, so run it from a private
+# temporary copy and delete the copy afterwards
+KC=$(mktemp -d) && cp ../helix-sso-plugin/src/test/keycloak/{keycloak.sh,helix-realm.template.json} "$KC"/
+KEYCLOAK_PORT=8970 KEYCLOAK_CONTAINER=e2e-keycloak HELIX_URL=http://localhost:8960 "$KC"/keycloak.sh up
+# the server with the plugin zip in the plugins folder, pointed at Keycloak before it starts
+export HELIX_KEYCLOAK_URL=http://localhost:8970 HELIX_SSO_KEYCLOAK_SECRET="$("$KC"/keycloak.sh secret)"
+E2E_PREPARE=$PWD/e2e-sso/prepare-server.sh e2e-suite/harness/server.sh up <zip> <plugins folder with helix-sso-plugin-*.zip>
+HELIX_URL=http://localhost:8960 HELIX_ADMIN_USER=admin HELIX_ADMIN_PASSWORD='<admin password>' \
+  HELIX_SSO_AUTOMATION_SECRET="$("$KC"/keycloak.sh secret automation)" npm run e2e:sso
+e2e-suite/harness/server.sh down; KEYCLOAK_CONTAINER=e2e-keycloak "$KC"/keycloak.sh down; rm -r "$KC"
+```
+
+The suite also runs on a server with single sign-on on: it signs in on the break-glass page (`/pentaho/Login?local=1`).
+Okta, Microsoft Entra and Google need real accounts: they are manual tests (see the CWBA-974 test plan).
 
 ## Writing tests
 
