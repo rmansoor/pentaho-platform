@@ -180,17 +180,11 @@
       </exclusions>
     </dependency>
     <dependency>
-      <!-- helix-10.1: stays javax.mail until core moves to Jakarta Mail (core passes javax.mail.Session through this API) -->
-      <groupId>com.sun.mail</groupId>
-      <artifactId>javax.mail</artifactId>
-      <version>${mail.version}</version>
+      <!-- helix-10.1: Jakarta Mail 2.1 (CWBA-997); IEmailService passes jakarta.mail.Session -->
+      <groupId>jakarta.mail</groupId>
+      <artifactId>jakarta.mail-api</artifactId>
+      <version>${jakarta.mail.version}</version>
       <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
     </dependency>
   </dependencies>
   <build>

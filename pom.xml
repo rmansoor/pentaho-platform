@@ -26,7 +26,9 @@
     <maven.compiler.target>17</maven.compiler.target>
     <jakarta.xml.bind.version>4.0.2</jakarta.xml.bind.version>
     <jakarta.ws.rs.version>3.1.0</jakarta.ws.rs.version>
-    <jakarta.mail.version>2.1.3</jakarta.mail.version>
+    <jakarta.mail.version>2.1.5</jakarta.mail.version>
+    <angus-mail.version>2.0.5</angus-mail.version>
+    <angus-activation.version>2.0.3</angus-activation.version>
     <junit-jupiter.version>5.10.2</junit-jupiter.version>
     <ehcache-core.version>2.5.1</ehcache-core.version>
     <urlrewrite.version>3.2.0</urlrewrite.version>
