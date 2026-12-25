@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@helix/ui';
@@ -62,11 +62,11 @@ function fakeApi(list: DriverConnector[]): DriversApi & { uploads: string[]; rem
   };
 }
 
-function show(api: DriversApi) {
+function show(api: DriversApi, onOpenPlugins?: () => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ConnectorDriversCard api={api} />
+      <ConnectorDriversCard api={api} onOpenPlugins={onOpenPlugins} />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -153,12 +153,49 @@ describe('Connector drivers card (CWBA-623)', () => {
     expect(await within(card).findByText('Waiting for the next start: mysql-connector-j-9.2.0.jar')).toBeInTheDocument();
   });
 
-  it('shows nothing when no connector needs a driver or the server has no list', async () => {
-    const { container } = show(fakeApi([]));
-    await waitFor(() => expect(container.querySelector('section')).toBeNull());
-    const failing: DriversApi = { ...fakeApi([]), list: () => Promise.reject(new Error('404')) };
-    const second = show(failing);
-    await waitFor(() => expect(second.container.querySelector('section')).toBeNull());
+  it('lists the connectors under the title and intro', async () => {
+    show(fakeApi([waiting(), waiting({ id: 'used', name: 'Used DB', status: 'loaded', found: [{ file: 'u.jar', accepted: true }], missing: [] })]));
+    const page = screen.getByRole('region', { name: 'Connector drivers' });
+    expect(page).toHaveTextContent('These connectors use a driver you supply.');
+    expect(await within(page).findAllByRole('group')).toHaveLength(2);
+    expect(within(page).queryByText('No installed connector needs a driver you supply.')).not.toBeInTheDocument();
+  });
+
+  it('with no connector needing a driver, says so under the title and points to Installed plugins (CWBA-944)', async () => {
+    const user = userEvent.setup();
+    const onOpenPlugins = vi.fn();
+    show(fakeApi([]), onOpenPlugins);
+    const page = screen.getByRole('region', { name: 'Connector drivers' });
+    expect(within(page).getByRole('heading', { name: 'Connector drivers' })).toBeInTheDocument();
+    expect(page).toHaveTextContent('These connectors use a driver you supply.');
+    expect(await within(page).findByText('No installed connector needs a driver you supply.')).toBeInTheDocument();
+    expect(page).toHaveTextContent('A connector that needs one is listed here once its plugin is installed.');
+    expect(within(page).queryByRole('group')).not.toBeInTheDocument();
+    await user.click(within(page).getByRole('button', { name: 'Installed plugins' }));
+    expect(onOpenPlugins).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a way to open Installed plugins, still says why the list is empty', async () => {
+    show(fakeApi([]));
+    expect(await screen.findByText('No installed connector needs a driver you supply.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Installed plugins' })).not.toBeInTheDocument();
+  });
+
+  it('when the list cannot be read, shows the error under the title and tries again (CWBA-944)', async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    const api = fakeApi([waiting()]);
+    const list = api.list;
+    const failing: DriversApi = { ...api, list: (signal) => (fail ? Promise.reject(new Error('The server answered 500')) : list(signal)) };
+    show(failing);
+    const page = screen.getByRole('region', { name: 'Connector drivers' });
+    const alert = await within(page).findByRole('alert');
+    expect(alert).toHaveTextContent('The server answered 500');
+    expect(within(page).getByRole('heading', { name: 'Connector drivers' })).toBeInTheDocument();
+    fail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await within(page).findByRole('group', { name: 'Vendor DB' })).toBeInTheDocument();
+    expect(within(page).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

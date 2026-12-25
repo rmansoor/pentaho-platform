@@ -4,18 +4,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, IconButton, toast } from '@helix/ui';
 import type { DriverConnector, DriversApi } from '../../api/connector-drivers';
 import { t } from '../../i18n';
+import { QueryError } from '../files/QueryError';
 
 const KEY = ['admin', 'connector-drivers'];
 
 /**
- * Connector drivers the customer supplies (CWBA-623, CWBA-772), on the Plugins tab: for each connector that needs one,
- * the driver and its licence, what it expects and accepts, the vendor's download page, the files there with who
- * installed them and when, or why one isn't used; an upload, and for a driver in use a replace and one roll back. Shows
- * nothing when no connector needs a driver or the server has no such list. Loaded lazily with the tab.
+ * Connector drivers the customer supplies (CWBA-623, CWBA-772), on their own page under Data & pipelines: for each
+ * connector that needs one, the driver and its licence, what it expects and accepts, the vendor's download page, the
+ * files there with who installed them and when, or why one isn't used; an upload, and for a driver in use a replace and
+ * one roll back. The title and intro always show (CWBA-944): with no connector needing a driver it says so and points
+ * to Installed plugins; a list that couldn't be read shows why, with Retry. Loaded lazily with the page.
  */
-export default function ConnectorDriversCard({ api }: { api: DriversApi }) {
+export default function ConnectorDriversCard({ api, onOpenPlugins }: { api: DriversApi; onOpenPlugins?: () => void }) {
   const drivers = useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.list(signal), retry: false });
-  if (!drivers.data?.length) return null;
   return (
     <section aria-labelledby="connector-drivers-title" role="region" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -24,9 +25,30 @@ export default function ConnectorDriversCard({ api }: { api: DriversApi }) {
         </h2>
         <p className="m-0 text-fg-muted">{t('admin.connectorDrivers.intro')}</p>
       </div>
-      {drivers.data.map((c) => (
-        <DriverRow key={c.id} connector={c} api={api} />
-      ))}
+      {drivers.isPending ? (
+        <p className="m-0 text-fg-muted">{t('common.loading')}</p>
+      ) : drivers.isError ? (
+        <Card>
+          <QueryError error={drivers.error} onRetry={() => void drivers.refetch()} />
+        </Card>
+      ) : drivers.data.length === 0 ? (
+        <Card className="flex flex-col gap-1 px-[18px] py-4">
+          <p className="m-0 font-semibold">{t('admin.connectorDrivers.none')}</p>
+          <p className="m-0 text-[13px] text-fg-muted">
+            {t('admin.connectorDrivers.noneHint')}
+            {onOpenPlugins && (
+              <>
+                {' '}
+                <button type="button" onClick={onOpenPlugins} className="cursor-pointer border-0 bg-transparent p-0 text-accent underline">
+                  {t('admin.connectorDrivers.openPlugins')}
+                </button>
+              </>
+            )}
+          </p>
+        </Card>
+      ) : (
+        drivers.data.map((c) => <DriverRow key={c.id} connector={c} api={api} />)
+      )}
     </section>
   );
 }

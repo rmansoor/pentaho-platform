@@ -28,6 +28,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   connectorDrivers: {
     title: 'Controladores de conectores',
     intro: 'Estos conectores usan un controlador que usted proporciona. Descárguelo del fabricante y súbalo aquí. Solo se conservan las compilaciones que el conector acepta.',
+    none: 'Ningún conector instalado necesita un controlador que usted proporcione.',
+    noneHint: 'Un conector que lo necesite aparece aquí en cuanto se instala su plugin.',
+    openPlugins: 'Plugins instalados',
     loaded: 'En uso',
     waiting: 'Esperando su controlador',
     expects: 'Espera: {files}',

@@ -705,12 +705,12 @@ export function TokensPage() {
 }
 
 /** Connector drivers (CWBA-786: its own page under Data & pipelines, was on Plugins); only on a server with the store. */
-export function DriversPage() {
+export function DriversPage({ onOpenPlugins }: { onOpenPlugins?: () => void } = {}) {
   const source = useAdminSource();
   return (
     <div className="flex max-w-[860px] flex-col gap-5">
       <Suspense fallback={<p className="m-0 text-fg-muted">{t('common.loading')}</p>}>
-        {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} />}
+        {source.connectorDrivers && <ConnectorDriversCard api={source.connectorDrivers} onOpenPlugins={onOpenPlugins} />}
       </Suspense>
     </div>
   );

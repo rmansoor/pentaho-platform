@@ -28,6 +28,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   connectorDrivers: {
     title: '连接器驱动程序',
     intro: '这些连接器使用由您提供的驱动程序。请从供应商处下载并上传到此处。只会保留连接器接受的版本。',
+    none: '已安装的连接器都不需要由您提供的驱动程序。',
+    noneHint: '需要驱动程序的连接器会在其插件安装后显示在这里。',
+    openPlugins: '已安装的插件',
     loaded: '使用中',
     waiting: '等待驱动程序',
     expects: '需要：{files}',

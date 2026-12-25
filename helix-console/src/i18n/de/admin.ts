@@ -27,6 +27,9 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   connectorDrivers: {
     title: 'Konnektor-Treiber',
     intro: 'Diese Konnektoren verwenden einen Treiber, den Sie bereitstellen. Laden Sie ihn beim Hersteller herunter und hier hoch. Behalten werden nur Builds, die der Konnektor akzeptiert.',
+    none: 'Kein installierter Konnektor benötigt einen Treiber, den Sie bereitstellen.',
+    noneHint: 'Ein Konnektor, der einen benötigt, erscheint hier, sobald sein Plugin installiert ist.',
+    openPlugins: 'Installierte Plugins',
     loaded: 'In Verwendung',
     waiting: 'Wartet auf seinen Treiber',
     expects: 'Erwartet: {files}',

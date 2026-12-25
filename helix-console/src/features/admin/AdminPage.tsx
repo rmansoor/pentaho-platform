@@ -144,7 +144,7 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           ) : page === 'assistant' ? (
             <AssistantPage />
           ) : page === 'drivers' ? (
-            <DriversPage />
+            <DriversPage onOpenPlugins={() => setPage('plugins')} />
           ) : page === 'maintenance' ? (
             <MaintenancePage usersEditable={usersEditable} />
           ) : page === 'plugins' ? (
