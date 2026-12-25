@@ -28,3 +28,12 @@ Only do this if every signed-in user should be able to save and schedule. To kee
 ## Checking
 
 On a new server, sign in as a user with no roles except Authenticated and save a file in their home folder. It should save. On an existing server, the Permissions tab shows what Authenticated has now.
+
+## Report Author gets Create Content (CWBA-961)
+
+Report Author is the role for people who make reports, and the web Report Designer needs **Create Content** to make or save one. Report Author used to ship with only Publish Content and Schedule Content. On a server made before CWBA-788, where Authenticated has only Read Content, a user whose authoring role was Report Author got "403 Forbidden" on **New report**.
+
+- **New servers:** Report Author is made with Publish Content, Schedule Content and Create Content (`reportAuthor` in `system/defaultUser.spring.xml`).
+- **Existing servers:** at the first start with this version, Report Author gets Create Content, but only if it still has exactly Publish Content and Schedule Content. A role an administrator has changed is left as it is, and the server log says so. This happens once (the repository remembers `reportAuthorCreateAdded`), so taking Create Content away again later sticks.
+
+To check: Administration → **Permissions**, the **Report Author** column.
