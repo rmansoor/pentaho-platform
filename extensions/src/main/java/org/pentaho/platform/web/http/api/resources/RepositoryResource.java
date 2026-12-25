@@ -798,8 +798,10 @@ public class RepositoryResource extends AbstractJaxRSResource {
         // File not found - could be a system job,
         // so continue trying content generators instead of immediately returning error
         if ( !PARAMETER.equals( resourceId ) ) {
-          logger.error( MessageFormat.format( "Repository file [{0}] not found", contextId ) );
-          return Response.serverError().build();
+          // [helix] CWBA-959: a link to a file that isn't there (or was removed) is the caller's mistake, not the
+          // server's: answer 404 and log it once, without a stack trace
+          logger.warn( MessageFormat.format( "Repository file [{0}] not found", contextId ) );
+          return Response.status( NOT_FOUND ).build();
         } else {
           ctxt( "Repository file [{0}] not found, but performing parameter request since it can be a system job", contextId );
           response = tryParameterContentGenerator( resourceId );
