@@ -112,6 +112,21 @@ public class PluginRequirementsTest {
     assertEquals( Arrays.asList( "runtime", "d1", "d2" ), order( plugin( "d1", "runtime" ), plugin( "d2", "runtime" ), plugin( "runtime" ) ) );
   }
 
+  @Test
+  public void twoPluginsWithTheSameIdAreBothKeptSoRegistrationReportsTheClash() {
+    PlatformPlugin first = plugin( "same" );
+    PlatformPlugin second = plugin( "same" );
+    List<IPlatformPlugin> ordered = manager.orderByRequirements( Arrays.asList( first, plugin( "other" ), second ) );
+    assertEquals( Arrays.asList( "same", "other", "same" ), ids( ordered ) );
+    assertSame( first, ordered.get( 0 ) );
+    assertSame( second, ordered.get( 2 ) );
+  }
+
+  @Test
+  public void aPluginWithoutAnIdIsKeptSoRegistrationReportsIt() {
+    assertEquals( Arrays.asList( null, "a" ), order( plugin( null ), plugin( "a" ) ) );
+  }
+
   // ---- refusal
 
   @Test

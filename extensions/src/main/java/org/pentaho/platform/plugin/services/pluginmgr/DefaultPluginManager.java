@@ -608,7 +608,7 @@ public class DefaultPluginManager implements IPluginManager {
     Map<String, IPlatformPlugin> byId = new LinkedHashMap<>();
     for ( IPlatformPlugin plugin : plugins ) {
       if ( plugin.getId() != null ) {
-        byId.put( plugin.getId(), plugin );
+        byId.putIfAbsent( plugin.getId(), plugin );
       }
     }
     List<IPlatformPlugin> ordered = new ArrayList<>();
@@ -618,6 +618,11 @@ public class DefaultPluginManager implements IPluginManager {
     for ( IPlatformPlugin plugin : plugins ) {
       if ( plugin.getId() == null ) {
         ordered.add( plugin ); // registration reports the missing id
+      } else if ( byId.get( plugin.getId() ) != plugin ) {
+        // a second plugin with the same id: keep it unless the first was refused, so registration reports the clash
+        if ( !refused.contains( plugin.getId() ) ) {
+          ordered.add( plugin );
+        }
       } else {
         visitForOrder( plugin, byId, visited, refused, path, ordered );
       }
