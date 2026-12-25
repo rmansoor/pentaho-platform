@@ -746,6 +746,7 @@ public class FileResource extends AbstractJaxRSResource {
    * @param folderPathId    Colon separated path of the folder the items are in.
    * @param names           The names of the items, one parameter each; a name twice counts once.
    * @param strWithManifest false for a zip without the manifest.
+   * @param check           true: run every check and the size limit, export nothing, answer 204.
    * @return the zip, named after the folder.
    */
   @GET
@@ -753,6 +754,7 @@ public class FileResource extends AbstractJaxRSResource {
   @Produces( MediaType.WILDCARD )
   @StatusCodes( {
       @ResponseCode( code = 200, condition = "Successful download." ),
+      @ResponseCode( code = 204, condition = "check=true: the download would be allowed." ),
       @ResponseCode( code = 400, condition = "No names, or a name with a path separator or '..'." ),
       @ResponseCode( code = 403, condition = "An item the user may not download." ),
       @ResponseCode( code = 404, condition = "An item that isn't there." ),
@@ -760,8 +762,13 @@ public class FileResource extends AbstractJaxRSResource {
       @ResponseCode( code = 500, condition = "Failed to download for another reason." )} )
   public Response doGetItemsAsDownload( @PathParam( "pathId" ) String folderPathId,
                                         @QueryParam( "name" ) List<String> names,
-                                        @QueryParam( "withManifest" ) String strWithManifest ) {
+                                        @QueryParam( "withManifest" ) String strWithManifest,
+                                        @QueryParam( "check" ) String check ) {
     try {
+      if ( "true".equals( check ) ) {
+        fileService.doGetItemsAsDownload( folderPathId, names, strWithManifest, true );
+        return Response.noContent().build();
+      }
       return buildZipOkResponse( fileService.doGetItemsAsDownload( folderPathId, names, strWithManifest ) );
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );

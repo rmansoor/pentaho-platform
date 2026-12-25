@@ -792,6 +792,15 @@ public class FileService {
    */
   public DownloadFileWrapper doGetItemsAsDownload( String folderPathId, List<String> names, String strWithManifest )
       throws Throwable {
+    return doGetItemsAsDownload( folderPathId, names, strWithManifest, false );
+  }
+
+  /**
+   * @param checkOnly run every check and the size limit, export nothing, and return null: the console asks first, so it
+   *                  can show a refusal or the size before the browser starts the download
+   */
+  public DownloadFileWrapper doGetItemsAsDownload( String folderPathId, List<String> names, String strWithManifest,
+                                                   boolean checkOnly ) throws Throwable {
     clearBowlCacheIfChanged();
 
     if ( StringUtils.isEmpty( folderPathId ) || names == null || names.isEmpty() ) {
@@ -835,6 +844,9 @@ public class FileService {
       if ( size > limit ) {
         throw new DownloadTooLargeException( size, limit );
       }
+    }
+    if ( checkOnly ) {
+      return null;
     }
 
     // a zip as the single download makes it; with the manifest unless asked not to

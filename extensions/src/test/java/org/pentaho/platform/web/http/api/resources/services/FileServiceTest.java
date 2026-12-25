@@ -492,6 +492,7 @@ public class FileServiceTest {
   @Test
   public void testDoGetItemsAsDownload_missingItemAnswersAsTheSingleDownload() throws Throwable {
     itemsRepo( item( "a.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
     try {
       fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "a.prpt", "gone.prpt" ), "true" );
       fail( "should be not found" );
@@ -585,6 +586,15 @@ public class FileServiceTest {
     }
     assertTrue( "hidden files count, as the export includes them", request.getValue().isShowHidden() );
     assertEquals( Integer.valueOf( -1 ), request.getValue().getDepth() );
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_checkOnlyExportsNothing() throws Throwable {
+    itemsRepo( item( "a.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+
+    assertEquals( null, fileService.doGetItemsAsDownload( FOLDER_ID, Collections.singletonList( "a.prpt" ), "true", true ) );
     verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
   }
 
