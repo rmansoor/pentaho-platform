@@ -805,6 +805,45 @@ public class FileResourceTest {
     verify( fileResource ).buildZipOkResponse( mockDownloadFileWrapper );
   }
 
+  // CWBA-480: several items as one zip
+  @Test
+  public void testDoGetItemsAsDownload() throws Throwable {
+    java.util.List<String> names = java.util.Arrays.asList( "a.prpt", "Reports" );
+    FileService.DownloadFileWrapper wrapper = mock( FileService.DownloadFileWrapper.class );
+    doReturn( wrapper ).when( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "true" );
+    Response ok = mock( Response.class );
+    doReturn( ok ).when( fileResource ).buildZipOkResponse( wrapper );
+    assertEquals( ok, fileResource.doGetItemsAsDownload( PATH_ID, names, "true", null ) );
+
+    // check=true answers 204 and exports nothing
+    assertEquals( 204, fileResource.doGetItemsAsDownload( PATH_ID, names, "true", "true" ).getStatus() );
+    verify( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "true", true );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownloadErrors() throws Throwable {
+    java.util.List<String> names = java.util.Collections.singletonList( "a.prpt" );
+    doThrow( new FileService.DownloadTooLargeException( 3000, 1000 ) ).when( fileResource.fileService )
+      .doGetItemsAsDownload( PATH_ID, names, "true", true );
+    Response tooLarge = fileResource.doGetItemsAsDownload( PATH_ID, names, "true", "true" );
+    assertEquals( 413, tooLarge.getStatus() );
+    assertEquals( "{\"size\":3000,\"limit\":1000}", tooLarge.getEntity() );
+
+    Object[][] cases = {
+      { new InvalidParameterException( "x" ), 400 },
+      { new IllegalSelectorException(), 403 },
+      { new PentahoAccessControlException( "x" ), 403 },
+      { new FileNotFoundException( "x" ), 404 },
+      { new RuntimeException( "x" ), 500 },
+    };
+    for ( Object[] c : cases ) {
+      doThrow( (Throwable) c[ 0 ] ).when( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "false" );
+      doReturn( Response.status( (Integer) c[ 1 ] ).build() ).when( fileResource )
+        .buildStatusResponse( Response.Status.fromStatusCode( (Integer) c[ 1 ] ) );
+      assertEquals( c[ 1 ], fileResource.doGetItemsAsDownload( PATH_ID, names, "false", null ).getStatus() );
+    }
+  }
+
   @Test
   public void testDoGetFileOrDirAsDownloadError() throws Throwable {
     String userAgent = "userAgent";

@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
-import { downloadUrl, httpRepoSource, interpretImportResponse } from '../../api/repo';
+import { downloadItemsUrl, downloadUrl, httpRepoSource, interpretImportResponse, MAX_DOWNLOAD_URL_LENGTH } from '../../api/repo';
 
 const REPORTS = '/files?path=/public/Steel Wheels/Reports';
 
@@ -23,6 +23,62 @@ function captureDownloads() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Download (export)', () => {
+  // CWBA-480: several selected items as one zip
+  async function selectTwo(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByRole('grid', { name: 'Files in Reports' });
+    await user.click(row('Inventory List'));
+    await user.keyboard('{Control>}');
+    await user.click(row('Top Customers'));
+    await user.keyboard('{/Control}');
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+  }
+
+  it('downloads several selected items as one zip, after the server agrees', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS);
+    await selectTwo(user);
+    await user.click(await screen.findByRole('menuitem', { name: 'Download 2 items as .zip' }));
+
+    await waitFor(() => expect(hrefs).toEqual([downloadItemsUrl('/public/Steel Wheels/Reports', ['Inventory List.prpt', 'Top Customers.prpt'])]));
+    expect(hrefs[0]).toBe(
+      '/pentaho/api/repo/files/%3Apublic%3ASteel%20Wheels%3AReports/download-items?name=Inventory%20List.prpt&name=Top%20Customers.prpt',
+    );
+    expect(await screen.findByText('Downloading "Reports.zip"')).toBeInTheDocument();
+  });
+
+  it('says how big the items are when they pass the limit, and downloads nothing', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS, createFixtureRepoSource({ downloadLimit: { size: 3 * 1024 * 1024, limit: 2 * 1024 * 1024 } }));
+    await selectTwo(user);
+    await user.click(await screen.findByRole('menuitem', { name: 'Download 2 items as .zip' }));
+
+    expect(await screen.findByText('These items hold 3 MB, over the 2 MB limit. Select fewer.')).toBeInTheDocument();
+    expect(hrefs).toEqual([]);
+  });
+
+  it("says so when one of the items may not be downloaded, and downloads nothing", async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    // the folder may be downloaded, one of the two items may not
+    await renderApp(REPORTS, createFixtureRepoSource({ noDownload: ['/public/Steel Wheels/Reports/Top Customers.prpt'] }));
+    await selectTwo(user);
+    await user.click(await screen.findByRole('menuitem', { name: 'Download 2 items as .zip' }));
+
+    expect(await screen.findByText("You don't have permission to download this")).toBeInTheDocument();
+    expect(hrefs).toEqual([]);
+  });
+
+  it('offers the zip only while its address stays short enough', () => {
+    const short = downloadItemsUrl('/home/admin', ['a.prpt', 'b.prpt']);
+    expect(short.length).toBeLessThan(MAX_DOWNLOAD_URL_LENGTH);
+    // 200 names of 40 characters: well over 6 KB once encoded
+    const names = Array.from({ length: 200 }, (_, i) => `Quarterly sales report number ${String(i).padStart(4, '0')}.prpt`);
+    expect(downloadItemsUrl('/home/admin', names).length).toBeGreaterThan(MAX_DOWNLOAD_URL_LENGTH);
+  });
+
   it('downloads the selected file as itself', async () => {
     const user = userEvent.setup();
     const hrefs = captureDownloads();

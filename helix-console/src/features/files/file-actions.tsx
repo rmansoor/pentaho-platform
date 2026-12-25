@@ -21,8 +21,18 @@ import {
   Upload,
 } from 'lucide-react';
 import { toast, type MenuItem } from '@helix/ui';
+import { downloadItems } from './download-items';
 import { repoKeys, useCanDownload, useEditors, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
-import { downloadUrl, extensionOfPath, startDownload, webDesignerUrl, type FileAccess, type RepoItem } from '../../api/repo';
+import {
+  downloadItemsUrl,
+  downloadUrl,
+  extensionOfPath,
+  MAX_DOWNLOAD_URL_LENGTH,
+  startDownload,
+  webDesignerUrl,
+  type FileAccess,
+  type RepoItem,
+} from '../../api/repo';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
 import { t, type MessageKey } from '../../i18n';
 
@@ -133,6 +143,8 @@ export interface PasteState {
  *
  * `active`: whether the menu is showing; permissions are loaded only then.
  */
+const parentPath = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
+
 export function useFileMenu(
   items: RepoItem[],
   handlers: FileActionHandlers,
@@ -146,7 +158,9 @@ export function useFileMenu(
   const schedulable = useSchedulableExtensions();
   const favorites = usePickList('favorites');
   const toggleFavorite = useToggleFavorite();
-  const canDownload = useCanDownload(active ? single?.path : undefined);
+  // several items: may this user download at all (the server checks each item when it's chosen)
+  const canDownload = useCanDownload(active ? (single?.path ?? items[0]?.path) : undefined);
+  const repoSource = useRepoSource();
 
   const entries: Entry[] = [];
   const add = (handler: unknown, entry: Entry) => {
@@ -219,6 +233,20 @@ export function useFileMenu(
     add(handlers.trash, { id: 'trash', group: 5, needs: 'delete', onSelect: () => handlers.trash?.([item]) });
   } else if (items.length > 1) {
     // the server checks each item; a refusal comes back as a message
+    if (canDownload.data === true) {
+      // CWBA-480: one zip of the selected items (a selection is always of one folder), offered while its address
+      // stays short enough for every proxy
+      const folder = parentPath(items[0]!.path);
+      const names = items.map((i) => i.path.slice(i.path.lastIndexOf('/') + 1));
+      const tooLong = downloadItemsUrl(folder, names).length > MAX_DOWNLOAD_URL_LENGTH;
+      add(true, {
+        id: 'download',
+        group: 2,
+        label: t('files.menu.downloadItems', { count: items.length }),
+        onSelect: () => void downloadItems(repoSource, folder, names),
+        ...(tooLong ? { unavailable: t('files.reasons.downloadTooMany') } : {}),
+      });
+    }
     addClipboard(items);
     add(handlers.move, { id: 'move', group: 3, onSelect: () => handlers.move?.(items) });
     add(handlers.trash, { id: 'trash', group: 5, onSelect: () => handlers.trash?.(items) });
