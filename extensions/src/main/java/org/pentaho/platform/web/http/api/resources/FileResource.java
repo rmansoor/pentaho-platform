@@ -269,6 +269,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.RepositoryBusyException e ) {
       return buildBusyResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -302,6 +304,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.RepositoryBusyException e ) {
       return buildBusyResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       t.printStackTrace();
       return buildServerErrorResponse( t );
@@ -438,6 +442,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -884,6 +890,8 @@ public class FileResource extends AbstractJaxRSResource {
       }
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -938,6 +946,8 @@ public class FileResource extends AbstractJaxRSResource {
       }
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -1039,6 +1049,8 @@ public class FileResource extends AbstractJaxRSResource {
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), t );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -1113,6 +1125,8 @@ public class FileResource extends AbstractJaxRSResource {
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), t );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -1249,6 +1263,8 @@ public class FileResource extends AbstractJaxRSResource {
       return Response.ok().build();
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return Response.serverError().entity( t.getMessage() ).build();
     }
@@ -1286,6 +1302,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildOkResponse();
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -2290,6 +2308,8 @@ public class FileResource extends AbstractJaxRSResource {
 
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }
@@ -2349,6 +2369,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildStatusResponse( Response.Status.UNAUTHORIZED );
     } catch ( InvalidXmlPayloadException | JAXBException | XMLStreamException e ) {
       return Response.status( Response.Status.UNSUPPORTED_MEDIA_TYPE ).entity( "Invalid or unparseable XML payload." ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     } finally {
@@ -2404,6 +2426,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( GeneralSecurityException e ) {
       return buildStatusResponse( Response.Status.UNAUTHORIZED );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }
@@ -2449,6 +2473,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }

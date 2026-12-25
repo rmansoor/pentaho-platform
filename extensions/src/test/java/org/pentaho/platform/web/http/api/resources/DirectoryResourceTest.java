@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
@@ -167,4 +168,16 @@ public class DirectoryResourceTest {
     assertEquals( "/home/joe", response.getEntity() );
     verify( directoryResource.fileService, times( 1 ) ).doGetDefaultLocation( "/home/joe" );
   }
+
+  @Test
+  public void testCreateDirs_RefusedIsForbidden() throws Exception {
+    // CWBA-989: a user who may only read the parent folder gets 403, not 500
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( directoryResource.fileService ).doCreateDirSafe( PATH );
+
+    Response testResponse = directoryResource.createDirs( PATH );
+
+    assertEquals( Response.Status.FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+    assertEquals( RepositoryAccessDeniedMapper.MESSAGE, testResponse.getEntity() );
+  }
+
 }

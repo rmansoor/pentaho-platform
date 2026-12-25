@@ -306,11 +306,15 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
   @Produces ( { MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON } )
   @StatusCodes ( {
     @ResponseCode ( code = 200, condition = "Successfully retrieved the list of roles." ),
+    @ResponseCode ( code = 403, condition = "Only users with administrative privileges can access this method." ),
     @ResponseCode ( code = 500, condition = "Invalid user parameter." )
     } )
   public RoleListWrapper getRolesForUser( @QueryParam( "userName" ) String user ) throws Exception {
     try {
       return userRoleDaoService.getRolesForUser( user );
+    } catch ( SecurityException e ) {
+      // CWBA-994: only an administrator may read another user's roles; like the other reads here, that's a 403
+      throw new WebApplicationException( Response.Status.FORBIDDEN );
     } catch ( UncategorizedUserRoleDaoException t ) {
       throw new WebApplicationException( Response.Status.INTERNAL_SERVER_ERROR );
     }
