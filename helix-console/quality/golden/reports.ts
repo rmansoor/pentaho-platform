@@ -83,10 +83,14 @@ const LABS_OCT_2026 =
 const CUSTOMERS_5_ANSWERS =
   "SELECT A.ACCOUNT_ID, AVG(CAST(N.SCORE AS DOUBLE)) S FROM NPS_RESPONSE N JOIN ACCOUNT A ON N.ACCOUNT_ID = A.ACCOUNT_ID WHERE A.SEGMENT = 'Enterprise' AND A.STATUS = 'Active' GROUP BY A.ACCOUNT_ID, A.ACCOUNT_NAME HAVING SUM(N.RESPONSE_COUNT) >= 5";
 
+/** CWBA-960: made from Quick reports before CWBA-827, these print the day they were saved in their page footer. */
+const SAVED_DATE_FOOTER = [{ issue: 'CWBA-960', note: 'The page footer (and the Excel footer) shows the day the report was saved, not the date of the run.' }];
+
 export const REPORTS: GoldenReport[] = [
   // ---- retail
   {
     id: 'sales-review',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Sales Review.prpt',
     values: { f_dim_date_year_id: ['2025'] },
     figures: [
@@ -103,6 +107,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'store-scorecard',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Store Scorecard.prpt',
     values: { f_dim_date_year_id: ['2025'] },
     figures: [
@@ -119,6 +124,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'order-sheet',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Order Sheet.prpt',
     values: { f_order_line_order_id: ['7044'] },
     figures: [
@@ -129,6 +135,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'top-products',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Top Products.prpt',
     values: {},
     figures: [
@@ -145,6 +152,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'stock-outs',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Stock-outs.prpt',
     values: {},
     figures: [
@@ -155,6 +163,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'returns-by-reason',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Retail/Reports/Returns by Reason.prpt',
     values: {},
     figures: [
@@ -225,6 +234,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'inpatient-discharge-register',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Meridian Health/Reports/Inpatient Discharge Register.prpt',
     values: { f_dim_date_year_id: ['2026'] },
     figures: [
@@ -235,6 +245,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'service-line-financial-summary',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Meridian Health/Reports/Service Line Financial Summary.prpt',
     values: { f_dim_date_year_id: ['2025'] },
     figures: [
@@ -245,6 +256,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'critical-lab-results',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Meridian Health/Reports/Critical Lab Results.prpt',
     values: {},
     figures: [
@@ -254,6 +266,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'denied-claims-worklist',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Meridian Health/Reports/Denied Claims Worklist.prpt',
     values: {},
     figures: [
@@ -329,6 +342,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'account-health-register',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Flowboard SaaS/Reports/Account Health Register.prpt',
     values: {},
     figures: [
@@ -339,6 +353,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'churned-accounts-by-reason',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt',
     values: {},
     figures: [
@@ -354,6 +369,7 @@ export const REPORTS: GoldenReport[] = [
   },
   {
     id: 'failed-and-overdue-invoices',
+    knownIssues: SAVED_DATE_FOOTER,
     path: '/public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt',
     values: {},
     figures: [
