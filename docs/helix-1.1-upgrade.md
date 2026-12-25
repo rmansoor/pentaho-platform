@@ -1,0 +1,23 @@
+# Upgrading to Helix 1.1: database drivers
+
+Helix 1.1 no longer puts drivers for customer databases in the server's web application (`WEB-INF/lib`). Each database
+is reached through a connector plugin, installed with the Plugin Manager (epic CWBA-616). This page lists what changes
+for each driver, and what to do before or after the upgrade.
+
+The drivers the platform needs for its own databases (the repository, Quartz, Hibernate and audit) stay in
+`tomcat/lib`: HSQLDB and PostgreSQL.
+
+## Drivers you install yourself
+
+These drivers were in `WEB-INF/lib` until Helix 1.0. Helix doesn't ship them any more, because their licences don't
+allow it to: Helix ships a driver only under a permissive licence. Install each driver from its vendor, through the
+customer-installed driver process (CWBA-772): Administration > Plugins > **Connector drivers**, or
+`helix-plugins --server pentaho-solutions/system driver add <connector> <file.jar>`.
+
+| Database | Driver | Licence | Removed in | What to do |
+|---|---|---|---|---|
+| Firebird | Jaybird (`jaybird-*.jar`) | LGPL | 1.1 (CWBA-631) | Download Jaybird from https://firebirdsql.org/en/jdbc-driver/ and install it for the Firebird connector, once that connector is available (CWBA-657). Until then, Firebird connections can't connect |
+| IBM i (AS/400) | IBM Toolbox for Java (`jt400-*.jar`) | IBM Public License 1.0 | 1.1 (CWBA-631) | Download it from IBM (https://github.com/IBM/JTOpen) and install it for an IBM i connector. There is no IBM i connector yet, so IBM i connections can't connect after the upgrade |
+
+Saved connections of these types are kept with all their settings. Linking them to their connector when it is
+installed is CWBA-999.
