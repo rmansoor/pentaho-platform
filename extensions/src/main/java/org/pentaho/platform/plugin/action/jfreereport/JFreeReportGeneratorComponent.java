@@ -335,8 +335,8 @@ public class JFreeReportGeneratorComponent extends ComponentBase {
     reportSpec.setHorizontalOffset( horizontalOffset );
     reportSpec.setIncludeSrc( getPath() );
     reportSpec.setQuery( "no query" ); //$NON-NLS-1$
+    // CWBA-900: the rows come from the action's result set; the generated definition names no connection
     reportSpec.setReportSpecChoice( new ReportSpecChoice() );
-    reportSpec.getReportSpecChoice().setJndiSource( "SampleData" ); //$NON-NLS-1$
     reportSpec.setCalculateGrandTotals( createGrandTotals );
     reportSpec.setTopMargin( 10 );
     reportSpec.setBottomMargin( 10 );

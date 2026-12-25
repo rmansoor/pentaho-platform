@@ -59,10 +59,6 @@ ALLOWED = [
     ('*/mondrian-*.jar!/META-INF/maven/*', "Mondrian's build file"),
     ('*/poi-ooxml-*.jar!/org/apache/poi/schemas/*', 'OOXML schema: the drawing type CT_SampleData'),
     # --- old code and pages that name them, left for a clean-up of their own (listed in CWBA-525's step 4)
-    ('*/pentaho-platform-core-*.jar!/org/pentaho/platform/uifoundation/contentgen/ChartContentGenerator.class',
-     'legacy chart content generator, queries SampleData'),
-    ('*/pentaho-platform-extensions-*.jar!/org/pentaho/platform/plugin/action/jfreereport/JFreeReportGeneratorComponent.class',
-     'legacy JFreeReport generator, names SampleData'),
     ('*/pentaho-platform-extensions-*.jar!/META-INF/maven/*', 'the build file: depends on classic-extensions-sampledata'),
     ('*/pentaho-solutions/system/common-ui/resources/chartseriescolor/mdx.json', 'common-ui: chart colours example'),
 ]
