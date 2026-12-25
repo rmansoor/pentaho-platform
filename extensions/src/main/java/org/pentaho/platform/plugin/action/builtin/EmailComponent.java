@@ -28,7 +28,6 @@ import org.pentaho.actionsequence.dom.ActionInputConstant;
 import org.pentaho.actionsequence.dom.IActionInput;
 import org.pentaho.actionsequence.dom.actions.EmailAction;
 import org.pentaho.actionsequence.dom.actions.EmailAttachment;
-import org.pentaho.commons.connection.ActivationHelper;
 import org.pentaho.commons.connection.IPentahoStreamSource;
 import org.pentaho.platform.api.email.IEmailService;
 import org.pentaho.platform.api.engine.IMessageFormatter;
@@ -40,20 +39,20 @@ import org.pentaho.platform.util.Base64PasswordService;
 import org.pentaho.platform.util.PasswordHelper;
 import org.pentaho.platform.util.messages.LocaleHelper;
 
-import javax.activation.DataHandler;
-import javax.activation.DataSource;
-import javax.mail.AuthenticationFailedException;
-import javax.mail.Authenticator;
-import javax.mail.Message;
-import javax.mail.Multipart;
-import javax.mail.PasswordAuthentication;
-import javax.mail.SendFailedException;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
+import jakarta.activation.DataHandler;
+import jakarta.activation.DataSource;
+import jakarta.mail.AuthenticationFailedException;
+import jakarta.mail.Authenticator;
+import jakarta.mail.Message;
+import jakarta.mail.Multipart;
+import jakarta.mail.PasswordAuthentication;
+import jakarta.mail.SendFailedException;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import java.io.OutputStream;
 import java.util.Date;
 import java.util.Properties;
@@ -329,7 +328,7 @@ public class EmailComponent extends ComponentBase {
             error( Messages.getInstance().getErrorString( "Email.ERROR_0015_ATTACHMENT_FAILED" ) ); //$NON-NLS-1$
             return false;
           }
-          DataSource dataSource = new ActivationHelper.PentahoStreamSourceWrapper( source );
+          DataSource dataSource = new StreamSourceDataSource( source );
           String attachmentName = element.getName();
           if ( ComponentBase.debug ) {
             debug( Messages.getInstance().getString( "Email.DEBUG_ADDING_ATTACHMENT", attachmentName ) ); //$NON-NLS-1$
@@ -412,6 +411,38 @@ public class EmailComponent extends ComponentBase {
         password = decryptPassword( password );
       }
       return new PasswordAuthentication( user, password );
+    }
+  }
+
+  /**
+   * An attachment for Jakarta Mail (CWBA-997). The 10.1 ActivationHelper wrapper is a javax.activation DataSource, so
+   * the stream source is given to the mail message through this jakarta.activation one instead.
+   */
+  static final class StreamSourceDataSource implements DataSource {
+    private final IPentahoStreamSource source;
+
+    StreamSourceDataSource( IPentahoStreamSource source ) {
+      this.source = source;
+    }
+
+    @Override
+    public String getContentType() {
+      return source.getContentType();
+    }
+
+    @Override
+    public java.io.InputStream getInputStream() throws java.io.IOException {
+      return source.getInputStream();
+    }
+
+    @Override
+    public String getName() {
+      return source.getName();
+    }
+
+    @Override
+    public java.io.OutputStream getOutputStream() throws java.io.IOException {
+      return source.getOutputStream();
     }
   }
 }

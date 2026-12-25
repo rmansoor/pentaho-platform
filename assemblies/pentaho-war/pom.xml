@@ -894,9 +894,21 @@
       <version>${jackcess.version}</version>
     </dependency>
     <dependency>
+      <!-- helix-10.1: javax.mail stays for the 10.1 libraries (Kettle, reporting) that still use it -->
       <groupId>com.sun.mail</groupId>
       <artifactId>javax.mail</artifactId>
       <version>${mail.version}</version>
+    </dependency>
+    <dependency>
+      <!-- helix-10.1: Jakarta Mail implementation for the platform's own mail code (CWBA-997) -->
+      <groupId>org.eclipse.angus</groupId>
+      <artifactId>angus-mail</artifactId>
+      <version>${angus-mail.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.angus</groupId>
+      <artifactId>angus-activation</artifactId>
+      <version>${angus-activation.version}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>

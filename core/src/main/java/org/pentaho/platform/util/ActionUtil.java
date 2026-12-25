@@ -50,7 +50,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Supplier;
-import javax.mail.internet.InternetAddress;
+import jakarta.mail.internet.InternetAddress;
 import org.pentaho.platform.engine.services.solution.StandardSettings;
 
 public class ActionUtil {
