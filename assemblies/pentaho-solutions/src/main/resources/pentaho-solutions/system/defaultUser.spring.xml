@@ -31,9 +31,12 @@
                 <value>org.pentaho.security.publish</value>
 	</util:list>
 
+	<!-- CWBA-961: Report Author makes and saves reports in the web Report Designer, which needs Create Content. A server
+	     made before keeps its role; repository.spring.xml's reportAuthorCreateUpgrade adds it there once. -->
 	<util:list id="reportAuthor">
 		<value>org.pentaho.security.publish</value>
 		<value>org.pentaho.scheduler.manage</value>
+		<value>org.pentaho.repository.create</value>
 	</util:list>
 
 	<util:list id="businessAnalyst">
