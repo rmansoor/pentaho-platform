@@ -33,10 +33,6 @@ import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import java.io.IOException;
 import java.security.AccessControlException;
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.pentaho.platform.repository2.unified.jcr.sejcr.GuavaCachePoolPentahoJcrSessionFactory.USAGE_COUNT;
 
 /**
  * Copy of superclass' execute with better exception conversions.
@@ -66,9 +62,10 @@ public class PentahoJcrTemplate extends JcrTemplate {
   public Object execute( JcrCallback action, boolean exposeNativeSession ) throws DataAccessException {
 
     Session session = null;
+    PooledSessionLoan loan = null;
     try {
       session = getSession();
-      useSession( session );
+      loan = loanToGiveBack( session );
 
       Session sessionToExpose = ( exposeNativeSession ? session : createSessionProxy( session ) );
       Object result = action.doInJcr( sessionToExpose );
@@ -85,33 +82,26 @@ public class PentahoJcrTemplate extends JcrTemplate {
       // Callback code threw application exception...
       throw pentahoConvertJcrAccessException( ex );
     } finally {
-      releaseSession( session );
+      if ( loan != null ) {
+        loan.giveBack();
+      }
     }
-  }
-
-  private void useSession( Session session ) {
-    getUsageCount( session ).incrementAndGet();
-  }
-
-  private void releaseSession( Session session ) {
-    getUsageCount( session ).decrementAndGet();
   }
 
   /**
-   * Cached Sessions retrieved from {@link GuavaCachePoolPentahoJcrSessionFactory}
-   * will have a "usage_count" attribute indicating whether the session is
-   * currently in use.  This allows safe eviction.
+   * The loan this call has to give back: the one of a session handed out by this template's own pooled factory. A
+   * session bound to a transaction belongs to the transaction, and a session from any other factory is not ours.
    */
-  private AtomicInteger getUsageCount( Session session ) {
-    Objects.requireNonNull( session );
-    Object usageCount = session.getAttribute( USAGE_COUNT );
-    if ( usageCount instanceof AtomicInteger ) {
-      return (AtomicInteger) usageCount;
-    } else {
-      LOG.debug( "No usage count associated with session " + session
-        + "\nThis can safely happen with uncached sessions. " );
-      return new AtomicInteger( 0 );
+  private PooledSessionLoan loanToGiveBack( Session session ) {
+    if ( session == null || SessionFactoryUtils.isSessionThreadBound( session, getSessionFactory() ) ) {
+      return null;
     }
+    PooledSessionLoan loan = PooledSessionLoan.of( session );
+    if ( loan != null && getSessionFactory() instanceof CredentialsStrategySessionFactory
+      && loan.isFrom( ( (CredentialsStrategySessionFactory) getSessionFactory() ).getSessionFactory() ) ) {
+      return loan;
+    }
+    return null;
   }
 
   @Override

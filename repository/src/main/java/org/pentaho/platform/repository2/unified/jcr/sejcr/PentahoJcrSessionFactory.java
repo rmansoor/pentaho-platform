@@ -29,5 +29,10 @@ import javax.jcr.Session;
  * Created by nbaker on 6/9/14.
  */
 public interface PentahoJcrSessionFactory {
+  /**
+   * Hands out a session. Each hand-out is a loan: whoever receives it gives it back once, by calling {@code logout()}
+   * on it or, for a {@link PentahoJcrTemplate} call, when the call returns. The factory logs the real session out
+   * when it no longer needs it and no loan of it is left.
+   */
   Session getSession( Credentials credentials ) throws RepositoryException;
 }

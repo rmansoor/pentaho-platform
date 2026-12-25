@@ -639,7 +639,12 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
 
     /** The session behind the proxy, for code written against the JCR implementation's own class. */
     public Session getTargetSession() {
-      return target;
+      return PooledSessionLoan.unwrap( target );
+    }
+
+    /** The loan of a pooled session behind the proxy; null when the session does not come from a pooled factory. */
+    PooledSessionLoan getPooledLoan() {
+      return PooledSessionLoan.of( target );
     }
 
     public void setLogoutDelegate(
@@ -653,7 +658,16 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       } else if ( method.getName().equals( "hashCode" ) ) {
         return this.hashCode();
       } else if ( method.getName().equals( "logout" ) ) {
-        if ( logoutDelegate.shouldLogout() ) {
+        PooledSessionLoan loan = getPooledLoan();
+        if ( loan != null ) {
+          // The transaction code is done with the session: give the loan back. Unless the transaction was read-only,
+          // the session also leaves the pool, so the next hand-out is a new session.
+          if ( logoutDelegate.shouldLogout() ) {
+            loan.endTransaction();
+          } else {
+            loan.giveBack();
+          }
+        } else if ( logoutDelegate.shouldLogout() ) {
           target.logout();
         }
         return null;
@@ -668,7 +682,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
     }
 
     public SessionImpl getSession() {
-      return (SessionImpl) target;
+      return (SessionImpl) PooledSessionLoan.unwrap( target );
     }
 
     @Override protected void finalize() throws Throwable {
