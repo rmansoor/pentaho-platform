@@ -213,6 +213,8 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Review of #30: the VFS connections datasets may use, with their roots. */
   fileAccess: Array<{ name: string; root?: string }>;
   ktrSettings: { folder: string; allowCodeSteps: boolean };
+  /** CWBA-542: the former cloud connections file; tests set it (none by default, as on a new server). */
+  formerCloud: import('../datasets').FormerCloudConnections;
   /** What each API path answers (JSON text), by "connection path". */
   apiAnswers: Map<string, string>;
   /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
@@ -469,6 +471,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     vfsUsage: new Map(),
     fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
     ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
+    formerCloud: { present: false, changed: null, connections: [], versions: 0, removable: false, refusal: null },
     apiAnswers: new Map(),
     transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
@@ -1235,6 +1238,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`file-connections ${allowed.map((a) => (a.root ? `${a.name}:${a.root}` : a.name)).join(',')}`);
       source.fileAccess = allowed.map((a) => ({ name: a.name, ...(a.root ? { root: a.root.replace(/^\/+|\/+$/g, '') } : {}) }));
       return source.fileConnectionAccess();
+    },
+    async formerCloudConnections() {
+      return structuredClone(source.formerCloud);
+    },
+    async removeFormerCloudConnections() {
+      source.calls.push('former-cloud-connections remove');
+      if (!source.formerCloud.present) throw new DatasetError(409, 'conflict', 'There is no former cloud connections file');
+      if (!source.formerCloud.removable) throw new DatasetError(409, 'conflict', source.formerCloud.refusal ?? 'It may not be removed yet');
+      source.formerCloud = { present: false, changed: null, connections: [], versions: 0, removable: false, refusal: null };
+      return structuredClone(source.formerCloud);
     },
     async transformationSettings() {
       return { ...source.ktrSettings };
