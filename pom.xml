@@ -218,6 +218,12 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- helix-10.1: pentaho-parent-pom manages 2.3.3 (javax package); every module gets the jakarta one -->
+      <dependency>
+        <groupId>jakarta.xml.bind</groupId>
+        <artifactId>jakarta.xml.bind-api</artifactId>
+        <version>${jakarta.xml.bind.version}</version>
+      </dependency>
       <!-- @Null, @Nullable annotations -->
       <dependency>
         <groupId>com.github.spotbugs</groupId>

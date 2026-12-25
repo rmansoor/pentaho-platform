@@ -23,6 +23,7 @@ package org.pentaho.platform.engine.services.connection.datasource.dbcp;
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.dbcp2.PoolableConnection;
 import org.apache.commons.dbcp2.ConnectionFactory;
+import org.apache.commons.dbcp2.DriverConnectionFactory;
 import org.apache.commons.dbcp2.DriverManagerConnectionFactory;
 import org.apache.commons.dbcp2.PoolableConnectionFactory;
 import org.apache.commons.dbcp2.PoolingDataSource;
@@ -46,6 +47,7 @@ import org.pentaho.platform.engine.services.messages.Messages;
 import org.pentaho.platform.plugin.action.kettle.PoolingManagedDataSource;
 import org.pentaho.platform.util.logging.Logger;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.transaction.annotation.Isolation;
 
 import javax.naming.InitialContext;
@@ -75,6 +77,9 @@ public class PooledDatasourceHelper {
       ICacheManager cacheManager = PentahoSystem.getCacheManager( null );
       cacheManager.putInRegionCache( IDBDatasourceService.JDBC_DATASOURCE, databaseConnection.getName(), poolingDataSource );
       return poolingDataSource;
+    } catch ( DialectNotAvailableException e ) {
+      // CWBA-869: kept as it is, so start-up can tell a missing dialect from other failures
+      throw e;
     } catch ( Exception e ) {
       throw new DBDatasourceServiceException( e );
     }
@@ -190,7 +195,9 @@ public class PooledDatasourceHelper {
      * ConnectionFactory creates connections on behalf of the pool. Here, we use the DriverManagerConnectionFactory
      * because that essentially uses DriverManager as the source of connections.
      */
-    ConnectionFactory factory = getConnectionFactory( databaseConnection, url );
+    ConnectionFactory factory = dialect instanceof IConnectorDialect connector
+      ? getConnectorConnectionFactory( databaseConnection, connector, url )
+      : getConnectionFactory( databaseConnection, url );
     /*
      * Puts pool-specific wrappers on factory connections. For clarification: "[PoolableConnection]Factory," not
      * "Poolable[ConnectionFactory]."
@@ -249,17 +256,49 @@ public class PooledDatasourceHelper {
   private static IDatabaseDialect getDatabaseDialect( IDatabaseConnection databaseConnection ) throws DBDatasourceServiceException {
     IDatabaseDialectService databaseDialectService = PentahoSystem.get( IDatabaseDialectService.class );
     if ( databaseDialectService == null ) {
-      throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0005_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT_SERVICE" );
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0005_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT_SERVICE", databaseConnection.getName() ) );
     }
     IDatabaseDialect dialect = databaseDialectService.getDialect( databaseConnection );
+    requireLoadedConnector( databaseConnection, dialect );
     if ( dialect == null || dialect.getDatabaseType() == null ) {
-      throwDBDatasourceServiceException( databaseConnection.getName(), "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT" );
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT", databaseConnection.getName() ) );
     }
     return dialect;
   }
 
+  /** The start of the type of a connection that a connector plugin provides (CWBA-619). */
+  public static final String CONNECTOR_TYPE = "CONNECTOR_";
+
+  /**
+   * A connection of a connector's type works only while that connector is loaded (CWBA-632): when its plugin is turned
+   * off, removed or waiting for its driver, the connection fails with a message that says so, and never falls back to
+   * another driver.
+   */
+  static void requireLoadedConnector( IDatabaseConnection databaseConnection, IDatabaseDialect dialect )
+    throws DBDatasourceServiceException {
+    String type = databaseConnection.getDatabaseType() == null ? null
+      : databaseConnection.getDatabaseType().getShortName();
+    if ( type != null && type.startsWith( CONNECTOR_TYPE ) && !( dialect instanceof IConnectorDialect ) ) {
+      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0012_CONNECTOR_NOT_LOADED", databaseConnection.getName(),
+        type.substring( CONNECTOR_TYPE.length() ).toLowerCase( java.util.Locale.ROOT ).replace( '_', '-' ) ) );
+    }
+  }
+
   private static void throwDBDatasourceServiceException( String dbName, String errorString ) throws DBDatasourceServiceException {
     throw new DBDatasourceServiceException( Messages.getInstance().getErrorString( errorString, dbName ) );
+  }
+
+  /**
+   * A connection type from a connector plugin (CWBA-619): connections come from the connector's own driver, not from
+   * {@link java.sql.DriverManager}, so no other driver that accepts the same URL can answer.
+   */
+  static ConnectionFactory getConnectorConnectionFactory( IDatabaseConnection databaseConnection,
+                                                          IConnectorDialect connector, String url ) {
+    // CWBA-620: the user, the password and the connector's other settings, secrets decrypted only here
+    return new DriverConnectionFactory( connector.connectorDriver(), url, connector.connectionProperties( databaseConnection ) );
   }
 
   protected static ConnectionFactory getConnectionFactory( IDatabaseConnection databaseConnection, String url ) {
@@ -287,12 +326,30 @@ public class PooledDatasourceHelper {
         Messages.getInstance().getErrorString(
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CANNOT_LOAD_DIALECT_SVC" )
       ) ).getDialect( databaseConnection );
+    requireLoadedConnector( databaseConnection, dialect );
     if ( databaseConnection.getDatabaseType() == null && dialect == null ) {
       // We do not have enough information to create a DataSource. Throwing exception
-      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+      throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CREATE_ERROR_NO_DIALECT", databaseConnection.getName() ) );
     }
 
+    if ( dialect instanceof IConnectorDialect connector ) {
+      // CWBA-619: the connector's own driver; no Class.forName, no DriverManager
+      if ( !connector.isUsable() ) {
+        throw new DriverNotInitializedException( Messages.getInstance()
+          .getErrorString( "PooledDatasourceHelper.ERROR_0009_UNABLE_TO_POOL_DATASOURCE_CANT_INITIALIZE",
+            databaseConnection.getName(), connector.connectorId() ) );
+      }
+      String url;
+      try {
+        url = dialect.getURLWithExtraOptions( databaseConnection );
+      } catch ( DatabaseDialectException e ) {
+        throw new DBDatasourceServiceException( e.getMessage(), e );
+      }
+      SimpleDriverDataSource ds = new SimpleDriverDataSource( connector.connectorDriver(), url );
+      ds.setConnectionProperties( connector.connectionProperties( databaseConnection ) );
+      return ds;
+    }
     if ( databaseConnection.getDatabaseType().getShortName().equals( "GENERIC" ) ) { //$NON-NLS-1$
       String driverClassName =
           databaseConnection.getAttributes().get( GenericDatabaseDialect.ATTRIBUTE_CUSTOM_DRIVER_CLASS );

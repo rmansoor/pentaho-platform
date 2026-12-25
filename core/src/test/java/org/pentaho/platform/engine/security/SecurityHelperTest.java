@@ -52,7 +52,9 @@ import org.pentaho.platform.api.engine.ISystemSettings;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.mt.ITenant;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.engine.core.system.boot.PentahoSystemBoot;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
 import org.springframework.security.core.Authentication;
@@ -161,6 +163,45 @@ public class SecurityHelperTest {
     String runningResult = emptySecurityHelper.runAsSystem( callable );
 
     assertEquals( CALLABLE_RETURNED_VALUE_OK, runningResult );
+  }
+
+  /** CWBA-789: the system session carries the platform's mark, under the administrator's name all the same. */
+  @Test
+  public void theSystemSessionIsMarkedAndTheMarkGoesWithIt() throws Exception {
+    PentahoSystemBoot boot = new PentahoSystemBoot();
+    boot.setFilePath( "test-src/solution" );
+    IPentahoObjectFactory pentahoObjectFactory = mock( IPentahoObjectFactory.class, PENTAHO_OBJECT_FACTORY_MOCK_NAME );
+    when( pentahoObjectFactory.objectDefined( eq( SINGLE_TENANT_ADMIN_USER_NAME ) ) ).thenReturn( true );
+    when( pentahoObjectFactory.get( eq( String.class ), eq( SINGLE_TENANT_ADMIN_USER_NAME ),
+      nullable( IPentahoSession.class ) ) ).thenReturn( ADMIN_USER_NAME );
+    when( pentahoObjectFactory.getName() ).thenReturn( PENTAHO_OBJECT_FACTORY_MOCK_NAME );
+    boot.setFactory( pentahoObjectFactory );
+    doReturn( getUserRoleListServiceMock( ADMIN_USER_NAME, ADMIN_ROLES_ARRAY ) ).when( emptySecurityHelper )
+      .getUserRoleListService();
+
+    IPentahoSession before = PentahoSessionHolder.getSession();
+    String[] seen = new String[ 2 ];
+    boolean marked = emptySecurityHelper.runAsSystem( () -> {
+      seen[ 0 ] = PentahoSessionHolder.getSession().getName();
+      // a thread started inside shares the session, and its mark
+      Thread child = new Thread( () -> seen[ 1 ] = String.valueOf( SystemSessions.isSystem( PentahoSessionHolder.getSession() ) ) );
+      child.start();
+      child.join();
+      return SystemSessions.isSystem( PentahoSessionHolder.getSession() );
+    } );
+    assertTrue( marked );
+    assertEquals( ADMIN_USER_NAME, seen[ 0 ] );
+    assertEquals( "true", seen[ 1 ] );
+    assertSame( before, PentahoSessionHolder.getSession() );
+    assertFalse( SystemSessions.isSystem( before ) );
+  }
+
+  /** CWBA-789: a run as the administrator (a schedule's owner) is that user, not the system. */
+  @Test
+  public void aRunAsTheAdministratorIsNotTheSystem() throws Exception {
+    boolean marked = getAuthorizedSecurityHelper().runAsUser( ADMIN_USER_NAME,
+      () -> SystemSessions.isSystem( PentahoSessionHolder.getSession() ) );
+    assertFalse( marked );
   }
 
   @Test
