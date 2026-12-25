@@ -67,7 +67,7 @@ describe('Download (export)', () => {
     await selectTwo(user);
     await user.click(await screen.findByRole('menuitem', { name: 'Download 2 items as .zip' }));
 
-    expect(await screen.findByText('You may not download one of these items')).toBeInTheDocument();
+    expect(await screen.findByText("You don't have permission to download this")).toBeInTheDocument();
     expect(hrefs).toEqual([]);
   });
 

@@ -8,19 +8,18 @@ import { formatSize } from './format';
  * shown here; then the browser saves the zip.
  */
 export async function downloadItems(source: RepoSource, folder: string, names: string[]): Promise<void> {
-  let check: DownloadItemsCheck;
-  try {
-    check = await source.checkDownloadItems(folder, names);
-  } catch {
-    check = { ok: false, reason: 'failed' };
-  }
-  if (check.ok) {
+  const check: DownloadItemsCheck = await source.checkDownloadItems(folder, names).catch(() => ({ status: 0 }));
+  if (check.status === 204) {
     startDownload(downloadItemsUrl(folder, names));
     toast(t('files.downloadStarted', { name: folder.slice(folder.lastIndexOf('/') + 1) || 'files' }));
-  } else if (check.reason === 'tooLarge') {
-    toast(t('files.downloadTooLarge', { size: formatSize(check.size), limit: formatSize(check.limit) }), { tone: 'danger' });
-  } else {
-    toast(t(`files.downloadItemsFailed.${check.reason}`), { tone: 'danger' });
+    return;
   }
+  toast(
+    check.status === 413
+      ? t('files.downloadTooLarge', { size: formatSize(check.size), limit: formatSize(check.limit) })
+      : check.status === 403
+        ? t('files.reasons.download')
+        : t('files.downloadItemsFailed', { status: check.status }),
+    { tone: 'danger' },
+  );
 }
-

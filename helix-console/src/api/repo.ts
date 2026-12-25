@@ -456,21 +456,17 @@ export function downloadUrl(path: string, options: { zip?: boolean } = {}): stri
 
 /**
  * CWBA-480: several items of one folder as one zip. The folder is sent once, with the items' names only; with
- * `{ check: true }` the server runs every check and the size limit and answers 204 without exporting.
+ * `check` the server runs every check and the size limit and answers 204 without exporting.
  */
-export function downloadItemsUrl(folder: string, names: string[], options: { check?: boolean } = {}): string {
-  const query = names.map((n) => `name=${encodeURIComponent(n)}`).join('&');
-  return `/pentaho/api/repo/files/${toPathId(folder)}/download-items?${query}${options.check ? '&check=true' : ''}`;
+export function downloadItemsUrl(folder: string, names: string[], check = false): string {
+  return `/pentaho/api/repo/files/${toPathId(folder)}/download-items?${names.map((n) => `name=${encodeURIComponent(n)}`).join('&')}${check ? '&check=true' : ''}`;
 }
 
 /** The longest download address offered: Tomcat takes 8 KB, a proxy in front of it may take less. */
 export const MAX_DOWNLOAD_URL_LENGTH = 6000;
 
-/** What the server says to a download of several items, before it starts. */
-export type DownloadItemsCheck =
-  | { ok: true }
-  | { ok: false; reason: 'tooLarge'; size: number; limit: number }
-  | { ok: false; reason: 'refused' | 'missing' | 'failed' };
+/** The server's answer to a download of several items, asked before it starts: 204, or 413 with the sizes. */
+export type DownloadItemsCheck = { status: number; size?: number; limit?: number };
 
 /** Saves what `url` serves (the server sends it as an attachment) without leaving the page. */
 export function startDownload(url: string): void {
@@ -686,15 +682,8 @@ export const httpRepoSource: RepoSource = {
     return text.trim() === 'true';
   },
   async checkDownloadItems(folder, names) {
-    const response = await getResponseWithErrors(downloadItemsUrl(folder, names, { check: true }));
-    if (response.ok) return { ok: true };
-    if (response.status === 413) {
-      const body = (await response.json().catch(() => ({}))) as { size?: unknown; limit?: unknown };
-      return { ok: false, reason: 'tooLarge', size: Number(body.size) || 0, limit: Number(body.limit) || 0 };
-    }
-    if (response.status === 403) return { ok: false, reason: 'refused' };
-    if (response.status === 404) return { ok: false, reason: 'missing' };
-    return { ok: false, reason: 'failed' };
+    const response = await getResponseWithErrors(downloadItemsUrl(folder, names, true));
+    return { status: response.status, ...(response.status === 413 ? await response.json().catch(() => ({})) : {}) };
   },
   async rename(path, name) {
     const response = await send('PUT', `/repo/files/${toPathId(path)}/rename?newName=${encodeURIComponent(name)}`);

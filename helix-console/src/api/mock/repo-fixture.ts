@@ -422,9 +422,9 @@ export function createFixtureRepoSource(
     async checkDownloadItems(folder, names) {
       await wait();
       const paths = names.map((n) => (folder === '/' ? `/${n}` : `${folder}/${n}`));
-      if (paths.some((path) => options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`)))) return { ok: false, reason: 'refused' };
-      if (options.downloadLimit && options.downloadLimit.size > options.downloadLimit.limit) return { ok: false, reason: 'tooLarge', ...options.downloadLimit };
-      return { ok: true };
+      if (paths.some((path) => options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`)))) return { status: 403 };
+      if (options.downloadLimit && options.downloadLimit.size > options.downloadLimit.limit) return { status: 413, ...options.downloadLimit };
+      return { status: 204 };
     },
     async rename(path, name) {
       await wait();

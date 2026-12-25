@@ -360,11 +360,7 @@ export const files = {
   downloadFolder: 'Download this folder as .zip',
   downloadStarted: 'Downloading "{name}.zip"',
   downloadTooLarge: 'These items hold {size}, over the {limit} limit. Select fewer.',
-  downloadItemsFailed: {
-    refused: "You may not download one of these items",
-    missing: 'One of these items is gone',
-    failed: "The download couldn't start",
-  },
+  downloadItemsFailed: "Couldn't start the download ({status})",
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     actionsColumn: 'Actions',

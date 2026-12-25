@@ -363,11 +363,7 @@ export const files: Catalog['files'] = {
   downloadFolder: 'Descargar esta carpeta como .zip',
   downloadStarted: 'Descargando “{name}.zip”',
   downloadTooLarge: 'Estos elementos ocupan {size}; una descarga puede ocupar como máximo {limit}. Seleccione menos elementos.',
-  downloadItemsFailed: {
-    refused: 'No tiene permiso para descargar uno de estos elementos',
-    missing: 'Uno de estos elementos ya no existe. Actualice la carpeta e inténtelo de nuevo.',
-    failed: 'No se pudo iniciar la descarga. Inténtelo de nuevo.',
-  },
+  downloadItemsFailed: 'No se pudo iniciar la descarga ({status})',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     actionsColumn: 'Acciones',

@@ -363,11 +363,7 @@ export const files: Catalog['files'] = {
   downloadFolder: '将此文件夹下载为 .zip',
   downloadStarted: '正在下载“{name}.zip”',
   downloadTooLarge: '这些项目共 {size}；一次下载最多 {limit}。请少选一些项目。',
-  downloadItemsFailed: {
-    refused: '您无权下载其中一个项目',
-    missing: '其中一个项目已不存在。请刷新文件夹后重试。',
-    failed: '无法开始下载。请重试。',
-  },
+  downloadItemsFailed: '无法开始下载（{status}）',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     actionsColumn: '操作',

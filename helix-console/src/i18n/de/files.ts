@@ -70,11 +70,7 @@ export const files: Catalog['files'] = {
   downloadFolder: 'Diesen Ordner als .zip herunterladen',
   downloadStarted: '„{name}.zip“ wird heruntergeladen',
   downloadTooLarge: 'Diese Elemente umfassen {size}; ein Download darf höchstens {limit} umfassen. Wählen Sie weniger Elemente aus.',
-  downloadItemsFailed: {
-    refused: 'Sie dürfen eines dieser Elemente nicht herunterladen',
-    missing: 'Eines dieser Elemente ist nicht mehr vorhanden. Aktualisieren Sie den Ordner und versuchen Sie es erneut.',
-    failed: 'Der Download konnte nicht starten. Versuchen Sie es erneut.',
-  },
+  downloadItemsFailed: 'Der Download konnte nicht starten ({status})',
   selected: '{count} ausgewählt',
   itemCount: '{count, plural, one {# Element} other {# Elemente}}',
   itemCountMore: '{count}+ Elemente',
