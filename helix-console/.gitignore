@@ -10,3 +10,5 @@ e2e-suite/.auth/
 e2e-suite/.run/
 e2e-suite/report/
 e2e-suite/results/
+e2e-sso/report/
+e2e-sso/results/

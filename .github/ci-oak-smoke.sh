@@ -18,7 +18,8 @@
 # one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
 # PENTAHO_SMOKE_PREINSTALLED="<id> ..." names plugins the zip already has installed (CWBA-692): checked like packages.
 # With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
-# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
+# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005). PENTAHO_SMOKE_PREPARE: a command run with the
+# unzipped server folder before the start.
 set -uo pipefail
 
 ZIP=$1
@@ -58,6 +59,12 @@ if compgen -G "$PLUGINS/*.hpk" >/dev/null; then
     PACKAGES+=( "$(basename "$p")" )
   done
   "$SRV/helix-plugins.sh" plan 2>/dev/null
+fi
+
+# CWBA-974: PENTAHO_SMOKE_PREPARE names a command run with the server folder before the start, e.g. the e2e's
+# helix-console/e2e-sso/prepare-server.sh, which points the SSO plugin at the test Keycloak.
+if [ -n "${PENTAHO_SMOKE_PREPARE:-}" ]; then
+  $PENTAHO_SMOKE_PREPARE "$SRV" || fail "PENTAHO_SMOKE_PREPARE ($PENTAHO_SMOKE_PREPARE) failed"
 fi
 
 PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"

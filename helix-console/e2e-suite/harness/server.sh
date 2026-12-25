@@ -8,6 +8,7 @@
 # Ports (environment): E2E_PORT (8960), E2E_SHUTDOWN_PORT (8965), E2E_HSQLDB_PORT (9960). The server listens on
 # 127.0.0.1 only. A port in use, or one the shared servers on this machine use, is refused. Every HSQLDB URL is moved
 # off 9001, also the ones without a port (HSQLDB's default is 9001), and the script stops if one is left.
+# E2E_PREPARE names a command run with the server folder before the start.
 # Start-up is watched in the logs only: no request with a password while the server starts (it can lock the account).
 # The server and its files live in E2E_WORK (e2e-suite/.run); `down` deletes them.
 # In CI the workflow uses .github/ci-oak-smoke.sh on the runner's port 8080 instead.
@@ -98,6 +99,10 @@ up() {
     done
   fi
   move_ports
+  # E2E_PREPARE: a command run with the server folder before the start, e.g. e2e-sso/prepare-server.sh (CWBA-974)
+  if [ -n "${E2E_PREPARE:-}" ]; then
+    eval "$E2E_PREPARE \"\$SRV\"" || fail "E2E_PREPARE failed"
+  fi
   local logs="$SRV/tomcat/logs" i pid
   export JAVA_XMS=1024m JAVA_XMX=${JAVA_XMX:-4096m}
   ( cd "$SRV" && ./start-pentaho.sh >/dev/null )

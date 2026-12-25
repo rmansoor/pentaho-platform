@@ -66,19 +66,24 @@ for key in ("CLIENT_SECRET", "AUTOMATION_SECRET", "CLIENT_CERTIFICATE", "HELIX_U
     text = text.replace("${" + key + "}", os.environ[key])
 open(sys.argv[2], "w").write(text)
 PY
+      # the container's keycloak user (another uid) must read the folder too: mktemp -d makes it 700 (on Linux this
+      # matters; Docker Desktop on macOS ignores it)
+      chmod 755 "$IMPORT"
       chmod 644 "$IMPORT/helix-realm.json"
       docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" \
         -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e "KC_BOOTSTRAP_ADMIN_PASSWORD=$(openssl rand -hex 16)" \
         -v "$IMPORT:/opt/keycloak/data/import:ro" "$IMAGE" start-dev --import-realm >/dev/null
     fi
-    for _ in $(seq 1 90); do
+    # KEYCLOAK_WAIT: seconds to wait for the realm (Keycloak 26 with a realm import is slow on a small CI machine)
+    for _ in $(seq 1 $(( ${KEYCLOAK_WAIT:-180} / 2 ))); do
       if curl -fs -o /dev/null "http://127.0.0.1:$PORT/realms/helix/.well-known/openid-configuration"; then
         echo "Keycloak is up: issuer http://localhost:$PORT/realms/helix (redirects allowed for $HELIX_URL)"
         exit 0
       fi
       sleep 2
     done
-    echo "Keycloak did not come up; see: docker logs $NAME" >&2
+    echo "Keycloak did not come up within ${KEYCLOAK_WAIT:-180}s; the last lines of docker logs $NAME:" >&2
+    docker logs --tail 80 "$NAME" >&2 2>&1 || true
     exit 1
     ;;
   down)

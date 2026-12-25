@@ -8,7 +8,8 @@ import { ACCOUNTS, password } from './support/accounts';
  */
 for (const { role, user, storageState } of Object.values(ACCOUNTS)) {
   setup(`sign in as ${role}`, { tag: ['@CWBA-973', '@smoke'] }, async ({ page }) => {
-    await page.goto('/pentaho/Login');
+    // ?local=1: the password form also on a server with single sign-on on (the break-glass page)
+    await page.goto('/pentaho/Login?local=1');
     await page.locator('input[name="j_username"]').fill(user);
     await page.locator('input[name="j_password"]').fill(password(role));
     await page.keyboard.press('Enter');
