@@ -210,7 +210,7 @@ describe('Administration: panels from plugins', () => {
     // Tray runs pipelines: it sits with Pipeline runs
     const nav = screen.getByRole('navigation', { name: 'Administration pages' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      ['Users', 'Roles', 'Permissions', 'Tokens for scripts', 'Pipeline runs', 'Tray', 'Connections', 'Data storage', 'Modeling assistant', 'Mail server', 'Maintenance', 'Installed plugins', 'Plugins from the portal'],
+      ['Users', 'Roles', 'Permissions', 'Tokens for scripts', 'Pipeline runs', 'Tray', 'Connections', 'Data storage', 'AI providers', 'Mail server', 'Maintenance', 'Installed plugins', 'Plugins from the portal'],
     );
 
     await user.click((await adminPageLink('Tray')));

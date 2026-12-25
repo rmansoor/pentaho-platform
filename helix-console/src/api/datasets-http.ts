@@ -307,16 +307,44 @@ const impactSchema = z.object({
     .default([]),
   hidden: z.number().default(0),
 });
-const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'ON_PREM']);
+const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'BEDROCK', 'ON_PREM']);
 const assistantSettingsSchema = z.object({
   enabled: z.boolean(),
   provider: assistantProviderSchema,
-  model: z.string().optional(),
-  endpoint: z.string().optional(),
-  deployment: z.string().optional(),
-  apiVersion: z.string().optional(),
+  providerLabel: z.string().nullish().transform((v) => v ?? undefined),
+  model: z.string().nullish().transform((v) => v ?? undefined),
   apiKeySet: z.boolean().default(false),
   sendsData: z.boolean().default(false),
+});
+const aiProviderIdSchema = z.enum(['claude', 'openai', 'azure-openai', 'gemini', 'bedrock', 'openai-compatible']);
+const aiProvidersSchema = z.object({
+  provider: aiProviderIdSchema.nullable().default(null),
+  model: z.string().default(''),
+  endpoint: z.string().default(''),
+  deployment: z.string().default(''),
+  apiVersion: z.string().default(''),
+  keySaved: z.boolean().default(false),
+  region: z.string().default(''),
+  accessKeyId: z.string().default(''),
+  sessionTokenSaved: z.boolean().default(false),
+  ready: z.boolean().default(false),
+  missing: z.array(z.string()).default([]),
+  updatedBy: z.string().nullish(),
+  updatedAt: z.number().optional(),
+  problem: z.string().optional(),
+  providers: z
+    .array(
+      z.object({
+        id: aiProviderIdSchema,
+        label: z.string(),
+        usesModel: z.boolean(),
+        usesEndpoint: z.boolean(),
+        usesDeployment: z.boolean(),
+        needsKey: z.boolean(),
+        usesAws: z.boolean(),
+      }),
+    )
+    .default([]),
 });
 const draftTableSchema = z.object({
   ready: z.boolean(),
@@ -769,13 +797,24 @@ export const httpDatasetSource: DatasetSource = {
     });
     return read(response, assistantSettingsSchema);
   },
-  async testAssistant(settings) {
-    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/assistant/test`, {
-      body: JSON.stringify(settings),
+  async aiProviders(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers`, signal), aiProvidersSchema);
+  },
+  async setAiProviders(change) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers`, {
+      body: JSON.stringify(change),
       contentType: 'application/json',
       accept: 'application/json',
     });
-    return read(response, z.object({ ok: z.boolean(), error: z.string().optional() }));
+    return read(response, aiProvidersSchema);
+  },
+  async testAiProviders(change) {
+    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers/test`, {
+      body: JSON.stringify(change),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, z.object({ ok: z.boolean(), error: z.string().nullish().transform((v) => v ?? undefined) }));
   },
   async staging(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);

@@ -518,7 +518,7 @@ Administration needs **Administer Security**. Its pages are grouped in a side li
 and their cards. A page that needs attention is marked.
 
 - **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts.
-- **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, Modeling assistant, Connector
+- **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, AI providers, Connector
   drivers.
 - **Server:** Mail server, Maintenance.
 - **Plugins:** Installed plugins, and pages that plugins add.
@@ -640,12 +640,18 @@ server's memory, CPU, load and uptime. **Open steps and log** shows each step's 
 A run can be **Stopped**, **Paused**, **Resumed**, or **Removed** from the list once it has ended. Runs on Tray workers
 are on the Tray page instead. The server forgets runs after a while, and when it restarts.
 
-### Connections, Data storage, Modeling assistant, Connector drivers
+### Connections, Data storage, AI providers, Connector drivers
 
 These pages hold the settings that Datasets and connections use: **VFS connections** (cloud storage, with who may read
 it, write to it or receive scheduled output), **API connections**, **File connections for datasets**, **Uploaded files**
-(the database that CSV uploads are loaded into), **Transformations for datasets**, the **Modeling assistant**, and the
-**Connector drivers** you upload yourself. The Data access user guide describes them.
+(the database that CSV uploads are loaded into), **Transformations for datasets**, and the **Connector drivers** you
+upload yourself. The Data access user guide describes them.
+
+**AI providers** (formerly Modeling assistant; old links still open it) sets the one AI provider and model that every
+assistant uses: the modeling assistant in Datasets, the pipeline assistant in Studio Pipelines and the widget assistant
+in Studio Dashboards. Choose Claude, OpenAI, Azure OpenAI, Google Gemini, AWS Bedrock or another OpenAI-compatible
+endpoint and fill in its fields; keys and secrets are write-only. **Test** makes one small call and saves nothing. Below
+it, **Modeling assistant** turns the Datasets assistant on or off. Only administrators can open the page.
 
 ### Mail server
 

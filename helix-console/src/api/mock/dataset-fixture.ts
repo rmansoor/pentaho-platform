@@ -30,10 +30,122 @@ import {
   type PreviewColumn,
   type WizardPreview,
   type WizardSource,
+  type AiProvidersChange,
+  type AiProvidersSetting,
+  type AiProviderId,
+  type AiProviderInfo,
 } from '../datasets';
 
 /** The providers whose suggestions send data outside the server (CWBA-751). */
-const SENDS_DATA: AssistantSettings['provider'][] = ['CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI'];
+const SENDS_DATA: AssistantSettings['provider'][] = ['CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'BEDROCK'];
+
+/** The AI providers as the server lists them (studio-common's AiProvider). */
+export const AI_PROVIDERS: AiProviderInfo[] = [
+  { id: 'claude', label: 'Anthropic Claude', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'openai', label: 'OpenAI', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'azure-openai', label: 'Azure OpenAI', usesModel: false, usesEndpoint: true, usesDeployment: true, needsKey: true, usesAws: false },
+  { id: 'gemini', label: 'Google Gemini', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'bedrock', label: 'AWS Bedrock', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: true },
+  { id: 'openai-compatible', label: 'Other OpenAI-compatible endpoint', usesModel: true, usesEndpoint: true, usesDeployment: false, needsKey: false, usesAws: false },
+];
+
+/** The shared AI provider as Datasets names it. */
+const AS_DATASETS: Record<AiProviderId, AssistantSettings['provider']> = {
+  claude: 'CLAUDE',
+  openai: 'OPENAI',
+  'azure-openai': 'AZURE_OPENAI',
+  gemini: 'GEMINI',
+  bedrock: 'BEDROCK',
+  'openai-compatible': 'ON_PREM',
+};
+
+/** What the server keeps of the shared AI provider, keys included (the fixture's own copy; never returned). */
+export interface FixtureAi {
+  provider: AiProviderId | null;
+  model: string;
+  endpoint: string;
+  deployment: string;
+  apiVersion: string;
+  apiKey: string;
+  region: string;
+  accessKeyId: string;
+  sessionToken: string;
+  updatedBy?: string;
+}
+
+export const NO_AI: FixtureAi = { provider: null, model: '', endpoint: '', deployment: '', apiVersion: '', apiKey: '', region: '', accessKeyId: '', sessionToken: '' };
+
+function missingOf(a: FixtureAi): string[] {
+  const p = AI_PROVIDERS.find((x) => x.id === a.provider);
+  if (!p) return ['provider'];
+  const out: string[] = [];
+  if (p.usesModel && !a.model) out.push('model');
+  if (p.usesEndpoint && !a.endpoint) out.push('endpoint');
+  if (p.usesDeployment && !a.deployment) out.push('deployment');
+  if (p.usesDeployment && !a.apiVersion) out.push('apiVersion');
+  if (p.usesAws) {
+    if (!a.region) out.push('region');
+    if (!a.accessKeyId) out.push('accessKeyId');
+    if (!a.apiKey) out.push('secretAccessKey');
+  } else if (p.needsKey && !a.apiKey) out.push('apiKey');
+  return out;
+}
+
+/** The shared setting as the server shows administrators: no key, only whether one is saved. */
+export function aiView(a: FixtureAi): AiProvidersSetting {
+  const missing = missingOf(a);
+  return {
+    provider: a.provider,
+    model: a.model,
+    endpoint: a.endpoint,
+    deployment: a.deployment,
+    apiVersion: a.apiVersion,
+    keySaved: !!a.apiKey,
+    region: a.region,
+    accessKeyId: a.accessKeyId,
+    sessionTokenSaved: !!a.sessionToken,
+    ready: missing.length === 0,
+    missing,
+    updatedBy: a.updatedBy ?? null,
+    providers: structuredClone(AI_PROVIDERS),
+  };
+}
+
+/** A change applied as on the server (AiSettings.with): a key is kept only while the provider stays the same. */
+function aiWith(a: FixtureAi, c: AiProvidersChange): FixtureAi {
+  const provider = c.provider === undefined ? a.provider : c.provider || null;
+  const same = provider === a.provider;
+  const p = AI_PROVIDERS.find((x) => x.id === provider);
+  if (provider && !p) throw new DatasetError(422, 'validation-failed', 'Not a provider');
+  if (!p) return { ...NO_AI, updatedBy: 'admin' };
+  const pick = (k: 'model' | 'endpoint' | 'deployment' | 'apiVersion' | 'region' | 'accessKeyId') => (c[k] !== undefined ? c[k]!.trim() : same ? a[k] : '');
+  let apiKey = same ? a.apiKey : '';
+  let sessionToken = same ? a.sessionToken : '';
+  if (c.clearApiKey) {
+    apiKey = '';
+    sessionToken = '';
+  }
+  if (c.clearSessionToken) sessionToken = '';
+  const newKey = c.apiKey || c.secretAccessKey;
+  if (newKey) apiKey = newKey.trim();
+  if (c.sessionToken) sessionToken = c.sessionToken.trim();
+  const endpoint = p.usesEndpoint ? pick('endpoint') : '';
+  if (endpoint && !(p.id === 'azure-openai' ? /^https:\/\/.+/i : /^https?:\/\/.+/i).test(endpoint)) {
+    throw new DatasetError(422, 'validation-failed', p.id === 'azure-openai' ? 'The endpoint must be an https:// address.' : 'The endpoint must be an http:// or https:// address.');
+  }
+  return {
+    provider: p.id,
+    model: p.usesModel ? pick('model') : '',
+    endpoint,
+    deployment: p.usesDeployment ? pick('deployment') : '',
+    apiVersion: p.usesDeployment ? pick('apiVersion') : '',
+    apiKey,
+    region: p.usesAws ? pick('region') : '',
+    accessKeyId: p.usesAws ? pick('accessKeyId') : '',
+    sessionToken: p.usesAws ? sessionToken : '',
+    updatedBy: 'admin',
+  };
+}
 
 /** Rows the fixture's sources return when sampled. */
 const ORDERS: Sample = {
@@ -222,11 +334,14 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
   reportsUsing: Map<string, LineageReport[]>;
   nextImpact?: DatasetImpact;
-  /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
+  /** The modeling assistant's settings (CWBA-79): on or off, and the shared AI provider as Datasets names it. */
   assistantSettings: AssistantSettings;
-  apiKey?: string;
-  /** What the language model answers to the Test button (CWBA-751): an error message, or nothing when it works. */
-  assistantTestError?: string;
+  /** The AI provider of all assistants (CWBA-969), keys included, as the server keeps it. */
+  ai: FixtureAi;
+  /** Whether the caller may see and change the AI provider (administrators only). */
+  aiAdmin: boolean;
+  /** What the AI provider answers to the Test button: an error message, or nothing when it works. */
+  aiTestError?: string;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -475,6 +590,8 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     apiAnswers: new Map(),
     transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
+    ai: { ...NO_AI },
+    aiAdmin: true,
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -1324,33 +1441,38 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return structuredClone(source.assistantSettings);
     },
     async setAssistant(change) {
-      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'} ${change.provider}`);
-      if (change.provider === 'ON_PREM' && !/^https?:\/\/.+/i.test(change.endpoint ?? '')) {
-        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an http(s) URL, such as http://llm.internal:11434/v1', 'endpoint');
-      }
-      if (change.provider === 'AZURE_OPENAI' && !/^https:\/\/.+/i.test(change.endpoint ?? '')) {
-        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an https URL, such as https://NAME.openai.azure.com', 'endpoint');
-      }
-      // As on the server: a key left out is kept only for the same provider, so it never goes to another company.
-      if (change.apiKey !== undefined) source.apiKey = change.apiKey || undefined;
-      else if (change.provider !== source.assistantSettings.provider) source.apiKey = undefined;
-      const apiKeySet = !!source.apiKey;
-      source.assistantSettings = {
-        enabled: change.enabled,
-        provider: change.provider,
-        ...(change.provider === 'CLAUDE' ? { model: change.model?.trim() || 'claude-opus-5-5' } : change.model?.trim() ? { model: change.model.trim() } : {}),
-        ...(change.endpoint?.trim() ? { endpoint: change.endpoint.trim() } : {}),
-        ...(change.provider === 'AZURE_OPENAI' && change.deployment?.trim() ? { deployment: change.deployment.trim() } : {}),
-        ...(change.provider === 'AZURE_OPENAI' && change.apiVersion?.trim() ? { apiVersion: change.apiVersion.trim() } : {}),
-        apiKeySet,
-        sendsData: change.enabled && SENDS_DATA.includes(change.provider),
-      };
+      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'}`);
+      source.assistantSettings = { ...source.assistantSettings, enabled: change.enabled, sendsData: change.enabled && SENDS_DATA.includes(source.assistantSettings.provider) };
       return structuredClone(source.assistantSettings);
     },
-    async testAssistant(change) {
-      source.calls.push(`assistant test ${change.provider}`);
-      if (change.provider === 'NONE') return { ok: false, error: 'Choose a language model to test' };
-      return source.assistantTestError ? { ok: false, error: source.assistantTestError } : { ok: true };
+    async aiProviders() {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may see the AI provider setting');
+      return aiView(source.ai);
+    },
+    async setAiProviders(change) {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may change the AI provider');
+      source.calls.push(`ai save ${change.provider ?? source.ai.provider ?? 'none'}`);
+      source.ai = aiWith(source.ai, change);
+      // What Datasets' assistant shows follows the shared provider.
+      const view = aiView(source.ai);
+      const provider = view.ready && source.ai.provider ? AS_DATASETS[source.ai.provider] : 'NONE';
+      source.assistantSettings = {
+        enabled: source.assistantSettings.enabled,
+        provider,
+        ...(provider !== 'NONE' ? { model: source.ai.provider === 'azure-openai' ? source.ai.deployment : source.ai.model } : {}),
+        apiKeySet: provider !== 'NONE',
+        sendsData: source.assistantSettings.enabled && SENDS_DATA.includes(provider),
+      };
+      return view;
+    },
+    async testAiProviders(change) {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may test the AI provider');
+      const tried = aiWith(source.ai, change);
+      source.calls.push(`ai test ${tried.provider ?? 'none'}`);
+      if (!tried.provider) return { ok: false, error: 'Choose an AI provider to test.' };
+      const missing = missingOf(tried);
+      if (missing.length) return { ok: false, error: `Not set up completely: ${missing.join(', ')} missing.` };
+      return source.aiTestError ? { ok: false, error: source.aiTestError } : { ok: true };
     },
     async staging() {
       return structuredClone({ ...staging, moved: source.movedFrom.size });
