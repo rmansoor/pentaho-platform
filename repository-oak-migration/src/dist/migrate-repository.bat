@@ -1,15 +1,5 @@
 @echo off
-REM ******************************************************************************
-REM
-REM Pentaho
-REM
-REM Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
-REM
-REM Use of this software is governed by the Business Source License included
-REM in the LICENSE.TXT file.
-REM
-REM Change Date: 2030-06-15
-REM ******************************************************************************
+REM Copyright (c) 2026 CrossWalk Data. All rights reserved.
 REM
 REM Moves this server's repository from Jackrabbit 2 to Oak (CWBA-282). Run it with the server stopped, after a
 REM backup of pentaho-solutions\system\jackrabbit and the Jackrabbit 2 database (bundled server: tomcat\bin\data\hsqldb).
