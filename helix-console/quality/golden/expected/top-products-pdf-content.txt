@@ -33,7 +33,7 @@ Seeds & Bulbs  Larkfield Home Cedar Tomato Seeds  Larkfield Home  33  $510  $179
 Seeds & Bulbs  Fernhill Orchard Lavender Seeds  Fernhill  33  $498  $197  1
 Garden total  5,079  $186,759  $97,619  218
 Department: Home Decor
-Top Products  Dec 22, 2026  Page 1 of 5
+Top Products  <TODAY>  Page 1 of 5
 --- page 2
 Category  Product  Brand  Units  Net Sales  Cost  Returned Lines
 Wall Art  Plum & Pine Orchard Wall Clock  Plum & Pine  408  $54,866  $23,676  16
@@ -70,7 +70,7 @@ Knives & Cutlery  Kestrel Linen Cleaver  Kestrel  315  $49,778  $27,198  10
 Small Appliances  Marrow Lane Orchard Slow Cooker  Marrow Lane  156  $38,031  $23,936  13
 Cookware  Plum & Pine Studio Dutch Oven  Plum & Pine  116  $28,235  $16,572  7
 
-Top Products  Dec 22, 2026  Page 2 of 5
+Top Products  <TODAY>  Page 2 of 5
 --- page 3
 Category  Product  Brand  Units  Net Sales  Cost  Returned Lines
 Knives & Cutlery  Hollow Creek Prairie Steak Knife Set  Hollow Creek  285  $21,239  $11,494  9
@@ -107,7 +107,7 @@ Lamps  Kestrel Copper Desk Lamp  Kestrel  58  $8,074  $4,574  4
 Desk Accessories  Marrow Lane Ember Pen Cup  Marrow Lane  179  $7,578  $3,760  5
 Lamps  Plum & Pine Harbor Reading Light  Plum & Pine  149  $5,185  $2,870  10
 
-Top Products  Dec 22, 2026  Page 3 of 5
+Top Products  <TODAY>  Page 3 of 5
 --- page 4
 Category  Product  Brand  Units  Net Sales  Cost  Returned Lines
 Lamps  Plum & Pine Meadow Floor Lamp  Plum & Pine  132  $3,480  $1,980  9
@@ -146,7 +146,7 @@ Swings
 Grills & Smokers  Kestrel Slate Grill Cover  Kestrel  46  $12,150  $8,228  3
 Patio Furniture  Marrow Lane Linen Sofa Set  Marrow Lane  47  $10,683  $6,258  0
 
-Top Products  Dec 22, 2026  Page 4 of 5
+Top Products  <TODAY>  Page 4 of 5
 --- page 5
 Category  Product  Brand  Units  Net Sales  Cost  Returned Lines
 Patio Furniture  Marrow Lane Sage Bench  Marrow Lane  76  $7,607  $4,813  4
@@ -175,4 +175,4 @@ Grand total  23,012  $2,540,297  $1,468,350  1,164
 
 
 
-Top Products  Dec 22, 2026  Page 5 of 5
+Top Products  <TODAY>  Page 5 of 5

@@ -63,7 +63,7 @@ Warehouse: Dallas DC
 2025-02  Larkfield Home Harbor Quilt  Throws & Pillows  1  0
 2025-04  Larkfield Home Orchard Quilted Hammock  Hammocks & Swings  2  1
 
-Stock-outs  Dec 22, 2026  Page 1 of 5
+Stock-outs  <TODAY>  Page 1 of 5
 --- page 2
 Month  Product  Category  Stock-out Days  Units Sold
 2025-05  Kestrel Heritage Pot Set  Planters & Pots  3  1
@@ -131,7 +131,7 @@ Warehouse: Harrisburg DC
 2023-01  Kestrel Copper Desk Lamp  Lamps  4  1
 2023-01  Oakbarrel Classic Air Fryer  Small Appliances  3  0
 
-Stock-outs  Dec 22, 2026  Page 2 of 5
+Stock-outs  <TODAY>  Page 2 of 5
 --- page 3
 Month  Product  Category  Stock-out Days  Units Sold
 2023-01  Tidewater Alpine Candle Trio  Candles & Scents  1  2
@@ -199,7 +199,7 @@ Warehouse: Reno DC
 2022-01  Oakbarrel Meadow Rice Cooker  Small Appliances  3  1
 2022-01  Plum & Pine Ember Side Table  Patio Furniture  3  0
 
-Stock-outs  Dec 22, 2026  Page 3 of 5
+Stock-outs  <TODAY>  Page 3 of 5
 --- page 4
 Month  Product  Category  Stock-out Days  Units Sold
 2022-01  Plum & Pine Harbor Stand Mixer  Small Appliances  4  0
@@ -267,7 +267,7 @@ Month  Product  Category  Stock-out Days  Units Sold
 2024-11  Marrow Lane Slate Area Rug  Rugs  1  1
 2024-11  Plum & Pine Harbor Reading Light  Lamps  1  2
 
-Stock-outs  Dec 22, 2026  Page 4 of 5
+Stock-outs  <TODAY>  Page 4 of 5
 --- page 5
 Month  Product  Category  Stock-out Days  Units Sold
 2024-12  Tidewater Maple Tree Swing  Hammocks & Swings  4  0
@@ -307,4 +307,4 @@ Grand total  949  408
 
 
 
-Stock-outs  Dec 22, 2026  Page 5 of 5
+Stock-outs  <TODAY>  Page 5 of 5

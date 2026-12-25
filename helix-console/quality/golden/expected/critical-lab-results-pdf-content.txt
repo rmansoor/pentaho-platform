@@ -70,7 +70,7 @@ sensitivity
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 1 of 7
+Critical Lab Results  <TODAY>  Page 1 of 7
 --- page 2
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 May 25, 2022  MRN10024206  Troponin I, high  1,563.85  ng/L  $0.00  $34.00
@@ -144,7 +144,7 @@ Mar 4, 2022  MRN10076988  Troponin I, high  742.06  ng/L  $0.00  $34.00
 sensitivity
 
 
-Critical Lab Results  Dec 22, 2026  Page 2 of 7
+Critical Lab Results  <TODAY>  Page 2 of 7
 --- page 3
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 Mar 3, 2022  MRN10037924  Troponin I, high  837.08  ng/L  $0.00  $34.00
@@ -218,7 +218,7 @@ Feb 1, 2026  MRN10019380  Troponin I, high  1,246.04  ng/L  $0.00  $34.00
 sensitivity
 
 
-Critical Lab Results  Dec 22, 2026  Page 3 of 7
+Critical Lab Results  <TODAY>  Page 3 of 7
 --- page 4
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 Feb 1, 2026  MRN10036556  Lactate  4.69  mmol/L  $0.50  $2.00
@@ -292,7 +292,7 @@ Facility: Meridian Mission Bay Surgery Center
 Feb 15, 2025  MRN10112290  Vitamin D,  6.35  ng/mL  $30.00  $100.00
 25-hydroxy
 
-Critical Lab Results  Dec 22, 2026  Page 4 of 7
+Critical Lab Results  <TODAY>  Page 4 of 7
 --- page 5
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 Facility: Meridian North Star Hospital
@@ -366,7 +366,7 @@ Nov 30, 2024  MRN10032262  Vitamin D,  9.76  ng/mL  $30.00  $100.00
 25-hydroxy
 
 
-Critical Lab Results  Dec 22, 2026  Page 5 of 7
+Critical Lab Results  <TODAY>  Page 5 of 7
 --- page 6
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 Sep 6, 2024  MRN10081320  Troponin I, high  695.74  ng/L  $0.00  $34.00
@@ -440,7 +440,7 @@ sensitivity
 May 7, 2026  MRN10064068  Troponin I, high  628.10  ng/L  $0.00  $34.00
 sensitivity
 
-Critical Lab Results  Dec 22, 2026  Page 6 of 7
+Critical Lab Results  <TODAY>  Page 6 of 7
 --- page 7
 Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
 Jan 6, 2026  MRN10008854  Troponin I, high  1,526.44  ng/L  $0.00  $34.00
@@ -482,4 +482,4 @@ Dec 20, 2023  MRN10110504  Vitamin D,  6.00  ng/mL  $30.00  $100.00
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 7 of 7
+Critical Lab Results  <TODAY>  Page 7 of 7

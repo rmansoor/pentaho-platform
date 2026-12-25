@@ -41,7 +41,7 @@ Service Line: Women & Children
 Obstetrics &  33  $53,497  $20,243  $18,059
 Gynecology
 
-Service Line Financial Summary  Dec 22, 2026  Page 1 of 2
+Service Line Financial Summary  <TODAY>  Page 1 of 2
 --- page 2
 DEPARTMENT  ENCOUNTERS  CHARGES  PAYER PAID  DIRECT COST
 Pediatrics  506  $404,715  $120,917  $136,647
@@ -52,4 +52,4 @@ Grand total  6,295  $17,999,519  $5,377,351  $6,064,158
 
 
 
-Service Line Financial Summary  Dec 22, 2026  Page 2 of 2
+Service Line Financial Summary  <TODAY>  Page 2 of 2

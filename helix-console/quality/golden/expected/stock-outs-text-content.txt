@@ -56,7 +56,7 @@ Tulip Bulbs  Bulbs
 2023-05  Oakbarrel Meadow Rice  Small  1  0
 Cooker  Appliances
 
-Stock-outs  Dec 22, 2026  Page 1 of 13
+Stock-outs  <TODAY>  Page 1 of 13
 
 
 
@@ -116,7 +116,7 @@ Lamp
 Stockpot
 
 
-Stock-outs  Dec 22, 2026  Page 2 of 13
+Stock-outs  <TODAY>  Page 2 of 13
 
 
 
@@ -176,7 +176,7 @@ Swing  Swings
 Cover  Smokers
 
 
-Stock-outs  Dec 22, 2026  Page 3 of 13
+Stock-outs  <TODAY>  Page 3 of 13
 
 
 
@@ -236,7 +236,7 @@ Lavender Seeds  Bulbs
 Tomato Seeds  Bulbs
 
 
-Stock-outs  Dec 22, 2026  Page 4 of 13
+Stock-outs  <TODAY>  Page 4 of 13
 
 
 
@@ -296,7 +296,7 @@ Table  Furniture
 Cooling Mat  Toys
 
 
-Stock-outs  Dec 22, 2026  Page 5 of 13
+Stock-outs  <TODAY>  Page 5 of 13
 
 
 
@@ -356,7 +356,7 @@ Set  Tools
 Tabletop Heater  Heaters
 
 
-Stock-outs  Dec 22, 2026  Page 6 of 13
+Stock-outs  <TODAY>  Page 6 of 13
 
 
 
@@ -416,7 +416,7 @@ Table  Furniture
 Swing  Swings
 
 
-Stock-outs  Dec 22, 2026  Page 7 of 13
+Stock-outs  <TODAY>  Page 7 of 13
 
 
 
@@ -476,7 +476,7 @@ Spray  Scents
 Lavender Seeds  Bulbs
 
 
-Stock-outs  Dec 22, 2026  Page 8 of 13
+Stock-outs  <TODAY>  Page 8 of 13
 
 
 
@@ -536,7 +536,7 @@ Tulip Bulbs  Bulbs
 Rug
 
 
-Stock-outs  Dec 22, 2026  Page 9 of 13
+Stock-outs  <TODAY>  Page 9 of 13
 
 
 
@@ -596,7 +596,7 @@ Lamp
 Entry Mat
 
 
-Stock-outs  Dec 22, 2026  Page 10 of 13
+Stock-outs  <TODAY>  Page 10 of 13
 
 
 
@@ -656,7 +656,7 @@ Hedge Shears  Tools
 Wheelbarrow  Tools
 
 
-Stock-outs  Dec 22, 2026  Page 11 of 13
+Stock-outs  <TODAY>  Page 11 of 13
 
 
 
@@ -716,7 +716,7 @@ Cooker  Appliances
 Adirondack Chair  Furniture
 
 
-Stock-outs  Dec 22, 2026  Page 12 of 13
+Stock-outs  <TODAY>  Page 12 of 13
 
 
 
@@ -776,6 +776,6 @@ Grand total  949  408
 
 
 
-Stock-outs  Dec 22, 2026  Page 13 of 13
+Stock-outs  <TODAY>  Page 13 of 13
 
 

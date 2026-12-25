@@ -44,7 +44,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 1 of 175
+Denied Claims Worklist  <TODAY>  Page 1 of 175
 
 
 
@@ -92,7 +92,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 2 of 175
+Denied Claims Worklist  <TODAY>  Page 2 of 175
 
 
 
@@ -140,7 +140,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 3 of 175
+Denied Claims Worklist  <TODAY>  Page 3 of 175
 
 
 
@@ -188,7 +188,7 @@ Date  (allowed)
 2026  Health  established
 9:30:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 4 of 175
+Denied Claims Worklist  <TODAY>  Page 4 of 175
 
 
 
@@ -236,7 +236,7 @@ Date  (allowed)
 2026  Insurance  error
 1:00:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 5 of 175
+Denied Claims Worklist  <TODAY>  Page 5 of 175
 
 
 
@@ -284,7 +284,7 @@ Date  (allowed)
 2026  Health  required
 8:00:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 6 of 175
+Denied Claims Worklist  <TODAY>  Page 6 of 175
 
 
 
@@ -332,7 +332,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 7 of 175
+Denied Claims Worklist  <TODAY>  Page 7 of 175
 
 
 
@@ -380,7 +380,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 8 of 175
+Denied Claims Worklist  <TODAY>  Page 8 of 175
 
 
 
@@ -428,7 +428,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 9 of 175
+Denied Claims Worklist  <TODAY>  Page 9 of 175
 
 
 
@@ -476,7 +476,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 10 of 175
+Denied Claims Worklist  <TODAY>  Page 10 of 175
 
 
 
@@ -524,7 +524,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 11 of 175
+Denied Claims Worklist  <TODAY>  Page 11 of 175
 
 
 
@@ -572,7 +572,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 12 of 175
+Denied Claims Worklist  <TODAY>  Page 12 of 175
 
 
 
@@ -620,7 +620,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 13 of 175
+Denied Claims Worklist  <TODAY>  Page 13 of 175
 
 
 
@@ -668,7 +668,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 14 of 175
+Denied Claims Worklist  <TODAY>  Page 14 of 175
 
 
 
@@ -716,7 +716,7 @@ Plans
 2025  Health  established
 9:15:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 15 of 175
+Denied Claims Worklist  <TODAY>  Page 15 of 175
 
 
 
@@ -764,7 +764,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 16 of 175
+Denied Claims Worklist  <TODAY>  Page 16 of 175
 
 
 
@@ -812,7 +812,7 @@ Plans
 2025  Insurance  established
 4:00:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 17 of 175
+Denied Claims Worklist  <TODAY>  Page 17 of 175
 
 
 
@@ -860,7 +860,7 @@ Date  (allowed)
 4:45:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 18 of 175
+Denied Claims Worklist  <TODAY>  Page 18 of 175
 
 
 
@@ -908,7 +908,7 @@ Date  (allowed)
 2024  Insurance  established
 11:15:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 19 of 175
+Denied Claims Worklist  <TODAY>  Page 19 of 175
 
 
 
@@ -956,7 +956,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 20 of 175
+Denied Claims Worklist  <TODAY>  Page 20 of 175
 
 
 
@@ -1004,7 +1004,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 21 of 175
+Denied Claims Worklist  <TODAY>  Page 21 of 175
 
 
 
@@ -1052,7 +1052,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 22 of 175
+Denied Claims Worklist  <TODAY>  Page 22 of 175
 
 
 
@@ -1100,7 +1100,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 23 of 175
+Denied Claims Worklist  <TODAY>  Page 23 of 175
 
 
 
@@ -1148,7 +1148,7 @@ Plans
 8:00:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 24 of 175
+Denied Claims Worklist  <TODAY>  Page 24 of 175
 
 
 
@@ -1196,7 +1196,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 25 of 175
+Denied Claims Worklist  <TODAY>  Page 25 of 175
 
 
 
@@ -1244,7 +1244,7 @@ Plans
 2023  Insurance  required
 2:45:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 26 of 175
+Denied Claims Worklist  <TODAY>  Page 26 of 175
 
 
 
@@ -1292,7 +1292,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 27 of 175
+Denied Claims Worklist  <TODAY>  Page 27 of 175
 
 
 
@@ -1340,7 +1340,7 @@ Plans
 2023  Employer  established
 8:30:00 AM  PPO
 
-Denied Claims Worklist  Dec 22, 2026  Page 28 of 175
+Denied Claims Worklist  <TODAY>  Page 28 of 175
 
 
 
@@ -1388,7 +1388,7 @@ Date  (allowed)
 2023  Insurance
 9:15:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 29 of 175
+Denied Claims Worklist  <TODAY>  Page 29 of 175
 
 
 
@@ -1436,7 +1436,7 @@ PPO
 2023  Health  required
 9:45:00 AM  Plans
 
-Denied Claims Worklist  Dec 22, 2026  Page 30 of 175
+Denied Claims Worklist  <TODAY>  Page 30 of 175
 
 
 
@@ -1484,7 +1484,7 @@ Plans
 11:45:00 AM  Insurance  error
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 31 of 175
+Denied Claims Worklist  <TODAY>  Page 31 of 175
 
 
 
@@ -1532,7 +1532,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 32 of 175
+Denied Claims Worklist  <TODAY>  Page 32 of 175
 
 
 
@@ -1580,7 +1580,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 33 of 175
+Denied Claims Worklist  <TODAY>  Page 33 of 175
 
 
 
@@ -1628,7 +1628,7 @@ PPO
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 34 of 175
+Denied Claims Worklist  <TODAY>  Page 34 of 175
 
 
 
@@ -1676,7 +1676,7 @@ Plans
 1:30:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 35 of 175
+Denied Claims Worklist  <TODAY>  Page 35 of 175
 
 
 
@@ -1724,7 +1724,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 36 of 175
+Denied Claims Worklist  <TODAY>  Page 36 of 175
 
 
 
@@ -1772,7 +1772,7 @@ Plans
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 37 of 175
+Denied Claims Worklist  <TODAY>  Page 37 of 175
 
 
 
@@ -1820,7 +1820,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 38 of 175
+Denied Claims Worklist  <TODAY>  Page 38 of 175
 
 
 
@@ -1868,7 +1868,7 @@ Payer Type: Marketplace
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 39 of 175
+Denied Claims Worklist  <TODAY>  Page 39 of 175
 
 
 
@@ -1916,7 +1916,7 @@ Plan
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 40 of 175
+Denied Claims Worklist  <TODAY>  Page 40 of 175
 
 
 
@@ -1964,7 +1964,7 @@ Plan
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 41 of 175
+Denied Claims Worklist  <TODAY>  Page 41 of 175
 
 
 
@@ -2012,7 +2012,7 @@ Plan
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 42 of 175
+Denied Claims Worklist  <TODAY>  Page 42 of 175
 
 
 
@@ -2060,7 +2060,7 @@ Plan
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 43 of 175
+Denied Claims Worklist  <TODAY>  Page 43 of 175
 
 
 
@@ -2108,7 +2108,7 @@ Plan
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 44 of 175
+Denied Claims Worklist  <TODAY>  Page 44 of 175
 
 
 
@@ -2156,7 +2156,7 @@ CareBridge
 5:15:00 PM  Medicaid
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 45 of 175
+Denied Claims Worklist  <TODAY>  Page 45 of 175
 
 
 
@@ -2204,7 +2204,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 46 of 175
+Denied Claims Worklist  <TODAY>  Page 46 of 175
 
 
 
@@ -2252,7 +2252,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 47 of 175
+Denied Claims Worklist  <TODAY>  Page 47 of 175
 
 
 
@@ -2300,7 +2300,7 @@ CareBridge
 7:30:00 AM  Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 48 of 175
+Denied Claims Worklist  <TODAY>  Page 48 of 175
 
 
 
@@ -2348,7 +2348,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 49 of 175
+Denied Claims Worklist  <TODAY>  Page 49 of 175
 
 
 
@@ -2396,7 +2396,7 @@ CareBridge
 Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 50 of 175
+Denied Claims Worklist  <TODAY>  Page 50 of 175
 
 
 
@@ -2444,7 +2444,7 @@ CareBridge
 2:45:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 51 of 175
+Denied Claims Worklist  <TODAY>  Page 51 of 175
 
 
 
@@ -2492,7 +2492,7 @@ CareBridge
 2026  Medicaid  required
 8:00:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 52 of 175
+Denied Claims Worklist  <TODAY>  Page 52 of 175
 
 
 
@@ -2540,7 +2540,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 53 of 175
+Denied Claims Worklist  <TODAY>  Page 53 of 175
 
 
 
@@ -2588,7 +2588,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 54 of 175
+Denied Claims Worklist  <TODAY>  Page 54 of 175
 
 
 
@@ -2636,7 +2636,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 55 of 175
+Denied Claims Worklist  <TODAY>  Page 55 of 175
 
 
 
@@ -2684,7 +2684,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 56 of 175
+Denied Claims Worklist  <TODAY>  Page 56 of 175
 
 
 
@@ -2732,7 +2732,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 57 of 175
+Denied Claims Worklist  <TODAY>  Page 57 of 175
 
 
 
@@ -2780,7 +2780,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 58 of 175
+Denied Claims Worklist  <TODAY>  Page 58 of 175
 
 
 
@@ -2828,7 +2828,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 59 of 175
+Denied Claims Worklist  <TODAY>  Page 59 of 175
 
 
 
@@ -2876,7 +2876,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 60 of 175
+Denied Claims Worklist  <TODAY>  Page 60 of 175
 
 
 
@@ -2924,7 +2924,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 61 of 175
+Denied Claims Worklist  <TODAY>  Page 61 of 175
 
 
 
@@ -2972,7 +2972,7 @@ CareBridge
 17380  Aug 5, 2025  State  Outpatient  Denied  Patient eligibility  $408  $95
 10:15:00 AM  Medicaid
 
-Denied Claims Worklist  Dec 22, 2026  Page 62 of 175
+Denied Claims Worklist  <TODAY>  Page 62 of 175
 
 
 
@@ -3020,7 +3020,7 @@ CareBridge
 8:45:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 63 of 175
+Denied Claims Worklist  <TODAY>  Page 63 of 175
 
 
 
@@ -3068,7 +3068,7 @@ CareBridge
 1:30:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 64 of 175
+Denied Claims Worklist  <TODAY>  Page 64 of 175
 
 
 
@@ -3116,7 +3116,7 @@ CareBridge
 2025  Medicaid  required
 2:45:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 65 of 175
+Denied Claims Worklist  <TODAY>  Page 65 of 175
 
 
 
@@ -3164,7 +3164,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 66 of 175
+Denied Claims Worklist  <TODAY>  Page 66 of 175
 
 
 
@@ -3212,7 +3212,7 @@ CareBridge
 11:15:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 67 of 175
+Denied Claims Worklist  <TODAY>  Page 67 of 175
 
 
 
@@ -3260,7 +3260,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 68 of 175
+Denied Claims Worklist  <TODAY>  Page 68 of 175
 
 
 
@@ -3308,7 +3308,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 69 of 175
+Denied Claims Worklist  <TODAY>  Page 69 of 175
 
 
 
@@ -3356,7 +3356,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 70 of 175
+Denied Claims Worklist  <TODAY>  Page 70 of 175
 
 
 
@@ -3404,7 +3404,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 71 of 175
+Denied Claims Worklist  <TODAY>  Page 71 of 175
 
 
 
@@ -3452,7 +3452,7 @@ CareBridge
 8:30:00 AM  Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 72 of 175
+Denied Claims Worklist  <TODAY>  Page 72 of 175
 
 
 
@@ -3500,7 +3500,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 73 of 175
+Denied Claims Worklist  <TODAY>  Page 73 of 175
 
 
 
@@ -3548,7 +3548,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 74 of 175
+Denied Claims Worklist  <TODAY>  Page 74 of 175
 
 
 
@@ -3596,7 +3596,7 @@ CareBridge
 9820  May 7, 2024  State  Telehealth  Denied  Patient eligibility  $265  $65
 1:30:00 PM  Medicaid
 
-Denied Claims Worklist  Dec 22, 2026  Page 75 of 175
+Denied Claims Worklist  <TODAY>  Page 75 of 175
 
 
 
@@ -3644,7 +3644,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 76 of 175
+Denied Claims Worklist  <TODAY>  Page 76 of 175
 
 
 
@@ -3692,7 +3692,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 77 of 175
+Denied Claims Worklist  <TODAY>  Page 77 of 175
 
 
 
@@ -3740,7 +3740,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 78 of 175
+Denied Claims Worklist  <TODAY>  Page 78 of 175
 
 
 
@@ -3788,7 +3788,7 @@ CareBridge
 8:45:00 AM  Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 79 of 175
+Denied Claims Worklist  <TODAY>  Page 79 of 175
 
 
 
@@ -3836,7 +3836,7 @@ CareBridge
 Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 80 of 175
+Denied Claims Worklist  <TODAY>  Page 80 of 175
 
 
 
@@ -3884,7 +3884,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 81 of 175
+Denied Claims Worklist  <TODAY>  Page 81 of 175
 
 
 
@@ -3932,7 +3932,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 82 of 175
+Denied Claims Worklist  <TODAY>  Page 82 of 175
 
 
 
@@ -3980,7 +3980,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 83 of 175
+Denied Claims Worklist  <TODAY>  Page 83 of 175
 
 
 
@@ -4028,7 +4028,7 @@ CareBridge
 2023  Medicaid
 1:30:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 84 of 175
+Denied Claims Worklist  <TODAY>  Page 84 of 175
 
 
 
@@ -4076,7 +4076,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 85 of 175
+Denied Claims Worklist  <TODAY>  Page 85 of 175
 
 
 
@@ -4124,7 +4124,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 86 of 175
+Denied Claims Worklist  <TODAY>  Page 86 of 175
 
 
 
@@ -4172,7 +4172,7 @@ CareBridge
 3:45:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 87 of 175
+Denied Claims Worklist  <TODAY>  Page 87 of 175
 
 
 
@@ -4220,7 +4220,7 @@ CareBridge
 9:00:00 AM  Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 88 of 175
+Denied Claims Worklist  <TODAY>  Page 88 of 175
 
 
 
@@ -4268,7 +4268,7 @@ CareBridge
 3:15:00 PM  Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 89 of 175
+Denied Claims Worklist  <TODAY>  Page 89 of 175
 
 
 
@@ -4316,7 +4316,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 90 of 175
+Denied Claims Worklist  <TODAY>  Page 90 of 175
 
 
 
@@ -4364,7 +4364,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 91 of 175
+Denied Claims Worklist  <TODAY>  Page 91 of 175
 
 
 
@@ -4412,7 +4412,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 92 of 175
+Denied Claims Worklist  <TODAY>  Page 92 of 175
 
 
 
@@ -4460,7 +4460,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 93 of 175
+Denied Claims Worklist  <TODAY>  Page 93 of 175
 
 
 
@@ -4508,7 +4508,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 94 of 175
+Denied Claims Worklist  <TODAY>  Page 94 of 175
 
 
 
@@ -4556,7 +4556,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 95 of 175
+Denied Claims Worklist  <TODAY>  Page 95 of 175
 
 
 
@@ -4604,7 +4604,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 96 of 175
+Denied Claims Worklist  <TODAY>  Page 96 of 175
 
 
 
@@ -4652,7 +4652,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 97 of 175
+Denied Claims Worklist  <TODAY>  Page 97 of 175
 
 
 
@@ -4700,7 +4700,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 98 of 175
+Denied Claims Worklist  <TODAY>  Page 98 of 175
 
 
 
@@ -4748,7 +4748,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 99 of 175
+Denied Claims Worklist  <TODAY>  Page 99 of 175
 
 
 
@@ -4796,7 +4796,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 100 of 175
+Denied Claims Worklist  <TODAY>  Page 100 of 175
 
 
 
@@ -4844,7 +4844,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 101 of 175
+Denied Claims Worklist  <TODAY>  Page 101 of 175
 
 
 
@@ -4892,7 +4892,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 102 of 175
+Denied Claims Worklist  <TODAY>  Page 102 of 175
 
 
 
@@ -4940,7 +4940,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 103 of 175
+Denied Claims Worklist  <TODAY>  Page 103 of 175
 
 
 
@@ -4988,7 +4988,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 104 of 175
+Denied Claims Worklist  <TODAY>  Page 104 of 175
 
 
 
@@ -5036,7 +5036,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 105 of 175
+Denied Claims Worklist  <TODAY>  Page 105 of 175
 
 
 
@@ -5084,7 +5084,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 106 of 175
+Denied Claims Worklist  <TODAY>  Page 106 of 175
 
 
 
@@ -5132,7 +5132,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 107 of 175
+Denied Claims Worklist  <TODAY>  Page 107 of 175
 
 
 
@@ -5180,7 +5180,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 108 of 175
+Denied Claims Worklist  <TODAY>  Page 108 of 175
 
 
 
@@ -5228,7 +5228,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 109 of 175
+Denied Claims Worklist  <TODAY>  Page 109 of 175
 
 
 
@@ -5276,7 +5276,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 110 of 175
+Denied Claims Worklist  <TODAY>  Page 110 of 175
 
 
 
@@ -5324,7 +5324,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 111 of 175
+Denied Claims Worklist  <TODAY>  Page 111 of 175
 
 
 
@@ -5372,7 +5372,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 112 of 175
+Denied Claims Worklist  <TODAY>  Page 112 of 175
 
 
 
@@ -5420,7 +5420,7 @@ vice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 113 of 175
+Denied Claims Worklist  <TODAY>  Page 113 of 175
 
 
 
@@ -5468,7 +5468,7 @@ Advantage
 2:00:00 PM  Choice
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 114 of 175
+Denied Claims Worklist  <TODAY>  Page 114 of 175
 
 
 
@@ -5516,7 +5516,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 115 of 175
+Denied Claims Worklist  <TODAY>  Page 115 of 175
 
 
 
@@ -5564,7 +5564,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 116 of 175
+Denied Claims Worklist  <TODAY>  Page 116 of 175
 
 
 
@@ -5612,7 +5612,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 117 of 175
+Denied Claims Worklist  <TODAY>  Page 117 of 175
 
 
 
@@ -5660,7 +5660,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 118 of 175
+Denied Claims Worklist  <TODAY>  Page 118 of 175
 
 
 
@@ -5708,7 +5708,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 119 of 175
+Denied Claims Worklist  <TODAY>  Page 119 of 175
 
 
 
@@ -5756,7 +5756,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 120 of 175
+Denied Claims Worklist  <TODAY>  Page 120 of 175
 
 
 
@@ -5804,7 +5804,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 121 of 175
+Denied Claims Worklist  <TODAY>  Page 121 of 175
 
 
 
@@ -5852,7 +5852,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 122 of 175
+Denied Claims Worklist  <TODAY>  Page 122 of 175
 
 
 
@@ -5900,7 +5900,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 123 of 175
+Denied Claims Worklist  <TODAY>  Page 123 of 175
 
 
 
@@ -5948,7 +5948,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 124 of 175
+Denied Claims Worklist  <TODAY>  Page 124 of 175
 
 
 
@@ -5996,7 +5996,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 125 of 175
+Denied Claims Worklist  <TODAY>  Page 125 of 175
 
 
 
@@ -6044,7 +6044,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 126 of 175
+Denied Claims Worklist  <TODAY>  Page 126 of 175
 
 
 
@@ -6092,7 +6092,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 127 of 175
+Denied Claims Worklist  <TODAY>  Page 127 of 175
 
 
 
@@ -6140,7 +6140,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 128 of 175
+Denied Claims Worklist  <TODAY>  Page 128 of 175
 
 
 
@@ -6188,7 +6188,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 129 of 175
+Denied Claims Worklist  <TODAY>  Page 129 of 175
 
 
 
@@ -6236,7 +6236,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 130 of 175
+Denied Claims Worklist  <TODAY>  Page 130 of 175
 
 
 
@@ -6284,7 +6284,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 131 of 175
+Denied Claims Worklist  <TODAY>  Page 131 of 175
 
 
 
@@ -6332,7 +6332,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 132 of 175
+Denied Claims Worklist  <TODAY>  Page 132 of 175
 
 
 
@@ -6380,7 +6380,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 133 of 175
+Denied Claims Worklist  <TODAY>  Page 133 of 175
 
 
 
@@ -6428,7 +6428,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 134 of 175
+Denied Claims Worklist  <TODAY>  Page 134 of 175
 
 
 
@@ -6476,7 +6476,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 135 of 175
+Denied Claims Worklist  <TODAY>  Page 135 of 175
 
 
 
@@ -6524,7 +6524,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 136 of 175
+Denied Claims Worklist  <TODAY>  Page 136 of 175
 
 
 
@@ -6572,7 +6572,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 137 of 175
+Denied Claims Worklist  <TODAY>  Page 137 of 175
 
 
 
@@ -6620,7 +6620,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 138 of 175
+Denied Claims Worklist  <TODAY>  Page 138 of 175
 
 
 
@@ -6668,7 +6668,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 139 of 175
+Denied Claims Worklist  <TODAY>  Page 139 of 175
 
 
 
@@ -6716,7 +6716,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 140 of 175
+Denied Claims Worklist  <TODAY>  Page 140 of 175
 
 
 
@@ -6764,7 +6764,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 141 of 175
+Denied Claims Worklist  <TODAY>  Page 141 of 175
 
 
 
@@ -6812,7 +6812,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 142 of 175
+Denied Claims Worklist  <TODAY>  Page 142 of 175
 
 
 
@@ -6860,7 +6860,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 143 of 175
+Denied Claims Worklist  <TODAY>  Page 143 of 175
 
 
 
@@ -6908,7 +6908,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 144 of 175
+Denied Claims Worklist  <TODAY>  Page 144 of 175
 
 
 
@@ -6956,7 +6956,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 145 of 175
+Denied Claims Worklist  <TODAY>  Page 145 of 175
 
 
 
@@ -7004,7 +7004,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 146 of 175
+Denied Claims Worklist  <TODAY>  Page 146 of 175
 
 
 
@@ -7052,7 +7052,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 147 of 175
+Denied Claims Worklist  <TODAY>  Page 147 of 175
 
 
 
@@ -7100,7 +7100,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 148 of 175
+Denied Claims Worklist  <TODAY>  Page 148 of 175
 
 
 
@@ -7148,7 +7148,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 149 of 175
+Denied Claims Worklist  <TODAY>  Page 149 of 175
 
 
 
@@ -7196,7 +7196,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 150 of 175
+Denied Claims Worklist  <TODAY>  Page 150 of 175
 
 
 
@@ -7244,7 +7244,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 151 of 175
+Denied Claims Worklist  <TODAY>  Page 151 of 175
 
 
 
@@ -7292,7 +7292,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 152 of 175
+Denied Claims Worklist  <TODAY>  Page 152 of 175
 
 
 
@@ -7340,7 +7340,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 153 of 175
+Denied Claims Worklist  <TODAY>  Page 153 of 175
 
 
 
@@ -7388,7 +7388,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 154 of 175
+Denied Claims Worklist  <TODAY>  Page 154 of 175
 
 
 
@@ -7436,7 +7436,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 155 of 175
+Denied Claims Worklist  <TODAY>  Page 155 of 175
 
 
 
@@ -7484,7 +7484,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 156 of 175
+Denied Claims Worklist  <TODAY>  Page 156 of 175
 
 
 
@@ -7532,7 +7532,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 157 of 175
+Denied Claims Worklist  <TODAY>  Page 157 of 175
 
 
 
@@ -7580,7 +7580,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 158 of 175
+Denied Claims Worklist  <TODAY>  Page 158 of 175
 
 
 
@@ -7628,7 +7628,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 159 of 175
+Denied Claims Worklist  <TODAY>  Page 159 of 175
 
 
 
@@ -7676,7 +7676,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 160 of 175
+Denied Claims Worklist  <TODAY>  Page 160 of 175
 
 
 
@@ -7724,7 +7724,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 161 of 175
+Denied Claims Worklist  <TODAY>  Page 161 of 175
 
 
 
@@ -7772,7 +7772,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 162 of 175
+Denied Claims Worklist  <TODAY>  Page 162 of 175
 
 
 
@@ -7820,7 +7820,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 163 of 175
+Denied Claims Worklist  <TODAY>  Page 163 of 175
 
 
 
@@ -7868,7 +7868,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 164 of 175
+Denied Claims Worklist  <TODAY>  Page 164 of 175
 
 
 
@@ -7916,7 +7916,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 165 of 175
+Denied Claims Worklist  <TODAY>  Page 165 of 175
 
 
 
@@ -7964,7 +7964,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 166 of 175
+Denied Claims Worklist  <TODAY>  Page 166 of 175
 
 
 
@@ -8012,7 +8012,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 167 of 175
+Denied Claims Worklist  <TODAY>  Page 167 of 175
 
 
 
@@ -8060,7 +8060,7 @@ Choice
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 168 of 175
+Denied Claims Worklist  <TODAY>  Page 168 of 175
 
 
 
@@ -8108,7 +8108,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 169 of 175
+Denied Claims Worklist  <TODAY>  Page 169 of 175
 
 
 
@@ -8156,7 +8156,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 170 of 175
+Denied Claims Worklist  <TODAY>  Page 170 of 175
 
 
 
@@ -8204,7 +8204,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 171 of 175
+Denied Claims Worklist  <TODAY>  Page 171 of 175
 
 
 
@@ -8252,7 +8252,7 @@ Payer Type: Military
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 172 of 175
+Denied Claims Worklist  <TODAY>  Page 172 of 175
 
 
 
@@ -8300,7 +8300,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 173 of 175
+Denied Claims Worklist  <TODAY>  Page 173 of 175
 
 
 
@@ -8348,7 +8348,7 @@ Date  (allowed)
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 174 of 175
+Denied Claims Worklist  <TODAY>  Page 174 of 175
 
 
 
@@ -8396,6 +8396,6 @@ Grand total  $5,908,112  $2,139,467
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 175 of 175
+Denied Claims Worklist  <TODAY>  Page 175 of 175
 
 

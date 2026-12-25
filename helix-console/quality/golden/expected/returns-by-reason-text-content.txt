@@ -56,7 +56,7 @@ Jan 17,  Tidewater Ember Knife  Web  Y  $36.03
 2026  Block Set
 
 
-Returns by Reason  Dec 22, 2026  Page 1 of 59
+Returns by Reason  <TODAY>  Page 1 of 59
 
 
 
@@ -116,7 +116,7 @@ Smoker Box
 Apr 28,  Plum & Pine Cedar  Store  Y  $57.23
 2025  Garden Fork
 
-Returns by Reason  Dec 22, 2026  Page 2 of 59
+Returns by Reason  <TODAY>  Page 2 of 59
 
 
 
@@ -176,7 +176,7 @@ Jun 7, 2024  Kestrel Heritage  Web  Y  $49.81
 Wheelbarrow
 
 
-Returns by Reason  Dec 22, 2026  Page 3 of 59
+Returns by Reason  <TODAY>  Page 3 of 59
 
 
 
@@ -236,7 +236,7 @@ Nov 25,  Hollow Creek Copper Gas  Store  Y  $1,884.66
 Nov 12,  Oakbarrel Ember  Store  Y  $342.37
 2023  Adirondack Chair
 
-Returns by Reason  Dec 22, 2026  Page 4 of 59
+Returns by Reason  <TODAY>  Page 4 of 59
 
 
 
@@ -296,7 +296,7 @@ Mar 19,  Hollow Creek Orchard  Web  Y  $280.89
 Mar 18,  Larkfield Home Meadow  Store  Y  $220.99
 2023  Fire Column
 
-Returns by Reason  Dec 22, 2026  Page 5 of 59
+Returns by Reason  <TODAY>  Page 5 of 59
 
 
 
@@ -356,7 +356,7 @@ Jul 21,  Hollow Creek Copper Gas  Store  Y  $568.95
 Jul 14,  Larkfield Home Meadow  Web  Y  $441.98
 2022  Fire Column
 
-Returns by Reason  Dec 22, 2026  Page 6 of 59
+Returns by Reason  <TODAY>  Page 6 of 59
 
 
 
@@ -416,7 +416,7 @@ Table Lamp
 
 
 
-Returns by Reason  Dec 22, 2026  Page 7 of 59
+Returns by Reason  <TODAY>  Page 7 of 59
 
 
 
@@ -476,7 +476,7 @@ Jun 24,  Kestrel Ember Herb Seed  Web  Y  $10.59
 2026  Pack
 
 
-Returns by Reason  Dec 22, 2026  Page 8 of 59
+Returns by Reason  <TODAY>  Page 8 of 59
 
 
 
@@ -536,7 +536,7 @@ Feb 18,  Kestrel Linen Chew Toy  Store  Y  $127.17
 Feb 13,  Hollow Creek Coastal  Store  Y  $54.05
 2026  Throw Blanket
 
-Returns by Reason  Dec 22, 2026  Page 9 of 59
+Returns by Reason  <TODAY>  Page 9 of 59
 
 
 
@@ -596,7 +596,7 @@ Dec 10,  Plum & Pine Meadow  Store  Y  $22.04
 2025  Floor Lamp
 
 
-Returns by Reason  Dec 22, 2026  Page 10 of 59
+Returns by Reason  <TODAY>  Page 10 of 59
 
 
 
@@ -656,7 +656,7 @@ Sep 30,  Larkfield Home Meadow  Web  Y  $734.36
 2025  Griddle
 
 
-Returns by Reason  Dec 22, 2026  Page 11 of 59
+Returns by Reason  <TODAY>  Page 11 of 59
 
 
 
@@ -716,7 +716,7 @@ Jun 25,  Kestrel Summit Solar  Store  Y  $19.07
 Jun 25,  Plum & Pine Cedar  Web  Y  $23.31
 2025  Watering Can
 
-Returns by Reason  Dec 22, 2026  Page 12 of 59
+Returns by Reason  <TODAY>  Page 12 of 59
 
 
 
@@ -776,7 +776,7 @@ Mar 21,  Larkfield Home Prairie  Store  Y  $80.55
 Mar 10,  Fernhill Juniper Kettle  Web  Y  $121.89
 2025
 
-Returns by Reason  Dec 22, 2026  Page 13 of 59
+Returns by Reason  <TODAY>  Page 13 of 59
 
 
 
@@ -836,7 +836,7 @@ Dec 20,  Larkfield Home Meadow  Store  Y  $140.55
 Dec 17,  Marrow Lane Heritage  Store  Y  $89.03
 2024  Hanging Chair
 
-Returns by Reason  Dec 22, 2026  Page 14 of 59
+Returns by Reason  <TODAY>  Page 14 of 59
 
 
 
@@ -896,7 +896,7 @@ Sep 26,  Marrow Lane Juniper  Store  Y  $79.49
 2024  Roasting Pan
 
 
-Returns by Reason  Dec 22, 2026  Page 15 of 59
+Returns by Reason  <TODAY>  Page 15 of 59
 
 
 
@@ -956,7 +956,7 @@ Blender
 Jul 2, 2024  Plum & Pine Coastal  Store  Y  $223.86
 Tabletop Heater
 
-Returns by Reason  Dec 22, 2026  Page 16 of 59
+Returns by Reason  <TODAY>  Page 16 of 59
 
 
 
@@ -1016,7 +1016,7 @@ Feb 24,  Fernhill Heritage  Store  Y  $37.09
 2024  Lantern
 
 
-Returns by Reason  Dec 22, 2026  Page 17 of 59
+Returns by Reason  <TODAY>  Page 17 of 59
 
 
 
@@ -1076,7 +1076,7 @@ Lamp
 Dec 1, 2023  Hollow Creek Cedar  Store  Y  $14.83
 Window Box
 
-Returns by Reason  Dec 22, 2026  Page 18 of 59
+Returns by Reason  <TODAY>  Page 18 of 59
 
 
 
@@ -1136,7 +1136,7 @@ Table Lamp
 Aug 26,  Oakbarrel Meadow Metal  Web  Y  $23.31
 2023  Sign
 
-Returns by Reason  Dec 22, 2026  Page 19 of 59
+Returns by Reason  <TODAY>  Page 19 of 59
 
 
 
@@ -1196,7 +1196,7 @@ May 13,  Kestrel Heritage  Store  Y  $49.81
 2023  Wheelbarrow
 
 
-Returns by Reason  Dec 22, 2026  Page 20 of 59
+Returns by Reason  <TODAY>  Page 20 of 59
 
 
 
@@ -1256,7 +1256,7 @@ Jan 22,  Fernhill Orchard Canvas  Web  Y  $21.99
 Jan 19,  Marrow Lane Sage Wall  Web  Y  $285.99
 2023  Heater
 
-Returns by Reason  Dec 22, 2026  Page 21 of 59
+Returns by Reason  <TODAY>  Page 21 of 59
 
 
 
@@ -1316,7 +1316,7 @@ Oct 31,  Tidewater Classic  Store  Y  $93.99
 2022  Runner
 
 
-Returns by Reason  Dec 22, 2026  Page 22 of 59
+Returns by Reason  <TODAY>  Page 22 of 59
 
 
 
@@ -1376,7 +1376,7 @@ May 24,  Fernhill Sage Coffee  Store  Y  $119.97
 2022  Maker
 
 
-Returns by Reason  Dec 22, 2026  Page 23 of 59
+Returns by Reason  <TODAY>  Page 23 of 59
 
 
 
@@ -1436,7 +1436,7 @@ Jan 25,  Kestrel Copper Desk  Store  Y  $137.99
 Changed  $52,461.09
 mind total
 
-Returns by Reason  Dec 22, 2026  Page 24 of 59
+Returns by Reason  <TODAY>  Page 24 of 59
 
 
 
@@ -1496,7 +1496,7 @@ Aug 22,  Oakbarrel Meadow Metal  Web  N  $37.30
 
 
 
-Returns by Reason  Dec 22, 2026  Page 25 of 59
+Returns by Reason  <TODAY>  Page 25 of 59
 
 
 
@@ -1556,7 +1556,7 @@ Apr 30,  Fernhill Juniper Kettle  Store  N  $121.89
 2026
 
 
-Returns by Reason  Dec 22, 2026  Page 26 of 59
+Returns by Reason  <TODAY>  Page 26 of 59
 
 
 
@@ -1616,7 +1616,7 @@ Dec 7, 2025  Oakbarrel Meadow Metal  Store  N  $23.31
 Sign
 
 
-Returns by Reason  Dec 22, 2026  Page 27 of 59
+Returns by Reason  <TODAY>  Page 27 of 59
 
 
 
@@ -1676,7 +1676,7 @@ Lounge Chair
 
 
 
-Returns by Reason  Dec 22, 2026  Page 28 of 59
+Returns by Reason  <TODAY>  Page 28 of 59
 
 
 
@@ -1736,7 +1736,7 @@ Nov 24,  Plum & Pine Summit  Store  N  $71.01
 Nov 12,  Tidewater Classic  Store  N  $99.63
 2024  Runner
 
-Returns by Reason  Dec 22, 2026  Page 29 of 59
+Returns by Reason  <TODAY>  Page 29 of 59
 
 
 
@@ -1796,7 +1796,7 @@ Leash
 Jun 27,  Larkfield Home Meadow  Web  N  $734.36
 2024  Griddle
 
-Returns by Reason  Dec 22, 2026  Page 30 of 59
+Returns by Reason  <TODAY>  Page 30 of 59
 
 
 
@@ -1856,7 +1856,7 @@ Nov 27,  Marrow Lane Juniper  Store  N  $79.49
 Nov 27,  Plum & Pine Cedar Urn  Web  N  $15.36
 2023
 
-Returns by Reason  Dec 22, 2026  Page 31 of 59
+Returns by Reason  <TODAY>  Page 31 of 59
 
 
 
@@ -1916,7 +1916,7 @@ May 29,  Fernhill Juniper Kettle  Web  N  $195.02
 
 
 
-Returns by Reason  Dec 22, 2026  Page 32 of 59
+Returns by Reason  <TODAY>  Page 32 of 59
 
 
 
@@ -1976,7 +1976,7 @@ Sep 1, 2022  Kestrel Cedar Bistro  Web  N  $238.99
 Table
 
 
-Returns by Reason  Dec 22, 2026  Page 33 of 59
+Returns by Reason  <TODAY>  Page 33 of 59
 
 
 
@@ -2036,7 +2036,7 @@ Oct 22,  Marrow Lane Copper  Store  N  $162.17
 
 
 
-Returns by Reason  Dec 22, 2026  Page 34 of 59
+Returns by Reason  <TODAY>  Page 34 of 59
 
 
 
@@ -2096,7 +2096,7 @@ Mar 10,  Oakbarrel Juniper  Store  N  $973.06
 Feb 20,  Plum & Pine Maple Bread  Web  N  $79.70
 2026  Knife
 
-Returns by Reason  Dec 22, 2026  Page 35 of 59
+Returns by Reason  <TODAY>  Page 35 of 59
 
 
 
@@ -2156,7 +2156,7 @@ Oct 21,  Marrow Lane Everyday  Web  N  $219.41
 Oct 9, 2025  Larkfield Home Heritage  Store  N  $202.45
 Pellet Smoker
 
-Returns by Reason  Dec 22, 2026  Page 36 of 59
+Returns by Reason  <TODAY>  Page 36 of 59
 
 
 
@@ -2216,7 +2216,7 @@ Mar 7, 2025  Tidewater Sage Cat Tree  Web  N  $40.26
 
 
 
-Returns by Reason  Dec 22, 2026  Page 37 of 59
+Returns by Reason  <TODAY>  Page 37 of 59
 
 
 
@@ -2276,7 +2276,7 @@ Jul 29,  Oakbarrel Summit  Web  N  $29.67
 Jul 25,  Fernhill Juniper Kettle  Web  N  $365.67
 2024
 
-Returns by Reason  Dec 22, 2026  Page 38 of 59
+Returns by Reason  <TODAY>  Page 38 of 59
 
 
 
@@ -2336,7 +2336,7 @@ Nov 28,  Fernhill Meadow Monitor  Web  N  $30.73
 Nov 15,  Fernhill Coastal Trowel  Store  N  $70.38
 2023  Set
 
-Returns by Reason  Dec 22, 2026  Page 39 of 59
+Returns by Reason  <TODAY>  Page 39 of 59
 
 
 
@@ -2396,7 +2396,7 @@ Spotlight
 Jan 2, 2023  Plum & Pine Copper  Store  N  $79.98
 Bolster
 
-Returns by Reason  Dec 22, 2026  Page 40 of 59
+Returns by Reason  <TODAY>  Page 40 of 59
 
 
 
@@ -2456,7 +2456,7 @@ May 19,  Larkfield Home Orchard  Store  N  $69.99
 Apr 23,  Fernhill Juniper Kettle  Web  N  $229.98
 2022
 
-Returns by Reason  Dec 22, 2026  Page 41 of 59
+Returns by Reason  <TODAY>  Page 41 of 59
 
 
 
@@ -2516,7 +2516,7 @@ Jul 17,  Kestrel Linen Cleaver  Store  Y  $163.23
 2026
 
 
-Returns by Reason  Dec 22, 2026  Page 42 of 59
+Returns by Reason  <TODAY>  Page 42 of 59
 
 
 
@@ -2576,7 +2576,7 @@ Mar 18,  Marrow Lane Heritage  Store  Y  $267.09
 Mar 16,  Larkfield Home Orchard  Web  Y  $74.19
 2026  Griddle Pan
 
-Returns by Reason  Dec 22, 2026  Page 43 of 59
+Returns by Reason  <TODAY>  Page 43 of 59
 
 
 
@@ -2636,7 +2636,7 @@ Nov 19,  Oakbarrel Meadow Round  Store  Y  $43.45
 Nov 14,  Larkfield Home Orchard  Web  Y  $60.20
 2025  Cushion Cover
 
-Returns by Reason  Dec 22, 2026  Page 44 of 59
+Returns by Reason  <TODAY>  Page 44 of 59
 
 
 
@@ -2696,7 +2696,7 @@ Spotlight
 May 19,  Larkfield Home Heritage  Store  Y  $202.45
 2025  Pellet Smoker
 
-Returns by Reason  Dec 22, 2026  Page 45 of 59
+Returns by Reason  <TODAY>  Page 45 of 59
 
 
 
@@ -2756,7 +2756,7 @@ Jan 16,  Hollow Creek Ember  Store  Y  $69.53
 2025  Floor Pillow
 
 
-Returns by Reason  Dec 22, 2026  Page 46 of 59
+Returns by Reason  <TODAY>  Page 46 of 59
 
 
 
@@ -2816,7 +2816,7 @@ Oct 18,  Marrow Lane Juniper  Store  Y  $102.81
 Oct 17,  Hollow Creek Cedar  Store  Y  $14.83
 2024  Window Box
 
-Returns by Reason  Dec 22, 2026  Page 47 of 59
+Returns by Reason  <TODAY>  Page 47 of 59
 
 
 
@@ -2876,7 +2876,7 @@ Apr 22,  Marrow Lane Everyday  Web  Y  $219.41
 
 
 
-Returns by Reason  Dec 22, 2026  Page 48 of 59
+Returns by Reason  <TODAY>  Page 48 of 59
 
 
 
@@ -2936,7 +2936,7 @@ Dec 14,  Fernhill Meadow Monitor  Store  Y  $30.73
 2023  Stand
 
 
-Returns by Reason  Dec 22, 2026  Page 49 of 59
+Returns by Reason  <TODAY>  Page 49 of 59
 
 
 
@@ -2996,7 +2996,7 @@ Bolster
 Aug 6, 2023  Plum & Pine Summit  Store  Y  $71.01
 Tunnel
 
-Returns by Reason  Dec 22, 2026  Page 50 of 59
+Returns by Reason  <TODAY>  Page 50 of 59
 
 
 
@@ -3056,7 +3056,7 @@ Fire Column
 Dec 29,  Larkfield Home Orchard  Web  Y  $104.99
 2022  Griddle Pan
 
-Returns by Reason  Dec 22, 2026  Page 51 of 59
+Returns by Reason  <TODAY>  Page 51 of 59
 
 
 
@@ -3116,7 +3116,7 @@ Aug 10,  Larkfield Home Heritage  Web  Y  $366.70
 Aug 7, 2022  Marrow Lane Sage Wall  Store  Y  $228.79
 Heater
 
-Returns by Reason  Dec 22, 2026  Page 52 of 59
+Returns by Reason  <TODAY>  Page 52 of 59
 
 
 
@@ -3176,7 +3176,7 @@ May 10,  Tidewater Classic  Web  Y  $75.19
 May 8, 2022  Tidewater Ember Knife  Store  Y  $33.99
 Block Set
 
-Returns by Reason  Dec 22, 2026  Page 53 of 59
+Returns by Reason  <TODAY>  Page 53 of 59
 
 
 
@@ -3236,7 +3236,7 @@ Aug 30,  Hollow Creek Everyday  Store  Y  $249.30
 2026  Kitchen Mat
 
 
-Returns by Reason  Dec 22, 2026  Page 54 of 59
+Returns by Reason  <TODAY>  Page 54 of 59
 
 
 
@@ -3296,7 +3296,7 @@ Nov 15,  Marrow Lane Alpine  Web  Y  $139.91
 2025  Paring Set
 
 
-Returns by Reason  Dec 22, 2026  Page 55 of 59
+Returns by Reason  <TODAY>  Page 55 of 59
 
 
 
@@ -3356,7 +3356,7 @@ Nov 27,  Larkfield Home Meadow  Store  Y  $187.40
 2024  Fire Column
 
 
-Returns by Reason  Dec 22, 2026  Page 56 of 59
+Returns by Reason  <TODAY>  Page 56 of 59
 
 
 
@@ -3416,7 +3416,7 @@ Nov 22,  Oakbarrel Ember  Store  Y  $342.37
 2023  Adirondack Chair
 
 
-Returns by Reason  Dec 22, 2026  Page 57 of 59
+Returns by Reason  <TODAY>  Page 57 of 59
 
 
 
@@ -3476,7 +3476,7 @@ Sign
 Aug 16,  Tidewater Sage Cat Tree  Store  Y  $15.19
 2022
 
-Returns by Reason  Dec 22, 2026  Page 58 of 59
+Returns by Reason  <TODAY>  Page 58 of 59
 
 
 
@@ -3536,6 +3536,6 @@ Grand total  $192,471.84
 
 
 
-Returns by Reason  Dec 22, 2026  Page 59 of 59
+Returns by Reason  <TODAY>  Page 59 of 59
 
 

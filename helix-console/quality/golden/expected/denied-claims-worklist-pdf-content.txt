@@ -42,7 +42,7 @@ Payer Type: Commercial
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 1 of 106
+Denied Claims Worklist  <TODAY>  Page 1 of 106
 --- page 2
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -88,7 +88,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 8:45:00 PM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 2 of 106
+Denied Claims Worklist  <TODAY>  Page 2 of 106
 --- page 3
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -134,7 +134,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 3:00:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 3 of 106
+Denied Claims Worklist  <TODAY>  Page 3 of 106
 --- page 4
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -180,7 +180,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 10:15:00 AM  PPO
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 4 of 106
+Denied Claims Worklist  <TODAY>  Page 4 of 106
 --- page 5
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -226,7 +226,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 10:00:00 AM  Insurance
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 5 of 106
+Denied Claims Worklist  <TODAY>  Page 5 of 106
 --- page 6
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -272,7 +272,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 2:00:00 PM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 6 of 106
+Denied Claims Worklist  <TODAY>  Page 6 of 106
 --- page 7
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -318,7 +318,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:45:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 7 of 106
+Denied Claims Worklist  <TODAY>  Page 7 of 106
 --- page 8
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -364,7 +364,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:45:00 AM  PPO
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 8 of 106
+Denied Claims Worklist  <TODAY>  Page 8 of 106
 --- page 9
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -410,7 +410,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 3:45:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 9 of 106
+Denied Claims Worklist  <TODAY>  Page 9 of 106
 --- page 10
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -456,7 +456,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:30:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 10 of 106
+Denied Claims Worklist  <TODAY>  Page 10 of 106
 --- page 11
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -502,7 +502,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 8:30:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 11 of 106
+Denied Claims Worklist  <TODAY>  Page 11 of 106
 --- page 12
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -548,7 +548,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 3:15:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 12 of 106
+Denied Claims Worklist  <TODAY>  Page 12 of 106
 --- page 13
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -594,7 +594,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 1:15:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 13 of 106
+Denied Claims Worklist  <TODAY>  Page 13 of 106
 --- page 14
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -640,7 +640,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:45:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 14 of 106
+Denied Claims Worklist  <TODAY>  Page 14 of 106
 --- page 15
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -686,7 +686,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:15:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 15 of 106
+Denied Claims Worklist  <TODAY>  Page 15 of 106
 --- page 16
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -732,7 +732,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 1:30:00 PM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 16 of 106
+Denied Claims Worklist  <TODAY>  Page 16 of 106
 --- page 17
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -778,7 +778,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 7:30:00 PM  Insurance
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 17 of 106
+Denied Claims Worklist  <TODAY>  Page 17 of 106
 --- page 18
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -824,7 +824,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 3:45:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 18 of 106
+Denied Claims Worklist  <TODAY>  Page 18 of 106
 --- page 19
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -870,7 +870,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 2:30:00 PM  PPO
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 19 of 106
+Denied Claims Worklist  <TODAY>  Page 19 of 106
 --- page 20
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -916,7 +916,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:30:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 20 of 106
+Denied Claims Worklist  <TODAY>  Page 20 of 106
 --- page 21
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -962,7 +962,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 10:30:00 AM  Plans
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 21 of 106
+Denied Claims Worklist  <TODAY>  Page 21 of 106
 --- page 22
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1008,7 +1008,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 7:00:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 22 of 106
+Denied Claims Worklist  <TODAY>  Page 22 of 106
 --- page 23
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1053,7 +1053,7 @@ Payer Type: Marketplace
 10:00:00 AM  Exchange Plan
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 23 of 106
+Denied Claims Worklist  <TODAY>  Page 23 of 106
 --- page 24
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1099,7 +1099,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 10:30:00 AM  Exchange Plan
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 24 of 106
+Denied Claims Worklist  <TODAY>  Page 24 of 106
 --- page 25
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1145,7 +1145,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 1:15:00 PM  Exchange Plan
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 25 of 106
+Denied Claims Worklist  <TODAY>  Page 25 of 106
 --- page 26
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1191,7 +1191,7 @@ CareBridge
 10:30:00 AM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 26 of 106
+Denied Claims Worklist  <TODAY>  Page 26 of 106
 --- page 27
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1239,7 +1239,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 27 of 106
+Denied Claims Worklist  <TODAY>  Page 27 of 106
 --- page 28
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1287,7 +1287,7 @@ CareBridge
 23515  Jul 11, 2026  State Medicaid  Emergency  Denied  Prior authorization required  $8,098  $2,123
 3:45:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 28 of 106
+Denied Claims Worklist  <TODAY>  Page 28 of 106
 --- page 29
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1335,7 +1335,7 @@ CareBridge
 11:30:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 29 of 106
+Denied Claims Worklist  <TODAY>  Page 29 of 106
 --- page 30
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1383,7 +1383,7 @@ CareBridge
 21572  Mar 30, 2026  State Medicaid  Outpatient  Denied  Medical necessity not established  $470  $121
 8:00:00 AM
 
-Denied Claims Worklist  Dec 22, 2026  Page 30 of 106
+Denied Claims Worklist  <TODAY>  Page 30 of 106
 --- page 31
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1431,7 +1431,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 31 of 106
+Denied Claims Worklist  <TODAY>  Page 31 of 106
 --- page 32
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1479,7 +1479,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 32 of 106
+Denied Claims Worklist  <TODAY>  Page 32 of 106
 --- page 33
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1527,7 +1527,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 33 of 106
+Denied Claims Worklist  <TODAY>  Page 33 of 106
 --- page 34
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1575,7 +1575,7 @@ CareBridge
 18724  Oct 22, 2025  State Medicaid  Outpatient  Appealed  Medical necessity not established  $2,279  $533
 1:45:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 34 of 106
+Denied Claims Worklist  <TODAY>  Page 34 of 106
 --- page 35
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1623,7 +1623,7 @@ CareBridge
 17923  Sep 7, 2025  Medicaid  Outpatient  Denied  Missing documentation  $533  $135
 2:15:00 PM  Managed Care -
 CareBridge
-Denied Claims Worklist  Dec 22, 2026  Page 35 of 106
+Denied Claims Worklist  <TODAY>  Page 35 of 106
 --- page 36
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1671,7 +1671,7 @@ CareBridge
 16800  Jul 3, 2025  State Medicaid  Outpatient  Denied  Medical necessity not established  $373  $83
 2:00:00 PM
 
-Denied Claims Worklist  Dec 22, 2026  Page 36 of 106
+Denied Claims Worklist  <TODAY>  Page 36 of 106
 --- page 37
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1719,7 +1719,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 37 of 106
+Denied Claims Worklist  <TODAY>  Page 37 of 106
 --- page 38
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1767,7 +1767,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 38 of 106
+Denied Claims Worklist  <TODAY>  Page 38 of 106
 --- page 39
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1815,7 +1815,7 @@ CareBridge
 2:30:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 39 of 106
+Denied Claims Worklist  <TODAY>  Page 39 of 106
 --- page 40
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1863,7 +1863,7 @@ CareBridge
 1:00:00 PM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 40 of 106
+Denied Claims Worklist  <TODAY>  Page 40 of 106
 --- page 41
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1911,7 +1911,7 @@ CareBridge
 1:15:00 PM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 41 of 106
+Denied Claims Worklist  <TODAY>  Page 41 of 106
 --- page 42
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -1959,7 +1959,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 42 of 106
+Denied Claims Worklist  <TODAY>  Page 42 of 106
 --- page 43
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2007,7 +2007,7 @@ CareBridge
 CareBridge
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 43 of 106
+Denied Claims Worklist  <TODAY>  Page 43 of 106
 --- page 44
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2055,7 +2055,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 44 of 106
+Denied Claims Worklist  <TODAY>  Page 44 of 106
 --- page 45
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2104,7 +2104,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 45 of 106
+Denied Claims Worklist  <TODAY>  Page 45 of 106
 --- page 46
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2152,7 +2152,7 @@ CareBridge
 1:30:00 PM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 46 of 106
+Denied Claims Worklist  <TODAY>  Page 46 of 106
 --- page 47
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2200,7 +2200,7 @@ CareBridge
 2:45:00 PM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 47 of 106
+Denied Claims Worklist  <TODAY>  Page 47 of 106
 --- page 48
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2248,7 +2248,7 @@ CareBridge
 5352  Jul 5, 2023  Medicaid  Outpatient  Denied  Missing documentation  $345  $95
 1:45:00 PM  Managed Care -
 CareBridge
-Denied Claims Worklist  Dec 22, 2026  Page 48 of 106
+Denied Claims Worklist  <TODAY>  Page 48 of 106
 --- page 49
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2295,7 +2295,7 @@ CareBridge
 8:00:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 49 of 106
+Denied Claims Worklist  <TODAY>  Page 49 of 106
 --- page 50
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2343,7 +2343,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 50 of 106
+Denied Claims Worklist  <TODAY>  Page 50 of 106
 --- page 51
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2391,7 +2391,7 @@ CareBridge
 2:45:00 PM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 51 of 106
+Denied Claims Worklist  <TODAY>  Page 51 of 106
 --- page 52
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2439,7 +2439,7 @@ CareBridge
 2:00:00 PM  Managed Care -
 CareBridge
 
-Denied Claims Worklist  Dec 22, 2026  Page 52 of 106
+Denied Claims Worklist  <TODAY>  Page 52 of 106
 --- page 53
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2487,7 +2487,7 @@ CareBridge
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 53 of 106
+Denied Claims Worklist  <TODAY>  Page 53 of 106
 --- page 54
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2532,7 +2532,7 @@ Payer Type: Medicare
 8:30:00 AM  Fee-for-Service
 24270  Aug 19, 2026  Medicare  Inpatient  Denied  Non-covered service  $44,739  $12,751
 12:00:00 PM  Fee-for-Service
-Denied Claims Worklist  Dec 22, 2026  Page 54 of 106
+Denied Claims Worklist  <TODAY>  Page 54 of 106
 --- page 55
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2578,7 +2578,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 6:30:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 55 of 106
+Denied Claims Worklist  <TODAY>  Page 55 of 106
 --- page 56
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2624,7 +2624,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 1:00:00 PM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 56 of 106
+Denied Claims Worklist  <TODAY>  Page 56 of 106
 --- page 57
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2670,7 +2670,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 6:15:00 PM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 57 of 106
+Denied Claims Worklist  <TODAY>  Page 57 of 106
 --- page 58
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2716,7 +2716,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 7:15:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 58 of 106
+Denied Claims Worklist  <TODAY>  Page 58 of 106
 --- page 59
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2762,7 +2762,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 2:45:00 PM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 59 of 106
+Denied Claims Worklist  <TODAY>  Page 59 of 106
 --- page 60
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2808,7 +2808,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 10:30:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 60 of 106
+Denied Claims Worklist  <TODAY>  Page 60 of 106
 --- page 61
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2854,7 +2854,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 1:00:00 PM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 61 of 106
+Denied Claims Worklist  <TODAY>  Page 61 of 106
 --- page 62
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2900,7 +2900,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:45:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 62 of 106
+Denied Claims Worklist  <TODAY>  Page 62 of 106
 --- page 63
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2946,7 +2946,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 7:30:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 63 of 106
+Denied Claims Worklist  <TODAY>  Page 63 of 106
 --- page 64
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -2992,7 +2992,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 8:00:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 64 of 106
+Denied Claims Worklist  <TODAY>  Page 64 of 106
 --- page 65
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3038,7 +3038,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 11:15:00 AM  Fee-for-Service
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 65 of 106
+Denied Claims Worklist  <TODAY>  Page 65 of 106
 --- page 66
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3084,7 +3084,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 66 of 106
+Denied Claims Worklist  <TODAY>  Page 66 of 106
 --- page 67
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3132,7 +3132,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 67 of 106
+Denied Claims Worklist  <TODAY>  Page 67 of 106
 --- page 68
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3180,7 +3180,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 68 of 106
+Denied Claims Worklist  <TODAY>  Page 68 of 106
 --- page 69
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3228,7 +3228,7 @@ Advantage
 23895  Jul 31, 2026  Harbor Senior  Outpatient  Denied  Prior authorization required  $1,164  $405
 1:45:00 PM  Choice
 
-Denied Claims Worklist  Dec 22, 2026  Page 69 of 106
+Denied Claims Worklist  <TODAY>  Page 69 of 106
 --- page 70
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3276,7 +3276,7 @@ Advantage
 23331  Jul 1, 2026  Silverline  Emergency  Appealed  Coding or billing error  $7,531  $2,380
 6:00:00 PM  Medicare
 Advantage
-Denied Claims Worklist  Dec 22, 2026  Page 70 of 106
+Denied Claims Worklist  <TODAY>  Page 70 of 106
 --- page 71
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3324,7 +3324,7 @@ Advantage
 2:15:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 71 of 106
+Denied Claims Worklist  <TODAY>  Page 71 of 106
 --- page 72
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3372,7 +3372,7 @@ Advantage
 2:00:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 72 of 106
+Denied Claims Worklist  <TODAY>  Page 72 of 106
 --- page 73
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3419,7 +3419,7 @@ Advantage
 11:30:00 AM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 73 of 106
+Denied Claims Worklist  <TODAY>  Page 73 of 106
 --- page 74
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3467,7 +3467,7 @@ Advantage
 20789  Feb 15, 2026  Harbor Senior  Outpatient  Denied  Non-covered service  $480  $172
 2:15:00 PM  Choice
 
-Denied Claims Worklist  Dec 22, 2026  Page 74 of 106
+Denied Claims Worklist  <TODAY>  Page 74 of 106
 --- page 75
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3515,7 +3515,7 @@ Advantage
 9:45:00 AM  Choice
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 75 of 106
+Denied Claims Worklist  <TODAY>  Page 75 of 106
 --- page 76
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3563,7 +3563,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 76 of 106
+Denied Claims Worklist  <TODAY>  Page 76 of 106
 --- page 77
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3611,7 +3611,7 @@ Advantage
 3:45:00 PM  Choice
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 77 of 106
+Denied Claims Worklist  <TODAY>  Page 77 of 106
 --- page 78
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3658,7 +3658,7 @@ Advantage
 9:30:00 AM  Choice
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 78 of 106
+Denied Claims Worklist  <TODAY>  Page 78 of 106
 --- page 79
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3706,7 +3706,7 @@ Advantage
 1:30:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 79 of 106
+Denied Claims Worklist  <TODAY>  Page 79 of 106
 --- page 80
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3753,7 +3753,7 @@ Advantage
 7:00:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 80 of 106
+Denied Claims Worklist  <TODAY>  Page 80 of 106
 --- page 81
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3801,7 +3801,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 81 of 106
+Denied Claims Worklist  <TODAY>  Page 81 of 106
 --- page 82
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3849,7 +3849,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 82 of 106
+Denied Claims Worklist  <TODAY>  Page 82 of 106
 --- page 83
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3897,7 +3897,7 @@ Advantage
 9:30:00 AM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 83 of 106
+Denied Claims Worklist  <TODAY>  Page 83 of 106
 --- page 84
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3945,7 +3945,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 84 of 106
+Denied Claims Worklist  <TODAY>  Page 84 of 106
 --- page 85
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -3993,7 +3993,7 @@ Advantage
 13120  Dec 1, 2024  Harbor Senior  Day Surgery  Appealed  Coding or billing error  $8,038  $2,706
 2:00:00 PM  Choice
 
-Denied Claims Worklist  Dec 22, 2026  Page 85 of 106
+Denied Claims Worklist  <TODAY>  Page 85 of 106
 --- page 86
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4041,7 +4041,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 86 of 106
+Denied Claims Worklist  <TODAY>  Page 86 of 106
 --- page 87
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4089,7 +4089,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 87 of 106
+Denied Claims Worklist  <TODAY>  Page 87 of 106
 --- page 88
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4137,7 +4137,7 @@ Advantage
 11:45:00 AM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 88 of 106
+Denied Claims Worklist  <TODAY>  Page 88 of 106
 --- page 89
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4185,7 +4185,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 89 of 106
+Denied Claims Worklist  <TODAY>  Page 89 of 106
 --- page 90
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4233,7 +4233,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 90 of 106
+Denied Claims Worklist  <TODAY>  Page 90 of 106
 --- page 91
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4281,7 +4281,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 91 of 106
+Denied Claims Worklist  <TODAY>  Page 91 of 106
 --- page 92
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4329,7 +4329,7 @@ Advantage
 9188  Mar 28, 2024  Harbor Senior  Emergency  Denied  Coding or billing error  $6,045  $1,876
 1:30:00 PM  Choice
 
-Denied Claims Worklist  Dec 22, 2026  Page 92 of 106
+Denied Claims Worklist  <TODAY>  Page 92 of 106
 --- page 93
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4377,7 +4377,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 93 of 106
+Denied Claims Worklist  <TODAY>  Page 93 of 106
 --- page 94
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4425,7 +4425,7 @@ Advantage
 Advantage
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 94 of 106
+Denied Claims Worklist  <TODAY>  Page 94 of 106
 --- page 95
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4472,7 +4472,7 @@ Advantage
 6655  Oct 9, 2023  Harbor Senior  Outpatient  Denied  Patient eligibility  $397  $134
 10:00:00 AM  Choice
 
-Denied Claims Worklist  Dec 22, 2026  Page 95 of 106
+Denied Claims Worklist  <TODAY>  Page 95 of 106
 --- page 96
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4520,7 +4520,7 @@ Advantage
 3:45:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 96 of 106
+Denied Claims Worklist  <TODAY>  Page 96 of 106
 --- page 97
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4568,7 +4568,7 @@ Advantage
 Advantage
 5060  Jun 12, 2023  Harbor Senior  Outpatient  Denied  Missing documentation  $289  $98
 8:15:00 AM  Choice
-Denied Claims Worklist  Dec 22, 2026  Page 97 of 106
+Denied Claims Worklist  <TODAY>  Page 97 of 106
 --- page 98
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4616,7 +4616,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 98 of 106
+Denied Claims Worklist  <TODAY>  Page 98 of 106
 --- page 99
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4664,7 +4664,7 @@ Advantage
 3730  Feb 26, 2023  Silverline  Outpatient  Denied  Coding or billing error  $405  $131
 7:30:00 AM  Medicare
 Advantage
-Denied Claims Worklist  Dec 22, 2026  Page 99 of 106
+Denied Claims Worklist  <TODAY>  Page 99 of 106
 --- page 100
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4711,7 +4711,7 @@ Advantage
 8:00:00 PM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 100 of 106
+Denied Claims Worklist  <TODAY>  Page 100 of 106
 --- page 101
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4759,7 +4759,7 @@ Advantage
 7:30:00 PM  Choice
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 101 of 106
+Denied Claims Worklist  <TODAY>  Page 101 of 106
 --- page 102
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4807,7 +4807,7 @@ Advantage
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 102 of 106
+Denied Claims Worklist  <TODAY>  Page 102 of 106
 --- page 103
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4855,7 +4855,7 @@ Advantage
 9:15:00 AM  Medicare
 Advantage
 
-Denied Claims Worklist  Dec 22, 2026  Page 103 of 106
+Denied Claims Worklist  <TODAY>  Page 103 of 106
 --- page 104
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4902,7 +4902,7 @@ Payer Type: Military
 8:30:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 104 of 106
+Denied Claims Worklist  <TODAY>  Page 104 of 106
 --- page 105
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4948,7 +4948,7 @@ Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expecte
 9:45:00 AM
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 105 of 106
+Denied Claims Worklist  <TODAY>  Page 105 of 106
 --- page 106
 Encounter  Service Date  Payer  Setting  Status  Denial Reason  Charges  Expected
 (allowed)
@@ -4988,4 +4988,4 @@ Grand total  $5,908,112  $2,139,467
 
 
 
-Denied Claims Worklist  Dec 22, 2026  Page 106 of 106
+Denied Claims Worklist  <TODAY>  Page 106 of 106

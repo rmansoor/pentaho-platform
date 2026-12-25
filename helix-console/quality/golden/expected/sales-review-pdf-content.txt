@@ -44,7 +44,7 @@ Wall Art  Store  $12,811  170  $5,486  11
 Wall Art  Web  $7,268  95  $3,150  11
 Home Decor total  $79,048  $38,767  54
 
-Sales Review  Dec 23, 2026  Page 1 of 2
+Sales Review  <TODAY>  Page 1 of 2
 --- page 2
 Category  Channel  Net Sales  Orders  Cost  Returned
 Lines
@@ -85,4 +85,4 @@ Grand total  $549,853  $317,000  263
 
 
 
-Sales Review  Dec 23, 2026  Page 2 of 2
+Sales Review  <TODAY>  Page 2 of 2
