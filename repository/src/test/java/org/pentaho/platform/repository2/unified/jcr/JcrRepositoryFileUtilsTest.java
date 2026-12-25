@@ -20,13 +20,18 @@
 
 package org.pentaho.platform.repository2.unified.jcr;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.jcr.AccessDeniedException;
 import javax.jcr.Node;
@@ -46,7 +52,6 @@ import javax.jcr.version.VersionHistory;
 import javax.jcr.version.VersionManager;
 
 import org.apache.commons.lang.mutable.MutableBoolean;
-import org.apache.jackrabbit.core.VersionManagerImpl;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -58,6 +63,7 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.repository2.unified.IRepositoryAccessVoterManager;
 import org.pentaho.platform.api.repository2.unified.IRepositoryVersionManager;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
@@ -176,7 +182,12 @@ public class JcrRepositoryFileUtilsTest {
 
     JcrRepositoryFileUtils.setRepositoryVersionManager( repositoryVersionManagerMockTrue );
 
-    VersionManagerImpl versionManager = mock( VersionManagerImpl.class );
+    javax.jcr.version.VersionManager versionManager = mock( javax.jcr.version.VersionManager.class );
+    Calendar[] dated = new Calendar[ 1 ];
+    when( versionManager.checkin( any() ) ).thenAnswer( invocation -> {
+      dated[ 0 ] = JcrIntendedValues.versionCreated();
+      return null;
+    } );
     when( workspaceMock.getVersionManager() ).thenReturn( versionManager );
 
     PentahoJcrConstants pentahoJcrConstants = new PentahoJcrConstants( sessionMock );
@@ -197,7 +208,9 @@ public class JcrRepositoryFileUtilsTest {
     }
 
     // validate checkin was called
-    verify( versionManager ).checkin( mockNode.getPath(), cal );
+    verify( versionManager ).checkin( mockNode.getPath() );
+    // the backend dates the version from JcrIntendedValues while the check-in runs (CWBA-122)
+    assertEquals( cal, dated[ 0 ] );
   }
 
   @Test
@@ -225,7 +238,12 @@ public class JcrRepositoryFileUtilsTest {
     Node versionNode = mock( Node.class );
     Version mockVersion = mock( Version.class );
     Version mockVersion2 = mock( Version.class );
-    VersionManagerImpl versionManager = mock( VersionManagerImpl.class );
+    javax.jcr.version.VersionManager versionManager = mock( javax.jcr.version.VersionManager.class );
+    Calendar[] dated = new Calendar[ 1 ];
+    when( versionManager.checkin( any() ) ).thenAnswer( invocation -> {
+      dated[ 0 ] = JcrIntendedValues.versionCreated();
+      return null;
+    } );
     VersionHistory mockVersionHistory = mock( VersionHistory.class );
     IPentahoSession pentahoSession = mock( IPentahoSession.class );
 
@@ -260,44 +278,88 @@ public class JcrRepositoryFileUtilsTest {
         true );
 
     // verify checkin was called
-    verify( versionManager ).checkin( mockNode.getPath(), cal );
+    verify( versionManager ).checkin( mockNode.getPath() );
+    // the backend dates the version from JcrIntendedValues while the check-in runs (CWBA-122)
+    assertEquals( cal, dated[ 0 ] );
 
     // verify version is deleted
     verify( mockVersionHistory ).removeVersion( any() );
   }
 
+  /**
+   * When the voters need the ACL and the caller may not read it, the node is left out of the tree, without an error.
+   */
   @Test
   public void testCheckNodeForTree() {
+    IRepositoryAccessVoterManager voterManagerMock = mock( IRepositoryAccessVoterManager.class );
+    when( voterManagerMock.isAclRequired( nullable( IPentahoSession.class ) ) ).thenReturn( true );
+
+    List<RepositoryFileTree> children = runCheckNodeForTree( voterManagerMock, aclUtils ->
+      aclUtils.when( () -> JcrRepositoryFileAclUtils.getAcl( sessionMock, pJcrConstMock, 1 ) )
+        .thenThrow( new AccessDeniedException() ) );
+
+    assertTrue( children.isEmpty() );
+    verify( voterManagerMock, never() ).hasAccess( any(), any(), any(), any() );
+  }
+
+  /**
+   * When no voter reads the ACL, the tree walk must not build it: it costs several repository calls per node.
+   */
+  @Test
+  public void testCheckNodeForTreeSkipsAclWhenNotRequired() {
+    IRepositoryAccessVoterManager voterManagerMock = mock( IRepositoryAccessVoterManager.class );
+    when( voterManagerMock.isAclRequired( nullable( IPentahoSession.class ) ) ).thenReturn( false );
+    when( voterManagerMock.hasAccess( any( RepositoryFile.class ), eq( RepositoryFilePermission.READ ), isNull(),
+      nullable( IPentahoSession.class ) ) ).thenReturn( false );
+
+    MockedStatic<JcrRepositoryFileAclUtils>[] aclUtilsSeen = new MockedStatic[ 1 ];
+    List<RepositoryFileTree> children = runCheckNodeForTree( voterManagerMock, aclUtils -> aclUtilsSeen[ 0 ] = aclUtils,
+      () -> aclUtilsSeen[ 0 ].verify( () -> JcrRepositoryFileAclUtils.getAcl( any(), any(), any() ), never() ) );
+
+    assertTrue( children.isEmpty() );
+    verify( voterManagerMock ).hasAccess( any( RepositoryFile.class ), eq( RepositoryFilePermission.READ ), isNull(),
+      nullable( IPentahoSession.class ) );
+  }
+
+  private List<RepositoryFileTree> runCheckNodeForTree( IRepositoryAccessVoterManager voterManager,
+      Consumer<MockedStatic<JcrRepositoryFileAclUtils>> aclUtilsSetup ) {
+    return runCheckNodeForTree( voterManager, aclUtilsSetup, () -> { } );
+  }
+
+  private List<RepositoryFileTree> runCheckNodeForTree( IRepositoryAccessVoterManager voterManager,
+      Consumer<MockedStatic<JcrRepositoryFileAclUtils>> aclUtilsSetup, Runnable aclUtilsCheck ) {
     List<RepositoryFileTree> children = new ArrayList<>();
     IPathConversionHelper pathConversionHelper = new DefaultPathConversionHelper();
     ILockHelper lockHelperMock = mock( ILockHelper.class );
-    IRepositoryAccessVoterManager repositoryAccessVoterManagerMock = mock( IRepositoryAccessVoterManager.class );
     MutableBoolean foundFiltered = new MutableBoolean();
     RepositoryFile fileMock = mock( RepositoryFile.class );
 
-    when( fileMock.getId() ).thenReturn( 1 );
+    lenient().when( fileMock.getId() ).thenReturn( 1 );
     try ( MockedStatic<JcrRepositoryFileUtils> jcrRepositoryFileUtils = mockStatic( JcrRepositoryFileUtils.class ) ) {
       jcrRepositoryFileUtils.when( () -> JcrRepositoryFileUtils.checkNodeForTree( nodeMock, children, sessionMock,
         pJcrConstMock, pathConversionHelper, "childNodeFilter", lockHelperMock, 0, false,
-        repositoryAccessVoterManagerMock, RepositoryRequest.FILES_TYPE_FILTER.FOLDERS, foundFiltered,
+        voterManager, RepositoryRequest.FILES_TYPE_FILTER.FOLDERS, foundFiltered,
         true, false, "/" ) ).thenCallRealMethod();
+      jcrRepositoryFileUtils.when( () -> JcrRepositoryFileUtils.hasReadAccess( sessionMock, pJcrConstMock, fileMock,
+        voterManager ) ).thenCallRealMethod();
       jcrRepositoryFileUtils.when( () -> JcrRepositoryFileUtils.nodeToFile( sessionMock, pJcrConstMock,
         pathConversionHelper, lockHelperMock, nodeMock ) ).thenReturn( fileMock );
       jcrRepositoryFileUtils.when( () -> JcrRepositoryFileUtils.isSupportedNodeType( pJcrConstMock, nodeMock ) )
         .thenReturn( true );
 
       try ( MockedStatic<JcrRepositoryFileAclUtils> jcrRepositoryFileAclUtils = mockStatic( JcrRepositoryFileAclUtils.class ) ) {
-        jcrRepositoryFileAclUtils.when( () -> JcrRepositoryFileAclUtils.getAcl( sessionMock, pJcrConstMock, 1 ) )
-          .thenThrow( new AccessDeniedException() );
+        aclUtilsSetup.accept( jcrRepositoryFileAclUtils );
 
         try {
           JcrRepositoryFileUtils.checkNodeForTree( nodeMock, children, sessionMock, pJcrConstMock, pathConversionHelper,
-            "childNodeFilter", lockHelperMock, 0, false, repositoryAccessVoterManagerMock,
+            "childNodeFilter", lockHelperMock, 0, false, voterManager,
             RepositoryRequest.FILES_TYPE_FILTER.FOLDERS, foundFiltered, true, false, "/" );
         } catch ( Exception e ) {
-          fail();
+          fail( e.toString() );
         }
+        aclUtilsCheck.run();
       }
     }
+    return children;
   }
 }

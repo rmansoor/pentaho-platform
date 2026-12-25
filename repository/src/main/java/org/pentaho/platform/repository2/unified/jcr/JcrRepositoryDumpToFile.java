@@ -27,6 +27,7 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.springframework.extensions.jcr.JcrCallback;
 import org.springframework.extensions.jcr.JcrTemplate;
 import org.springframework.transaction.TransactionStatus;
@@ -202,7 +203,7 @@ public class JcrRepositoryDumpToFile {
   }
 
   protected IPentahoSession createRepositoryAdminPentahoSession( final String repositoryAdminUsername ) {
-    StandaloneSession pentahoSession = new StandaloneSession( repositoryAdminUsername );
+    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( repositoryAdminUsername ) );
     pentahoSession.setAuthenticated( repositoryAdminUsername );
     return pentahoSession;
   }

@@ -36,6 +36,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -76,6 +77,7 @@ import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryDumpToFile;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryDumpToFile.Mode;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.repository2.unified.jcr.JcrStringHelper;
+import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
 import org.pentaho.platform.repository2.unified.jcr.SimpleJcrTestUtils;
 import org.pentaho.platform.util.messages.LocaleHelper;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -1288,6 +1290,47 @@ public class DefaultUnifiedRepositoryContentIT extends DefaultUnifiedRepositoryB
 
   }
 
+  /**
+   * CWBA-125: on Oak the trash folder has no ordered children (pho_nt:pentahoTrashFolder), and a trash made as an
+   * internal folder (before the type, or by the migration tool) is converted by the user's next deletion. Jackrabbit 2
+   * keeps the internal folder.
+   */
+  @Test
+  public void testTrashFolderType() throws Exception {
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+        tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+            ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+    userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
+
+    login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
+    String home = ClientRepositoryPaths.getUserHomeFolderPath( PentahoSessionHolder.getSession().getName() );
+    RepositoryFile first = createSampleFile( home, "first.sample", "dfdfd", true, 3, true );
+    RepositoryFile second = createSampleFile( home, "second.sample", "dfdfd", true, 3, true );
+
+    // suzy's trash as an older repository has it
+    final String trashPath = ServerRepositoryPaths.getUserHomeFolderPath( tenantAcme, USERNAME_SUZY ) + "/.trash";
+    testJcrTemplate.execute( session -> {
+      PentahoJcrConstants constants = new PentahoJcrConstants( session );
+      ( (javax.jcr.Node) session.getItem( ServerRepositoryPaths.getUserHomeFolderPath( tenantAcme, USERNAME_SUZY ) ) )
+        .addNode( ".trash", constants.getPHO_NT_INTERNALFOLDER() );
+      session.save();
+      return null;
+    } );
+
+    repo.deleteFile( first.getId(), null );
+    repo.deleteFile( second.getId(), null );
+    Object type = testJcrTemplate.execute( session -> ( (javax.jcr.Node) session.getItem( trashPath ) )
+      .getPrimaryNodeType().getName() );
+    assertEquals( "pho_nt:pentahoTrashFolder", type );
+    assertEquals( 2, repo.getDeletedFiles().size() );
+    repo.undeleteFile( first.getId(), null );
+    assertEquals( 1, repo.getDeletedFiles().size() );
+    assertNotNull( repo.getFile( home + "/first.sample" ) );
+  }
+
   @Test
   public void testUndeleteFile() throws Exception {
 
@@ -1853,6 +1896,56 @@ public class DefaultUnifiedRepositoryContentIT extends DefaultUnifiedRepositoryB
     assertEquals( 1, root.getChildren().size() );
     assertEquals( "testFolder", root.getChildren().get( 0 ).getFile().getName() );
 
+  }
+
+  /**
+   * A name filter keeps matching files, keeps folders whose name matches, and walks the other folders to find matching
+   * files further down. A folder whose own name matches and that also holds matching files must appear once.
+   */
+  @Test
+  public void testGetTreeWithNameFilterListsEachFolderOnce() throws Exception {
+    loginAsSysTenantAdmin();
+    ITenant tenantAcme =
+        tenantManager.createTenant( systemTenant, TENANT_ID_ACME, tenantAdminRoleName, tenantAuthenticatedRoleName,
+            ANONYMOUS_ROLE_NAME );
+    userRoleDao.createUser( tenantAcme, USERNAME_ADMIN, PASSWORD, "", new String[] { tenantAdminRoleName } );
+    login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
+    userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
+    login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
+
+    RepositoryFile home =
+        repo.getFile( ClientRepositoryPaths.getUserHomeFolderPath( PentahoSessionHolder.getSession().getName() ) );
+    RepositoryFile reports = createTreeFolder( home, "reports" );
+    createTreeFile( reports, "reports-q1.prpt" );
+    createTreeFile( reports, "notes.txt" );
+    RepositoryFile archive = createTreeFolder( home, "archive" );
+    createTreeFile( archive, "old-reports.prpt" );
+    RepositoryFile misc = createTreeFolder( home, "misc" );
+    createTreeFile( misc, "readme.txt" );
+    createTreeFile( home, "summary.prpt" );
+
+    RepositoryFileTree root = repo.getTree( new RepositoryRequest( home.getPath(), true, -1, "*report*" ) );
+
+    List<String> names = new ArrayList<String>();
+    for ( RepositoryFileTree child : root.getChildren() ) {
+      names.add( child.getFile().getName() );
+    }
+    Collections.sort( names );
+    // reports: its name matches; archive: walked, holds a match; misc and summary.prpt: no match
+    assertEquals( Arrays.asList( "archive", "reports" ), names );
+    for ( RepositoryFileTree child : root.getChildren() ) {
+      assertEquals( 1, child.getChildren().size() );
+    }
+  }
+
+  private RepositoryFile createTreeFolder( final RepositoryFile parent, final String name ) {
+    return repo.createFolder( parent.getId(), new RepositoryFile.Builder( name ).folder( true ).build(), null, null );
+  }
+
+  private RepositoryFile createTreeFile( final RepositoryFile parent, final String name ) throws Exception {
+    SimpleRepositoryFileData content =
+        new SimpleRepositoryFileData( new ByteArrayInputStream( "x".getBytes( "UTF-8" ) ), "UTF-8", "text/plain" );
+    return repo.createFile( parent.getId(), new RepositoryFile.Builder( name ).build(), content, null );
   }
 
   @Test

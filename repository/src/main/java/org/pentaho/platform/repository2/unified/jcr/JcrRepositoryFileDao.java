@@ -156,9 +156,15 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     String path = JcrRepositoryFileUtils.getAbsolutePath( session, pentahoJcrConstants, folderNode );
     RepositoryFile tmpFolder = new RepositoryFile.Builder( folder ).path( path ).build();
     // we must create the acl during checkout
-    JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), acl == null
-        ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl );
+    RepositoryFileAcl folderAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFolder ) : acl;
+    // the requested ACL comes last only if a check-in follows that needs the creator's access (CWBA-124); with
+    // nothing versionable it goes into the one save (CWBA-125: one commit instead of two)
+    boolean aclLast = JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, folderNode );
+    JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), aclLast
+        ? JcrRepositoryFileAclUtils.interimAcl( session ) : folderAcl );
     session.save();
+    // committed on Oak; if a later step fails, remove the folder again (CWBA-124)
+    JcrRollback.removeOnRollback( folderNode.getIdentifier() );
     if ( folder.isVersioned() ) {
       JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, pentahoJcrConstants, folderNode,
           versionMessage );
@@ -172,6 +178,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
                 .getInstance()
                 .getString(
                     "JcrRepositoryFileDao.USER_0001_VER_COMMENT_ADD_FOLDER", folder.getName(), ( parentFolderId == null ? "root" : parentFolderId.toString() ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
+    if ( aclLast ) {
+      JcrRepositoryFileAclUtils.createAcl( session, pentahoJcrConstants, folderNode.getIdentifier(), folderAcl );
+    }
     return JcrRepositoryFileUtils.nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper,
         folderNode );
   }
@@ -219,8 +228,14 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         String path = JcrRepositoryFileUtils.getAbsolutePath( session, pentahoJcrConstants, fileNode );
         RepositoryFile tmpFile = new RepositoryFile.Builder( file ).path( path ).build();
         // we must create the acl during checkout
-        aclDao.createAcl( fileNode.getIdentifier(), acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl );
+        RepositoryFileAcl fileAcl = acl == null ? defaultAclHandler.createDefaultAcl( tmpFile ) : acl;
+        // as for folders: the requested ACL last only if a check-in follows (CWBA-124, CWBA-125)
+        boolean aclLast = JcrRepositoryFileUtils.hasNearestVersionableNode( session, pentahoJcrConstants, fileNode );
+        aclDao.createAcl( fileNode.getIdentifier(), aclLast ? JcrRepositoryFileAclUtils.interimAcl( session )
+            : fileAcl );
         session.save();
+        // committed on Oak; if a later step fails, remove the file again (CWBA-124)
+        JcrRollback.removeOnRollback( fileNode.getIdentifier() );
         if ( file.isVersioned() ) {
           JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, pentahoJcrConstants, fileNode,
               versionMessage, file.getCreatedDate(), false );
@@ -235,6 +250,9 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
                     .getInstance()
                     .getString(
                         "JcrRepositoryFileDao.USER_0002_VER_COMMENT_ADD_FILE", file.getName(), ( parentFolderId == null ? "root" : parentFolderId.toString() ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
+        if ( aclLast ) {
+          aclDao.createAcl( fileNode.getIdentifier(), fileAcl );
+        }
         return JcrRepositoryFileUtils.nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper,
             fileNode );
       }
@@ -262,11 +280,31 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
     JcrRepositoryFileUtils.updateFileNode( session, pentahoJcrConstants, file, content,
         findTransformerForWrite( content.getClass() ) );
     session.save();
+    // a content change, not an ACL-only one (CWDI-210: these were flagged ACL-only, and lists that leave those out
+    // showed only the first version)
     JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants, file.getId(),
-        versionMessage, file.getCreatedDate() != null ? file.getCreatedDate() : new java.util.Date(), true );
+        versionMessage, versionDate( session, file ), false );
     lockHelper.removeLockTokenFromSessionIfNecessary( session, pentahoJcrConstants, file.getId() );
     return JcrRepositoryFileUtils.nodeIdToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper, file
         .getId() );
+  }
+
+  /**
+   * The date of the version an update makes. A caller may set it as the file's created date (PDI-13724: Kettle dates
+   * its revisions that way); a file as read from the repository carries the date it was created, which would date
+   * every version at the file's creation (CWDI-210), so that one means now.
+   */
+  static java.util.Date versionDate( final Session session, final RepositoryFile file ) throws RepositoryException {
+    java.util.Date requested = file.getCreatedDate();
+    if ( requested == null ) {
+      return new java.util.Date();
+    }
+    Node node = session.getNodeByIdentifier( file.getId().toString() );
+    if ( node.hasProperty( javax.jcr.Property.JCR_CREATED )
+      && node.getProperty( javax.jcr.Property.JCR_CREATED ).getDate().getTimeInMillis() == requested.getTime() ) {
+      return new java.util.Date();
+    }
+    return requested;
   }
 
   private RepositoryFile internalUpdateFolder( final Session session, final PentahoJcrConstants pentahoJcrConstants,
@@ -673,6 +711,11 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
         JcrRepositoryFileUtils.checkoutNearestVersionableFileIfNecessary( session, pentahoJcrConstants, parentFolderId );
         deleteHelper.deleteFile( session, pentahoJcrConstants, fileId );
         session.save();
+        // in the trash at once on Oak; if a later step fails, take it out again (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          JcrRollback.onRollback( "undelete " + fileId,
+            s -> deleteHelper.undeleteFile( s, new PentahoJcrConstants( s ), fileId ) );
+        }
         JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants, parentFolderId,
             versionMessage );
         return null;
@@ -844,6 +887,11 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
             origParentFolderId );
         deleteHelper.undeleteFile( session, pentahoJcrConstants, fileId );
         session.save();
+        // out of the trash at once on Oak; if a later step fails, put it back (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          JcrRollback.onRollback( "delete " + fileId,
+            s -> deleteHelper.deleteFile( s, new PentahoJcrConstants( s ), fileId ) );
+        }
         JcrRepositoryFileUtils.checkinNearestVersionableFileIfNecessary( session, pentahoJcrConstants,
             origParentFolderId, versionMessage );
         return null;
@@ -957,10 +1005,16 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
           finalEncodedDestAbsPath = JcrStringHelper.pathEncode( cleanDestAbsPath );
         }
         try {
+          // workspace operations commit at once; register how to undo them if a later step fails (CWBA-124)
+          final String undoSrc = finalEncodedSrcAbsPath;
+          final String undoDest = finalEncodedDestAbsPath;
           if ( copy ) {
             session.getWorkspace().copy( finalEncodedSrcAbsPath, finalEncodedDestAbsPath );
+            JcrRollback.removePathOnRollback( undoDest );
           } else {
             session.getWorkspace().move( finalEncodedSrcAbsPath, finalEncodedDestAbsPath );
+            JcrRollback.onRollback( "move " + undoDest + " back to " + undoSrc,
+              s -> s.getWorkspace().move( undoDest, undoSrc ) );
           }
         } catch ( ItemExistsException iae ) {
           throw new UnifiedRepositoryException( ( file.isFolder() ? "Folder " : "File " ) + "with path ["
@@ -1027,7 +1081,22 @@ public class JcrRepositoryFileDao implements IRepositoryFileDao {
       @Override
       public Object doInJcr( final Session session ) throws RepositoryException, IOException {
         Node fileNode = session.getNodeByIdentifier( fileId.toString() );
-        session.getWorkspace().getVersionManager().restore( fileNode.getPath(), versionId.toString(), true );
+        final String path = fileNode.getPath();
+        javax.jcr.version.VersionManager versions = session.getWorkspace().getVersionManager();
+        // restore commits at once; if the surrounding transaction fails, go back to the version it replaced (CWBA-124)
+        if ( JcrRollback.isActive() ) {
+          final String previous = versions.getBaseVersion( path ).getName();
+          JcrRollback.onRollback( "restore " + path + " to " + previous,
+            s -> s.getWorkspace().getVersionManager().restore( path, previous, true ) );
+        }
+        versions.restore( path, versionId.toString(), true );
+        if ( fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
+          // full versioning only moves the base version back on restore: check the restored content in as the new
+          // version, as Pentaho always recorded a restore
+          versions.checkout( path );
+          JcrRepositoryFileUtils.checkinNearestVersionableNodeIfNecessary( session, new PentahoJcrConstants( session ),
+              session.getNode( path ), versionMessage );
+        }
         return null;
       }
     } );

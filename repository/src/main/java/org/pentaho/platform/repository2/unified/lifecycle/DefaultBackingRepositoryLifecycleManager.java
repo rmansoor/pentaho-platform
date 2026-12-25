@@ -32,6 +32,7 @@ import org.pentaho.platform.api.util.IPasswordService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
+import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.engine.core.system.TenantUtils;
 import org.pentaho.platform.repository2.unified.IRepositoryFileAclDao;
 import org.pentaho.platform.repository2.unified.IRepositoryFileDao;
@@ -245,7 +246,7 @@ public class DefaultBackingRepositoryLifecycleManager extends AbstractBackingRep
   }
 
   protected void loginAsRepositoryAdmin() {
-    StandaloneSession pentahoSession = new StandaloneSession( repositoryAdminUsername );
+    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( repositoryAdminUsername ) );
     pentahoSession.setAuthenticated( repositoryAdminUsername );
     final List<GrantedAuthority> repositoryAdminAuthorities = new ArrayList<GrantedAuthority>();
     final String password = "ignored";

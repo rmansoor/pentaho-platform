@@ -27,7 +27,6 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,8 +56,7 @@ import org.apache.commons.lang.mutable.MutableBoolean;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.jackrabbit.JcrConstants;
-import org.apache.jackrabbit.core.NodeImpl;
-import org.apache.jackrabbit.core.VersionManagerImpl;
+import org.apache.jackrabbit.util.ChildrenCollectorFilter;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.locale.IPentahoLocale;
 import org.pentaho.platform.api.repository2.unified.IRepositoryAccessVoterManager;
@@ -875,7 +873,18 @@ public class JcrRepositoryFileUtils {
     Node versionableNode = findNearestVersionableNode( session, pentahoJcrConstants, node );
 
     if ( versionableNode != null ) {
-      session.getWorkspace().getVersionManager().checkout( versionableNode.getPath() );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      final String path = versionableNode.getPath();
+      // a checkout commits at once on Oak: if a later step fails, go back to the checked-in version (CWBA-124)
+      if ( JcrRollback.isActive() && !versionManager.isCheckedOut( path ) ) {
+        final String baseVersion = versionManager.getBaseVersion( path ).getName();
+        JcrRollback.onRollback( "undo checkout of " + path, s -> {
+          if ( s.nodeExists( path ) && s.getWorkspace().getVersionManager().isCheckedOut( path ) ) {
+            s.getWorkspace().getVersionManager().restore( path, baseVersion, true );
+          }
+        } );
+      }
+      versionManager.checkout( path );
     }
   }
 
@@ -950,7 +959,11 @@ public class JcrRepositoryFileUtils {
       } else {
         cal.setTime( new Date() );
       }
-      ( (VersionManagerImpl) session.getWorkspace().getVersionManager() ).checkin( versionableNode.getPath(), cal );
+      javax.jcr.version.VersionManager versionManager = session.getWorkspace().getVersionManager();
+      // JCR dates the version itself; JcrIntendedValues has the backend use this date (CWBA-122), so imports and
+      // restores keep the original one
+      final String versionablePath = versionableNode.getPath();
+      JcrIntendedValues.withVersionCreated( cal, () -> versionManager.checkin( versionablePath ) );
 
       // if we're not versioning, delete only the previous version to
       // prevent the number of versions from increasing. We still need a versioned node
@@ -983,6 +996,15 @@ public class JcrRepositoryFileUtils {
   /**
    * Returns the nearest versionable node (possibly the node itself) or {@code null} if the root is reached.
    */
+  /**
+   * Whether a check-in may follow a write at this node: it, or a node above it, is versionable (the check-ins after
+   * creating a node look for exactly that node).
+   */
+  public static boolean hasNearestVersionableNode( final Session session,
+      final PentahoJcrConstants pentahoJcrConstants, final Node node ) throws RepositoryException {
+    return findNearestVersionableNode( session, pentahoJcrConstants, node ) != null;
+  }
+
   private static Node findNearestVersionableNode( final Session session, final PentahoJcrConstants pentahoJcrConstants,
       final Node node ) throws RepositoryException {
     Node currentNode = node;
@@ -1032,16 +1054,82 @@ public class JcrRepositoryFileUtils {
     // about N
     Version version = versionHistory.getRootVersion();
     Version[] successors = version.getSuccessors();
-    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    List<Version> versions = new ArrayList<Version>();
+    boolean branched = false;
     while ( successors != null && successors.length > 0 ) {
-      version = successors[0]; // branching not supported
-      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, version );
+      branched |= successors.length > 1;
+      version = successors[0];
+      versions.add( version );
+      successors = version.getSuccessors();
+    }
+    if ( branched && fileNode.isNodeType( javax.jcr.nodetype.NodeType.MIX_VERSIONABLE ) ) {
+      // a restore on full versioning (Oak, CWBA-124) checks the restored content in as a branch; list every version
+      // in the order they were made, as the linear history of Jackrabbit 2's simple versioning does
+      versions = inOrderMade( versionHistory );
+    }
+    List<VersionSummary> versionSummaries = new ArrayList<VersionSummary>();
+    for ( Version v : versions ) {
+      VersionSummary sum = toVersionSummary( pentahoJcrConstants, versionHistory, v );
       if ( !sum.isAclOnlyChange() || ( includeAclOnlyChanges && sum.isAclOnlyChange() ) ) {
         versionSummaries.add( sum );
       }
-      successors = version.getSuccessors();
     }
     return versionSummaries;
+  }
+
+  /**
+   * Every version but the root, each after its predecessors; among versions that may come next, the earliest made
+   * first. Predecessors decide rather than dates alone: versions saved before CWDI-210 were dated with the file's
+   * creation, so dates alone could put a later version first.
+   */
+  static List<Version> inOrderMade( final VersionHistory versionHistory ) throws RepositoryException {
+    Version root = versionHistory.getRootVersion();
+    List<Version> pending = new ArrayList<Version>();
+    final java.util.Map<Version, String> names = new java.util.IdentityHashMap<Version, String>();
+    final java.util.Map<Version, Long> created = new java.util.IdentityHashMap<Version, Long>();
+    final java.util.Map<Version, java.util.Set<String>> before = new java.util.IdentityHashMap<Version, java.util.Set<String>>();
+    javax.jcr.version.VersionIterator all = versionHistory.getAllVersions();
+    while ( all.hasNext() ) {
+      Version v = all.nextVersion();
+      if ( v.isSame( root ) ) {
+        continue;
+      }
+      pending.add( v );
+      names.put( v, v.getName() );
+      created.put( v, v.getCreated().getTimeInMillis() );
+      java.util.Set<String> predecessors = new java.util.HashSet<String>();
+      for ( Version p : v.getPredecessors() ) {
+        if ( !p.isSame( root ) ) {
+          predecessors.add( p.getName() );
+        }
+      }
+      before.put( v, predecessors );
+    }
+    java.util.Comparator<Version> earliest =
+      java.util.Comparator.comparing( (Version v) -> created.get( v ) ).thenComparing( names::get );
+    List<Version> ordered = new ArrayList<Version>();
+    java.util.Set<String> done = new java.util.HashSet<String>();
+    while ( !pending.isEmpty() ) {
+      Version next = null;
+      int at = -1;
+      for ( int k = 0; k < pending.size(); k++ ) {
+        Version v = pending.get( k );
+        if ( done.containsAll( before.get( v ) ) && ( next == null || earliest.compare( v, next ) < 0 ) ) {
+          next = v;
+          at = k;
+        }
+      }
+      if ( next == null ) {
+        // a cycle cannot happen in a version graph; list what is left by date rather than lose it
+        pending.sort( earliest );
+        ordered.addAll( pending );
+        break;
+      }
+      pending.remove( at );
+      done.add( names.get( next ) );
+      ordered.add( next );
+    }
+    return ordered;
   }
 
   private static VersionSummary toVersionSummary( final PentahoJcrConstants pentahoJcrConstants,
@@ -1146,7 +1234,7 @@ public class JcrRepositoryFileUtils {
     return getTreeByNode( session, pentahoJcrConstants, pathConversionHelper, lockHelper, fileNode, repositoryRequest
         .getDepth(), repositoryRequest.getChildNodeFilter(), repositoryRequest.isShowHidden(), accessVoterManager,
         repositoryRequest.getTypes(), new MutableBoolean( false ), repositoryRequest.isIncludeSystemFolders(),
-        absPath );
+        absPath, null );
 
   }
 
@@ -1185,6 +1273,9 @@ public class JcrRepositoryFileUtils {
    *          This <code>MutableBoolean</code> will tell the caller if there was a file encountered, (at any level up to
    *          the depth), that was compliant with the childNodeFilter. This will determine if this node, (and its
    *          children), should be discarded because there are no relevant files.
+   * @param checkedFile
+   *          When not null, the file for <code>fileNode</code> that the caller already built and already checked for READ
+   *          access, so neither is repeated here. Null for the root of the request.
    * @return A RepositoryFileTree representing the entire tree at and below the given node that complies with file
    *         filtering and other parameters of the tree request.
    * @throws RepositoryException
@@ -1193,66 +1284,55 @@ public class JcrRepositoryFileUtils {
       final IPathConversionHelper pathConversionHelper, final ILockHelper lockHelper, final Node fileNode,
       final int depth, final String childNodeFilter, final boolean showHidden,
       IRepositoryAccessVoterManager accessVoterManager, RepositoryRequest.FILES_TYPE_FILTER types,
-      MutableBoolean foundFiltered, final boolean includeSystemFolders, final String rootPath )
-      throws RepositoryException {
+      MutableBoolean foundFiltered, final boolean includeSystemFolders, final String rootPath,
+      final RepositoryFile checkedFile ) throws RepositoryException {
 
-    RepositoryFile rootFile =
-        nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper, fileNode, false, null );
-    if ( ( !showHidden && rootFile.isHidden() ) || rootFile.isAclNode() || ( !accessVoterManager.hasAccess( rootFile,
-        RepositoryFilePermission.READ, JcrRepositoryFileAclUtils.getAcl( session, pentahoJcrConstants, rootFile
-            .getId() ), PentahoSessionHolder.getSession() ) ) ) {
+    final boolean accessChecked = checkedFile != null;
+    RepositoryFile rootFile = accessChecked ? checkedFile
+        : nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper, fileNode, false, null );
+    if ( ( !showHidden && rootFile.isHidden() ) || rootFile.isAclNode()
+        || ( !accessChecked && !hasReadAccess( session, pentahoJcrConstants, rootFile, accessVoterManager ) ) ) {
       return null;
     }
     List<RepositoryFileTree> children;
-    HashSet<Node> childrenFolderSet;
     // if depth is neither negative (indicating unlimited depth) nor positive (indicating at least one more level
     // to go)
     if ( depth != 0 ) {
       children = new ArrayList<RepositoryFileTree>();
-      int numberOfPasses = childNodeFilter != null && !childNodeFilter.equals( "*" ) ? 2 : 1;
+      final boolean nameFiltered = childNodeFilter != null && !childNodeFilter.equals( "*" );
+      // With a name filter, folders that do not match are still walked, to find matching files further down
+      final boolean walkUnmatchedFolders = nameFiltered && isPentahoFolder( pentahoJcrConstants, fileNode );
+      // do not to include (skip) system_folder children that are at root level if includeSystemFolders is false
+      final boolean skipSystemFolders = !includeSystemFolders && rootPath.equals( fileNode.getPath() );
 
-      // get Filtered Children set
-      HashSet<Node> filteredChildrenSet;
-      filteredChildrenSet = new HashSet<Node>();
-      NodeIterator childNodes = fileNode.getNodes( childNodeFilter );
+      // One pass over the children. The name filter is applied with the same matcher Jackrabbit's
+      // Node.getNodes(String) uses, so the result matches the earlier getNodes(filter) + getNodes() passes.
+      List<Node> filteredChildren = new ArrayList<Node>();
+      List<Node> unmatchedFolders = new ArrayList<Node>();
+      NodeIterator childNodes = fileNode.getNodes();
       while ( childNodes.hasNext() ) {
         Node childNode = childNodes.nextNode();
-
         boolean pentahoFolder = isPentahoFolder( pentahoJcrConstants, childNode );
-        if ( !( !pentahoFolder && types == RepositoryRequest.FILES_TYPE_FILTER.FOLDERS || pentahoFolder
-            && types == RepositoryRequest.FILES_TYPE_FILTER.FILES ) ) {
-          // do not to include (skip) system_folder children that are at root level if includeSystemFolders is false
-          if ( !( !includeSystemFolders && ( rootPath.equals( childNode.getParent().getPath() ) && isSystemFolder(
-            session, childNode ) ) ) ) {
-            filteredChildrenSet.add( childNode );
-          }
-        }
-      }
-
-      // Now get the unfiltered folder set not already in Filtered Set
-      childrenFolderSet = new HashSet<Node>();
-      if ( numberOfPasses == 2 ) {
-        if ( isPentahoFolder( pentahoJcrConstants, fileNode ) ) {
-          childNodes = fileNode.getNodes();
-          while ( childNodes.hasNext() ) {
-            Node childNode = childNodes.nextNode();
-            boolean pentahoFolder = isPentahoFolder( pentahoJcrConstants, childNode );
-            if ( pentahoFolder ) {
-              childrenFolderSet.add( childNode );
-            }
-          }
+        boolean nameMatches = !nameFiltered || ChildrenCollectorFilter.matches( childNode.getName(), childNodeFilter );
+        boolean typeMatches = !( !pentahoFolder && types == RepositoryRequest.FILES_TYPE_FILTER.FOLDERS
+            || pentahoFolder && types == RepositoryRequest.FILES_TYPE_FILTER.FILES );
+        if ( nameMatches && typeMatches
+            && !( skipSystemFolders && isSystemFolder( session, pentahoJcrConstants, childNode ) ) ) {
+          filteredChildren.add( childNode );
+        } else if ( walkUnmatchedFolders && pentahoFolder ) {
+          unmatchedFolders.add( childNode );
         }
       }
 
       // Now work on the unfiltered set of folders, if any, add them only if file have been found somewhere down the
       // tree
-      for ( Node childNode : childrenFolderSet ) {
+      for ( Node childNode : unmatchedFolders ) {
         checkNodeForTree( childNode, children, session, pentahoJcrConstants, pathConversionHelper, childNodeFilter,
             lockHelper, depth, showHidden, accessVoterManager, types, foundFiltered, false, includeSystemFolders, rootPath );
       }
 
       // And finally, add Children in filtered
-      for ( Node childNode : filteredChildrenSet ) {
+      for ( Node childNode : filteredChildren ) {
         foundFiltered.setValue( true );
         checkNodeForTree( childNode, children, session, pentahoJcrConstants, pathConversionHelper, childNodeFilter,
             lockHelper, depth, showHidden, accessVoterManager, types, foundFiltered, true, includeSystemFolders, rootPath );
@@ -1266,11 +1346,28 @@ public class JcrRepositoryFileUtils {
     return new RepositoryFileTree( rootFile, children );
   }
 
-  private static boolean isSystemFolder( Session session, Node childNode ) throws RepositoryException {
-    Map<String, Serializable> fileMeta = getFileMetadata( session, ( (NodeImpl) childNode ).getNodeId() );
+  private static boolean isSystemFolder( final Session session, final PentahoJcrConstants pentahoJcrConstants,
+      final Node childNode ) throws RepositoryException {
+    // Read the metadata off the node in hand rather than looking the node up again by its identifier
+    Map<String, Serializable> fileMeta = getFileMetadata( session, pentahoJcrConstants, childNode );
     boolean isSystemFolder = fileMeta.containsKey( IUnifiedRepository.SYSTEM_FOLDER ) ? (Boolean) fileMeta
         .get( IUnifiedRepository.SYSTEM_FOLDER ) : false;
     return isSystemFolder;
+  }
+
+  /**
+   * READ check for one file in a tree walk. The ACL is built only when the voter manager will read it; building it
+   * takes several repository calls per file, and JCR has already enforced READ on any node it returned.
+   *
+   * @throws AccessDeniedException when the ACL is needed but the caller may not read it
+   */
+  static boolean hasReadAccess( final Session session, final PentahoJcrConstants pentahoJcrConstants,
+      final RepositoryFile file, final IRepositoryAccessVoterManager accessVoterManager ) throws RepositoryException {
+    IPentahoSession pentahoSession = PentahoSessionHolder.getSession();
+    RepositoryFileAcl acl = accessVoterManager.isAclRequired( pentahoSession )
+        ? JcrRepositoryFileAclUtils.getAcl( session, pentahoJcrConstants, file.getId() )
+        : null;
+    return accessVoterManager.hasAccess( file, RepositoryFilePermission.READ, acl, pentahoSession );
   }
 
   /**
@@ -1288,19 +1385,21 @@ public class JcrRepositoryFileUtils {
       MutableBoolean foundFiltered, boolean isRootFiltered, final boolean includeSystemFolders,
       final String rootPath ) throws RepositoryException {
 
-    RepositoryFile file = nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper, childNode );
     if ( isSupportedNodeType( pentahoJcrConstants, childNode ) ) {
-      RepositoryFileAcl fileAcl;
+      RepositoryFile file = nodeToFile( session, pentahoJcrConstants, pathConversionHelper, lockHelper, childNode );
+      boolean readable;
       try {
-        fileAcl = JcrRepositoryFileAclUtils.getAcl( session, pentahoJcrConstants, file.getId() );
+        readable = hasReadAccess( session, pentahoJcrConstants, file, accessVoterManager );
       } catch ( AccessDeniedException e ) {
         return;
       }
-      if ( accessVoterManager.hasAccess( file, RepositoryFilePermission.READ, fileAcl, PentahoSessionHolder.getSession() ) ) {
+      if ( readable ) {
         MutableBoolean foundFilteredAtomic = new MutableBoolean( !isPentahoFolder( pentahoJcrConstants, childNode ) );
+        // Pass the file along: it is already built and checked, so getTreeByNode must not repeat either
         RepositoryFileTree repositoryFileTree =
             getTreeByNode( session, pentahoJcrConstants, pathConversionHelper, lockHelper, childNode, depth - 1,
-                childNodeFilter, showHidden, accessVoterManager, types, foundFilteredAtomic, includeSystemFolders, rootPath );
+                childNodeFilter, showHidden, accessVoterManager, types, foundFilteredAtomic, includeSystemFolders, rootPath,
+                file );
         if ( repositoryFileTree != null && ( foundFilteredAtomic.booleanValue() || isRootFiltered ) ) {
           foundFiltered.setValue( true );
           children.add( repositoryFileTree );
@@ -1405,10 +1504,18 @@ public class JcrRepositoryFileUtils {
 
   public static Map<String, Serializable> getFileMetadata( final Session session, final Serializable fileId )
     throws ItemNotFoundException, RepositoryException {
+    Node fileNode = session.getNodeByIdentifier( fileId.toString() );
+    return getFileMetadata( session, new PentahoJcrConstants( session ), fileNode );
+  }
+
+  /**
+   * Same as {@link #getFileMetadata(Session, Serializable)} for a node the caller already holds, which saves looking
+   * the node up again by its identifier.
+   */
+  public static Map<String, Serializable> getFileMetadata( final Session session,
+      final PentahoJcrConstants pentahoJcrConstants, final Node fileNode ) throws RepositoryException {
     Map<String, Serializable> values = new HashMap<String, Serializable>();
     String prefix = session.getNamespacePrefix( PentahoJcrConstants.PHO_NS );
-    Node fileNode = session.getNodeByIdentifier( fileId.toString() );
-    PentahoJcrConstants pentahoJcrConstants = new PentahoJcrConstants( session );
     String metadataNodeName = pentahoJcrConstants.getPHO_METADATA();
     Node metadataNode = null;
     try {

@@ -26,7 +26,7 @@ import org.pentaho.platform.repository2.unified.webservices.DefaultUnifiedReposi
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileDto;
 
-import javax.jws.WebService;
+import jakarta.jws.WebService;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,6 +53,7 @@ public class DefaultUnifiedRepositoryJaxwsWebService extends DefaultUnifiedRepos
 
   public RepositoryFileDto createBinaryFileWithAcl( final String parentFolderId, final RepositoryFileDto file,
       final SimpleRepositoryFileDataDto simpleJaxWsData, final RepositoryFileAclDto acl, final String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     validateEtcWriteAccess( parentFolderId );
     return repositoryFileAdapter.marshal( repo.createFile( parentFolderId, repositoryFileAdapter.unmarshal( file ),
         SimpleRepositoryFileDataDto.convert( simpleJaxWsData ), repositoryFileAclAdapter.unmarshal( acl ),
@@ -61,17 +62,20 @@ public class DefaultUnifiedRepositoryJaxwsWebService extends DefaultUnifiedRepos
 
   public RepositoryFileDto createBinaryFile( final String parentFolderId, final RepositoryFileDto file,
       final SimpleRepositoryFileDataDto simpleJaxWsData, final String versionMessage ) {
+    checkNewFile( parentFolderId, file );
     validateEtcWriteAccess( parentFolderId );
     return repositoryFileAdapter.marshal( repo.createFile( parentFolderId, repositoryFileAdapter.unmarshal( file ),
         SimpleRepositoryFileDataDto.convert( simpleJaxWsData ), versionMessage ) );
   }
 
   public SimpleRepositoryFileDataDto getDataAsBinaryForRead( final String fileId ) {
+    dataSourceFiles().checkTreeReadById( fileId );
     SimpleRepositoryFileData simpleData = repo.getDataForRead( fileId, SimpleRepositoryFileData.class );
     return SimpleRepositoryFileDataDto.convert( simpleData );
   }
 
   public SimpleRepositoryFileDataDto getDataAsBinaryForReadAtVersion( final String fileId, final String versionId ) {
+    dataSourceFiles().checkTreeReadById( fileId );
     SimpleRepositoryFileData simpleData =
         repo.getDataAtVersionForRead( fileId, versionId, SimpleRepositoryFileData.class );
     return SimpleRepositoryFileDataDto.convert( simpleData );
@@ -79,11 +83,13 @@ public class DefaultUnifiedRepositoryJaxwsWebService extends DefaultUnifiedRepos
 
   public RepositoryFileDto updateBinaryFile( final RepositoryFileDto file,
       final SimpleRepositoryFileDataDto simpleJaxWsData, final String versionMessage ) {
+    dataSourceFiles().checkFileChangeById( file.getId() );
     return repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
         SimpleRepositoryFileDataDto.convert( simpleJaxWsData ), versionMessage ) );
   }
 
   public List<SimpleRepositoryFileDataDto> getDataAsBinaryForReadInBatch( final List<RepositoryFileDto> files ) {
+    files.forEach( file -> dataSourceFiles().checkTreeReadById( file.getId() ) );
     List<SimpleRepositoryFileDataDto> data = new ArrayList<SimpleRepositoryFileDataDto>( files.size() );
     for ( RepositoryFileDto f : files ) {
       if ( f.getVersionId() == null ) {
