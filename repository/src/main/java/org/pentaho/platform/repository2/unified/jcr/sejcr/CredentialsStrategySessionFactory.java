@@ -190,7 +190,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       if ( LOG.isDebugEnabled() ) {
         LOG.debug( "no session holder provider manager set; using the default one" );
       }
-      sessionHolderProvider = new JackRabbitSessionHolderProvider();
+      sessionHolderProvider = defaultSessionHolderProvider( getRepository() );
     } else {
       sessionHolderProvider = sessionHolderProviderManager.getSessionProvider( getRepository() );
     }
@@ -211,7 +211,7 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
         ValueFactory vFac = session.getValueFactory();
         List<NodeTypeDefinition> ntds = new ArrayList<NodeTypeDefinition>();
         for ( NodeTypeDefinitionProvider nodeTypeDefinitionProvider : nodeTypeDefinitionProviders ) {
-          ntds.add( nodeTypeDefinitionProvider.getNodeTypeDefinition( ntMgr, vFac ) );
+          ntds.add( nodeTypeDefinitionProvider.getNodeTypeDefinition( ntMgr, vFac, session.getRepository() ) );
         }
         ntMgr.registerNodeTypes( ntds.toArray( new NodeTypeDefinition[ 0 ] ), true );
       } catch ( RepositoryException ex ) {
@@ -366,6 +366,17 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
   }
 
   /**
+   * Jackrabbit's session holders run an XA user transaction, which only works on a repository that supports
+   * transactions (Jackrabbit 2 does; Oak does not, CWBA-124): there, use plain session holders.
+   */
+  static org.springframework.extensions.jcr.SessionHolderProvider defaultSessionHolderProvider( Repository repository ) {
+    boolean transactions = repository != null
+      && Boolean.parseBoolean( repository.getDescriptor( Repository.OPTION_TRANSACTIONS_SUPPORTED ) );
+    return transactions ? new JackRabbitSessionHolderProvider()
+      : new org.springframework.extensions.jcr.support.GenericSessionHolderProvider();
+  }
+
+  /**
    * We create a proxy wraper around the actualy session to prevent it from being closed. This allows it to be re-used
    * for subsequent requests.
    *
@@ -374,8 +385,22 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
    */
   public Session createSessionProxy( Session session ) {
     return (Session) Proxy
-        .newProxyInstance( this.getClass().getClassLoader(), new Class[] { Session.class, XASession.class },
+        .newProxyInstance( this.getClass().getClassLoader(), proxyInterfaces( session ),
             new LogoutSuppressingInvocationHandler( session ) );
+  }
+
+  /**
+   * The interfaces the proxy offers: Session, plus XASession when the real session is one. Jackrabbit 2's sessions
+   * are (so its proxies are unchanged); Oak's are not (CWBA-124), and claiming XASession for them would only fail
+   * later, when a transaction manager asked for the XA resource.
+   */
+  static Class<?>[] proxyInterfaces( Session session ) {
+    java.util.List<Class<?>> interfaces = new java.util.ArrayList<>();
+    interfaces.add( Session.class );
+    if ( session instanceof XASession ) {
+      interfaces.add( XASession.class );
+    }
+    return interfaces.toArray( new Class<?>[ 0 ] );
   }
 
 

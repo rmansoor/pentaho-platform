@@ -206,7 +206,8 @@
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-test</artifactId>
-      <version>6.2.19</version>
+      <!-- helix-10.1: the same Spring as the platform (5.3); Spring 6 is CWBA-970 -->
+      <version>${spring.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -260,6 +261,21 @@
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
+      <version>${mockito-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- the repository ITs publish its JAX-WS endpoints in-process: Metro 4 with all its runtime jars, tests only
+           (repository takes webservices-rt without its dependencies; the war gets its JAX-WS runtime in the extensions PR) -->
+      <groupId>org.glassfish.metro</groupId>
+      <artifactId>webservices-rt</artifactId>
+      <version>${metro-jakarta.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- static mocks (OakUserRoleDaoTest): Mockito 4 needs the inline mock maker -->
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-inline</artifactId>
       <version>${mockito-core.version}</version>
       <scope>test</scope>
     </dependency>

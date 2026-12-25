@@ -35,12 +35,12 @@ public class OakSessionPoolTest {
 
   @Before
   public void before() throws Exception {
-    Repository repository = new Jcr().createRepository();
+    Repository repository = counting( new Jcr().createRepository() );
     pool = new GuavaCachePoolPentahoJcrSessionFactory( repository, null, null, new Ticker() {
       @Override public long read() {
         return now.get();
       }
-    } );
+    }, name -> null );
     CredentialsStrategySessionFactory sessions = new CredentialsStrategySessionFactory( repository,
       () -> new SimpleCredentials( "admin", "admin".toCharArray() ) );
     sessions.setSessionFactory( pool );
@@ -73,7 +73,7 @@ public class OakSessionPoolTest {
     Session second = used();
     assertNotSame( first, second );
     assertFalse( first.isLive() );
-    assertEquals( 1, pool.openSessions() );
+    assertEquals( 1, openSessions() );
   }
 
   @Test
@@ -85,9 +85,9 @@ public class OakSessionPoolTest {
         return s.getRootNode().addNode( "before" );
       }, true );
       template.execute( s -> null, true );
-      pool.cache().invalidateAll();
+      pool.clear(); // the cache drops everything: no session with a loan out may close
       seconds( 3600 );
-      pool.releaseSession( anotherLease(), true );
+      anotherLease().logout(); // give that loan back
       assertTrue( "closed in the middle of a transaction", session[ 0 ].isLive() );
       return template.execute( s -> s.getRootNode().addNode( "after" ), true );
     } );
@@ -115,7 +115,7 @@ public class OakSessionPoolTest {
     }, true );
     seconds( 31 );
     used();
-    assertEquals( 1, pool.openSessions() );
+    assertEquals( 1, openSessions() );
   }
 
   @Test
@@ -126,6 +126,29 @@ public class OakSessionPoolTest {
       seconds( 301 );
     }
     used();
-    assertEquals( 1, pool.openSessions() );
+    assertEquals( 1, openSessions() );
+  }
+
+  /** Every session the repository has opened, to count those still open (CWBA-369: none may be left). */
+  private final java.util.List<Session> opened = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+  private Repository counting( Repository repository ) {
+    return (Repository) java.lang.reflect.Proxy.newProxyInstance( Repository.class.getClassLoader(),
+      new Class<?>[] { Repository.class }, ( proxy, method, args ) -> {
+        Object result;
+        try {
+          result = method.invoke( repository, args );
+        } catch ( java.lang.reflect.InvocationTargetException e ) {
+          throw e.getTargetException();
+        }
+        if ( result instanceof Session ) {
+          opened.add( (Session) result );
+        }
+        return result;
+      } );
+  }
+
+  private long openSessions() {
+    return opened.stream().filter( Session::isLive ).count();
   }
 }

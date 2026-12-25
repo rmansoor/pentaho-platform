@@ -1,22 +1,16 @@
-/*!
+/*! ******************************************************************************
  *
- * This program is free software; you can redistribute it and/or modify it under the
- * terms of the GNU General Public License, version 2 as published by the Free Software
- * Foundation.
+ * Pentaho
  *
- * You should have received a copy of the GNU General Public License along with this
- * program; if not, you can obtain a copy at http://www.gnu.org/licenses/gpl-2.0.html
- * or from the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ * Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
  *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
- * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
  *
- *
- * Copyright (c) 2002-2021 Hitachi Vantara. All rights reserved.
- *
- */
+ * Change Date: 2030-06-15
+ ******************************************************************************/
+
+
 
 package org.pentaho.platform.repository2.unified.jcr.sejcr;
 
@@ -49,7 +43,17 @@ public class CredentialsStrategySessionFactoryTest {
 
   @Test
   public void createSessionProxy() throws Exception {
-    assertThat( sessionProxy, allOf( instanceOf( XASession.class ), instanceOf( Session.class ) ) );
+    // a Jackrabbit 2 session is an XA session: its proxy is one too
+    Session xaProxy = new CredentialsStrategySessionFactory( mock( Repository.class ), mock( CredentialsStrategy.class ) )
+      .createSessionProxy( mock( XASession.class ) );
+    assertThat( xaProxy, allOf( instanceOf( XASession.class ), instanceOf( Session.class ) ) );
+  }
+
+  @Test
+  public void proxyOfANonXaSessionDoesNotClaimXa() throws Exception {
+    // Oak's sessions are not XA sessions (CWBA-124): the proxy must not pretend otherwise
+    assertThat( sessionProxy, instanceOf( Session.class ) );
+    org.junit.Assert.assertFalse( sessionProxy instanceof XASession );
   }
 
   @Before

@@ -390,12 +390,7 @@
       <groupId>org.glassfish.metro</groupId>
       <artifactId>webservices-api</artifactId>
       <version>${metro-jakarta.version}</version>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
+      <!-- Metro 4's webservices-api is a thin pom of the Jakarta APIs it needs: take them (2.3.1 was one fat jar) -->
     </dependency>
     <dependency>
       <groupId>org.glassfish.metro</groupId>
