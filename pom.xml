@@ -145,6 +145,12 @@
     <webservices.version>2.3.1</webservices.version>
     <!-- helix-10.1: Metro 4 (Jakarta XML Web Services) for modules already on Jakarta; repository first -->
     <metro-jakarta.version>4.0.7</metro-jakarta.version>
+    <!-- helix-10.1: versions the Oak and Jackrabbit 2 modules use (helix-rebrand's parent sets them) -->
+    <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
+    <jakarta.servlet.version>6.0.0</jakarta.servlet.version>
+    <jakarta.servlet.jsp.version>3.1.1</jakarta.servlet.jsp.version>
+    <jakarta.inject.version>2.0.1</jakarta.inject.version>
+    <tomcat-jdbc.version>10.1.63</tomcat-jdbc.version>
     <wadl-resourcedoc-doclet.version>1.19.1</wadl-resourcedoc-doclet.version>
     <asm.version>7.1</asm.version>
     <quartz-oracle.version>1.7.2</quartz-oracle.version>
@@ -222,6 +228,11 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.apache.tomcat</groupId>
+        <artifactId>tomcat-jdbc</artifactId>
+        <version>${tomcat-jdbc.version}</version>
+      </dependency>
       <!-- helix-10.1: pentaho-parent-pom manages 2.3.3 (javax package); every module gets the jakarta one -->
       <dependency>
         <groupId>jakarta.xml.bind</groupId>
@@ -321,6 +332,10 @@
       <modules>
         <module>core</module>
         <module>repository</module>
+        <module>repository-jackrabbit2</module>
+        <module>repository-oak</module>
+        <module>repository-oak-upgrade</module>
+        <module>repository-oak-migration</module>
         <module>extensions</module>
         <module>tomcat-logs</module>
       </modules>

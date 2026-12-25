@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CachingEntryCollectorIT on Oak (-Poak-its): a repository of its own, as on Jackrabbit 2 (where this file switches on
+  Jackrabbit 2's caching ACL entry collector). Oak has no such cache: the test checks that revoking access and
+  removing a role binding apply to an open session on Oak too. Its own in-memory database (the segment store already
+  gets its own directory per context).
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+  <bean id="oakDataSource" class="org.h2.jdbcx.JdbcDataSource">
+    <property name="URL" value="jdbc:h2:mem:oak-caching-acl;DB_CLOSE_DELAY=-1"/>
+  </bean>
+</beans>

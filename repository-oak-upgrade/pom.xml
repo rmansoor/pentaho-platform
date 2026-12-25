@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-ce-parent</artifactId>
+    <version>10.1.0.0-SNAPSHOT</version>
+  </parent>
+  <groupId>pentaho</groupId>
+  <artifactId>pentaho-platform-repository-oak-upgrade</artifactId>
+  <version>10.1.0.0-SNAPSHOT</version>
+  <name>Pentaho Platform Repository - Apache Oak upgrade classes</name>
+  <description>
+    Apache Jackrabbit Oak's oak-upgrade (RepositoryUpgrade and friends) without the libraries its published jar has
+    flattened into it (CWBA-661): org.apache.jackrabbit.oak.upgrade only, with the libraries it needs as ordinary
+    dependencies. The published oak-upgrade jar is a shaded "fat" jar carrying old copies of Netty, Tika, Guava,
+    Jackson, logback, the Azure and AWS SDKs, nimbus-jose-jwt and reactor-netty: the migration tool used none of them,
+    but scanners rightly flagged every copy. Unchanged Apache-licensed classes (META-INF/LICENSE and NOTICE kept).
+  </description>
+
+  <properties>
+    <!-- the server's Oak (repository-oak) -->
+    <oak.version>2.8.0</oak.version>
+    <!-- no sources of our own -->
+    <maven.javadoc.skip>true</maven.javadoc.skip>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>oak-upgrade-classes</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.apache.jackrabbit</groupId>
+                  <artifactId>oak-upgrade</artifactId>
+                  <version>${oak.version}</version>
+                  <type>jar</type>
+                  <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                  <!-- Oak's own upgrade package only. Its cli package is kept whole (RepositoryUpgrade uses its option
+                       names); the CLI's cloud-store factories (S3, Azure) are never loaded by the migration tool. -->
+                  <includes>org/apache/jackrabbit/oak/upgrade/**,META-INF/LICENSE,META-INF/NOTICE</includes>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <!-- what oak-upgrade itself depends on, less the cloud stores, MongoDB and logback (not used to copy into an RDB
+       or segment store). Most are already in the server's WEB-INF/lib. -->
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-api</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-core-spi</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-core</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-store-spi</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-store-document</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-segment-tar</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <!-- CWBA-666: Oak 2.8.0's shaded Guava, rebuilt with Guava 33.7.2 (CVE-2026-102554) and published by the
+           patched-libraries workflow; every Oak dependency here excludes Apache's. Drop it, and the exclusions,
+           once an Oak release ships Guava 33.7.2 or newer. -->
+      <groupId>org.pentaho.helix.patched</groupId>
+      <artifactId>oak-shaded-guava</artifactId>
+      <version>${oak.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-security-spi</artifactId>
+      <version>${oak.version}</version>
+      <exclusions><exclusion><groupId>org.apache.jackrabbit</groupId><artifactId>oak-shaded-guava</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency>
+      <!-- the old segment store, as oak-upgrade has it -->
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>oak-segment</artifactId>
+      <version>1.6.0</version>
+    </dependency>
+    <!-- jackrabbit-core: declared by repository-oak-migration, with its exclusions -->
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>jackrabbit-spi</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit</groupId>
+      <artifactId>jackrabbit-jcr-commons</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-lang3</artifactId>
+      <version>3.20.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-math3</artifactId>
+      <version>${commons-math3.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>net.sf.jopt-simple</groupId>
+      <artifactId>jopt-simple</artifactId>
+      <version>5.0.3</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.tomcat</groupId>
+      <artifactId>tomcat-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.dropwizard.metrics</groupId>
+      <artifactId>metrics-core</artifactId>
+      <version>3.2.6</version>
+    </dependency>
+  </dependencies>
+</project>
