@@ -81,6 +81,17 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/admin.spec.ts` | CWBA-975 | users, roles, permissions, Administration pages |
 | `specs/files.spec.ts` | CWBA-976 | folders, rename, duplicate, move, trash, missing files, read-only folders |
 | `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
+| `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets |
+
+### PostgreSQL for the data source tests
+
+`specs/data-sources.spec.ts` needs a PostgreSQL for its connection and SQL dataset tests, and skips them without one. `harness/postgres.sh` starts a throwaway one in Docker, seeds a small table, and prints the `E2E_PG_*` variables. The password is made up for each start; it is printed for your shell only and never written to a file. CI does the same in the full run.
+
+```bash
+eval "$(E2E_PG_PORT=8972 e2e-suite/harness/postgres.sh up)"
+HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/data-sources.spec.ts
+e2e-suite/harness/postgres.sh down
+```
 
 Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).
 
