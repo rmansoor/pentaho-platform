@@ -23,7 +23,9 @@
     "gate:bundle": "vite build && node quality/bundle-budget.mjs",
     "e2e": "playwright test",
     "golden": "playwright test -c playwright.golden.config.ts",
-    "e2e:sso": "playwright test -c playwright.sso.config.ts"
+    "e2e:sso": "playwright test -c playwright.sso.config.ts",
+    "e2e:suite": "playwright test -c playwright.suite.config.ts",
+    "e2e:smoke": "playwright test -c playwright.suite.config.ts --grep @smoke"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",

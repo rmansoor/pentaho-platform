@@ -6,3 +6,7 @@ target/
 e2e/.auth/
 test-results/
 playwright-report/
+e2e-suite/.auth/
+e2e-suite/.run/
+e2e-suite/report/
+e2e-suite/results/

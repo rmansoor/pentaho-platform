@@ -1,0 +1,63 @@
+# Helix e2e suite
+
+Browser and API tests of every Helix feature (epic CWBA-972), against a fresh server that is thrown away afterwards.
+The harness is CWBA-973; each area's tests belong to their own story (CWBA-974 to 987) and are tagged with it.
+
+It builds on, and does not replace:
+- the console e2e in `../e2e` (CWBA-418): its `Server` helpers are reused here;
+- the report goldens (CWBA-51);
+- the gates on the mock build (axe, visual, scroll).
+
+## What the harness does
+
+| Part | File |
+|---|---|
+| A server from a `pentaho-server-ce` zip on free ports (local runs) | `harness/server.sh` |
+| Test users and data, made for the run and removed after it | `global-setup.ts`, `global-teardown.ts` |
+| One sign-in per account through the real login page (never retried) | `auth.setup.ts` |
+| Fixtures: a signed-in page and an API context per account | `support/fixtures.ts` |
+| A summary by Jira story, with known bugs | `support/story-report.ts` |
+| Configuration: HTML + JUnit report, traces of failed tests | `../playwright.suite.config.ts` |
+| CI: `@smoke` on pull requests, the full suite nightly | `../../.github/workflows/helix-e2e.yml` |
+
+The accounts:
+
+| Fixture | Account | Roles |
+|---|---|---|
+| `adminPage`, `adminApi`, `admin` | the server's administrator (`HELIX_USER`, `HELIX_PASSWORD`) | Administrator |
+| `userPage`, `userApi` | `e2e-analyst` | Power User |
+| `noRightsPage`, `noRightsApi` | `e2e-norights` | none (only Authenticated) |
+
+The two test users get passwords made up for each run. The passwords live only in the test processes' environment,
+never in a file. The seeded folder is `/public/e2e-suite`, with one sample report copied in.
+
+## Run it locally
+
+You need a `pentaho-server-ce` zip, for example the `helix-rebrand-latest` pre-release, and optionally a folder of
+plugin zips (data-access, analytics-studio, studio-reporting, studio-dashboards, as CI uses).
+
+```bash
+cd helix-console
+e2e-suite/harness/server.sh up ~/Downloads/pentaho-server-ce-11.1.0.0-SNAPSHOT.zip ~/Downloads/helix-plugins
+HELIX_URL=http://localhost:8960 HELIX_PASSWORD='<the new server's admin password>' npm run e2e:suite   # or e2e:smoke
+npx playwright show-report e2e-suite/report
+e2e-suite/harness/server.sh down
+```
+
+How the local server is set up:
+- Its ports are `E2E_PORT` (8960), `E2E_SHUTDOWN_PORT` (8965) and `E2E_HSQLDB_PORT` (9960).
+- `server.sh` refuses a port in use and the ports of the team's shared servers.
+- It moves every HSQLDB URL off 9001, including the URLs without a port, and stops if one is left.
+- It watches start-up in the logs only.
+- `down` stops only this server's Tomcat, by PID, and deletes `e2e-suite/.run`.
+
+## Writing tests
+
+- Put specs in `specs/<area>.spec.ts`. Import `test` and `expect` from `../support/fixtures`.
+- Tag every test with its story, for example `{ tag: ['@CWBA-975'] }`. Add `@smoke` only to a few fast tests that guard the main paths: the pull request set must stay under 2 minutes.
+- Each test makes what it needs and removes it, also when it fails. Use names starting `e2e-`.
+- Tests are never retried.
+  - A flaky test is fixed, or quarantined with `test.fixme` and a bug.
+  - A test that finds a real bug stays as an expected failure: `test.fail()` with the annotation `{ type: 'bug', description: 'CWBA-…' }`.
+- Nothing calls paid AI or cloud services: assistants use a mock provider.
+- Okta, Entra and Google sign-in are manual tests.
