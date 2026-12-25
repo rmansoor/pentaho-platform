@@ -152,12 +152,12 @@
       <useProjectArtifact>false</useProjectArtifact>
     </dependencySet>
 
-    <!-- copy datasource libraries to tomcat/lib -->
+    <!-- copy datasource libraries to tomcat/lib: only the drivers of the platform's own databases (repository, Quartz,
+         Hibernate, audit), decision D7; drivers for customer data come with connector plugins (CWBA-631) -->
     <dependencySet>
       <includes>
         <include>commons-logging:commons-logging</include>
         <include>org.hsqldb:hsqldb</include>
-        <include>mysql:mysql-connector-java</include>
         <include>org.postgresql:postgresql</include>
       </includes>
       <outputDirectory>tomcat/lib</outputDirectory>
