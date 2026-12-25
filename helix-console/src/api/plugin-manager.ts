@@ -183,6 +183,8 @@ export interface PortalLink {
   linkedBy: string | null;
   /** How many catalog keys the server trusts; with none, no catalog is accepted. */
   catalogKeys: number;
+  /** The internal mirror the catalog comes from instead of the portal (CWBA-568), or null. */
+  mirror: string | null;
 }
 
 export interface PortalOffer {
@@ -202,6 +204,9 @@ export interface PortalOffer {
 export interface PortalOffers {
   portal: string | null;
   generatedAt: string | null;
+  /** Whole days since the catalog was generated, and whether that is past 7 days (CWBA-568); null when unknown. */
+  ageDays: number | null;
+  old: boolean;
   available: PortalOffer[];
   updates: PortalOffer[];
   /** Installed versions the catalog marks withdrawn: each shows a warning with the reason. */
@@ -276,6 +281,7 @@ const portalLinkSchema = z.object({
   linkedAt: z.string().nullish(),
   linkedBy: z.string().nullish(),
   catalogKeys: z.number().nullish(),
+  mirror: z.string().nullish(),
 });
 const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linked: r.linked,
@@ -283,6 +289,7 @@ const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linkedAt: r.linkedAt ?? null,
   linkedBy: r.linkedBy ?? null,
   catalogKeys: r.catalogKeys ?? 0,
+  mirror: r.mirror ?? null,
 });
 
 const portalOfferSchema = z.object({
@@ -310,6 +317,8 @@ const toPortalOffer = (r: z.infer<typeof portalOfferSchema>): PortalOffer => ({
 const portalOffersSchema = z.object({
   portal: z.string().nullish(),
   generatedAt: z.string().nullish(),
+  ageDays: z.number().nullish(),
+  old: z.boolean().nullish(),
   available: z.array(portalOfferSchema),
   updates: z.array(portalOfferSchema),
   withdrawn: z.array(z.object({ id: z.string(), version: z.string(), reason: z.string().nullish() })),
@@ -445,6 +454,8 @@ export const httpPluginActions: PluginActions = {
     return {
       portal: r.portal ?? null,
       generatedAt: r.generatedAt ?? null,
+      ageDays: r.ageDays ?? null,
+      old: r.old ?? false,
       available: r.available.map(toPortalOffer),
       updates: r.updates.map(toPortalOffer),
       withdrawn: r.withdrawn.map((w) => ({ id: w.id, version: w.version, reason: w.reason ?? null })),

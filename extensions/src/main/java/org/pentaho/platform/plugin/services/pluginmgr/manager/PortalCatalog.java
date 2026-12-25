@@ -5,7 +5,10 @@ package org.pentaho.platform.plugin.services.pluginmgr.manager;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal;
 import org.pentaho.helix.plugins.catalog.CatalogFiles;
+import org.pentaho.helix.plugins.catalog.CatalogFreshness;
 import org.pentaho.helix.plugins.catalog.CatalogOffers;
+import org.pentaho.helix.plugins.catalog.CatalogSource;
+import org.pentaho.helix.plugins.catalog.MirrorClient;
 import org.pentaho.helix.plugins.catalog.PluginCatalog;
 import org.pentaho.helix.plugins.catalog.PortalClient;
 import org.pentaho.helix.plugins.manifest.Manifest;
@@ -26,35 +29,52 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * The license portal's plugin catalog on this server (CWBA-588): the link, what the catalog offers this server, and a
  * package downloaded from it. The files are helix-plugin-core's {@link CatalogFiles} in {@code .plugin-manager/}, the
  * same the {@code helix-plugins} command line reads, so the Plugins page and the command line offer the same. A
  * server without a link keeps using package files and bundles.
+ *
+ * <p>With {@code catalog-mirror} in {@code plugin-manager.properties} (CWBA-568) the catalog and packages come from that
+ * internal mirror instead, with the same checks and no token; the link is then not needed.
  */
 public class PortalCatalog {
 
   private final PluginManagerFolders folders;
   private final Clock clock;
-  private final BiFunction<URI, String, PortalClient> clients;
+  private final BiFunction<URI, String, ? extends CatalogSource> clients;
+  private final Function<URI, ? extends CatalogSource> mirrors;
 
   public PortalCatalog( PluginManagerFolders folders, Clock clock ) {
-    this( folders, clock, PortalClient::new );
+    this( folders, clock, PortalClient::new, MirrorClient::new );
   }
 
   public PortalCatalog( PluginManagerFolders folders, Clock clock, BiFunction<URI, String, PortalClient> clients ) {
+    this( folders, clock, clients, MirrorClient::new );
+  }
+
+  public PortalCatalog( PluginManagerFolders folders, Clock clock,
+                        BiFunction<URI, String, ? extends CatalogSource> clients,
+                        Function<URI, ? extends CatalogSource> mirrors ) {
     this.folders = folders;
     this.clock = clock;
     this.clients = clients;
+    this.mirrors = mirrors;
   }
 
-  /** The server isn't linked to the portal. */
+  /** The server isn't linked to the portal, and has no catalog mirror. */
   public static final class NotLinked extends Exception {
     public NotLinked() {
-      super( "This server isn't linked to the license portal. Link it with a server link token from the portal, or"
-        + " install from package files." );
+      super( "This server isn't linked to the license portal. Link it with a server link token from the portal, set"
+        + " a catalog mirror, or install from package files." );
     }
+  }
+
+  /** Where the catalog comes from: the mirror when one is set, else the linked portal. */
+  private CatalogSource source() throws IOException, NotLinked {
+    return CatalogFiles.source( layout(), clients, mirrors ).orElseThrow( NotLinked::new );
   }
 
   private Layout layout() {
@@ -72,6 +92,13 @@ public class PortalCatalog {
       s.put( "linkedBy", l.linkedBy() );
     } );
     s.put( "catalogKeys", CatalogFiles.catalogKeys( layout() ).active().size() );
+    // CWBA-568: set in plugin-manager.properties, not here; when set, the catalog comes from it
+    s.put( "mirror", CatalogFiles.mirror( layout() ).map( URI::toString ).orElse( null ) );
+    // the newest catalog this server has accepted; an older one is refused
+    Optional<CatalogFreshness.Seen> seen = CatalogFreshness.seen( layout() );
+    s.put( "catalogGeneratedAt", seen.map( x -> x.generatedAt().toString() ).orElse( null ) );
+    s.put( "catalogAgeDays", seen.map( x -> Math.max( 0, java.time.Duration.between( x.generatedAt(),
+      clock.instant() ).toDays() ) ).orElse( null ) );
     return s;
   }
 
@@ -86,9 +113,15 @@ public class PortalCatalog {
 
   /** The catalog, its signature checked against this server's catalog keys. */
   public PluginCatalog catalog() throws IOException, PackageRefusedException, NotLinked {
-    CatalogFiles.Link link = CatalogFiles.link( layout() ).orElseThrow( NotLinked::new );
-    PortalClient.Fetched f = clients.apply( link.portal(), CatalogFiles.token( layout() ) ).catalog();
-    return PluginCatalog.read( f.json(), f.signature(), CatalogFiles.catalogKeys( layout() ) );
+    return catalog( source() );
+  }
+
+  private PluginCatalog catalog( CatalogSource source ) throws IOException, PackageRefusedException {
+    PortalClient.Fetched f = source.catalog();
+    PluginCatalog c = PluginCatalog.read( f.json(), f.signature(), CatalogFiles.catalogKeys( layout() ) );
+    // CWBA-568: never an older catalog than one this server already read
+    CatalogFreshness.check( layout(), c, clock.instant() );
+    return c;
   }
 
   /** This server, as packages are checked against it: its provides.json and every plugin the manager installed. */
@@ -103,12 +136,19 @@ public class PortalCatalog {
 
   /** What the catalog offers this server, as the Plugins page and the API show it. */
   public Map<String, Object> available( boolean beta ) throws IOException, PackageRefusedException, NotLinked {
-    PluginCatalog c = catalog();
+    CatalogSource source = source();
+    PluginCatalog c = catalog( source );
     CatalogOffers.Result r = CatalogOffers.of( c, target(), beta );
     Map<String, Object> body = new LinkedHashMap<>();
     body.put( "portal", CatalogFiles.link( layout() ).map( l -> l.portal().toString() ).orElse( null ) );
+    body.put( "source", source.kind() );
+    body.put( "mirror", "mirror".equals( source.kind() ) ? source.address().toString() : null );
     body.put( "signedBy", c.signedBy() );
     body.put( "generatedAt", c.generatedAt() );
+    CatalogFreshness.Age age = CatalogFreshness.check( layout(), c, clock.instant() );
+    body.put( "ageDays", age.days() );
+    body.put( "old", age.old() );
+    body.put( "ageWarning", age.old() ? age.warning() : null );
     body.put( "available", offers( r.available() ) );
     body.put( "updates", offers( r.updates() ) );
     List<Map<String, Object>> withdrawn = new ArrayList<>();
@@ -148,8 +188,18 @@ public class PortalCatalog {
     return out;
   }
 
-  /** A downloaded package, checked against the catalog's SHA-256, waiting to be staged like an uploaded file. */
-  public record Downloaded( Path file, String fileName, PluginCatalog.Entry entry, URI portal ) { }
+  /**
+   * A downloaded package, checked against the catalog's SHA-256, waiting to be staged like an uploaded file.
+   *
+   * @param kind {@code portal} or {@code mirror}
+   * @param from the portal's or the mirror's address
+   */
+  public record Downloaded( Path file, String fileName, PluginCatalog.Entry entry, String kind, URI from ) {
+    /** Where it came from, for the record: {@code portal:<url>/<file>} or {@code mirror:<url>/<file>}. */
+    public String source() {
+      return kind + ":" + from + "/" + fileName;
+    }
+  }
 
   /**
    * Downloads {@code id} (the version given, or the newest this server can run) into {@code dir}. Withdrawn versions
@@ -157,7 +207,8 @@ public class PortalCatalog {
    */
   public Downloaded download( String id, String version, boolean beta, Path dir ) throws IOException,
     PackageRefusedException, NotLinked {
-    PluginCatalog c = catalog();
+    CatalogSource source = source();
+    PluginCatalog c = catalog( source );
     Version wanted = version == null || version.isBlank() ? null : Version.parse( version );
     PluginCatalog.Entry e = CatalogOffers.choose( c, target(), id, wanted, beta ).orElseThrow( () ->
       new PackageRefusedException( Refusal.Reason.NOT_A_PACKAGE, c.plugin( id ).isEmpty()
@@ -168,10 +219,9 @@ public class PortalCatalog {
       throw new PackageRefusedException( Refusal.Reason.NOT_A_PACKAGE, id + " " + e.version()
         + " has been withdrawn: " + e.withdrawnReason() );
     }
-    CatalogFiles.Link link = CatalogFiles.link( layout() ).orElseThrow( NotLinked::new );
     String fileName = e.pluginId() + "-" + e.version() + ".hpk";
     Path file = dir.resolve( java.util.UUID.randomUUID() + ".hpk" );
-    clients.apply( link.portal(), CatalogFiles.token( layout() ) ).download( e, file, Limits.DEFAULT.packageBytes() );
-    return new Downloaded( file, fileName, e, link.portal() );
+    source.download( e, file, Limits.DEFAULT.packageBytes() );
+    return new Downloaded( file, fileName, e, source.kind(), source.address() );
   }
 }
