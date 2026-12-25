@@ -18,6 +18,8 @@ public class LocalizedLogicalRoleName {
 
   String roleName;
   String localizedName;
+  // CWBA-852: what the permission allows, in the request's language; null when the permission has none
+  String description;
 
   public LocalizedLogicalRoleName() {
 
@@ -36,12 +38,25 @@ public class LocalizedLogicalRoleName {
     this.roleName = roleName;
   }
 
+  public LocalizedLogicalRoleName( String roleName, String localizedName, String description ) {
+    this( roleName, localizedName );
+    this.description = description;
+  }
+
   public String getLocalizedName() {
     return localizedName;
   }
 
   public void setLocalizedName( String localizedName ) {
     this.localizedName = localizedName;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription( String description ) {
+    this.description = description;
   }
 
 }
