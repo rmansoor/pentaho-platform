@@ -28,8 +28,8 @@ import org.mockito.Mockito;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.internal.verification.VerificationModeFactory.times;
@@ -46,12 +46,10 @@ public class PentahoVersionCheckReflectHelperTest {
     + "   </error>\n"
     + " </Level2></Level1>";
   @Test
-  public void performVersionCheckTest() {
-    List results = PentahoVersionCheckReflectHelper.performVersionCheck( false, -1 );
-    assertNotNull( results );
-    assertTrue( results.size() > 0 );
-    assertTrue( results.get(0).toString().startsWith("<?xml") );
-    assertTrue( results.get(0).toString().endsWith(">") );
+  public void versionCheckIsOff() {
+    // CWBA-993: Helix doesn't call Pentaho's version service
+    assertFalse( PentahoVersionCheckReflectHelper.isVersionCheckerAvailable() );
+    assertNull( PentahoVersionCheckReflectHelper.performVersionCheck( false, -1 ) );
   }
 
   @Test

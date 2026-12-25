@@ -20,7 +20,6 @@
     <pentaho-connections.version>10.1.0.0-SNAPSHOT</pentaho-connections.version>
     <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>10.1.0.0-SNAPSHOT</pentaho-metadata.version>
-    <pentaho-versionchecker.version>10.1.0.0-SNAPSHOT</pentaho-versionchecker.version>
     <pdi.version>10.1.0.0-SNAPSHOT</pdi.version>
   </properties>
   <dependencies>
@@ -527,18 +526,6 @@
         <exclusion>
           <artifactId>commons-httpclient</artifactId>
           <groupId>commons-httpclient</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-versionchecker</artifactId>
-      <version>${pentaho-versionchecker.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
         </exclusion>
       </exclusions>
     </dependency>

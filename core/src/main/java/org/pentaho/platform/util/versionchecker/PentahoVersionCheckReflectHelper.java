@@ -27,58 +27,21 @@ import org.pentaho.platform.engine.services.solution.PentahoEntityResolver;
 import org.pentaho.platform.util.messages.Messages;
 import org.pentaho.platform.util.xml.dom4j.XmlDom4JHelper;
 
-import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.List;
 
 public class PentahoVersionCheckReflectHelper {
 
+  /**
+   * Helix never checks Pentaho's version service (CWBA-993): the pentaho-versionchecker library is not shipped, and
+   * this stays false even if it is put on the class path. Callers already treat false as "version check disabled".
+   */
   public static boolean isVersionCheckerAvailable() {
-    try {
-      Class.forName( "org.pentaho.versionchecker.VersionChecker" ); //$NON-NLS-1$
-      return true;
-    } catch ( ClassNotFoundException e ) {
-      // ignore
-    }
     return false;
   }
 
+  /** @return always null, as when the version checker is unavailable (CWBA-993). */
   public static List performVersionCheck( final boolean ignoreExistingUpdates, final int versionRequestFlags ) {
-    // check to see if jar is loaded before continuing
-    if ( PentahoVersionCheckReflectHelper.isVersionCheckerAvailable() ) {
-      try {
-
-        // use reflection so anyone can delete the version checker jar without pain
-
-        // PentahoVersionCheckHelper helper = new PentahoVersionCheckHelper();
-        Class helperClass =
-            Class.forName( "org.pentaho.platform.util.versionchecker.PentahoVersionCheckHelper" ); //$NON-NLS-1$
-        Object helper = helperClass.getConstructors()[0].newInstance( new Object[] {} );
-
-        // helper.setIgnoreExistingUpdates(ignoreExistingUpdates);
-        Method setIgnoreExistingUpdatesMethod =
-            helperClass.getDeclaredMethod( "setIgnoreExistingUpdates", new Class[] { Boolean.TYPE } ); //$NON-NLS-1$
-        setIgnoreExistingUpdatesMethod.invoke( helper, new Object[] { new Boolean( ignoreExistingUpdates ) } );
-
-        // helper.setVersionRequestFlags(versionRequestFlags);
-        Method setVersionRequestFlagsMethod =
-            helperClass.getDeclaredMethod( "setVersionRequestFlags", new Class[] { Integer.TYPE } ); //$NON-NLS-1$
-        setVersionRequestFlagsMethod.invoke( helper, new Object[] { new Integer( versionRequestFlags ) } );
-
-        // helper.performUpdate();
-        Method performUpdateMethod = helperClass.getDeclaredMethod( "performUpdate", new Class[] {} ); //$NON-NLS-1$
-        performUpdateMethod.invoke( helper, new Object[] {} );
-
-        // List results = helper.getResults();
-        Method getResultsMethod = helperClass.getDeclaredMethod( "getResults", new Class[] {} ); //$NON-NLS-1$
-        List results = (List) getResultsMethod.invoke( helper, new Object[] {} );
-        return results;
-
-      } catch ( Exception e ) {
-        // ignore errors
-      }
-    }
-
     return null;
   }
 
