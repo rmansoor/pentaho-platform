@@ -2,7 +2,7 @@ import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { csrfHeaders } from '../../e2e/support';
+import { csrfHeaders, pathId } from '../../e2e/support';
 import { expect, test } from '../support/fixtures';
 import type { AdminApi } from '../support/admin-api';
 
@@ -194,6 +194,82 @@ test.describe('Datasets from a file', { tag: ['@CWBA-978'] }, () => {
   });
 });
 
+const REPORTS = '/public/e2e-978';
+
+/** An Analyzer report on the dataset's cube that shows the amount measure, listed by Lineage once it is scanned. */
+async function amountReport(admin: AdminApi, id: string, catalog: string) {
+  await admin.server.deleteFile(REPORTS);
+  await admin.server.createFolder(REPORTS);
+  const report = `<?xml version="1.0" encoding="UTF-8"?>
+<reportRecord><reportSpec catalog="${catalog}" cube="${catalog}" reportTypeEnum="PIVOT"><measures><measure formula="[Measures].[amount]" id="[Measures].[amount]"/></measures>
+<rows><attribute formula="[region].[region]"/></rows></reportSpec></reportRecord>`;
+  const r = await admin.write('put', `/pentaho/api/repo/files/${pathId(`${REPORTS}/amount by region.xanalyzer`)}`, { headers: { 'Content-Type': 'text/plain' }, data: report });
+  expect(r.status(), 'save the report').toBe(200);
+  // The publish check reads the lineage index (scanned nightly); a new report counts once scanned, as Lineage's refresh does.
+  const lineage = await admin.request.get(`${API}/${id}/lineage?refresh=true`, { headers: { Accept: 'application/json' } });
+  expect(lineage.ok(), `lineage: ${lineage.status()}`).toBe(true);
+  expect(JSON.stringify((await lineage.json()).downstream)).toContain('amount by region');
+}
+
+/**
+ * Edits the published dataset `id`: drops the amount column, and checks that Publish first lists the report it breaks,
+ * that Cancel publishes nothing, and that Publish anyway stores amount as an excluded column.
+ */
+async function dropAmount(page: Page, admin: AdminApi, id: string) {
+  await page.goto(`/pentaho/console/datasets/${id}`);
+  await page.getByRole('button', { name: 'Preview data' }).click();
+  await expect(page.getByRole('list', { name: 'Step 2 of 4' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('checkbox', { name: 'Keep amount' }).uncheck();
+  await expect(page.getByRole('region', { name: 'What reports will see' }).getByRole('columnheader', { name: 'amount' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+
+  const breaks = page.getByRole('dialog', { name: 'Publishing this breaks 1 report' });
+  await expect(breaks).toBeVisible({ timeout: 30_000 });
+  await expect(breaks.getByRole('list', { name: 'Reports this breaks' })).toContainText('amount by region');
+  await expect(breaks).toContainText('[Measures].[amount]');
+  await breaks.getByRole('button', { name: 'Cancel' }).click();
+  expect((await definition(admin, id)).columns.map((c) => c.name), 'nothing is published after Cancel').toContain('amount');
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await breaks.getByRole('button', { name: 'Publish anyway' }).click();
+  await expect(page.getByRole('main').getByRole('status').filter({ hasText: 'Published as' })).toBeVisible({ timeout: 120_000 });
+  const saved = (await definition(admin, id)) as Awaited<ReturnType<typeof definition>> & { excludedColumns?: unknown[] };
+  expect(JSON.stringify(saved.excludedColumns)).toContain('amount');
+  expect(saved.columns.map((c) => c.name)).not.toContain('amount');
+}
+
+test.describe('Safe edit', { tag: ['@CWBA-978'] }, () => {
+  test('a file dataset: dropping a column a report uses asks first, then stores it as excluded', async ({ adminPage: page, admin }) => {
+    test.fail(true, 'CWBA-1003: the editor publishes a file dataset without the check (impact answers 422 on stagedColumns)');
+    test.info().annotations.push({ type: 'issue', description: 'CWBA-1003' });
+    test.setTimeout(180_000);
+    const name = 'e2e 978 safe';
+    const id = 'e2e-978-safe';
+    const dir = mkdtempSync(join(tmpdir(), 'e2e-978-'));
+    const file = join(dir, 'e2e-978-safe.csv');
+    writeFileSync(file, CSV);
+    await deleteDataset(admin, id);
+    try {
+      await page.goto('/pentaho/console/datasets/new');
+      await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'CSV, Excel, Parquet or JSON file' }).click();
+      await (await chooser).setFiles(file);
+      await page.getByRole('button', { name: 'Preview data' }).click();
+      await expect(page.getByRole('list', { name: 'Step 2 of 4' })).toBeVisible({ timeout: 60_000 });
+      await (await publish(page)).getByRole('button', { name: 'Done' }).click();
+      await amountReport(admin, id, name);
+      await dropAmount(page, admin, id);
+    } finally {
+      await deleteDataset(admin, id);
+      await admin.server.deleteFile(REPORTS);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 /** Fills the new-connection sheet for the test PostgreSQL. */
 async function fillPg(sheet: Locator, name: string, password: string) {
   await sheet.getByLabel('Connection name').fill(name);
@@ -256,6 +332,34 @@ test.describe('PostgreSQL connections and datasets', { tag: ['@CWBA-978'] }, () 
       expect((await definition(admin, id)).source.type).toMatch(/SQL/);
     } finally {
       await deleteDataset(admin, id);
+    }
+  });
+  test('a SQL dataset: dropping a column a report uses asks first, then stores it as excluded', async ({ adminPage: page, admin }) => {
+    test.setTimeout(240_000);
+    const name = 'e2e 978 sql safe';
+    const id = 'e2e-978-sql-safe';
+    await deleteDataset(admin, id);
+    try {
+      await page.goto('/pentaho/console/connections');
+      await page.getByRole('button', { name: 'New database connection' }).click();
+      const sheet = page.getByRole('dialog', { name: 'New database connection' });
+      await fillPg(sheet, connection, PG.password!);
+      await sheet.getByRole('button', { name: 'Create connection' }).click();
+      await expect(page.getByText(`Created connection "${connection}"`)).toBeVisible();
+
+      await page.goto('/pentaho/console/datasets/new');
+      await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+      await page.getByRole('radio', { name: 'SQL query' }).check();
+      await page.getByRole('combobox', { name: /connection/i }).selectOption({ label: connection });
+      await page.getByRole('textbox', { name: /SQL|query/i }).fill('SELECT region, product, units, amount FROM e2e_orders');
+      await page.getByRole('button', { name: 'Preview data' }).click();
+      await expect(page.getByRole('list', { name: 'Step 2 of 4' })).toBeVisible({ timeout: 60_000 });
+      await publish(page);
+      await amountReport(admin, id, name);
+      await dropAmount(page, admin, id);
+    } finally {
+      await deleteDataset(admin, id);
+      await admin.server.deleteFile(REPORTS);
     }
   });
 });
