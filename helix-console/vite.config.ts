@@ -34,8 +34,8 @@ export default defineConfig(({ command }) => ({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    // e2e/ holds the Playwright live checks (npm run e2e).
-    exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-sso/**'],
+    // e2e/, e2e-sso/ and e2e-suite/ hold the Playwright live checks (npm run e2e, e2e:sso, e2e:suite).
+    exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-sso/**', 'e2e-suite/**'],
     css: false,
     // with findBy… waiting up to 3 s (src/test/setup.ts), a test that waits for several pages needs more than 5 s on a
     // busy machine (CWBA-846)
