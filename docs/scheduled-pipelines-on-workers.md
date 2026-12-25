@@ -53,9 +53,17 @@ Some features run a transformation in memory to read rows; they aren't pipeline 
 
 A transformation or job gets the parameters and variables that the schedule's author set, as it does in the server.
 
-- **A variable that the file uses but the schedule doesn't set is empty.** That includes names such as `jobName` and `scheduledFireTime`: the schedule doesn't fill them in.
-- **To give a file its day, name or folder,** set them as parameters of the schedule, or let the file work out the day itself. A worker can be in another time zone than the server, so set the time zone in the file when the day matters.
-- **In a script,** `getVariable("jobName")` and `getVariable("jcrOutputPath")` return the schedule's name and its output folder, if the file doesn't also use them as `${...}`. The folder is in the **Pentaho repository**, not on the worker's disk.
+- **The schedule gives three values** that a file can use as `${...}`, in the server and on workers:
+
+  | Variable | Value |
+  | --- | --- |
+  | `scheduledFireTime` | The time the run was due, with its offset, for example `2026-12-24T06:00:00-05:00`. A late start, or a run started again after its server stopped, still gets the time it was due. |
+  | `jobName` | The schedule's name |
+  | `jcrOutputPath` | The schedule's output folder, in the **Pentaho repository**, not on the worker's disk |
+
+  A value the schedule's author sets wins, and so does a parameter that the file declares (its default stands). Schedules saved before this version get the values too. Run in background gets them as well; its due time is when it was started.
+- **To get the day from the due time,** read `scheduledFireTime` with a date mask such as `yyyy-MM-dd'T'HH:mm:ssXXX`, for example in a Select values step (Meta-data tab) or a Formula step. The text names its offset, so a worker in another time zone reads the same moment. Convert it to the time zone the day belongs to before you take the date.
+- **Any other variable that the file uses but the schedule doesn't set is empty.**
 - **No longer there on workers:** values the scheduler adds for itself, such as `startTime` (when the schedule was saved) and the addresses of the schedule's email.
 
 ## Failure emails

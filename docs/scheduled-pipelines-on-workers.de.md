@@ -53,9 +53,17 @@ Einige Funktionen führen eine Transformation im Speicher aus, um Zeilen zu lese
 
 Eine Transformation oder ein Job bekommt die Parameter und Variablen, die im Zeitplan gesetzt sind, wie im Server auch.
 
-- **Eine Variable, die die Datei verwendet und der Zeitplan nicht setzt, ist leer.** Das gilt auch für Namen wie `jobName` und `scheduledFireTime`: Der Zeitplan füllt sie nicht.
-- **Braucht eine Datei ihren Tag, Namen oder Ordner,** setzen Sie sie als Parameter des Zeitplans, oder lassen Sie die Datei den Tag selbst bestimmen. Ein Worker kann in einer anderen Zeitzone stehen als der Server. Legen Sie die Zeitzone in der Datei fest, wenn es auf den Tag ankommt.
-- **In einem Skript** liefern `getVariable("jobName")` und `getVariable("jcrOutputPath")` den Namen des Zeitplans und seinen Ausgabeordner, wenn die Datei sie nicht auch als `${...}` verwendet. Der Ordner liegt im **Pentaho-Repository**, nicht auf der Festplatte des Workers.
+- **Der Zeitplan liefert drei Werte,** die eine Datei als `${...}` verwenden kann, im Server und auf Workern:
+
+  | Variable | Wert |
+  | --- | --- |
+  | `scheduledFireTime` | Der Zeitpunkt, zu dem der Lauf fällig war, mit seinem Versatz, zum Beispiel `2026-12-24T06:00:00-05:00`. Ein verspäteter Start oder ein Lauf, der nach dem Ausfall seines Servers erneut gestartet wird, bekommt trotzdem den fälligen Zeitpunkt. |
+  | `jobName` | Der Name des Zeitplans |
+  | `jcrOutputPath` | Der Ausgabeordner des Zeitplans, im **Pentaho-Repository**, nicht auf der Festplatte des Workers |
+
+  Ein Wert, den der Autor des Zeitplans setzt, hat Vorrang, ebenso ein Parameter, den die Datei deklariert (sein Standardwert bleibt). Zeitpläne, die vor dieser Version gespeichert wurden, bekommen die Werte ebenfalls. Auch „Im Hintergrund ausführen“ bekommt sie; der fällige Zeitpunkt ist dort der Start.
+- **Den Tag aus dem fälligen Zeitpunkt** lesen Sie mit einer Datumsmaske wie `yyyy-MM-dd'T'HH:mm:ssXXX`, zum Beispiel in einem Schritt „Select values“ (Reiter „Meta-data“) oder „Formula“. Der Text nennt seinen Versatz, daher liest ein Worker in einer anderen Zeitzone denselben Zeitpunkt. Rechnen Sie ihn in die Zeitzone um, zu der der Tag gehört, bevor Sie das Datum nehmen.
+- **Jede andere Variable, die die Datei verwendet und der Zeitplan nicht setzt, ist leer.**
 - **Auf Workern nicht mehr vorhanden:** Werte, die die Zeitplanung für sich selbst hinzufügt, etwa `startTime` (wann der Zeitplan gespeichert wurde) und die Adressen für die E-Mail des Zeitplans.
 
 ## E-Mails bei Fehlern
