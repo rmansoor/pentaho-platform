@@ -108,6 +108,20 @@ export interface ConnectorOutput {
 
 /** A named API connection as the server shows it: header names, never values. */
 /** A VFS connection, whether datasets may use it, and the folder they're limited to (administrators). */
+/**
+ * CWBA-542: the former cloud connections file the upgrade to VFS connections left (`cloud-connections.json`). No
+ * secret: each connection's name and type, and whether it is still a VFS connection. `removable` false with
+ * `refusal` saying why (the connections haven't been copied yet, or a file can't be read).
+ */
+export interface FormerCloudConnections {
+  present: boolean;
+  changed: number | null;
+  connections: Array<{ name: string; type: string; stillThere: boolean }>;
+  versions: number;
+  removable: boolean;
+  refusal: string | null;
+}
+
 export interface FileConnectionAccess {
   name: string;
   type: string;
@@ -969,6 +983,10 @@ export interface DatasetSource {
   /** Administrators: every VFS connection and whether datasets may use it (review of #30). */
   fileConnectionAccess(signal?: AbortSignal): Promise<FileConnectionAccess[]>;
   setFileConnectionAccess(allowed: Array<{ name: string; root?: string }>): Promise<FileConnectionAccess[]>;
+  /** Administrators (CWBA-542): the former cloud connections file, if the upgrade left one. */
+  formerCloudConnections(signal?: AbortSignal): Promise<FormerCloudConnections>;
+  /** Administrators: deletes it permanently; refused (409) while it may not go yet. Answers the new state. */
+  removeFormerCloudConnections(): Promise<FormerCloudConnections>;
   /** Administrators: where transformations come from, whether code steps are allowed (review of #31). */
   transformationSettings(signal?: AbortSignal): Promise<TransformationSettings>;
   setTransformationSettings(settings: TransformationSettings): Promise<TransformationSettings>;
@@ -1049,6 +1067,7 @@ export const datasetKeys = {
   vfsConnections: ['datasets', 'vfs-connections'] as const,
   vfsConnectionTypes: ['datasets', 'vfs-connection-types'] as const,
   fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
+  formerCloudConnections: ['datasets', 'former-cloud-connections'] as const,
   transformationSettings: ['datasets', 'transformation-settings'] as const,
   transformation: (path: string) => ['datasets', 'transformation', path] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,

@@ -6,6 +6,7 @@ import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
 import { VfsConnectionsCard } from '../datasets/VfsConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
+import { FormerCloudConnectionsCard } from '../datasets/FormerCloudConnectionsCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
 
 /*
@@ -26,6 +27,7 @@ export function ConnectionsPage() {
         {t('datasources.shared.seeAsUsers')}
       </Link>
       <VfsConnectionsCard />
+      <FormerCloudConnectionsCard />
       <ApiConnectionsCard />
       <FileConnectionAccessCard />
     </div>

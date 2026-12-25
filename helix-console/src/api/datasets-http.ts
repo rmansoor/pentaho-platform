@@ -213,6 +213,14 @@ const pulledSchema = z.object({
 });
 const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z.string(), type: z.string().nullish().transform((v) => v ?? undefined) })) });
 const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
+const formerCloudConnectionsSchema = z.object({
+  present: z.boolean(),
+  changed: z.number().nullable(),
+  connections: z.array(z.object({ name: z.string(), type: z.string(), stillThere: z.boolean() })),
+  versions: z.number(),
+  removable: z.boolean(),
+  refusal: z.string().nullable(),
+});
 const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
 const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
 const vfsConnectionSchema = z.object({
@@ -715,6 +723,13 @@ export const httpDatasetSource: DatasetSource = {
       accept: 'application/json',
     });
     return read(response, fileConnectionAccessSchema);
+  },
+  async formerCloudConnections(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/former-cloud-connections`, signal), formerCloudConnectionsSchema);
+  },
+  async removeFormerCloudConnections() {
+    const response = await send('DELETE', `${PLUGIN_ROOT}/data-access/api/v2/settings/former-cloud-connections`, { accept: 'application/json' });
+    return read(response, formerCloudConnectionsSchema);
   },
   async transformationSettings(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, signal), transformationSettingsSchema);
