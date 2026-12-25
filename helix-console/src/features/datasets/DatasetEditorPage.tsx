@@ -284,9 +284,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const checkImpact = useMutation({
     mutationFn: () => api.impact(stored!.definition.id!, toSave()),
     onSuccess: (found) => (found.affected.length > 0 || found.hidden > 0 ? setImpact(found) : save.mutate({ publish: true })),
-    // Can't tell (an incomplete change): publishing says what is wrong.
-    onError: () => save.mutate({ publish: true }),
+    // CWBA-1003: can't tell which reports break: ask, rather than publish as if none did
+    onError: (e) => setUnchecked(e instanceof Error && e.message ? e.message : t('datasets.lineage.uncheckedTitle')),
   });
+  const [unchecked, setUnchecked] = useState<string | null>(null);
 
   const startPreview = () => {
     setChecked(true);
@@ -727,6 +728,31 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
           </div>
         </Card>
       )}
+      <Dialog
+        open={unchecked !== null}
+        onClose={() => setUnchecked(null)}
+        title={t('datasets.lineage.uncheckedTitle')}
+        description={t('datasets.lineage.uncheckedDescription')}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setUnchecked(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => {
+                setUnchecked(null);
+                save.mutate({ publish: true });
+              }}
+            >
+              {t('datasets.lineage.publishAnyway')}
+            </Button>
+          </>
+        }
+      >
+        {unchecked && <p className="m-0 text-[13px] text-fg-soft">{unchecked}</p>}
+      </Dialog>
       <Dialog
         open={impact !== null}
         onClose={() => setImpact(null)}

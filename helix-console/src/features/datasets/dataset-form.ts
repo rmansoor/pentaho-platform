@@ -263,6 +263,9 @@ export function definitionFrom(form: DatasetForm, base?: Definition, columns?: C
             ? { ...(form.delimiter ? { delimiter: form.delimiter } : {}), ...(form.encoding ? { encoding: form.encoding } : {}) }
             : {}),
         ...(sameFile && old?.file?.stagingTable ? { stagingTable: old.file.stagingTable } : {}),
+        // CWBA-1003: what the server recorded about the loaded file; the impact check and publishing need the staged columns
+        ...(sameFile && old?.file?.stagedColumns ? { stagedColumns: old.file.stagedColumns } : {}),
+        ...(sameFile && old?.file?.appended ? { appended: old.file.appended } : {}),
       },
     };
   } else if (form.sourceType === 'SQL') {

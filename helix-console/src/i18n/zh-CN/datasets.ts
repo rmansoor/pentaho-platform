@@ -864,6 +864,8 @@ export const datasets: Catalog['datasets'] = {
     breaksTitle: '{count, plural, one {发布此内容会破坏 # 个报表} other {发布此内容会破坏 # 个报表}}',
     breaksDescription: '它们使用了此更改所移除的字段或度量。请仍然发布，或返回并保留它们。',
     publishAnyway: '仍然发布',
+    uncheckedTitle: '无法检查会受影响的报表',
+    uncheckedDescription: '检查失败，因此不知道此更改会破坏哪些报表。可以仍然发布，或返回稍后重试。',
   },
   assistant: {
     title: '建模助手',

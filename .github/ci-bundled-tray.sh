@@ -116,14 +116,39 @@ wait_approved
 stop
 
 echo "== 4. Tray's port taken: the server starts anyway and says why"
-python3 -c 'import socket,time; s=socket.socket(); s.bind(("127.0.0.1",8099)); s.listen(); time.sleep(900)' &
+# CWBA-962: right after a stop, port 8099 may still be held by the Tray that is shutting down, or by its closed
+# connections (TIME_WAIT). The holder then failed to bind, nothing held the port, and Tray started normally. So: wait
+# until nothing listens there, bind with SO_REUSEADDR (allowed over TIME_WAIT, never over a listener), retry a while,
+# and start the server only once the holder is the one listening.
+for (( i = 0; i < 60; i++ )); do [ -z "$(listening 8099)" ] && break; sleep 1; done
+[ -z "$(listening 8099)" ] || fail "port 8099 still listens 60 s after stop-pentaho.sh"
+READY="$WORK/port-held"
+rm -f "$READY"
+python3 - "$READY" <<'PY' &
+import socket, sys, time
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+for _ in range(60):
+    try:
+        s.bind(("127.0.0.1", 8099))
+        break
+    except OSError:
+        time.sleep(0.5)
+else:
+    sys.exit("cannot hold port 8099")
+s.listen()
+open(sys.argv[1], "w").close()  # only now is the port ours
+time.sleep(900)
+PY
 HOLD=$!
 trap 'kill $HOLD 2>/dev/null; stop' EXIT
-sleep 1
+for (( i = 0; i < 80; i++ )); do [ -e "$READY" ] && break; kill -0 $HOLD 2>/dev/null || break; sleep 0.5; done
+[ -e "$READY" ] && kill -0 $HOLD 2>/dev/null || fail "the test couldn't take port 8099 itself"
 start_and_wait
 for (( i = 0; i < 60; i++ )); do [ "$(state)" = not_running ] && break; sleep 1; done
 [ "$(state)" = not_running ] || fail "with port 8099 taken the status is $(state)"
 reason | grep -q 'port 8099' || fail "the status doesn't name the taken port: $(reason)"
+kill -0 $HOLD 2>/dev/null || fail "the program holding port 8099 ended during the check"
 kill $HOLD
 stop
 trap - EXIT

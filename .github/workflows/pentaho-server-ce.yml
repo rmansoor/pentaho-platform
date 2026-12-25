@@ -198,6 +198,10 @@ jobs:
       - name: Check the server's provides.json
         run: python3 .github/check-provides.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-631: drivers for customer data come with connector plugins; tomcat/lib keeps only the platform's own (D7)
+      - name: Check that the zip has no JDBC driver for customer data
+        run: python3 .github/check-drivers.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-692: this zip is the one published, so it carries no pre-installed plugins and the provides.json the build
       # wrote. Its checksum goes to the publish job, which checks the zip it uploads against it.
       - name: Check that the zip has no pre-installed plugins

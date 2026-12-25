@@ -855,6 +855,8 @@ export const datasets: Catalog['datasets'] = {
     breaksTitle: '{count, plural, one {Das Veröffentlichen bricht # Bericht} other {Das Veröffentlichen bricht # Berichte}}',
     breaksDescription: 'Sie nutzen Felder oder Kennzahlen, die diese Änderung entfernt. Trotzdem veröffentlichen oder zurückgehen und sie behalten.',
     publishAnyway: 'Trotzdem veröffentlichen',
+    uncheckedTitle: 'Betroffene Berichte konnten nicht geprüft werden',
+    uncheckedDescription: 'Die Prüfung ist fehlgeschlagen, daher ist nicht bekannt, welche Berichte diese Änderung beschädigt. Trotzdem veröffentlichen oder zurückgehen und es später erneut versuchen.',
   },
   assistant: {
     title: 'Modellierungsassistent',

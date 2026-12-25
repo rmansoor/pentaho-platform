@@ -853,6 +853,8 @@ export const datasets = {
     breaksTitle: '{count, plural, one {Publishing this breaks # report} other {Publishing this breaks # reports}}',
     breaksDescription: 'They use fields or measures this change removes. Publish anyway, or go back and keep them.',
     publishAnyway: 'Publish anyway',
+    uncheckedTitle: 'Couldn\'t check which reports this breaks',
+    uncheckedDescription: 'The check failed, so the reports this change breaks aren\'t known. Publish anyway, or go back and try again later.',
   },
   assistant: {
     title: 'Modeling assistant',

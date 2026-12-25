@@ -831,11 +831,8 @@
       <artifactId>monetdb-jdbc</artifactId>
       <version>${monetdb-jdbc.version}</version>
     </dependency>
-    <dependency>
-      <groupId>net.snowflake</groupId>
-      <artifactId>snowflake-jdbc</artifactId>
-      <version>${snowflake-jdbc.version}</version>
-    </dependency>
+    <!-- CWBA-631: snowflake-jdbc is no longer in WEB-INF/lib; Snowflake is reached through the snowflake connector plugin
+         (rmansoor/helix-connectors), installed with the Plugin Manager -->
     <dependency>
       <groupId>javax.xml.stream</groupId>
       <artifactId>stax-api</artifactId>

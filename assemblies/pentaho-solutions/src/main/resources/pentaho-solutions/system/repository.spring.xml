@@ -591,6 +591,24 @@
     </property>
   </bean>
 
+  <!-- CWBA-961: Report Author gets Create Content once on a server made before it was a shipped default, if the role
+       still has exactly its old permissions (an administrator's changes are kept). -->
+  <bean id="reportAuthorCreateUpgrade" class="org.pentaho.platform.repository2.unified.lifecycle.RolePermissionUpgradeRepositoryLifecycleManager">
+    <constructor-arg ref="roleAuthorizationPolicyRoleBindingDaoTxn" />
+    <constructor-arg ref="jcrTransactionTemplate"/>
+    <constructor-arg ref="adminJcrTemplate"/>
+    <constructor-arg ref="pathConversionHelper"/>
+    <property name="marker" value="reportAuthorCreateAdded"/>
+    <property name="role" value="Report Author"/>
+    <property name="permission" value="org.pentaho.repository.create"/>
+    <property name="whenRoleHas">
+      <util:list>
+        <value>org.pentaho.security.publish</value>
+        <value>org.pentaho.scheduler.manage</value>
+      </util:list>
+    </property>
+  </bean>
+
   <bean id="backingRepositoryLifecycleManager"
         class="org.pentaho.platform.repository2.unified.lifecycle.DelegatingBackingRepositoryLifecycleManager">
     <constructor-arg>
@@ -600,6 +618,7 @@
         <ref bean="metadataRepositoryLifecycleManager"/>
         <ref bean="mondrianBackingRepositoryLifecycleManager"/>
         <ref bean="executePermissionRepositoryLifecycleManager"/>
+        <ref bean="reportAuthorCreateUpgrade"/>
       </list>
     </constructor-arg>
   </bean>
