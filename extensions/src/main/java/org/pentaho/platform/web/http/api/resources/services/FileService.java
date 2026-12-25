@@ -35,6 +35,7 @@ import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
@@ -116,6 +117,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -749,6 +751,162 @@ public class FileService {
 
     return new DownloadFileWrapper( streamingOutput, HttpMimeTypeListener.buildContentDispositionValue(
         originalFileName, true ), encodedFileName );
+  }
+
+  /** CWBA-480: the most a download of several items may hold, in bytes (system property, default 2 GB). */
+  public static final String DOWNLOAD_MAX_BYTES = "helix.download.maxBytes";
+  static final long DEFAULT_DOWNLOAD_MAX_BYTES = 2L * 1024 * 1024 * 1024;
+
+  /** CWBA-480: the selected items together are bigger than {@link #DOWNLOAD_MAX_BYTES}. */
+  public static class DownloadTooLargeException extends Exception {
+    private final long size;
+    private final long limit;
+
+    public DownloadTooLargeException( long size, long limit ) {
+      super( "The selected items hold " + size + " bytes; a download may hold at most " + limit + " bytes." );
+      this.size = size;
+      this.limit = limit;
+    }
+
+    public long getSize() {
+      return size;
+    }
+
+    public long getLimit() {
+      return limit;
+    }
+  }
+
+  /**
+   * CWBA-480: downloads several items of one folder as one zip. The folder is sent once, with only the names of the
+   * items, so they are in one folder by construction.
+   * <ul>
+   *   <li>A name with a path separator or {@code ..} is refused (400).</li>
+   *   <li>Each item is checked exactly as its single download is ({@link #doGetFileOrDirAsDownload}): it exists, the
+   *   user may download it, and its tree may be read. Every item is checked before anything is exported, and the
+   *   answers are the single download's, so this tells nobody more about what exists.</li>
+   *   <li>The same name twice counts once.</li>
+   *   <li>The items' total size is checked against {@link #DOWNLOAD_MAX_BYTES}.</li>
+   * </ul>
+   * The zip is built in a temporary file first, as the single download's is, and only then streamed.
+   */
+  public DownloadFileWrapper doGetItemsAsDownload( String folderPathId, List<String> names, String strWithManifest )
+      throws Throwable {
+    clearBowlCacheIfChanged();
+
+    if ( StringUtils.isEmpty( folderPathId ) || names == null || names.isEmpty() ) {
+      throw new InvalidParameterException( folderPathId );
+    }
+    Set<String> unique = new LinkedHashSet<>();
+    for ( String name : names ) {
+      if ( !isPlainItemName( name ) ) {
+        throw new InvalidParameterException( name );
+      }
+      unique.add( name );
+    }
+
+    String folder = idToPath( folderPathId );
+    if ( !isPathValid( folder ) ) {
+      throw new IllegalSelectorException();
+    }
+    String prefix = folder.endsWith( "/" ) ? folder : folder + "/";
+
+    // every item is checked before the first byte is written
+    List<RepositoryFile> items = new ArrayList<>();
+    for ( String name : unique ) {
+      String path = prefix + name;
+      if ( !isPathValid( path ) ) {
+        throw new IllegalSelectorException();
+      }
+      RepositoryFile repositoryFile = getRepository().getFile( path );
+      if ( repositoryFile == null ) {
+        // file does not exist or is not readable but we can't tell at this point
+        throw new FileNotFoundException( path );
+      }
+      validateDownloadAccess( path );
+      dataSourceFiles().checkTreeRead( path );
+      items.add( repositoryFile );
+    }
+
+    long limit = downloadMaxBytes();
+    long size = 0;
+    for ( RepositoryFile item : items ) {
+      size += treeSize( item );
+      if ( size > limit ) {
+        throw new DownloadTooLargeException( size, limit );
+      }
+    }
+
+    // a zip as the single download makes it; with the manifest unless asked not to
+    boolean withManifest = !"false".equals( strWithManifest );
+    BaseExportProcessor exportProcessor = getDownloadExportProcessor( items.get( 0 ).getPath(), true, withManifest );
+    exportProcessor.addExportHandler( getDownloadExportHandler() );
+    StreamingOutput streamingOutput = getDownloadStream( items, exportProcessor );
+
+    String folderName = "/".equals( folder ) || folder.isEmpty() ? "files" : FilenameUtils.getName( folder );
+    String originalFileName = folderName + ".zip";
+    return new DownloadFileWrapper( streamingOutput, HttpMimeTypeListener.buildContentDispositionValue(
+        originalFileName, true ), makeEncodedFileName( originalFileName ) );
+  }
+
+  /** A name of one item in a folder: not empty, no path separator, no {@code ..}. */
+  static boolean isPlainItemName( String name ) {
+    return name != null && !name.trim().isEmpty() && name.indexOf( '/' ) < 0 && name.indexOf( '\\' ) < 0
+      && !name.contains( ".." );
+  }
+
+  long downloadMaxBytes() {
+    String v = System.getProperty( DOWNLOAD_MAX_BYTES );
+    if ( v != null && !v.trim().isEmpty() ) {
+      try {
+        long n = Long.parseLong( v.trim() );
+        if ( n > 0 ) {
+          return n;
+        }
+      } catch ( NumberFormatException e ) {
+        // the default below
+      }
+    }
+    return DEFAULT_DOWNLOAD_MAX_BYTES;
+  }
+
+  /** The bytes a file holds, or all files below a folder, hidden ones included as the export includes them. */
+  long treeSize( RepositoryFile item ) {
+    if ( !item.isFolder() ) {
+      return Math.max( 0, item.getFileSize() );
+    }
+    RepositoryFileTree tree = getRepository().getTree( new RepositoryRequest( item.getPath(), true, -1, null ) );
+    return treeSize( tree );
+  }
+
+  private long treeSize( RepositoryFileTree tree ) {
+    if ( tree == null ) {
+      return 0;
+    }
+    long size = tree.getFile() != null && !tree.getFile().isFolder() ? Math.max( 0, tree.getFile().getFileSize() ) : 0;
+    if ( tree.getChildren() != null ) {
+      for ( RepositoryFileTree child : tree.getChildren() ) {
+        size += treeSize( child );
+      }
+    }
+    return size;
+  }
+
+  protected StreamingOutput getDownloadStream( List<RepositoryFile> items, BaseExportProcessor exportProcessor )
+      throws ExportException, IOException {
+    File zipFile = ( (ZipExportProcessor) exportProcessor ).performExportItems( items );
+    return new StreamingOutput() {
+      @Override
+      public void write( OutputStream output ) throws IOException {
+        try ( final FileInputStream is = new FileInputStream( zipFile ) ) {
+          IOUtils.copy( is, output );
+        } finally {
+          if ( !Files.deleteIfExists( zipFile.toPath() ) ) {
+            logger.warn( Messages.getInstance().getString( "FileService.WARN_UNABLE_TO_DELETE_TEMP_FILE", zipFile.getAbsolutePath() ) );
+          }
+        }
+      }
+    };
   }
 
   private String makeEncodedFileName( String originalFile ) throws UnsupportedEncodingException {
