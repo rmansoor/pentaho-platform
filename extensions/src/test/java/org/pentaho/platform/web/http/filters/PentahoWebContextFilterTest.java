@@ -281,6 +281,81 @@ public class PentahoWebContextFilterTest {
             getWebContextVarDefinition( "FULL_QUALIFIED_URL", this.fullyQualifiedServerURL ) ) );
   }
 
+  // CWBA-942: a page opened at an alternative address gets that address, so its requests and CSRF tokens stay there
+  private void openedAt( String scheme, String host, int port, String alternatives ) {
+    when( this.mockRequest.getScheme() ).thenReturn( scheme );
+    when( this.mockRequest.getServerName() ).thenReturn( host );
+    when( this.mockRequest.getServerPort() ).thenReturn( port );
+    when( this.mockRequest.getContextPath() ).thenReturn( "/the/context/root" );
+    doReturn( alternatives ).when( this.pentahoWebContextFilter ).getAlternativeServerUrls();
+  }
+
+  @Test
+  public void testWebContextDefinesTheAlternativeAddressThePageWasOpenedAt() throws ServletException, IOException {
+    openedAt( "http", "127.0.0.1", 8497, "http://other.example:80/x/, http://127.0.0.1:8497/the/context/root" );
+
+    final String response = executeWebContextFilter();
+
+    assertTrue( response.contains(
+      getWebContextVarDefinition( "FULL_QUALIFIED_URL", "http://127.0.0.1:8497/the/context/root/" ) ) );
+    assertTrue( response.contains( getWebContextVarDefinition( "SERVER_PROTOCOL", "http" ) ) );
+  }
+
+  @Test
+  public void testWebContextUsesTheAlternativeAddressForAFullyQualifiedContextPath() throws ServletException, IOException {
+    openedAt( "http", "127.0.0.1", 8497, "http://127.0.0.1:8497/the/context/root/" );
+    when( this.mockRequest.getParameter( PentahoWebContextFilter.USE_FULL_URL_PARAM ) ).thenReturn( "true" );
+
+    final String response = executeWebContextFilter();
+
+    assertTrue( this.responseSetsContextPathGlobal( response, "http://127.0.0.1:8497/the/context/root/" ) );
+  }
+
+  @Test
+  public void testWebContextKeepsTheMainAddressForAnAddressThatIsNotConfigured() throws ServletException, IOException {
+    // the Host header can choose among the configured addresses, never add one
+    openedAt( "http", "attacker.example", 8497, "http://127.0.0.1:8497/the/context/root/" );
+
+    final String response = executeWebContextFilter();
+
+    assertTrue( response.contains(
+      getWebContextVarDefinition( "FULL_QUALIFIED_URL", this.fullyQualifiedServerURL ) ) );
+  }
+
+  @Test
+  public void testWebContextKeepsTheMainAddressWhenOnlySchemePortOrPathDiffer() throws ServletException, IOException {
+    for ( String alternatives : new String[] { "https://127.0.0.1:8497/the/context/root/",
+      "http://127.0.0.1:9999/the/context/root/", "http://127.0.0.1:8497/other/" } ) {
+      this.mockResponseOutputStream.reset();
+      openedAt( "http", "127.0.0.1", 8497, alternatives );
+
+      final String response = executeWebContextFilter();
+
+      assertTrue( alternatives, response.contains(
+        getWebContextVarDefinition( "FULL_QUALIFIED_URL", this.fullyQualifiedServerURL ) ) );
+    }
+  }
+
+  @Test
+  public void testWebContextMatchesDefaultPortsAndHostCase() throws ServletException, IOException {
+    openedAt( "https", "Helix.Example.com", 443, "https://helix.example.com/the/context/root/" );
+
+    final String response = executeWebContextFilter();
+
+    assertTrue( response.contains(
+      getWebContextVarDefinition( "FULL_QUALIFIED_URL", "https://helix.example.com/the/context/root/" ) ) );
+  }
+
+  @Test
+  public void testWebContextKeepsTheMainAddressWithoutAlternatives() throws ServletException, IOException {
+    openedAt( "http", "127.0.0.1", 8497, null );
+
+    final String response = executeWebContextFilter();
+
+    assertTrue( response.contains(
+      getWebContextVarDefinition( "FULL_QUALIFIED_URL", this.fullyQualifiedServerURL ) ) );
+  }
+
   @Test
   public void testWebContextDefinesPentahoContextName() throws ServletException, IOException {
     String contextName = "testContext";

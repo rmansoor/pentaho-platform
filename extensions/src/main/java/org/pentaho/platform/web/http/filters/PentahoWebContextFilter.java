@@ -277,9 +277,9 @@ public class PentahoWebContextFilter implements Filter {
 
     map.put( "application", getApplicationVar( request ) );                  // Internal variable
     map.put( "PENTAHO_CONTEXT_NAME", getContextNameVar( request ) );         // Global JS environment variable
-    map.put( "FULL_QUALIFIED_URL", getFullyQualifiedServerUrlVar() );        // Global JS environment variable
+    map.put( "FULL_QUALIFIED_URL", getFullyQualifiedServerUrlVar( request ) ); // Global JS environment variable
     map.put( "CONTEXT_PATH", getContextPathVar( request ) );                 // Global JS environment variable
-    map.put( "SERVER_PROTOCOL", getServerProtocolVar() );                    // Global JS environment variable
+    map.put( "SERVER_PROTOCOL", getServerProtocolVar( request ) );           // Global JS environment variable
 
     map.put( "active_theme", getActiveThemeVar( request ) );                 // Global JS environment variable
     map.put( "SESSION_LOCALE", getLocaleVar( request ) );                    // Global JS environment variable
@@ -378,13 +378,64 @@ public class PentahoWebContextFilter implements Filter {
     return request.getParameter( APPLICATION );
   }
 
-  private String getFullyQualifiedServerUrlVar() {
-    // split out a fully qualified url, guaranteed to have a trailing slash
-    String fullyQualifiedServerURL = getApplicationContext().getFullyQualifiedServerURL();
-    if ( !fullyQualifiedServerURL.endsWith( "/" ) ) {
-      fullyQualifiedServerURL += "/";
+  /**
+   * The server's address for the page, guaranteed to have a trailing slash: the address the page was opened at when it
+   * is one of {@code alternative-fully-qualified-server-urls} (CWBA-942), otherwise {@code fully-qualified-server-url}.
+   * Legacy pages build their requests on it and ask for CSRF tokens only for addresses that start with it; at an
+   * alternative address, the main one is another origin, so every change they made was refused. Only a configured
+   * address is ever returned: the request's Host header can choose among them, not add one.
+   */
+  private String getFullyQualifiedServerUrlVar( HttpServletRequest request ) {
+    String main = withTrailingSlash( getApplicationContext().getFullyQualifiedServerURL() );
+    String alternatives = getAlternativeServerUrls();
+    if ( request == null || StringUtils.isBlank( alternatives ) ) {
+      return main;
     }
-    return fullyQualifiedServerURL;
+    for ( String alternative : alternatives.split( "," ) ) {
+      String candidate = withTrailingSlash( alternative.trim() );
+      if ( candidate.length() > 1 && isAddressOf( candidate, request ) ) {
+        return candidate;
+      }
+    }
+    return main;
+  }
+
+  private static String withTrailingSlash( String url ) {
+    return url.endsWith( "/" ) ? url : url + "/";
+  }
+
+  /** Whether the address (scheme, host, port and path) is the one the request came to. */
+  private boolean isAddressOf( String address, HttpServletRequest request ) {
+    try {
+      java.net.URI uri = new java.net.URI( address );
+      String scheme = request.getScheme();
+      String host = request.getServerName();
+      if ( uri.getScheme() == null || uri.getHost() == null || scheme == null || host == null ) {
+        return false;
+      }
+      String contextPath = request.getContextPath();
+      if ( contextPath == null ) {
+        IPentahoRequestContext requestContext = getRequestContext();
+        contextPath = requestContext == null ? null : requestContext.getContextPath();
+      }
+      if ( contextPath == null ) {
+        return false;
+      }
+      String path = uri.getPath() == null || uri.getPath().isEmpty() ? "/" : withTrailingSlash( uri.getPath() );
+      return uri.getScheme().equalsIgnoreCase( scheme )
+        && uri.getHost().equalsIgnoreCase( host )
+        && effectivePort( uri.getPort(), uri.getScheme() ) == effectivePort( request.getServerPort(), scheme )
+        && path.equals( withTrailingSlash( contextPath ) );
+    } catch ( java.net.URISyntaxException e ) {
+      return false;
+    }
+  }
+
+  private static int effectivePort( int port, String scheme ) {
+    if ( port > 0 ) {
+      return port;
+    }
+    return "https".equalsIgnoreCase( scheme ) ? 443 : 80;
   }
 
   private String getContextPathVar( HttpServletRequest request ) {
@@ -394,14 +445,14 @@ public class PentahoWebContextFilter implements Filter {
 
     final boolean shouldUseFullyQualifiedUrl = shouldUseFullyQualifiedUrl( request );
     if ( shouldUseFullyQualifiedUrl ) {
-      contextPath = getFullyQualifiedServerUrlVar();
+      contextPath = getFullyQualifiedServerUrlVar( request );
     }
 
     return contextPath;
   }
 
-  private String getServerProtocolVar() {
-    String fullyQualifiedServerURL = getFullyQualifiedServerUrlVar();
+  private String getServerProtocolVar( HttpServletRequest request ) {
+    String fullyQualifiedServerURL = getFullyQualifiedServerUrlVar( request );
     if ( fullyQualifiedServerURL.startsWith( "http" ) ) {
       return fullyQualifiedServerURL.substring( 0, fullyQualifiedServerURL.indexOf( ":" ) );
     }
@@ -623,6 +674,12 @@ public class PentahoWebContextFilter implements Filter {
 
   IApplicationContext getApplicationContext() {
     return PentahoSystem.getApplicationContext();
+  }
+
+  /** {@code alternative-fully-qualified-server-urls} from server.properties; null when not set. */
+  String getAlternativeServerUrls() {
+    ISystemConfig config = PentahoSystem.get( ISystemConfig.class );
+    return config == null ? null : config.getProperty( "server.alternative-fully-qualified-server-urls" );
   }
 
   IPentahoRequestContext getRequestContext() {
