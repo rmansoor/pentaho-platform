@@ -2146,4 +2146,36 @@ public class FileResourceTest {
       }
     }
   }
+
+  @Test
+  public void testCreateFileRefusedIsForbidden() throws Exception {
+    // CWBA-989: writing a file where the caller may only read answers 403, not 500
+    InputStream mockInputStream = mock( InputStream.class );
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService )
+      .createFile( nullable( String.class ), eq( PATH_ID ), eq( mockInputStream ) );
+
+    Response testResponse = fileResource.createFile( PATH_ID, mockInputStream );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+    assertEquals( RepositoryAccessDeniedMapper.MESSAGE, testResponse.getEntity() );
+  }
+
+  @Test
+  public void testDoCreateDirsRefusedIsForbidden() throws Exception {
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService ).doCreateDirSafe( PATH_ID );
+
+    Response testResponse = fileResource.doCreateDirs( PATH_ID );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+  }
+
+  @Test
+  public void testDoRenameRefusedIsForbidden() throws Exception {
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService ).doRename( PATH_ID, "new.prpt" );
+
+    Response testResponse = fileResource.doRename( PATH_ID, "new.prpt" );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+  }
+
 }
