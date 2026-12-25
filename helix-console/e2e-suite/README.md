@@ -82,8 +82,19 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/files.spec.ts` | CWBA-976 | folders, rename, duplicate, move, trash, missing files, read-only folders |
 | `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
 | `specs/pipelines.spec.ts` | CWBA-984 | Studio Pipelines editor: step settings, Save as, Check, read-only, assistant (mock provider) |
+| `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
+
+### PostgreSQL for the data source tests
+
+`specs/data-sources.spec.ts` needs a PostgreSQL for its connection and SQL dataset tests, and skips them without one. `harness/postgres.sh` starts a throwaway one in Docker, seeds a small table, and prints the `E2E_PG_*` variables. The password is made up for each start; it is printed for your shell only and never written to a file. CI does the same in the full run.
+
+```bash
+eval "$(E2E_PG_PORT=8972 e2e-suite/harness/postgres.sh up)"
+HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/data-sources.spec.ts
+e2e-suite/harness/postgres.sh down
+```
 
 Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).
 
