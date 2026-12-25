@@ -38,11 +38,20 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.messages.Messages;
 import org.pentaho.platform.util.web.MimeHelper;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Properties;
+import java.util.function.Supplier;
+import javax.mail.internet.InternetAddress;
+import org.pentaho.platform.engine.services.solution.StandardSettings;
 
 public class ActionUtil {
 
@@ -60,6 +69,17 @@ public class ActionUtil {
   public static final String QUARTZ_RESTART_FLAG = QuartzActionUtil.QUARTZ_RESTART_FLAG;
   public static final String QUARTZ_AUTO_CREATE_UNIQUE_FILENAME = QuartzActionUtil.QUARTZ_AUTO_CREATE_UNIQUE_FILENAME;
   public static final String QUARTZ_APPEND_DATE_FORMAT = QuartzActionUtil.QUARTZ_APPEND_DATE_FORMAT;
+
+  public static final String SCH_EMAIL_TO = "_SCH_EMAIL_TO"; //$NON-NLS-1$
+  public static final String SCH_EMAIL_CC = "_SCH_EMAIL_CC"; //$NON-NLS-1$
+  public static final String SCH_EMAIL_BCC = "_SCH_EMAIL_BCC"; //$NON-NLS-1$
+  public static final String SCH_EMAIL_SUBJECT = "_SCH_EMAIL_SUBJECT"; //$NON-NLS-1$
+  public static final String SCH_EMAIL_MESSAGE = "_SCH_EMAIL_MESSAGE"; //$NON-NLS-1$
+
+  private static final String FAILURE_EMAIL_ENABLED_SETTING = "scheduler.failure.email.enabled";
+  private static final String FAILURE_EMAIL_ADMIN_FILE = "system/scheduler_failure_email.properties";
+  private static volatile Properties failureEmailAdminProps;
+  static Supplier<Emailer> failureEmailerFactory = Emailer::new;
 
   public static final String INVOKER_ACTIONPARAMS = "actionParams";
   public static final String INVOKER_ACTIONCLASS = "actionClass"; //$NON-NLS-1$
@@ -482,6 +502,143 @@ public class ActionUtil {
     } catch ( Exception e ) {
       logger.warn( e.getMessage(), e );
     }
+  }
+
+  /**
+   * Sends an e-mail telling the recipients configured on the schedule (plus the optional administrator recipients)
+   * that a scheduled run failed. Never throws.
+   *
+   * @param jobParams the parameters of the failed job
+   * @param cause     the failure, may be null
+   */
+  public static void sendFailureEmail( Map<String, Object> jobParams, Throwable cause ) {
+    try {
+      if ( jobParams == null
+        || !"true".equalsIgnoreCase( PentahoSystem.getSystemSetting( FAILURE_EMAIL_ENABLED_SETTING, "false" ) ) ) {
+        return;
+      }
+      Emailer emailer = failureEmailerFactory.get();
+      if ( !emailer.setup() ) {
+        logger.debug( "Failure e-mail not sent: e-mail is not configured" );
+        return;
+      }
+
+      IEmailGroupResolver resolver = PentahoSystem.get( IEmailGroupResolver.class );
+      if ( resolver == null ) {
+        resolver = new DefaultEmailGroupResolver();
+      }
+      Properties admin = getFailureEmailAdminProps();
+      String to = mergeLists( resolveList( resolver, stringParam( jobParams, SCH_EMAIL_TO ) ),
+        validAddresses( admin.getProperty( "ADMIN_TO" ) ) );
+      String cc = mergeLists( resolveList( resolver, stringParam( jobParams, SCH_EMAIL_CC ) ),
+        validAddresses( admin.getProperty( "ADMIN_CC" ) ) );
+      String bcc = mergeLists( resolveList( resolver, stringParam( jobParams, SCH_EMAIL_BCC ) ),
+        validAddresses( admin.getProperty( "ADMIN_BCC" ) ) );
+      if ( to.isEmpty() && cc.isEmpty() && bcc.isEmpty() ) {
+        logger.debug( "Failure e-mail not sent: no recipients" );
+        return;
+      }
+      emailer.setTo( to );
+      emailer.setCc( cc );
+      emailer.setBcc( bcc );
+
+      String name = stringParam( jobParams, StandardSettings.SCHEDULE_NAME );
+      name = name == null ? "" : name.trim();
+      emailer.setSubject( name.isEmpty() ? "Schedule failed" : "Schedule '" + name + "' failed" );
+
+      String message = stringParam( jobParams, SCH_EMAIL_MESSAGE );
+      StringBuilder body = new StringBuilder();
+      if ( message != null && !message.trim().isEmpty() ) {
+        body.append( message ).append( "\n\n" );
+      }
+      body.append( "The scheduled job failed." );
+      String causeMessage = null;
+      if ( cause != null ) {
+        causeMessage = cause.getMessage();
+        if ( StringUtils.isEmpty( causeMessage ) && cause.getCause() != null ) {
+          causeMessage = cause.getCause().getMessage();
+        }
+      }
+      if ( !StringUtils.isEmpty( causeMessage ) ) {
+        body.append( "\nCause: " ).append( causeMessage );
+      }
+      emailer.setBody( body.toString() );
+      emailer.send();
+    } catch ( Exception e ) {
+      logger.warn( "Unable to send schedule failure e-mail: " + e.getMessage(), e );
+    }
+  }
+
+  private static String stringParam( Map<String, Object> params, String key ) {
+    Object value = params.get( key );
+    return value == null ? null : value.toString();
+  }
+
+  private static String resolveList( IEmailGroupResolver resolver, String list ) {
+    if ( StringUtils.isBlank( list ) ) {
+      return "";
+    }
+    String resolved = resolver.resolve( list );
+    return resolved == null ? "" : resolved.trim();
+  }
+
+  private static String mergeLists( String first, String second ) {
+    List<String> parts = new ArrayList<>();
+    if ( !StringUtils.isBlank( first ) ) {
+      parts.add( first.trim() );
+    }
+    if ( !StringUtils.isBlank( second ) ) {
+      parts.add( second.trim() );
+    }
+    return StringUtils.join( parts, "," );
+  }
+
+  private static String validAddresses( String list ) {
+    List<String> valid = new ArrayList<>();
+    if ( list != null ) {
+      for ( String address : list.split( "," ) ) {
+        String trimmed = address.trim();
+        if ( trimmed.isEmpty() ) {
+          continue;
+        }
+        try {
+          new InternetAddress( trimmed, true ).validate();
+          valid.add( trimmed );
+        } catch ( Exception e ) {
+          logger.warn( "Ignoring invalid administrator e-mail address: " + trimmed );
+        }
+      }
+    }
+    return StringUtils.join( valid, "," );
+  }
+
+  private static Properties getFailureEmailAdminProps() {
+    Properties props = failureEmailAdminProps;
+    if ( props == null ) {
+      synchronized ( ActionUtil.class ) {
+        props = failureEmailAdminProps;
+        if ( props == null ) {
+          props = new Properties();
+          try {
+            File file = new File( PentahoSystem.getApplicationContext().getSolutionPath( FAILURE_EMAIL_ADMIN_FILE ) );
+            if ( file.isFile() ) {
+              try ( InputStream in = new FileInputStream( file ) ) {
+                props.load( in );
+              }
+            }
+          } catch ( Exception e ) {
+            logger.warn( "Unable to read " + FAILURE_EMAIL_ADMIN_FILE + ": " + e.getMessage() );
+            props = new Properties();
+          }
+          failureEmailAdminProps = props;
+        }
+      }
+    }
+    return props;
+  }
+
+  static void resetFailureEmailAdminCache() {
+    failureEmailAdminProps = null;
   }
 
   private static void addAttachment( Map<String, Object> actionParams, Map<String, Object> params,
