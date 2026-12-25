@@ -45,6 +45,8 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
     "actionClass", "actionId", "actionUser", "streamProvider" );
   /** The schedule's output folder, a path in the repository. */
   static final String OUTPUT_FOLDER = "jcrOutputPath";
+  /** What the schedule offers as variables (CWDI-347, {@link ScheduleValues}). */
+  private static final Set<String> OFFERED = Set.of( "scheduledFireTime", "jobName", OUTPUT_FOLDER );
   /** The scheduler's own name space. */
   private static final String INTERNAL = "ActionAdapterQuartzJob-";
   /**
@@ -133,8 +135,9 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
    * value doesn't replace a variable the schedule sets.
    *
    * <p>When a schedule is saved, the scheduler plugin stores an empty value for each variable the file uses and the
-   * author didn't set, and that empty value stays. So <code>${jobName}</code> in a file is empty unless the author sets it,
-   * here as in the server; only a script that asks for jobName or jcrOutputPath by name gets the schedule's.
+   * author didn't set, and that empty value stays. For the due time, the schedule's name and the output folder,
+   * {@link ScheduleValues} fills those in before this is made (CWDI-347); an author's value of these wins over the
+   * scheduler's own entry of the same name.
    */
   private Map<String, String> variables() {
     Map<String, String> variables = new HashMap<>( texts( params.get( "variables" ) ) );
@@ -144,6 +147,9 @@ record ScheduledPipeline( String path, String schedule, String lineage, Map<Stri
         return;
       }
       String text = value.toString();
+      if ( OFFERED.contains( name ) && !variables.getOrDefault( name, "" ).isEmpty() ) {
+        return; // the author's value, or what the schedule offers (CWDI-347), not the scheduler's own entry
+      }
       if ( !text.isEmpty() || variables.getOrDefault( name, "" ).isEmpty() ) {
         variables.put( name, text );
       }

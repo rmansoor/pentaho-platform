@@ -256,6 +256,63 @@ public class ScheduledPipelineRunsTest {
     passesThrough( new PdiAction() );
   }
 
+  /** CWDI-347: the file uses all three and the author set none, as the scheduler plugin stores it. */
+  private static Map<String, Object> usingTheScheduleValues() {
+    Map<String, Object> params = schedule();
+    params.put( "variables", new HashMap<>( Map.of( "scheduledFireTime", "", "jobName", "", "REGION", "EMEA" ) ) );
+    params.put( ScheduledPipeline.DUE_TIME, "1797937200000" );
+    return params;
+  }
+
+  private static String due() {
+    return java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
+      Instant.ofEpochMilli( 1797937200000L ).atZone( java.time.ZoneId.systemDefault() ) );
+  }
+
+  @Test
+  @SuppressWarnings( "unchecked" )
+  public void inTheServerThePdiActionGetsACopyWithOnlyTheEmptyScheduleValuesFilledIn() throws Exception {
+    on = false;
+    Map<String, Object> params = usingTheScheduleValues();
+    Map<String, Object> before = new HashMap<>( params );
+    org.mockito.ArgumentCaptor<Map<String, Object>> handed = org.mockito.ArgumentCaptor.forClass( Map.class );
+    ActionInvokeStatus status = new ActionInvokeStatus();
+    PdiAction action = new PdiAction();
+    when( delegate.invokeAction( eq( action ), eq( "suzy" ), handed.capture() ) ).thenReturn( status );
+    assertSame( status, invoker.invokeAction( action, "suzy", params ) );
+    Map<String, Object> got = handed.getValue();
+    Map<String, Object> vars = (Map<String, Object>) got.get( "variables" );
+    assertEquals( due(), vars.get( "scheduledFireTime" ) );
+    assertEquals( "Nightly load", vars.get( "jobName" ) );
+    assertEquals( "EMEA", vars.get( "REGION" ) );
+    assertEquals( "a value the schedule had nowhere is also the action's own parameter", due(), got.get( "scheduledFireTime" ) );
+    assertEquals( "Nightly load", got.get( "jobName" ) );
+    Map<String, Object> rest = new HashMap<>( got );
+    Map<String, Object> restBefore = new HashMap<>( before );
+    for ( String offered : List.of( "variables", "scheduledFireTime", "jobName", "jcrOutputPath" ) ) {
+      rest.remove( offered );
+      restBefore.remove( offered );
+    }
+    assertEquals( "every other argument is the same", restBefore, rest );
+    assertEquals( "the schedule's own parameters aren't touched", before, params );
+  }
+
+  @Test
+  public void onAWorkerThePipelineGetsTheScheduleValuesAndTheAuthorsWin() throws Exception {
+    invoker.invokeAction( new PdiAction(), "suzy", usingTheScheduleValues() );
+    Map<String, String> v = runs.requests.get( 0 ).variables();
+    assertEquals( due(), v.get( "scheduledFireTime" ) );
+    assertEquals( "Nightly load", v.get( "jobName" ) );
+    assertEquals( "EMEA", v.get( "REGION" ) );
+
+    Map<String, Object> mine = usingTheScheduleValues();
+    @SuppressWarnings( "unchecked" ) Map<String, Object> vars = (Map<String, Object>) mine.get( "variables" );
+    vars.put( "jobName", "Mine" );
+    mine.put( ScheduledPipeline.DUE_TIME, "1797940800000" );
+    invoker.invokeAction( new PdiAction(), "suzy", mine );
+    assertEquals( "the author's value wins over the scheduler's own jobName", "Mine", runs.requests.get( 1 ).variables().get( "jobName" ) );
+  }
+
   @Test
   public void whileRunsInTheServerAreAllowedEachScheduledOneIsRecordedForItsOwner() throws Exception {
     on = false;
