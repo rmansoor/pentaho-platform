@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { resetPluginModal } from '../compat/plugin-modal';
 import { LogIn } from 'lucide-react';
 import { Button, Dialog } from '@helix/ui';
 import { CONTEXT_ROOT, signInUrl } from '../api/http';
-import { useSession } from '../api/repo-context';
-import { declineSessionRecovery, page, setSessionRecovery, signedInUser } from '../api/session-recovery';
+import { declineSessionRecovery, page, signedInUser } from '../api/session-recovery';
 import { t } from '../i18n';
 
 /** A sign-in method from GET /api/auth/methods: the password form, or a single sign-on provider. */
@@ -40,53 +38,50 @@ async function signInWithPassword(user: string, password: string): Promise<boole
 
 const isSso = (m: Method) => m.type !== 'form' && m.id !== 'form';
 
+/** A call waiting for the person to sign in again: `previous` is who was signed in. */
+export interface RecoveryRequest {
+  previous: string | null;
+  resolve: () => void;
+  reject: (e: Error) => void;
+}
+
 /**
  * Shown when the session ends while the console is open (CWBA-364): sign in again here, with a
  * password or through single sign-on in a small window, and carry on where you were. Calls that
  * failed meanwhile wait and run again. Signing in as someone else reloads the console, so nothing
- * of the previous person's stays on screen.
+ * of the previous person's stays on screen. `SessionRecovery` (in the shell) waits for the session
+ * to end and loads this dialog (CWBA-992); it is open while `request` isn't null.
  */
-export function SessionExpiredDialog() {
-  const session = useSession();
-  const userName = session.data?.userName ?? null;
-  const [open, setOpen] = useState(false);
+export function SessionExpiredDialog({ request, userName, onSettled }: { request: RecoveryRequest | null; userName: string | null; onSettled: () => void }) {
+  const open = request !== null;
   const [methods, setMethods] = useState<Method[]>([]);
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const waiting = useRef<{ resolve: () => void; reject: (e: Error) => void } | null>(null);
   const popupTimer = useRef<ReturnType<typeof setInterval>>(undefined);
   const passwordRef = useRef<HTMLInputElement>(null);
   const userId = useId();
   const passwordId = useId();
 
-  // Recovery is on only once the console has a session: a 401 before that is the first sign-in.
+  // A new call is waiting: start from who was signed in, in the same render that opens the dialog.
+  const [shown, setShown] = useState<RecoveryRequest | null>(null);
+  if (request && request !== shown) {
+    setShown(request);
+    setUser(request.previous ?? '');
+    setPassword('');
+    setError(null);
+  }
   useEffect(() => {
-    if (!userName) return;
-    setSessionRecovery(
-      (previous) =>
-        new Promise<void>((resolve, reject) => {
-          waiting.current = { resolve, reject };
-          // CWBA-829: the session ended; a plugin dialog must not keep the console blocked.
-          resetPluginModal();
-          setUser(previous ?? '');
-          setPassword('');
-          setError(null);
-          setOpen(true);
-          void loadMethods().then(setMethods);
-        }),
-      userName,
-    );
-    return () => setSessionRecovery(null);
-  }, [userName]);
+    if (request) void loadMethods().then(setMethods);
+  }, [request]);
 
   useEffect(() => () => clearInterval(popupTimer.current), []);
 
   // The user name is filled in: start in the password box (the dialog focuses its first field).
   useEffect(() => {
     if (!open) return;
-    const id = setTimeout(() => (user ? passwordRef.current : null)?.focus(), 0);
+    const id = setTimeout(() => (request?.previous ? passwordRef.current : null)?.focus(), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
   }, [open]);
@@ -102,9 +97,8 @@ export function SessionExpiredDialog() {
       page.reload();
       return;
     }
-    setOpen(false);
-    waiting.current?.resolve();
-    waiting.current = null;
+    request?.resolve();
+    onSettled();
   };
 
   const submit = async (e: FormEvent) => {
@@ -162,10 +156,9 @@ export function SessionExpiredDialog() {
   const notNow = () => {
     clearInterval(popupTimer.current);
     declineSessionRecovery();
-    setOpen(false);
     setBusy(false);
-    waiting.current?.reject(new Error('declined'));
-    waiting.current = null;
+    request?.reject(new Error('declined'));
+    onSettled();
   };
 
   const sso = methods.filter(isSso);
