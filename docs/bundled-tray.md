@@ -179,7 +179,7 @@ You can also keep `mode=bundled` and add more workers on other machines to the s
 | Status `not_running`: "... must be a number from ... to ..." or "must look like 512m or 2g" or "mode must be bundled, external or off" | A value in `bundled.properties` isn't valid | Correct it and restart |
 | Status `not_running`: "the worker's keys couldn't be made or read" | The worker's key file in `tray/data` can't be read | See `logs/launcher.log`. Check that the server's account owns `tray/data` |
 | Status `not_running`: "Tray didn't answer within 30 s" or "Tray stopped while starting" | Tray failed to start | See `logs/tray.log`. A slow machine may need a higher `tray.start-wait-seconds` |
-| Status `not_running`: "Tray stopped by itself" or "the worker stopped by itself; it starts again soon" | The process ended. The launcher starts it again | See `logs/tray.log` or `logs/worker.log`. Out of memory? Raise `worker.heap` or lower `worker.slots` |
+| Status `not_running`: "Tray stopped by itself" or "the worker stopped by itself; it starts again soon" | The process ended. The launcher starts it again | See `logs/tray.log` or `logs/worker.log`. A process that runs out of memory ends (exit code 3) and the launcher's log says so: raise `worker.heap` or lower `worker.slots` |
 | Tray page: "Tray refused this server" | The admin token in `tray.properties` doesn't match Tray's | See [Upgrading](#upgrading): clear `tray.adminToken` and restart |
 | Tray page: "Tray can't be reached" | Tray doesn't run, or the address in `tray.properties` is wrong | Check `status.properties` and `logs/tray.log` |
 | Users see "No worker is connected" | The worker hasn't registered | Check the Tray page and `logs/worker.log` |
