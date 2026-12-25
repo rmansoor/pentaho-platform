@@ -169,6 +169,16 @@ jobs:
           node-version: '26.7.0'
           package-manager-cache: false
 
+      # CWBA-978: a throwaway PostgreSQL for the data source tests; its password is made up here and masked
+      - name: Start the test PostgreSQL
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/postgres.sh up)
+          for kv in ${vars#export }; do
+            [ "${kv%%=*}" != E2E_PG_PASSWORD ] || echo "::add-mask::${kv#*=}"
+            echo "$kv" >> "$GITHUB_ENV"
+          done
+
       - name: Install the tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
