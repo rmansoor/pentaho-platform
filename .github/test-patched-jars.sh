@@ -51,10 +51,15 @@ install() {
       echo "::error title=patched_jar_runs::'$id' is not a run id"
       exit 1
     fi
-    run=$(gh api "repos/$repo/actions/runs/$id" --jq '[.repository.full_name, .path, .conclusion, .head_sha, .head_branch] | @tsv')
-    IFS=$'\t' read -r runrepo path conclusion sha branch <<< "$run"
+    run=$(gh api "repos/$repo/actions/runs/$id" --jq '[.repository.full_name, .path, .conclusion, .head_sha, .head_branch, (.head_repository.full_name // "-")] | @tsv')
+    IFS=$'\t' read -r runrepo path conclusion sha branch headrepo <<< "$run"
     if [ "$runrepo" != "$repo" ] || [ "$path" != "$WORKFLOW" ]; then
       echo "::error title=patched_jar_runs::Run $id is $runrepo $path, not $repo $WORKFLOW"
+      exit 1
+    fi
+    # a pull request from a fork builds the fork's code in our repository's run: only our own branches
+    if [ "$headrepo" != "$repo" ]; then
+      echo "::error title=patched_jar_runs::Run $id built $headrepo, not $repo: no jars from forks"
       exit 1
     fi
     if [ "$conclusion" != success ]; then
@@ -67,6 +72,7 @@ install() {
     jar="$dir/$name.jar"
     [ -s "$jar" ] || { echo "::error title=patched_jar_runs::Run $id has no $name.jar"; exit 1; }
     sum=$(sha256sum "$jar" | cut -d' ' -f1)
+    echo "Test jar $name from $repo run $id ($branch, ${sha:0:7}): sha256 $sum"
     .github/ci-mvn.sh -B -ntp -q org.apache.maven.plugins:maven-install-plugin:3.1.3:install-file \
       -Dfile="$jar" -DgroupId="$group" -DartifactId="$name" -Dversion="$version" -Dpackaging=jar -DgeneratePom=true
     echo "$name $sum $label ${sha:0:7}" >> "$LIST"
