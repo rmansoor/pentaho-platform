@@ -21,7 +21,6 @@
 package org.pentaho.platform.repository2.unified.jcr.sejcr;
 
 import org.apache.jackrabbit.api.XASession;
-import org.apache.jackrabbit.core.SessionImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -681,9 +680,6 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       }
     }
 
-    public SessionImpl getSession() {
-      return (SessionImpl) PooledSessionLoan.unwrap( target );
-    }
 
     @Override protected void finalize() throws Throwable {
       if ( target.isLive() ) {

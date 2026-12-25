@@ -19,6 +19,10 @@
   </description>
 
   <properties>
+    <!-- helix-10.1: Jackrabbit 2's security code uses java.security.acl (removed in Java 14), as the repository module did -->
+    <maven.compiler.release>11</maven.compiler.release>
+    <maven.compiler.source>11</maven.compiler.source>
+    <maven.compiler.target>11</maven.compiler.target>
     <javax.transaction-api.version>1.2</javax.transaction-api.version>
     <license.header.file>${basedir}/../license/templates/GPL-2.0.txt</license.header.file>
     <maven-failsafe-plugin.reuseForks>false</maven-failsafe-plugin.reuseForks>
