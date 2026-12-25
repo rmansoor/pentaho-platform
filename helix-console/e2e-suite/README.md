@@ -86,6 +86,7 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/dashboards.spec.ts` | CWBA-982 | Studio Dashboards: filters, click-to-filter, details, building and saving, shared filtered links, embedding, Ask this dashboard (mock provider) |
 | `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets, safe edit (reports a change breaks) |
 | `specs/vfs.spec.ts` | CWBA-979 | VFS connections on MinIO: add and test, a dataset from a cloud folder, delete warnings, scheduled output and who may use it |
+| `specs/schedules.spec.ts` | CWBA-977 | editing a schedule, its history, a failed run, who may schedule, e-mailed output (mail catcher) |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
 
@@ -107,6 +108,16 @@ e2e-suite/harness/postgres.sh down
 eval "$(E2E_S3_PORT=8973 e2e-suite/harness/minio.sh up)"
 HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/vfs.spec.ts
 e2e-suite/harness/minio.sh down
+```
+
+### Mail catcher for the schedule e-mail test
+
+`specs/schedules.spec.ts` e-mails a schedule's output to a throwaway Mailpit and skips that test without one. `harness/mailpit.sh` starts it in Docker and prints `E2E_SMTP_HOST`, `E2E_SMTP_PORT` and `E2E_MAILPIT_URL`. The test sets the server's mail settings and puts them back afterwards. CI does the same in the full run.
+
+```bash
+eval "$(e2e-suite/harness/mailpit.sh up)"
+HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/schedules.spec.ts
+e2e-suite/harness/mailpit.sh down
 ```
 
 Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).

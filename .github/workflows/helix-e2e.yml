@@ -189,6 +189,13 @@ jobs:
             echo "$kv" >> "$GITHUB_ENV"
           done
 
+      # CWBA-977: a throwaway mail catcher (Mailpit) for the schedule e-mail test
+      - name: Start the test mail catcher
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/mailpit.sh up)
+          for kv in ${vars#export }; do echo "$kv" >> "$GITHUB_ENV"; done
+
       - name: Install the tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
