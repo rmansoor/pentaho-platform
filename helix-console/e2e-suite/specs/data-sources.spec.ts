@@ -242,8 +242,6 @@ async function dropAmount(page: Page, admin: AdminApi, id: string) {
 
 test.describe('Safe edit', { tag: ['@CWBA-978'] }, () => {
   test('a file dataset: dropping a column a report uses asks first, then stores it as excluded', async ({ adminPage: page, admin }) => {
-    test.fail(true, 'CWBA-1003: the editor publishes a file dataset without the check (impact answers 422 on stagedColumns)');
-    test.info().annotations.push({ type: 'issue', description: 'CWBA-1003' });
     test.setTimeout(180_000);
     const name = 'e2e 978 safe';
     const id = 'e2e-978-safe';
