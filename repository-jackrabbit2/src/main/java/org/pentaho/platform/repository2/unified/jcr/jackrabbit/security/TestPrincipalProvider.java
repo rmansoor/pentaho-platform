@@ -69,8 +69,8 @@ public class TestPrincipalProvider implements PrincipalProvider {
 
   private Map<String, Principal> principals = new HashMap<String, Principal>();
 
-  private Map<String, List<SpringSecurityRolePrincipal>> roleAssignments =
-      new HashMap<String, List<SpringSecurityRolePrincipal>>();
+  private Map<String, List<SpringSecurityRoleGroup>> roleAssignments =
+      new HashMap<String, List<SpringSecurityRoleGroup>>();
 
   private String adminId;
 
@@ -82,7 +82,7 @@ public class TestPrincipalProvider implements PrincipalProvider {
 
   private String adminRole;
 
-  private SpringSecurityRolePrincipal adminRolePrincipal;
+  private SpringSecurityRoleGroup adminRolePrincipal;
 
   private static final String KEY_ADMIN_ID = "adminId"; //$NON-NLS-1$
 
@@ -125,13 +125,13 @@ public class TestPrincipalProvider implements PrincipalProvider {
     adminId = options.getProperty( KEY_ADMIN_ID, SecurityConstants.ADMIN_ID );
     adminPrincipal = new AdminPrincipal( adminId );
     adminRole = options.getProperty( KEY_ADMIN_ROLE, SecurityConstants.ADMINISTRATORS_NAME );
-    adminRolePrincipal = new SpringSecurityRolePrincipal( adminRole );
+    adminRolePrincipal = new SpringSecurityRoleGroup( adminRole );
 
     anonymousId = options.getProperty( KEY_ANONYMOUS_ID, SecurityConstants.ANONYMOUS_ID );
 
     principals.put( adminId, adminPrincipal );
     principals.put( adminRole, adminRolePrincipal );
-    ArrayList<SpringSecurityRolePrincipal> assignedAdminRoles = new ArrayList<SpringSecurityRolePrincipal>();
+    ArrayList<SpringSecurityRoleGroup> assignedAdminRoles = new ArrayList<SpringSecurityRoleGroup>();
     assignedAdminRoles.add( adminRolePrincipal );
     roleAssignments.put( adminId, assignedAdminRoles );
 
@@ -189,13 +189,13 @@ public class TestPrincipalProvider implements PrincipalProvider {
           if ( userRoleDao.getUser( null, principalName ) != null ) {
             return new UserPrincipal( principalName );
           } else if ( userRoleDao.getRole( null, principalName ) != null ) {
-            return new SpringSecurityRolePrincipal( principalName );
+            return new SpringSecurityRoleGroup( principalName );
           } else {
             /*
              * if(principalName.startsWith("super")) { return new UserPrincipal(principalName); }
              */
             if ( principalName.startsWith( "super" ) ) {
-              return new SpringSecurityRolePrincipal( principalName );
+              return new SpringSecurityRoleGroup( principalName );
             }
 
           }
@@ -234,13 +234,13 @@ public class TestPrincipalProvider implements PrincipalProvider {
         try {
           roles = userRoleDao.getUserRoles( null, principal.getName() );
           for ( IPentahoRole role : roles ) {
-            principals.add( new SpringSecurityRolePrincipal( tenantedRoleNameUtils.getPrincipleId( role.getTenant(),
+            principals.add( new SpringSecurityRoleGroup( tenantedRoleNameUtils.getPrincipleId( role.getTenant(),
                 role.getName() ) ) );
           }
         } catch ( Exception e ) {
           roles = userRoleDao.getUserRoles( null, principal.getName() );
           for ( IPentahoRole role : roles ) {
-            principals.add( new SpringSecurityRolePrincipal( tenantedRoleNameUtils.getPrincipleId( role.getTenant(),
+            principals.add( new SpringSecurityRoleGroup( tenantedRoleNameUtils.getPrincipleId( role.getTenant(),
                 role.getName() ) ) );
           }
         }
@@ -249,18 +249,18 @@ public class TestPrincipalProvider implements PrincipalProvider {
             && ( principal.getName().startsWith( "admin" ) || principal.getName().startsWith( "suzy" ) || principal
                 .getName().startsWith( "tiffany" ) ) ) {
           ITenant tenant = tenantedUserNameUtils.getTenant( principal.getName() );
-          principals.add( new SpringSecurityRolePrincipal( tenantedRoleNameUtils.getPrincipleId( tenant,
+          principals.add( new SpringSecurityRoleGroup( tenantedRoleNameUtils.getPrincipleId( tenant,
               "Authenticated" ) ) );
         }
         if ( principal.getName() != null && principal.getName().startsWith( "admin" ) ) {
           ITenant tenant = tenantedUserNameUtils.getTenant( principal.getName() );
           principals
-              .add( new SpringSecurityRolePrincipal( tenantedRoleNameUtils.getPrincipleId( tenant, "TenantAdmin" ) ) );
+              .add( new SpringSecurityRoleGroup( tenantedRoleNameUtils.getPrincipleId( tenant, "TenantAdmin" ) ) );
         }
         if ( principal.getName() != null && principal.getName().startsWith( "super" ) ) {
           ITenant tenant = tenantedUserNameUtils.getTenant( principal.getName() );
           principals
-              .add( new SpringSecurityRolePrincipal( tenantedRoleNameUtils.getPrincipleId( tenant, "SysAdmin" ) ) );
+              .add( new SpringSecurityRoleGroup( tenantedRoleNameUtils.getPrincipleId( tenant, "SysAdmin" ) ) );
         }
       }
     }

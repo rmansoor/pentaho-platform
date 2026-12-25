@@ -57,6 +57,7 @@ public class SpringSecurityPrincipalProvider_PrincipalCreation_Test {
 
   private SpringSecurityPrincipalProvider provider;
   private ITenantedPrincipleNameResolver userResolver;
+  private ITenantedPrincipleNameResolver roleResolver;
   private MicroPlatform mp;
   private static final String SOLUTION_PATH = "src/test/resources/solution";
 
@@ -65,7 +66,9 @@ public class SpringSecurityPrincipalProvider_PrincipalCreation_Test {
     userResolver = mock( ITenantedPrincipleNameResolver.class );
 
     mp = new MicroPlatform( getSolutionPath() );
+    roleResolver = mock( ITenantedPrincipleNameResolver.class );
     mp.defineInstance( "tenantedUserNameUtils", userResolver );
+    mp.defineInstance( "tenantedRoleNameUtils", roleResolver );
     mp.start();
 
     setUpProvider( createBasicProperties() );
@@ -105,6 +108,17 @@ public class SpringSecurityPrincipalProvider_PrincipalCreation_Test {
             + JcrAclMetadataStrategy.AclMetadataPrincipal.SEPARATOR + USERNAME
             + JcrAclMetadataStrategy.AclMetadataPrincipal.SEPARATOR + USERNAME );
     assertThat( principal, is( instanceOf( JcrAclMetadataStrategy.AclMetadataPrincipal.class ) ) );
+  }
+
+  @Test
+  public void getPrincipal_Role_IsAnAclGroupAndGroupPrincipal() throws Exception {
+    final String role = "Authenticated";
+    when( roleResolver.isValid( role ) ).thenReturn( true );
+    when( roleResolver.getTenant( role ) ).thenReturn( new Tenant( "/pentaho/tenant0", true ) );
+    Principal principal = provider.getPrincipal( role );
+    assertThat( principal, is( instanceOf( java.security.acl.Group.class ) ) );
+    assertThat( principal, is( instanceOf( org.apache.jackrabbit.api.security.principal.GroupPrincipal.class ) ) );
+    assertEquals( role, principal.getName() );
   }
 
   @Test

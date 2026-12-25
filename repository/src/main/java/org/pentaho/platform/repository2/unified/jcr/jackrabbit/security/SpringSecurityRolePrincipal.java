@@ -20,26 +20,26 @@
 
 package org.pentaho.platform.repository2.unified.jcr.jackrabbit.security;
 
+import org.apache.jackrabbit.api.security.principal.GroupPrincipal;
 import org.springframework.security.core.GrantedAuthority;
 
 import java.security.Principal;
-import java.security.acl.Group;
 import java.util.Enumeration;
 
 /**
  * In Spring Security, there are users and roles. This class represents a Spring Security role. This class is the
  * Jackrabbit representation of a {@code org.springframework.security.acls.sid.GrantedAuthoritySid}. This class was
- * required as no {@link Group} implementations were found that could re-used.
+ * required as no {@link GroupPrincipal} implementations were found that could re-used.
  * 
  * <p>
- * Why Group and not Principal? Group is more like a Spring Security role in that there can be "members" that have
+ * Why GroupPrincipal and not Principal? GroupPrincipal is more like a Spring Security role in that there can be "members" that have
  * that role assigned. On the client side, there is code that tests to see if the principal is a group and if so
  * creates a Spring Security role.
  * </p>
  * 
  * @author mlowery
  */
-public class SpringSecurityRolePrincipal implements Group {
+public class SpringSecurityRolePrincipal implements GroupPrincipal {
 
   // ~ Static fields/initializers
   // ======================================================================================
@@ -64,6 +64,7 @@ public class SpringSecurityRolePrincipal implements Group {
   // ~ Methods
   // =========================================================================================================
 
+  @Override
   public String getName() {
     return name;
   }
@@ -110,10 +111,12 @@ public class SpringSecurityRolePrincipal implements Group {
     throw new UnsupportedOperationException();
   }
 
+  @Override
   public boolean isMember( final Principal member ) {
     throw new UnsupportedOperationException();
   }
 
+  @Override
   public Enumeration<? extends Principal> members() {
     throw new UnsupportedOperationException();
   }

@@ -414,8 +414,8 @@ public class SpringSecurityPrincipalProvider implements PrincipalProvider {
           if ( cacheManager != null ) {
             Object rolePrincipal = cacheManager.getFromRegionCache( ROLE_CACHE_REGION, role );
             if ( rolePrincipal == null ) {
-              final SpringSecurityRolePrincipal ssRolePrincipal =
-                new SpringSecurityRolePrincipal( tenatedRoleString );
+              final SpringSecurityRoleGroup ssRolePrincipal =
+                new SpringSecurityRoleGroup( tenatedRoleString );
               cacheManager.putInRegionCache( ROLE_CACHE_REGION, role, ssRolePrincipal );
             }
           }
@@ -513,8 +513,8 @@ public class SpringSecurityPrincipalProvider implements PrincipalProvider {
     }
   }
 
-  private SpringSecurityRolePrincipal createSpringSecurityRolePrincipal( String principal ) {
-    return new SpringSecurityRolePrincipal( JcrTenantUtils.getTenantedRole( principal ) );
+  private SpringSecurityRoleGroup createSpringSecurityRolePrincipal( String principal ) {
+    return new SpringSecurityRoleGroup( JcrTenantUtils.getTenantedRole( principal ) );
   }
 
   private void initSkipUserVerification( final Properties prop ) {

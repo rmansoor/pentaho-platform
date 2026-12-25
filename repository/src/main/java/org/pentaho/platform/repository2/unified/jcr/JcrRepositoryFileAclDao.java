@@ -22,6 +22,7 @@ package org.pentaho.platform.repository2.unified.jcr;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.jackrabbit.api.security.principal.GroupPrincipal;
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAce;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
@@ -51,7 +52,6 @@ import javax.jcr.security.Privilege;
 import java.io.IOException;
 import java.io.Serializable;
 import java.security.Principal;
-import java.security.acl.Group;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -243,7 +243,7 @@ public class JcrRepositoryFileAclDao implements IRepositoryFileAclDao {
     String name = principal.getName();
     DefaultPermissionConversionHelper permissionConversionHelper = new DefaultPermissionConversionHelper( session );
 
-    if ( principal instanceof Group ) {
+    if ( principal instanceof GroupPrincipal ) {
       sid =
           new RepositoryFileSid( JcrTenantUtils.getRoleNameUtils().getPrincipleName( name ),
               RepositoryFileSid.Type.ROLE );
