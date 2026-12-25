@@ -72,6 +72,18 @@ e2e-suite/harness/server.sh down; KEYCLOAK_CONTAINER=e2e-keycloak "$KC"/keycloak
 The suite also runs on a server with single sign-on on: it signs in on the break-glass page (`/pentaho/Login?local=1`).
 Okta, Microsoft Entra and Google need real accounts: they are manual tests (see the CWBA-974 test plan).
 
+## Specs by story
+
+| Spec | Story | What it covers |
+|---|---|---|
+| `specs/harness.spec.ts` | CWBA-973 | the harness itself: accounts, rights, seed folder |
+| `specs/sign-in.spec.ts` | CWBA-974 | session end and signing in again (single sign-on: `../e2e-sso`) |
+| `specs/admin.spec.ts` | CWBA-975 | users, roles, permissions, Administration pages |
+| `specs/files.spec.ts` | CWBA-976 | folders, rename, duplicate, move, trash, missing files, read-only folders |
+| `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
+
+Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).
+
 ## Writing tests
 
 - Put specs in `specs/<area>.spec.ts`. Import `test` and `expect` from `../support/fixtures`.
