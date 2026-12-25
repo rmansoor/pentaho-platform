@@ -83,6 +83,7 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
 | `specs/pipelines.spec.ts` | CWBA-984 | Studio Pipelines editor: step settings, Save as, Check, read-only, assistant (mock provider) |
 | `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets |
+| `specs/vfs.spec.ts` | CWBA-979 | VFS connections on MinIO: add and test, a dataset from a cloud folder, delete warnings, scheduled output and who may use it |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
 
@@ -94,6 +95,16 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 eval "$(E2E_PG_PORT=8972 e2e-suite/harness/postgres.sh up)"
 HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/data-sources.spec.ts
 e2e-suite/harness/postgres.sh down
+```
+
+### MinIO for the VFS connection tests
+
+`specs/vfs.spec.ts` needs an S3-compatible store and skips without one. `harness/minio.sh` starts a throwaway MinIO in Docker, with bucket `e2e` holding `sales/e2e-sales.csv`, and prints the `E2E_S3_*` variables. Its keys are made up for each start; they are printed for your shell only and never written to a file. CI does the same in the full run.
+
+```bash
+eval "$(E2E_S3_PORT=8973 e2e-suite/harness/minio.sh up)"
+HELIX_URL=http://localhost:8960 npm run e2e:suite -- e2e-suite/specs/vfs.spec.ts
+e2e-suite/harness/minio.sh down
 ```
 
 Each story's test plan is on Confluence under "Plans and designs" (linked from its Jira story).

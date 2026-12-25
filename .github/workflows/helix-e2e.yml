@@ -179,6 +179,16 @@ jobs:
             echo "$kv" >> "$GITHUB_ENV"
           done
 
+      # CWBA-979: a throwaway S3-compatible store (MinIO) for the VFS connection tests; its keys are made up here and masked
+      - name: Start the test MinIO
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/minio.sh up)
+          for kv in ${vars#export }; do
+            case "${kv%%=*}" in E2E_S3_ACCESS_KEY|E2E_S3_SECRET_KEY) echo "::add-mask::${kv#*=}" ;; esac
+            echo "$kv" >> "$GITHUB_ENV"
+          done
+
       - name: Install the tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
