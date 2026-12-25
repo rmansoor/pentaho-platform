@@ -27,14 +27,11 @@ import org.apache.jackrabbit.api.security.user.AuthorizableExistsException;
 import org.apache.jackrabbit.api.security.user.Group;
 import org.apache.jackrabbit.api.security.user.User;
 import org.apache.jackrabbit.api.security.user.UserManager;
-import org.apache.jackrabbit.core.SessionImpl;
-import org.apache.jackrabbit.core.security.authentication.CryptedSimpleCredentials;
-import org.apache.jackrabbit.core.security.principal.PrincipalImpl;
-import org.apache.jackrabbit.core.security.user.PentahoUserManagerImpl;
 import org.apache.jackrabbit.spi.Name;
 import org.apache.jackrabbit.spi.NameFactory;
 import org.apache.jackrabbit.spi.commons.name.NameFactoryImpl;
 import org.pentaho.platform.api.engine.ISystemConfig;
+import org.pentaho.platform.api.engine.security.userroledao.AlreadyExistsException;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoRole;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoUser;
 import org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao;
@@ -60,22 +57,18 @@ import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileAclUtils;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils;
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory;
 import org.pentaho.platform.security.userroledao.PentahoRole;
 import org.pentaho.platform.security.userroledao.PentahoUser;
 import org.pentaho.platform.security.userroledao.messages.Messages;
 import org.springframework.security.core.userdetails.UserCache;
 import org.springframework.security.core.userdetails.cache.NullUserCache;
 
-import javax.jcr.Credentials;
 import javax.jcr.NamespaceException;
 import javax.jcr.Node;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.Value;
 import java.io.Serializable;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -83,7 +76,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Properties;
 import java.util.Set;
 
 public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
@@ -120,7 +112,6 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
 
   List<String> extraRoles;
 
-  HashMap<String, PentahoUserManagerImpl> userMgrMap = new HashMap<String, PentahoUserManagerImpl>();
 
   private LRUMap userCache = new LRUMap( 4096 );
 
@@ -219,6 +210,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       // Purge the UserDetails cache
       purgeUserFromCache( userId );
     }
+    userManagers().persist( session );
   }
 
   private void setUserRolesForNewUser( Session session, final ITenant theTenant, final String userName,
@@ -349,6 +341,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     }
 
     // Purge the UserDetails cache
+    userManagers().persist( session );
     purgeUserFromCache( userName );
   }
 
@@ -377,11 +370,21 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     }
 
     UserManager tenantUserMgr = getUserManager( tenant, session );
-    // Intermediate path will always be an empty string. The path is already provided while creating a user manager
-    tenantUserMgr.createGroup( new PrincipalImpl( roleId ), "" );
+    tenantUserMgr.createGroup( userManagers().createPrincipal( roleId ),
+      userManagers().getIntermediatePath( tenant ) );
     setRoleMembers( session, tenant, role, memberUserNames );
     setRoleDescription( session, tenant, role, description );
     return getRole( session, theTenant, roleName );
+  }
+
+  /**
+   * True when {@code userName} is the repository admin's name ({@code repositoryAdminUsername}, any case). The
+   * repository leaves that name untenanted and logs it in as its admin principal, so a Pentaho user of that name would
+   * bypass every ACL (CWBA-183); no user may have it.
+   */
+  boolean isRepositoryAdminUsername( String userName ) {
+    return userName != null && repositoryAdminUsername != null
+      && userName.trim().equalsIgnoreCase( repositoryAdminUsername );
   }
 
   public IPentahoUser createUser( Session session, final ITenant theTenant, final String userName,
@@ -394,6 +397,10 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       tenant = JcrTenantUtils.getTenant( userName, true );
       user = JcrTenantUtils.getPrincipalName( userName, true );
     }
+    if ( isRepositoryAdminUsername( user ) ) {
+      throw new AlreadyExistsException( Messages.getInstance().getString(
+        "AbstractJcrBackedUserRoleDao.ERROR_0010_RESERVED_USER_NAME", user ) );
+    }
     if ( tenant == null || tenant.getId() == null ) {
       tenant = JcrTenantUtils.getCurrentTenant();
     }
@@ -403,7 +410,9 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     }
     String userId = tenantedUserNameUtils.getPrincipleId( tenant, user );
     UserManager tenantUserMgr = getUserManager( tenant, session );
-    tenantUserMgr.createUser( userId, password, new PrincipalImpl( userId ), "" ); //$NON-NLS-1$
+    User newUser = tenantUserMgr.createUser( userId, password, userManagers().createPrincipal( userId ),
+      userManagers().getIntermediatePath( tenant ) );
+    userManagers().storePassword( newUser, password, session );
     session.save();
     /**
      * This call is absolutely necessary. setUserRolesForNewUser will never inspect what roles this user is a part of.
@@ -435,6 +444,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       throw new RepositoryException( Messages.getInstance().getString(
           "AbstractJcrBackedUserRoleDao.ERROR_0007_ATTEMPTED_SYSTEM_ROLE_DELETE" ) );
     }
+    userManagers().persist( session );
   }
 
   public void deleteUser( Session session, final IPentahoUser user ) throws NotFoundException, RepositoryException {
@@ -484,11 +494,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       // CHECKSTYLES IGNORE
     }
 
-    Credentials credentials = jackrabbitUser.getCredentials();
-    String password = null;
-    if ( credentials instanceof CryptedSimpleCredentials ) {
-      password = new String( ( (CryptedSimpleCredentials) credentials ).getPassword() );
-    }
+    String password = userManagers().getStoredPassword( jackrabbitUser );
 
     pentahoUser =
         new PentahoUser( getTenantedUserNameUtils().getTenant( jackrabbitUser.getID() ), getTenantedUserNameUtils()
@@ -539,6 +545,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       throw new NotFoundException( Messages.getInstance().getString(
           "AbstractJcrBackedUserRoleDao.ERROR_0002_ROLE_NOT_FOUND" ) );
     }
+    userManagers().persist( session );
   }
 
   public void setUserDescription( Session session, final ITenant theTenant, final String userName,
@@ -555,6 +562,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     } else {
       jackrabbitUser.setProperty( "description", session.getValueFactory().createValue( description ) ); //$NON-NLS-1$
     }
+    userManagers().persist( session );
   }
 
   public void setPassword( Session session, final ITenant theTenant, final String userName, final String password )
@@ -567,12 +575,14 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
           "AbstractJcrBackedUserRoleDao.ERROR_0003_USER_NOT_FOUND" ) );
     }
     jackrabbitUser.changePassword( password );
+    userManagers().storePassword( jackrabbitUser, password, session );
 
     /**
      * BISERVER-9906 Clear cache after changing password
      */
     purgeUserFromCache( userName );
     userCache.remove( jackrabbitUser.getID() );
+    userManagers().persist( session );
   }
 
   @VisibleForTesting
@@ -631,29 +641,8 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
   }
 
 
-  /**
-   * Our Sessions should be wrapped in a JDK Dynamic Proxy. Unfortunately some Jackrabbit code is written against the
-   * SessionImpl concrete class. This utility unwraps the proxy.
-   *
-   * @param session
-   * @return
-   */
-  protected static SessionImpl getSessionImpl( Session session ) {
-    if ( session instanceof SessionImpl ) {
-      return (SessionImpl) session;
-    } else if ( Proxy.isProxyClass( session.getClass() ) ) {
-      InvocationHandler invocationHandler = Proxy.getInvocationHandler( session );
-      if ( invocationHandler instanceof CredentialsStrategySessionFactory.LogoutSuppressingInvocationHandler ) {
-        return ( (CredentialsStrategySessionFactory.LogoutSuppressingInvocationHandler) invocationHandler )
-            .getSession();
-      }
-    }
-    throw new IllegalStateException( "Session is not a SessionImpl or a proxy of one." );
-  }
-
-
-  private static String getJcrName( Session session ) throws NamespaceException {
-    return getSessionImpl( session ).getJCRName( P_PRINCIPAL_NAME );
+  private String getJcrName( Session session ) throws RepositoryException {
+    return userManagers().getPrincipalNameProperty( session );
   }
 
   public List<IPentahoUser> getUsers( Session session, ITenant tenant ) throws RepositoryException {
@@ -692,13 +681,48 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
         : tenant ) ? convertToPentahoRole( jackrabbitGroup ) : null;
   }
 
-  private PentahoUserManagerImpl getUserManager( ITenant theTenant, Session session ) throws RepositoryException {
-    Properties tenantProperties = new Properties();
-    tenantProperties.put( PentahoUserManagerImpl.PARAM_USERS_PATH, PentahoUserManagerImpl.USERS_PATH
-        + theTenant.getRootFolderAbsolutePath() );
-    tenantProperties.put( PentahoUserManagerImpl.PARAM_GROUPS_PATH, PentahoUserManagerImpl.GROUPS_PATH
-        + theTenant.getRootFolderAbsolutePath() );
-    return new PentahoUserManagerImpl( getSessionImpl( session ), session.getUserID(), tenantProperties );
+  private UserManager getUserManager( ITenant theTenant, Session session ) throws RepositoryException {
+    return userManagers().getUserManager( theTenant, session );
+  }
+
+  private UserManagerProvider userManagerProvider;
+
+  /**
+   * @param userManagerProvider how users and roles are kept in the repository engine: the Oak backend's on the server
+   *                            (CWBA-121); null for the default, see {@link #userManagers()}
+   */
+  public void setUserManagerProvider( UserManagerProvider userManagerProvider ) {
+    this.userManagerProvider = userManagerProvider;
+  }
+
+  /**
+   * The provider set, or else the one a jar on the classpath registers as the default
+   * ({@code META-INF/services/org.pentaho.platform.security.userroledao.jackrabbit.UserManagerProvider}): Jackrabbit
+   * 2's, which the server no longer ships (CWBA-182), for its tests and the migration tool. Private, so it also works
+   * on Mockito mocks of this class (no field initialisers there).
+   */
+  private UserManagerProvider userManagers() {
+    if ( userManagerProvider != null ) {
+      return userManagerProvider;
+    }
+    UserManagerProvider registered = DefaultUserManagerProvider.INSTANCE;
+    if ( registered == null ) {
+      throw new IllegalStateException( "No UserManagerProvider: set one on the user role DAO (the Oak backend does, "
+        + "OakUserRoleDaoConfigurer), or put a jar that registers a default on the classpath" );
+    }
+    return registered;
+  }
+
+  /** Looked up once, on first use. */
+  private static final class DefaultUserManagerProvider {
+    static final UserManagerProvider INSTANCE = load();
+
+    private static UserManagerProvider load() {
+      java.util.Iterator<UserManagerProvider> found =
+        java.util.ServiceLoader.load( UserManagerProvider.class, AbstractJcrBackedUserRoleDao.class.getClassLoader() )
+          .iterator();
+      return found.hasNext() ? found.next() : null;
+    }
   }
 
   public IPentahoUser getUser( Session session, final ITenant tenant, final String name ) throws RepositoryException {

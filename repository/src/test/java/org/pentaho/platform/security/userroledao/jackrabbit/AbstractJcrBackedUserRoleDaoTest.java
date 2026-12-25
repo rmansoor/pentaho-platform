@@ -23,7 +23,6 @@ package org.pentaho.platform.security.userroledao.jackrabbit;
 import org.apache.commons.collections.map.LRUMap;
 import org.apache.commons.io.FileUtils;
 import org.apache.jackrabbit.api.security.user.User;
-import org.apache.jackrabbit.core.SessionImpl;
 import org.apache.jackrabbit.core.TransientRepository;
 import org.apache.jackrabbit.core.config.RepositoryConfig;
 import org.junit.AfterClass;
@@ -36,8 +35,6 @@ import org.pentaho.platform.api.engine.security.userroledao.IPentahoUser;
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
 import org.pentaho.platform.engine.core.system.TenantUtils;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategy;
-import org.pentaho.platform.repository2.unified.jcr.sejcr.CredentialsStrategySessionFactory;
 import org.springframework.security.core.userdetails.UserCache;
 import org.springframework.security.core.userdetails.cache.NullUserCache;
 import javax.jcr.Credentials;
@@ -53,7 +50,6 @@ import java.nio.file.Path;
 import static junit.framework.TestCase.assertNull;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.Assert.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -243,14 +239,4 @@ public class AbstractJcrBackedUserRoleDaoTest {
   }
 
 
-  @Test
-  public void getSessionImplTest() {
-
-    CredentialsStrategySessionFactory factory =
-        new CredentialsStrategySessionFactory( mock( Repository.class ), mock( CredentialsStrategy.class ) );
-    Session sessionProxy = factory.createSessionProxy( mock( SessionImpl.class ) );
-    SessionImpl sessionImpl = AbstractJcrBackedUserRoleDao.getSessionImpl( sessionProxy );
-    assertThat( sessionImpl, is( notNullValue() ) );
-
-  }
 }

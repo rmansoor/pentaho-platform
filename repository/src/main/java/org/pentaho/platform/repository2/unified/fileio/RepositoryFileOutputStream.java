@@ -30,6 +30,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.util.web.MimeHelper;
 
 import java.io.ByteArrayInputStream;
@@ -162,6 +163,7 @@ public class RepositoryFileOutputStream extends ByteArrayOutputStream implements
       return;
     }
     super.flush();
+    new DataSourceFiles( repository ).checkFileChange( path );
 
     byte[] data = toByteArray();
 
@@ -233,7 +235,9 @@ public class RepositoryFileOutputStream extends ByteArrayOutputStream implements
           }
         } else {
           if ( parentFolder == null ) {
-            throw new FileNotFoundException();
+            // CWBA-484: e.g. the folder was deleted while a scheduled report was running
+            throw new FileNotFoundException( MessageFormat.format( "Can''t save {0}: the folder {1} doesn''t exist (any more).",
+              path, RepositoryFilenameUtils.getFullPathNoEndSeparator( path ) ) );
           }
         }
         file = buildRepositoryFile( RepositoryFilenameUtils.getName( path ), extension, baseFileName );

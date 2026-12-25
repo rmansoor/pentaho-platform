@@ -637,6 +637,11 @@ public class CredentialsStrategySessionFactory implements InitializingBean, Disp
       this.target = target;
     }
 
+    /** The session behind the proxy, for code written against the JCR implementation's own class. */
+    public Session getTargetSession() {
+      return target;
+    }
+
     public void setLogoutDelegate(
         LogoutDelegate delegate ) {
       this.logoutDelegate = delegate;

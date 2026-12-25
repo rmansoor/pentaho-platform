@@ -176,6 +176,7 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     final String prefix = session.getNamespacePrefix( PentahoJcrConstants.PHO_NS ) + ":";
     final String folderName = fileId.toString(); //$NON-NLS-1$
     Node trashInternalFolderNode = getOrCreateTrashInternalFolderNode( session, pentahoJcrConstants );
+    dropTrashChildOrder( session, pentahoJcrConstants, trashInternalFolderNode );
     if ( NodeHelper.hasNode( trashInternalFolderNode, prefix, folderName ) ) {
       return NodeHelper.getNode( trashInternalFolderNode, prefix, folderName );
     } else {
@@ -224,8 +225,32 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     if ( userHomeFolderNode.hasNode( FOLDER_NAME_TRASH ) ) {
       return userHomeFolderNode.getNode( FOLDER_NAME_TRASH );
     } else {
-      return userHomeFolderNode.addNode( FOLDER_NAME_TRASH, pentahoJcrConstants.getPHO_NT_INTERNALFOLDER() );
+      return userHomeFolderNode.addNode( FOLDER_NAME_TRASH, trashFolderType( session, pentahoJcrConstants ) );
     }
+  }
+
+  /**
+   * A trash made as an internal folder (before the trash folder type, or by the migration tool) goes without ordered
+   * children from its next deletion on, saved with that deletion: on Oak, setting the type drops the stored child order
+   * (CWBA-125). Nothing happens where the type is not registered (Jackrabbit 2).
+   */
+  private void dropTrashChildOrder( final Session session, final PentahoJcrConstants pentahoJcrConstants,
+                                    final Node trash ) throws RepositoryException {
+    String trashType = trashFolderType( session, pentahoJcrConstants );
+    if ( !trashType.equals( pentahoJcrConstants.getPHO_NT_INTERNALFOLDER() ) && !trash.isNodeType( trashType ) ) {
+      trash.setPrimaryType( trashType );
+    }
+  }
+
+  /**
+   * The trash folder's type: pho_nt:pentahoTrashFolder (no ordered children) where the engine registers it, which Oak
+   * does, otherwise an internal folder, as on Jackrabbit 2 (CWBA-125).
+   */
+  static String trashFolderType( final Session session, final PentahoJcrConstants pentahoJcrConstants )
+    throws RepositoryException {
+    String trashType = pentahoJcrConstants.getPHO_NT_TRASHFOLDER();
+    return session.getWorkspace().getNodeTypeManager().hasNodeType( trashType ) ? trashType
+      : pentahoJcrConstants.getPHO_NT_INTERNALFOLDER();
   }
 
   /**
@@ -490,7 +515,8 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     Node parent = fileNode.getParent();
 
 
-    purgeHistory( fileNode, session, pentahoJcrConstants );
+    List<String[]> stillReferenced = new ArrayList<>();
+    purgeHistory( fileNode, session, pentahoJcrConstants, stillReferenced );
 
     if ( fileNode.getPath().startsWith( trashFolder ) ) {
       // Remove the file and then the wrapper folder
@@ -499,10 +525,24 @@ public class DefaultDeleteHelper implements IDeleteHelper {
     } else {
       fileNode.remove();
     }
+
+    // versions the removed nodes still referenced (their base versions: Oak checks references into version storage,
+    // Jackrabbit 2 did not) can go once the removal is saved
+    if ( !stillReferenced.isEmpty() ) {
+      session.save();
+      for ( String[] historyAndVersion : stillReferenced ) {
+        try {
+          ( (VersionHistory) session.getNodeByIdentifier( historyAndVersion[ 0 ] ) ).removeVersion(
+              historyAndVersion[ 1 ] );
+        } catch ( RepositoryException e ) {
+          logger.debug( "Version " + historyAndVersion[ 1 ] + " of a deleted file is kept", e );
+        }
+      }
+    }
   }
 
-  private void purgeHistory( Node fileNode, Session session, PentahoJcrConstants pentahoJcrConstants )
-      throws RepositoryException {
+  private void purgeHistory( Node fileNode, Session session, PentahoJcrConstants pentahoJcrConstants,
+                             List<String[]> stillReferenced ) throws RepositoryException {
     // Delete all previous versions of this node
     VersionManager versionManager = session.getWorkspace().getVersionManager();
     if ( JcrRepositoryFileUtils.isPentahoFolder( pentahoJcrConstants, fileNode ) ) {
@@ -510,7 +550,7 @@ public class DefaultDeleteHelper implements IDeleteHelper {
       NodeIterator nodes = fileNode.getNodes();
       while ( nodes.hasNext() ) {
         Node next = (Node) nodes.next();
-        purgeHistory( next, session, pentahoJcrConstants );
+        purgeHistory( next, session, pentahoJcrConstants, stillReferenced );
       }
     } else if ( JcrRepositoryFileUtils.isPentahoFile( pentahoJcrConstants, fileNode )
         && fileNode.isNodeType( pentahoJcrConstants.getPHO_MIX_VERSIONABLE() ) ) {
@@ -522,7 +562,11 @@ public class DefaultDeleteHelper implements IDeleteHelper {
         String name = next.getName();
         // Root version cannot be deleted, the remove below will take care of that.
         if ( !JCR_ROOT_VERSION.equals( name ) ) {
-          versionHistory.removeVersion( name );
+          try {
+            versionHistory.removeVersion( name );
+          } catch ( javax.jcr.ReferentialIntegrityException e ) {
+            stillReferenced.add( new String[] { versionHistory.getIdentifier(), name } );
+          }
         }
       }
     }

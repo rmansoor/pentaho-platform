@@ -153,8 +153,10 @@ public class NodeRepositoryFileDataTransformer implements ITransformer<NodeRepos
       final Node fileNode ) throws RepositoryException {
     Node unstructuredNode = fileNode.getNode( pentahoJcrConstants.getJCR_CONTENT() );
     final String pattern = session.getNamespacePrefix( PentahoJcrConstants.PHO_NS ) + ":" + "*"; //$NON-NLS-1$ //$NON-NLS-2$
-    Assert.isTrue( unstructuredNode.getNodes( pattern ).getSize() == 1 );
-    Node jcrNode = unstructuredNode.getNodes( pattern ).nextNode();
+    // counted, not getSize(): Oak may report an iterator's size as unknown (-1), Jackrabbit 2 always knew it
+    NodeIterator matches = unstructuredNode.getNodes( pattern );
+    Node jcrNode = matches.hasNext() ? matches.nextNode() : null;
+    Assert.isTrue( jcrNode != null && !matches.hasNext() );
     return new NodeRepositoryFileData( internalRead( session, pentahoJcrConstants, jcrNode, null ) );
   }
 
