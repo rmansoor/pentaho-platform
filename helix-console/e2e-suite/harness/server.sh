@@ -99,6 +99,8 @@ up() {
     done
   fi
   move_ports
+  # the suite's own settings (CWBA-982)
+  "$HERE/prepare-server.sh" "$SRV" || fail "prepare-server.sh failed"
   # E2E_PREPARE: a command run with the server folder before the start, e.g. e2e-sso/prepare-server.sh (CWBA-974)
   if [ -n "${E2E_PREPARE:-}" ]; then
     eval "$E2E_PREPARE \"\$SRV\"" || fail "E2E_PREPARE failed"
