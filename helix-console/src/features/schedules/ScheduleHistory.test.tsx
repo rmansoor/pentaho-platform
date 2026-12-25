@@ -116,6 +116,40 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(await screen.findByText('Nothing was recorded for this schedule in the last 30 days.')).toBeInTheDocument();
   });
 
+  it('on a single server lists the runs and says skipped runs are not recorded (CWBA-1012)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [{ at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'NON_CLUSTERED', detail: 'DONE' }],
+      skippedRecorded: false,
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('Ran · Finished');
+    expect(screen.getByText(/This server doesn't record skipped runs/)).toBeInTheDocument();
+  });
+
+  it('on a single server with no runs yet says so, and that skipped runs are not recorded', async () => {
+    const user = userEvent.setup();
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: { events: [], skippedRecorded: false } } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    expect(await screen.findByText('Nothing was recorded for this schedule in the last 30 days.')).toBeInTheDocument();
+    expect(screen.getByText(/This server doesn't record skipped runs/)).toBeInTheDocument();
+  });
+
+  it('a cluster that records skipped runs shows no note', async () => {
+    const user = userEvent.setup();
+    const events = { events: [{ at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'a', detail: 'DONE' }], skippedRecorded: true };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    await screen.findByRole('list', { name: 'History of Inventory daily' });
+    expect(screen.queryByText(/This server doesn't record skipped runs/)).toBeNull();
+  });
+
   it('says the server keeps no history without the cluster API (404)', async () => {
     const user = userEvent.setup();
     await open();
