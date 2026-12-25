@@ -170,8 +170,6 @@ test.describe('VFS connections', { tag: ['@CWBA-979'] }, () => {
   });
 
   test('deleting a connection a dataset reads from names that dataset first', async ({ adminPage: page, admin }) => {
-    test.fail(true, 'CWBA-1004: the console ignores the in-use refusal, closes the dialog and keeps the connection');
-    test.info().annotations.push({ type: 'issue', description: 'CWBA-1004' });
     test.setTimeout(180_000);
     const name = 'e2e 979 in use';
     const dataset = 'e2e 979 in use';

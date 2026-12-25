@@ -42,6 +42,19 @@ describe('the datasets API client', () => {
     expect(error).toMatchObject({ status: 422, code: 'validation-failed', path: 'source.sql', problems: [{ path: 'source.sql', message: 'is required' }] });
   });
 
+  it('passes on a refused VFS connection delete, such as one a dataset uses (CWBA-1004)', async () => {
+    // the answer was dropped: the dialog closed, the connection stayed, and no warning was shown
+    serve(json({ code: 'in-use', message: '1 dataset(s) read from Sales bucket', path: '', problems: [{ path: 'datasets.d0', message: 'Sales' }] }, 409));
+    const error = await httpDatasetSource.deleteVfsConnection('c1', false).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DatasetError);
+    expect(error).toMatchObject({ status: 409, code: 'in-use', message: '1 dataset(s) read from Sales bucket', problems: [{ path: 'datasets.d0', message: 'Sales' }] });
+    // another refusal, such as no permission, reaches the caller too
+    serve(json({ code: 'forbidden', message: 'Managing connections needs the Manage Data Sources permission' }, 403));
+    await expect(httpDatasetSource.deleteVfsConnection('c1', true)).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+    serve(new Response(null, { status: 204 }));
+    await expect(httpDatasetSource.deleteVfsConnection('c1', true)).resolves.toBeUndefined();
+  });
+
   it('reads values the server sends as null as absent', async () => {
     serve(
       json({ connection: 'Hibernate', schema: null, saved: {}, defaults: { connection: 'Hibernate', schema: null } }),

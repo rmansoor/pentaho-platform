@@ -717,7 +717,9 @@ export const httpDatasetSource: DatasetSource = {
     return read(response, vfsConnectionSchema);
   },
   async deleteVfsConnection(id, confirm) {
-    await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    // CWBA-1004: send() hands back 4xx answers; a refusal (a dataset uses it: 409 in-use) must reach the caller
+    const response = await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
   },
   async vfsPrincipals(kind, q, signal) {
     return read(await getResponse(`${VFS}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
