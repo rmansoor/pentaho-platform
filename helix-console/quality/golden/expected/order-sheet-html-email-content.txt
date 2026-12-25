@@ -1,0 +1,208 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 468pt
+#2 width: 6pt
+#3 width: 107pt
+#4 width: 59pt
+#5 width: 53pt
+#6 width: 5pt
+#7 width: 2pt
+#8 height: 46pt
+#9 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#10 font-size: 1pt
+#11 height: 24pt
+#12 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#13 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#14 height: 17pt
+#15 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#16 height: 9pt
+#17 height: 40pt
+#18 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#19 width: 293px; height: 53px
+#20 height: 6pt
+#21 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 18pt; padding-right: 18pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#22 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 30pt; padding-right: 30pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#23 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 42pt; padding-right: 42pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#24 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 54pt; padding-right: 54pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#25 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 66pt; padding-right: 66pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#26 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 78pt; padding-right: 78pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#27 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#28 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#29 height: 15pt
+#30 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#31 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#32 height: 0pt
+#33 font-size: 1pt; border-top: 1pt solid #5b6079
+#34 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#35 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#4" />
+<col style="#4" />
+<col style="#4" />
+<col style="#4" />
+<col style="#7" />
+<tr style="#8">
+<td colspan="9" valign="top" style="#9">Order Sheet</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td colspan="2" valign="top" style="#12">Product</td>
+<td valign="top" style="#12">SKU</td>
+<td colspan="2" valign="top" style="#13">Units</td>
+<td valign="top" style="#13">Unit Price</td>
+<td valign="top" style="#13">Discount</td>
+<td valign="top" style="#13">Net Sales</td>
+<td colspan="2" valign="top" style="#13">Returne​d</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#15">Order  7044</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#10">&nbsp;</td>
+<td colspan="3" valign="top" style="#18"><img border="0" style="#19" /></td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#21">Order Date: 2025-11-28</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#22">Channel: Store</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#23">Store: Larkfield Atlanta</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#24">Customer City: Austin</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#25">Loyalty Tier: Silver</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="9" valign="top" style="#26">Promotion: Black Friday Week 2025</td>
+<td style="#10">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td colspan="2" valign="top" style="#27">Kestrel Heritage Wheelbarrow</td>
+<td valign="top" style="#27">RT-10014</td>
+<td colspan="2" valign="top" style="#28">1</td>
+<td valign="top" style="#28">$49.81</td>
+<td valign="top" style="#28">$12.45</td>
+<td valign="top" style="#28">$37.36</td>
+<td colspan="2" valign="top" style="#28">0</td>
+</tr>
+<tr style="#29">
+<td colspan="2" valign="top" style="#30">Kestrel Linen Cleaver</td>
+<td valign="top" style="#30">RT-10076</td>
+<td colspan="2" valign="top" style="#31">2</td>
+<td valign="top" style="#31">$163.23</td>
+<td valign="top" style="#31">$81.61</td>
+<td valign="top" style="#31">$244.85</td>
+<td colspan="2" valign="top" style="#31">0</td>
+</tr>
+<tr style="#11">
+<td colspan="2" valign="top" style="#27">Marrow Lane Ember Pen Cup</td>
+<td valign="top" style="#27">RT-10123</td>
+<td colspan="2" valign="top" style="#28">3</td>
+<td valign="top" style="#28">$43.45</td>
+<td valign="top" style="#28">$32.59</td>
+<td valign="top" style="#28">$97.76</td>
+<td colspan="2" valign="top" style="#28">0</td>
+</tr>
+<tr style="#11">
+<td colspan="2" valign="top" style="#30">Marrow Lane Heritage Clip Lamp</td>
+<td valign="top" style="#30">RT-10131</td>
+<td colspan="2" valign="top" style="#31">1</td>
+<td valign="top" style="#31">$130.37</td>
+<td valign="top" style="#31">$32.59</td>
+<td valign="top" style="#31">$97.78</td>
+<td colspan="2" valign="top" style="#31">1</td>
+</tr>
+<tr style="#11">
+<td colspan="2" valign="top" style="#27">Marrow Lane Juniper Roasting Pan</td>
+<td valign="top" style="#27">RT-10058</td>
+<td colspan="2" valign="top" style="#28">1</td>
+<td valign="top" style="#28">$79.49</td>
+<td valign="top" style="#28">$19.87</td>
+<td valign="top" style="#28">$59.62</td>
+<td colspan="2" valign="top" style="#28">0</td>
+</tr>
+<tr style="#32">
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td colspan="2" valign="top" style="#34">7044 total</td>
+<td style="#10">&nbsp;</td>
+<td colspan="2" valign="top" style="#35">8</td>
+<td style="#10">&nbsp;</td>
+<td valign="top" style="#35">$179.11</td>
+<td valign="top" style="#35">$537.37</td>
+<td colspan="2" valign="top" style="#35">1</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+674 bytes

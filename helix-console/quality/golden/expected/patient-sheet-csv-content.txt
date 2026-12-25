@@ -1,0 +1,44 @@
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,Patient Sheet,,,,,,,,,,,,,,,
+,,,,,Meridian Health  |  synthetic sample data,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,"Mitchell, Hazel",,,,,,,,,Gender,,,Female,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,Birth year,,,1943,,,,,
+,,,MRN10079154,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,Age,,,83,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,"Lives in Cleveland, OH",,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,Risk tier,,,High,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,Speaks English,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,Admitted,,,,,Visit,Department,Diagnosis,,,,,,,,Charges,,,Payer paid
+,5 Jul 2026,,,,,Outpatient,Gastroenterology,Gastro-esophageal reflux disease without esophagitis,,,,,,,,"$1,577",,,$497
+,15 Apr 2026,,,,,Emergency,Emergency Medicine,"Fracture of unspecified part of neck of right femur, initial encounter",,,,,,,,"$5,868",,,"$1,713"
+,15 Apr 2026,,,,,Inpatient,Orthopedics,"Fracture of unspecified part of neck of right femur, initial encounter",,,,,,,,"$62,675",,,"$18,595"
+,27 Feb 2026,,,,,Outpatient,Primary Care,"Acute upper respiratory infection, unspecified",,,,,,,,$387,,,$105
+,18 Feb 2026,,,,,Outpatient,Primary Care,Encounter for immunization,,,,,,,,$388,,,$131
+,4 Sep 2025,,,,,Emergency,Emergency Medicine,Influenza with other respiratory manifestations,,,,,,,,"$5,418",,,"$1,789"
+,18 Jul 2025,,,,,Outpatient,Primary Care,"Low back pain, unspecified",,,,,,,,$493,,,$0
+,4 Feb 2025,,,,,Outpatient,Endocrinology,"Hypothyroidism, unspecified",,,,,,,,$461,,,$140
+,24 Dec 2024,,,,,Outpatient,Endocrinology,"Obesity, unspecified",,,,,,,,$490,,,$145
+,15 Oct 2024,,,,,Telehealth,Primary Care,"Urinary tract infection, site not specified",,,,,,,,$266,,,$76
+,12 Apr 2024,,,,,Telehealth,Primary Care,"Acute upper respiratory infection, unspecified",,,,,,,,$274,,,$0
+,8 Feb 2024,,,,,Outpatient,Primary Care,Influenza with other respiratory manifestations,,,,,,,,$503,,,$152
+,21 Dec 2023,,,,,Inpatient,Cardiology,Unspecified atrial fibrillation,,,,,,,,"$26,227",,,"$8,431"
+,23 Jul 2023,,,,,Outpatient,Primary Care,"Acute upper respiratory infection, unspecified",,,,,,,,$350,,,$113
+,9 Jun 2023,,,,,Inpatient,Orthopedics,"Fracture of unspecified part of neck of right femur, initial encounter",,,,,,,,"$74,262",,,"$21,976"
+,9 Jun 2023,,,,,Emergency,Emergency Medicine,"Fracture of unspecified part of neck of right femur, initial encounter",,,,,,,,"$5,666",,,$0
+,,,,,,,,,,,,,,,,,,,,
+,16 visits,,,,,,,,,,,,,,,"$185,306",,,"$53,863"
+,Note: none,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,Checked by,,,,,,,
+,,,,,,,,,,,,,,,,,,,,
+Ages as of  30 November 2026  |  printed  <TODAY>,,,,,,,,,,,,,,,,,,,,

@@ -1,0 +1,262 @@
+pages: 4
+--- page 1
+Customer Health
+Enterprise | 124 active customers with five or more survey answers. Click a name to see its tickets.
+
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Apex Collective  Software & Internet  Spain  5  > 7.2
+
+Apex Dynamics Ltd.  Software & Internet  United States  5  ^ 9.6
+
+Apex Networks GmbH  Professional Services  India  9  > 7.0
+
+Arc Bio LLC  Marketing & Advertising Germany  6  ^ 8.3
+
+Arc Consulting Pty Ltd  Financial Services  Singapore  15  ^ 9.7
+
+Arc Interactive  Retail & E-commerce  Spain  13  ^ 9.2
+
+Arc Labs  Professional Services  United States  6  > 7.8
+
+Arc Solutions Pty Ltd  Software & Internet  United States  11  ^ 9.0
+
+Arc Systems Ltd.  Logistics  France  6  ^ 10.0
+Atlas Apparel  Healthcare  Germany  12  ^ 8.8
+
+Atlas Design Inc.  Marketing & Advertising Canada  5  ^ 9.0
+
+Atlas Robotics Co.  Financial Services  Poland  11  v 6.1
+
+Atlas Security BV  Retail & E-commerce  Spain  12  v 4.8
+
+Bay Security  Financial Services  United States  5  > 6.6
+
+Blue Cloud BV  Professional Services  India  9  v 6.1
+
+Bright Cloud BV  Software & Internet  United States  14  > 7.6
+
+Bright Mobility Ltd.  Professional Services  United States  6  > 6.7
+
+Bright Systems LLC  Financial Services  United Kingdom  11  v 6.1
+
+Cedar Capital Pty Ltd  Marketing & Advertising United States  8  v 5.5
+
+Cedar Consulting GmbH  Marketing & Advertising Chile  10  > 6.7
+
+Clear Digital Inc.  Real Estate  Australia  5  v 6.4
+
+Copper Retail Pty Ltd  Marketing & Advertising United Kingdom  5  ^ 9.6
+
+Delta Academy BV  Logistics  United States  10  ^ 8.8
+
+Delta Retail S.A.  Financial Services  Mexico  7  ^ 9.3
+
+Drift Design BV  Retail & E-commerce  United States  14  > 8.1
+
+Drift Media  Software & Internet  United States  6  ^ 8.8
+
+Drift Supply Co.  Manufacturing  France  17  v 6.4
+
+Drift Systems Ltd.  Software & Internet  Ireland  6  > 8.0
+
+Echo Games  Software & Internet  Germany  7  ^ 9.3
+
+Ember Academy GmbH  Software & Internet  Germany  8  > 8.1
+
+Fern Home  Software & Internet  United States  5  ^ 9.2
+
+Fern Labs S.A.  Software & Internet  Spain  6  ^ 9.5
+
+Glacier Group Inc.  Financial Services  France  8  v 6.3
+
+Glacier Labs LLC  Media & Entertainment  Poland  5  > 6.8
+
+About the Net Promoter Score  Page 1 of 4
+--- page 2
+Customer  Industry  Country  Answers  Score  0 to 10
+Granite Clinics  Media & Entertainment  United States  8  ^ 9.3
+
+Granite Foods S.A.  Software & Internet  Japan  13  > 6.6
+
+Granite Group Co.  Software & Internet  United States  16  > 7.1
+
+Green Design Inc.  Professional Services  United States  7  > 6.7
+
+Green Retail Pty Ltd  Media & Entertainment  France  12  > 8.0
+
+Harbor Apparel Inc.  Government  Netherlands  16  v 5.8
+
+Hollow Data GmbH  Marketing & Advertising Canada  17  v 5.2
+
+Hollow Interactive BV  Software & Internet  India  10  > 7.1
+
+Hollow Security  Manufacturing  Canada  11  ^ 8.5
+
+Horizon Data  Healthcare  Japan  5  > 8.0
+
+Horizon Foods S.A.  Professional Services  France  5  v 6.2
+
+Horizon Health Co.  Marketing & Advertising United States  10  ^ 9.1
+Horizon Media Inc.  Education  United States  13  v 5.0
+
+Iron AI Co.  Professional Services  Colombia  6  ^ 8.5
+
+Iron Foods Ltd.  Retail & E-commerce  United States  7  ^ 9.0
+
+Juniper Capital S.A.  Financial Services  India  7  > 7.9
+
+Juniper Cloud BV  Software & Internet  France  5  ^ 9.0
+
+Juniper Design  Professional Services  United States  12  > 7.3
+
+Juniper Home  Manufacturing  Ireland  6  v 6.2
+
+Juniper Solutions BV  Education  Netherlands  8  > 7.9
+
+Juniper Supply  Financial Services  New Zealand  7  > 7.7
+
+Kestrel Foods  Marketing & Advertising Canada  14  ^ 8.4
+
+Kestrel Learning Inc.  Financial Services  United States  9  v 6.4
+
+Kestrel Software  Real Estate  United States  5  > 7.8
+
+Kite Networks Inc.  Professional Services  Israel  7  > 7.6
+
+Kite Robotics Inc.  Manufacturing  United Kingdom  18  v 6.0
+
+Lattice Games Pty Ltd  Manufacturing  United States  12  ^ 8.3
+
+Lattice Labs  Software & Internet  Argentina  7  ^ 9.3
+
+Lumen Cloud  Logistics  Singapore  6  ^ 9.0
+
+Lumen Health Ltd.  Financial Services  India  14  > 6.6
+
+Lumen Works Inc.  Real Estate  United Kingdom  6  v 5.8
+
+Maple Health  Real Estate  United States  10  > 6.7
+
+Mesa Media BV  Software & Internet  United States  10  > 8.0
+
+Nimbus Foods Ltd.  Professional Services  United States  13  > 8.2
+
+North Home  Retail & E-commerce  Spain  5  ^ 9.0
+
+North Media S.A.  Software & Internet  United States  13  > 7.2
+
+North Supply Inc.  Manufacturing  France  9  ^ 8.6
+
+Nova Mobility  Marketing & Advertising Netherlands  9  > 7.8
+About the Net Promoter Score  Page 2 of 4
+--- page 3
+Customer  Industry  Country  Answers  Score  0 to 10
+Nova Robotics  Professional Services  Ireland  5  ^ 8.8
+
+Onyx Labs LLC  Financial Services  France  9  > 7.8
+
+Onyx Software  Healthcare  United States  8  > 7.0
+
+Orbit Apparel Co.  Professional Services  United States  13  > 6.8
+
+Pine Media Ltd.  Software & Internet  United States  9  > 7.9
+
+Pioneer Security Co.  Professional Services  United Kingdom  15  > 7.2
+
+Polar Home GmbH  Education  United Kingdom  10  ^ 8.4
+
+Prism Digital S.A.  Media & Entertainment  United States  7  ^ 9.4
+
+Prism Travel Pty Ltd  Manufacturing  Canada  5  ^ 9.4
+
+Quantum Capital  Professional Services  Australia  11  v 5.5
+
+Quantum Design Pty Ltd  Manufacturing  Ireland  5  ^ 9.2
+
+Quantum Foods Inc.  Retail & E-commerce  United Kingdom  6  ^ 9.0
+Quantum Group  Software & Internet  United States  14  ^ 8.3
+
+Quantum Software Co.  Software & Internet  United States  15  > 7.1
+
+Quill Academy Inc.  Professional Services  United States  5  > 7.8
+
+Quill Energy Inc.  Nonprofit  United States  8  > 7.5
+
+Quill Foods BV  Logistics  Australia  5  ^ 9.4
+
+Raven Bio Inc.  Education  Spain  5  > 8.0
+
+Raven Mobility Ltd.  Software & Internet  United States  7  ^ 9.1
+
+Red Clinics Co.  Professional Services  Singapore  8  v 6.5
+
+Red Games Pty Ltd  Healthcare  United States  7  ^ 8.7
+
+Red Labs Ltd.  Retail & E-commerce  Canada  8  v 5.8
+
+Red Mobility  Retail & E-commerce  United Kingdom  5  > 7.4
+
+Red Partners S.A.  Government  United States  10  ^ 8.8
+
+River Robotics Ltd.  Nonprofit  Israel  17  > 8.0
+
+Sierra Group S.A.  Professional Services  United Kingdom  9  > 7.3
+
+Silver AI  Software & Internet  United States  13  > 6.7
+
+Silver Analytics Inc.  Healthcare  United States  6  ^ 8.7
+
+Silver Capital Ltd.  Professional Services  United States  6  > 7.0
+
+Silver Retail GmbH  Healthcare  Argentina  10  > 7.5
+
+Sol Health Ltd.  Software & Internet  United States  7  > 7.1
+
+Sol Home Co.  Marketing & Advertising Japan  10  ^ 8.5
+
+Summit Analytics Ltd.  Financial Services  Canada  5  ^ 8.8
+
+Summit Clinics S.A.  Media & Entertainment  United States  12  ^ 8.4
+
+Summit Learning GmbH  Education  Singapore  14  > 7.9
+
+Swift Academy Co.  Software & Internet  United States  10  > 7.0
+
+Swift Mobility  Financial Services  Italy  10  ^ 8.8
+
+Tidal Academy Co.  Professional Services  India  7  ^ 9.9
+About the Net Promoter Score  Page 3 of 4
+--- page 4
+Customer  Industry  Country  Answers  Score  0 to 10
+Tidal Security S.A.  Financial Services  United States  9  v 6.4
+
+Tidal Systems Pty Ltd  Professional Services  Netherlands  20  > 7.8
+
+Tidal Works  Software & Internet  United States  6  ^ 8.7
+
+Umbra Consulting Ltd.  Software & Internet  United States  16  ^ 8.4
+
+Umbra Security  Retail & E-commerce  United States  6  v 6.0
+
+Vantage Data Pty Ltd  Healthcare  United States  8  ^ 8.5
+
+Vertex Apparel Co.  Software & Internet  France  10  ^ 8.9
+
+Vertex Cloud S.A.  Retail & E-commerce  United States  5  > 6.6
+
+Vertex Foods  Manufacturing  Germany  10  ^ 8.4
+
+Vertex Foods BV  Media & Entertainment  United States  6  v 6.3
+
+Vertex Networks LLC  Retail & E-commerce  Colombia  8  > 7.8
+
+Willow Apparel  Software & Internet  United States  5  > 8.2
+Willow Mobility Inc.  Marketing & Advertising Canada  8  > 8.0
+
+Zenith Design  Software & Internet  United Kingdom  10  ^ 9.1
+
+
+
+
+About the Net Promoter Score  Page 4 of 4

@@ -1,0 +1,657 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 540pt
+#2 width: 4pt
+#3 width: 1pt
+#4 width: 11pt
+#5 width: 30pt
+#6 width: 12pt
+#7 width: 68pt
+#8 width: 100pt
+#9 width: 28pt
+#10 width: 22pt
+#11 width: 15pt
+#12 width: 36pt
+#13 width: 10pt
+#14 width: 50pt
+#15 width: 8pt
+#16 width: 54pt
+#17 height: 2pt
+#18 font-size: 1pt
+#19 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#20 width: 227px; height: 64px
+#21 height: 28pt
+#22 width: 61px; height: 61px
+#23 color: #12355b; font-size: 20pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#24 height: 18pt
+#25 color: #5b6b7b; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#26 height: 14pt
+#27 height: 8pt
+#28 font-size: 1pt; background-color: #e11d48
+#29 font-size: 1pt; background-color: #f3f6f9
+#30 color: #12355b; font-size: 15pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#31 color: #5b6b7b; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#32 color: black; font-size: 10pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#33 font-size: 1pt; border-left: 1pt solid #b8c4d0; background-color: #f3f6f9
+#34 height: 3pt
+#35 height: 17pt
+#36 height: 1pt
+#37 font-size: 1pt; border-top: 1pt solid #b8c4d0; background-color: #f3f6f9
+#38 height: 5pt
+#39 height: 12pt
+#40 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#41 width: 16px; height: 16px
+#42 height: 10pt
+#43 height: 19pt
+#44 font-size: 1pt; border-bottom: 1pt solid #12355b
+#45 color: #12355b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #12355b
+#46 color: #12355b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #12355b
+#47 height: 20pt
+#48 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#49 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#50 height: 16pt
+#51 font-size: 1pt; border-top: 1pt solid #12355b
+#52 height: 30pt
+#53 color: black; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#54 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#55 height: 46pt
+#56 color: #5b6b7b; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#57 font-size: 1pt; border-top: 1pt solid black
+#58 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#6" />
+<col style="#7" />
+<col style="#8" />
+<col style="#9" />
+<col style="#10" />
+<col style="#3" />
+<col style="#11" />
+<col style="#12" />
+<col style="#5" />
+<col style="#13" />
+<col style="#14" />
+<col style="#12" />
+<col style="#6" />
+<col style="#15" />
+<col style="#16" />
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td rowspan="3" colspan="6" valign="top" style="#19"><img border="0" style="#20" /></td>
+</tr>
+<tr style="#21">
+<td rowspan="2" colspan="4" valign="top" style="#19"><img border="0" style="#22" /></td>
+<td style="#18">&nbsp;</td>
+<td colspan="8" valign="middle" style="#23">Patient Sheet</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#24">
+<td style="#18">&nbsp;</td>
+<td colspan="8" valign="top" style="#25">Meridian Health  |  synthetic sample data</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="3" colspan="7" valign="middle" style="#30">Mitchell, Hazel</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="2" colspan="3" valign="middle" style="#31">Gender</td>
+<td rowspan="2" colspan="2" valign="middle" style="#32">Female</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#24">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#34">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="2" colspan="3" valign="middle" style="#31">Birth year</td>
+<td rowspan="2" colspan="2" valign="middle" style="#32">1943</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#35">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td colspan="7" valign="top" style="#31">MRN10079154</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="4" colspan="3" valign="middle" style="#31">Age</td>
+<td rowspan="4" colspan="2" valign="middle" style="#32">83</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#36">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#37">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#38">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#39">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="2" colspan="7" valign="top" style="#40">Lives in Cleveland, OH</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="4" colspan="3" valign="middle" style="#31">Risk tier</td>
+<td rowspan="4" colspan="2" valign="middle" style="#32">High</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="2" valign="top" style="#40"><img border="0" style="#41" /></td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#42">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td rowspan="2" colspan="7" valign="top" style="#40">Speaks English</td>
+<td style="#33">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#42">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+</tr>
+<tr style="#39">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#43">
+<td style="#44">&nbsp;</td>
+<td colspan="5" valign="bottom" style="#45">Admitted</td>
+<td valign="bottom" style="#45">Visit</td>
+<td valign="bottom" style="#45">Department</td>
+<td colspan="8" valign="bottom" style="#45">Diagnosis</td>
+<td colspan="3" valign="bottom" style="#46">Charges</td>
+<td valign="bottom" style="#46">Payer paid</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">5 Jul 2026</td>
+<td valign="middle" style="#19">Outpatient</td>
+<td valign="middle" style="#19">Gastroenterology</td>
+<td colspan="8" valign="middle" style="#19">Gastro-esophageal reflux disease without esophagitis</td>
+<td colspan="3" valign="middle" style="#48">$1,577</td>
+<td valign="middle" style="#48">$497</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">15 Apr 2026</td>
+<td valign="middle" style="#40">Emergency</td>
+<td valign="middle" style="#40">Emergency Medicine</td>
+<td colspan="8" valign="middle" style="#40">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td colspan="3" valign="middle" style="#49">$5,868</td>
+<td valign="middle" style="#49">$1,713</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">15 Apr 2026</td>
+<td valign="middle" style="#19">Inpatient</td>
+<td valign="middle" style="#19">Orthopedics</td>
+<td colspan="8" valign="middle" style="#19">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td colspan="3" valign="middle" style="#48">$62,675</td>
+<td valign="middle" style="#48">$18,595</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">27 Feb 2026</td>
+<td valign="middle" style="#40">Outpatient</td>
+<td valign="middle" style="#40">Primary Care</td>
+<td colspan="8" valign="middle" style="#40">Acute upper respiratory infection, unspecified</td>
+<td colspan="3" valign="middle" style="#49">$387</td>
+<td valign="middle" style="#49">$105</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">18 Feb 2026</td>
+<td valign="middle" style="#19">Outpatient</td>
+<td valign="middle" style="#19">Primary Care</td>
+<td colspan="8" valign="middle" style="#19">Encounter for immunization</td>
+<td colspan="3" valign="middle" style="#48">$388</td>
+<td valign="middle" style="#48">$131</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">4 Sep 2025</td>
+<td valign="middle" style="#40">Emergency</td>
+<td valign="middle" style="#40">Emergency Medicine</td>
+<td colspan="8" valign="middle" style="#40">Influenza with other respiratory manifestations</td>
+<td colspan="3" valign="middle" style="#49">$5,418</td>
+<td valign="middle" style="#49">$1,789</td>
+</tr>
+<tr style="#50">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">18 Jul 2025</td>
+<td valign="middle" style="#19">Outpatient</td>
+<td valign="middle" style="#19">Primary Care</td>
+<td colspan="8" valign="middle" style="#19">Low back pain, unspecified</td>
+<td colspan="3" valign="middle" style="#48">$493</td>
+<td valign="middle" style="#48">$0</td>
+</tr>
+<tr style="#50">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">4 Feb 2025</td>
+<td valign="middle" style="#40">Outpatient</td>
+<td valign="middle" style="#40">Endocrinology</td>
+<td colspan="8" valign="middle" style="#40">Hypothyroidism, unspecified</td>
+<td colspan="3" valign="middle" style="#49">$461</td>
+<td valign="middle" style="#49">$140</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">24 Dec 2024</td>
+<td valign="middle" style="#19">Outpatient</td>
+<td valign="middle" style="#19">Endocrinology</td>
+<td colspan="8" valign="middle" style="#19">Obesity, unspecified</td>
+<td colspan="3" valign="middle" style="#48">$490</td>
+<td valign="middle" style="#48">$145</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">15 Oct 2024</td>
+<td valign="middle" style="#40">Telehealth</td>
+<td valign="middle" style="#40">Primary Care</td>
+<td colspan="8" valign="middle" style="#40">Urinary tract infection, site not specified</td>
+<td colspan="3" valign="middle" style="#49">$266</td>
+<td valign="middle" style="#49">$76</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">12 Apr 2024</td>
+<td valign="middle" style="#19">Telehealth</td>
+<td valign="middle" style="#19">Primary Care</td>
+<td colspan="8" valign="middle" style="#19">Acute upper respiratory infection, unspecified</td>
+<td colspan="3" valign="middle" style="#48">$274</td>
+<td valign="middle" style="#48">$0</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">8 Feb 2024</td>
+<td valign="middle" style="#40">Outpatient</td>
+<td valign="middle" style="#40">Primary Care</td>
+<td colspan="8" valign="middle" style="#40">Influenza with other respiratory manifestations</td>
+<td colspan="3" valign="middle" style="#49">$503</td>
+<td valign="middle" style="#49">$152</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">21 Dec 2023</td>
+<td valign="middle" style="#19">Inpatient</td>
+<td valign="middle" style="#19">Cardiology</td>
+<td colspan="8" valign="middle" style="#19">Unspecified atrial fibrillation</td>
+<td colspan="3" valign="middle" style="#48">$26,227</td>
+<td valign="middle" style="#48">$8,431</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">23 Jul 2023</td>
+<td valign="middle" style="#40">Outpatient</td>
+<td valign="middle" style="#40">Primary Care</td>
+<td colspan="8" valign="middle" style="#40">Acute upper respiratory infection, unspecified</td>
+<td colspan="3" valign="middle" style="#49">$350</td>
+<td valign="middle" style="#49">$113</td>
+</tr>
+<tr style="#47">
+<td style="#18">&nbsp;</td>
+<td colspan="5" valign="middle" style="#19">9 Jun 2023</td>
+<td valign="middle" style="#19">Inpatient</td>
+<td valign="middle" style="#19">Orthopedics</td>
+<td colspan="8" valign="middle" style="#19">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td colspan="3" valign="middle" style="#48">$74,262</td>
+<td valign="middle" style="#48">$21,976</td>
+</tr>
+<tr style="#47">
+<td style="#29">&nbsp;</td>
+<td colspan="5" valign="middle" style="#40">9 Jun 2023</td>
+<td valign="middle" style="#40">Emergency</td>
+<td valign="middle" style="#40">Emergency Medicine</td>
+<td colspan="8" valign="middle" style="#40">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td colspan="3" valign="middle" style="#49">$5,666</td>
+<td valign="middle" style="#49">$0</td>
+</tr>
+<tr style="#36">
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+<td style="#51">&nbsp;</td>
+</tr>
+<tr style="#52">
+<td style="#18">&nbsp;</td>
+<td colspan="11" valign="middle" style="#53">16 visits</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td colspan="3" valign="middle" style="#54">$185,306</td>
+<td valign="middle" style="#54">$53,863</td>
+</tr>
+<tr style="#55">
+<td style="#18">&nbsp;</td>
+<td colspan="19" valign="middle" style="#56">Note: none</td>
+</tr>
+<tr style="#36">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+<td style="#57">&nbsp;</td>
+</tr>
+<tr style="#36">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#39">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td colspan="7" valign="top" style="#58">Checked by</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td colspan="16" valign="top" style="#58">Ages as of  30 November 2026  |  printed  <TODAY></td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+952 bytes
+--- part image/png
+2034 bytes
+--- part image/png
+111 bytes

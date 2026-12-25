@@ -1,0 +1,1649 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 720pt
+#2 width: 6pt
+#3 width: 89pt
+#4 width: 80pt
+#5 width: 155pt
+#6 width: 185pt
+#7 width: 60pt
+#8 width: 25pt
+#9 width: 40pt
+#10 width: 5pt
+#11 width: 75pt
+#12 height: 2pt
+#13 font-size: 1pt
+#14 height: 30pt
+#15 color: #12355b; font-size: 22pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#16 height: 26pt
+#17 color: #5b6b7b; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#18 height: 5pt
+#19 height: 19pt
+#20 color: #12355b; font-size: 12pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #12355b
+#21 height: 18pt
+#22 color: #5b6b7b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#23 color: #5b6b7b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#24 height: 15pt
+#25 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#26 color: #d9540b; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#27 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #fbdbd4
+#28 color: #c62828; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#29 font-size: 1pt; background-color: #f3f6f9
+#30 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#31 color: #d9540b; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#32 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#33 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #fdede9
+#34 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#35 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#36 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f8c9be
+#37 color: #c62828; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#38 color: black; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f6b7a8
+#39 height: 0pt
+#40 font-size: 1pt; border-top: 1pt solid #12355b
+#41 height: 25pt
+#42 color: #12355b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#43 color: #12355b; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#44 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f6b7a8
+#45 color: black; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #fbdbd4
+#46 color: #b71c1c; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#47 color: black; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f8c9be
+#48 color: #1565c0; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#49 color: #b71c1c; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#50 color: #1565c0; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f3f6f9
+#51 height: 14pt
+#52 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#53 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#7" />
+<col style="#8" />
+<col style="#9" />
+<col style="#10" />
+<col style="#11" />
+<tr style="#12">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td colspan="5" valign="middle" style="#15">Lab Results Review</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td colspan="10" valign="top" style="#17">Chemistry  |  results from  1 Oct 2026 to  31 Oct 2026</td>
+</tr>
+<tr style="#18">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#19">
+<td colspan="10" valign="middle" style="#20">Glucose, fasting  (reference  70 to  99 mg/dL)</td>
+</tr>
+<tr style="#21">
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#22">Date</td>
+<td valign="bottom" style="#22">MRN</td>
+<td valign="bottom" style="#22">Patient</td>
+<td valign="bottom" style="#22">Facility</td>
+<td valign="bottom" style="#22">Flag</td>
+<td colspan="2" valign="bottom" style="#23">Result</td>
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#23">Turnaround (h)</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">1 Oct 2026</td>
+<td valign="middle" style="#25">MRN10072694</td>
+<td valign="middle" style="#25">Gutierrez, Donald</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">167.4</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">48.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">2 Oct 2026</td>
+<td valign="middle" style="#30">MRN10042902</td>
+<td valign="middle" style="#30">Olson, Eva</td>
+<td valign="middle" style="#30">Meridian Schuylkill Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">156.97</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">8.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10078660</td>
+<td valign="middle" style="#25">Ruiz, Phyllis</td>
+<td valign="middle" style="#25">Meridian Schuylkill Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">177.0</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">32.4</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10023332</td>
+<td valign="middle" style="#30">Thomas, Gerald</td>
+<td valign="middle" style="#30">Meridian Willamette Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">153.79</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">8.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">3 Oct 2026</td>
+<td valign="middle" style="#25">MRN10062130</td>
+<td valign="middle" style="#25">Evans, Lynn</td>
+<td valign="middle" style="#25">Meridian Front Range Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">125.5</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">6.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10092074</td>
+<td valign="middle" style="#30">Fernandez, Shannon</td>
+<td valign="middle" style="#30">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#36">193.03</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">13.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">4 Oct 2026</td>
+<td valign="middle" style="#25">MRN10052212</td>
+<td valign="middle" style="#25">Berry, Ahmed</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">132.78</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">17.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">5 Oct 2026</td>
+<td valign="middle" style="#30">MRN10010336</td>
+<td valign="middle" style="#30">Bailey, Jonathan</td>
+<td valign="middle" style="#30">Meridian Genesee Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#36">201.41</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">32.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10045752</td>
+<td valign="middle" style="#25">Wang, Diana</td>
+<td valign="middle" style="#25">Meridian Lakeshore Surgery Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">186.67</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">6 Oct 2026</td>
+<td valign="middle" style="#30">MRN10096862</td>
+<td valign="middle" style="#30">Elliott, Ella</td>
+<td valign="middle" style="#30">Meridian Gulf Coast Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">99.09</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">24.9</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10102182</td>
+<td valign="middle" style="#25">Payne, June</td>
+<td valign="middle" style="#25">Meridian Sonoran Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">163.47</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">18.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">7 Oct 2026</td>
+<td valign="middle" style="#30">MRN10052630</td>
+<td valign="middle" style="#30">Ali, Dawn</td>
+<td valign="middle" style="#30">Meridian Schuylkill Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">148.6</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">50.4</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10060648</td>
+<td valign="middle" style="#25">Hill, Daniel</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">208.8</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">26.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10009994</td>
+<td valign="middle" style="#30">Hudson, Erin</td>
+<td valign="middle" style="#30">Meridian Willamette Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#36">186.48</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">5.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10112328</td>
+<td valign="middle" style="#25">Silva, Alejandro</td>
+<td valign="middle" style="#25">Meridian Peachtree Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">159.9</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">8 Oct 2026</td>
+<td valign="middle" style="#30">MRN10033250</td>
+<td valign="middle" style="#30">Delgado, Melissa</td>
+<td valign="middle" style="#30">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#36">198.36</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">14.9</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10064030</td>
+<td valign="middle" style="#25">Mendoza, Darlene</td>
+<td valign="middle" style="#25">Meridian Sonoran Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">160.77</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">9.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10032718</td>
+<td valign="middle" style="#30">Mendoza, Amanda</td>
+<td valign="middle" style="#30">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">116.35</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">47.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10042370</td>
+<td valign="middle" style="#25">Scott, Carol</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">131.67</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">5.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10034808</td>
+<td valign="middle" style="#30">Wang, Ivan</td>
+<td valign="middle" style="#30">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">167.74</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">32.6</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">10 Oct 2026</td>
+<td valign="middle" style="#25">MRN10104804</td>
+<td valign="middle" style="#25">Duncan, Mark</td>
+<td valign="middle" style="#25">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">175.91</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">16.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10040014</td>
+<td valign="middle" style="#30">Okafor, Riley</td>
+<td valign="middle" style="#30">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">132.0</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">27.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">12 Oct 2026</td>
+<td valign="middle" style="#25">MRN10047006</td>
+<td valign="middle" style="#25">Ruiz, Peter</td>
+<td valign="middle" style="#25">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">154.6</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">17.5</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">13 Oct 2026</td>
+<td valign="middle" style="#30">MRN10044308</td>
+<td valign="middle" style="#30">Fisher, Albert</td>
+<td valign="middle" style="#30">Meridian Piedmont Urgent Care</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">162.78</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">16.7</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10073910</td>
+<td valign="middle" style="#25">Hart, Lois</td>
+<td valign="middle" style="#25">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">117.17</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">10.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10106628</td>
+<td valign="middle" style="#30">Lawrence, Riley</td>
+<td valign="middle" style="#30">Meridian Gulf Coast Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">140.02</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">25.9</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10106628</td>
+<td valign="middle" style="#25">Lawrence, Riley</td>
+<td valign="middle" style="#25">Meridian Gulf Coast Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">131.31</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">12.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10074290</td>
+<td valign="middle" style="#30">Washington, Ivan</td>
+<td valign="middle" style="#30">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">100.62</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">7.6</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">14 Oct 2026</td>
+<td valign="middle" style="#25">MRN10005054</td>
+<td valign="middle" style="#25">Ramos, Christian</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">176.59</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">16.4</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10050502</td>
+<td valign="middle" style="#30">Wells, Laura</td>
+<td valign="middle" style="#30">Meridian Peachtree Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">100.32</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">28.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">16 Oct 2026</td>
+<td valign="middle" style="#25">MRN10000114</td>
+<td valign="middle" style="#25">Ali, Carl</td>
+<td valign="middle" style="#25">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">166.29</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">15.1</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10025422</td>
+<td valign="middle" style="#30">Bradley, Nicole</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">143.93</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">15.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10087324</td>
+<td valign="middle" style="#25">Cook, Jordan</td>
+<td valign="middle" style="#25">Meridian Willamette Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">109.51</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">17.1</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10036784</td>
+<td valign="middle" style="#30">Spencer, Zoey</td>
+<td valign="middle" style="#30">Meridian Puget Sound Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">146.59</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">15.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10004826</td>
+<td valign="middle" style="#25">Wu, Johnny</td>
+<td valign="middle" style="#25">Meridian Cumberland Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#38">216.74</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">17.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">17 Oct 2026</td>
+<td valign="middle" style="#30">MRN10032680</td>
+<td valign="middle" style="#30">Patterson, Jordan</td>
+<td valign="middle" style="#30">Meridian Cuyahoga Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">102.91</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">24.6</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">18 Oct 2026</td>
+<td valign="middle" style="#25">MRN10110960</td>
+<td valign="middle" style="#25">Murray, Geraldine</td>
+<td valign="middle" style="#25">Meridian Sonoran Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#38">240.81</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">9.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">20 Oct 2026</td>
+<td valign="middle" style="#30">MRN10062548</td>
+<td valign="middle" style="#30">Cook, Aisha</td>
+<td valign="middle" style="#30">Meridian Genesee Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">101.84</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">18.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">21 Oct 2026</td>
+<td valign="middle" style="#25">MRN10074328</td>
+<td valign="middle" style="#25">Collins, Gerald</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">206.56</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">26.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">22 Oct 2026</td>
+<td valign="middle" style="#30">MRN10080750</td>
+<td valign="middle" style="#30">Castro, Dmitri</td>
+<td valign="middle" style="#30">Meridian Trinity Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">153.65</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">10.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10110694</td>
+<td valign="middle" style="#25">Le, Ralph</td>
+<td valign="middle" style="#25">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">132.94</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">24 Oct 2026</td>
+<td valign="middle" style="#30">MRN10001558</td>
+<td valign="middle" style="#30">Anderson, Luke</td>
+<td valign="middle" style="#30">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">156.01</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">34.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">26 Oct 2026</td>
+<td valign="middle" style="#25">MRN10006688</td>
+<td valign="middle" style="#25">Ali, Henry</td>
+<td valign="middle" style="#25">Meridian Front Range Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">141.09</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">8.4</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10037848</td>
+<td valign="middle" style="#30">Wang, Gladys</td>
+<td valign="middle" style="#30">Meridian Puget Sound Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">177.97</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">6.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">27 Oct 2026</td>
+<td valign="middle" style="#25">MRN10081396</td>
+<td valign="middle" style="#25">Abebe, Carlos</td>
+<td valign="middle" style="#25">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">147.02</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">19.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10086184</td>
+<td valign="middle" style="#30">Butler, Camila</td>
+<td valign="middle" style="#30">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#38">238.14</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">30.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10024054</td>
+<td valign="middle" style="#25">Patterson, Stephen</td>
+<td valign="middle" style="#25">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">161.91</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">36.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10033554</td>
+<td valign="middle" style="#30">Richards, Amber</td>
+<td valign="middle" style="#30">Meridian Mission Bay Surgery Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">150.99</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">24.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">28 Oct 2026</td>
+<td valign="middle" style="#25">MRN10030552</td>
+<td valign="middle" style="#25">Hernandez, Steven</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">178.05</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">14.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10078622</td>
+<td valign="middle" style="#30">Perez, Mason</td>
+<td valign="middle" style="#30">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">108.67</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">40.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">29 Oct 2026</td>
+<td valign="middle" style="#25">MRN10083486</td>
+<td valign="middle" style="#25">Willis, Christian</td>
+<td valign="middle" style="#25">Meridian Trinity Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">195.11</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">27.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">30 Oct 2026</td>
+<td valign="middle" style="#30">MRN10113810</td>
+<td valign="middle" style="#30">Alexander, Douglas</td>
+<td valign="middle" style="#30">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">156.76</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">1.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10009728</td>
+<td valign="middle" style="#25">Alvarado, Arjun</td>
+<td valign="middle" style="#25">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">155.25</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">19.8</td>
+</tr>
+<tr style="#39">
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+</tr>
+<tr style="#41">
+<td style="#13">&nbsp;</td>
+<td colspan="4" valign="middle" style="#42">53 results  |  averages</td>
+<td style="#13">&nbsp;</td>
+<td colspan="2" valign="middle" style="#43">156.9</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#43">19.8</td>
+</tr>
+<tr style="#18">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#19">
+<td colspan="10" valign="middle" style="#20">Hemoglobin A1c  (reference  4 to  5.6 %)</td>
+</tr>
+<tr style="#21">
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#22">Date</td>
+<td valign="bottom" style="#22">MRN</td>
+<td valign="bottom" style="#22">Patient</td>
+<td valign="bottom" style="#22">Facility</td>
+<td valign="bottom" style="#22">Flag</td>
+<td colspan="2" valign="bottom" style="#23">Result</td>
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#23">Turnaround (h)</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">1 Oct 2026</td>
+<td valign="middle" style="#25">MRN10072694</td>
+<td valign="middle" style="#25">Gutierrez, Donald</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">5.9</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">17.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">2 Oct 2026</td>
+<td valign="middle" style="#30">MRN10078660</td>
+<td valign="middle" style="#30">Ruiz, Phyllis</td>
+<td valign="middle" style="#30">Meridian Schuylkill Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">6.8</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">20.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10023332</td>
+<td valign="middle" style="#25">Thomas, Gerald</td>
+<td valign="middle" style="#25">Meridian Willamette Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">8.11</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">14.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">4 Oct 2026</td>
+<td valign="middle" style="#30">MRN10052212</td>
+<td valign="middle" style="#30">Berry, Ahmed</td>
+<td valign="middle" style="#30">Meridian North Star Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">5.87</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">23.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">5 Oct 2026</td>
+<td valign="middle" style="#25">MRN10010336</td>
+<td valign="middle" style="#25">Bailey, Jonathan</td>
+<td valign="middle" style="#25">Meridian Genesee Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">7.21</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">6.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10105412</td>
+<td valign="middle" style="#30">Schmidt, Jeffrey</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.41</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">1.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10045752</td>
+<td valign="middle" style="#25">Wang, Diana</td>
+<td valign="middle" style="#25">Meridian Lakeshore Surgery Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.45</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">12.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">6 Oct 2026</td>
+<td valign="middle" style="#30">MRN10096862</td>
+<td valign="middle" style="#30">Elliott, Ella</td>
+<td valign="middle" style="#30">Meridian Gulf Coast Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">6.6</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">17.7</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">7 Oct 2026</td>
+<td valign="middle" style="#25">MRN10052630</td>
+<td valign="middle" style="#25">Ali, Dawn</td>
+<td valign="middle" style="#25">Meridian Schuylkill Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.36</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">18.1</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10060648</td>
+<td valign="middle" style="#30">Hill, Daniel</td>
+<td valign="middle" style="#30">Meridian North Star Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.89</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">8.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10009994</td>
+<td valign="middle" style="#25">Hudson, Erin</td>
+<td valign="middle" style="#25">Meridian Willamette Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">6.18</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">52.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10112328</td>
+<td valign="middle" style="#30">Silva, Alejandro</td>
+<td valign="middle" style="#30">Meridian Peachtree Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#38">9.57</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">27.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">8 Oct 2026</td>
+<td valign="middle" style="#25">MRN10033250</td>
+<td valign="middle" style="#25">Delgado, Melissa</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#36">8.22</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">13.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10032718</td>
+<td valign="middle" style="#30">Mendoza, Amanda</td>
+<td valign="middle" style="#30">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">7.09</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">11.7</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10064030</td>
+<td valign="middle" style="#25">Mendoza, Darlene</td>
+<td valign="middle" style="#25">Meridian Sonoran Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#38">9.11</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">38.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10042370</td>
+<td valign="middle" style="#30">Scott, Carol</td>
+<td valign="middle" style="#30">Meridian North Star Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#44">8.81</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">26.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10034808</td>
+<td valign="middle" style="#25">Wang, Ivan</td>
+<td valign="middle" style="#25">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">6.07</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">15.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">10 Oct 2026</td>
+<td valign="middle" style="#30">MRN10104804</td>
+<td valign="middle" style="#30">Duncan, Mark</td>
+<td valign="middle" style="#30">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.38</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">11.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">12 Oct 2026</td>
+<td valign="middle" style="#25">MRN10047006</td>
+<td valign="middle" style="#25">Ruiz, Peter</td>
+<td valign="middle" style="#25">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">6.97</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">6.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">13 Oct 2026</td>
+<td valign="middle" style="#30">MRN10044308</td>
+<td valign="middle" style="#30">Fisher, Albert</td>
+<td valign="middle" style="#30">Meridian Piedmont Urgent Care</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.49</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">8.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10106628</td>
+<td valign="middle" style="#25">Lawrence, Riley</td>
+<td valign="middle" style="#25">Meridian Gulf Coast Clinic</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">6.46</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">14.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">14 Oct 2026</td>
+<td valign="middle" style="#30">MRN10005054</td>
+<td valign="middle" style="#30">Ramos, Christian</td>
+<td valign="middle" style="#30">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">7.13</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">21.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">16 Oct 2026</td>
+<td valign="middle" style="#25">MRN10000114</td>
+<td valign="middle" style="#25">Ali, Carl</td>
+<td valign="middle" style="#25">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.56</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">6.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10025422</td>
+<td valign="middle" style="#30">Bradley, Nicole</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.91</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">8.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10004826</td>
+<td valign="middle" style="#25">Wu, Johnny</td>
+<td valign="middle" style="#25">Meridian Cumberland Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">6.65</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.1</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">18 Oct 2026</td>
+<td valign="middle" style="#30">MRN10110960</td>
+<td valign="middle" style="#30">Murray, Geraldine</td>
+<td valign="middle" style="#30">Meridian Sonoran Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#44">8.96</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">20.9</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">21 Oct 2026</td>
+<td valign="middle" style="#25">MRN10074328</td>
+<td valign="middle" style="#25">Collins, Gerald</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">5.66</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">12.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">22 Oct 2026</td>
+<td valign="middle" style="#30">MRN10080750</td>
+<td valign="middle" style="#30">Castro, Dmitri</td>
+<td valign="middle" style="#30">Meridian Trinity Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.85</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">9.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10047880</td>
+<td valign="middle" style="#25">Hunter, Matthew</td>
+<td valign="middle" style="#25">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#33">6.98</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">0.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10110694</td>
+<td valign="middle" style="#30">Le, Ralph</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">5.89</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">23.4</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">24 Oct 2026</td>
+<td valign="middle" style="#25">MRN10001558</td>
+<td valign="middle" style="#25">Anderson, Luke</td>
+<td valign="middle" style="#25">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#44">8.96</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.4</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">26 Oct 2026</td>
+<td valign="middle" style="#30">MRN10006688</td>
+<td valign="middle" style="#30">Ali, Henry</td>
+<td valign="middle" style="#30">Meridian Front Range Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.3</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">33.9</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10066538</td>
+<td valign="middle" style="#25">Allen, Aiden</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#38">9.1</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">23.1</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10037848</td>
+<td valign="middle" style="#30">Wang, Gladys</td>
+<td valign="middle" style="#30">Meridian Puget Sound Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">5.86</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">5.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">27 Oct 2026</td>
+<td valign="middle" style="#25">MRN10081396</td>
+<td valign="middle" style="#25">Abebe, Carlos</td>
+<td valign="middle" style="#25">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">6.39</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">33.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10086184</td>
+<td valign="middle" style="#30">Butler, Camila</td>
+<td valign="middle" style="#30">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">6.93</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">44.5</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10024054</td>
+<td valign="middle" style="#25">Patterson, Stephen</td>
+<td valign="middle" style="#25">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#34">6.33</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">19.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10033554</td>
+<td valign="middle" style="#30">Richards, Amber</td>
+<td valign="middle" style="#30">Meridian Mission Bay Surgery Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#36">8.4</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">4.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">28 Oct 2026</td>
+<td valign="middle" style="#25">MRN10030552</td>
+<td valign="middle" style="#25">Hernandez, Steven</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.5</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">23.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10078622</td>
+<td valign="middle" style="#30">Perez, Mason</td>
+<td valign="middle" style="#30">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.68</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">19.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">29 Oct 2026</td>
+<td valign="middle" style="#25">MRN10088160</td>
+<td valign="middle" style="#25">Kaur, Victoria</td>
+<td valign="middle" style="#25">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.68</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">1.3</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10083486</td>
+<td valign="middle" style="#30">Willis, Christian</td>
+<td valign="middle" style="#30">Meridian Trinity Clinic</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#27">7.81</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">26.2</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">30 Oct 2026</td>
+<td valign="middle" style="#25">MRN10113810</td>
+<td valign="middle" style="#25">Alexander, Douglas</td>
+<td valign="middle" style="#25">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#27">7.64</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">21.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">31 Oct 2026</td>
+<td valign="middle" style="#30">MRN10029108</td>
+<td valign="middle" style="#30">Fisher, Alice</td>
+<td valign="middle" style="#30">Meridian Hudson Valley Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#33">7.2</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">0.2</td>
+</tr>
+<tr style="#39">
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+</tr>
+<tr style="#41">
+<td style="#13">&nbsp;</td>
+<td colspan="4" valign="middle" style="#42">44 results  |  averages</td>
+<td style="#13">&nbsp;</td>
+<td colspan="2" valign="middle" style="#43">7.35</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#43">17.0</td>
+</tr>
+<tr style="#18">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#19">
+<td colspan="10" valign="middle" style="#20">Lactate  (reference  0.5 to  2 mmol/L)</td>
+</tr>
+<tr style="#21">
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#22">Date</td>
+<td valign="bottom" style="#22">MRN</td>
+<td valign="bottom" style="#22">Patient</td>
+<td valign="bottom" style="#22">Facility</td>
+<td valign="bottom" style="#22">Flag</td>
+<td colspan="2" valign="bottom" style="#23">Result</td>
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#23">Turnaround (h)</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">12 Oct 2026</td>
+<td valign="middle" style="#25">MRN10079534</td>
+<td valign="middle" style="#25">Rose, Ethan</td>
+<td valign="middle" style="#25">Meridian North Star Hospital</td>
+<td valign="middle" style="#26">High</td>
+<td colspan="2" valign="middle" style="#45">3.82</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">1.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">15 Oct 2026</td>
+<td valign="middle" style="#30">MRN10079534</td>
+<td valign="middle" style="#30">Rose, Ethan</td>
+<td valign="middle" style="#30">Meridian North Star Hospital</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">2.12</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">1.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">26 Oct 2026</td>
+<td valign="middle" style="#25">MRN10088160</td>
+<td valign="middle" style="#25">Kaur, Victoria</td>
+<td valign="middle" style="#25">Meridian Biscayne Hospital</td>
+<td valign="middle" style="#46">Critical</td>
+<td colspan="2" valign="middle" style="#38">5.11</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">0.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10016378</td>
+<td valign="middle" style="#30">Torres, Wanda</td>
+<td valign="middle" style="#30">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#31">High</td>
+<td colspan="2" valign="middle" style="#34">2.32</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">1.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">29 Oct 2026</td>
+<td valign="middle" style="#25">MRN10104994</td>
+<td valign="middle" style="#25">Richardson, Noor</td>
+<td valign="middle" style="#25">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#46">Critical</td>
+<td colspan="2" valign="middle" style="#47">4.48</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">0.3</td>
+</tr>
+<tr style="#39">
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+</tr>
+<tr style="#41">
+<td style="#13">&nbsp;</td>
+<td colspan="4" valign="middle" style="#42">5 results  |  averages</td>
+<td style="#13">&nbsp;</td>
+<td colspan="2" valign="middle" style="#43">3.57</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#43">0.9</td>
+</tr>
+<tr style="#18">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#19">
+<td colspan="10" valign="middle" style="#20">Vitamin D, 25-hydroxy  (reference  30 to  100 ng/mL)</td>
+</tr>
+<tr style="#21">
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#22">Date</td>
+<td valign="bottom" style="#22">MRN</td>
+<td valign="bottom" style="#22">Patient</td>
+<td valign="bottom" style="#22">Facility</td>
+<td valign="bottom" style="#22">Flag</td>
+<td colspan="2" valign="bottom" style="#23">Result</td>
+<td style="#13">&nbsp;</td>
+<td valign="bottom" style="#23">Turnaround (h)</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">1 Oct 2026</td>
+<td valign="middle" style="#25">MRN10015998</td>
+<td valign="middle" style="#25">O'Brien, Adam</td>
+<td valign="middle" style="#25">Meridian Bayou Medical Center</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#38">29.03</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">21.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">2 Oct 2026</td>
+<td valign="middle" style="#30">MRN10021774</td>
+<td valign="middle" style="#30">Romero, Erin</td>
+<td valign="middle" style="#30">Meridian Harbor Medical Center</td>
+<td valign="middle" style="#49">Critical</td>
+<td colspan="2" valign="middle" style="#34">6.0</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">14.4</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">7 Oct 2026</td>
+<td valign="middle" style="#25">MRN10073074</td>
+<td valign="middle" style="#25">White, Valentina</td>
+<td valign="middle" style="#25">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#27">16.43</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">26.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">8 Oct 2026</td>
+<td valign="middle" style="#30">MRN10013718</td>
+<td valign="middle" style="#30">Reynolds, Adam</td>
+<td valign="middle" style="#30">Meridian Lakeshore Surgery Center</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#36">22.32</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">49.6</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">10 Oct 2026</td>
+<td valign="middle" style="#25">MRN10027056</td>
+<td valign="middle" style="#25">Knight, Eugene</td>
+<td valign="middle" style="#25">Meridian Cuyahoga Hospital</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#38">29.66</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">21.8</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">12 Oct 2026</td>
+<td valign="middle" style="#30">MRN10071668</td>
+<td valign="middle" style="#30">Hudson, Penelope</td>
+<td valign="middle" style="#30">Meridian Genesee Clinic</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#44">28.49</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">28.7</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10062244</td>
+<td valign="middle" style="#25">Khan, William</td>
+<td valign="middle" style="#25">Meridian Trinity Clinic</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#44">26.53</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">39.2</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">13 Oct 2026</td>
+<td valign="middle" style="#30">MRN10073910</td>
+<td valign="middle" style="#30">Hart, Lois</td>
+<td valign="middle" style="#30">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#33">13.51</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">21.7</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10112442</td>
+<td valign="middle" style="#25">Peterson, Denise</td>
+<td valign="middle" style="#25">Meridian Hudson Valley Hospital</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#27">19.8</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#28">39.7</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10074290</td>
+<td valign="middle" style="#30">Washington, Ivan</td>
+<td valign="middle" style="#30">Meridian Hill Country Hospital</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#38">29.05</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">24.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">14 Oct 2026</td>
+<td valign="middle" style="#25">MRN10020216</td>
+<td valign="middle" style="#25">Morgan, Aaron</td>
+<td valign="middle" style="#25">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#33">15.16</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">13.4</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10050502</td>
+<td valign="middle" style="#30">Wells, Laura</td>
+<td valign="middle" style="#30">Meridian Peachtree Hospital</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#33">14.11</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">22.3</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">17 Oct 2026</td>
+<td valign="middle" style="#25">MRN10032680</td>
+<td valign="middle" style="#25">Patterson, Jordan</td>
+<td valign="middle" style="#25">Meridian Cuyahoga Hospital</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#27">19.82</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">3.0</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">19 Oct 2026</td>
+<td valign="middle" style="#30">MRN10094316</td>
+<td valign="middle" style="#30">Soto, Monica</td>
+<td valign="middle" style="#30">Meridian Pacific Medical Center</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#33">11.74</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">37.0</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">20 Oct 2026</td>
+<td valign="middle" style="#25">MRN10062548</td>
+<td valign="middle" style="#25">Cook, Aisha</td>
+<td valign="middle" style="#25">Meridian Genesee Clinic</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#27">15.59</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">11.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">24 Oct 2026</td>
+<td valign="middle" style="#30">MRN10075810</td>
+<td valign="middle" style="#30">Lopez, Vikram</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#27">17.81</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">11.1</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">29 Oct 2026</td>
+<td valign="middle" style="#25">MRN10013756</td>
+<td valign="middle" style="#25">White, Gary</td>
+<td valign="middle" style="#25">Meridian Three Rivers Urgent Care</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#44">28.58</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">21.6</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">31 Oct 2026</td>
+<td valign="middle" style="#30">MRN10023522</td>
+<td valign="middle" style="#30">Jenkins, Joan</td>
+<td valign="middle" style="#30">Meridian Trinity Clinic</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#27">16.73</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#37">29.8</td>
+</tr>
+<tr style="#24">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#25">MRN10051148</td>
+<td valign="middle" style="#25">Knight, Gabriel</td>
+<td valign="middle" style="#25">Meridian Front Range Hospital</td>
+<td valign="middle" style="#48">Low</td>
+<td colspan="2" valign="middle" style="#44">27.09</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#35">9.9</td>
+</tr>
+<tr style="#24">
+<td style="#29">&nbsp;</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#30">MRN10011400</td>
+<td valign="middle" style="#30">Rivera, Veronica</td>
+<td valign="middle" style="#30">Meridian Lakeshore Hospital</td>
+<td valign="middle" style="#50">Low</td>
+<td colspan="2" valign="middle" style="#27">15.6</td>
+<td style="#29">&nbsp;</td>
+<td valign="middle" style="#32">14.5</td>
+</tr>
+<tr style="#39">
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+<td style="#40">&nbsp;</td>
+</tr>
+<tr style="#41">
+<td style="#13">&nbsp;</td>
+<td colspan="4" valign="middle" style="#42">20 results  |  averages</td>
+<td style="#13">&nbsp;</td>
+<td colspan="2" valign="middle" style="#43">20.15</td>
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#43">23.1</td>
+</tr>
+<tr style="#12">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#51">
+<td colspan="5" valign="top" style="#52">Meridian Health Laboratory  |  synthetic sample data</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td colspan="3" valign="top" style="#53">Page 1 of 1</td>
+</tr>
+</table>
+</body>
+</html>
+

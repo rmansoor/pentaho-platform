@@ -1,0 +1,661 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 540pt
+#2 width: 4pt
+#3 width: 48pt
+#4 width: 68pt
+#5 width: 94pt
+#6 width: 46pt
+#7 width: 90pt
+#8 width: 70pt
+#9 width: 110pt
+#10 width: 6pt
+#11 height: 30pt
+#12 color: #312e81; font-size: 22pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#13 font-size: 1pt
+#14 color: #5b6b7b; font-size: 11pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#15 height: 4pt
+#16 height: 20pt
+#17 color: #312e81; font-size: 12pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#18 height: 17pt
+#19 font-size: 1pt; border-bottom: 1pt solid #312e81
+#20 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#21 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#22 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: center; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#23 height: 18pt
+#24 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#25 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#26 font-size: 1pt; background-color: #f5f3ff
+#27 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#28 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#29 height: 3pt
+#30 height: 12pt
+#31 width: 147px; height: 16px
+#32 height: 14pt
+#33 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#34 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#7" />
+<col style="#8" />
+<col style="#2" />
+<col style="#9" />
+<col style="#10" />
+<tr style="#11">
+<td colspan="7" valign="middle" style="#12">Support Tickets</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td colspan="10" valign="top" style="#14">Juniper Cloud BV  |  26 tickets, 22 within the service level</td>
+</tr>
+<tr style="#15">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td colspan="10" valign="middle" style="#17">High  (6)</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#20">Ticket</td>
+<td valign="bottom" style="#20">Opened</td>
+<td valign="bottom" style="#20">Category</td>
+<td valign="bottom" style="#20">Channel</td>
+<td valign="bottom" style="#20">Agent</td>
+<td valign="bottom" style="#21">Solved in (h)</td>
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#22">Satisfaction (1 to 5)</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">15900</td>
+<td valign="middle" style="#24">6 Nov 2026</td>
+<td valign="middle" style="#24">Bug report</td>
+<td valign="middle" style="#24">Email</td>
+<td valign="middle" style="#24">Elena Brown</td>
+<td valign="middle" style="#25">36.9</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">14932</td>
+<td valign="middle" style="#27">14 Sep 2026</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Chat</td>
+<td valign="middle" style="#27">Daniel Moreau</td>
+<td valign="middle" style="#28">14.2</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">13937</td>
+<td valign="middle" style="#24">20 Jul 2026</td>
+<td valign="middle" style="#24">Bug report</td>
+<td valign="middle" style="#24">Email</td>
+<td valign="middle" style="#24">Wei Kim</td>
+<td valign="middle" style="#25">253.5</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">11041</td>
+<td valign="middle" style="#27">18 Jan 2026</td>
+<td valign="middle" style="#27">Integrations</td>
+<td valign="middle" style="#27">Chat</td>
+<td valign="middle" style="#27">Aisha Okafor</td>
+<td valign="middle" style="#28">10.2</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">7206</td>
+<td valign="middle" style="#24">13 Mar 2025</td>
+<td valign="middle" style="#24">Performance</td>
+<td valign="middle" style="#24">Chat</td>
+<td valign="middle" style="#24">Kenji Novak</td>
+<td valign="middle" style="#25">5.3</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#27">7191</td>
+<td rowspan="3" valign="middle" style="#27">12 Mar 2025</td>
+<td rowspan="3" valign="middle" style="#27">Account access</td>
+<td rowspan="3" valign="middle" style="#27">Portal</td>
+<td rowspan="3" valign="middle" style="#27">Quinn Walker</td>
+<td rowspan="3" valign="middle" style="#28">46.7</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td valign="top" style="#27"><img border="0" style="#31" /></td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td colspan="10" valign="middle" style="#17">Normal  (18)</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#20">Ticket</td>
+<td valign="bottom" style="#20">Opened</td>
+<td valign="bottom" style="#20">Category</td>
+<td valign="bottom" style="#20">Channel</td>
+<td valign="bottom" style="#20">Agent</td>
+<td valign="bottom" style="#21">Solved in (h)</td>
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#22">Satisfaction (1 to 5)</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">15393</td>
+<td valign="middle" style="#24">10 Oct 2026</td>
+<td valign="middle" style="#24">How-to question</td>
+<td valign="middle" style="#24">Chat</td>
+<td valign="middle" style="#24">Wei Kim</td>
+<td valign="middle" style="#25">17.0</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">15267</td>
+<td valign="middle" style="#27">4 Oct 2026</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Portal</td>
+<td valign="middle" style="#27">Diego Nguyen</td>
+<td valign="middle" style="#28">58.2</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">13735</td>
+<td rowspan="3" valign="middle" style="#24">9 Jul 2026</td>
+<td rowspan="3" valign="middle" style="#24">How-to question</td>
+<td rowspan="3" valign="middle" style="#24">Email</td>
+<td rowspan="3" valign="middle" style="#24">Freya Costa</td>
+<td rowspan="3" valign="middle" style="#25">18.7</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">13512</td>
+<td valign="middle" style="#27">24 Jun 2026</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Chat</td>
+<td valign="middle" style="#27">Quinn Haddad</td>
+<td valign="middle" style="#28">5.2</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">11987</td>
+<td rowspan="3" valign="middle" style="#24">22 Mar 2026</td>
+<td rowspan="3" valign="middle" style="#24">Feature request</td>
+<td rowspan="3" valign="middle" style="#24">Portal</td>
+<td rowspan="3" valign="middle" style="#24">Diego Nguyen</td>
+<td rowspan="3" valign="middle" style="#25">13.9</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">11806</td>
+<td valign="middle" style="#27">12 Mar 2026</td>
+<td valign="middle" style="#27">Billing</td>
+<td valign="middle" style="#27">Chat</td>
+<td valign="middle" style="#27">Aisha Okafor</td>
+<td valign="middle" style="#28">60.5</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">10930</td>
+<td valign="middle" style="#24">12 Jan 2026</td>
+<td valign="middle" style="#24">Performance</td>
+<td valign="middle" style="#24">Email</td>
+<td valign="middle" style="#24">Avery Kim</td>
+<td valign="middle" style="#25">25.8</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">10926</td>
+<td valign="middle" style="#27">12 Jan 2026</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Chat</td>
+<td valign="middle" style="#27">Mateo Moreau</td>
+<td valign="middle" style="#28">15.8</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">10780</td>
+<td rowspan="3" valign="middle" style="#24">3 Jan 2026</td>
+<td rowspan="3" valign="middle" style="#24">Bug report</td>
+<td rowspan="3" valign="middle" style="#24">Portal</td>
+<td rowspan="3" valign="middle" style="#24">Freya Costa</td>
+<td rowspan="3" valign="middle" style="#25">122.6</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">10284</td>
+<td valign="middle" style="#27">24 Nov 2025</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Email</td>
+<td valign="middle" style="#27">Kenji Novak</td>
+<td valign="middle" style="#28">10.5</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">9203</td>
+<td rowspan="3" valign="middle" style="#24">4 Sep 2025</td>
+<td rowspan="3" valign="middle" style="#24">Account access</td>
+<td rowspan="3" valign="middle" style="#24">Chat</td>
+<td rowspan="3" valign="middle" style="#24">Diego Nguyen</td>
+<td rowspan="3" valign="middle" style="#25">34.1</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#27">9136</td>
+<td rowspan="3" valign="middle" style="#27">28 Aug 2025</td>
+<td rowspan="3" valign="middle" style="#27">Bug report</td>
+<td rowspan="3" valign="middle" style="#27">Phone</td>
+<td rowspan="3" valign="middle" style="#27">Freya Costa</td>
+<td rowspan="3" valign="middle" style="#28">53.9</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td valign="top" style="#27"><img border="0" style="#31" /></td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">8482</td>
+<td rowspan="3" valign="middle" style="#24">6 Jul 2025</td>
+<td rowspan="3" valign="middle" style="#24">Integrations</td>
+<td rowspan="3" valign="middle" style="#24">Chat</td>
+<td rowspan="3" valign="middle" style="#24">Quinn Haddad</td>
+<td rowspan="3" valign="middle" style="#25">4.8</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#27">8380</td>
+<td rowspan="3" valign="middle" style="#27">26 Jun 2025</td>
+<td rowspan="3" valign="middle" style="#27">How-to question</td>
+<td rowspan="3" valign="middle" style="#27">Email</td>
+<td rowspan="3" valign="middle" style="#27">Felix Moreau</td>
+<td rowspan="3" valign="middle" style="#28">23.0</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td valign="top" style="#27"><img border="0" style="#31" /></td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">7471</td>
+<td valign="middle" style="#24">10 Apr 2025</td>
+<td valign="middle" style="#24">Account access</td>
+<td valign="middle" style="#24">Email</td>
+<td valign="middle" style="#24">Avery Kim</td>
+<td valign="middle" style="#25">13.7</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#26">&nbsp;</td>
+<td valign="middle" style="#27">7362</td>
+<td valign="middle" style="#27">28 Mar 2025</td>
+<td valign="middle" style="#27">How-to question</td>
+<td valign="middle" style="#27">Portal</td>
+<td valign="middle" style="#27">Felix Moreau</td>
+<td valign="middle" style="#28">11.1</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#24">6909</td>
+<td rowspan="3" valign="middle" style="#24">16 Feb 2025</td>
+<td rowspan="3" valign="middle" style="#24">Billing</td>
+<td rowspan="3" valign="middle" style="#24">Chat</td>
+<td rowspan="3" valign="middle" style="#24">Wei Kim</td>
+<td rowspan="3" valign="middle" style="#25">23.2</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td valign="top" style="#24"><img border="0" style="#31" /></td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#27">6570</td>
+<td rowspan="3" valign="middle" style="#27">16 Jan 2025</td>
+<td rowspan="3" valign="middle" style="#27">Bug report</td>
+<td rowspan="3" valign="middle" style="#27">Email</td>
+<td rowspan="3" valign="middle" style="#27">Daniel Moreau</td>
+<td rowspan="3" valign="middle" style="#28">96.5</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td valign="top" style="#27"><img border="0" style="#31" /></td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td colspan="10" valign="middle" style="#17">Urgent  (2)</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#20">Ticket</td>
+<td valign="bottom" style="#20">Opened</td>
+<td valign="bottom" style="#20">Category</td>
+<td valign="bottom" style="#20">Channel</td>
+<td valign="bottom" style="#20">Agent</td>
+<td valign="bottom" style="#21">Solved in (h)</td>
+<td style="#19">&nbsp;</td>
+<td valign="bottom" style="#22">Satisfaction (1 to 5)</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#13">&nbsp;</td>
+<td valign="middle" style="#24">6822</td>
+<td valign="middle" style="#24">8 Feb 2025</td>
+<td valign="middle" style="#24">How-to question</td>
+<td valign="middle" style="#24">Portal</td>
+<td valign="middle" style="#24">Freya Costa</td>
+<td valign="middle" style="#25">12.3</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#27">6729</td>
+<td rowspan="3" valign="middle" style="#27">28 Jan 2025</td>
+<td rowspan="3" valign="middle" style="#27">Account access</td>
+<td rowspan="3" valign="middle" style="#27">Email</td>
+<td rowspan="3" valign="middle" style="#27">Felix Moreau</td>
+<td rowspan="3" valign="middle" style="#28">115.7</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td valign="top" style="#27"><img border="0" style="#31" /></td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#29">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#30">
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+<td style="#13">&nbsp;</td>
+</tr>
+<tr style="#32">
+<td colspan="6" valign="top" style="#33">Flowboard  |  synthetic sample data</td>
+<td style="#13">&nbsp;</td>
+<td colspan="3" valign="top" style="#34">Page 1 of 1</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes
+--- part image/png
+137 bytes
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes
+--- part image/png
+137 bytes
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes
+--- part image/png
+133 bytes

@@ -1,0 +1,1392 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 720pt
+#2 width: 90pt
+#3 width: 180pt
+#4 height: 46pt
+#5 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#6 height: 15pt
+#7 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#8 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#9 height: 17pt
+#10 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#11 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#12 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#13 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#14 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#15 height: 24pt
+#16 height: 0pt
+#17 font-size: 1pt; border-top: 1pt solid #5b6079
+#18 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#19 font-size: 1pt
+#20 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#21 height: 1pt
+#22 font-size: 1pt; border-top: 2pt solid #1a1d3a
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<tr style="#4">
+<td colspan="7" valign="top" style="#5">Top Products</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#7">Category</td>
+<td valign="top" style="#7">Product</td>
+<td valign="top" style="#7">Brand</td>
+<td valign="top" style="#8">Units</td>
+<td valign="top" style="#8">Net Sales</td>
+<td valign="top" style="#8">Cost</td>
+<td valign="top" style="#8">Returned Lines</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Garden</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Outdoor Lighting</td>
+<td valign="top" style="#11">Oakbarrel Orchard Path Light</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">371</td>
+<td valign="top" style="#12">$32,286</td>
+<td valign="top" style="#12">$17,248</td>
+<td valign="top" style="#12">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Garden Tools</td>
+<td valign="top" style="#13">Marrow Lane Willow Hose Reel</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">302</td>
+<td valign="top" style="#14">$19,461</td>
+<td valign="top" style="#14">$11,123</td>
+<td valign="top" style="#14">15</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Outdoor Lighting</td>
+<td valign="top" style="#11">Oakbarrel Alpine Porch Sconce</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">167</td>
+<td valign="top" style="#12">$17,143</td>
+<td valign="top" style="#12">$8,751</td>
+<td valign="top" style="#12">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Outdoor Lighting</td>
+<td valign="top" style="#13">Fernhill Heritage Lantern</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">429</td>
+<td valign="top" style="#14">$15,352</td>
+<td valign="top" style="#14">$7,240</td>
+<td valign="top" style="#14">26</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Garden Tools</td>
+<td valign="top" style="#11">Plum &amp; Pine Cedar Garden Fork</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">272</td>
+<td valign="top" style="#12">$15,143</td>
+<td valign="top" style="#12">$8,686</td>
+<td valign="top" style="#12">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Outdoor Lighting</td>
+<td valign="top" style="#13">Oakbarrel Slate String Lights</td>
+<td valign="top" style="#13">Oakbarrel</td>
+<td valign="top" style="#14">119</td>
+<td valign="top" style="#14">$10,308</td>
+<td valign="top" style="#14">$5,058</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Garden Tools</td>
+<td valign="top" style="#11">Plum &amp; Pine Cedar Watering Can</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">402</td>
+<td valign="top" style="#12">$9,016</td>
+<td valign="top" style="#12">$5,120</td>
+<td valign="top" style="#12">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Outdoor Lighting</td>
+<td valign="top" style="#13">Kestrel Summit Solar Spotlight</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">471</td>
+<td valign="top" style="#14">$8,632</td>
+<td valign="top" style="#14">$4,101</td>
+<td valign="top" style="#14">29</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Planters &amp; Pots</td>
+<td valign="top" style="#11">Oakbarrel Summit Hanging Basket</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">300</td>
+<td valign="top" style="#12">$8,598</td>
+<td valign="top" style="#12">$4,092</td>
+<td valign="top" style="#12">12</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Garden Tools</td>
+<td valign="top" style="#13">Kestrel Heritage Wheelbarrow</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">170</td>
+<td valign="top" style="#14">$7,924</td>
+<td valign="top" style="#14">$4,586</td>
+<td valign="top" style="#14">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Outdoor Lighting</td>
+<td valign="top" style="#11">Larkfield Home Everyday Post Light</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">104</td>
+<td valign="top" style="#12">$6,257</td>
+<td valign="top" style="#12">$3,153</td>
+<td valign="top" style="#12">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Garden Tools</td>
+<td valign="top" style="#13">Hollow Creek Coastal Hedge Shears</td>
+<td valign="top" style="#13">Hollow Creek</td>
+<td valign="top" style="#14">91</td>
+<td valign="top" style="#14">$5,765</td>
+<td valign="top" style="#14">$3,275</td>
+<td valign="top" style="#14">4</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Planters &amp; Pots</td>
+<td valign="top" style="#11">Hollow Creek Slate Trough Planter</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">93</td>
+<td valign="top" style="#12">$4,664</td>
+<td valign="top" style="#12">$2,481</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Planters &amp; Pots</td>
+<td valign="top" style="#13">Hollow Creek Cedar Window Box</td>
+<td valign="top" style="#13">Hollow Creek</td>
+<td valign="top" style="#14">308</td>
+<td valign="top" style="#14">$4,376</td>
+<td valign="top" style="#14">$2,294</td>
+<td valign="top" style="#14">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Garden Tools</td>
+<td valign="top" style="#11">Fernhill Coastal Trowel Set</td>
+<td valign="top" style="#11">Fernhill</td>
+<td valign="top" style="#12">52</td>
+<td valign="top" style="#12">$4,329</td>
+<td valign="top" style="#12">$2,412</td>
+<td valign="top" style="#12">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Seeds &amp; Bulbs</td>
+<td valign="top" style="#13">Kestrel Ember Herb Seed Pack</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">294</td>
+<td valign="top" style="#14">$3,001</td>
+<td valign="top" style="#14">$1,253</td>
+<td valign="top" style="#14">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Planters &amp; Pots</td>
+<td valign="top" style="#11">Larkfield Home Slate Planter</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">133</td>
+<td valign="top" style="#12">$2,372</td>
+<td valign="top" style="#12">$1,262</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Garden Tools</td>
+<td valign="top" style="#13">Fernhill Copper Pruner</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">196</td>
+<td valign="top" style="#14">$2,314</td>
+<td valign="top" style="#14">$1,163</td>
+<td valign="top" style="#14">12</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Outdoor Lighting</td>
+<td valign="top" style="#11">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">105</td>
+<td valign="top" style="#12">$1,853</td>
+<td valign="top" style="#12">$889</td>
+<td valign="top" style="#12">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Planters &amp; Pots</td>
+<td valign="top" style="#13">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">63</td>
+<td valign="top" style="#14">$1,811</td>
+<td valign="top" style="#14">$844</td>
+<td valign="top" style="#14">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Planters &amp; Pots</td>
+<td valign="top" style="#11">Plum &amp; Pine Cedar Urn</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">113</td>
+<td valign="top" style="#12">$1,676</td>
+<td valign="top" style="#12">$811</td>
+<td valign="top" style="#12">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Seeds &amp; Bulbs</td>
+<td valign="top" style="#13">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">104</td>
+<td valign="top" style="#14">$1,100</td>
+<td valign="top" style="#14">$445</td>
+<td valign="top" style="#14">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Seeds &amp; Bulbs</td>
+<td valign="top" style="#11">Plum &amp; Pine Meadow Wildflower Mix</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">180</td>
+<td valign="top" style="#12">$1,097</td>
+<td valign="top" style="#12">$384</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Planters &amp; Pots</td>
+<td valign="top" style="#13">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">49</td>
+<td valign="top" style="#14">$701</td>
+<td valign="top" style="#14">$326</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Seeds &amp; Bulbs</td>
+<td valign="top" style="#11">Hollow Creek Studio Sunflower Seeds</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">125</td>
+<td valign="top" style="#12">$573</td>
+<td valign="top" style="#12">$246</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Seeds &amp; Bulbs</td>
+<td valign="top" style="#13">Larkfield Home Cedar Tomato Seeds</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">33</td>
+<td valign="top" style="#14">$510</td>
+<td valign="top" style="#14">$179</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Seeds &amp; Bulbs</td>
+<td valign="top" style="#11">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#11">Fernhill</td>
+<td valign="top" style="#12">33</td>
+<td valign="top" style="#12">$498</td>
+<td valign="top" style="#12">$197</td>
+<td valign="top" style="#12">1</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#18">Garden total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">5,079</td>
+<td valign="top" style="#20">$186,759</td>
+<td valign="top" style="#20">$97,619</td>
+<td valign="top" style="#20">218</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Home Decor</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Wall Art</td>
+<td valign="top" style="#11">Plum &amp; Pine Orchard Wall Clock</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">408</td>
+<td valign="top" style="#12">$54,866</td>
+<td valign="top" style="#12">$23,676</td>
+<td valign="top" style="#12">16</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Rugs</td>
+<td valign="top" style="#13">Marrow Lane Slate Area Rug</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">153</td>
+<td valign="top" style="#14">$52,637</td>
+<td valign="top" style="#14">$29,067</td>
+<td valign="top" style="#14">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Rugs</td>
+<td valign="top" style="#11">Plum &amp; Pine Classic Shag Rug</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">144</td>
+<td valign="top" style="#12">$30,636</td>
+<td valign="top" style="#12">$16,191</td>
+<td valign="top" style="#12">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Rugs</td>
+<td valign="top" style="#13">Tidewater Classic Runner</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">257</td>
+<td valign="top" style="#14">$24,491</td>
+<td valign="top" style="#14">$14,827</td>
+<td valign="top" style="#14">21</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Throws &amp; Pillows</td>
+<td valign="top" style="#11">Hollow Creek Coastal Throw Blanket</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">439</td>
+<td valign="top" style="#12">$22,928</td>
+<td valign="top" style="#12">$10,119</td>
+<td valign="top" style="#12">17</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Hollow Creek Ember Floor Pillow</td>
+<td valign="top" style="#13">Hollow Creek</td>
+<td valign="top" style="#14">238</td>
+<td valign="top" style="#14">$20,341</td>
+<td valign="top" style="#14">$9,099</td>
+<td valign="top" style="#14">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Rugs</td>
+<td valign="top" style="#11">Hollow Creek Everyday Kitchen Mat</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">67</td>
+<td valign="top" style="#12">$20,055</td>
+<td valign="top" style="#12">$11,000</td>
+<td valign="top" style="#12">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Plum &amp; Pine Copper Bolster</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">468</td>
+<td valign="top" style="#14">$18,998</td>
+<td valign="top" style="#14">$8,304</td>
+<td valign="top" style="#14">20</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Candles &amp; Scents</td>
+<td valign="top" style="#11">Tidewater Heritage Diffuser</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">713</td>
+<td valign="top" style="#12">$17,539</td>
+<td valign="top" style="#12">$6,445</td>
+<td valign="top" style="#12">22</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Larkfield Home Orchard Cushion Cover</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">209</td>
+<td valign="top" style="#14">$15,207</td>
+<td valign="top" style="#14">$7,439</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Rugs</td>
+<td valign="top" style="#11">Oakbarrel Meadow Round Rug</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">280</td>
+<td valign="top" style="#12">$11,746</td>
+<td valign="top" style="#12">$7,035</td>
+<td valign="top" style="#12">17</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Wall Art</td>
+<td valign="top" style="#13">Fernhill Orchard Canvas Print</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">396</td>
+<td valign="top" style="#14">$8,901</td>
+<td valign="top" style="#14">$4,088</td>
+<td valign="top" style="#14">17</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Rugs</td>
+<td valign="top" style="#11">Larkfield Home Cedar Outdoor Rug</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">177</td>
+<td valign="top" style="#12">$7,567</td>
+<td valign="top" style="#12">$4,427</td>
+<td valign="top" style="#12">7</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">88</td>
+<td valign="top" style="#14">$7,335</td>
+<td valign="top" style="#14">$3,189</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Wall Art</td>
+<td valign="top" style="#11">Oakbarrel Meadow Metal Sign</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">317</td>
+<td valign="top" style="#12">$7,117</td>
+<td valign="top" style="#12">$2,767</td>
+<td valign="top" style="#12">25</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Rugs</td>
+<td valign="top" style="#13">Marrow Lane Juniper Entry Mat</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">65</td>
+<td valign="top" style="#14">$6,494</td>
+<td valign="top" style="#14">$3,819</td>
+<td valign="top" style="#14">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Candles &amp; Scents</td>
+<td valign="top" style="#11">Larkfield Home Studio Wax Melts</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">359</td>
+<td valign="top" style="#12">$4,212</td>
+<td valign="top" style="#12">$1,761</td>
+<td valign="top" style="#12">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Wall Art</td>
+<td valign="top" style="#13">Plum &amp; Pine Heritage Shelf Set</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">152</td>
+<td valign="top" style="#14">$4,205</td>
+<td valign="top" style="#14">$1,878</td>
+<td valign="top" style="#14">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Wall Art</td>
+<td valign="top" style="#11">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">96</td>
+<td valign="top" style="#12">$3,184</td>
+<td valign="top" style="#12">$1,251</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Larkfield Home Studio Knit Throw</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">85</td>
+<td valign="top" style="#14">$2,889</td>
+<td valign="top" style="#14">$1,449</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Candles &amp; Scents</td>
+<td valign="top" style="#11">Fernhill Meadow Soy Candle</td>
+<td valign="top" style="#11">Fernhill</td>
+<td valign="top" style="#12">112</td>
+<td valign="top" style="#12">$1,850</td>
+<td valign="top" style="#12">$789</td>
+<td valign="top" style="#12">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Throws &amp; Pillows</td>
+<td valign="top" style="#13">Oakbarrel Willow Pillow Pair</td>
+<td valign="top" style="#13">Oakbarrel</td>
+<td valign="top" style="#14">44</td>
+<td valign="top" style="#14">$980</td>
+<td valign="top" style="#14">$441</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Candles &amp; Scents</td>
+<td valign="top" style="#11">Tidewater Alpine Candle Trio</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">46</td>
+<td valign="top" style="#12">$875</td>
+<td valign="top" style="#12">$368</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Wall Art</td>
+<td valign="top" style="#13">Tidewater Sage Mirror</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">33</td>
+<td valign="top" style="#14">$834</td>
+<td valign="top" style="#14">$398</td>
+<td valign="top" style="#14">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Candles &amp; Scents</td>
+<td valign="top" style="#11">Tidewater Sage Incense Set</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">62</td>
+<td valign="top" style="#12">$665</td>
+<td valign="top" style="#12">$289</td>
+<td valign="top" style="#12">4</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Candles &amp; Scents</td>
+<td valign="top" style="#13">Fernhill Linen Room Spray</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">50</td>
+<td valign="top" style="#14">$455</td>
+<td valign="top" style="#14">$179</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Wall Art</td>
+<td valign="top" style="#11">Kestrel Ember Tapestry</td>
+<td valign="top" style="#11">Kestrel</td>
+<td valign="top" style="#12">12</td>
+<td valign="top" style="#12">$427</td>
+<td valign="top" style="#12">$185</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Home Decor total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">5,470</td>
+<td valign="top" style="#20">$347,433</td>
+<td valign="top" style="#20">$170,481</td>
+<td valign="top" style="#20">248</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Kitchen</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Small Appliances</td>
+<td valign="top" style="#11">Fernhill Juniper Kettle</td>
+<td valign="top" style="#11">Fernhill</td>
+<td valign="top" style="#12">589</td>
+<td valign="top" style="#12">$70,238</td>
+<td valign="top" style="#12">$44,558</td>
+<td valign="top" style="#12">55</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Knives &amp; Cutlery</td>
+<td valign="top" style="#13">Kestrel Linen Cleaver</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">315</td>
+<td valign="top" style="#14">$49,778</td>
+<td valign="top" style="#14">$27,198</td>
+<td valign="top" style="#14">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Small Appliances</td>
+<td valign="top" style="#11">Marrow Lane Orchard Slow Cooker</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">156</td>
+<td valign="top" style="#12">$38,031</td>
+<td valign="top" style="#12">$23,936</td>
+<td valign="top" style="#12">13</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cookware</td>
+<td valign="top" style="#13">Plum &amp; Pine Studio Dutch Oven</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">116</td>
+<td valign="top" style="#14">$28,235</td>
+<td valign="top" style="#14">$16,572</td>
+<td valign="top" style="#14">7</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Knives &amp; Cutlery</td>
+<td valign="top" style="#11">Hollow Creek Prairie Steak Knife Set</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">285</td>
+<td valign="top" style="#12">$21,239</td>
+<td valign="top" style="#12">$11,494</td>
+<td valign="top" style="#12">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cookware</td>
+<td valign="top" style="#13">Marrow Lane Everyday Stockpot</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">96</td>
+<td valign="top" style="#14">$20,625</td>
+<td valign="top" style="#14">$11,019</td>
+<td valign="top" style="#14">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Knives &amp; Cutlery</td>
+<td valign="top" style="#11">Marrow Lane Alpine Paring Set</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">146</td>
+<td valign="top" style="#12">$19,982</td>
+<td valign="top" style="#12">$9,619</td>
+<td valign="top" style="#12">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cookware</td>
+<td valign="top" style="#13">Kestrel Coastal Sheet Pan Set</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">122</td>
+<td valign="top" style="#14">$18,647</td>
+<td valign="top" style="#14">$10,381</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Knives &amp; Cutlery</td>
+<td valign="top" style="#11">Hollow Creek Coastal Chef Knife</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">230</td>
+<td valign="top" style="#12">$16,527</td>
+<td valign="top" style="#12">$9,006</td>
+<td valign="top" style="#12">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Knives &amp; Cutlery</td>
+<td valign="top" style="#13">Tidewater Ember Knife Block Set</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">422</td>
+<td valign="top" style="#14">$14,884</td>
+<td valign="top" style="#14">$7,286</td>
+<td valign="top" style="#14">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Cookware</td>
+<td valign="top" style="#11">Larkfield Home Orchard Griddle Pan</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">195</td>
+<td valign="top" style="#12">$14,092</td>
+<td valign="top" style="#12">$7,387</td>
+<td valign="top" style="#12">12</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Small Appliances</td>
+<td valign="top" style="#13">Fernhill Sage Coffee Maker</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">278</td>
+<td valign="top" style="#14">$11,547</td>
+<td valign="top" style="#14">$7,419</td>
+<td valign="top" style="#14">39</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Cookware</td>
+<td valign="top" style="#11">Marrow Lane Juniper Roasting Pan</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">149</td>
+<td valign="top" style="#12">$11,491</td>
+<td valign="top" style="#12">$6,019</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cookware</td>
+<td valign="top" style="#13">Tidewater Classic Skillet</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">99</td>
+<td valign="top" style="#14">$11,189</td>
+<td valign="top" style="#14">$6,240</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Small Appliances</td>
+<td valign="top" style="#11">Oakbarrel Classic Air Fryer</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">66</td>
+<td valign="top" style="#12">$10,231</td>
+<td valign="top" style="#12">$7,008</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Knives &amp; Cutlery</td>
+<td valign="top" style="#13">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">181</td>
+<td valign="top" style="#14">$8,823</td>
+<td valign="top" style="#14">$4,503</td>
+<td valign="top" style="#14">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Small Appliances</td>
+<td valign="top" style="#11">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">105</td>
+<td valign="top" style="#12">$7,126</td>
+<td valign="top" style="#12">$4,576</td>
+<td valign="top" style="#12">7</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Food Storage</td>
+<td valign="top" style="#13">Oakbarrel Juniper Glass Jar Set</td>
+<td valign="top" style="#13">Oakbarrel</td>
+<td valign="top" style="#14">269</td>
+<td valign="top" style="#14">$6,053</td>
+<td valign="top" style="#14">$2,822</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Small Appliances</td>
+<td valign="top" style="#11">Oakbarrel Meadow Rice Cooker</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">75</td>
+<td valign="top" style="#12">$4,151</td>
+<td valign="top" style="#12">$2,740</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Small Appliances</td>
+<td valign="top" style="#13">Plum &amp; Pine Willow Blender</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">108</td>
+<td valign="top" style="#14">$3,448</td>
+<td valign="top" style="#14">$2,439</td>
+<td valign="top" style="#14">12</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Food Storage</td>
+<td valign="top" style="#11">Oakbarrel Harbor Bread Box</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">71</td>
+<td valign="top" style="#12">$2,344</td>
+<td valign="top" style="#12">$1,084</td>
+<td valign="top" style="#12">1</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Small Appliances</td>
+<td valign="top" style="#13">Plum &amp; Pine Harbor Stand Mixer</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">34</td>
+<td valign="top" style="#14">$2,117</td>
+<td valign="top" style="#14">$1,431</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Cookware</td>
+<td valign="top" style="#11">Oakbarrel Coastal Saucepan Set</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">35</td>
+<td valign="top" style="#12">$1,996</td>
+<td valign="top" style="#12">$1,152</td>
+<td valign="top" style="#12">4</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Food Storage</td>
+<td valign="top" style="#13">Hollow Creek Cedar Container Set</td>
+<td valign="top" style="#13">Hollow Creek</td>
+<td valign="top" style="#14">110</td>
+<td valign="top" style="#14">$1,823</td>
+<td valign="top" style="#14">$837</td>
+<td valign="top" style="#14">1</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Food Storage</td>
+<td valign="top" style="#11">Tidewater Everyday Pantry Canisters</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">99</td>
+<td valign="top" style="#12">$1,618</td>
+<td valign="top" style="#12">$760</td>
+<td valign="top" style="#12">0</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cookware</td>
+<td valign="top" style="#13">Fernhill Maple Wok</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">36</td>
+<td valign="top" style="#14">$1,488</td>
+<td valign="top" style="#14">$770</td>
+<td valign="top" style="#14">0</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Food Storage</td>
+<td valign="top" style="#11">Kestrel Slate Lunch Box</td>
+<td valign="top" style="#11">Kestrel</td>
+<td valign="top" style="#12">103</td>
+<td valign="top" style="#12">$1,162</td>
+<td valign="top" style="#12">$500</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Food Storage</td>
+<td valign="top" style="#13">Plum &amp; Pine Ember Snack Bags</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">44</td>
+<td valign="top" style="#14">$389</td>
+<td valign="top" style="#14">$185</td>
+<td valign="top" style="#14">0</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#18">Kitchen total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">4,534</td>
+<td valign="top" style="#20">$399,276</td>
+<td valign="top" style="#20">$228,940</td>
+<td valign="top" style="#20">250</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Office &amp; Study</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Desk Accessories</td>
+<td valign="top" style="#11">Plum &amp; Pine Ember Desk Organizer</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">445</td>
+<td valign="top" style="#12">$32,156</td>
+<td valign="top" style="#12">$14,691</td>
+<td valign="top" style="#12">21</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Lamps</td>
+<td valign="top" style="#13">Marrow Lane Heritage Clip Lamp</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">152</td>
+<td valign="top" style="#14">$19,078</td>
+<td valign="top" style="#14">$9,623</td>
+<td valign="top" style="#14">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Lamps</td>
+<td valign="top" style="#11">Larkfield Home Prairie Table Lamp</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">245</td>
+<td valign="top" style="#12">$19,062</td>
+<td valign="top" style="#12">$9,685</td>
+<td valign="top" style="#12">17</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Desk Accessories</td>
+<td valign="top" style="#13">Kestrel Everyday Desk Mat</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">123</td>
+<td valign="top" style="#14">$8,147</td>
+<td valign="top" style="#14">$4,166</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Lamps</td>
+<td valign="top" style="#11">Kestrel Copper Desk Lamp</td>
+<td valign="top" style="#11">Kestrel</td>
+<td valign="top" style="#12">58</td>
+<td valign="top" style="#12">$8,074</td>
+<td valign="top" style="#12">$4,574</td>
+<td valign="top" style="#12">4</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Desk Accessories</td>
+<td valign="top" style="#13">Marrow Lane Ember Pen Cup</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">179</td>
+<td valign="top" style="#14">$7,578</td>
+<td valign="top" style="#14">$3,760</td>
+<td valign="top" style="#14">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Lamps</td>
+<td valign="top" style="#11">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">149</td>
+<td valign="top" style="#12">$5,185</td>
+<td valign="top" style="#12">$2,870</td>
+<td valign="top" style="#12">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Lamps</td>
+<td valign="top" style="#13">Plum &amp; Pine Meadow Floor Lamp</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">132</td>
+<td valign="top" style="#14">$3,480</td>
+<td valign="top" style="#14">$1,980</td>
+<td valign="top" style="#14">9</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Lamps</td>
+<td valign="top" style="#11">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">97</td>
+<td valign="top" style="#12">$2,311</td>
+<td valign="top" style="#12">$1,205</td>
+<td valign="top" style="#12">7</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Desk Accessories</td>
+<td valign="top" style="#13">Fernhill Meadow Monitor Stand</td>
+<td valign="top" style="#13">Fernhill</td>
+<td valign="top" style="#14">56</td>
+<td valign="top" style="#14">$1,702</td>
+<td valign="top" style="#14">$866</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Desk Accessories</td>
+<td valign="top" style="#11">Larkfield Home Juniper Cable Box</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">47</td>
+<td valign="top" style="#12">$775</td>
+<td valign="top" style="#12">$403</td>
+<td valign="top" style="#12">1</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Desk Accessories</td>
+<td valign="top" style="#13">Larkfield Home Juniper Notebook Set</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">66</td>
+<td valign="top" style="#14">$750</td>
+<td valign="top" style="#14">$381</td>
+<td valign="top" style="#14">2</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Office &amp; Study total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">1,749</td>
+<td valign="top" style="#20">$108,299</td>
+<td valign="top" style="#20">$54,205</td>
+<td valign="top" style="#20">93</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Outdoor Living</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Heaters</td>
+<td valign="top" style="#11">Larkfield Home Meadow Fire Column</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">1,297</td>
+<td valign="top" style="#12">$293,135</td>
+<td valign="top" style="#12">$173,621</td>
+<td valign="top" style="#12">78</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Grills &amp; Smokers</td>
+<td valign="top" style="#13">Larkfield Home Meadow Griddle</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">289</td>
+<td valign="top" style="#14">$255,543</td>
+<td valign="top" style="#14">$165,498</td>
+<td valign="top" style="#14">23</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Grills &amp; Smokers</td>
+<td valign="top" style="#11">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#11">Hollow Creek</td>
+<td valign="top" style="#12">160</td>
+<td valign="top" style="#12">$146,064</td>
+<td valign="top" style="#12">$97,558</td>
+<td valign="top" style="#12">17</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Grills &amp; Smokers</td>
+<td valign="top" style="#13">Tidewater Everyday Smoker Box</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">254</td>
+<td valign="top" style="#14">$101,630</td>
+<td valign="top" style="#14">$66,191</td>
+<td valign="top" style="#14">20</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Furniture</td>
+<td valign="top" style="#11">Larkfield Home Copper Lounge Chair</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">145</td>
+<td valign="top" style="#12">$80,387</td>
+<td valign="top" style="#12">$44,866</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Furniture</td>
+<td valign="top" style="#13">Oakbarrel Juniper Dining Set</td>
+<td valign="top" style="#13">Oakbarrel</td>
+<td valign="top" style="#14">131</td>
+<td valign="top" style="#14">$61,413</td>
+<td valign="top" style="#14">$35,513</td>
+<td valign="top" style="#14">11</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Furniture</td>
+<td valign="top" style="#11">Oakbarrel Ember Adirondack Chair</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">179</td>
+<td valign="top" style="#12">$58,935</td>
+<td valign="top" style="#12">$32,816</td>
+<td valign="top" style="#12">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Furniture</td>
+<td valign="top" style="#13">Hollow Creek Orchard Umbrella</td>
+<td valign="top" style="#13">Hollow Creek</td>
+<td valign="top" style="#14">192</td>
+<td valign="top" style="#14">$51,672</td>
+<td valign="top" style="#14">$31,909</td>
+<td valign="top" style="#14">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Heaters</td>
+<td valign="top" style="#11">Marrow Lane Sage Wall Heater</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">172</td>
+<td valign="top" style="#12">$50,307</td>
+<td valign="top" style="#12">$31,829</td>
+<td valign="top" style="#12">10</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Heaters</td>
+<td valign="top" style="#13">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">173</td>
+<td valign="top" style="#14">$44,324</td>
+<td valign="top" style="#14">$28,358</td>
+<td valign="top" style="#14">12</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Grills &amp; Smokers</td>
+<td valign="top" style="#11">Larkfield Home Classic Charcoal Kettle</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">58</td>
+<td valign="top" style="#12">$37,078</td>
+<td valign="top" style="#12">$25,495</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Heaters</td>
+<td valign="top" style="#13">Plum &amp; Pine Coastal Tabletop Heater</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">102</td>
+<td valign="top" style="#14">$34,349</td>
+<td valign="top" style="#14">$21,339</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Hammocks &amp; Swings</td>
+<td valign="top" style="#11">Tidewater Maple Tree Swing</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">120</td>
+<td valign="top" style="#12">$28,784</td>
+<td valign="top" style="#12">$15,673</td>
+<td valign="top" style="#12">11</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Hammocks &amp; Swings</td>
+<td valign="top" style="#13">Marrow Lane Heritage Hanging Chair</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">313</td>
+<td valign="top" style="#14">$26,910</td>
+<td valign="top" style="#14">$15,108</td>
+<td valign="top" style="#14">18</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Grills &amp; Smokers</td>
+<td valign="top" style="#11">Larkfield Home Heritage Pellet Smoker</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">138</td>
+<td valign="top" style="#12">$26,763</td>
+<td valign="top" style="#12">$17,800</td>
+<td valign="top" style="#12">17</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Grills &amp; Smokers</td>
+<td valign="top" style="#13">Tidewater Sage Portable Grill</td>
+<td valign="top" style="#13">Tidewater</td>
+<td valign="top" style="#14">131</td>
+<td valign="top" style="#14">$19,575</td>
+<td valign="top" style="#14">$12,445</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Patio Heaters</td>
+<td valign="top" style="#11">Larkfield Home Summit Propane Heater</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">44</td>
+<td valign="top" style="#12">$19,488</td>
+<td valign="top" style="#12">$11,212</td>
+<td valign="top" style="#12">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Patio Heaters</td>
+<td valign="top" style="#13">Marrow Lane Copper Standing Heater</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">95</td>
+<td valign="top" style="#14">$14,929</td>
+<td valign="top" style="#14">$8,702</td>
+<td valign="top" style="#14">6</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Furniture</td>
+<td valign="top" style="#11">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#11">Kestrel</td>
+<td valign="top" style="#12">54</td>
+<td valign="top" style="#12">$12,994</td>
+<td valign="top" style="#12">$7,599</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Hammocks &amp; Swings</td>
+<td valign="top" style="#13">Larkfield Home Orchard Quilted Hammock</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">100</td>
+<td valign="top" style="#14">$12,947</td>
+<td valign="top" style="#14">$7,125</td>
+<td valign="top" style="#14">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Hammocks &amp; Swings</td>
+<td valign="top" style="#11">Marrow Lane Prairie Porch Swing</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">146</td>
+<td valign="top" style="#12">$12,942</td>
+<td valign="top" style="#12">$7,201</td>
+<td valign="top" style="#12">8</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Grills &amp; Smokers</td>
+<td valign="top" style="#13">Kestrel Slate Grill Cover</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">46</td>
+<td valign="top" style="#14">$12,150</td>
+<td valign="top" style="#14">$8,228</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Patio Furniture</td>
+<td valign="top" style="#11">Marrow Lane Linen Sofa Set</td>
+<td valign="top" style="#11">Marrow Lane</td>
+<td valign="top" style="#12">47</td>
+<td valign="top" style="#12">$10,683</td>
+<td valign="top" style="#12">$6,258</td>
+<td valign="top" style="#12">0</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Furniture</td>
+<td valign="top" style="#13">Marrow Lane Sage Bench</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">76</td>
+<td valign="top" style="#14">$7,607</td>
+<td valign="top" style="#14">$4,813</td>
+<td valign="top" style="#14">4</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Hammocks &amp; Swings</td>
+<td valign="top" style="#11">Tidewater Copper Rope Hammock</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">131</td>
+<td valign="top" style="#12">$5,860</td>
+<td valign="top" style="#12">$3,035</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Patio Furniture</td>
+<td valign="top" style="#13">Plum &amp; Pine Ember Side Table</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">27</td>
+<td valign="top" style="#14">$3,663</td>
+<td valign="top" style="#14">$1,989</td>
+<td valign="top" style="#14">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#11">Hammocks &amp; Swings</td>
+<td valign="top" style="#11">Oakbarrel Studio Hammock Stand</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">49</td>
+<td valign="top" style="#12">$2,933</td>
+<td valign="top" style="#12">$1,539</td>
+<td valign="top" style="#12">1</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Outdoor Living total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">4,669</td>
+<td valign="top" style="#20">$1,433,066</td>
+<td valign="top" style="#20">$883,721</td>
+<td valign="top" style="#20">290</td>
+</tr>
+<tr style="#9">
+<td colspan="7" valign="top" style="#10">Department: Pet</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Cat Trees &amp; Toys</td>
+<td valign="top" style="#11">Plum &amp; Pine Summit Tunnel</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">182</td>
+<td valign="top" style="#12">$12,696</td>
+<td valign="top" style="#12">$6,623</td>
+<td valign="top" style="#12">7</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cat Trees &amp; Toys</td>
+<td valign="top" style="#13">Larkfield Home Summit Toy Mice Set</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">101</td>
+<td valign="top" style="#14">$10,772</td>
+<td valign="top" style="#14">$5,639</td>
+<td valign="top" style="#14">4</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Cat Trees &amp; Toys</td>
+<td valign="top" style="#11">Tidewater Sage Cat Tree</td>
+<td valign="top" style="#11">Tidewater</td>
+<td valign="top" style="#12">421</td>
+<td valign="top" style="#12">$8,272</td>
+<td valign="top" style="#12">$4,147</td>
+<td valign="top" style="#12">23</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Dog Beds &amp; Toys</td>
+<td valign="top" style="#13">Kestrel Linen Chew Toy Set</td>
+<td valign="top" style="#13">Kestrel</td>
+<td valign="top" style="#14">170</td>
+<td valign="top" style="#14">$7,015</td>
+<td valign="top" style="#14">$3,662</td>
+<td valign="top" style="#14">4</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Dog Beds &amp; Toys</td>
+<td valign="top" style="#11">Larkfield Home Sage Orthopedic Bed</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">74</td>
+<td valign="top" style="#12">$5,608</td>
+<td valign="top" style="#12">$2,794</td>
+<td valign="top" style="#12">6</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Cat Trees &amp; Toys</td>
+<td valign="top" style="#13">Larkfield Home Willow Scratching Post</td>
+<td valign="top" style="#13">Larkfield Home</td>
+<td valign="top" style="#14">57</td>
+<td valign="top" style="#14">$5,301</td>
+<td valign="top" style="#14">$2,758</td>
+<td valign="top" style="#14">0</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Dog Beds &amp; Toys</td>
+<td valign="top" style="#11">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#11">Plum &amp; Pine</td>
+<td valign="top" style="#12">61</td>
+<td valign="top" style="#12">$4,113</td>
+<td valign="top" style="#12">$1,986</td>
+<td valign="top" style="#12">2</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Cat Trees &amp; Toys</td>
+<td valign="top" style="#13">Plum &amp; Pine Classic Window Perch</td>
+<td valign="top" style="#13">Plum &amp; Pine</td>
+<td valign="top" style="#14">86</td>
+<td valign="top" style="#14">$3,919</td>
+<td valign="top" style="#14">$1,855</td>
+<td valign="top" style="#14">3</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Dog Beds &amp; Toys</td>
+<td valign="top" style="#11">Oakbarrel Orchard Crate Pad</td>
+<td valign="top" style="#11">Oakbarrel</td>
+<td valign="top" style="#12">103</td>
+<td valign="top" style="#12">$2,899</td>
+<td valign="top" style="#12">$1,377</td>
+<td valign="top" style="#12">5</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#13">Dog Beds &amp; Toys</td>
+<td valign="top" style="#13">Marrow Lane Classic Cooling Mat</td>
+<td valign="top" style="#13">Marrow Lane</td>
+<td valign="top" style="#14">63</td>
+<td valign="top" style="#14">$2,475</td>
+<td valign="top" style="#14">$1,269</td>
+<td valign="top" style="#14">4</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#11">Dog Beds &amp; Toys</td>
+<td valign="top" style="#11">Larkfield Home Prairie Leash</td>
+<td valign="top" style="#11">Larkfield Home</td>
+<td valign="top" style="#12">193</td>
+<td valign="top" style="#12">$2,395</td>
+<td valign="top" style="#12">$1,276</td>
+<td valign="top" style="#12">7</td>
+</tr>
+<tr style="#16">
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+<td style="#17">&nbsp;</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#18">Pet total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">1,511</td>
+<td valign="top" style="#20">$65,464</td>
+<td valign="top" style="#20">$33,385</td>
+<td valign="top" style="#20">65</td>
+</tr>
+<tr style="#21">
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+<td style="#22">&nbsp;</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#18">Grand total</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td valign="top" style="#20">23,012</td>
+<td valign="top" style="#20">$2,540,297</td>
+<td valign="top" style="#20">$1,468,350</td>
+<td valign="top" style="#20">1,164</td>
+</tr>
+</table>
+</body>
+</html>
+

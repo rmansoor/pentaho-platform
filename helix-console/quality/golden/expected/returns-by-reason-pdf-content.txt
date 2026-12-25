@@ -1,0 +1,1554 @@
+pages: 33
+--- page 1
+Returns by Reason
+
+Returned  Product  Channel  Restocked  Refund
+Return Reason: Arrived late
+Nov 30, 2026  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Nov 24, 2026  Marrow Lane Everyday Stockpot  Store  Y  $219.41
+Nov 24, 2026  Tidewater Everyday Smoker Box  Web  Y  $992.14
+Nov 14, 2026  Larkfield Home Meadow Fire  Web  Y  $187.40
+Column
+Nov 5, 2026  Hollow Creek Coastal Throw  Web  Y  $162.15
+Blanket
+Oct 28, 2026  Larkfield Home Meadow Griddle  Store  Y  $734.36
+Oct 17, 2026  Kestrel Ember Tapestry  Store  Y  $37.09
+Sep 12, 2026  Marrow Lane Heritage Hanging  Web  Y  $89.03
+Chair
+Aug 31, 2026  Plum & Pine Ember Desk Organizer  Store  Y  $66.77
+Aug 10, 2026  Tidewater Ember Knife Block Set  Store  Y  $36.03
+Aug 1, 2026  Fernhill Heritage Lantern  Web  Y  $37.09
+Jul 8, 2026  Plum & Pine Copper Bolster  Store  Y  $42.39
+Jul 6, 2026  Larkfield Home Everyday Fire Bowl  Web  Y  $14.83
+Light
+Apr 18, 2026  Plum & Pine Cedar Watering Can  Store  Y  $23.31
+Apr 2, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
+Mar 28, 2026  Larkfield Home Everyday Post Light  Store  Y  $62.53
+Jan 21, 2026  Larkfield Home Slate Planter  Store  Y  $18.54
+Jan 17, 2026  Tidewater Ember Knife Block Set  Web  Y  $36.03
+Jan 5, 2026  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Dec 21, 2025  Larkfield Home Orchard Tulip Bulbs  Store  Y  $22.24
+Dec 16, 2025  Larkfield Home Prairie Leash  Store  Y  $12.71
+Dec 7, 2025  Oakbarrel Classic Air Fryer  Web  Y  $119.24
+Dec 3, 2025  Larkfield Home Meadow Fire  Web  Y  $187.40
+Column
+Nov 29, 2025  Marrow Lane Prairie Framed Print  Store  Y  $33.91
+Nov 20, 2025  Tidewater Sage Mirror  Web  Y  $79.47
+Nov 11, 2025  Marrow Lane Juniper Entry Mat  Web  Y  $82.25
+Oct 5, 2025  Oakbarrel Meadow Rice Cooker  Store  Y  $45.78
+Sep 22, 2025  Oakbarrel Slate String Lights  Web  Y  $89.03
+Sep 17, 2025  Plum & Pine Orchard Wall Clock  Web  Y  $138.85
+Sep 2, 2025  Plum & Pine Ember Desk Organizer  Web  Y  $74.19
+Aug 22, 2025  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Aug 17, 2025  Plum & Pine Orchard Wall Clock  Store  Y  $138.85
+
+
+Returns by Reason  Dec 22, 2026  Page 1 of 33
+--- page 2
+Returned  Product  Channel  Restocked  Refund
+Jun 20, 2025  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Jun 17, 2025  Larkfield Home Heritage Pellet  Store  Y  $202.45
+Smoker
+Jun 12, 2025  Kestrel Slate Grill Cover  Web  Y  $272.41
+May 23, 2025  Tidewater Everyday Smoker Box  Web  Y  $413.39
+May 6, 2025  Tidewater Everyday Smoker Box  Web  Y  $330.71
+Apr 28, 2025  Plum & Pine Cedar Garden Fork  Store  Y  $57.23
+Apr 27, 2025  Larkfield Home Heritage Pellet  Store  Y  $202.45
+Smoker
+Apr 27, 2025  Tidewater Heritage Diffuser  Web  Y  $25.43
+Mar 25, 2025  Hollow Creek Cedar Window Box  Web  Y  $29.66
+Feb 20, 2025  Fernhill Sage Coffee Maker  Web  Y  $67.82
+Jan 24, 2025  Kestrel Summit Solar Spotlight  Web  Y  $19.07
+Jan 24, 2025  Tidewater Alpine Candle Trio  Store  Y  $39.20
+Jan 8, 2025  Fernhill Juniper Kettle  Store  Y  $121.89
+Jan 3, 2025  Tidewater Classic Runner  Web  Y  $149.45
+Dec 23, 2024  Plum & Pine Willow Blender  Store  Y  $24.64
+Dec 16, 2024  Fernhill Copper Pruner  Store  Y  $36.54
+Dec 8, 2024  Oakbarrel Summit Hanging Basket  Store  Y  $23.74
+Nov 30, 2024  Fernhill Juniper Kettle  Store  Y  $243.78
+Nov 30, 2024  Plum & Pine Cedar Garden Fork  Store  Y  $114.46
+Nov 7, 2024  Hollow Creek Coastal Throw  Web  Y  $54.05
+Blanket
+Sep 12, 2024  Tidewater Heritage Diffuser  Web  Y  $25.43
+Aug 15, 2024  Plum & Pine Harbor Stand Mixer  Web  Y  $51.72
+Jul 5, 2024  Tidewater Heritage Diffuser  Store  Y  $25.43
+Jul 3, 2024  Tidewater Sage Portable Grill  Web  Y  $99.72
+Jul 1, 2024  Larkfield Home Juniper Notebook  Store  Y  $11.65
+Set
+Jun 7, 2024  Kestrel Heritage Wheelbarrow  Web  Y  $49.81
+Jun 2, 2024  Hollow Creek Coastal Hedge  Store  Y  $52.57
+Shears
+Jun 1, 2024  Tidewater Heritage Diffuser  Store  Y  $25.43
+May 31, 2024  Marrow Lane Willow Hose Reel  Store  Y  $66.77
+May 30, 2024  Plum & Pine Studio Dutch Oven  Store  Y  $251.21
+May 25, 2024  Plum & Pine Cedar Urn  Store  Y  $46.08
+May 8, 2024  Oakbarrel Slate String Lights  Store  Y  $60.54
+May 4, 2024  Hollow Creek Slate Trough Planter  Store  Y  $36.03
+May 4, 2024  Tidewater Classic Skillet  Web  Y  $114.47
+May 2, 2024  Hollow Creek Coastal Chef Knife  Store  Y  $117.01
+Apr 14, 2024  Marrow Lane Willow Hose Reel  Web  Y  $56.75
+Apr 13, 2024  Plum & Pine Ember Desk Organizer  Web  Y  $74.19
+
+Returns by Reason  Dec 22, 2026  Page 2 of 33
+--- page 3
+Returned  Product  Channel  Restocked  Refund
+Mar 27, 2024  Marrow Lane Heritage Hanging  Store  Y  $89.03
+Chair
+Feb 24, 2024  Kestrel Ember Herb Seed Pack  Store  Y  $10.59
+Feb 18, 2024  Tidewater Everyday Smoker Box  Web  Y  $413.39
+Jan 25, 2024  Plum & Pine Cedar Watering Can  Web  Y  $23.31
+Jan 6, 2024  Tidewater Classic Runner  Store  Y  $254.06
+Dec 13, 2023  Larkfield Home Meadow Fire  Store  Y  $187.40
+Column
+Dec 4, 2023  Marrow Lane Alpine Paring Set  Web  Y  $279.82
+Nov 25, 2023  Hollow Creek Copper Gas Grill  Store  Y  $1,884.66
+Nov 12, 2023  Oakbarrel Ember Adirondack Chair  Store  Y  $342.37
+Nov 11, 2023  Oakbarrel Meadow Round Rug  Store  Y  $69.52
+Nov 7, 2023  Marrow Lane Sage Wall Heater  Web  Y  $303.15
+Oct 27, 2023  Hollow Creek Prairie Steak Knife  Web  Y  $75.25
+Set
+Oct 10, 2023  Hollow Creek Everyday Kitchen Mat  Store  Y  $623.26
+Oct 5, 2023  Marrow Lane Prairie Porch Swing  Web  Y  $91.15
+Sep 8, 2023  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Sep 6, 2023  Oakbarrel Meadow Round Rug  Store  Y  $43.45
+Aug 26, 2023  Larkfield Home Heritage Pellet  Store  Y  $202.45
+Smoker
+Jun 14, 2023  Fernhill Copper Pruner  Store  Y  $12.18
+Jun 14, 2023  Larkfield Home Classic Charcoal  Store  Y  $657.19
+Kettle
+May 26, 2023  Hollow Creek Copper Gas Grill  Store  Y  $753.86
+May 17, 2023  Marrow Lane Orchard Slow Cooker  Store  Y  $200.12
+May 14, 2023  Plum & Pine Willow Blender  Web  Y  $26.28
+May 12, 2023  Kestrel Coastal Sheet Pan Set  Web  Y  $124.65
+May 10, 2023  Fernhill Copper Pruner  Web  Y  $12.18
+May 2, 2023  Plum & Pine Cedar Garden Fork  Web  Y  $171.69
+Apr 17, 2023  Tidewater Maple Tree Swing  Web  Y  $246.97
+Mar 23, 2023  Fernhill Copper Pruner  Store  Y  $22.98
+Mar 19, 2023  Hollow Creek Orchard Umbrella  Web  Y  $280.89
+Mar 18, 2023  Larkfield Home Meadow Fire  Store  Y  $220.99
+Column
+Feb 23, 2023  Hollow Creek Everyday Kitchen Mat  Store  Y  $235.19
+Feb 20, 2023  Tidewater Copper Rope Hammock  Store  Y  $35.19
+Jan 27, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $75.99
+Jan 15, 2023  Larkfield Home Meadow Fire  Store  Y  $176.79
+Column
+Jan 13, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $182.38
+Jan 10, 2023  Fernhill Juniper Kettle  Store  Y  $114.99
+Jan 10, 2023  Larkfield Home Orchard Tulip Bulbs  Web  Y  $10.49
+
+Returns by Reason  Dec 22, 2026  Page 3 of 33
+--- page 4
+Returned  Product  Channel  Restocked  Refund
+Dec 19, 2022  Oakbarrel Meadow Round Rug  Store  Y  $81.98
+Nov 28, 2022  Plum & Pine Willow Blender  Web  Y  $30.99
+Nov 17, 2022  Plum & Pine Coastal Tabletop  Web  Y  $329.99
+Heater
+Nov 15, 2022  Plum & Pine Ember Desk Organizer  Web  Y  $69.99
+Nov 14, 2022  Kestrel Linen Chew Toy Set  Store  Y  $39.99
+Nov 8, 2022  Marrow Lane Juniper Roasting Pan  Store  Y  $224.97
+Oct 20, 2022  Plum & Pine Willow Blender  Store  Y  $30.99
+Sep 19, 2022  Marrow Lane Alpine Paring Set  Web  Y  $131.99
+Aug 26, 2022  Tidewater Copper Rope Hammock  Store  Y  $43.99
+Jul 30, 2022  Tidewater Everyday Smoker Box  Web  Y  $311.99
+Jul 22, 2022  Marrow Lane Juniper Roasting Pan  Store  Y  $119.98
+Jul 21, 2022  Hollow Creek Copper Gas Grill  Store  Y  $568.95
+Jul 14, 2022  Larkfield Home Meadow Fire  Web  Y  $441.98
+Column
+Jul 8, 2022  Marrow Lane Heritage Hanging  Store  Y  $83.99
+Chair
+Jun 20, 2022  Oakbarrel Orchard Path Light  Store  Y  $84.99
+Jun 11, 2022  Plum & Pine Meadow Floor Lamp  Store  Y  $51.98
+May 3, 2022  Fernhill Juniper Kettle  Store  Y  $114.99
+Arrived late  $19,134.33
+total
+Return Reason: Changed mind
+Nov 27, 2026  Tidewater Classic Runner  Store  Y  $99.63
+Nov 17, 2026  Kestrel Everyday Desk Mat  Store  Y  $67.83
+Nov 17, 2026  Oakbarrel Harbor Bread Box  Store  Y  $67.82
+Nov 8, 2026  Marrow Lane Heritage Hanging  Web  Y  $89.03
+Chair
+Oct 30, 2026  Fernhill Juniper Kettle  Store  Y  $243.78
+Oct 29, 2026  Plum & Pine Copper Bolster  Store  Y  $42.39
+Oct 29, 2026  Plum & Pine Orchard Arc Lamp  Web  Y  $24.37
+Oct 28, 2026  Larkfield Home Meadow Fire  Web  Y  $702.75
+Column
+Oct 27, 2026  Marrow Lane Classic Pyramid  Store  Y  $262.87
+Heater
+Oct 21, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
+Oct 13, 2026  Tidewater Maple Tree Swing  Web  Y  $493.94
+Oct 10, 2026  Marrow Lane Willow Hose Reel  Store  Y  $133.54
+Oct 9, 2026  Tidewater Heritage Diffuser  Web  Y  $50.86
+Oct 5, 2026  Larkfield Home Prairie Table Lamp  Store  Y  $72.50
+Sep 30, 2026  Plum & Pine Maple Bread Knife  Store  Y  $39.85
+Sep 27, 2026  Tidewater Sage Cat Tree  Web  Y  $60.39
+Sep 23, 2026  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
+
+Returns by Reason  Dec 22, 2026  Page 4 of 33
+--- page 5
+Returned  Product  Channel  Restocked  Refund
+Sep 13, 2026  Fernhill Linen Room Spray  Store  Y  $19.06
+Sep 13, 2026  Tidewater Everyday Smoker Box  Web  Y  $330.71
+Sep 9, 2026  Plum & Pine Meadow Wildflower  Store  Y  $6.35
+Mix
+Sep 7, 2026  Hollow Creek Ember Floor Pillow  Web  Y  $86.91
+Sep 7, 2026  Tidewater Sage Cat Tree  Store  Y  $20.13
+Sep 3, 2026  Fernhill Sage Coffee Maker  Store  Y  $33.91
+Aug 24, 2026  Tidewater Heritage Diffuser  Store  Y  $50.86
+Aug 23, 2026  Fernhill Copper Pruner  Store  Y  $12.18
+Aug 19, 2026  Oakbarrel Orchard Crate Pad  Store  Y  $57.22
+Jul 19, 2026  Plum & Pine Studio Dutch Oven  Web  Y  $502.42
+Jul 12, 2026  Plum & Pine Maple Bread Knife  Web  Y  $49.81
+Jul 4, 2026  Hollow Creek Copper Gas Grill  Web  Y  $942.33
+Jul 4, 2026  Kestrel Slate Grill Cover  Store  Y  $544.82
+Jul 3, 2026  Plum & Pine Copper Bolster  Web  Y  $33.91
+Jun 25, 2026  Fernhill Heritage Lantern  Store  Y  $29.67
+Jun 25, 2026  Larkfield Home Meadow Griddle  Web  Y  $1,835.90
+Jun 24, 2026  Kestrel Ember Herb Seed Pack  Web  Y  $10.59
+Jun 23, 2026  Hollow Creek Coastal Throw  Store  Y  $54.05
+Blanket
+Jun 19, 2026  Kestrel Ember Herb Seed Pack  Store  Y  $10.59
+Jun 18, 2026  Hollow Creek Orchard Umbrella  Store  Y  $280.89
+Jun 17, 2026  Oakbarrel Summit Hanging Basket  Store  Y  $29.67
+Jun 14, 2026  Oakbarrel Alpine Porch Sconce  Store  Y  $84.79
+Jun 11, 2026  Larkfield Home Everyday Post Light  Store  Y  $62.53
+Jun 7, 2026  Kestrel Heritage Wheelbarrow  Web  Y  $49.81
+Jun 5, 2026  Fernhill Sage Coffee Maker  Store  Y  $84.78
+May 28, 2026  Marrow Lane Prairie Porch Swing  Store  Y  $273.45
+May 17, 2026  Oakbarrel Juniper Dining Set  Store  Y  $486.53
+Apr 30, 2026  Tidewater Willow Plant Stand  Web  Y  $25.21
+Apr 25, 2026  Larkfield Home Meadow Griddle  Store  Y  $917.95
+Apr 19, 2026  Oakbarrel Ember Adirondack Chair  Web  Y  $342.37
+Apr 15, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
+Mar 16, 2026  Marrow Lane Prairie Porch Swing  Store  Y  $72.92
+Mar 15, 2026  Kestrel Summit Solar Spotlight  Store  Y  $19.07
+Feb 27, 2026  Kestrel Summit Solar Spotlight  Store  Y  $30.51
+Feb 25, 2026  Hollow Creek Cedar Window Box  Web  Y  $14.83
+Feb 18, 2026  Kestrel Linen Chew Toy Set  Store  Y  $127.17
+Feb 13, 2026  Hollow Creek Coastal Throw  Store  Y  $54.05
+Blanket
+Feb 7, 2026  Oakbarrel Juniper Glass Jar Set  Web  Y  $20.98
+
+
+Returns by Reason  Dec 22, 2026  Page 5 of 33
+--- page 6
+Returned  Product  Channel  Restocked  Refund
+Feb 2, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
+Jan 31, 2026  Tidewater Ember Knife Block Set  Store  Y  $36.03
+Jan 25, 2026  Fernhill Sage Coffee Maker  Web  Y  $67.82
+Jan 21, 2026  Plum & Pine Harbor Reading Light  Store  Y  $36.03
+Jan 11, 2026  Tidewater Sage Portable Grill  Web  Y  $155.81
+Jan 7, 2026  Fernhill Heritage Lantern  Web  Y  $22.26
+Jan 5, 2026  Plum & Pine Classic Shag Rug  Store  Y  $188.30
+Jan 2, 2026  Oakbarrel Summit Hanging Basket  Store  Y  $29.67
+Dec 30, 2025  Marrow Lane Heritage Clip Lamp  Store  Y  $97.78
+Dec 29, 2025  Larkfield Home Prairie Leash  Web  Y  $10.17
+Dec 27, 2025  Tidewater Sage Mirror  Web  Y  $52.98
+Dec 18, 2025  Oakbarrel Coastal Saucepan Set  Store  Y  $58.29
+Dec 17, 2025  Oakbarrel Willow Pillow Pair  Web  Y  $23.31
+Dec 16, 2025  Hollow Creek Prairie Steak Knife  Store  Y  $56.44
+Set
+Dec 16, 2025  Marrow Lane Orchard Slow Cooker  Store  Y  $250.15
+Dec 15, 2025  Plum & Pine Harbor Reading Light  Web  Y  $27.02
+Dec 14, 2025  Marrow Lane Slate Area Rug  Store  Y  $535.82
+Dec 12, 2025  Oakbarrel Meadow Metal Sign  Store  Y  $23.31
+Dec 10, 2025  Plum & Pine Meadow Floor Lamp  Store  Y  $22.04
+Dec 9, 2025  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Dec 6, 2025  Fernhill Juniper Kettle  Store  Y  $243.78
+Nov 28, 2025  Hollow Creek Copper Gas Grill  Store  Y  $942.33
+Nov 24, 2025  Tidewater Sage Cat Tree  Web  Y  $20.13
+Nov 5, 2025  Tidewater Classic Runner  Store  Y  $79.70
+Nov 4, 2025  Larkfield Home Juniper Cable Box  Store  Y  $13.56
+Nov 1, 2025  Marrow Lane Alpine Paring Set  Store  Y  $139.91
+Nov 1, 2025  Tidewater Classic Skillet  Store  Y  $114.47
+Oct 26, 2025  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Oct 25, 2025  Tidewater Heritage Diffuser  Web  Y  $25.43
+Oct 18, 2025  Larkfield Home Summit Toy Mice  Store  Y  $109.17
+Set
+Oct 16, 2025  Larkfield Home Meadow Griddle  Store  Y  $734.36
+Oct 15, 2025  Tidewater Ember Knife Block Set  Web  Y  $57.65
+Oct 13, 2025  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Oct 13, 2025  Oakbarrel Meadow Metal Sign  Store  Y  $23.31
+Oct 11, 2025  Marrow Lane Classic Pyramid  Web  Y  $262.87
+Heater
+Oct 10, 2025  Plum & Pine Copper Bolster  Store  Y  $84.78
+Oct 10, 2025  Plum & Pine Orchard Wall Clock  Store  Y  $138.85
+
+Returns by Reason  Dec 22, 2026  Page 6 of 33
+--- page 7
+Returned  Product  Channel  Restocked  Refund
+Oct 4, 2025  Tidewater Classic Runner  Web  Y  $99.63
+Sep 30, 2025  Larkfield Home Meadow Griddle  Web  Y  $734.36
+Sep 27, 2025  Tidewater Classic Runner  Store  Y  $99.63
+Sep 19, 2025  Plum & Pine Classic Window Perch  Store  Y  $36.46
+Sep 18, 2025  Plum & Pine Orchard Arc Lamp  Web  Y  $19.50
+Aug 18, 2025  Fernhill Heritage Lantern  Web  Y  $37.09
+Aug 17, 2025  Plum & Pine Maple Bread Knife  Store  Y  $49.81
+Aug 13, 2025  Tidewater Everyday Smoker Box  Web  Y  $330.71
+Aug 8, 2025  Larkfield Home Meadow Griddle  Web  Y  $734.36
+Aug 8, 2025  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Aug 7, 2025  Hollow Creek Cedar Window Box  Web  Y  $14.83
+Aug 4, 2025  Larkfield Home Orchard Quilted  Store  Y  $135.67
+Hammock
+Aug 1, 2025  Plum & Pine Orchard Wall Clock  Web  Y  $138.85
+Jul 29, 2025  Oakbarrel Juniper Dining Set  Store  Y  $486.53
+Jul 29, 2025  Plum & Pine Willow Blender  Web  Y  $32.85
+Jul 27, 2025  Larkfield Home Heritage Pellet  Web  Y  $161.96
+Smoker
+Jul 26, 2025  Marrow Lane Copper Standing  Store  Y  $129.74
+Heater
+Jul 23, 2025  Larkfield Home Meadow Griddle  Store  Y  $917.95
+Jul 16, 2025  Tidewater Classic Runner  Store  Y  $199.26
+Jul 7, 2025  Hollow Creek Prairie Steak Knife  Store  Y  $60.20
+Set
+Jun 25, 2025  Kestrel Summit Solar Spotlight  Store  Y  $19.07
+Jun 25, 2025  Plum & Pine Cedar Watering Can  Web  Y  $23.31
+Jun 23, 2025  Larkfield Home Meadow Fire  Store  Y  $187.40
+Column
+Jun 13, 2025  Larkfield Home Meadow Griddle  Web  Y  $1,468.72
+May 20, 2025  Oakbarrel Ember Adirondack Chair  Store  Y  $684.74
+May 16, 2025  Fernhill Coastal Trowel Set  Store  Y  $87.97
+May 13, 2025  Larkfield Home Meadow Fire  Store  Y  $468.50
+Column
+May 11, 2025  Kestrel Ember Herb Seed Pack  Web  Y  $10.59
+May 11, 2025  Kestrel Heritage Pot Set  Store  Y  $25.22
+May 7, 2025  Oakbarrel Ember Adirondack Chair  Web  Y  $342.37
+May 5, 2025  Tidewater Maple Tree Swing  Web  Y  $246.97
+May 4, 2025  Plum & Pine Meadow Wildflower  Web  Y  $5.40
+Mix
+May 3, 2025  Plum & Pine Ember Side Table  Store  Y  $135.67
+May 1, 2025  Larkfield Home Sage Orthopedic  Store  Y  $77.37
+Bed
+Apr 23, 2025  Fernhill Juniper Kettle  Store  Y  $121.89
+
+
+Returns by Reason  Dec 22, 2026  Page 7 of 33
+--- page 8
+Returned  Product  Channel  Restocked  Refund
+Apr 22, 2025  Plum & Pine Slate Travel Bowl  Store  Y  $110.22
+Apr 8, 2025  Hollow Creek Prairie Steak Knife  Store  Y  $150.50
+Set
+Mar 31, 2025  Hollow Creek Cedar Window Box  Web  Y  $14.83
+Mar 30, 2025  Plum & Pine Meadow Wildflower  Web  Y  $6.35
+Mix
+Mar 21, 2025  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
+Mar 21, 2025  Larkfield Home Prairie Table Lamp  Store  Y  $80.55
+Mar 10, 2025  Fernhill Juniper Kettle  Web  Y  $121.89
+Mar 5, 2025  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Mar 1, 2025  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Feb 26, 2025  Fernhill Copper Pruner  Web  Y  $12.18
+Feb 22, 2025  Marrow Lane Prairie Framed Print  Web  Y  $33.91
+Feb 19, 2025  Marrow Lane Alpine Paring Set  Store  Y  $111.93
+Feb 18, 2025  Plum & Pine Copper Bolster  Store  Y  $42.39
+Feb 16, 2025  Oakbarrel Meadow Metal Sign  Store  Y  $46.62
+Feb 13, 2025  Larkfield Home Everyday Fire Bowl  Web  Y  $18.54
+Light
+Jan 29, 2025  Larkfield Home Studio Wax Melts  Store  Y  $12.18
+Jan 21, 2025  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Jan 9, 2025  Fernhill Orchard Canvas Print  Web  Y  $18.65
+Jan 8, 2025  Oakbarrel Meadow Metal Sign  Web  Y  $18.65
+Jan 7, 2025  Larkfield Home Meadow Fire  Web  Y  $374.80
+Column
+Jan 6, 2025  Tidewater Classic Runner  Store  Y  $59.78
+Jan 5, 2025  Kestrel Summit Solar Spotlight  Store  Y  $19.07
+Dec 26, 2024  Fernhill Juniper Kettle  Store  Y  $121.89
+Dec 23, 2024  Marrow Lane Prairie Framed Print  Store  Y  $33.91
+Dec 22, 2024  Oakbarrel Summit Hanging Basket  Store  Y  $44.50
+Dec 20, 2024  Larkfield Home Meadow Fire  Store  Y  $140.55
+Column
+Dec 17, 2024  Marrow Lane Heritage Hanging  Store  Y  $89.03
+Chair
+Dec 15, 2024  Fernhill Sage Coffee Maker  Store  Y  $31.79
+Dec 9, 2024  Larkfield Home Meadow Fire  Store  Y  $468.50
+Column
+Dec 5, 2024  Tidewater Sage Toaster Oven  Web  Y  $69.95
+Dec 1, 2024  Larkfield Home Prairie Leash  Web  Y  $12.71
+Nov 26, 2024  Kestrel Linen Cleaver  Web  Y  $326.46
+Nov 25, 2024  Larkfield Home Copper Lounge  Web  Y  $575.57
+Chair
+Nov 24, 2024  Fernhill Heritage Lantern  Web  Y  $37.09
+Returns by Reason  Dec 22, 2026  Page 8 of 33
+--- page 9
+Returned  Product  Channel  Restocked  Refund
+Nov 24, 2024  Plum & Pine Classic Shag Rug  Web  Y  $221.53
+Nov 23, 2024  Hollow Creek Cedar Window Box  Web  Y  $14.83
+Nov 23, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Nov 22, 2024  Plum & Pine Cedar Garden Fork  Store  Y  $57.23
+Nov 22, 2024  Plum & Pine Summit Tunnel  Store  Y  $71.01
+Nov 3, 2024  Tidewater Sage Cat Tree  Store  Y  $16.10
+Oct 31, 2024  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Oct 28, 2024  Kestrel Ember Herb Seed Pack  Store  Y  $10.59
+Oct 21, 2024  Plum & Pine Studio Dutch Oven  Store  Y  $251.21
+Oct 15, 2024  Hollow Creek Coastal Throw  Store  Y  $54.05
+Blanket
+Oct 10, 2024  Larkfield Home Meadow Fire  Store  Y  $187.40
+Column
+Oct 4, 2024  Plum & Pine Heritage Shelf Set  Store  Y  $28.61
+Sep 26, 2024  Marrow Lane Juniper Roasting Pan  Store  Y  $79.49
+Sep 24, 2024  Marrow Lane Juniper Roasting Pan  Store  Y  $158.98
+Sep 15, 2024  Tidewater Sage Incense Set  Web  Y  $11.12
+Sep 13, 2024  Hollow Creek Coastal Throw  Store  Y  $54.05
+Blanket
+Sep 11, 2024  Larkfield Home Cedar Outdoor Rug  Web  Y  $44.51
+Sep 2, 2024  Larkfield Home Prairie Table Lamp  Web  Y  $80.55
+Aug 31, 2024  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Aug 16, 2024  Hollow Creek Coastal Throw  Store  Y  $54.05
+Blanket
+Aug 13, 2024  Tidewater Maple Tree Swing  Web  Y  $246.97
+Aug 8, 2024  Plum & Pine Ember Desk Organizer  Web  Y  $59.35
+Aug 3, 2024  Hollow Creek Everyday Kitchen Mat  Store  Y  $311.63
+Jul 30, 2024  Hollow Creek Coastal Throw  Store  Y  $43.24
+Blanket
+Jul 30, 2024  Kestrel Summit Solar Spotlight  Store  Y  $15.26
+Jul 29, 2024  Plum & Pine Studio Dutch Oven  Web  Y  $251.21
+Jul 22, 2024  Fernhill Sage Coffee Maker  Web  Y  $33.91
+Jul 16, 2024  Plum & Pine Copper Bolster  Store  Y  $33.91
+Jul 13, 2024  Marrow Lane Sage Bench  Web  Y  $104.93
+Jul 10, 2024  Tidewater Maple Tree Swing  Store  Y  $246.97
+Jul 6, 2024  Hollow Creek Ember Floor Pillow  Store  Y  $86.91
+Jul 3, 2024  Plum & Pine Willow Blender  Web  Y  $32.85
+Jul 2, 2024  Plum & Pine Coastal Tabletop  Store  Y  $223.86
+Heater
+Jun 25, 2024  Fernhill Juniper Kettle  Store  Y  $121.89
+May 31, 2024  Hollow Creek Ember Floor Pillow  Store  Y  $139.06
+
+
+
+Returns by Reason  Dec 22, 2026  Page 9 of 33
+--- page 10
+Returned  Product  Channel  Restocked  Refund
+May 21, 2024  Larkfield Home Sage Orthopedic  Web  Y  $77.37
+Bed
+May 19, 2024  Marrow Lane Classic Pyramid  Web  Y  $262.87
+Heater
+May 19, 2024  Oakbarrel Meadow Metal Sign  Store  Y  $23.31
+May 13, 2024  Larkfield Home Prairie Table Lamp  Store  Y  $161.10
+May 7, 2024  Larkfield Home Meadow Griddle  Web  Y  $917.95
+Apr 30, 2024  Plum & Pine Cedar Urn  Store  Y  $13.06
+Apr 28, 2024  Plum & Pine Cedar Garden Fork  Web  Y  $48.65
+Apr 14, 2024  Larkfield Home Meadow Fire  Store  Y  $468.50
+Column
+Apr 5, 2024  Kestrel Summit Solar Spotlight  Store  Y  $32.42
+Apr 5, 2024  Marrow Lane Prairie Framed Print  Web  Y  $33.91
+Apr 3, 2024  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
+Mar 20, 2024  Plum & Pine Willow Blender  Store  Y  $65.70
+Mar 10, 2024  Fernhill Sage Coffee Maker  Store  Y  $84.78
+Mar 10, 2024  Plum & Pine Coastal Tabletop  Store  Y  $349.79
+Heater
+Mar 6, 2024  Fernhill Juniper Kettle  Store  Y  $243.78
+Mar 2, 2024  Plum & Pine Maple Bread Knife  Web  Y  $49.81
+Feb 29, 2024  Marrow Lane Classic Pyramid  Store  Y  $262.87
+Heater
+Feb 24, 2024  Fernhill Heritage Lantern  Store  Y  $37.09
+Feb 22, 2024  Oakbarrel Alpine Porch Sconce  Store  Y  $105.99
+Feb 18, 2024  Plum & Pine Orchard Wall Clock  Web  Y  $277.70
+Feb 15, 2024  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Jan 22, 2024  Larkfield Home Studio Wax Melts  Web  Y  $12.18
+Jan 21, 2024  Larkfield Home Meadow Fire  Web  Y  $187.40
+Column
+Jan 19, 2024  Plum & Pine Cedar Watering Can  Store  Y  $23.31
+Jan 14, 2024  Tidewater Sage Cat Tree  Store  Y  $20.13
+Jan 10, 2024  Fernhill Juniper Kettle  Store  Y  $121.89
+Jan 10, 2024  Larkfield Home Prairie Leash  Store  Y  $12.71
+Jan 9, 2024  Larkfield Home Summit Toy Mice  Web  Y  $87.34
+Set
+Jan 4, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Dec 27, 2023  Oakbarrel Orchard Crate Pad  Store  Y  $21.46
+Dec 26, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $48.33
+Dec 23, 2023  Plum & Pine Cedar Watering Can  Store  Y  $23.31
+Dec 20, 2023  Larkfield Home Prairie Leash  Store  Y  $12.71
+Dec 13, 2023  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Dec 12, 2023  Fernhill Juniper Kettle  Web  Y  $243.78
+Dec 3, 2023  Oakbarrel Alpine Porch Sconce  Store  Y  $79.49
+
+Returns by Reason  Dec 22, 2026  Page 10 of 33
+--- page 11
+Returned  Product  Channel  Restocked  Refund
+Dec 3, 2023  Plum & Pine Orchard Arc Lamp  Web  Y  $19.50
+Dec 1, 2023  Hollow Creek Cedar Window Box  Store  Y  $14.83
+Dec 1, 2023  Larkfield Home Studio Wax Melts  Store  Y  $12.18
+Dec 1, 2023  Marrow Lane Orchard Slow Cooker  Store  Y  $250.15
+Nov 25, 2023  Fernhill Orchard Canvas Print  Web  Y  $23.31
+Nov 25, 2023  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Nov 24, 2023  Tidewater Heritage Diffuser  Web  Y  $20.34
+Nov 20, 2023  Marrow Lane Heritage Hanging  Web  Y  $71.22
+Chair
+Nov 20, 2023  Plum & Pine Heritage Shelf Set  Store  Y  $28.61
+Nov 17, 2023  Marrow Lane Classic Pyramid  Web  Y  $788.61
+Heater
+Nov 7, 2023  Plum & Pine Copper Bolster  Store  Y  $42.39
+Nov 3, 2023  Fernhill Sage Coffee Maker  Web  Y  $84.78
+Oct 22, 2023  Marrow Lane Willow Hose Reel  Store  Y  $53.42
+Oct 15, 2023  Tidewater Classic Runner  Web  Y  $79.70
+Oct 11, 2023  Marrow Lane Heritage Clip Lamp  Store  Y  $187.74
+Sep 30, 2023  Larkfield Home Orchard Cushion  Web  Y  $75.25
+Cover
+Sep 29, 2023  Plum & Pine Willow Blender  Store  Y  $32.85
+Sep 26, 2023  Fernhill Orchard Canvas Print  Store  Y  $46.62
+Sep 9, 2023  Tidewater Heritage Diffuser  Store  Y  $25.43
+Sep 7, 2023  Oakbarrel Juniper Dining Set  Store  Y  $486.53
+Sep 2, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $80.55
+Aug 26, 2023  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Aug 21, 2023  Marrow Lane Slate Area Rug  Store  Y  $285.77
+Aug 17, 2023  Tidewater Heritage Diffuser  Store  Y  $25.43
+Aug 6, 2023  Plum & Pine Cedar Garden Fork  Web  Y  $57.23
+Aug 5, 2023  Tidewater Sage Toaster Oven  Web  Y  $139.90
+Jul 30, 2023  Oakbarrel Alpine Porch Sconce  Web  Y  $84.79
+Jul 30, 2023  Plum & Pine Studio Dutch Oven  Store  Y  $251.21
+Jul 29, 2023  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Jul 26, 2023  Tidewater Sage Cat Tree  Store  Y  $20.13
+Jul 24, 2023  Tidewater Sage Cat Tree  Web  Y  $20.13
+Jul 7, 2023  Oakbarrel Meadow Metal Sign  Store  Y  $23.31
+Jun 28, 2023  Larkfield Home Sage Orthopedic  Store  Y  $77.37
+Bed
+Jun 28, 2023  Tidewater Maple Tree Swing  Web  Y  $246.97
+Jun 23, 2023  Hollow Creek Orchard Umbrella  Store  Y  $280.89
+Jun 9, 2023  Kestrel Coastal Sheet Pan Set  Store  Y  $155.81
+Jun 7, 2023  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+
+Returns by Reason  Dec 22, 2026  Page 11 of 33
+--- page 12
+Returned  Product  Channel  Restocked  Refund
+Jun 4, 2023  Tidewater Alpine Candle Trio  Store  Y  $19.60
+Jun 1, 2023  Fernhill Juniper Kettle  Store  Y  $121.89
+May 21, 2023  Marrow Lane Ember Pen Cup  Web  Y  $43.45
+May 16, 2023  Hollow Creek Orchard Umbrella  Store  Y  $280.89
+May 13, 2023  Kestrel Heritage Wheelbarrow  Store  Y  $49.81
+May 8, 2023  Marrow Lane Willow Hose Reel  Store  Y  $66.77
+Apr 30, 2023  Oakbarrel Orchard Path Light  Store  Y  $229.73
+Apr 27, 2023  Oakbarrel Meadow Metal Sign  Store  Y  $46.62
+Apr 24, 2023  Larkfield Home Copper Lounge  Store  Y  $575.57
+Chair
+Apr 23, 2023  Marrow Lane Classic Pyramid  Store  Y  $210.30
+Heater
+Apr 14, 2023  Kestrel Summit Solar Spotlight  Web  Y  $38.14
+Apr 9, 2023  Larkfield Home Summit Propane  Store  Y  $455.79
+Heater
+Apr 1, 2023  Fernhill Sage Coffee Maker  Store  Y  $39.99
+Mar 27, 2023  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Mar 19, 2023  Tidewater Maple Tree Swing  Web  Y  $197.58
+Mar 16, 2023  Fernhill Coastal Trowel Set  Store  Y  $165.98
+Feb 26, 2023  Kestrel Coastal Sheet Pan Set  Store  Y  $146.99
+Feb 21, 2023  Plum & Pine Ember Desk Organizer  Store  Y  $69.99
+Feb 20, 2023  Plum & Pine Maple Bread Knife  Store  Y  $46.99
+Feb 16, 2023  Kestrel Everyday Desk Mat  Store  Y  $63.99
+Feb 4, 2023  Plum & Pine Slate Travel Bowl  Web  Y  $129.98
+Feb 1, 2023  Marrow Lane Heritage Clip Lamp  Web  Y  $122.99
+Jan 31, 2023  Larkfield Home Prairie Table Lamp  Store  Y  $75.99
+Jan 22, 2023  Fernhill Orchard Canvas Print  Web  Y  $21.99
+Jan 19, 2023  Marrow Lane Sage Wall Heater  Web  Y  $285.99
+Jan 19, 2023  Tidewater Classic Runner  Store  Y  $93.99
+Jan 17, 2023  Larkfield Home Meadow Fire  Store  Y  $220.99
+Column
+Jan 9, 2023  Oakbarrel Meadow Metal Sign  Store  Y  $37.38
+Jan 6, 2023  Larkfield Home Studio Wax Melts  Web  Y  $9.77
+Jan 2, 2023  Tidewater Heritage Diffuser  Web  Y  $23.99
+Jan 1, 2023  Kestrel Summit Solar Spotlight  Store  Y  $17.99
+Jan 1, 2023  Tidewater Ember Knife Block Set  Web  Y  $27.19
+Dec 25, 2022  Hollow Creek Coastal Throw  Store  Y  $50.99
+Blanket
+Dec 25, 2022  Larkfield Home Meadow Fire  Store  Y  $176.79
+Column
+Dec 25, 2022  Tidewater Sage Toaster Oven  Store  Y  $49.49
+
+
+
+Returns by Reason  Dec 22, 2026  Page 12 of 33
+--- page 13
+Returned  Product  Channel  Restocked  Refund
+Dec 23, 2022  Larkfield Home Orchard Griddle  Store  Y  $55.99
+Pan
+Dec 11, 2022  Fernhill Juniper Kettle  Store  Y  $114.99
+Dec 9, 2022  Marrow Lane Juniper Entry Mat  Web  Y  $96.99
+Dec 8, 2022  Hollow Creek Coastal Throw  Store  Y  $101.98
+Blanket
+Dec 6, 2022  Plum & Pine Meadow Floor Lamp  Web  Y  $77.97
+Dec 4, 2022  Kestrel Linen Cleaver  Web  Y  $115.49
+Nov 27, 2022  Marrow Lane Juniper Entry Mat  Store  Y  $96.99
+Nov 21, 2022  Marrow Lane Slate Area Rug  Store  Y  $336.99
+Nov 19, 2022  Oakbarrel Juniper Dining Set  Web  Y  $458.99
+Oct 31, 2022  Tidewater Classic Runner  Store  Y  $93.99
+Oct 29, 2022  Fernhill Heritage Lantern  Store  Y  $69.98
+Oct 19, 2022  Tidewater Everyday Smoker Box  Store  Y  $389.99
+Oct 13, 2022  Plum & Pine Studio Dutch Oven  Web  Y  $189.59
+Oct 7, 2022  Fernhill Copper Pruner  Web  Y  $9.19
+Oct 5, 2022  Oakbarrel Orchard Path Light  Web  Y  $169.98
+Oct 1, 2022  Plum & Pine Maple Bread Knife  Store  Y  $46.99
+Sep 22, 2022  Oakbarrel Orchard Path Light  Store  Y  $84.99
+Sep 6, 2022  Oakbarrel Juniper Glass Jar Set  Store  Y  $21.99
+Aug 5, 2022  Oakbarrel Meadow Metal Sign  Web  Y  $21.99
+Jul 30, 2022  Tidewater Sage Cat Tree  Store  Y  $18.99
+Jul 24, 2022  Larkfield Home Prairie Table Lamp  Store  Y  $75.99
+Jul 17, 2022  Larkfield Home Heritage Pellet  Store  Y  $152.79
+Smoker
+Jul 17, 2022  Plum & Pine Orchard Wall Clock  Web  Y  $261.98
+Jul 15, 2022  Larkfield Home Sage Orthopedic  Store  Y  $72.99
+Bed
+Jun 20, 2022  Plum & Pine Ember Desk Organizer  Store  Y  $69.99
+Jun 17, 2022  Larkfield Home Meadow Fire  Store  Y  $441.98
+Column
+Jun 11, 2022  Fernhill Juniper Kettle  Store  Y  $91.99
+Jun 1, 2022  Fernhill Heritage Lantern  Store  Y  $104.97
+May 25, 2022  Fernhill Juniper Kettle  Store  Y  $114.99
+May 24, 2022  Fernhill Sage Coffee Maker  Store  Y  $119.97
+May 13, 2022  Larkfield Home Studio Wax Melts  Store  Y  $11.49
+May 5, 2022  Hollow Creek Coastal Hedge  Store  Y  $49.59
+Shears
+Apr 24, 2022  Larkfield Home Meadow Griddle  Store  Y  $865.99
+Apr 19, 2022  Fernhill Heritage Lantern  Store  Y  $29.74
+Apr 18, 2022  Marrow Lane Willow Hose Reel  Web  Y  $53.54
+Apr 14, 2022  Fernhill Orchard Canvas Print  Store  Y  $17.59
+Apr 13, 2022  Marrow Lane Sage Wall Heater  Store  Y  $228.79
+Returns by Reason  Dec 22, 2026  Page 13 of 33
+--- page 14
+Returned  Product  Channel  Restocked  Refund
+Apr 5, 2022  Fernhill Sage Coffee Maker  Store  Y  $39.99
+Apr 2, 2022  Larkfield Home Everyday Fire Bowl  Store  Y  $23.78
+Light
+Mar 30, 2022  Plum & Pine Classic Shag Rug  Store  Y  $417.98
+Mar 28, 2022  Oakbarrel Ember Adirondack Chair  Store  Y  $645.98
+Mar 26, 2022  Marrow Lane Classic Cooling Mat  Web  Y  $75.98
+Mar 26, 2022  Plum & Pine Copper Bolster  Web  Y  $39.99
+Mar 6, 2022  Larkfield Home Orchard Quilted  Web  Y  $127.99
+Hammock
+Feb 17, 2022  Larkfield Home Meadow Fire  Store  Y  $176.79
+Column
+Feb 6, 2022  Marrow Lane Classic Cooling Mat  Store  Y  $37.99
+Feb 2, 2022  Fernhill Sage Coffee Maker  Web  Y  $79.98
+Feb 2, 2022  Larkfield Home Orchard Griddle  Store  Y  $55.99
+Pan
+Jan 25, 2022  Kestrel Copper Desk Lamp  Store  Y  $137.99
+Changed mind  $52,461.09
+total
+Return Reason: Damaged in shipping
+Nov 24, 2026  Larkfield Home Meadow Fire  Store  N  $702.75
+Column
+Nov 24, 2026  Oakbarrel Meadow Round Rug  Store  N  $34.76
+Nov 23, 2026  Larkfield Home Everyday Fire Bowl  Store  N  $18.54
+Light
+Nov 23, 2026  Tidewater Everyday Smoker Box  Store  N  $413.39
+Nov 17, 2026  Oakbarrel Juniper Dining Set  Web  N  $486.53
+Nov 15, 2026  Fernhill Sage Coffee Maker  Store  N  $42.39
+Nov 15, 2026  Kestrel Ember Tapestry  Web  N  $37.09
+Oct 24, 2026  Marrow Lane Sage Wall Heater  Web  N  $303.15
+Oct 13, 2026  Tidewater Sage Cat Tree  Web  N  $20.13
+Oct 12, 2026  Plum & Pine Orchard Wall Clock  Store  N  $277.70
+Sep 27, 2026  Marrow Lane Prairie Framed Print  Web  N  $33.91
+Sep 14, 2026  Hollow Creek Ember Floor Pillow  Store  N  $86.91
+Sep 13, 2026  Tidewater Everyday Smoker Box  Web  N  $826.78
+Sep 11, 2026  Fernhill Meadow Monitor Stand  Store  N  $27.66
+Sep 7, 2026  Larkfield Home Orchard Cushion  Web  N  $75.25
+Cover
+Sep 5, 2026  Fernhill Juniper Kettle  Web  N  $121.89
+Sep 4, 2026  Fernhill Sage Coffee Maker  Store  N  $84.78
+Sep 3, 2026  Hollow Creek Coastal Throw  Store  N  $54.05
+Blanket
+Aug 22, 2026  Oakbarrel Meadow Metal Sign  Web  N  $37.30
+Aug 22, 2026  Plum & Pine Heritage Shelf Set  Store  N  $28.61
+
+
+Returns by Reason  Dec 22, 2026  Page 14 of 33
+--- page 15
+Returned  Product  Channel  Restocked  Refund
+Aug 1, 2026  Marrow Lane Heritage Hanging  Web  N  $56.98
+Chair
+Jul 25, 2026  Larkfield Home Prairie Table Lamp  Store  N  $161.10
+Jul 16, 2026  Fernhill Copper Pruner  Web  N  $12.18
+Jul 5, 2026  Tidewater Willow Plant Stand  Store  N  $14.83
+Jun 27, 2026  Plum & Pine Meadow Wildflower  Store  N  $6.35
+Mix
+Jun 25, 2026  Larkfield Home Slate Planter  Store  N  $18.54
+Jun 17, 2026  Tidewater Sage Cat Tree  Web  N  $20.13
+Jun 14, 2026  Larkfield Home Meadow Fire  Web  N  $468.50
+Column
+Jun 7, 2026  Plum & Pine Coastal Tabletop  Web  N  $699.58
+Heater
+Jun 4, 2026  Larkfield Home Cedar Tomato  Store  N  $15.89
+Seeds
+Jun 2, 2026  Marrow Lane Heritage Hanging  Web  N  $89.03
+Chair
+Jun 1, 2026  Fernhill Heritage Lantern  Web  N  $74.18
+May 18, 2026  Fernhill Sage Coffee Maker  Web  N  $33.91
+May 12, 2026  Larkfield Home Meadow Griddle  Store  N  $917.95
+May 10, 2026  Hollow Creek Copper Gas Grill  Web  N  $942.33
+May 10, 2026  Kestrel Summit Solar Spotlight  Web  N  $15.26
+May 10, 2026  Plum & Pine Classic Shag Rug  Web  N  $221.53
+May 4, 2026  Fernhill Juniper Kettle  Store  N  $121.89
+Apr 30, 2026  Fernhill Juniper Kettle  Store  N  $121.89
+Apr 20, 2026  Hollow Creek Prairie Steak Knife  Store  N  $75.25
+Set
+Apr 20, 2026  Larkfield Home Orchard Tulip Bulbs  Store  N  $9.45
+Apr 19, 2026  Kestrel Summit Solar Spotlight  Web  N  $16.21
+Apr 3, 2026  Kestrel Summit Solar Spotlight  Store  N  $19.07
+Mar 24, 2026  Fernhill Juniper Kettle  Store  N  $121.89
+Mar 5, 2026  Marrow Lane Willow Hose Reel  Web  N  $53.42
+Mar 5, 2026  Oakbarrel Ember Adirondack Chair  Web  N  $342.37
+Mar 3, 2026  Plum & Pine Orchard Wall Clock  Store  N  $138.85
+Mar 1, 2026  Larkfield Home Orchard Cushion  Store  N  $180.60
+Cover
+Feb 2, 2026  Plum & Pine Meadow Floor Lamp  Store  N  $27.55
+Jan 30, 2026  Oakbarrel Coastal Saucepan Set  Web  N  $58.29
+Jan 29, 2026  Kestrel Slate Lunch Box  Store  N  $23.30
+Jan 28, 2026  Plum & Pine Meadow Floor Lamp  Web  N  $27.55
+Jan 26, 2026  Plum & Pine Harbor Reading Light  Store  N  $36.03
+Jan 11, 2026  Marrow Lane Copper Standing  Store  N  $486.51
+Heater
+
+
+Returns by Reason  Dec 22, 2026  Page 15 of 33
+--- page 16
+Returned  Product  Channel  Restocked  Refund
+Jan 4, 2026  Marrow Lane Classic Pyramid  Store  N  $157.72
+Heater
+Dec 26, 2025  Fernhill Sage Coffee Maker  Store  N  $33.91
+Dec 23, 2025  Kestrel Copper Desk Lamp  Store  N  $146.27
+Dec 9, 2025  Kestrel Linen Cleaver  Store  N  $122.42
+Dec 7, 2025  Oakbarrel Meadow Metal Sign  Store  N  $23.31
+Nov 27, 2025  Fernhill Heritage Lantern  Store  N  $37.09
+Nov 27, 2025  Larkfield Home Orchard Griddle  Web  N  $59.35
+Pan
+Nov 24, 2025  Plum & Pine Orchard Arc Lamp  Web  N  $48.74
+Nov 19, 2025  Marrow Lane Slate Area Rug  Store  N  $357.21
+Nov 16, 2025  Marrow Lane Sage Wall Heater  Web  N  $606.30
+Nov 11, 2025  Oakbarrel Meadow Rice Cooker  Store  N  $114.46
+Nov 6, 2025  Marrow Lane Classic Pyramid  Web  N  $262.87
+Heater
+Nov 3, 2025  Larkfield Home Meadow Fire  Web  N  $234.25
+Column
+Oct 9, 2025  Tidewater Maple Tree Swing  Store  N  $246.97
+Oct 8, 2025  Fernhill Sage Coffee Maker  Store  N  $42.39
+Sep 21, 2025  Hollow Creek Coastal Throw  Store  N  $54.05
+Blanket
+Aug 8, 2025  Fernhill Juniper Kettle  Web  N  $121.89
+Jul 25, 2025  Kestrel Slate Grill Cover  Store  N  $272.41
+Jul 16, 2025  Tidewater Sage Toaster Oven  Store  N  $69.95
+Jul 4, 2025  Larkfield Home Meadow Fire  Store  N  $468.50
+Column
+Jun 27, 2025  Kestrel Cedar Bistro Table  Store  N  $506.66
+Jun 13, 2025  Oakbarrel Juniper Dining Set  Store  N  $486.53
+Jun 6, 2025  Fernhill Copper Pruner  Store  N  $12.18
+May 13, 2025  Plum & Pine Cedar Garden Fork  Web  N  $48.65
+May 6, 2025  Larkfield Home Copper Lounge  Store  N  $575.57
+Chair
+Mar 20, 2025  Hollow Creek Slate Trough Planter  Web  N  $52.99
+Mar 11, 2025  Kestrel Coastal Sheet Pan Set  Web  N  $311.62
+Mar 9, 2025  Larkfield Home Prairie Table Lamp  Store  N  $80.55
+Feb 23, 2025  Plum & Pine Harbor Reading Light  Store  N  $36.03
+Feb 22, 2025  Hollow Creek Coastal Hedge  Web  N  $105.14
+Shears
+Jan 21, 2025  Plum & Pine Ember Desk Organizer  Web  N  $59.35
+Jan 13, 2025  Marrow Lane Everyday Stockpot  Store  N  $219.41
+Jan 8, 2025  Marrow Lane Heritage Hanging  Web  N  $267.09
+Chair
+Jan 6, 2025  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+
+Returns by Reason  Dec 22, 2026  Page 16 of 33
+--- page 17
+Returned  Product  Channel  Restocked  Refund
+Jan 1, 2025  Kestrel Linen Chew Toy Set  Web  N  $31.79
+Dec 28, 2024  Marrow Lane Sage Wall Heater  Web  N  $303.15
+Dec 16, 2024  Hollow Creek Ember Floor Pillow  Store  N  $73.87
+Dec 16, 2024  Marrow Lane Prairie Porch Swing  Web  N  $68.36
+Dec 15, 2024  Hollow Creek Ember Floor Pillow  Web  N  $69.53
+Dec 14, 2024  Fernhill Sage Coffee Maker  Store  N  $31.79
+Dec 14, 2024  Oakbarrel Classic Air Fryer  Web  N  $158.99
+Dec 2, 2024  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+Nov 28, 2024  Marrow Lane Everyday Stockpot  Store  N  $219.41
+Nov 24, 2024  Plum & Pine Summit Tunnel  Store  N  $71.01
+Nov 12, 2024  Tidewater Classic Runner  Store  N  $99.63
+Oct 30, 2024  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+Oct 26, 2024  Plum & Pine Heritage Shelf Set  Store  N  $28.61
+Oct 24, 2024  Oakbarrel Orchard Path Light  Web  N  $72.07
+Oct 8, 2024  Fernhill Sage Coffee Maker  Web  N  $42.39
+Oct 8, 2024  Oakbarrel Juniper Dining Set  Store  N  $486.53
+Oct 6, 2024  Fernhill Sage Coffee Maker  Web  N  $84.78
+Oct 3, 2024  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+Sep 21, 2024  Fernhill Sage Coffee Maker  Web  N  $42.39
+Sep 16, 2024  Marrow Lane Everyday Stockpot  Store  N  $219.41
+Sep 12, 2024  Hollow Creek Copper Gas Grill  Store  N  $942.33
+Sep 7, 2024  Tidewater Everyday Smoker Box  Web  N  $413.39
+Sep 5, 2024  Tidewater Maple Tree Swing  Store  N  $246.97
+Sep 1, 2024  Larkfield Home Cedar Outdoor Rug  Store  N  $44.51
+Aug 28, 2024  Plum & Pine Orchard Arc Lamp  Web  N  $19.50
+Aug 12, 2024  Larkfield Home Meadow Fire  Store  N  $187.40
+Column
+Aug 1, 2024  Hollow Creek Coastal Hedge  Store  N  $65.71
+Shears
+Aug 1, 2024  Marrow Lane Ember Pen Cup  Web  N  $34.76
+Jul 7, 2024  Larkfield Home Meadow Fire  Web  N  $234.25
+Column
+Jul 2, 2024  Larkfield Home Prairie Leash  Store  N  $12.71
+Jun 27, 2024  Larkfield Home Meadow Griddle  Web  N  $734.36
+Jun 6, 2024  Larkfield Home Studio Knit Throw  Web  N  $34.97
+Jun 5, 2024  Plum & Pine Summit Tunnel  Store  N  $71.01
+May 31, 2024  Fernhill Orchard Canvas Print  Store  N  $23.31
+Apr 18, 2024  Larkfield Home Heritage Pellet  Store  N  $202.45
+Smoker
+
+
+
+Returns by Reason  Dec 22, 2026  Page 17 of 33
+--- page 18
+Returned  Product  Channel  Restocked  Refund
+Feb 15, 2024  Larkfield Home Juniper Notebook  Store  N  $34.95
+Set
+Feb 6, 2024  Kestrel Everyday Desk Mat  Store  N  $67.83
+Feb 5, 2024  Larkfield Home Meadow Fire  Web  N  $187.40
+Column
+Jan 31, 2024  Fernhill Juniper Kettle  Store  N  $121.89
+Jan 16, 2024  Plum & Pine Harbor Reading Light  Store  N  $36.03
+Jan 7, 2024  Plum & Pine Summit Tunnel  Store  N  $71.01
+Jan 6, 2024  Fernhill Heritage Lantern  Web  N  $29.67
+Jan 1, 2024  Larkfield Home Orchard Griddle  Web  N  $74.19
+Pan
+Dec 29, 2023  Plum & Pine Heritage Shelf Set  Store  N  $22.89
+Dec 27, 2023  Larkfield Home Orchard Cushion  Store  N  $63.96
+Cover
+Dec 22, 2023  Hollow Creek Copper Gas Grill  Web  N  $1,884.66
+Dec 20, 2023  Fernhill Sage Coffee Maker  Web  N  $84.78
+Dec 11, 2023  Oakbarrel Meadow Round Rug  Store  N  $65.17
+Dec 4, 2023  Plum & Pine Willow Blender  Store  N  $24.64
+Nov 27, 2023  Marrow Lane Juniper Roasting Pan  Store  N  $79.49
+Nov 27, 2023  Plum & Pine Cedar Urn  Web  N  $15.36
+Nov 4, 2023  Plum & Pine Ember Desk Organizer  Store  N  $74.19
+Nov 2, 2023  Larkfield Home Prairie Leash  Store  N  $12.71
+Oct 18, 2023  Marrow Lane Orchard Slow Cooker  Store  N  $250.15
+Oct 11, 2023  Hollow Creek Coastal Throw  Store  N  $108.10
+Blanket
+Oct 9, 2023  Fernhill Juniper Kettle  Store  N  $121.89
+Sep 25, 2023  Oakbarrel Slate String Lights  Store  N  $89.03
+Sep 22, 2023  Fernhill Heritage Lantern  Store  N  $74.18
+Sep 12, 2023  Plum & Pine Classic Shag Rug  Web  N  $177.22
+Sep 10, 2023  Larkfield Home Prairie Table Lamp  Store  N  $241.65
+Sep 3, 2023  Fernhill Copper Pruner  Store  N  $9.74
+Aug 30, 2023  Marrow Lane Ember Pen Cup  Store  N  $43.45
+Aug 25, 2023  Larkfield Home Classic Charcoal  Web  N  $657.19
+Kettle
+Aug 24, 2023  Hollow Creek Orchard Umbrella  Store  N  $280.89
+Jul 18, 2023  Oakbarrel Meadow Metal Sign  Store  N  $23.31
+Jul 8, 2023  Larkfield Home Heritage Pellet  Store  N  $129.57
+Smoker
+Jul 8, 2023  Larkfield Home Orchard Cushion  Store  N  $75.25
+Cover
+Jun 19, 2023  Plum & Pine Copper Bolster  Store  N  $42.39
+Jun 18, 2023  Kestrel Summit Solar Spotlight  Store  N  $38.14
+Jun 11, 2023  Oakbarrel Orchard Path Light  Store  N  $90.09
+
+
+Returns by Reason  Dec 22, 2026  Page 18 of 33
+--- page 19
+Returned  Product  Channel  Restocked  Refund
+May 29, 2023  Fernhill Juniper Kettle  Web  N  $195.02
+May 25, 2023  Tidewater Ember Knife Block Set  Web  N  $36.03
+May 22, 2023  Hollow Creek Cedar Window Box  Store  N  $29.66
+Apr 25, 2023  Plum & Pine Meadow Floor Lamp  Web  N  $55.10
+Apr 17, 2023  Fernhill Sage Coffee Maker  Store  N  $42.39
+Apr 16, 2023  Fernhill Heritage Lantern  Web  N  $31.53
+Apr 2, 2023  Marrow Lane Willow Hose Reel  Web  N  $66.77
+Mar 12, 2023  Hollow Creek Copper Gas Grill  Store  N  $1,507.73
+Mar 11, 2023  Kestrel Copper Desk Lamp  Store  N  $137.99
+Mar 6, 2023  Tidewater Sage Cat Tree  Store  N  $37.98
+Feb 10, 2023  Larkfield Home Meadow Fire  Store  N  $220.99
+Column
+Jan 10, 2023  Plum & Pine Harbor Reading Light  Store  N  $33.99
+Dec 31, 2022  Marrow Lane Heritage Clip Lamp  Store  N  $73.79
+Dec 29, 2022  Larkfield Home Meadow Fire  Store  N  $220.99
+Column
+Dec 28, 2022  Oakbarrel Meadow Metal Sign  Web  N  $16.49
+Dec 26, 2022  Fernhill Juniper Kettle  Store  N  $114.99
+Dec 11, 2022  Oakbarrel Meadow Metal Sign  Store  N  $17.59
+Nov 18, 2022  Oakbarrel Meadow Metal Sign  Store  N  $21.99
+Nov 16, 2022  Tidewater Everyday Smoker Box  Store  N  $311.99
+Sep 24, 2022  Tidewater Sage Cat Tree  Web  N  $18.99
+Sep 1, 2022  Kestrel Cedar Bistro Table  Web  N  $238.99
+Aug 23, 2022  Oakbarrel Slate String Lights  Store  N  $83.99
+Aug 18, 2022  Hollow Creek Orchard Umbrella  Web  N  $264.99
+Jul 28, 2022  Tidewater Sage Cat Tree  Store  N  $18.99
+Jul 24, 2022  Larkfield Home Meadow Griddle  Store  N  $865.99
+Jul 7, 2022  Marrow Lane Slate Area Rug  Store  N  $673.98
+Jun 29, 2022  Tidewater Copper Rope Hammock  Web  N  $43.99
+Jun 11, 2022  Marrow Lane Orchard Slow Cooker  Store  N  $235.99
+May 31, 2022  Oakbarrel Juniper Dining Set  Store  N  $458.99
+May 22, 2022  Larkfield Home Meadow Griddle  Web  N  $865.99
+Apr 27, 2022  Marrow Lane Prairie Porch Swing  Web  N  $85.99
+Apr 16, 2022  Marrow Lane Orchard Slow Cooker  Store  N  $235.99
+Mar 12, 2022  Hollow Creek Copper Gas Grill  Store  N  $888.99
+Feb 10, 2022  Oakbarrel Meadow Rice Cooker  Web  N  $53.99
+Feb 5, 2022  Fernhill Juniper Kettle  Store  N  $229.98
+Feb 3, 2022  Larkfield Home Meadow Fire  Web  N  $530.38
+Column
+Damaged in  $36,264.40
+shipping total
+Return Reason: Defective
+Returns by Reason  Dec 22, 2026  Page 19 of 33
+--- page 20
+Returned  Product  Channel  Restocked  Refund
+Nov 7, 2026  Fernhill Juniper Kettle  Store  N  $243.78
+Oct 25, 2026  Fernhill Sage Coffee Maker  Web  N  $67.82
+Oct 22, 2026  Marrow Lane Copper Standing  Store  N  $162.17
+Heater
+Oct 15, 2026  Hollow Creek Coastal Chef Knife  Web  N  $58.50
+Oct 14, 2026  Larkfield Home Meadow Griddle  Web  N  $1,835.90
+Sep 25, 2026  Marrow Lane Heritage Hanging  Web  N  $89.03
+Chair
+Sep 18, 2026  Fernhill Meadow Soy Candle  Store  N  $16.95
+Sep 13, 2026  Oakbarrel Juniper Glass Jar Set  Store  N  $18.65
+Sep 5, 2026  Plum & Pine Copper Bolster  Store  N  $42.39
+Aug 24, 2026  Fernhill Heritage Lantern  Web  N  $74.18
+Aug 20, 2026  Marrow Lane Alpine Paring Set  Web  N  $139.91
+Jul 19, 2026  Plum & Pine Cedar Watering Can  Store  N  $23.31
+Jul 18, 2026  Oakbarrel Summit Hanging Basket  Web  N  $59.34
+Jul 5, 2026  Larkfield Home Orchard Griddle  Store  N  $74.19
+Pan
+Jul 2, 2026  Kestrel Summit Solar Spotlight  Store  N  $19.07
+Jun 29, 2026  Tidewater Heritage Diffuser  Web  N  $50.86
+Jun 11, 2026  Plum & Pine Classic Shag Rug  Store  N  $221.53
+Jun 6, 2026  Larkfield Home Meadow Griddle  Store  N  $917.95
+May 15, 2026  Plum & Pine Cedar Watering Can  Web  N  $23.31
+Apr 25, 2026  Fernhill Orchard Canvas Print  Web  N  $69.93
+Apr 14, 2026  Tidewater Maple Tree Swing  Web  N  $197.58
+Mar 10, 2026  Oakbarrel Juniper Dining Set  Store  N  $973.06
+Feb 20, 2026  Plum & Pine Maple Bread Knife  Web  N  $79.70
+Feb 15, 2026  Fernhill Orchard Canvas Print  Store  N  $23.31
+Jan 29, 2026  Marrow Lane Everyday Stockpot  Web  N  $438.82
+Jan 28, 2026  Kestrel Summit Solar Spotlight  Web  N  $15.26
+Jan 16, 2026  Fernhill Juniper Kettle  Store  N  $121.89
+Jan 12, 2026  Fernhill Sage Coffee Maker  Web  N  $42.39
+Jan 12, 2026  Plum & Pine Ember Desk Organizer  Web  N  $74.19
+Jan 7, 2026  Hollow Creek Prairie Steak Knife  Web  N  $75.25
+Set
+Jan 4, 2026  Larkfield Home Orchard Griddle  Store  N  $222.57
+Pan
+Dec 22, 2025  Fernhill Juniper Kettle  Web  N  $243.78
+Dec 18, 2025  Tidewater Classic Skillet  Web  N  $114.47
+Dec 14, 2025  Oakbarrel Coastal Saucepan Set  Store  N  $58.29
+Dec 4, 2025  Oakbarrel Juniper Glass Jar Set  Store  N  $23.31
+Nov 22, 2025  Oakbarrel Summit Hanging Basket  Store  N  $29.67
+Nov 20, 2025  Plum & Pine Orchard Wall Clock  Web  N  $416.55
+
+Returns by Reason  Dec 22, 2026  Page 20 of 33
+--- page 21
+Returned  Product  Channel  Restocked  Refund
+Nov 15, 2025  Tidewater Classic Runner  Store  N  $99.63
+Nov 9, 2025  Marrow Lane Slate Area Rug  Store  N  $571.54
+Nov 4, 2025  Larkfield Home Meadow Fire  Web  N  $234.25
+Column
+Oct 22, 2025  Oakbarrel Orchard Path Light  Web  N  $72.07
+Oct 21, 2025  Marrow Lane Everyday Stockpot  Web  N  $219.41
+Oct 9, 2025  Larkfield Home Heritage Pellet  Store  N  $202.45
+Smoker
+Oct 1, 2025  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+Sep 30, 2025  Hollow Creek Orchard Umbrella  Store  N  $842.67
+Sep 30, 2025  Kestrel Summit Solar Spotlight  Store  N  $19.07
+Sep 30, 2025  Oakbarrel Orchard Crate Pad  Store  N  $28.61
+Aug 21, 2025  Kestrel Everyday Desk Mat  Store  N  $67.83
+Aug 13, 2025  Oakbarrel Studio Hammock Stand  Store  N  $40.02
+Jul 19, 2025  Larkfield Home Prairie Table Lamp  Web  N  $80.55
+Jul 9, 2025  Hollow Creek Copper Gas Grill  Store  N  $942.33
+Jul 3, 2025  Oakbarrel Meadow Round Rug  Store  N  $43.45
+Jun 27, 2025  Marrow Lane Heritage Hanging  Store  N  $89.03
+Chair
+Jun 25, 2025  Larkfield Home Prairie Table Lamp  Store  N  $80.55
+Jun 24, 2025  Larkfield Home Meadow Fire  Store  N  $468.50
+Column
+Jun 11, 2025  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+May 4, 2025  Larkfield Home Everyday Fire Bowl  Store  N  $15.76
+Light
+Apr 16, 2025  Kestrel Ember Herb Seed Pack  Web  N  $10.59
+Apr 16, 2025  Plum & Pine Harbor Reading Light  Store  N  $36.03
+Apr 13, 2025  Larkfield Home Heritage Pellet  Store  N  $202.45
+Smoker
+Mar 9, 2025  Fernhill Juniper Kettle  Store  N  $121.89
+Mar 7, 2025  Fernhill Orchard Canvas Print  Web  N  $23.31
+Mar 7, 2025  Tidewater Sage Cat Tree  Web  N  $40.26
+Feb 16, 2025  Fernhill Juniper Kettle  Web  N  $121.89
+Feb 2, 2025  Larkfield Home Meadow Fire  Store  N  $468.50
+Column
+Jan 27, 2025  Fernhill Heritage Lantern  Store  N  $37.09
+Jan 16, 2025  Tidewater Sage Toaster Oven  Web  N  $69.95
+Jan 15, 2025  Marrow Lane Heritage Clip Lamp  Store  N  $130.37
+Jan 5, 2025  Oakbarrel Meadow Metal Sign  Web  N  $23.31
+Dec 23, 2024  Marrow Lane Classic Pyramid  Store  N  $197.15
+Heater
+Nov 21, 2024  Larkfield Home Meadow Fire  Store  N  $234.25
+Column
+Returns by Reason  Dec 22, 2026  Page 21 of 33
+--- page 22
+Returned  Product  Channel  Restocked  Refund
+Oct 28, 2024  Marrow Lane Sage Wall Heater  Store  N  $303.15
+Oct 27, 2024  Oakbarrel Meadow Rice Cooker  Web  N  $45.78
+Oct 12, 2024  Plum & Pine Summit Tunnel  Web  N  $71.01
+Sep 30, 2024  Larkfield Home Summit Toy Mice  Store  N  $218.34
+Set
+Sep 29, 2024  Hollow Creek Ember Floor Pillow  Store  N  $86.91
+Sep 29, 2024  Hollow Creek Orchard Umbrella  Store  N  $280.89
+Sep 18, 2024  Fernhill Juniper Kettle  Store  N  $243.78
+Sep 10, 2024  Marrow Lane Heritage Clip Lamp  Store  N  $117.33
+Aug 18, 2024  Marrow Lane Copper Standing  Store  N  $324.34
+Heater
+Aug 3, 2024  Fernhill Heritage Lantern  Web  N  $89.02
+Jul 29, 2024  Oakbarrel Summit Hanging Basket  Web  N  $29.67
+Jul 25, 2024  Fernhill Juniper Kettle  Web  N  $365.67
+Jul 21, 2024  Larkfield Home Cedar Outdoor Rug  Store  N  $44.51
+Jun 30, 2024  Plum & Pine Harbor Reading Light  Web  N  $36.03
+Jun 30, 2024  Tidewater Sage Cat Tree  Store  N  $40.26
+Jun 17, 2024  Larkfield Home Heritage Pellet  Web  N  $202.45
+Smoker
+May 19, 2024  Larkfield Home Meadow Fire  Web  N  $374.80
+Column
+May 11, 2024  Tidewater Classic Runner  Web  N  $99.63
+May 3, 2024  Tidewater Copper Rope Hammock  Web  N  $46.63
+May 1, 2024  Larkfield Home Copper Lounge  Web  N  $575.57
+Chair
+Apr 18, 2024  Kestrel Coastal Sheet Pan Set  Store  N  $155.81
+Feb 7, 2024  Larkfield Home Prairie Table Lamp  Store  N  $80.55
+Jan 22, 2024  Oakbarrel Meadow Round Rug  Web  N  $43.45
+Jan 15, 2024  Fernhill Orchard Canvas Print  Web  N  $23.31
+Jan 14, 2024  Larkfield Home Cedar Outdoor Rug  Web  N  $35.61
+Jan 9, 2024  Marrow Lane Juniper Entry Mat  Store  N  $102.81
+Jan 2, 2024  Plum & Pine Classic Shag Rug  Web  N  $332.29
+Jan 1, 2024  Plum & Pine Classic Shag Rug  Store  N  $150.64
+Dec 23, 2023  Fernhill Juniper Kettle  Store  N  $121.89
+Dec 13, 2023  Tidewater Heritage Diffuser  Store  N  $25.43
+Nov 28, 2023  Fernhill Meadow Monitor Stand  Web  N  $30.73
+Nov 15, 2023  Fernhill Coastal Trowel Set  Store  N  $70.38
+Nov 15, 2023  Marrow Lane Alpine Paring Set  Store  N  $139.91
+Oct 6, 2023  Oakbarrel Meadow Rice Cooker  Store  N  $57.23
+Sep 26, 2023  Marrow Lane Orchard Slow Cooker  Web  N  $500.30
+Sep 4, 2023  Marrow Lane Classic Cooling Mat  Store  N  $80.54
+Aug 31, 2023  Tidewater Sage Toaster Oven  Web  N  $69.95
+
+Returns by Reason  Dec 22, 2026  Page 22 of 33
+--- page 23
+Returned  Product  Channel  Restocked  Refund
+Aug 22, 2023  Fernhill Sage Coffee Maker  Store  N  $127.17
+Aug 17, 2023  Tidewater Sage Cat Tree  Store  N  $16.10
+Jul 11, 2023  Hollow Creek Cedar Container Set  Web  N  $16.95
+Jul 9, 2023  Marrow Lane Prairie Porch Swing  Store  N  $72.92
+Jun 27, 2023  Oakbarrel Orchard Path Light  Store  N  $90.09
+Jun 13, 2023  Oakbarrel Orchard Path Light  Store  N  $90.09
+Jun 12, 2023  Plum & Pine Ember Desk Organizer  Store  N  $74.19
+Jun 1, 2023  Oakbarrel Alpine Porch Sconce  Web  N  $211.98
+May 2, 2023  Oakbarrel Summit Hanging Basket  Store  N  $59.34
+Apr 22, 2023  Fernhill Sage Coffee Maker  Store  N  $84.78
+Apr 19, 2023  Larkfield Home Studio Wax Melts  Store  N  $12.18
+Jan 26, 2023  Fernhill Sage Coffee Maker  Web  N  $31.99
+Jan 7, 2023  Marrow Lane Heritage Hanging  Store  N  $167.98
+Chair
+Jan 5, 2023  Kestrel Summit Solar Spotlight  Store  N  $17.99
+Jan 2, 2023  Plum & Pine Copper Bolster  Store  N  $79.98
+Dec 26, 2022  Larkfield Home Meadow Fire  Store  N  $132.59
+Column
+Dec 1, 2022  Plum & Pine Orchard Wall Clock  Web  N  $130.99
+Nov 21, 2022  Plum & Pine Meadow Floor Lamp  Store  N  $25.99
+Nov 11, 2022  Fernhill Juniper Kettle  Store  N  $229.98
+Sep 23, 2022  Larkfield Home Meadow Fire  Store  N  $220.99
+Column
+Sep 19, 2022  Tidewater Ember Knife Block Set  Store  N  $33.99
+Sep 9, 2022  Plum & Pine Classic Shag Rug  Store  N  $208.99
+Aug 31, 2022  Marrow Lane Sage Bench  Store  N  $98.99
+Aug 17, 2022  Larkfield Home Classic Charcoal  Store  N  $619.99
+Kettle
+Aug 4, 2022  Hollow Creek Copper Gas Grill  Web  N  $888.99
+Aug 2, 2022  Marrow Lane Willow Hose Reel  Store  N  $62.99
+Jul 27, 2022  Larkfield Home Meadow Fire  Web  N  $220.99
+Column
+Jul 16, 2022  Marrow Lane Heritage Clip Lamp  Web  N  $98.39
+Jul 14, 2022  Larkfield Home Meadow Fire  Store  N  $176.79
+Column
+Jul 7, 2022  Larkfield Home Meadow Fire  Store  N  $176.79
+Column
+Jun 27, 2022  Hollow Creek Copper Gas Grill  Store  N  $888.99
+Jun 4, 2022  Kestrel Heritage Wheelbarrow  Store  N  $46.99
+May 20, 2022  Oakbarrel Orchard Path Light  Store  N  $72.24
+May 19, 2022  Larkfield Home Orchard Griddle  Store  N  $69.99
+Pan
+Apr 23, 2022  Fernhill Juniper Kettle  Web  N  $229.98
+
+
+Returns by Reason  Dec 22, 2026  Page 23 of 33
+--- page 24
+Returned  Product  Channel  Restocked  Refund
+Apr 16, 2022  Hollow Creek Coastal Throw  Web  N  $50.99
+Blanket
+Mar 15, 2022  Kestrel Copper Desk Lamp  Store  N  $137.99
+Mar 15, 2022  Larkfield Home Cedar Outdoor Rug  Store  N  $41.99
+Mar 12, 2022  Plum & Pine Orchard Wall Clock  Store  N  $130.99
+Mar 11, 2022  Fernhill Heritage Lantern  Store  N  $83.98
+Feb 8, 2022  Kestrel Summit Solar Spotlight  Store  N  $14.39
+Jan 31, 2022  Kestrel Linen Cleaver  Store  N  $153.99
+Defective total  $25,682.40
+Return Reason: Not as described
+Nov 29, 2026  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Nov 27, 2026  Tidewater Copper Rope Hammock  Web  Y  $46.63
+Oct 26, 2026  Oakbarrel Slate String Lights  Web  Y  $89.03
+Oct 4, 2026  Tidewater Everyday Smoker Box  Store  Y  $413.39
+Sep 23, 2026  Tidewater Sage Cat Tree  Web  Y  $20.13
+Sep 22, 2026  Tidewater Sage Toaster Oven  Store  Y  $69.95
+Sep 18, 2026  Tidewater Everyday Smoker Box  Store  Y  $826.78
+Aug 19, 2026  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Aug 3, 2026  Kestrel Summit Solar Spotlight  Store  Y  $19.07
+Jul 28, 2026  Plum & Pine Heritage Shelf Set  Store  Y  $22.89
+Jul 17, 2026  Kestrel Linen Cleaver  Store  Y  $163.23
+Jul 10, 2026  Marrow Lane Willow Hose Reel  Web  Y  $66.77
+Jun 17, 2026  Larkfield Home Heritage Pellet  Store  Y  $202.45
+Smoker
+Jun 14, 2026  Marrow Lane Willow Hose Reel  Web  Y  $133.54
+Jun 13, 2026  Hollow Creek Cedar Window Box  Store  Y  $44.49
+Jun 11, 2026  Plum & Pine Ember Side Table  Web  Y  $108.54
+Jun 8, 2026  Hollow Creek Slate Trough Planter  Web  Y  $105.98
+May 24, 2026  Marrow Lane Everyday Stockpot  Store  Y  $219.41
+May 24, 2026  Tidewater Willow Plant Stand  Web  Y  $23.73
+May 22, 2026  Hollow Creek Copper Gas Grill  Store  Y  $1,884.66
+May 18, 2026  Plum & Pine Coastal Tabletop  Web  Y  $349.79
+Heater
+May 8, 2026  Marrow Lane Alpine Paring Set  Web  Y  $111.93
+May 7, 2026  Oakbarrel Summit Hanging Basket  Store  Y  $25.22
+May 5, 2026  Fernhill Heritage Lantern  Web  Y  $59.34
+Apr 27, 2026  Oakbarrel Orchard Path Light  Web  Y  $76.58
+Apr 26, 2026  Larkfield Home Heritage Pellet  Web  Y  $161.96
+Smoker
+Apr 26, 2026  Larkfield Home Meadow Griddle  Store  Y  $1,835.90
+Apr 9, 2026  Hollow Creek Cedar Window Box  Web  Y  $14.83
+
+Returns by Reason  Dec 22, 2026  Page 24 of 33
+--- page 25
+Returned  Product  Channel  Restocked  Refund
+Mar 25, 2026  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Mar 18, 2026  Marrow Lane Heritage Hanging  Store  Y  $267.09
+Chair
+Mar 16, 2026  Larkfield Home Orchard Griddle  Web  Y  $74.19
+Pan
+Mar 14, 2026  Marrow Lane Heritage Hanging  Web  Y  $89.03
+Chair
+Mar 6, 2026  Fernhill Sage Coffee Maker  Web  Y  $42.39
+Mar 1, 2026  Plum & Pine Copper Bolster  Store  Y  $42.39
+Jan 22, 2026  Marrow Lane Sage Bench  Web  Y  $104.93
+Jan 17, 2026  Plum & Pine Willow Blender  Store  Y  $32.85
+Jan 14, 2026  Larkfield Home Meadow Griddle  Store  Y  $917.95
+Jan 11, 2026  Marrow Lane Slate Area Rug  Web  Y  $242.90
+Jan 9, 2026  Oakbarrel Coastal Saucepan Set  Web  Y  $58.29
+Jan 5, 2026  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Dec 31, 2025  Tidewater Classic Runner  Store  Y  $74.72
+Dec 29, 2025  Marrow Lane Sage Wall Heater  Web  Y  $303.15
+Dec 15, 2025  Plum & Pine Heritage Shelf Set  Web  Y  $24.32
+Dec 14, 2025  Larkfield Home Meadow Fire  Web  Y  $187.40
+Column
+Dec 8, 2025  Tidewater Ember Knife Block Set  Web  Y  $36.03
+Dec 7, 2025  Tidewater Classic Runner  Web  Y  $199.26
+Dec 6, 2025  Marrow Lane Classic Pyramid  Web  Y  $197.15
+Heater
+Nov 29, 2025  Kestrel Linen Cleaver  Web  Y  $130.58
+Nov 22, 2025  Oakbarrel Orchard Crate Pad  Web  Y  $28.61
+Nov 19, 2025  Oakbarrel Meadow Round Rug  Store  Y  $43.45
+Nov 14, 2025  Larkfield Home Orchard Cushion  Web  Y  $60.20
+Cover
+Nov 7, 2025  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Oct 27, 2025  Tidewater Sage Cat Tree  Web  Y  $20.13
+Oct 24, 2025  Fernhill Juniper Kettle  Web  Y  $97.51
+Oct 14, 2025  Fernhill Sage Coffee Maker  Web  Y  $42.39
+Oct 4, 2025  Plum & Pine Copper Bolster  Web  Y  $42.39
+Sep 11, 2025  Tidewater Everyday Smoker Box  Web  Y  $330.71
+Sep 7, 2025  Hollow Creek Copper Gas Grill  Web  Y  $942.33
+Aug 28, 2025  Oakbarrel Meadow Metal Sign  Store  Y  $69.93
+Aug 28, 2025  Plum & Pine Meadow Floor Lamp  Store  Y  $24.79
+Jul 26, 2025  Larkfield Home Meadow Fire  Store  Y  $187.40
+Column
+Jul 20, 2025  Kestrel Ember Herb Seed Pack  Store  Y  $16.94
+Jul 19, 2025  Larkfield Home Heritage Pellet  Web  Y  $485.88
+Smoker
+
+Returns by Reason  Dec 22, 2026  Page 25 of 33
+--- page 26
+Returned  Product  Channel  Restocked  Refund
+Jul 14, 2025  Tidewater Heritage Diffuser  Web  Y  $25.43
+Jul 4, 2025  Plum & Pine Heritage Shelf Set  Store  Y  $28.61
+Jun 30, 2025  Larkfield Home Studio Wax Melts  Store  Y  $12.18
+Jun 19, 2025  Plum & Pine Cedar Garden Fork  Store  Y  $57.23
+Jun 16, 2025  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Jun 13, 2025  Tidewater Everyday Smoker Box  Web  Y  $413.39
+Jun 9, 2025  Kestrel Summit Solar Spotlight  Web  Y  $15.26
+May 19, 2025  Larkfield Home Heritage Pellet  Store  Y  $202.45
+Smoker
+May 18, 2025  Plum & Pine Classic Window Perch  Web  Y  $72.91
+May 13, 2025  Fernhill Heritage Lantern  Store  Y  $37.09
+May 6, 2025  Plum & Pine Orchard Wall Clock  Store  Y  $138.85
+May 5, 2025  Fernhill Copper Pruner  Store  Y  $9.74
+May 3, 2025  Kestrel Heritage Pot Set  Store  Y  $29.67
+May 2, 2025  Fernhill Sage Coffee Maker  Web  Y  $84.78
+Apr 28, 2025  Tidewater Everyday Smoker Box  Store  Y  $330.71
+Apr 17, 2025  Kestrel Summit Solar Spotlight  Store  Y  $16.21
+Apr 9, 2025  Marrow Lane Sage Wall Heater  Store  Y  $303.15
+Mar 25, 2025  Larkfield Home Studio Wax Melts  Store  Y  $12.18
+Mar 20, 2025  Oakbarrel Alpine Porch Sconce  Store  Y  $105.99
+Mar 15, 2025  Kestrel Heritage Wheelbarrow  Web  Y  $49.81
+Mar 15, 2025  Marrow Lane Orchard Slow Cooker  Store  Y  $200.12
+Mar 11, 2025  Tidewater Sage Cat Tree  Web  Y  $20.13
+Feb 26, 2025  Larkfield Home Studio Wax Melts  Web  Y  $12.18
+Feb 10, 2025  Larkfield Home Meadow Griddle  Store  Y  $1,835.90
+Feb 8, 2025  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Jan 21, 2025  Hollow Creek Studio Sunflower  Web  Y  $4.76
+Seeds
+Jan 16, 2025  Fernhill Sage Coffee Maker  Store  Y  $33.91
+Jan 16, 2025  Hollow Creek Ember Floor Pillow  Store  Y  $69.53
+Jan 12, 2025  Fernhill Juniper Kettle  Web  Y  $97.51
+Jan 8, 2025  Plum & Pine Ember Desk Organizer  Web  Y  $74.19
+Jan 7, 2025  Fernhill Orchard Canvas Print  Web  Y  $46.62
+Jan 4, 2025  Plum & Pine Willow Blender  Store  Y  $19.71
+Jan 3, 2025  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Dec 27, 2024  Oakbarrel Summit Hanging Basket  Store  Y  $23.74
+Dec 26, 2024  Kestrel Summit Solar Spotlight  Web  Y  $19.07
+Dec 25, 2024  Fernhill Meadow Soy Candle  Store  Y  $16.95
+Dec 23, 2024  Fernhill Orchard Canvas Print  Store  Y  $59.44
+Dec 23, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $148.38
+
+Returns by Reason  Dec 22, 2026  Page 26 of 33
+--- page 27
+Returned  Product  Channel  Restocked  Refund
+Dec 16, 2024  Tidewater Heritage Diffuser  Web  Y  $25.43
+Dec 14, 2024  Fernhill Juniper Kettle  Store  Y  $292.54
+Dec 13, 2024  Larkfield Home Everyday Post Light  Store  Y  $46.90
+Dec 9, 2024  Oakbarrel Alpine Porch Sconce  Store  Y  $79.49
+Dec 8, 2024  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Nov 29, 2024  Tidewater Sage Incense Set  Web  Y  $11.12
+Nov 19, 2024  Kestrel Everyday Desk Mat  Web  Y  $67.83
+Nov 6, 2024  Hollow Creek Copper Gas Grill  Store  Y  $942.33
+Oct 18, 2024  Marrow Lane Juniper Entry Mat  Store  Y  $102.81
+Oct 17, 2024  Hollow Creek Cedar Window Box  Store  Y  $14.83
+Oct 6, 2024  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Sep 28, 2024  Hollow Creek Coastal Throw  Web  Y  $86.48
+Blanket
+Sep 28, 2024  Tidewater Ember Knife Block Set  Web  Y  $28.82
+Sep 25, 2024  Larkfield Home Meadow Griddle  Store  Y  $1,468.72
+Sep 16, 2024  Plum & Pine Maple Bread Knife  Store  Y  $49.81
+Sep 4, 2024  Marrow Lane Sage Bench  Store  Y  $104.93
+Sep 3, 2024  Tidewater Sage Cat Tree  Store  Y  $20.13
+Aug 20, 2024  Larkfield Home Meadow Fire  Store  Y  $702.75
+Column
+Aug 14, 2024  Larkfield Home Meadow Fire  Web  Y  $468.50
+Column
+Aug 12, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Aug 7, 2024  Hollow Creek Coastal Throw  Store  Y  $43.24
+Blanket
+Jul 16, 2024  Larkfield Home Classic Charcoal  Web  Y  $525.75
+Kettle
+Jul 8, 2024  Marrow Lane Copper Standing  Store  Y  $103.79
+Heater
+Jul 6, 2024  Hollow Creek Ember Floor Pillow  Store  Y  $86.91
+Jun 23, 2024  Kestrel Linen Cleaver  Web  Y  $163.23
+Jun 8, 2024  Plum & Pine Harbor Reading Light  Store  Y  $28.82
+Jun 6, 2024  Larkfield Home Everyday Fire Bowl  Store  Y  $37.08
+Light
+Jun 3, 2024  Plum & Pine Cedar Watering Can  Web  Y  $23.31
+Apr 27, 2024  Plum & Pine Meadow Wildflower  Web  Y  $6.35
+Mix
+Apr 22, 2024  Marrow Lane Everyday Stockpot  Web  Y  $219.41
+Apr 21, 2024  Plum & Pine Copper Bolster  Web  Y  $33.91
+Mar 28, 2024  Larkfield Home Meadow Griddle  Web  Y  $917.95
+Mar 24, 2024  Fernhill Heritage Lantern  Web  Y  $37.09
+Mar 12, 2024  Plum & Pine Orchard Arc Lamp  Store  Y  $24.37
+Mar 7, 2024  Plum & Pine Harbor Reading Light  Store  Y  $36.03
+
+Returns by Reason  Dec 22, 2026  Page 27 of 33
+--- page 28
+Returned  Product  Channel  Restocked  Refund
+Feb 29, 2024  Larkfield Home Classic Charcoal  Store  Y  $657.19
+Kettle
+Feb 22, 2024  Tidewater Heritage Diffuser  Store  Y  $50.86
+Feb 20, 2024  Tidewater Ember Knife Block Set  Store  Y  $108.09
+Feb 19, 2024  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Feb 18, 2024  Hollow Creek Studio Sunflower  Store  Y  $11.42
+Seeds
+Feb 13, 2024  Oakbarrel Juniper Glass Jar Set  Store  Y  $23.31
+Feb 10, 2024  Kestrel Coastal Sheet Pan Set  Store  Y  $373.94
+Feb 3, 2024  Oakbarrel Classic Air Fryer  Web  Y  $158.99
+Jan 29, 2024  Oakbarrel Meadow Round Rug  Web  Y  $43.45
+Jan 20, 2024  Plum & Pine Harbor Stand Mixer  Store  Y  $64.65
+Jan 8, 2024  Fernhill Juniper Kettle  Web  Y  $243.78
+Dec 27, 2023  Hollow Creek Prairie Steak Knife  Store  Y  $75.25
+Set
+Dec 21, 2023  Hollow Creek Coastal Throw  Web  Y  $54.05
+Blanket
+Dec 20, 2023  Kestrel Linen Chew Toy Set  Web  Y  $42.39
+Dec 14, 2023  Fernhill Meadow Monitor Stand  Store  Y  $30.73
+Dec 8, 2023  Oakbarrel Ember Adirondack Chair  Web  Y  $684.74
+Dec 5, 2023  Fernhill Sage Coffee Maker  Store  Y  $42.39
+Nov 26, 2023  Plum & Pine Orchard Wall Clock  Store  Y  $277.70
+Nov 21, 2023  Fernhill Orchard Canvas Print  Store  Y  $69.93
+Nov 19, 2023  Kestrel Linen Cleaver  Web  Y  $163.23
+Nov 7, 2023  Kestrel Ember Herb Seed Pack  Store  Y  $10.59
+Nov 1, 2023  Larkfield Home Cedar Outdoor Rug  Web  Y  $44.51
+Oct 25, 2023  Marrow Lane Copper Standing  Web  Y  $162.17
+Heater
+Oct 24, 2023  Oakbarrel Meadow Round Rug  Store  Y  $43.45
+Oct 2, 2023  Plum & Pine Cedar Watering Can  Store  Y  $18.65
+Sep 28, 2023  Marrow Lane Orchard Slow Cooker  Store  Y  $750.45
+Sep 27, 2023  Plum & Pine Summit Tunnel  Web  Y  $71.01
+Sep 25, 2023  Marrow Lane Heritage Hanging  Web  Y  $267.09
+Chair
+Sep 23, 2023  Marrow Lane Slate Area Rug  Store  Y  $357.21
+Sep 6, 2023  Kestrel Summit Solar Spotlight  Web  Y  $19.07
+Sep 3, 2023  Oakbarrel Meadow Metal Sign  Web  Y  $23.31
+Sep 2, 2023  Oakbarrel Summit Hanging Basket  Store  Y  $29.67
+Aug 10, 2023  Marrow Lane Ember Pen Cup  Store  Y  $43.45
+Aug 8, 2023  Plum & Pine Copper Bolster  Store  Y  $33.91
+Aug 6, 2023  Plum & Pine Summit Tunnel  Store  Y  $71.01
+Aug 5, 2023  Oakbarrel Alpine Porch Sconce  Store  Y  $84.79
+Jun 25, 2023  Kestrel Everyday Desk Mat  Web  Y  $67.83
+Returns by Reason  Dec 22, 2026  Page 28 of 33
+--- page 29
+Returned  Product  Channel  Restocked  Refund
+Jun 19, 2023  Plum & Pine Copper Bolster  Store  Y  $84.78
+Jun 15, 2023  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+May 25, 2023  Oakbarrel Orchard Crate Pad  Store  Y  $57.22
+May 21, 2023  Oakbarrel Ember Adirondack Chair  Store  Y  $273.90
+May 18, 2023  Plum & Pine Studio Dutch Oven  Store  Y  $251.21
+Apr 7, 2023  Marrow Lane Slate Area Rug  Store  Y  $357.21
+Mar 27, 2023  Hollow Creek Everyday Kitchen Mat  Store  Y  $293.99
+Feb 22, 2023  Tidewater Classic Runner  Store  Y  $93.99
+Feb 15, 2023  Kestrel Linen Cleaver  Web  Y  $307.98
+Feb 14, 2023  Marrow Lane Prairie Porch Swing  Store  Y  $85.99
+Feb 13, 2023  Marrow Lane Classic Cooling Mat  Store  Y  $37.99
+Jan 24, 2023  Tidewater Sage Incense Set  Store  Y  $8.39
+Jan 18, 2023  Larkfield Home Orchard Griddle  Web  Y  $69.99
+Pan
+Jan 12, 2023  Fernhill Juniper Kettle  Store  Y  $114.99
+Jan 6, 2023  Larkfield Home Summit Propane  Store  Y  $429.99
+Heater
+Jan 3, 2023  Larkfield Home Meadow Fire  Store  Y  $220.99
+Column
+Jan 2, 2023  Larkfield Home Meadow Fire  Store  Y  $176.79
+Column
+Dec 29, 2022  Larkfield Home Orchard Griddle  Web  Y  $104.99
+Pan
+Dec 27, 2022  Kestrel Slate Lunch Box  Web  Y  $6.59
+Dec 27, 2022  Plum & Pine Orchard Wall Clock  Store  Y  $111.34
+Dec 23, 2022  Tidewater Classic Runner  Store  Y  $56.39
+Dec 14, 2022  Fernhill Juniper Kettle  Web  Y  $86.24
+Dec 14, 2022  Plum & Pine Orchard Wall Clock  Web  Y  $130.99
+Dec 4, 2022  Kestrel Heritage Wheelbarrow  Web  Y  $46.99
+Dec 4, 2022  Larkfield Home Meadow Fire  Web  Y  $165.74
+Column
+Nov 25, 2022  Fernhill Orchard Canvas Print  Web  Y  $21.99
+Nov 24, 2022  Larkfield Home Meadow Fire  Store  Y  $441.98
+Column
+Nov 23, 2022  Larkfield Home Summit Propane  Store  Y  $429.99
+Heater
+Oct 26, 2022  Marrow Lane Slate Area Rug  Store  Y  $336.99
+Oct 25, 2022  Marrow Lane Orchard Slow Cooker  Web  Y  $235.99
+Oct 24, 2022  Hollow Creek Everyday Kitchen Mat  Store  Y  $587.98
+Oct 9, 2022  Tidewater Heritage Diffuser  Store  Y  $23.99
+Sep 12, 2022  Kestrel Linen Cleaver  Store  Y  $246.38
+Sep 11, 2022  Marrow Lane Slate Area Rug  Store  Y  $269.59
+Aug 30, 2022  Tidewater Sage Incense Set  Store  Y  $10.49
+
+Returns by Reason  Dec 22, 2026  Page 29 of 33
+--- page 30
+Returned  Product  Channel  Restocked  Refund
+Aug 20, 2022  Tidewater Everyday Smoker Box  Store  Y  $1,169.97
+Aug 10, 2022  Larkfield Home Heritage Pellet  Web  Y  $366.70
+Smoker
+Aug 7, 2022  Marrow Lane Sage Wall Heater  Store  Y  $228.79
+Aug 6, 2022  Larkfield Home Heritage Pellet  Store  Y  $190.99
+Smoker
+Jul 9, 2022  Kestrel Summit Solar Spotlight  Store  Y  $28.78
+Jul 7, 2022  Marrow Lane Heritage Hanging  Store  Y  $67.19
+Chair
+Jul 6, 2022  Larkfield Home Prairie Table Lamp  Store  Y  $151.98
+Jul 5, 2022  Marrow Lane Heritage Hanging  Web  Y  $134.38
+Chair
+Jul 5, 2022  Oakbarrel Juniper Glass Jar Set  Store  Y  $21.99
+Jul 1, 2022  Larkfield Home Everyday Fire Bowl  Web  Y  $27.98
+Light
+Jun 30, 2022  Larkfield Home Meadow Griddle  Store  Y  $692.79
+Jun 19, 2022  Fernhill Heritage Lantern  Web  Y  $34.99
+Jun 18, 2022  Fernhill Heritage Lantern  Store  Y  $69.98
+Jun 16, 2022  Plum & Pine Orchard Wall Clock  Web  Y  $130.99
+Jun 5, 2022  Kestrel Summit Solar Spotlight  Store  Y  $17.99
+May 28, 2022  Fernhill Heritage Lantern  Store  Y  $34.99
+May 27, 2022  Larkfield Home Everyday Fire Bowl  Store  Y  $52.47
+Light
+May 24, 2022  Plum & Pine Copper Bolster  Store  Y  $39.99
+May 21, 2022  Oakbarrel Alpine Porch Sconce  Web  Y  $169.98
+May 20, 2022  Plum & Pine Copper Bolster  Store  Y  $39.99
+May 17, 2022  Plum & Pine Coastal Tabletop  Store  Y  $329.99
+Heater
+May 10, 2022  Tidewater Classic Runner  Web  Y  $75.19
+May 8, 2022  Tidewater Ember Knife Block Set  Store  Y  $33.99
+May 3, 2022  Oakbarrel Classic Air Fryer  Store  Y  $149.99
+May 1, 2022  Marrow Lane Willow Hose Reel  Store  Y  $53.54
+Apr 24, 2022  Oakbarrel Juniper Dining Set  Store  Y  $458.99
+Apr 20, 2022  Oakbarrel Slate String Lights  Store  Y  $71.39
+Apr 13, 2022  Marrow Lane Heritage Clip Lamp  Web  Y  $122.99
+Mar 31, 2022  Larkfield Home Meadow Fire  Store  Y  $220.99
+Column
+Mar 28, 2022  Kestrel Heritage Wheelbarrow  Web  Y  $46.99
+Mar 15, 2022  Fernhill Juniper Kettle  Web  Y  $114.99
+Mar 4, 2022  Fernhill Juniper Kettle  Store  Y  $114.99
+Feb 18, 2022  Marrow Lane Prairie Porch Swing  Store  Y  $85.99
+Feb 11, 2022  Kestrel Heritage Wheelbarrow  Store  Y  $46.99
+Feb 5, 2022  Plum & Pine Cedar Watering Can  Store  Y  $21.99
+
+
+Returns by Reason  Dec 22, 2026  Page 30 of 33
+--- page 31
+Returned  Product  Channel  Restocked  Refund
+Jan 31, 2022  Larkfield Home Harbor Quilt  Store  Y  $81.99
+Not as  $42,849.01
+described total
+Return Reason: Wrong item sent
+Nov 14, 2026  Kestrel Summit Solar Spotlight  Web  Y  $19.07
+Oct 26, 2026  Fernhill Juniper Kettle  Store  Y  $121.89
+Oct 19, 2026  Oakbarrel Alpine Porch Sconce  Store  Y  $211.98
+Oct 4, 2026  Marrow Lane Everyday Stockpot  Web  Y  $219.41
+Aug 30, 2026  Hollow Creek Everyday Kitchen Mat  Store  Y  $249.30
+Aug 15, 2026  Fernhill Juniper Kettle  Web  Y  $121.89
+Aug 14, 2026  Tidewater Classic Runner  Web  Y  $298.89
+Aug 9, 2026  Fernhill Juniper Kettle  Store  Y  $121.89
+Aug 8, 2026  Marrow Lane Orchard Slow Cooker  Web  Y  $250.15
+Jun 30, 2026  Fernhill Sage Coffee Maker  Web  Y  $33.91
+Jun 14, 2026  Plum & Pine Cedar Watering Can  Web  Y  $23.31
+May 29, 2026  Plum & Pine Classic Window Perch  Store  Y  $45.57
+May 2, 2026  Larkfield Home Meadow Griddle  Web  Y  $917.95
+Apr 3, 2026  Fernhill Heritage Lantern  Store  Y  $37.09
+Mar 30, 2026  Larkfield Home Meadow Fire  Web  Y  $702.75
+Column
+Mar 9, 2026  Plum & Pine Cedar Garden Fork  Store  Y  $57.23
+Feb 2, 2026  Larkfield Home Meadow Fire  Store  Y  $468.50
+Column
+Jan 11, 2026  Hollow Creek Prairie Steak Knife  Store  Y  $75.25
+Set
+Jan 10, 2026  Larkfield Home Orchard Griddle  Store  Y  $74.19
+Pan
+Jan 7, 2026  Fernhill Orchard Canvas Print  Store  Y  $59.44
+Jan 4, 2026  Marrow Lane Classic Pyramid  Store  Y  $210.30
+Heater
+Dec 19, 2025  Fernhill Orchard Canvas Print  Web  Y  $69.93
+Nov 30, 2025  Plum & Pine Copper Bolster  Store  Y  $101.74
+Nov 21, 2025  Tidewater Heritage Diffuser  Web  Y  $25.43
+Nov 15, 2025  Marrow Lane Alpine Paring Set  Web  Y  $139.91
+Nov 3, 2025  Larkfield Home Sage Orthopedic  Web  Y  $61.90
+Bed
+Oct 29, 2025  Marrow Lane Orchard Slow Cooker  Store  Y  $400.24
+Oct 24, 2025  Hollow Creek Ember Floor Pillow  Store  Y  $86.91
+Sep 19, 2025  Tidewater Sage Cat Tree  Store  Y  $32.21
+Aug 15, 2025  Oakbarrel Summit Hanging Basket  Store  Y  $59.34
+Jul 14, 2025  Hollow Creek Slate Trough Planter  Store  Y  $52.99
+Jun 28, 2025  Oakbarrel Classic Air Fryer  Store  Y  $158.99
+Jun 16, 2025  Hollow Creek Slate Trough Planter  Web  Y  $52.99
+
+Returns by Reason  Dec 22, 2026  Page 31 of 33
+--- page 32
+Returned  Product  Channel  Restocked  Refund
+Jun 5, 2025  Hollow Creek Coastal Chef Knife  Store  Y  $73.13
+Jun 2, 2025  Fernhill Orchard Lavender Seeds  Store  Y  $12.29
+May 6, 2025  Plum & Pine Cedar Garden Fork  Web  Y  $57.23
+Apr 3, 2025  Fernhill Copper Pruner  Store  Y  $12.18
+Mar 24, 2025  Marrow Lane Classic Pyramid  Store  Y  $788.61
+Heater
+Feb 11, 2025  Tidewater Maple Tree Swing  Store  Y  $246.97
+Feb 2, 2025  Larkfield Home Meadow Fire  Web  Y  $468.50
+Column
+Jan 29, 2025  Plum & Pine Maple Bread Knife  Web  Y  $49.81
+Jan 11, 2025  Hollow Creek Prairie Steak Knife  Store  Y  $75.25
+Set
+Dec 16, 2024  Plum & Pine Meadow Floor Lamp  Store  Y  $33.06
+Dec 11, 2024  Larkfield Home Sage Orthopedic  Store  Y  $77.37
+Bed
+Nov 27, 2024  Larkfield Home Meadow Fire  Store  Y  $187.40
+Column
+Nov 21, 2024  Larkfield Home Cedar Outdoor Rug  Store  Y  $44.51
+Nov 19, 2024  Plum & Pine Orchard Arc Lamp  Web  Y  $24.37
+Nov 14, 2024  Larkfield Home Meadow Fire  Web  Y  $234.25
+Column
+Oct 5, 2024  Larkfield Home Summit Toy Mice  Web  Y  $109.17
+Set
+Jul 21, 2024  Hollow Creek Copper Gas Grill  Web  Y  $753.86
+Jul 9, 2024  Fernhill Juniper Kettle  Web  Y  $121.89
+Jun 13, 2024  Fernhill Juniper Kettle  Store  Y  $121.89
+Jun 2, 2024  Plum & Pine Cedar Garden Fork  Web  Y  $114.46
+May 20, 2024  Larkfield Home Orchard Griddle  Store  Y  $74.19
+Pan
+May 20, 2024  Marrow Lane Willow Hose Reel  Web  Y  $66.77
+May 6, 2024  Kestrel Summit Solar Spotlight  Web  Y  $38.14
+May 1, 2024  Tidewater Heritage Diffuser  Web  Y  $20.34
+Mar 25, 2024  Plum & Pine Ember Desk Organizer  Store  Y  $74.19
+Mar 14, 2024  Larkfield Home Orchard Tulip Bulbs  Store  Y  $22.24
+Jan 8, 2024  Plum & Pine Maple Bread Knife  Web  Y  $99.62
+Jan 7, 2024  Larkfield Home Meadow Fire  Store  Y  $234.25
+Column
+Jan 5, 2024  Marrow Lane Heritage Hanging  Web  Y  $71.22
+Chair
+Dec 25, 2023  Fernhill Orchard Canvas Print  Store  Y  $18.65
+Dec 20, 2023  Tidewater Heritage Diffuser  Web  Y  $19.07
+Nov 22, 2023  Oakbarrel Ember Adirondack Chair  Store  Y  $342.37
+Nov 7, 2023  Plum & Pine Harbor Stand Mixer  Web  Y  $129.30
+Oct 19, 2023  Plum & Pine Willow Blender  Store  Y  $32.85
+
+Returns by Reason  Dec 22, 2026  Page 32 of 33
+--- page 33
+Returned  Product  Channel  Restocked  Refund
+Aug 24, 2023  Oakbarrel Juniper Dining Set  Store  Y  $486.53
+Aug 14, 2023  Oakbarrel Meadow Metal Sign  Store  Y  $23.31
+Jun 28, 2023  Larkfield Home Copper Lounge  Store  Y  $575.57
+Chair
+Jun 7, 2023  Oakbarrel Meadow Round Rug  Store  Y  $69.52
+May 29, 2023  Tidewater Sage Portable Grill  Store  Y  $155.81
+May 23, 2023  Fernhill Juniper Kettle  Store  Y  $121.89
+Apr 21, 2023  Marrow Lane Willow Hose Reel  Store  Y  $66.77
+Mar 21, 2023  Plum & Pine Copper Bolster  Store  Y  $84.78
+Mar 19, 2023  Kestrel Heritage Wheelbarrow  Store  Y  $46.99
+Jan 30, 2023  Kestrel Summit Solar Spotlight  Store  Y  $17.99
+Jan 13, 2023  Plum & Pine Ember Desk Organizer  Web  Y  $55.99
+Jan 6, 2023  Marrow Lane Alpine Paring Set  Store  Y  $263.98
+Dec 5, 2022  Oakbarrel Alpine Porch Sconce  Store  Y  $99.99
+Dec 5, 2022  Tidewater Classic Runner  Store  Y  $70.49
+Nov 26, 2022  Fernhill Meadow Soy Candle  Web  Y  $12.79
+Nov 19, 2022  Marrow Lane Orchard Slow Cooker  Store  Y  $235.99
+Nov 7, 2022  Oakbarrel Meadow Metal Sign  Store  Y  $21.99
+Aug 16, 2022  Tidewater Sage Cat Tree  Store  Y  $15.19
+Jul 7, 2022  Marrow Lane Ember Pen Cup  Store  Y  $40.99
+Jun 14, 2022  Marrow Lane Willow Hose Reel  Web  Y  $125.98
+Jun 5, 2022  Larkfield Home Meadow Fire  Web  Y  $176.79
+Column
+Jun 4, 2022  Tidewater Everyday Smoker Box  Store  Y  $389.99
+May 20, 2022  Larkfield Home Orchard Tulip Bulbs  Store  Y  $10.49
+May 19, 2022  Oakbarrel Meadow Round Rug  Web  Y  $40.99
+May 18, 2022  Tidewater Heritage Diffuser  Web  Y  $23.99
+May 3, 2022  Kestrel Summit Solar Spotlight  Web  Y  $35.98
+Apr 18, 2022  Tidewater Everyday Smoker Box  Store  Y  $779.98
+Apr 10, 2022  Larkfield Home Heritage Pellet  Web  Y  $152.79
+Smoker
+Apr 9, 2022  Oakbarrel Ember Adirondack Chair  Web  Y  $968.97
+Apr 3, 2022  Larkfield Home Meadow Fire  Store  Y  $441.98
+Column
+Apr 2, 2022  Fernhill Heritage Lantern  Store  Y  $34.99
+Feb 2, 2022  Tidewater Heritage Diffuser  Store  Y  $19.19
+Wrong item  $16,080.61
+sent total
+Grand total  $192,471.84
+
+
+
+
+Returns by Reason  Dec 22, 2026  Page 33 of 33

@@ -1,0 +1,1261 @@
+
+
+
+
+
+
+Failed and Overdue Invoices
+
+
+Invoice  Date  Account  Status  Total
+
+Payment Method: Card
+INV-0127268  Nov 28, 2026 Kite Legal GmbH  Failed  $443.52
+INV-0127299  Nov 28, 2026 Bright Ventures S.A.  Failed  $168.00
+INV-0127183  Nov 26, 2026 Tidal Labs  Failed  $132.00
+INV-0127185  Nov 26, 2026 Atlas Capital Inc.  Failed  $71.28
+
+INV-0127086  Nov 23, 2026 Hollow Learning Inc.  Failed  $300.00
+INV-0127103  Nov 23, 2026 Polar Data Pty Ltd  Failed  $822.53
+INV-0127054  Nov 22, 2026 Nova Home Inc.  Failed  $390.00
+INV-0126990  Nov 20, 2026 Tidal Labs S.A.  Failed  $72.00
+
+INV-0126992  Nov 20, 2026 Onyx Learning LLC  Failed  $1,330.56
+INV-0126955  Nov 19, 2026 Summit Systems Pty Ltd  Failed  $1,874.40
+INV-0126932  Nov 18, 2026 Quantum Energy Co.  Failed  $79.20
+INV-0126886  Nov 17, 2026 Orbit Foods  Failed  $3,763.20
+INV-0126848  Nov 15, 2026 Swift Media BV  Failed  $176.00
+
+INV-0126658  Nov 9, 2026  Clear Studio Ltd.  Failed  $8,339.76
+INV-0126667  Nov 9, 2026  Quill Consulting  Failed  $53.76
+INV-0126668  Nov 9, 2026  Silver Mobility Pty Ltd Failed  $4,224.00
+INV-0126595  Nov 7, 2026  River Energy GmbH  Failed  $1,053.00
+INV-0126603  Nov 7, 2026  Harbor Legal  Failed  $1,010.88
+
+INV-0126565  Nov 6, 2026  Vantage Analytics  Failed  $1,521.00
+INV-0126542  Nov 5, 2026  Falcon Interactive  Failed  $24.00
+INV-0126508  Nov 4, 2026  Blue Retail S.A.  Failed  $48.00
+INV-0126479  Nov 3, 2026  Juniper Digital Co.  Failed  $60.00
+INV-0126443  Nov 2, 2026  Quantum Travel GmbH  Failed  $66.00
+
+INV-0126414  Nov 1, 2026  Cedar Partners GmbH  Failed  $88.00
+INV-0126370  Oct 28, 2026 Apex AI  Failed  $1,066.35
+INV-0126402  Oct 28, 2026 Hollow Labs Inc.  Failed  $228.48
+INV-0126286  Oct 27, 2026 Granite Health LLC  Failed  $1,121.12
+INV-0126291  Oct 27, 2026 Hollow Solutions BV  Failed  $2,217.60
+
+INV-0126298  Oct 27, 2026 Summit Studio  Failed  $110.00
+INV-0126267  Oct 26, 2026 Clear Dynamics Co.  Failed  $60.00
+INV-0126239  Oct 25, 2026 Crest Systems Ltd.  Failed  $498.96
+INV-0126173  Oct 23, 2026 River Digital Pty Ltd  Failed  $2,068.00
+
+INV-0126175  Oct 23, 2026 Quill Capital BV  Failed  $3,075.15
+INV-0126178  Oct 23, 2026 Red Health Co.  Failed  $154.00
+INV-0126180  Oct 23, 2026 Swift Logistics Ltd.  Failed  $180.00
+INV-0126114  Oct 21, 2026 Cedar Retail Co.  Failed  $330.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 1 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0126017  Oct 18, 2026 Quantum Legal LLC  Failed  $421.20
+INV-0125951  Oct 16, 2026 Sol Logistics Co.  Failed  $60.00
+INV-0125926  Oct 15, 2026 Quantum Clinics Inc.  Failed  $744.48
+
+INV-0125875  Oct 13, 2026 Quill Retail  Failed  $24.00
+INV-0125836  Oct 12, 2026 Sol Dynamics  Failed  $176.00
+INV-0125812  Oct 11, 2026 Pioneer Capital LLC  Failed  $1,441.44
+INV-0125720  Oct 8, 2026  Bright Health  Failed  $132.00
+INV-0125689  Oct 7, 2026  Bay Foods Pty Ltd  Failed  $72.00
+
+INV-0125623  Oct 5, 2026  Raven Cloud  Failed  $120.00
+INV-0125580  Oct 3, 2026  Polar Clinics BV  Failed  $132.00
+INV-0125553  Oct 2, 2026  Iron Networks LLC  Failed  $72.00
+INV-0125560  Oct 2, 2026  Echo Mobility  Failed  $228.00
+
+INV-0125522  Oct 1, 2026  Maple Bio Inc.  Failed  $66.00
+INV-0125530  Oct 1, 2026  Copper Clinics Co.  Failed  $3,304.80
+INV-0125394  Sep 27, 2026 Bright Design LLC  Failed  $2,962.08
+INV-0125317  Sep 24, 2026 Stone Group  Failed  $380.16
+INV-0125199  Sep 20, 2026 Raven Works BV  Failed  $525.10
+
+INV-0125110  Sep 17, 2026 Zenith Robotics Pty Ltd Failed  $1,833.00
+INV-0125120  Sep 17, 2026 Willow Ventures BV  Failed  $330.00
+INV-0125060  Sep 15, 2026 Quantum Clinics Inc.  Failed  $744.48
+INV-0125007  Sep 13, 2026 Pioneer Analytics BV  Failed  $537.68
+INV-0125013  Sep 13, 2026 River Security  Failed  $98.56
+
+INV-0124994  Sep 12, 2026 Kestrel Capital Inc.  Failed  $7,997.62
+INV-0124932  Sep 10, 2026 Willow Digital Inc.  Failed  $2,358.72
+INV-0124912  Sep 9, 2026  Ember Media BV  Failed  $1,451.74
+INV-0124922  Sep 9, 2026  Copper Home  Failed  $286.00
+INV-0124864  Sep 7, 2026  Copper Systems Ltd.  Failed  $484.00
+
+INV-0124869  Sep 7, 2026  Red Learning GmbH  Failed  $734.40
+INV-0124818  Sep 6, 2026  Prism Ventures Co.  Failed  $84.00
+INV-0124789  Sep 5, 2026  Orbit Data Co.  Failed  $204.00
+INV-0124681  Sep 1, 2026  Red Home Pty Ltd  Failed  $655.20
+INV-0124547  Aug 26, 2026 River Capital S.A.  Failed  $2,069.73
+
+INV-0124551  Aug 26, 2026 Lattice Bio  Failed  $1,778.40
+INV-0124556  Aug 26, 2026 Ember Retail LLC  Failed  $79.20
+INV-0124505  Aug 25, 2026 Willow Interactive Inc. Failed  $3,696.00
+INV-0124520  Aug 25, 2026 Falcon Collective  Failed  $12.00
+
+INV-0124521  Aug 25, 2026 Glacier Mobility Inc.  Failed  $103.68
+INV-0124482  Aug 23, 2026 Nova Media Co.  Failed  $2,684.88
+INV-0124376  Aug 19, 2026 Bay Analytics Ltd.  Failed  $66.00
+INV-0124331  Aug 18, 2026 Granite Clinics GmbH  Failed  $2,851.20
+
+
+Failed and Overdue  Dec 22, 2026  Page 2 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0124319  Aug 17, 2026 Green Learning  Failed  $5,889.00
+INV-0124252  Aug 15, 2026 Pine Works Co.  Failed  $343.20
+INV-0124216  Aug 14, 2026 Echo Home BV  Failed  $264.00
+
+INV-0124214  Aug 13, 2026 Quantum Energy S.A.  Failed  $5,101.20
+INV-0124170  Aug 12, 2026 Maple Academy GmbH  Failed  $590.07
+INV-0124183  Aug 12, 2026 Pine Energy Pty Ltd  Failed  $5,980.80
+INV-0124121  Aug 10, 2026 Quill Apparel Ltd.  Failed  $5,834.40
+INV-0124112  Aug 9, 2026  Ember Media BV  Failed  $1,451.74
+
+INV-0124079  Aug 8, 2026  Orbit Works LLC  Failed  $2,024.00
+INV-0123953  Aug 4, 2026  Bright Logistics Inc.  Failed  $2,432.10
+INV-0123922  Aug 3, 2026  Juniper Health Co.  Failed  $8,170.20
+INV-0123935  Aug 3, 2026  North Design  Failed  $96.00
+
+INV-0123948  Aug 3, 2026  Mesa Logistics Pty Ltd  Failed  $88.00
+INV-0123918  Aug 2, 2026  Fern Dynamics Ltd.  Failed  $66.00
+INV-0123874  Aug 1, 2026  Ember Retail S.A.  Failed  $1,240.80
+INV-0123885  Aug 1, 2026  Blue Collective Pty Ltd Failed  $4,095.00
+INV-0123770  Jul 27, 2026 Quill Apparel  Failed  $220.00
+
+INV-0123737  Jul 26, 2026 Lark Academy BV  Failed  $1,107.29
+INV-0123716  Jul 25, 2026 Bright Solutions Inc.  Failed  $172.80
+INV-0123661  Jul 23, 2026 Onyx Games Co.  Failed  $872.04
+INV-0123664  Jul 23, 2026 Quill Capital BV  Failed  $3,690.18
+INV-0123665  Jul 23, 2026 Ember Legal S.A.  Failed  $3,731.52
+
+INV-0123623  Jul 22, 2026 Kestrel Logistics Ltd.  Failed  $616.00
+INV-0123505  Jul 17, 2026 Bay Design  Failed  $67.20
+INV-0123484  Jul 16, 2026 Orbit Interactive BV  Failed  $36.00
+INV-0123446  Jul 15, 2026 Pine Apparel Pty Ltd  Failed  $96.00
+INV-0123377  Jul 12, 2026 Drift Apparel Ltd.  Failed  $396.00
+
+INV-0123330  Jul 10, 2026 Indigo Analytics BV  Failed  $2,750.00
+INV-0123278  Jul 8, 2026  Copper Bio S.A.  Failed  $468.72
+INV-0123248  Jul 7, 2026  Clear Security LLC  Failed  $66.00
+INV-0123185  Jul 5, 2026  Pine Consulting BV  Failed  $374.00
+INV-0123152  Jul 3, 2026  Kestrel Interactive BV  Failed  $8,424.00
+
+INV-0123074  Jul 1, 2026  North Bio LLC  Failed  $3,960.00
+INV-0123084  Jul 1, 2026  Glacier Studio Ltd.  Failed  $2,457.00
+INV-0123018  Jun 28, 2026 Horizon Solutions S.A.  Failed  $926.64
+INV-0123057  Jun 28, 2026 Silver Logistics S.A.  Failed  $48.00
+
+INV-0122914  Jun 25, 2026 Juniper Design Ltd.  Failed  $207.48
+INV-0122929  Jun 25, 2026 Cedar Home  Failed  $221.76
+INV-0122880  Jun 23, 2026 Tidal Supply Ltd.  Failed  $829.92
+INV-0122887  Jun 23, 2026 Nimbus Travel BV  Failed  $48.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 3 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0122843  Jun 22, 2026 Drift Interactive LLC  Failed  $3,000.00
+INV-0122820  Jun 21, 2026 Glacier Design S.A.  Failed  $220.00
+INV-0122749  Jun 18, 2026 Falcon Supply LLC  Failed  $1,649.70
+
+INV-0122699  Jun 17, 2026 Silver Legal Co.  Failed  $390.00
+INV-0122671  Jun 16, 2026 Apex Digital BV  Failed  $95.04
+INV-0122673  Jun 16, 2026 Echo Learning BV  Failed  $120.00
+INV-0122649  Jun 15, 2026 Pine Apparel Pty Ltd  Failed  $96.00
+INV-0122582  Jun 13, 2026 Pine Works  Failed  $38.88
+
+INV-0122599  Jun 13, 2026 Sierra Labs S.A.  Failed  $64.80
+INV-0122554  Jun 11, 2026 Tidal Learning  Failed  $66.00
+INV-0122519  Jun 10, 2026 Copper Media S.A.  Failed  $1,482.00
+INV-0122525  Jun 10, 2026 Onyx Design  Failed  $1,794.00
+
+INV-0122531  Jun 10, 2026 Sol Digital BV  Failed  $4,513.58
+INV-0122410  Jun 6, 2026  Polar Labs LLC  Failed  $1,240.80
+INV-0122429  Jun 6, 2026  Ember Collective Ltd.  Failed  $390.00
+INV-0122330  Jun 3, 2026  Zenith Data GmbH  Failed  $298.08
+INV-0122312  Jun 2, 2026  Swift Group LLC  Failed  $12.00
+
+INV-0122224  May 28, 2026 Kestrel Media Ltd.  Failed  $100.80
+INV-0122249  May 28, 2026 Lattice Cloud  Failed  $390.00
+INV-0122255  May 28, 2026 Silver Apparel Inc.  Failed  $2,433.60
+INV-0122143  May 26, 2026 Clear Dynamics Co.  Failed  $60.00
+INV-0122098  May 25, 2026 Willow Interactive Inc. Failed  $6,552.00
+
+INV-0122114  May 25, 2026 Blue Analytics  Failed  $8,477.04
+INV-0122123  May 25, 2026 Hollow Capital Ltd.  Failed  $156.00
+INV-0122031  May 22, 2026 Onyx Group Co.  Failed  $2,925.00
+INV-0122034  May 22, 2026 Vertex Legal Inc.  Failed  $2,354.00
+INV-0122004  May 21, 2026 Kestrel Health S.A.  Failed  $2,024.00
+
+INV-0121953  May 19, 2026 Bay Bio Pty Ltd  Failed  $5,181.44
+INV-0121958  May 19, 2026 Summit Systems Pty Ltd  Failed  $1,562.00
+INV-0121797  May 14, 2026 Juniper Supply LLC  Failed  $1,187.78
+INV-0121822  May 14, 2026 Summit Capital Inc.  Failed  $506.00
+INV-0121734  May 11, 2026 Nimbus Digital Inc.  Failed  $356.40
+
+INV-0121709  May 9, 2026  Copper Security  Failed  $66.00
+INV-0121675  May 8, 2026  Clear Apparel Pty Ltd  Failed  $4,581.72
+INV-0121597  May 5, 2026  Tidal Digital  Failed  $66.00
+INV-0121540  May 3, 2026  Juniper Capital  Failed  $187.20
+
+INV-0121556  May 3, 2026  Lark AI BV  Failed  $1,053.00
+INV-0121516  May 2, 2026  Horizon Data Pty Ltd  Failed  $1,166.00
+INV-0121522  May 2, 2026  Kite Bio Inc.  Failed  $88.00
+INV-0121414  Apr 28, 2026 Atlas Media  Failed  $6,780.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 4 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0121319  Apr 24, 2026 Kestrel Collective Inc. Failed  $213.84
+INV-0121247  Apr 22, 2026 Lark Energy Ltd.  Failed  $72.00
+INV-0121261  Apr 22, 2026 Zenith Home Inc.  Failed  $1,954.37
+
+INV-0121266  Apr 22, 2026 Sol Foods  Failed  $288.00
+INV-0121235  Apr 21, 2026 Glacier Design S.A.  Failed  $220.00
+INV-0121240  Apr 21, 2026 Orbit Design LLC  Failed  $9,223.50
+INV-0121171  Apr 18, 2026 Horizon Software Ltd.  Failed  $5,161.20
+INV-0121063  Apr 15, 2026 North AI LLC  Failed  $3,300.00
+
+INV-0120997  Apr 12, 2026 Sol Dynamics  Failed  $237.60
+INV-0120999  Apr 12, 2026 Drift Digital Co.  Failed  $443.52
+INV-0120953  Apr 10, 2026 Apex Retail GmbH  Failed  $390.00
+INV-0120957  Apr 10, 2026 Summit Logistics Pty  Failed  $3,013.20
+Ltd
+
+INV-0120942  Apr 9, 2026  Juniper Collective Co.  Failed  $88.00
+INV-0120914  Apr 8, 2026  Sierra Networks BV  Failed  $154.00
+INV-0120920  Apr 8, 2026  Pioneer Logistics  Failed  $96.00
+INV-0120803  Apr 4, 2026  Crest Mobility  Failed  $36.00
+INV-0120806  Apr 4, 2026  Blue Group S.A.  Failed  $1,860.02
+
+INV-0120723  Apr 1, 2026  Crest Solutions S.A.  Failed  $286.00
+INV-0120626  Mar 28, 2026 Tidal Mobility Co.  Failed  $2,349.60
+INV-0120682  Mar 28, 2026 Atlas Energy Inc.  Failed  $48.00
+INV-0120607  Mar 27, 2026 Umbra Supply Inc.  Failed  $2,687.26
+INV-0120589  Mar 26, 2026 River Capital S.A.  Failed  $2,069.73
+
+INV-0120548  Mar 25, 2026 Pine Mobility  Failed  $88.00
+INV-0120417  Mar 20, 2026 Drift Studio S.A.  Failed  $624.00
+INV-0120407  Mar 19, 2026 Summit Systems Pty Ltd  Failed  $1,562.00
+INV-0120396  Mar 18, 2026 Bright Apparel Ltd.  Failed  $1,570.80
+INV-0120339  Mar 17, 2026 Mesa Travel Inc.  Failed  $3,003.00
+
+INV-0120350  Mar 17, 2026 Pine Foods  Failed  $66.00
+INV-0120327  Mar 16, 2026 Clear Analytics BV  Failed  $380.16
+INV-0120330  Mar 16, 2026 Lark Data LLC  Failed  $727.32
+INV-0120301  Mar 15, 2026 Indigo Data GmbH  Failed  $9,184.56
+INV-0120267  Mar 14, 2026 Hollow Home  Failed  $9,576.00
+
+INV-0120192  Mar 10, 2026 Copper Media S.A.  Failed  $1,778.40
+INV-0120201  Mar 10, 2026 Green Media S.A.  Failed  $4,847.04
+INV-0120082  Mar 5, 2026  Bright Supply BV  Failed  $24.00
+INV-0120047  Mar 4, 2026  Vertex Learning GmbH  Failed  $12.00
+
+INV-0119891  Feb 28, 2026 Drift Clinics Inc.  Failed  $5,808.00
+INV-0119908  Feb 28, 2026 Nimbus Analytics GmbH  Failed  $765.60
+INV-0119941  Feb 28, 2026 Lattice Capital Ltd.  Failed  $758.16
+
+
+Failed and Overdue  Dec 22, 2026  Page 5 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0119835  Feb 26, 2026 Bright Home  Failed  $3,000.00
+INV-0119758  Feb 22, 2026 Drift Data S.A.  Failed  $1,884.96
+INV-0119759  Feb 22, 2026 Atlas Works  Failed  $5,174.40
+
+INV-0119698  Feb 20, 2026 Nimbus Legal  Failed  $4,375.80
+INV-0119682  Feb 19, 2026 Onyx Group  Failed  $1,836.00
+INV-0119603  Feb 16, 2026 Tidal Capital BV  Failed  $51.84
+INV-0119604  Feb 16, 2026 Clear Analytics BV  Failed  $380.16
+INV-0119609  Feb 16, 2026 Delta Interactive Pty  Failed  $66.00
+Ltd
+
+INV-0119573  Feb 15, 2026 Willow Data S.A.  Failed  $655.20
+INV-0119585  Feb 15, 2026 Echo Group GmbH  Failed  $396.00
+INV-0119556  Feb 14, 2026 Harbor Group  Failed  $4,680.00
+INV-0119462  Feb 9, 2026  Iron Cloud GmbH  Failed  $240.00
+
+INV-0119463  Feb 9, 2026  Vantage AI  Failed  $48.00
+INV-0119464  Feb 9, 2026  Copper Security  Failed  $79.20
+INV-0119444  Feb 8, 2026  Orbit Works LLC  Failed  $2,750.00
+INV-0119280  Feb 3, 2026  Lark Supply S.A.  Failed  $2,908.22
+INV-0119149  Jan 28, 2026 Zenith Capital Ltd.  Failed  $466.56
+
+INV-0119154  Jan 28, 2026 Tidal Ventures S.A.  Failed  $71.28
+INV-0119190  Jan 28, 2026 Kestrel Media Ltd.  Failed  $100.80
+INV-0119125  Jan 27, 2026 Hollow Solutions BV  Failed  $2,112.00
+INV-0119063  Jan 24, 2026 North Consulting  Failed  $3,992.12
+INV-0118999  Jan 22, 2026 Lark Energy Ltd.  Failed  $72.00
+
+INV-0118987  Jan 21, 2026 Cedar Retail Co.  Failed  $330.00
+INV-0118991  Jan 21, 2026 Granite Studio BV  Failed  $1,811.16
+INV-0118939  Jan 19, 2026 Swift Design S.A.  Failed  $451.44
+INV-0118836  Jan 15, 2026 Lattice Networks LLC  Failed  $144.00
+INV-0118808  Jan 14, 2026 Echo Home BV  Failed  $264.00
+
+INV-0118822  Jan 14, 2026 Arc Apparel S.A.  Failed  $110.00
+INV-0118721  Jan 9, 2026  Lumen Robotics Inc.  Failed  $156.00
+INV-0118726  Jan 9, 2026  Clear Supply  Failed  $546.48
+INV-0118691  Jan 8, 2026  Delta Systems BV  Failed  $2,513.28
+INV-0118700  Jan 8, 2026  Copper Bio S.A.  Failed  $859.32
+
+INV-0118660  Jan 6, 2026  Stone Security LLC  Failed  $66.00
+INV-0118665  Jan 6, 2026  Iron Systems  Failed  $14,320.80
+INV-0118606  Jan 5, 2026  Apex Mobility Inc.  Failed  $468.00
+INV-0118617  Jan 5, 2026  Raven Cloud  Failed  $120.00
+
+INV-0118625  Jan 5, 2026  Willow Ventures Co.  Failed  $190.08
+INV-0118539  Jan 2, 2026  Crest Media  Failed  $24.00
+INV-0118501  Dec 28, 2025 Umbra Partners  Failed  $237.60
+
+
+Failed and Overdue  Dec 22, 2026  Page 6 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0118428  Dec 27, 2025 Hollow Ventures  Failed  $624.00
+INV-0118311  Dec 22, 2025 Lark Energy Ltd.  Failed  $72.00
+INV-0118326  Dec 22, 2025 Zenith Home Inc.  Failed  $1,628.64
+
+INV-0118257  Dec 19, 2025 Lattice Bio S.A.  Failed  $663.00
+INV-0118209  Dec 17, 2025 Red Analytics Co.  Failed  $142.56
+INV-0118154  Dec 15, 2025 North AI LLC  Failed  $3,960.00
+INV-0118130  Dec 14, 2025 Copper Ventures  Failed  $158.40
+INV-0118123  Dec 13, 2025 Horizon Clinics  Failed  $201.60
+
+INV-0118084  Dec 11, 2025 Indigo Clinics Ltd.  Failed  $324.00
+INV-0118049  Dec 9, 2025  Polar Retail Ltd.  Failed  $2,970.00
+INV-0118016  Dec 8, 2025  River Mobility Inc.  Failed  $116.64
+INV-0118017  Dec 8, 2025  Kite Works S.A.  Failed  $308.00
+
+INV-0117985  Dec 6, 2025  Quantum Digital Pty Ltd Failed  $312.00
+INV-0117930  Dec 4, 2025  Umbra Ventures Pty Ltd  Failed  $3,613.72
+INV-0117876  Dec 2, 2025  Kite Bio Inc.  Failed  $60.00
+INV-0117765  Nov 28, 2025 Green Networks Ltd.  Failed  $220.00
+INV-0117808  Nov 28, 2025 Apex Clinics S.A.  Failed  $362.88
+
+INV-0117682  Nov 24, 2025 Onyx Energy Co.  Failed  $429.00
+INV-0117679  Nov 23, 2025 Tidal Supply Ltd.  Failed  $468.16
+INV-0117622  Nov 21, 2025 Blue Learning Ltd.  Failed  $201.60
+INV-0117630  Nov 21, 2025 Granite Studio BV  Failed  $1,811.16
+INV-0117572  Nov 18, 2025 Indigo Design Co.  Failed  $156.00
+
+INV-0117575  Nov 18, 2025 Echo Digital BV  Failed  $12.00
+INV-0117527  Nov 17, 2025 Kestrel Capital  Failed  $3,057.60
+INV-0117537  Nov 17, 2025 Granite Robotics BV  Failed  $134.40
+INV-0117459  Nov 14, 2025 Fern Travel BV  Failed  $468.00
+INV-0117432  Nov 12, 2025 Bright Interactive Pty  Failed  $228.00
+Ltd
+
+INV-0117410  Nov 11, 2025 Nimbus Works Pty Ltd  Failed  $468.00
+INV-0117378  Nov 10, 2025 Tidal Studio Ltd.  Failed  $3,816.00
+INV-0117321  Nov 7, 2025  Bay Foods Pty Ltd  Failed  $96.00
+INV-0117299  Nov 6, 2025  Tidal Games Pty Ltd  Failed  $12.00
+INV-0117240  Nov 3, 2025  Sierra Retail Pty Ltd  Failed  $48.00
+
+INV-0117119  Oct 28, 2025 Nimbus Analytics GmbH  Failed  $638.00
+INV-0117058  Oct 26, 2025 Maple Consulting  Failed  $3,828.00
+INV-0117009  Oct 23, 2025 Umbra Media S.A.  Failed  $1,560.00
+INV-0116975  Oct 22, 2025 Summit Security Co.  Failed  $274.12
+
+INV-0116984  Oct 22, 2025 Echo Bio Co.  Failed  $268.80
+INV-0116860  Oct 17, 2025 Maple Learning S.A.  Failed  $476.99
+INV-0116871  Oct 17, 2025 Bay Design  Failed  $67.20
+
+
+Failed and Overdue  Dec 22, 2026  Page 7 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0116879  Oct 17, 2025 Cedar Consulting BV  Failed  $383.72
+INV-0116830  Oct 15, 2025 Kestrel Health  Failed  $48.00
+INV-0116791  Oct 13, 2025 Lattice Partners GmbH  Failed  $108.00
+
+INV-0116749  Oct 11, 2025 Arc Bio Ltd.  Failed  $66.00
+INV-0116681  Oct 8, 2025  Raven Clinics Ltd.  Failed  $484.00
+INV-0116692  Oct 8, 2025  Lumen Travel LLC  Failed  $36.00
+INV-0116697  Oct 8, 2025  Red Solutions  Failed  $2,325.60
+INV-0116652  Oct 7, 2025  Iron Dynamics S.A.  Failed  $1,821.60
+
+INV-0116643  Oct 6, 2025  Maple Data Co.  Failed  $38.88
+INV-0116625  Oct 5, 2025  Falcon Academy  Failed  $613.80
+INV-0116595  Oct 4, 2025  Vertex Learning GmbH  Failed  $12.00
+INV-0116561  Oct 3, 2025  Bright Analytics  Failed  $3,480.00
+
+INV-0116581  Oct 3, 2025  Zenith Works  Failed  $276.00
+INV-0116551  Oct 2, 2025  Quill Supply Ltd.  Failed  $355.30
+INV-0116532  Oct 1, 2025  Red Retail GmbH  Failed  $66.00
+INV-0116503  Sep 28, 2025 Atlas Energy Inc.  Failed  $48.00
+INV-0116432  Sep 27, 2025 Swift Energy Co.  Failed  $300.00
+
+INV-0116338  Sep 22, 2025 Prism Legal Inc.  Failed  $132.00
+INV-0116268  Sep 19, 2025 Swift Design S.A.  Failed  $617.76
+INV-0116253  Sep 18, 2025 Tidal Home Co.  Failed  $855.36
+INV-0116209  Sep 16, 2025 Harbor Ventures  Failed  $28.80
+INV-0116189  Sep 15, 2025 Orbit Retail Inc.  Failed  $2,901.60
+
+INV-0116179  Sep 14, 2025 Lark Interactive  Failed  $228.00
+INV-0116122  Sep 11, 2025 Pioneer Capital LLC  Failed  $1,223.04
+INV-0116102  Sep 10, 2025 Granite Travel Inc.  Failed  $228.48
+INV-0116082  Sep 9, 2025  Fern Apparel Pty Ltd  Failed  $5,248.32
+INV-0116054  Sep 8, 2025  Kite Works S.A.  Failed  $308.00
+
+INV-0116068  Sep 8, 2025  Sierra Networks BV  Failed  $84.00
+INV-0116038  Sep 7, 2025  Willow Cloud S.A.  Failed  $463.32
+INV-0116024  Sep 6, 2025  Crest AI Inc.  Failed  $528.00
+INV-0115991  Sep 5, 2025  Fern Cloud Co.  Failed  $1,650.00
+INV-0115996  Sep 5, 2025  Copper Travel Pty Ltd  Failed  $88.00
+
+INV-0115970  Sep 4, 2025  Kestrel Games Pty Ltd  Failed  $3,749.76
+INV-0115980  Sep 4, 2025  Glacier Retail Pty Ltd  Failed  $4,021.25
+INV-0115959  Sep 3, 2025  Polar Clinics BV  Failed  $144.00
+INV-0115926  Sep 2, 2025  Atlas Energy  Failed  $158.40
+
+INV-0115894  Sep 1, 2025  River Foods BV  Failed  $36.00
+INV-0115915  Sep 1, 2025  Vertex Retail Pty Ltd  Failed  $142.56
+INV-0115832  Aug 28, 2025 Vantage AI Co.  Failed  $242.00
+INV-0115866  Aug 28, 2025 Arc AI BV  Failed  $96.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 8 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0115869  Aug 28, 2025 Bright Travel  Failed  $60.00
+INV-0115714  Aug 22, 2025 Granite Dynamics Co.  Failed  $748.00
+INV-0115699  Aug 21, 2025 Blue Learning Ltd.  Failed  $201.60
+
+INV-0115581  Aug 15, 2025 Orbit Retail Inc.  Failed  $2,418.00
+INV-0115536  Aug 13, 2025 Polar Clinics  Failed  $36.00
+INV-0115521  Aug 12, 2025 Zenith Works S.A.  Failed  $64.80
+INV-0115535  Aug 12, 2025 Drift Digital Co.  Failed  $418.88
+INV-0115428  Aug 7, 2025  Bay Foods Pty Ltd  Failed  $96.00
+
+INV-0115366  Aug 4, 2025  Atlas Bio  Failed  $807.84
+INV-0115348  Aug 3, 2025  Drift Games S.A.  Failed  $757.02
+INV-0115287  Aug 1, 2025  Glacier Collective BV  Failed  $818.40
+INV-0115163  Jul 25, 2025 Copper Group Ltd.  Failed  $2,056.32
+
+INV-0115177  Jul 25, 2025 Mesa Analytics LLC  Failed  $2,956.80
+INV-0115158  Jul 24, 2025 North Consulting  Failed  $3,992.12
+INV-0115073  Jul 19, 2025 Quill Academy  Failed  $384.00
+INV-0115045  Jul 18, 2025 Umbra Media Co.  Failed  $629.85
+INV-0115028  Jul 17, 2025 Umbra Systems GmbH  Failed  $7,332.00
+
+INV-0114988  Jul 15, 2025 Pine Works Co.  Failed  $316.80
+INV-0114950  Jul 13, 2025 Apex Studio Ltd.  Failed  $57.60
+INV-0114908  Jul 10, 2025 Crest Interactive S.A.  Failed  $1,615.68
+INV-0114878  Jul 9, 2025  Pine Robotics Inc.  Failed  $312.00
+INV-0114882  Jul 9, 2025  Sol Mobility LLC  Failed  $2,962.96
+
+INV-0114815  Jul 6, 2025  Tidal Games Pty Ltd  Failed  $12.00
+INV-0114750  Jul 3, 2025  Zenith Data GmbH  Failed  $298.08
+INV-0114733  Jul 2, 2025  Atlas Energy  Failed  $158.40
+INV-0114639  Jun 28, 2025 Copper Software  Failed  $390.00
+INV-0114659  Jun 28, 2025 Harbor Logistics S.A.  Failed  $1,298.00
+
+INV-0114671  Jun 28, 2025 Raven Ventures  Failed  $1,750.32
+INV-0114695  Jun 28, 2025 Raven Energy Ltd.  Failed  $1,562.00
+INV-0114697  Jun 28, 2025 Tidal Legal Co.  Failed  $24.00
+INV-0114610  Jun 26, 2025 Pioneer Labs Pty Ltd  Failed  $72.00
+INV-0114620  Jun 26, 2025 Mesa Bio Inc.  Failed  $98.56
+
+INV-0114562  Jun 23, 2025 Onyx Collective Inc.  Failed  $2,266.00
+INV-0114491  Jun 19, 2025 Granite Retail  Failed  $72.00
+INV-0114474  Jun 18, 2025 Cedar Works S.A.  Failed  $24.00
+INV-0114396  Jun 14, 2025 Harbor Group  Failed  $3,042.00
+
+INV-0114400  Jun 14, 2025 Willow Mobility S.A.  Failed  $8,648.64
+INV-0114261  Jun 8, 2025  Indigo Clinics  Failed  $3,828.00
+INV-0114276  Jun 8, 2025  Sierra Networks BV  Failed  $84.00
+INV-0114238  Jun 7, 2025  Echo Robotics Pty Ltd  Failed  $201.60
+
+
+Failed and Overdue  Dec 22, 2026  Page 9 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0114256  Jun 7, 2025  Sierra Consulting Co.  Failed  $1,716.00
+INV-0114136  Jun 2, 2025  Atlas Energy  Failed  $132.00
+INV-0114087  May 28, 2025 Blue Academy  Failed  $90.72
+
+INV-0114033  May 27, 2025 Raven Learning Ltd.  Failed  $313.28
+INV-0114039  May 27, 2025 Lattice Travel Pty Ltd  Failed  $154.00
+INV-0113990  May 25, 2025 Willow Interactive Inc. Failed  $6,552.00
+INV-0113970  May 23, 2025 Quill Capital BV  Failed  $3,690.18
+INV-0113960  May 22, 2025 Kestrel Games Ltd.  Failed  $147.84
+
+INV-0113778  May 13, 2025 Pine Works Pty Ltd  Failed  $5,618.81
+INV-0113697  May 8, 2025  Quantum Legal BV  Failed  $192.00
+INV-0113701  May 8, 2025  Mesa Studio BV  Failed  $132.00
+INV-0113645  May 6, 2025  River Energy S.A.  Failed  $242.00
+
+INV-0113655  May 6, 2025  Lattice Consulting  Failed  $48.00
+INV-0113660  May 6, 2025  Maple Data Co.  Failed  $38.88
+INV-0113606  May 4, 2025  Zenith Health  Failed  $390.00
+INV-0113613  May 4, 2025  Cedar Legal S.A.  Failed  $129.60
+INV-0113596  May 3, 2025  Polar Clinics BV  Failed  $144.00
+
+INV-0113568  May 2, 2025  Tidal Media  Failed  $168.48
+INV-0113543  May 1, 2025  Vantage Retail Ltd.  Failed  $300.00
+INV-0113484  Apr 28, 2025 Fern Design BV  Failed  $9,960.00
+INV-0113472  Apr 27, 2025 Granite Group Inc.  Failed  $144.00
+INV-0113360  Apr 20, 2025 Onyx Cloud Ltd.  Failed  $396.00
+
+INV-0113327  Apr 18, 2025 Willow Academy S.A.  Failed  $43.20
+INV-0113332  Apr 18, 2025 Quantum Legal LLC  Failed  $190.08
+INV-0113280  Apr 16, 2025 Vertex Travel Ltd.  Failed  $213.84
+INV-0113170  Apr 10, 2025 Summit Cloud  Failed  $468.00
+INV-0113139  Apr 8, 2025  Copper Bio S.A.  Failed  $859.32
+
+INV-0113110  Apr 7, 2025  Bay Foods Pty Ltd  Failed  $108.00
+INV-0113072  Apr 5, 2025  Bright Partners Pty Ltd Failed  $144.00
+INV-0113051  Apr 4, 2025  Delta Ventures Ltd.  Failed  $110.00
+INV-0113013  Apr 2, 2025  Arc Security Ltd.  Failed  $285.12
+INV-0112999  Apr 1, 2025  Maple Bio Inc.  Failed  $66.00
+
+INV-0112945  Mar 28, 2025 Lattice Media LLC  Failed  $211.20
+INV-0112964  Mar 28, 2025 Nimbus Analytics GmbH  Failed  $818.40
+INV-0112841  Mar 22, 2025 Maple Supply GmbH  Failed  $1,365.00
+INV-0112795  Mar 20, 2025 Kestrel Academy  Failed  $726.00
+
+INV-0112797  Mar 20, 2025 Falcon Robotics LLC  Failed  $417.60
+INV-0112779  Mar 19, 2025 Atlas Clinics Co.  Failed  $2,164.80
+INV-0112786  Mar 19, 2025 Granite Retail  Failed  $72.00
+INV-0112761  Mar 18, 2025 Swift Software Pty Ltd  Failed  $5,522.40
+
+
+Failed and Overdue  Dec 22, 2026  Page 10 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0112702  Mar 14, 2025 Harbor Group  Failed  $3,042.00
+INV-0112659  Mar 12, 2025 Cedar Ventures Ltd.  Failed  $1,416.36
+INV-0112645  Mar 11, 2025 Pioneer Robotics Ltd.  Failed  $1,509.30
+
+INV-0112602  Mar 9, 2025  Glacier Clinics LLC  Failed  $1,181.18
+INV-0112562  Mar 7, 2025  Willow Cloud S.A.  Failed  $463.32
+INV-0112389  Feb 28, 2025 Ember Group LLC  Failed  $372.00
+INV-0112353  Feb 26, 2025 Pioneer Labs Pty Ltd  Failed  $72.00
+INV-0112279  Feb 21, 2025 Nimbus Media Inc.  Failed  $418.00
+
+INV-0112258  Feb 20, 2025 Kestrel Academy  Failed  $726.00
+INV-0112121  Feb 12, 2025 Harbor Security Inc.  Failed  $12.00
+INV-0112100  Feb 11, 2025 Pioneer Robotics Ltd.  Failed  $1,509.30
+INV-0112082  Feb 10, 2025 Sol Media Pty Ltd  Failed  $118.80
+
+INV-0112010  Feb 6, 2025  Prism Ventures Co.  Failed  $84.00
+INV-0111983  Feb 5, 2025  Mesa Consulting BV  Failed  $180.00
+INV-0111958  Feb 4, 2025  Bright Logistics Inc.  Failed  $3,121.98
+INV-0111932  Feb 3, 2025  Harbor Travel S.A.  Failed  $261.36
+INV-0111904  Feb 1, 2025  Glacier Studio Ltd.  Failed  $2,457.00
+
+INV-0111774  Jan 25, 2025 Apex Capital Pty Ltd  Failed  $10,221.12
+INV-0111766  Jan 24, 2025 Raven Security GmbH  Failed  $1,249.56
+INV-0111749  Jan 23, 2025 Lattice Ventures  Failed  $1,268.78
+INV-0111659  Jan 18, 2025 Pioneer Data Co.  Failed  $330.00
+INV-0111482  Jan 8, 2025  Copper Bio S.A.  Failed  $716.10
+
+INV-0111417  Jan 5, 2025  Pine Data LLC  Failed  $1,332.22
+INV-0111377  Jan 3, 2025  Harbor Studio LLC  Failed  $1,638.00
+INV-0111361  Jan 2, 2025  Drift Cloud  Failed  $66.00
+INV-0111340  Jan 1, 2025  Clear Learning Inc.  Failed  $7,652.97
+INV-0111353  Jan 1, 2025  Maple Bio Inc.  Failed  $66.00
+
+INV-0111355  Jan 1, 2025  Indigo Group Ltd.  Failed  $8,886.24
+INV-0111298  Dec 28, 2024 Tidal Mobility Co.  Failed  $1,620.00
+INV-0111258  Dec 26, 2024 Fern Robotics BV  Failed  $220.00
+INV-0111207  Dec 22, 2024 Kestrel Logistics Ltd.  Failed  $260.00
+INV-0111168  Dec 19, 2024 Blue Systems Co.  Failed  $2,750.00
+
+INV-0111090  Dec 14, 2024 Lumen Security BV  Failed  $180.00
+INV-0111036  Dec 12, 2024 Juniper Interactive Pty Failed  $140.00
+Ltd
+INV-0111024  Dec 11, 2024 Polar Group LLC  Failed  $560.00
+INV-0110947  Dec 7, 2024  Kite Learning Inc.  Failed  $100.00
+
+INV-0110933  Dec 6, 2024  Iron Analytics Ltd.  Failed  $360.00
+INV-0110920  Dec 5, 2024  Copper Travel Pty Ltd  Failed  $80.00
+INV-0110879  Dec 3, 2024  Umbra Consulting Co.  Failed  $130.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 11 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0110886  Dec 3, 2024  Apex Clinics Ltd.  Failed  $8,467.20
+INV-0110827  Dec 1, 2024  Atlas Studio LLC  Failed  $1,590.40
+INV-0110707  Nov 23, 2024 Falcon Travel Pty Ltd  Failed  $9,622.80
+
+INV-0110608  Nov 17, 2024 Mesa Travel Inc.  Failed  $2,752.75
+INV-0110542  Nov 13, 2024 Pioneer Learning Inc.  Failed  $1,632.00
+INV-0110554  Nov 13, 2024 Raven Labs  Failed  $170.00
+INV-0110501  Nov 11, 2024 Nova Group  Failed  $11.20
+INV-0110509  Nov 11, 2024 Maple Bio Ltd.  Failed  $10.00
+
+INV-0110511  Nov 11, 2024 Falcon Legal  Failed  $32.40
+INV-0110459  Nov 8, 2024  Clear Digital S.A.  Failed  $2,480.00
+INV-0110447  Nov 7, 2024  Mesa Consulting Pty Ltd Failed  $70.00
+INV-0110342  Nov 2, 2024  Quantum Analytics  Failed  $97.20
+
+INV-0110279  Oct 28, 2024 Cedar Legal Ltd.  Failed  $8,976.00
+INV-0110285  Oct 28, 2024 Ember Group LLC  Failed  $310.00
+INV-0110269  Oct 27, 2024 Mesa Dynamics LLC  Failed  $10.80
+INV-0110232  Oct 25, 2024 Red Analytics  Failed  $420.00
+INV-0110181  Oct 21, 2024 Nimbus Media Inc.  Failed  $360.00
+
+INV-0110145  Oct 19, 2024 Prism Energy Inc.  Failed  $816.00
+INV-0110151  Oct 19, 2024 Blue Systems Co.  Failed  $2,750.00
+INV-0110138  Oct 18, 2024 Willow Academy S.A.  Failed  $36.00
+INV-0110106  Oct 17, 2024 Kite Networks  Failed  $404.80
+INV-0110023  Oct 12, 2024 Juniper Dynamics  Failed  $513.00
+
+INV-0109992  Oct 10, 2024 Ember Dynamics BV  Failed  $8,445.60
+INV-0109908  Oct 5, 2024  Nimbus Apparel  Failed  $666.62
+INV-0109772  Sep 27, 2024 Horizon Design  Failed  $60.00
+INV-0109755  Sep 26, 2024 River Labs  Failed  $8,532.00
+INV-0109746  Sep 25, 2024 Raven Energy  Failed  $1,166.40
+
+INV-0109723  Sep 24, 2024 River Energy  Failed  $936.00
+INV-0109599  Sep 15, 2024 Lark Clinics BV  Failed  $240.00
+INV-0109533  Sep 12, 2024 Juniper Interactive Pty Failed  $160.00
+Ltd
+INV-0109518  Sep 11, 2024 Apex Media Ltd.  Failed  $480.00
+INV-0109496  Sep 9, 2024  Bay Dynamics  Failed  $4,488.00
+
+INV-0109470  Sep 8, 2024  Raven Clinics Ltd.  Failed  $440.00
+INV-0109403  Sep 4, 2024  Maple Consulting Pty  Failed  $80.00
+Ltd
+INV-0109373  Sep 3, 2024  Quill Bio GmbH  Failed  $120.00
+INV-0109365  Sep 2, 2024  Silver Software Ltd.  Failed  $4,950.00
+
+INV-0109366  Sep 2, 2024  Umbra Games  Failed  $3,300.00
+INV-0109349  Sep 1, 2024  Polar Collective Inc.  Failed  $657.72
+INV-0109298  Aug 28, 2024 Maple Labs Pty Ltd  Failed  $7,062.00
+
+Failed and Overdue  Dec 22, 2026  Page 12 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0109322  Aug 28, 2024 Falcon Cloud Inc.  Failed  $11,995.20
+INV-0109268  Aug 25, 2024 Pine Mobility  Failed  $60.00
+INV-0109213  Aug 21, 2024 Green Foods S.A.  Failed  $110.00
+
+INV-0109175  Aug 18, 2024 Bay Works Co.  Failed  $432.00
+INV-0109155  Aug 17, 2024 Fern Security Inc.  Failed  $54.00
+INV-0109049  Aug 10, 2024 Drift Partners  Failed  $1,144.00
+INV-0109032  Aug 9, 2024  Bay Games GmbH  Failed  $129.60
+INV-0108960  Aug 5, 2024  Silver Ventures  Failed  $5,659.20
+
+INV-0108914  Aug 3, 2024  Nova Apparel Inc.  Failed  $60.00
+INV-0108884  Aug 1, 2024  North Bio LLC  Failed  $1,300.00
+INV-0108887  Aug 1, 2024  Vertex Interactive S.A. Failed  $30.00
+INV-0108861  Jul 28, 2024 River Apparel Pty Ltd  Failed  $180.00
+
+INV-0108747  Jul 21, 2024 Silver Software Pty Ltd Failed  $120.00
+INV-0108696  Jul 18, 2024 Granite Clinics GmbH  Failed  $3,293.14
+INV-0108670  Jul 15, 2024 Kestrel Supply  Failed  $913.92
+INV-0108644  Jul 14, 2024 Vantage Works GmbH  Failed  $60.00
+INV-0108611  Jul 12, 2024 Zenith Works S.A.  Failed  $43.20
+
+INV-0108573  Jul 9, 2024  Granite Foods  Failed  $1,842.40
+INV-0108488  Jul 4, 2024  Green Supply LLC  Failed  $5,100.00
+INV-0108494  Jul 4, 2024  Atlas Interactive BV  Failed  $268.80
+INV-0108426  Jun 28, 2024 Juniper Studio S.A.  Failed  $60.00
+INV-0108358  Jun 25, 2024 Zenith Networks GmbH  Failed  $172.80
+
+INV-0108323  Jun 22, 2024 Nova Partners GmbH  Failed  $1,854.00
+INV-0108279  Jun 19, 2024 Swift Design S.A.  Failed  $561.60
+INV-0108229  Jun 15, 2024 Lark Clinics BV  Failed  $240.00
+INV-0108172  Jun 12, 2024 Zenith Works S.A.  Failed  $43.20
+INV-0108159  Jun 11, 2024 Maple Bio Ltd.  Failed  $12.00
+
+INV-0108071  Jun 5, 2024  Copper Design BV  Failed  $67.20
+INV-0108035  Jun 3, 2024  Silver Software  Failed  $619.20
+INV-0108036  Jun 3, 2024  Arc Mobility  Failed  $3,623.40
+INV-0108043  Jun 3, 2024  Horizon Apparel Pty Ltd Failed  $204.00
+INV-0107970  May 28, 2024 Zenith Capital Ltd.  Failed  $442.80
+
+INV-0107829  May 18, 2024 Bright Cloud  Failed  $612.00
+INV-0107810  May 17, 2024 Kestrel Capital  Failed  $1,792.00
+INV-0107667  May 7, 2024  Vantage Data LLC  Failed  $60.00
+INV-0107614  May 3, 2024  Zenith Data GmbH  Failed  $248.40
+
+INV-0107618  May 3, 2024  Nimbus Foods BV  Failed  $48.00
+INV-0107505  Apr 25, 2024 Copper Supply LLC  Failed  $36.00
+INV-0107487  Apr 24, 2024 Arc Solutions  Failed  $1,428.00
+INV-0107462  Apr 22, 2024 Kestrel Logistics Ltd.  Failed  $260.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 13 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0107453  Apr 21, 2024 Silver Software Pty Ltd Failed  $144.00
+INV-0107425  Apr 19, 2024 Harbor Collective GmbH  Failed  $3,128.00
+INV-0107326  Apr 11, 2024 Clear Systems S.A.  Failed  $20.00
+
+INV-0107153  Mar 28, 2024 Prism Collective Pty  Failed  $633.36
+Ltd
+INV-0107165  Mar 28, 2024 Summit Travel  Failed  $360.00
+INV-0107143  Mar 27, 2024 Granite Group Inc.  Failed  $100.00
+INV-0107086  Mar 23, 2024 Juniper Mobility S.A.  Failed  $40.00
+INV-0107065  Mar 21, 2024 Green Foods S.A.  Failed  $110.00
+
+INV-0107008  Mar 17, 2024 Mesa Travel Inc.  Failed  $2,752.75
+INV-0106998  Mar 16, 2024 Harbor Ventures Ltd.  Failed  $50.00
+INV-0106952  Mar 12, 2024 Harbor Energy BV  Failed  $10,157.40
+INV-0106939  Mar 11, 2024 Umbra Labs  Failed  $4,488.00
+
+INV-0106925  Mar 9, 2024  Prism Retail Co.  Failed  $200.00
+INV-0106856  Mar 4, 2024  Polar Mobility BV  Failed  $200.00
+INV-0106822  Mar 1, 2024  Copper Software Inc.  Failed  $8,069.38
+INV-0106785  Feb 28, 2024 Tidal Mobility Co.  Failed  $1,620.00
+INV-0106790  Feb 28, 2024 Summit Travel  Failed  $360.00
+
+INV-0106767  Feb 27, 2024 Lark Health Ltd.  Failed  $252.00
+INV-0106690  Feb 21, 2024 Crest Systems  Failed  $216.00
+INV-0106681  Feb 20, 2024 Drift Studio S.A.  Failed  $320.00
+INV-0106633  Feb 16, 2024 Orbit Studio GmbH  Failed  $13,872.00
+INV-0106601  Feb 13, 2024 Kite Data Co.  Failed  $216.00
+
+INV-0106576  Feb 11, 2024 Maple Bio Ltd.  Failed  $12.00
+INV-0106560  Feb 10, 2024 Sierra Dynamics  Failed  $50.00
+INV-0106547  Feb 9, 2024  Bay Clinics S.A.  Failed  $80.00
+INV-0106543  Feb 8, 2024  Bright Health  Failed  $50.00
+INV-0106545  Feb 8, 2024  Copper Bio S.A.  Failed  $781.20
+
+INV-0106367  Jan 25, 2024 Swift Software GmbH  Failed  $40.00
+INV-0106350  Jan 24, 2024 Orbit Clinics  Failed  $20.00
+INV-0106353  Jan 24, 2024 Vertex Cloud  Failed  $72.00
+INV-0106337  Jan 22, 2024 Crest Digital BV  Failed  $1,447.26
+INV-0106329  Jan 21, 2024 Zenith Ventures Pty Ltd Failed  $612.00
+
+INV-0106306  Jan 20, 2024 River Bio LLC  Failed  $10,608.00
+INV-0106274  Jan 17, 2024 Mesa Travel Inc.  Failed  $2,752.75
+INV-0106241  Jan 14, 2024 Apex Dynamics  Failed  $144.00
+INV-0106137  Jan 6, 2024  Polar Labs LLC  Failed  $940.00
+
+INV-0106131  Jan 5, 2024  Nimbus Apparel  Failed  $666.62
+INV-0106115  Jan 4, 2024  Kestrel Design BV  Failed  $86.40
+INV-0106088  Jan 1, 2024  Vantage Retail Ltd.  Failed  $540.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 14 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0106060  Dec 28, 2023 Tidal Mobility Co.  Failed  $1,944.00
+INV-0106062  Dec 28, 2023 Swift Bio BV  Failed  $64.80
+INV-0105953  Dec 19, 2023 Granite Travel BV  Failed  $84.00
+
+INV-0105938  Dec 18, 2023 Granite Clinics GmbH  Failed  $3,293.14
+INV-0105930  Dec 17, 2023 Silver Legal Co.  Failed  $220.00
+INV-0105836  Dec 9, 2023  Bay Clinics S.A.  Failed  $80.00
+INV-0105808  Dec 7, 2023  Mesa Analytics Co.  Failed  $180.00
+INV-0105760  Dec 2, 2023  Lark Systems BV  Failed  $540.00
+
+INV-0105735  Nov 28, 2023 Blue Logistics S.A.  Failed  $10.00
+INV-0105697  Nov 27, 2023 Stone Dynamics Ltd.  Failed  $1,232.00
+INV-0105700  Nov 27, 2023 Horizon Design  Failed  $60.00
+INV-0105634  Nov 22, 2023 Lark Energy Ltd.  Failed  $50.00
+
+INV-0105585  Nov 17, 2023 Maple Learning S.A.  Failed  $519.79
+INV-0105566  Nov 15, 2023 Willow Data S.A.  Failed  $201.60
+INV-0105485  Nov 8, 2023  Clear Collective S.A.  Failed  $60.00
+INV-0105466  Nov 7, 2023  Vantage Data LLC  Failed  $60.00
+INV-0105341  Oct 26, 2023 Fern Robotics BV  Failed  $360.00
+
+INV-0105337  Oct 25, 2023 Juniper Design Ltd.  Failed  $491.40
+INV-0105304  Oct 22, 2023 Crest Digital BV  Failed  $1,447.26
+INV-0105307  Oct 22, 2023 Juniper Partners Ltd.  Failed  $130.00
+INV-0105273  Oct 20, 2023 North Digital S.A.  Failed  $60.00
+INV-0105200  Oct 13, 2023 Arc Legal Co.  Failed  $288.00
+
+INV-0105115  Oct 6, 2023  Polar Labs LLC  Failed  $940.00
+INV-0105043  Sep 28, 2023 Swift Bio BV  Failed  $64.80
+INV-0105048  Sep 28, 2023 Summit Travel  Failed  $360.00
+INV-0105050  Sep 28, 2023 Vertex Data  Failed  $3,478.00
+INV-0105055  Sep 28, 2023 Blue Logistics S.A.  Failed  $10.00
+
+INV-0105016  Sep 26, 2023 North Design Co.  Failed  $80.00
+INV-0104924  Sep 18, 2023 Tidal Legal Ltd.  Failed  $7,344.00
+INV-0104879  Sep 13, 2023 Vertex Media  Failed  $60.00
+INV-0104880  Sep 13, 2023 Silver Learning GmbH  Failed  $64.80
+INV-0104865  Sep 12, 2023 Zenith Works S.A.  Failed  $86.40
+
+INV-0104842  Sep 10, 2023 Granite Data BV  Failed  $7,584.00
+INV-0104824  Sep 8, 2023  Clear Digital S.A.  Failed  $3,100.00
+INV-0104784  Sep 5, 2023  Pine Data LLC  Failed  $1,211.11
+INV-0104709  Aug 28, 2023 Umbra Learning Co.  Failed  $100.00
+
+INV-0104657  Aug 22, 2023 Blue Legal S.A.  Failed  $5,720.00
+INV-0104634  Aug 20, 2023 Kite Consulting Co.  Failed  $460.00
+INV-0104599  Aug 16, 2023 North Data S.A.  Failed  $100.00
+INV-0104483  Aug 4, 2023  Stone Labs  Failed  $550.80
+
+
+Failed and Overdue  Dec 22, 2026  Page 15 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0104423  Jul 28, 2023 Bay Interactive  Failed  $56.00
+INV-0104427  Jul 28, 2023 Lark Data BV  Failed  $612.00
+INV-0104412  Jul 27, 2023 Raven Design  Failed  $140.40
+
+INV-0104287  Jul 13, 2023 Atlas Software Ltd.  Failed  $60.00
+INV-0104272  Jul 12, 2023 Harbor Energy BV  Failed  $13,008.60
+INV-0104273  Jul 12, 2023 Drift Supply  Failed  $40.00
+INV-0104252  Jul 10, 2023 Nova Travel BV  Failed  $80.00
+INV-0104138  Jun 28, 2023 River Interactive Co.  Failed  $240.00
+
+INV-0104117  Jun 27, 2023 Horizon Design  Failed  $60.00
+INV-0104106  Jun 26, 2023 Echo Energy Ltd.  Failed  $260.00
+INV-0104088  Jun 24, 2023 Crest AI S.A.  Failed  $1,428.00
+INV-0104029  Jun 17, 2023 Falcon Group GmbH  Failed  $7,288.70
+
+INV-0103995  Jun 14, 2023 Apex Group Ltd.  Failed  $264.00
+INV-0103979  Jun 13, 2023 Horizon Games Pty Ltd  Failed  $160.00
+INV-0103919  Jun 7, 2023  Sol Academy Pty Ltd  Failed  $10.00
+INV-0103886  Jun 4, 2023  Polar Apparel Pty Ltd  Failed  $90.00
+INV-0103879  Jun 3, 2023  Nova Apparel Inc.  Failed  $60.00
+
+INV-0103821  May 28, 2023 Summit Studio Inc.  Failed  $14,394.24
+INV-0103843  May 28, 2023 Granite Cloud S.A.  Failed  $134.40
+INV-0103733  May 18, 2023 Granite Clinics GmbH  Failed  $3,136.32
+INV-0103737  May 18, 2023 Tidal Partners LLC  Failed  $1,137.02
+INV-0103631  May 8, 2023  Nimbus Supply Ltd.  Failed  $640.00
+
+INV-0103636  May 8, 2023  River Mobility Inc.  Failed  $97.20
+INV-0103616  May 6, 2023  Glacier Travel Co.  Failed  $180.00
+INV-0103576  May 1, 2023  Nimbus Security Pty Ltd Failed  $720.00
+INV-0103527  Apr 27, 2023 Mesa Dynamics  Failed  $3,207.60
+INV-0103518  Apr 26, 2023 Swift Clinics GmbH  Failed  $3,390.20
+
+INV-0103515  Apr 25, 2023 Summit Supply S.A.  Failed  $1,100.00
+INV-0103455  Apr 17, 2023 Umbra Partners Co.  Failed  $640.00
+INV-0103441  Apr 16, 2023 Quill Studio Ltd.  Failed  $60.00
+INV-0103359  Apr 8, 2023  Arc Analytics  Failed  $1,390.00
+INV-0103260  Mar 27, 2023 Vertex AI  Failed  $36.00
+
+INV-0103250  Mar 26, 2023 Blue Security Co.  Failed  $264.00
+INV-0103202  Mar 20, 2023 Drift Studio S.A.  Failed  $320.00
+INV-0103103  Mar 9, 2023  Blue Travel  Failed  $72.00
+INV-0103088  Mar 8, 2023  Arc Analytics  Failed  $1,390.00
+
+INV-0103089  Mar 8, 2023  North Logistics Co.  Failed  $21.60
+INV-0103093  Mar 8, 2023  River Mobility Inc.  Failed  $86.40
+INV-0103082  Mar 7, 2023  Hollow Travel Co.  Failed  $160.00
+INV-0103084  Mar 7, 2023  Echo Robotics Pty Ltd  Failed  $130.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 16 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0103056  Mar 4, 2023  Kestrel Design BV  Failed  $86.40
+INV-0103012  Feb 28, 2023 Ember Analytics S.A.  Failed  $1,674.62
+INV-0102954  Feb 22, 2023 Lark Energy Ltd.  Failed  $50.00
+
+INV-0102922  Feb 18, 2023 Summit Design S.A.  Failed  $40.00
+INV-0102898  Feb 16, 2023 Apex Supply  Failed  $6,120.00
+INV-0102809  Feb 6, 2023  Harbor Games  Failed  $604.80
+INV-0102812  Feb 6, 2023  Echo Software  Failed  $1,020.00
+INV-0102722  Jan 28, 2023 Cedar Systems GmbH  Failed  $60.00
+
+INV-0102730  Jan 28, 2023 North AI  Failed  $749.74
+INV-0102611  Jan 14, 2023 Juniper Supply LLC  Failed  $710.64
+INV-0102583  Jan 11, 2023 Echo Networks Pty Ltd  Failed  $120.00
+INV-0102577  Jan 10, 2023 Summit Cloud  Failed  $70.00
+
+INV-0102523  Jan 5, 2023  Polar AI  Failed  $280.00
+INV-0102505  Jan 2, 2023  Copper Capital  Failed  $80.00
+INV-0102506  Jan 2, 2023  Quantum Travel GmbH  Failed  $40.00
+INV-0102497  Jan 1, 2023  Echo Solutions Co.  Failed  $680.00
+INV-0102360  Dec 14, 2022 Copper Interactive BV  Failed  $740.00
+
+INV-0102330  Dec 11, 2022 Falcon Bio LLC  Failed  $1,428.00
+INV-0102240  Nov 28, 2022 Zenith Capital Ltd.  Failed  $442.80
+INV-0102183  Nov 25, 2022 Crest Interactive BV  Failed  $7,865.00
+INV-0102191  Nov 25, 2022 Red Analytics  Failed  $504.00
+INV-0102174  Nov 23, 2022 Horizon AI  Failed  $237.60
+
+INV-0102112  Nov 15, 2022 Zenith Software Co.  Failed  $100.00
+INV-0102068  Nov 9, 2022  Indigo Dynamics BV  Failed  $20.00
+INV-0102057  Nov 8, 2022  Indigo Clinics  Failed  $3,168.00
+INV-0102048  Nov 7, 2022  Hollow Travel Co.  Failed  $160.00
+INV-0102035  Nov 6, 2022  Hollow Cloud GmbH  Failed  $140.00
+
+INV-0101941  Oct 26, 2022 Fern Robotics BV  Failed  $360.00
+INV-0101929  Oct 24, 2022 Tidal Partners BV  Failed  $5,875.20
+INV-0101919  Oct 22, 2022 Mesa Supply  Failed  $160.00
+INV-0101913  Oct 21, 2022 Kestrel Partners Ltd.  Failed  $510.00
+INV-0101863  Oct 15, 2022 Zenith Software Co.  Failed  $100.00
+
+INV-0101820  Oct 9, 2022  Bright Logistics BV  Failed  $432.00
+INV-0101812  Oct 8, 2022  Fern Media S.A.  Failed  $30.00
+INV-0101776  Oct 4, 2022  Polar Apparel Pty Ltd  Failed  $100.00
+INV-0101757  Oct 1, 2022  Kite Games  Failed  $60.00
+
+INV-0101730  Sep 28, 2022 Prism Collective Pty  Failed  $527.80
+Ltd
+INV-0101743  Sep 28, 2022 Maple Logistics  Failed  $259.20
+INV-0101702  Sep 26, 2022 River Labs  Failed  $11,755.20
+
+
+Failed and Overdue  Dec 22, 2026  Page 17 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0101679  Sep 23, 2022 Zenith Learning GmbH  Failed  $180.00
+INV-0101671  Sep 21, 2022 Onyx Mobility BV  Failed  $1,420.00
+INV-0101472  Aug 26, 2022 Fern Robotics BV  Failed  $360.00
+
+INV-0101430  Aug 18, 2022 Granite Clinics GmbH  Failed  $3,136.32
+INV-0101407  Aug 14, 2022 Blue Digital  Failed  $60.00
+INV-0101399  Aug 13, 2022 Arc Data  Failed  $4,092.00
+INV-0101374  Aug 9, 2022  Green Apparel S.A.  Failed  $140.00
+INV-0101337  Aug 4, 2022  Red Digital  Failed  $3,292.80
+
+INV-0101267  Jul 26, 2022 Echo Energy Ltd.  Failed  $240.00
+INV-0101225  Jul 19, 2022 Blue Learning  Failed  $8,940.29
+INV-0101188  Jul 13, 2022 Arc Data  Failed  $3,410.00
+INV-0101175  Jul 11, 2022 Quill Games Pty Ltd  Failed  $1,428.00
+
+INV-0101173  Jul 10, 2022 Nova Travel BV  Failed  $60.00
+INV-0101098  Jun 28, 2022 Polar Digital LLC  Failed  $80.00
+INV-0101006  Jun 16, 2022 Maple Group GmbH  Failed  $780.00
+INV-0100986  Jun 13, 2022 Arc Data  Failed  $4,092.00
+INV-0100992  Jun 13, 2022 Apex Studio Ltd.  Failed  $50.00
+
+INV-0100940  Jun 7, 2022  Blue Digital Ltd.  Failed  $240.00
+INV-0100840  May 23, 2022 Green Foods LLC  Failed  $612.00
+INV-0100839  May 22, 2022 Mesa Supply  Failed  $160.00
+INV-0100815  May 17, 2022 Falcon Interactive Ltd. Failed  $60.00
+INV-0100806  May 16, 2022 Quill Studio Ltd.  Failed  $60.00
+
+INV-0100793  May 14, 2022 Copper Systems  Failed  $70.00
+INV-0100787  May 12, 2022 Bay Group  Failed  $60.00
+INV-0100739  May 5, 2022  Crest Academy Pty Ltd  Failed  $980.00
+INV-0100719  May 1, 2022  Ember Group Co.  Failed  $470.00
+INV-0100708  Apr 28, 2022 Harbor AI GmbH  Failed  $60.00
+
+INV-0100649  Apr 21, 2022 Crest Systems  Failed  $194.40
+INV-0100552  Apr 4, 2022  Polar Apparel Pty Ltd  Failed  $110.00
+INV-0100466  Mar 21, 2022 Falcon Cloud  Failed  $456.00
+INV-0100461  Mar 20, 2022 Kite Consulting Co.  Failed  $460.00
+INV-0100445  Mar 17, 2022 Bay Media BV  Failed  $360.00
+
+INV-0100402  Mar 8, 2022  Falcon Energy LLC  Failed  $3,700.00
+INV-0100331  Feb 28, 2022 Maple Labs Pty Ltd  Failed  $7,062.00
+INV-0100352  Feb 28, 2022 Lumen Labs Inc.  Failed  $3,360.00
+INV-0100306  Feb 25, 2022 Sierra Travel GmbH  Failed  $60.00
+
+INV-0100271  Feb 18, 2022 Granite Clinics GmbH  Failed  $2,927.23
+INV-0100255  Feb 16, 2022 North Data S.A.  Failed  $120.00
+INV-0100256  Feb 16, 2022 Vertex Travel Ltd.  Failed  $108.00
+INV-0100248  Feb 14, 2022 Juniper Supply LLC  Failed  $588.82
+
+
+Failed and Overdue  Dec 22, 2026  Page 18 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0100199  Feb 5, 2022  Cedar Robotics LLC  Failed  $204.00
+INV-0100205  Feb 5, 2022  Vantage Solutions GmbH  Failed  $50.00
+INV-0100186  Feb 3, 2022  Lark Supply S.A.  Failed  $2,643.84
+
+INV-0100150  Jan 28, 2022 Maple Labs Pty Ltd  Failed  $5,885.00
+INV-0100043  Jan 7, 2022  Juniper Software Ltd.  Failed  $10.80
+Card total  $977,499.78
+Payment Method: Invoice
+
+INV-0127248  Nov 28, 2026 Quill Academy Inc.  Open  $14,297.40
+INV-0127255  Nov 28, 2026 Pioneer Cloud S.A.  Open  $20,760.62
+INV-0127261  Nov 28, 2026 Sierra Mobility Pty Ltd Open  $9,760.80
+INV-0127269  Nov 28, 2026 Fern Labs S.A.  Open  $22,418.14
+INV-0127286  Nov 28, 2026 Red Digital Inc.  Open  $63,035.28
+
+INV-0127296  Nov 28, 2026 Lark Works  Open  $17,282.40
+INV-0127303  Nov 28, 2026 Indigo Consulting Inc.  Open  $19,912.20
+INV-0127314  Nov 28, 2026 Willow Ventures S.A.  Open  $71,604.00
+INV-0127204  Nov 27, 2026 Apex Collective  Open  $9,828.39
+INV-0127174  Nov 26, 2026 Willow Apparel  Open  $162,864.00
+
+INV-0127192  Nov 26, 2026 Umbra Learning  Open  $9,434.10
+INV-0127193  Nov 26, 2026 Lark Dynamics LLC  Open  $11,184.77
+INV-0127133  Nov 25, 2026 Apex Dynamics Ltd.  Open  $12,319.20
+INV-0127136  Nov 25, 2026 Nova Travel  Open  $33,660.00
+
+INV-0127147  Nov 25, 2026 Glacier Mobility GmbH  Open  $29,694.60
+INV-0127149  Nov 25, 2026 Copper Software S.A.  Open  $184,041.00
+INV-0127150  Nov 25, 2026 Falcon Retail  Open  $50,421.36
+INV-0127166  Nov 25, 2026 Glacier Data S.A.  Open  $64,950.34
+INV-0127167  Nov 25, 2026 Iron Bio Ltd.  Open  $103,783.68
+
+INV-0127105  Nov 24, 2026 Pioneer Security Co.  Open  $495,279.36
+INV-0127108  Nov 24, 2026 Vantage Labs Pty Ltd  Open  $31,968.00
+INV-0127126  Nov 24, 2026 Pine Legal Pty Ltd  Open  $7,654.05
+INV-0127070  Nov 23, 2026 Horizon Media Inc.  Open  $8,330.40
+INV-0127088  Nov 23, 2026 Swift Software  Open  $21,481.20
+
+INV-0127098  Nov 23, 2026 Indigo Supply Inc.  Open  $23,074.80
+INV-0127104  Nov 23, 2026 Harbor Partners BV  Open  $34,413.98
+INV-0127042  Nov 22, 2026 North Home  Open  $115,596.00
+INV-0127065  Nov 22, 2026 Raven Design BV  Open  $81,432.00
+INV-0127005  Nov 21, 2026 Granite Group Co.  Open  $19,272.60
+
+INV-0127008  Nov 21, 2026 Iron AI Co.  Open  $100,848.38
+INV-0126988  Nov 20, 2026 Nova Data Co.  Open  $25,280.64
+INV-0126944  Nov 19, 2026 Lark Collective Ltd.  Open  $78,854.40
+INV-0126957  Nov 19, 2026 Granite Works Inc.  Open  $115,596.00
+
+
+Failed and Overdue  Dec 22, 2026  Page 19 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0126914  Nov 18, 2026 Lattice Games Pty Ltd  Open  $21,130.20
+INV-0126915  Nov 18, 2026 Zenith Interactive  Open  $102,081.60
+INV-0126928  Nov 18, 2026 Vantage Labs LLC  Open  $96,696.00
+
+INV-0126929  Nov 18, 2026 Umbra Data Pty Ltd  Open  $33,168.00
+INV-0126875  Nov 17, 2026 Kestrel Foods  Open  $5,216.64
+INV-0126876  Nov 17, 2026 Atlas Design Inc.  Open  $42,688.80
+INV-0126878  Nov 17, 2026 Hollow Interactive BV  Open  $107,658.72
+INV-0126890  Nov 17, 2026 River Group  Open  $18,644.34
+
+INV-0126896  Nov 17, 2026 Onyx Consulting LLC  Open  $94,676.40
+INV-0126909  Nov 17, 2026 Horizon Digital GmbH  Open  $35,455.20
+INV-0126911  Nov 17, 2026 Sol Robotics GmbH  Open  $258,660.00
+INV-0126863  Nov 16, 2026 Bright Consulting Inc.  Open  $34,476.29
+
+INV-0126866  Nov 16, 2026 Umbra Group BV  Open  $9,955.48
+INV-0126823  Nov 15, 2026 Harbor Apparel Inc.  Open  $136,468.80
+INV-0126830  Nov 15, 2026 Nova Robotics  Open  $15,777.60
+INV-0126852  Nov 15, 2026 Kestrel Logistics  Open  $57,681.00
+INV-0126853  Nov 15, 2026 Sol Travel Pty Ltd  Open  $20,498.40
+
+INV-0126796  Nov 14, 2026 Red Mobility  Open  $8,038.80
+INV-0126801  Nov 14, 2026 Lattice Collective Pty  Open  $30,600.00
+Ltd
+INV-0126816  Nov 14, 2026 Raven Works S.A.  Open  $26,505.60
+INV-0126763  Nov 13, 2026 Cedar Learning GmbH  Open  $3,451.50
+INV-0126775  Nov 13, 2026 Fern Energy  Open  $31,021.06
+
+INV-0126786  Nov 13, 2026 River Foods S.A.  Open  $96,431.40
+INV-0126729  Nov 12, 2026 Polar Home GmbH  Open  $38,016.00
+INV-0126739  Nov 12, 2026 Nova Retail Ltd.  Open  $35,272.80
+INV-0126670  Nov 10, 2026 Hollow Data GmbH  Open  $3,256.00
+INV-0126681  Nov 10, 2026 Apex Software GmbH  Open  $28,440.00
+
+INV-0126701  Nov 10, 2026 Indigo Robotics S.A.  Open  $30,073.68
+INV-0126669  Nov 9, 2026  Sol Studio Inc.  Open  $206,560.80
+INV-0126622  Nov 8, 2026  Red Partners S.A.  Open  $15,583.20
+INV-0126583  Nov 7, 2026  Red Labs Ltd.  Open  $5,400.00
+INV-0126594  Nov 7, 2026  Horizon Software  Open  $20,706.00
+
+INV-0126598  Nov 7, 2026  Delta Cloud  Open  $15,936.48
+INV-0126532  Nov 5, 2026  Mesa Works S.A.  Open  $17,592.96
+INV-0126541  Nov 5, 2026  Lumen Home  Open  $13,010.40
+INV-0126511  Nov 4, 2026  Atlas Games BV  Open  $10,249.20
+
+INV-0126513  Nov 4, 2026  Glacier Bio LLC  Open  $35,455.20
+INV-0126354  Oct 28, 2026 Fern Labs S.A.  Overdue  $22,418.14
+INV-0126374  Oct 28, 2026 Red Digital Inc.  Overdue  $50,173.20
+
+
+Failed and Overdue  Dec 22, 2026  Page 20 of 21
+Invoices
+
+
+
+
+
+
+
+Invoice  Date  Account  Status  Total
+INV-0126406  Oct 28, 2026 Kite Health Pty Ltd  Overdue  $83,538.00
+INV-0126271  Oct 26, 2026 Quill Mobility Co.  Overdue  $34,272.00
+INV-0126216  Oct 24, 2026 Pine Legal Pty Ltd  Overdue  $7,654.05
+
+INV-0126024  Oct 18, 2026 Umbra Data Pty Ltd  Overdue  $33,168.00
+INV-0125945  Oct 16, 2026 Quantum Clinics  Overdue  $135,864.00
+INV-0125886  Oct 14, 2026 Juniper Design  Overdue  $117,468.00
+INV-0125698  Oct 7, 2026  Delta Cloud  Overdue  $15,936.48
+INV-0125550  Oct 2, 2026  North Dynamics  Overdue  $17,680.20
+
+INV-0124122  Aug 10, 2026 Hollow Data GmbH  Overdue  $3,256.00
+Invoice  $4,354,296.7
+total  1
+Grand total  $5,331,796.4
+9
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Failed and Overdue  Dec 22, 2026  Page 21 of 21
+Invoices
+
+

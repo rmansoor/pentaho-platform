@@ -1,0 +1,797 @@
+Failed and Overdue Invoices
+LC_INVOICES_INVOICE_PAYMENT_METHOD,LC_INVOICES_INVOICE_INVOICE_NUMBER,LC_INVOICES_INVOICE_INVOICE_DATE,LC_INVOICES_ACCOUNT_ACCOUNT_NAME,LC_INVOICES_INVOICE_STATUS,LC_INVOICES_INVOICE_TOTAL_SUM
+Card,INV-0127268,2026-11-28,Kite Legal GmbH,Failed,$443.52
+Card,INV-0127299,2026-11-28,Bright Ventures S.A.,Failed,$168.00
+Card,INV-0127183,2026-11-26,Tidal Labs,Failed,$132.00
+Card,INV-0127185,2026-11-26,Atlas Capital Inc.,Failed,$71.28
+Card,INV-0127086,2026-11-23,Hollow Learning Inc.,Failed,$300.00
+Card,INV-0127103,2026-11-23,Polar Data Pty Ltd,Failed,$822.53
+Card,INV-0127054,2026-11-22,Nova Home Inc.,Failed,$390.00
+Card,INV-0126990,2026-11-20,Tidal Labs S.A.,Failed,$72.00
+Card,INV-0126992,2026-11-20,Onyx Learning LLC,Failed,"$1,330.56"
+Card,INV-0126955,2026-11-19,Summit Systems Pty Ltd,Failed,"$1,874.40"
+Card,INV-0126932,2026-11-18,Quantum Energy Co.,Failed,$79.20
+Card,INV-0126886,2026-11-17,Orbit Foods,Failed,"$3,763.20"
+Card,INV-0126848,2026-11-15,Swift Media BV,Failed,$176.00
+Card,INV-0126658,2026-11-09,Clear Studio Ltd.,Failed,"$8,339.76"
+Card,INV-0126667,2026-11-09,Quill Consulting,Failed,$53.76
+Card,INV-0126668,2026-11-09,Silver Mobility Pty Ltd,Failed,"$4,224.00"
+Card,INV-0126595,2026-11-07,River Energy GmbH,Failed,"$1,053.00"
+Card,INV-0126603,2026-11-07,Harbor Legal,Failed,"$1,010.88"
+Card,INV-0126565,2026-11-06,Vantage Analytics,Failed,"$1,521.00"
+Card,INV-0126542,2026-11-05,Falcon Interactive,Failed,$24.00
+Card,INV-0126508,2026-11-04,Blue Retail S.A.,Failed,$48.00
+Card,INV-0126479,2026-11-03,Juniper Digital Co.,Failed,$60.00
+Card,INV-0126443,2026-11-02,Quantum Travel GmbH,Failed,$66.00
+Card,INV-0126414,2026-11-01,Cedar Partners GmbH,Failed,$88.00
+Card,INV-0126370,2026-10-28,Apex AI,Failed,"$1,066.35"
+Card,INV-0126402,2026-10-28,Hollow Labs Inc.,Failed,$228.48
+Card,INV-0126286,2026-10-27,Granite Health LLC,Failed,"$1,121.12"
+Card,INV-0126291,2026-10-27,Hollow Solutions BV,Failed,"$2,217.60"
+Card,INV-0126298,2026-10-27,Summit Studio,Failed,$110.00
+Card,INV-0126267,2026-10-26,Clear Dynamics Co.,Failed,$60.00
+Card,INV-0126239,2026-10-25,Crest Systems Ltd.,Failed,$498.96
+Card,INV-0126173,2026-10-23,River Digital Pty Ltd,Failed,"$2,068.00"
+Card,INV-0126175,2026-10-23,Quill Capital BV,Failed,"$3,075.15"
+Card,INV-0126178,2026-10-23,Red Health Co.,Failed,$154.00
+Card,INV-0126180,2026-10-23,Swift Logistics Ltd.,Failed,$180.00
+Card,INV-0126114,2026-10-21,Cedar Retail Co.,Failed,$330.00
+Card,INV-0126017,2026-10-18,Quantum Legal LLC,Failed,$421.20
+Card,INV-0125951,2026-10-16,Sol Logistics Co.,Failed,$60.00
+Card,INV-0125926,2026-10-15,Quantum Clinics Inc.,Failed,$744.48
+Card,INV-0125875,2026-10-13,Quill Retail,Failed,$24.00
+Card,INV-0125836,2026-10-12,Sol Dynamics,Failed,$176.00
+Card,INV-0125812,2026-10-11,Pioneer Capital LLC,Failed,"$1,441.44"
+Card,INV-0125720,2026-10-08,Bright Health,Failed,$132.00
+Card,INV-0125689,2026-10-07,Bay Foods Pty Ltd,Failed,$72.00
+Card,INV-0125623,2026-10-05,Raven Cloud,Failed,$120.00
+Card,INV-0125580,2026-10-03,Polar Clinics BV,Failed,$132.00
+Card,INV-0125553,2026-10-02,Iron Networks LLC,Failed,$72.00
+Card,INV-0125560,2026-10-02,Echo Mobility,Failed,$228.00
+Card,INV-0125522,2026-10-01,Maple Bio Inc.,Failed,$66.00
+Card,INV-0125530,2026-10-01,Copper Clinics Co.,Failed,"$3,304.80"
+Card,INV-0125394,2026-09-27,Bright Design LLC,Failed,"$2,962.08"
+Card,INV-0125317,2026-09-24,Stone Group,Failed,$380.16
+Card,INV-0125199,2026-09-20,Raven Works BV,Failed,$525.10
+Card,INV-0125110,2026-09-17,Zenith Robotics Pty Ltd,Failed,"$1,833.00"
+Card,INV-0125120,2026-09-17,Willow Ventures BV,Failed,$330.00
+Card,INV-0125060,2026-09-15,Quantum Clinics Inc.,Failed,$744.48
+Card,INV-0125007,2026-09-13,Pioneer Analytics BV,Failed,$537.68
+Card,INV-0125013,2026-09-13,River Security,Failed,$98.56
+Card,INV-0124994,2026-09-12,Kestrel Capital Inc.,Failed,"$7,997.62"
+Card,INV-0124932,2026-09-10,Willow Digital Inc.,Failed,"$2,358.72"
+Card,INV-0124912,2026-09-09,Ember Media BV,Failed,"$1,451.74"
+Card,INV-0124922,2026-09-09,Copper Home,Failed,$286.00
+Card,INV-0124864,2026-09-07,Copper Systems Ltd.,Failed,$484.00
+Card,INV-0124869,2026-09-07,Red Learning GmbH,Failed,$734.40
+Card,INV-0124818,2026-09-06,Prism Ventures Co.,Failed,$84.00
+Card,INV-0124789,2026-09-05,Orbit Data Co.,Failed,$204.00
+Card,INV-0124681,2026-09-01,Red Home Pty Ltd,Failed,$655.20
+Card,INV-0124547,2026-08-26,River Capital S.A.,Failed,"$2,069.73"
+Card,INV-0124551,2026-08-26,Lattice Bio,Failed,"$1,778.40"
+Card,INV-0124556,2026-08-26,Ember Retail LLC,Failed,$79.20
+Card,INV-0124505,2026-08-25,Willow Interactive Inc.,Failed,"$3,696.00"
+Card,INV-0124520,2026-08-25,Falcon Collective,Failed,$12.00
+Card,INV-0124521,2026-08-25,Glacier Mobility Inc.,Failed,$103.68
+Card,INV-0124482,2026-08-23,Nova Media Co.,Failed,"$2,684.88"
+Card,INV-0124376,2026-08-19,Bay Analytics Ltd.,Failed,$66.00
+Card,INV-0124331,2026-08-18,Granite Clinics GmbH,Failed,"$2,851.20"
+Card,INV-0124319,2026-08-17,Green Learning,Failed,"$5,889.00"
+Card,INV-0124252,2026-08-15,Pine Works Co.,Failed,$343.20
+Card,INV-0124216,2026-08-14,Echo Home BV,Failed,$264.00
+Card,INV-0124214,2026-08-13,Quantum Energy S.A.,Failed,"$5,101.20"
+Card,INV-0124170,2026-08-12,Maple Academy GmbH,Failed,$590.07
+Card,INV-0124183,2026-08-12,Pine Energy Pty Ltd,Failed,"$5,980.80"
+Card,INV-0124121,2026-08-10,Quill Apparel Ltd.,Failed,"$5,834.40"
+Card,INV-0124112,2026-08-09,Ember Media BV,Failed,"$1,451.74"
+Card,INV-0124079,2026-08-08,Orbit Works LLC,Failed,"$2,024.00"
+Card,INV-0123953,2026-08-04,Bright Logistics Inc.,Failed,"$2,432.10"
+Card,INV-0123922,2026-08-03,Juniper Health Co.,Failed,"$8,170.20"
+Card,INV-0123935,2026-08-03,North Design,Failed,$96.00
+Card,INV-0123948,2026-08-03,Mesa Logistics Pty Ltd,Failed,$88.00
+Card,INV-0123918,2026-08-02,Fern Dynamics Ltd.,Failed,$66.00
+Card,INV-0123874,2026-08-01,Ember Retail S.A.,Failed,"$1,240.80"
+Card,INV-0123885,2026-08-01,Blue Collective Pty Ltd,Failed,"$4,095.00"
+Card,INV-0123770,2026-07-27,Quill Apparel,Failed,$220.00
+Card,INV-0123737,2026-07-26,Lark Academy BV,Failed,"$1,107.29"
+Card,INV-0123716,2026-07-25,Bright Solutions Inc.,Failed,$172.80
+Card,INV-0123661,2026-07-23,Onyx Games Co.,Failed,$872.04
+Card,INV-0123664,2026-07-23,Quill Capital BV,Failed,"$3,690.18"
+Card,INV-0123665,2026-07-23,Ember Legal S.A.,Failed,"$3,731.52"
+Card,INV-0123623,2026-07-22,Kestrel Logistics Ltd.,Failed,$616.00
+Card,INV-0123505,2026-07-17,Bay Design,Failed,$67.20
+Card,INV-0123484,2026-07-16,Orbit Interactive BV,Failed,$36.00
+Card,INV-0123446,2026-07-15,Pine Apparel Pty Ltd,Failed,$96.00
+Card,INV-0123377,2026-07-12,Drift Apparel Ltd.,Failed,$396.00
+Card,INV-0123330,2026-07-10,Indigo Analytics BV,Failed,"$2,750.00"
+Card,INV-0123278,2026-07-08,Copper Bio S.A.,Failed,$468.72
+Card,INV-0123248,2026-07-07,Clear Security LLC,Failed,$66.00
+Card,INV-0123185,2026-07-05,Pine Consulting BV,Failed,$374.00
+Card,INV-0123152,2026-07-03,Kestrel Interactive BV,Failed,"$8,424.00"
+Card,INV-0123074,2026-07-01,North Bio LLC,Failed,"$3,960.00"
+Card,INV-0123084,2026-07-01,Glacier Studio Ltd.,Failed,"$2,457.00"
+Card,INV-0123018,2026-06-28,Horizon Solutions S.A.,Failed,$926.64
+Card,INV-0123057,2026-06-28,Silver Logistics S.A.,Failed,$48.00
+Card,INV-0122914,2026-06-25,Juniper Design Ltd.,Failed,$207.48
+Card,INV-0122929,2026-06-25,Cedar Home,Failed,$221.76
+Card,INV-0122880,2026-06-23,Tidal Supply Ltd.,Failed,$829.92
+Card,INV-0122887,2026-06-23,Nimbus Travel BV,Failed,$48.00
+Card,INV-0122843,2026-06-22,Drift Interactive LLC,Failed,"$3,000.00"
+Card,INV-0122820,2026-06-21,Glacier Design S.A.,Failed,$220.00
+Card,INV-0122749,2026-06-18,Falcon Supply LLC,Failed,"$1,649.70"
+Card,INV-0122699,2026-06-17,Silver Legal Co.,Failed,$390.00
+Card,INV-0122671,2026-06-16,Apex Digital BV,Failed,$95.04
+Card,INV-0122673,2026-06-16,Echo Learning BV,Failed,$120.00
+Card,INV-0122649,2026-06-15,Pine Apparel Pty Ltd,Failed,$96.00
+Card,INV-0122582,2026-06-13,Pine Works,Failed,$38.88
+Card,INV-0122599,2026-06-13,Sierra Labs S.A.,Failed,$64.80
+Card,INV-0122554,2026-06-11,Tidal Learning,Failed,$66.00
+Card,INV-0122519,2026-06-10,Copper Media S.A.,Failed,"$1,482.00"
+Card,INV-0122525,2026-06-10,Onyx Design,Failed,"$1,794.00"
+Card,INV-0122531,2026-06-10,Sol Digital BV,Failed,"$4,513.58"
+Card,INV-0122410,2026-06-06,Polar Labs LLC,Failed,"$1,240.80"
+Card,INV-0122429,2026-06-06,Ember Collective Ltd.,Failed,$390.00
+Card,INV-0122330,2026-06-03,Zenith Data GmbH,Failed,$298.08
+Card,INV-0122312,2026-06-02,Swift Group LLC,Failed,$12.00
+Card,INV-0122224,2026-05-28,Kestrel Media Ltd.,Failed,$100.80
+Card,INV-0122249,2026-05-28,Lattice Cloud,Failed,$390.00
+Card,INV-0122255,2026-05-28,Silver Apparel Inc.,Failed,"$2,433.60"
+Card,INV-0122143,2026-05-26,Clear Dynamics Co.,Failed,$60.00
+Card,INV-0122098,2026-05-25,Willow Interactive Inc.,Failed,"$6,552.00"
+Card,INV-0122114,2026-05-25,Blue Analytics,Failed,"$8,477.04"
+Card,INV-0122123,2026-05-25,Hollow Capital Ltd.,Failed,$156.00
+Card,INV-0122031,2026-05-22,Onyx Group Co.,Failed,"$2,925.00"
+Card,INV-0122034,2026-05-22,Vertex Legal Inc.,Failed,"$2,354.00"
+Card,INV-0122004,2026-05-21,Kestrel Health S.A.,Failed,"$2,024.00"
+Card,INV-0121953,2026-05-19,Bay Bio Pty Ltd,Failed,"$5,181.44"
+Card,INV-0121958,2026-05-19,Summit Systems Pty Ltd,Failed,"$1,562.00"
+Card,INV-0121797,2026-05-14,Juniper Supply LLC,Failed,"$1,187.78"
+Card,INV-0121822,2026-05-14,Summit Capital Inc.,Failed,$506.00
+Card,INV-0121734,2026-05-11,Nimbus Digital Inc.,Failed,$356.40
+Card,INV-0121709,2026-05-09,Copper Security,Failed,$66.00
+Card,INV-0121675,2026-05-08,Clear Apparel Pty Ltd,Failed,"$4,581.72"
+Card,INV-0121597,2026-05-05,Tidal Digital,Failed,$66.00
+Card,INV-0121540,2026-05-03,Juniper Capital,Failed,$187.20
+Card,INV-0121556,2026-05-03,Lark AI BV,Failed,"$1,053.00"
+Card,INV-0121516,2026-05-02,Horizon Data Pty Ltd,Failed,"$1,166.00"
+Card,INV-0121522,2026-05-02,Kite Bio Inc.,Failed,$88.00
+Card,INV-0121414,2026-04-28,Atlas Media,Failed,"$6,780.00"
+Card,INV-0121319,2026-04-24,Kestrel Collective Inc.,Failed,$213.84
+Card,INV-0121247,2026-04-22,Lark Energy Ltd.,Failed,$72.00
+Card,INV-0121261,2026-04-22,Zenith Home Inc.,Failed,"$1,954.37"
+Card,INV-0121266,2026-04-22,Sol Foods,Failed,$288.00
+Card,INV-0121235,2026-04-21,Glacier Design S.A.,Failed,$220.00
+Card,INV-0121240,2026-04-21,Orbit Design LLC,Failed,"$9,223.50"
+Card,INV-0121171,2026-04-18,Horizon Software Ltd.,Failed,"$5,161.20"
+Card,INV-0121063,2026-04-15,North AI LLC,Failed,"$3,300.00"
+Card,INV-0120997,2026-04-12,Sol Dynamics,Failed,$237.60
+Card,INV-0120999,2026-04-12,Drift Digital Co.,Failed,$443.52
+Card,INV-0120953,2026-04-10,Apex Retail GmbH,Failed,$390.00
+Card,INV-0120957,2026-04-10,Summit Logistics Pty Ltd,Failed,"$3,013.20"
+Card,INV-0120942,2026-04-09,Juniper Collective Co.,Failed,$88.00
+Card,INV-0120914,2026-04-08,Sierra Networks BV,Failed,$154.00
+Card,INV-0120920,2026-04-08,Pioneer Logistics,Failed,$96.00
+Card,INV-0120803,2026-04-04,Crest Mobility,Failed,$36.00
+Card,INV-0120806,2026-04-04,Blue Group S.A.,Failed,"$1,860.02"
+Card,INV-0120723,2026-04-01,Crest Solutions S.A.,Failed,$286.00
+Card,INV-0120626,2026-03-28,Tidal Mobility Co.,Failed,"$2,349.60"
+Card,INV-0120682,2026-03-28,Atlas Energy Inc.,Failed,$48.00
+Card,INV-0120607,2026-03-27,Umbra Supply Inc.,Failed,"$2,687.26"
+Card,INV-0120589,2026-03-26,River Capital S.A.,Failed,"$2,069.73"
+Card,INV-0120548,2026-03-25,Pine Mobility,Failed,$88.00
+Card,INV-0120417,2026-03-20,Drift Studio S.A.,Failed,$624.00
+Card,INV-0120407,2026-03-19,Summit Systems Pty Ltd,Failed,"$1,562.00"
+Card,INV-0120396,2026-03-18,Bright Apparel Ltd.,Failed,"$1,570.80"
+Card,INV-0120339,2026-03-17,Mesa Travel Inc.,Failed,"$3,003.00"
+Card,INV-0120350,2026-03-17,Pine Foods,Failed,$66.00
+Card,INV-0120327,2026-03-16,Clear Analytics BV,Failed,$380.16
+Card,INV-0120330,2026-03-16,Lark Data LLC,Failed,$727.32
+Card,INV-0120301,2026-03-15,Indigo Data GmbH,Failed,"$9,184.56"
+Card,INV-0120267,2026-03-14,Hollow Home,Failed,"$9,576.00"
+Card,INV-0120192,2026-03-10,Copper Media S.A.,Failed,"$1,778.40"
+Card,INV-0120201,2026-03-10,Green Media S.A.,Failed,"$4,847.04"
+Card,INV-0120082,2026-03-05,Bright Supply BV,Failed,$24.00
+Card,INV-0120047,2026-03-04,Vertex Learning GmbH,Failed,$12.00
+Card,INV-0119891,2026-02-28,Drift Clinics Inc.,Failed,"$5,808.00"
+Card,INV-0119908,2026-02-28,Nimbus Analytics GmbH,Failed,$765.60
+Card,INV-0119941,2026-02-28,Lattice Capital Ltd.,Failed,$758.16
+Card,INV-0119835,2026-02-26,Bright Home,Failed,"$3,000.00"
+Card,INV-0119758,2026-02-22,Drift Data S.A.,Failed,"$1,884.96"
+Card,INV-0119759,2026-02-22,Atlas Works,Failed,"$5,174.40"
+Card,INV-0119698,2026-02-20,Nimbus Legal,Failed,"$4,375.80"
+Card,INV-0119682,2026-02-19,Onyx Group,Failed,"$1,836.00"
+Card,INV-0119603,2026-02-16,Tidal Capital BV,Failed,$51.84
+Card,INV-0119604,2026-02-16,Clear Analytics BV,Failed,$380.16
+Card,INV-0119609,2026-02-16,Delta Interactive Pty Ltd,Failed,$66.00
+Card,INV-0119573,2026-02-15,Willow Data S.A.,Failed,$655.20
+Card,INV-0119585,2026-02-15,Echo Group GmbH,Failed,$396.00
+Card,INV-0119556,2026-02-14,Harbor Group,Failed,"$4,680.00"
+Card,INV-0119462,2026-02-09,Iron Cloud GmbH,Failed,$240.00
+Card,INV-0119463,2026-02-09,Vantage AI,Failed,$48.00
+Card,INV-0119464,2026-02-09,Copper Security,Failed,$79.20
+Card,INV-0119444,2026-02-08,Orbit Works LLC,Failed,"$2,750.00"
+Card,INV-0119280,2026-02-03,Lark Supply S.A.,Failed,"$2,908.22"
+Card,INV-0119149,2026-01-28,Zenith Capital Ltd.,Failed,$466.56
+Card,INV-0119154,2026-01-28,Tidal Ventures S.A.,Failed,$71.28
+Card,INV-0119190,2026-01-28,Kestrel Media Ltd.,Failed,$100.80
+Card,INV-0119125,2026-01-27,Hollow Solutions BV,Failed,"$2,112.00"
+Card,INV-0119063,2026-01-24,North Consulting,Failed,"$3,992.12"
+Card,INV-0118999,2026-01-22,Lark Energy Ltd.,Failed,$72.00
+Card,INV-0118987,2026-01-21,Cedar Retail Co.,Failed,$330.00
+Card,INV-0118991,2026-01-21,Granite Studio BV,Failed,"$1,811.16"
+Card,INV-0118939,2026-01-19,Swift Design S.A.,Failed,$451.44
+Card,INV-0118836,2026-01-15,Lattice Networks LLC,Failed,$144.00
+Card,INV-0118808,2026-01-14,Echo Home BV,Failed,$264.00
+Card,INV-0118822,2026-01-14,Arc Apparel S.A.,Failed,$110.00
+Card,INV-0118721,2026-01-09,Lumen Robotics Inc.,Failed,$156.00
+Card,INV-0118726,2026-01-09,Clear Supply,Failed,$546.48
+Card,INV-0118691,2026-01-08,Delta Systems BV,Failed,"$2,513.28"
+Card,INV-0118700,2026-01-08,Copper Bio S.A.,Failed,$859.32
+Card,INV-0118660,2026-01-06,Stone Security LLC,Failed,$66.00
+Card,INV-0118665,2026-01-06,Iron Systems,Failed,"$14,320.80"
+Card,INV-0118606,2026-01-05,Apex Mobility Inc.,Failed,$468.00
+Card,INV-0118617,2026-01-05,Raven Cloud,Failed,$120.00
+Card,INV-0118625,2026-01-05,Willow Ventures Co.,Failed,$190.08
+Card,INV-0118539,2026-01-02,Crest Media,Failed,$24.00
+Card,INV-0118501,2025-12-28,Umbra Partners,Failed,$237.60
+Card,INV-0118428,2025-12-27,Hollow Ventures,Failed,$624.00
+Card,INV-0118311,2025-12-22,Lark Energy Ltd.,Failed,$72.00
+Card,INV-0118326,2025-12-22,Zenith Home Inc.,Failed,"$1,628.64"
+Card,INV-0118257,2025-12-19,Lattice Bio S.A.,Failed,$663.00
+Card,INV-0118209,2025-12-17,Red Analytics Co.,Failed,$142.56
+Card,INV-0118154,2025-12-15,North AI LLC,Failed,"$3,960.00"
+Card,INV-0118130,2025-12-14,Copper Ventures,Failed,$158.40
+Card,INV-0118123,2025-12-13,Horizon Clinics,Failed,$201.60
+Card,INV-0118084,2025-12-11,Indigo Clinics Ltd.,Failed,$324.00
+Card,INV-0118049,2025-12-09,Polar Retail Ltd.,Failed,"$2,970.00"
+Card,INV-0118016,2025-12-08,River Mobility Inc.,Failed,$116.64
+Card,INV-0118017,2025-12-08,Kite Works S.A.,Failed,$308.00
+Card,INV-0117985,2025-12-06,Quantum Digital Pty Ltd,Failed,$312.00
+Card,INV-0117930,2025-12-04,Umbra Ventures Pty Ltd,Failed,"$3,613.72"
+Card,INV-0117876,2025-12-02,Kite Bio Inc.,Failed,$60.00
+Card,INV-0117765,2025-11-28,Green Networks Ltd.,Failed,$220.00
+Card,INV-0117808,2025-11-28,Apex Clinics S.A.,Failed,$362.88
+Card,INV-0117682,2025-11-24,Onyx Energy Co.,Failed,$429.00
+Card,INV-0117679,2025-11-23,Tidal Supply Ltd.,Failed,$468.16
+Card,INV-0117622,2025-11-21,Blue Learning Ltd.,Failed,$201.60
+Card,INV-0117630,2025-11-21,Granite Studio BV,Failed,"$1,811.16"
+Card,INV-0117572,2025-11-18,Indigo Design Co.,Failed,$156.00
+Card,INV-0117575,2025-11-18,Echo Digital BV,Failed,$12.00
+Card,INV-0117527,2025-11-17,Kestrel Capital,Failed,"$3,057.60"
+Card,INV-0117537,2025-11-17,Granite Robotics BV,Failed,$134.40
+Card,INV-0117459,2025-11-14,Fern Travel BV,Failed,$468.00
+Card,INV-0117432,2025-11-12,Bright Interactive Pty Ltd,Failed,$228.00
+Card,INV-0117410,2025-11-11,Nimbus Works Pty Ltd,Failed,$468.00
+Card,INV-0117378,2025-11-10,Tidal Studio Ltd.,Failed,"$3,816.00"
+Card,INV-0117321,2025-11-07,Bay Foods Pty Ltd,Failed,$96.00
+Card,INV-0117299,2025-11-06,Tidal Games Pty Ltd,Failed,$12.00
+Card,INV-0117240,2025-11-03,Sierra Retail Pty Ltd,Failed,$48.00
+Card,INV-0117119,2025-10-28,Nimbus Analytics GmbH,Failed,$638.00
+Card,INV-0117058,2025-10-26,Maple Consulting,Failed,"$3,828.00"
+Card,INV-0117009,2025-10-23,Umbra Media S.A.,Failed,"$1,560.00"
+Card,INV-0116975,2025-10-22,Summit Security Co.,Failed,$274.12
+Card,INV-0116984,2025-10-22,Echo Bio Co.,Failed,$268.80
+Card,INV-0116860,2025-10-17,Maple Learning S.A.,Failed,$476.99
+Card,INV-0116871,2025-10-17,Bay Design,Failed,$67.20
+Card,INV-0116879,2025-10-17,Cedar Consulting BV,Failed,$383.72
+Card,INV-0116830,2025-10-15,Kestrel Health,Failed,$48.00
+Card,INV-0116791,2025-10-13,Lattice Partners GmbH,Failed,$108.00
+Card,INV-0116749,2025-10-11,Arc Bio Ltd.,Failed,$66.00
+Card,INV-0116681,2025-10-08,Raven Clinics Ltd.,Failed,$484.00
+Card,INV-0116692,2025-10-08,Lumen Travel LLC,Failed,$36.00
+Card,INV-0116697,2025-10-08,Red Solutions,Failed,"$2,325.60"
+Card,INV-0116652,2025-10-07,Iron Dynamics S.A.,Failed,"$1,821.60"
+Card,INV-0116643,2025-10-06,Maple Data Co.,Failed,$38.88
+Card,INV-0116625,2025-10-05,Falcon Academy,Failed,$613.80
+Card,INV-0116595,2025-10-04,Vertex Learning GmbH,Failed,$12.00
+Card,INV-0116561,2025-10-03,Bright Analytics,Failed,"$3,480.00"
+Card,INV-0116581,2025-10-03,Zenith Works,Failed,$276.00
+Card,INV-0116551,2025-10-02,Quill Supply Ltd.,Failed,$355.30
+Card,INV-0116532,2025-10-01,Red Retail GmbH,Failed,$66.00
+Card,INV-0116503,2025-09-28,Atlas Energy Inc.,Failed,$48.00
+Card,INV-0116432,2025-09-27,Swift Energy Co.,Failed,$300.00
+Card,INV-0116338,2025-09-22,Prism Legal Inc.,Failed,$132.00
+Card,INV-0116268,2025-09-19,Swift Design S.A.,Failed,$617.76
+Card,INV-0116253,2025-09-18,Tidal Home Co.,Failed,$855.36
+Card,INV-0116209,2025-09-16,Harbor Ventures,Failed,$28.80
+Card,INV-0116189,2025-09-15,Orbit Retail Inc.,Failed,"$2,901.60"
+Card,INV-0116179,2025-09-14,Lark Interactive,Failed,$228.00
+Card,INV-0116122,2025-09-11,Pioneer Capital LLC,Failed,"$1,223.04"
+Card,INV-0116102,2025-09-10,Granite Travel Inc.,Failed,$228.48
+Card,INV-0116082,2025-09-09,Fern Apparel Pty Ltd,Failed,"$5,248.32"
+Card,INV-0116054,2025-09-08,Kite Works S.A.,Failed,$308.00
+Card,INV-0116068,2025-09-08,Sierra Networks BV,Failed,$84.00
+Card,INV-0116038,2025-09-07,Willow Cloud S.A.,Failed,$463.32
+Card,INV-0116024,2025-09-06,Crest AI Inc.,Failed,$528.00
+Card,INV-0115991,2025-09-05,Fern Cloud Co.,Failed,"$1,650.00"
+Card,INV-0115996,2025-09-05,Copper Travel Pty Ltd,Failed,$88.00
+Card,INV-0115970,2025-09-04,Kestrel Games Pty Ltd,Failed,"$3,749.76"
+Card,INV-0115980,2025-09-04,Glacier Retail Pty Ltd,Failed,"$4,021.25"
+Card,INV-0115959,2025-09-03,Polar Clinics BV,Failed,$144.00
+Card,INV-0115926,2025-09-02,Atlas Energy,Failed,$158.40
+Card,INV-0115894,2025-09-01,River Foods BV,Failed,$36.00
+Card,INV-0115915,2025-09-01,Vertex Retail Pty Ltd,Failed,$142.56
+Card,INV-0115832,2025-08-28,Vantage AI Co.,Failed,$242.00
+Card,INV-0115866,2025-08-28,Arc AI BV,Failed,$96.00
+Card,INV-0115869,2025-08-28,Bright Travel,Failed,$60.00
+Card,INV-0115714,2025-08-22,Granite Dynamics Co.,Failed,$748.00
+Card,INV-0115699,2025-08-21,Blue Learning Ltd.,Failed,$201.60
+Card,INV-0115581,2025-08-15,Orbit Retail Inc.,Failed,"$2,418.00"
+Card,INV-0115536,2025-08-13,Polar Clinics,Failed,$36.00
+Card,INV-0115521,2025-08-12,Zenith Works S.A.,Failed,$64.80
+Card,INV-0115535,2025-08-12,Drift Digital Co.,Failed,$418.88
+Card,INV-0115428,2025-08-07,Bay Foods Pty Ltd,Failed,$96.00
+Card,INV-0115366,2025-08-04,Atlas Bio,Failed,$807.84
+Card,INV-0115348,2025-08-03,Drift Games S.A.,Failed,$757.02
+Card,INV-0115287,2025-08-01,Glacier Collective BV,Failed,$818.40
+Card,INV-0115163,2025-07-25,Copper Group Ltd.,Failed,"$2,056.32"
+Card,INV-0115177,2025-07-25,Mesa Analytics LLC,Failed,"$2,956.80"
+Card,INV-0115158,2025-07-24,North Consulting,Failed,"$3,992.12"
+Card,INV-0115073,2025-07-19,Quill Academy,Failed,$384.00
+Card,INV-0115045,2025-07-18,Umbra Media Co.,Failed,$629.85
+Card,INV-0115028,2025-07-17,Umbra Systems GmbH,Failed,"$7,332.00"
+Card,INV-0114988,2025-07-15,Pine Works Co.,Failed,$316.80
+Card,INV-0114950,2025-07-13,Apex Studio Ltd.,Failed,$57.60
+Card,INV-0114908,2025-07-10,Crest Interactive S.A.,Failed,"$1,615.68"
+Card,INV-0114878,2025-07-09,Pine Robotics Inc.,Failed,$312.00
+Card,INV-0114882,2025-07-09,Sol Mobility LLC,Failed,"$2,962.96"
+Card,INV-0114815,2025-07-06,Tidal Games Pty Ltd,Failed,$12.00
+Card,INV-0114750,2025-07-03,Zenith Data GmbH,Failed,$298.08
+Card,INV-0114733,2025-07-02,Atlas Energy,Failed,$158.40
+Card,INV-0114639,2025-06-28,Copper Software,Failed,$390.00
+Card,INV-0114659,2025-06-28,Harbor Logistics S.A.,Failed,"$1,298.00"
+Card,INV-0114671,2025-06-28,Raven Ventures,Failed,"$1,750.32"
+Card,INV-0114695,2025-06-28,Raven Energy Ltd.,Failed,"$1,562.00"
+Card,INV-0114697,2025-06-28,Tidal Legal Co.,Failed,$24.00
+Card,INV-0114610,2025-06-26,Pioneer Labs Pty Ltd,Failed,$72.00
+Card,INV-0114620,2025-06-26,Mesa Bio Inc.,Failed,$98.56
+Card,INV-0114562,2025-06-23,Onyx Collective Inc.,Failed,"$2,266.00"
+Card,INV-0114491,2025-06-19,Granite Retail,Failed,$72.00
+Card,INV-0114474,2025-06-18,Cedar Works S.A.,Failed,$24.00
+Card,INV-0114396,2025-06-14,Harbor Group,Failed,"$3,042.00"
+Card,INV-0114400,2025-06-14,Willow Mobility S.A.,Failed,"$8,648.64"
+Card,INV-0114261,2025-06-08,Indigo Clinics,Failed,"$3,828.00"
+Card,INV-0114276,2025-06-08,Sierra Networks BV,Failed,$84.00
+Card,INV-0114238,2025-06-07,Echo Robotics Pty Ltd,Failed,$201.60
+Card,INV-0114256,2025-06-07,Sierra Consulting Co.,Failed,"$1,716.00"
+Card,INV-0114136,2025-06-02,Atlas Energy,Failed,$132.00
+Card,INV-0114087,2025-05-28,Blue Academy,Failed,$90.72
+Card,INV-0114033,2025-05-27,Raven Learning Ltd.,Failed,$313.28
+Card,INV-0114039,2025-05-27,Lattice Travel Pty Ltd,Failed,$154.00
+Card,INV-0113990,2025-05-25,Willow Interactive Inc.,Failed,"$6,552.00"
+Card,INV-0113970,2025-05-23,Quill Capital BV,Failed,"$3,690.18"
+Card,INV-0113960,2025-05-22,Kestrel Games Ltd.,Failed,$147.84
+Card,INV-0113778,2025-05-13,Pine Works Pty Ltd,Failed,"$5,618.81"
+Card,INV-0113697,2025-05-08,Quantum Legal BV,Failed,$192.00
+Card,INV-0113701,2025-05-08,Mesa Studio BV,Failed,$132.00
+Card,INV-0113645,2025-05-06,River Energy S.A.,Failed,$242.00
+Card,INV-0113655,2025-05-06,Lattice Consulting,Failed,$48.00
+Card,INV-0113660,2025-05-06,Maple Data Co.,Failed,$38.88
+Card,INV-0113606,2025-05-04,Zenith Health,Failed,$390.00
+Card,INV-0113613,2025-05-04,Cedar Legal S.A.,Failed,$129.60
+Card,INV-0113596,2025-05-03,Polar Clinics BV,Failed,$144.00
+Card,INV-0113568,2025-05-02,Tidal Media,Failed,$168.48
+Card,INV-0113543,2025-05-01,Vantage Retail Ltd.,Failed,$300.00
+Card,INV-0113484,2025-04-28,Fern Design BV,Failed,"$9,960.00"
+Card,INV-0113472,2025-04-27,Granite Group Inc.,Failed,$144.00
+Card,INV-0113360,2025-04-20,Onyx Cloud Ltd.,Failed,$396.00
+Card,INV-0113327,2025-04-18,Willow Academy S.A.,Failed,$43.20
+Card,INV-0113332,2025-04-18,Quantum Legal LLC,Failed,$190.08
+Card,INV-0113280,2025-04-16,Vertex Travel Ltd.,Failed,$213.84
+Card,INV-0113170,2025-04-10,Summit Cloud,Failed,$468.00
+Card,INV-0113139,2025-04-08,Copper Bio S.A.,Failed,$859.32
+Card,INV-0113110,2025-04-07,Bay Foods Pty Ltd,Failed,$108.00
+Card,INV-0113072,2025-04-05,Bright Partners Pty Ltd,Failed,$144.00
+Card,INV-0113051,2025-04-04,Delta Ventures Ltd.,Failed,$110.00
+Card,INV-0113013,2025-04-02,Arc Security Ltd.,Failed,$285.12
+Card,INV-0112999,2025-04-01,Maple Bio Inc.,Failed,$66.00
+Card,INV-0112945,2025-03-28,Lattice Media LLC,Failed,$211.20
+Card,INV-0112964,2025-03-28,Nimbus Analytics GmbH,Failed,$818.40
+Card,INV-0112841,2025-03-22,Maple Supply GmbH,Failed,"$1,365.00"
+Card,INV-0112795,2025-03-20,Kestrel Academy,Failed,$726.00
+Card,INV-0112797,2025-03-20,Falcon Robotics LLC,Failed,$417.60
+Card,INV-0112779,2025-03-19,Atlas Clinics Co.,Failed,"$2,164.80"
+Card,INV-0112786,2025-03-19,Granite Retail,Failed,$72.00
+Card,INV-0112761,2025-03-18,Swift Software Pty Ltd,Failed,"$5,522.40"
+Card,INV-0112702,2025-03-14,Harbor Group,Failed,"$3,042.00"
+Card,INV-0112659,2025-03-12,Cedar Ventures Ltd.,Failed,"$1,416.36"
+Card,INV-0112645,2025-03-11,Pioneer Robotics Ltd.,Failed,"$1,509.30"
+Card,INV-0112602,2025-03-09,Glacier Clinics LLC,Failed,"$1,181.18"
+Card,INV-0112562,2025-03-07,Willow Cloud S.A.,Failed,$463.32
+Card,INV-0112389,2025-02-28,Ember Group LLC,Failed,$372.00
+Card,INV-0112353,2025-02-26,Pioneer Labs Pty Ltd,Failed,$72.00
+Card,INV-0112279,2025-02-21,Nimbus Media Inc.,Failed,$418.00
+Card,INV-0112258,2025-02-20,Kestrel Academy,Failed,$726.00
+Card,INV-0112121,2025-02-12,Harbor Security Inc.,Failed,$12.00
+Card,INV-0112100,2025-02-11,Pioneer Robotics Ltd.,Failed,"$1,509.30"
+Card,INV-0112082,2025-02-10,Sol Media Pty Ltd,Failed,$118.80
+Card,INV-0112010,2025-02-06,Prism Ventures Co.,Failed,$84.00
+Card,INV-0111983,2025-02-05,Mesa Consulting BV,Failed,$180.00
+Card,INV-0111958,2025-02-04,Bright Logistics Inc.,Failed,"$3,121.98"
+Card,INV-0111932,2025-02-03,Harbor Travel S.A.,Failed,$261.36
+Card,INV-0111904,2025-02-01,Glacier Studio Ltd.,Failed,"$2,457.00"
+Card,INV-0111774,2025-01-25,Apex Capital Pty Ltd,Failed,"$10,221.12"
+Card,INV-0111766,2025-01-24,Raven Security GmbH,Failed,"$1,249.56"
+Card,INV-0111749,2025-01-23,Lattice Ventures,Failed,"$1,268.78"
+Card,INV-0111659,2025-01-18,Pioneer Data Co.,Failed,$330.00
+Card,INV-0111482,2025-01-08,Copper Bio S.A.,Failed,$716.10
+Card,INV-0111417,2025-01-05,Pine Data LLC,Failed,"$1,332.22"
+Card,INV-0111377,2025-01-03,Harbor Studio LLC,Failed,"$1,638.00"
+Card,INV-0111361,2025-01-02,Drift Cloud,Failed,$66.00
+Card,INV-0111340,2025-01-01,Clear Learning Inc.,Failed,"$7,652.97"
+Card,INV-0111353,2025-01-01,Maple Bio Inc.,Failed,$66.00
+Card,INV-0111355,2025-01-01,Indigo Group Ltd.,Failed,"$8,886.24"
+Card,INV-0111298,2024-12-28,Tidal Mobility Co.,Failed,"$1,620.00"
+Card,INV-0111258,2024-12-26,Fern Robotics BV,Failed,$220.00
+Card,INV-0111207,2024-12-22,Kestrel Logistics Ltd.,Failed,$260.00
+Card,INV-0111168,2024-12-19,Blue Systems Co.,Failed,"$2,750.00"
+Card,INV-0111090,2024-12-14,Lumen Security BV,Failed,$180.00
+Card,INV-0111036,2024-12-12,Juniper Interactive Pty Ltd,Failed,$140.00
+Card,INV-0111024,2024-12-11,Polar Group LLC,Failed,$560.00
+Card,INV-0110947,2024-12-07,Kite Learning Inc.,Failed,$100.00
+Card,INV-0110933,2024-12-06,Iron Analytics Ltd.,Failed,$360.00
+Card,INV-0110920,2024-12-05,Copper Travel Pty Ltd,Failed,$80.00
+Card,INV-0110879,2024-12-03,Umbra Consulting Co.,Failed,$130.00
+Card,INV-0110886,2024-12-03,Apex Clinics Ltd.,Failed,"$8,467.20"
+Card,INV-0110827,2024-12-01,Atlas Studio LLC,Failed,"$1,590.40"
+Card,INV-0110707,2024-11-23,Falcon Travel Pty Ltd,Failed,"$9,622.80"
+Card,INV-0110608,2024-11-17,Mesa Travel Inc.,Failed,"$2,752.75"
+Card,INV-0110542,2024-11-13,Pioneer Learning Inc.,Failed,"$1,632.00"
+Card,INV-0110554,2024-11-13,Raven Labs,Failed,$170.00
+Card,INV-0110501,2024-11-11,Nova Group,Failed,$11.20
+Card,INV-0110509,2024-11-11,Maple Bio Ltd.,Failed,$10.00
+Card,INV-0110511,2024-11-11,Falcon Legal,Failed,$32.40
+Card,INV-0110459,2024-11-08,Clear Digital S.A.,Failed,"$2,480.00"
+Card,INV-0110447,2024-11-07,Mesa Consulting Pty Ltd,Failed,$70.00
+Card,INV-0110342,2024-11-02,Quantum Analytics,Failed,$97.20
+Card,INV-0110279,2024-10-28,Cedar Legal Ltd.,Failed,"$8,976.00"
+Card,INV-0110285,2024-10-28,Ember Group LLC,Failed,$310.00
+Card,INV-0110269,2024-10-27,Mesa Dynamics LLC,Failed,$10.80
+Card,INV-0110232,2024-10-25,Red Analytics,Failed,$420.00
+Card,INV-0110181,2024-10-21,Nimbus Media Inc.,Failed,$360.00
+Card,INV-0110145,2024-10-19,Prism Energy Inc.,Failed,$816.00
+Card,INV-0110151,2024-10-19,Blue Systems Co.,Failed,"$2,750.00"
+Card,INV-0110138,2024-10-18,Willow Academy S.A.,Failed,$36.00
+Card,INV-0110106,2024-10-17,Kite Networks,Failed,$404.80
+Card,INV-0110023,2024-10-12,Juniper Dynamics,Failed,$513.00
+Card,INV-0109992,2024-10-10,Ember Dynamics BV,Failed,"$8,445.60"
+Card,INV-0109908,2024-10-05,Nimbus Apparel,Failed,$666.62
+Card,INV-0109772,2024-09-27,Horizon Design,Failed,$60.00
+Card,INV-0109755,2024-09-26,River Labs,Failed,"$8,532.00"
+Card,INV-0109746,2024-09-25,Raven Energy,Failed,"$1,166.40"
+Card,INV-0109723,2024-09-24,River Energy,Failed,$936.00
+Card,INV-0109599,2024-09-15,Lark Clinics BV,Failed,$240.00
+Card,INV-0109533,2024-09-12,Juniper Interactive Pty Ltd,Failed,$160.00
+Card,INV-0109518,2024-09-11,Apex Media Ltd.,Failed,$480.00
+Card,INV-0109496,2024-09-09,Bay Dynamics,Failed,"$4,488.00"
+Card,INV-0109470,2024-09-08,Raven Clinics Ltd.,Failed,$440.00
+Card,INV-0109403,2024-09-04,Maple Consulting Pty Ltd,Failed,$80.00
+Card,INV-0109373,2024-09-03,Quill Bio GmbH,Failed,$120.00
+Card,INV-0109365,2024-09-02,Silver Software Ltd.,Failed,"$4,950.00"
+Card,INV-0109366,2024-09-02,Umbra Games,Failed,"$3,300.00"
+Card,INV-0109349,2024-09-01,Polar Collective Inc.,Failed,$657.72
+Card,INV-0109298,2024-08-28,Maple Labs Pty Ltd,Failed,"$7,062.00"
+Card,INV-0109322,2024-08-28,Falcon Cloud Inc.,Failed,"$11,995.20"
+Card,INV-0109268,2024-08-25,Pine Mobility,Failed,$60.00
+Card,INV-0109213,2024-08-21,Green Foods S.A.,Failed,$110.00
+Card,INV-0109175,2024-08-18,Bay Works Co.,Failed,$432.00
+Card,INV-0109155,2024-08-17,Fern Security Inc.,Failed,$54.00
+Card,INV-0109049,2024-08-10,Drift Partners,Failed,"$1,144.00"
+Card,INV-0109032,2024-08-09,Bay Games GmbH,Failed,$129.60
+Card,INV-0108960,2024-08-05,Silver Ventures,Failed,"$5,659.20"
+Card,INV-0108914,2024-08-03,Nova Apparel Inc.,Failed,$60.00
+Card,INV-0108884,2024-08-01,North Bio LLC,Failed,"$1,300.00"
+Card,INV-0108887,2024-08-01,Vertex Interactive S.A.,Failed,$30.00
+Card,INV-0108861,2024-07-28,River Apparel Pty Ltd,Failed,$180.00
+Card,INV-0108747,2024-07-21,Silver Software Pty Ltd,Failed,$120.00
+Card,INV-0108696,2024-07-18,Granite Clinics GmbH,Failed,"$3,293.14"
+Card,INV-0108670,2024-07-15,Kestrel Supply,Failed,$913.92
+Card,INV-0108644,2024-07-14,Vantage Works GmbH,Failed,$60.00
+Card,INV-0108611,2024-07-12,Zenith Works S.A.,Failed,$43.20
+Card,INV-0108573,2024-07-09,Granite Foods,Failed,"$1,842.40"
+Card,INV-0108488,2024-07-04,Green Supply LLC,Failed,"$5,100.00"
+Card,INV-0108494,2024-07-04,Atlas Interactive BV,Failed,$268.80
+Card,INV-0108426,2024-06-28,Juniper Studio S.A.,Failed,$60.00
+Card,INV-0108358,2024-06-25,Zenith Networks GmbH,Failed,$172.80
+Card,INV-0108323,2024-06-22,Nova Partners GmbH,Failed,"$1,854.00"
+Card,INV-0108279,2024-06-19,Swift Design S.A.,Failed,$561.60
+Card,INV-0108229,2024-06-15,Lark Clinics BV,Failed,$240.00
+Card,INV-0108172,2024-06-12,Zenith Works S.A.,Failed,$43.20
+Card,INV-0108159,2024-06-11,Maple Bio Ltd.,Failed,$12.00
+Card,INV-0108071,2024-06-05,Copper Design BV,Failed,$67.20
+Card,INV-0108035,2024-06-03,Silver Software,Failed,$619.20
+Card,INV-0108036,2024-06-03,Arc Mobility,Failed,"$3,623.40"
+Card,INV-0108043,2024-06-03,Horizon Apparel Pty Ltd,Failed,$204.00
+Card,INV-0107970,2024-05-28,Zenith Capital Ltd.,Failed,$442.80
+Card,INV-0107829,2024-05-18,Bright Cloud,Failed,$612.00
+Card,INV-0107810,2024-05-17,Kestrel Capital,Failed,"$1,792.00"
+Card,INV-0107667,2024-05-07,Vantage Data LLC,Failed,$60.00
+Card,INV-0107614,2024-05-03,Zenith Data GmbH,Failed,$248.40
+Card,INV-0107618,2024-05-03,Nimbus Foods BV,Failed,$48.00
+Card,INV-0107505,2024-04-25,Copper Supply LLC,Failed,$36.00
+Card,INV-0107487,2024-04-24,Arc Solutions,Failed,"$1,428.00"
+Card,INV-0107462,2024-04-22,Kestrel Logistics Ltd.,Failed,$260.00
+Card,INV-0107453,2024-04-21,Silver Software Pty Ltd,Failed,$144.00
+Card,INV-0107425,2024-04-19,Harbor Collective GmbH,Failed,"$3,128.00"
+Card,INV-0107326,2024-04-11,Clear Systems S.A.,Failed,$20.00
+Card,INV-0107153,2024-03-28,Prism Collective Pty Ltd,Failed,$633.36
+Card,INV-0107165,2024-03-28,Summit Travel,Failed,$360.00
+Card,INV-0107143,2024-03-27,Granite Group Inc.,Failed,$100.00
+Card,INV-0107086,2024-03-23,Juniper Mobility S.A.,Failed,$40.00
+Card,INV-0107065,2024-03-21,Green Foods S.A.,Failed,$110.00
+Card,INV-0107008,2024-03-17,Mesa Travel Inc.,Failed,"$2,752.75"
+Card,INV-0106998,2024-03-16,Harbor Ventures Ltd.,Failed,$50.00
+Card,INV-0106952,2024-03-12,Harbor Energy BV,Failed,"$10,157.40"
+Card,INV-0106939,2024-03-11,Umbra Labs,Failed,"$4,488.00"
+Card,INV-0106925,2024-03-09,Prism Retail Co.,Failed,$200.00
+Card,INV-0106856,2024-03-04,Polar Mobility BV,Failed,$200.00
+Card,INV-0106822,2024-03-01,Copper Software Inc.,Failed,"$8,069.38"
+Card,INV-0106785,2024-02-28,Tidal Mobility Co.,Failed,"$1,620.00"
+Card,INV-0106790,2024-02-28,Summit Travel,Failed,$360.00
+Card,INV-0106767,2024-02-27,Lark Health Ltd.,Failed,$252.00
+Card,INV-0106690,2024-02-21,Crest Systems,Failed,$216.00
+Card,INV-0106681,2024-02-20,Drift Studio S.A.,Failed,$320.00
+Card,INV-0106633,2024-02-16,Orbit Studio GmbH,Failed,"$13,872.00"
+Card,INV-0106601,2024-02-13,Kite Data Co.,Failed,$216.00
+Card,INV-0106576,2024-02-11,Maple Bio Ltd.,Failed,$12.00
+Card,INV-0106560,2024-02-10,Sierra Dynamics,Failed,$50.00
+Card,INV-0106547,2024-02-09,Bay Clinics S.A.,Failed,$80.00
+Card,INV-0106543,2024-02-08,Bright Health,Failed,$50.00
+Card,INV-0106545,2024-02-08,Copper Bio S.A.,Failed,$781.20
+Card,INV-0106367,2024-01-25,Swift Software GmbH,Failed,$40.00
+Card,INV-0106350,2024-01-24,Orbit Clinics,Failed,$20.00
+Card,INV-0106353,2024-01-24,Vertex Cloud,Failed,$72.00
+Card,INV-0106337,2024-01-22,Crest Digital BV,Failed,"$1,447.26"
+Card,INV-0106329,2024-01-21,Zenith Ventures Pty Ltd,Failed,$612.00
+Card,INV-0106306,2024-01-20,River Bio LLC,Failed,"$10,608.00"
+Card,INV-0106274,2024-01-17,Mesa Travel Inc.,Failed,"$2,752.75"
+Card,INV-0106241,2024-01-14,Apex Dynamics,Failed,$144.00
+Card,INV-0106137,2024-01-06,Polar Labs LLC,Failed,$940.00
+Card,INV-0106131,2024-01-05,Nimbus Apparel,Failed,$666.62
+Card,INV-0106115,2024-01-04,Kestrel Design BV,Failed,$86.40
+Card,INV-0106088,2024-01-01,Vantage Retail Ltd.,Failed,$540.00
+Card,INV-0106060,2023-12-28,Tidal Mobility Co.,Failed,"$1,944.00"
+Card,INV-0106062,2023-12-28,Swift Bio BV,Failed,$64.80
+Card,INV-0105953,2023-12-19,Granite Travel BV,Failed,$84.00
+Card,INV-0105938,2023-12-18,Granite Clinics GmbH,Failed,"$3,293.14"
+Card,INV-0105930,2023-12-17,Silver Legal Co.,Failed,$220.00
+Card,INV-0105836,2023-12-09,Bay Clinics S.A.,Failed,$80.00
+Card,INV-0105808,2023-12-07,Mesa Analytics Co.,Failed,$180.00
+Card,INV-0105760,2023-12-02,Lark Systems BV,Failed,$540.00
+Card,INV-0105735,2023-11-28,Blue Logistics S.A.,Failed,$10.00
+Card,INV-0105697,2023-11-27,Stone Dynamics Ltd.,Failed,"$1,232.00"
+Card,INV-0105700,2023-11-27,Horizon Design,Failed,$60.00
+Card,INV-0105634,2023-11-22,Lark Energy Ltd.,Failed,$50.00
+Card,INV-0105585,2023-11-17,Maple Learning S.A.,Failed,$519.79
+Card,INV-0105566,2023-11-15,Willow Data S.A.,Failed,$201.60
+Card,INV-0105485,2023-11-08,Clear Collective S.A.,Failed,$60.00
+Card,INV-0105466,2023-11-07,Vantage Data LLC,Failed,$60.00
+Card,INV-0105341,2023-10-26,Fern Robotics BV,Failed,$360.00
+Card,INV-0105337,2023-10-25,Juniper Design Ltd.,Failed,$491.40
+Card,INV-0105304,2023-10-22,Crest Digital BV,Failed,"$1,447.26"
+Card,INV-0105307,2023-10-22,Juniper Partners Ltd.,Failed,$130.00
+Card,INV-0105273,2023-10-20,North Digital S.A.,Failed,$60.00
+Card,INV-0105200,2023-10-13,Arc Legal Co.,Failed,$288.00
+Card,INV-0105115,2023-10-06,Polar Labs LLC,Failed,$940.00
+Card,INV-0105043,2023-09-28,Swift Bio BV,Failed,$64.80
+Card,INV-0105048,2023-09-28,Summit Travel,Failed,$360.00
+Card,INV-0105050,2023-09-28,Vertex Data,Failed,"$3,478.00"
+Card,INV-0105055,2023-09-28,Blue Logistics S.A.,Failed,$10.00
+Card,INV-0105016,2023-09-26,North Design Co.,Failed,$80.00
+Card,INV-0104924,2023-09-18,Tidal Legal Ltd.,Failed,"$7,344.00"
+Card,INV-0104879,2023-09-13,Vertex Media,Failed,$60.00
+Card,INV-0104880,2023-09-13,Silver Learning GmbH,Failed,$64.80
+Card,INV-0104865,2023-09-12,Zenith Works S.A.,Failed,$86.40
+Card,INV-0104842,2023-09-10,Granite Data BV,Failed,"$7,584.00"
+Card,INV-0104824,2023-09-08,Clear Digital S.A.,Failed,"$3,100.00"
+Card,INV-0104784,2023-09-05,Pine Data LLC,Failed,"$1,211.11"
+Card,INV-0104709,2023-08-28,Umbra Learning Co.,Failed,$100.00
+Card,INV-0104657,2023-08-22,Blue Legal S.A.,Failed,"$5,720.00"
+Card,INV-0104634,2023-08-20,Kite Consulting Co.,Failed,$460.00
+Card,INV-0104599,2023-08-16,North Data S.A.,Failed,$100.00
+Card,INV-0104483,2023-08-04,Stone Labs,Failed,$550.80
+Card,INV-0104423,2023-07-28,Bay Interactive,Failed,$56.00
+Card,INV-0104427,2023-07-28,Lark Data BV,Failed,$612.00
+Card,INV-0104412,2023-07-27,Raven Design,Failed,$140.40
+Card,INV-0104287,2023-07-13,Atlas Software Ltd.,Failed,$60.00
+Card,INV-0104272,2023-07-12,Harbor Energy BV,Failed,"$13,008.60"
+Card,INV-0104273,2023-07-12,Drift Supply,Failed,$40.00
+Card,INV-0104252,2023-07-10,Nova Travel BV,Failed,$80.00
+Card,INV-0104138,2023-06-28,River Interactive Co.,Failed,$240.00
+Card,INV-0104117,2023-06-27,Horizon Design,Failed,$60.00
+Card,INV-0104106,2023-06-26,Echo Energy Ltd.,Failed,$260.00
+Card,INV-0104088,2023-06-24,Crest AI S.A.,Failed,"$1,428.00"
+Card,INV-0104029,2023-06-17,Falcon Group GmbH,Failed,"$7,288.70"
+Card,INV-0103995,2023-06-14,Apex Group Ltd.,Failed,$264.00
+Card,INV-0103979,2023-06-13,Horizon Games Pty Ltd,Failed,$160.00
+Card,INV-0103919,2023-06-07,Sol Academy Pty Ltd,Failed,$10.00
+Card,INV-0103886,2023-06-04,Polar Apparel Pty Ltd,Failed,$90.00
+Card,INV-0103879,2023-06-03,Nova Apparel Inc.,Failed,$60.00
+Card,INV-0103821,2023-05-28,Summit Studio Inc.,Failed,"$14,394.24"
+Card,INV-0103843,2023-05-28,Granite Cloud S.A.,Failed,$134.40
+Card,INV-0103733,2023-05-18,Granite Clinics GmbH,Failed,"$3,136.32"
+Card,INV-0103737,2023-05-18,Tidal Partners LLC,Failed,"$1,137.02"
+Card,INV-0103631,2023-05-08,Nimbus Supply Ltd.,Failed,$640.00
+Card,INV-0103636,2023-05-08,River Mobility Inc.,Failed,$97.20
+Card,INV-0103616,2023-05-06,Glacier Travel Co.,Failed,$180.00
+Card,INV-0103576,2023-05-01,Nimbus Security Pty Ltd,Failed,$720.00
+Card,INV-0103527,2023-04-27,Mesa Dynamics,Failed,"$3,207.60"
+Card,INV-0103518,2023-04-26,Swift Clinics GmbH,Failed,"$3,390.20"
+Card,INV-0103515,2023-04-25,Summit Supply S.A.,Failed,"$1,100.00"
+Card,INV-0103455,2023-04-17,Umbra Partners Co.,Failed,$640.00
+Card,INV-0103441,2023-04-16,Quill Studio Ltd.,Failed,$60.00
+Card,INV-0103359,2023-04-08,Arc Analytics,Failed,"$1,390.00"
+Card,INV-0103260,2023-03-27,Vertex AI,Failed,$36.00
+Card,INV-0103250,2023-03-26,Blue Security Co.,Failed,$264.00
+Card,INV-0103202,2023-03-20,Drift Studio S.A.,Failed,$320.00
+Card,INV-0103103,2023-03-09,Blue Travel,Failed,$72.00
+Card,INV-0103088,2023-03-08,Arc Analytics,Failed,"$1,390.00"
+Card,INV-0103089,2023-03-08,North Logistics Co.,Failed,$21.60
+Card,INV-0103093,2023-03-08,River Mobility Inc.,Failed,$86.40
+Card,INV-0103082,2023-03-07,Hollow Travel Co.,Failed,$160.00
+Card,INV-0103084,2023-03-07,Echo Robotics Pty Ltd,Failed,$130.00
+Card,INV-0103056,2023-03-04,Kestrel Design BV,Failed,$86.40
+Card,INV-0103012,2023-02-28,Ember Analytics S.A.,Failed,"$1,674.62"
+Card,INV-0102954,2023-02-22,Lark Energy Ltd.,Failed,$50.00
+Card,INV-0102922,2023-02-18,Summit Design S.A.,Failed,$40.00
+Card,INV-0102898,2023-02-16,Apex Supply,Failed,"$6,120.00"
+Card,INV-0102809,2023-02-06,Harbor Games,Failed,$604.80
+Card,INV-0102812,2023-02-06,Echo Software,Failed,"$1,020.00"
+Card,INV-0102722,2023-01-28,Cedar Systems GmbH,Failed,$60.00
+Card,INV-0102730,2023-01-28,North AI,Failed,$749.74
+Card,INV-0102611,2023-01-14,Juniper Supply LLC,Failed,$710.64
+Card,INV-0102583,2023-01-11,Echo Networks Pty Ltd,Failed,$120.00
+Card,INV-0102577,2023-01-10,Summit Cloud,Failed,$70.00
+Card,INV-0102523,2023-01-05,Polar AI,Failed,$280.00
+Card,INV-0102505,2023-01-02,Copper Capital,Failed,$80.00
+Card,INV-0102506,2023-01-02,Quantum Travel GmbH,Failed,$40.00
+Card,INV-0102497,2023-01-01,Echo Solutions Co.,Failed,$680.00
+Card,INV-0102360,2022-12-14,Copper Interactive BV,Failed,$740.00
+Card,INV-0102330,2022-12-11,Falcon Bio LLC,Failed,"$1,428.00"
+Card,INV-0102240,2022-11-28,Zenith Capital Ltd.,Failed,$442.80
+Card,INV-0102183,2022-11-25,Crest Interactive BV,Failed,"$7,865.00"
+Card,INV-0102191,2022-11-25,Red Analytics,Failed,$504.00
+Card,INV-0102174,2022-11-23,Horizon AI,Failed,$237.60
+Card,INV-0102112,2022-11-15,Zenith Software Co.,Failed,$100.00
+Card,INV-0102068,2022-11-09,Indigo Dynamics BV,Failed,$20.00
+Card,INV-0102057,2022-11-08,Indigo Clinics,Failed,"$3,168.00"
+Card,INV-0102048,2022-11-07,Hollow Travel Co.,Failed,$160.00
+Card,INV-0102035,2022-11-06,Hollow Cloud GmbH,Failed,$140.00
+Card,INV-0101941,2022-10-26,Fern Robotics BV,Failed,$360.00
+Card,INV-0101929,2022-10-24,Tidal Partners BV,Failed,"$5,875.20"
+Card,INV-0101919,2022-10-22,Mesa Supply,Failed,$160.00
+Card,INV-0101913,2022-10-21,Kestrel Partners Ltd.,Failed,$510.00
+Card,INV-0101863,2022-10-15,Zenith Software Co.,Failed,$100.00
+Card,INV-0101820,2022-10-09,Bright Logistics BV,Failed,$432.00
+Card,INV-0101812,2022-10-08,Fern Media S.A.,Failed,$30.00
+Card,INV-0101776,2022-10-04,Polar Apparel Pty Ltd,Failed,$100.00
+Card,INV-0101757,2022-10-01,Kite Games,Failed,$60.00
+Card,INV-0101730,2022-09-28,Prism Collective Pty Ltd,Failed,$527.80
+Card,INV-0101743,2022-09-28,Maple Logistics,Failed,$259.20
+Card,INV-0101702,2022-09-26,River Labs,Failed,"$11,755.20"
+Card,INV-0101679,2022-09-23,Zenith Learning GmbH,Failed,$180.00
+Card,INV-0101671,2022-09-21,Onyx Mobility BV,Failed,"$1,420.00"
+Card,INV-0101472,2022-08-26,Fern Robotics BV,Failed,$360.00
+Card,INV-0101430,2022-08-18,Granite Clinics GmbH,Failed,"$3,136.32"
+Card,INV-0101407,2022-08-14,Blue Digital,Failed,$60.00
+Card,INV-0101399,2022-08-13,Arc Data,Failed,"$4,092.00"
+Card,INV-0101374,2022-08-09,Green Apparel S.A.,Failed,$140.00
+Card,INV-0101337,2022-08-04,Red Digital,Failed,"$3,292.80"
+Card,INV-0101267,2022-07-26,Echo Energy Ltd.,Failed,$240.00
+Card,INV-0101225,2022-07-19,Blue Learning,Failed,"$8,940.29"
+Card,INV-0101188,2022-07-13,Arc Data,Failed,"$3,410.00"
+Card,INV-0101175,2022-07-11,Quill Games Pty Ltd,Failed,"$1,428.00"
+Card,INV-0101173,2022-07-10,Nova Travel BV,Failed,$60.00
+Card,INV-0101098,2022-06-28,Polar Digital LLC,Failed,$80.00
+Card,INV-0101006,2022-06-16,Maple Group GmbH,Failed,$780.00
+Card,INV-0100986,2022-06-13,Arc Data,Failed,"$4,092.00"
+Card,INV-0100992,2022-06-13,Apex Studio Ltd.,Failed,$50.00
+Card,INV-0100940,2022-06-07,Blue Digital Ltd.,Failed,$240.00
+Card,INV-0100840,2022-05-23,Green Foods LLC,Failed,$612.00
+Card,INV-0100839,2022-05-22,Mesa Supply,Failed,$160.00
+Card,INV-0100815,2022-05-17,Falcon Interactive Ltd.,Failed,$60.00
+Card,INV-0100806,2022-05-16,Quill Studio Ltd.,Failed,$60.00
+Card,INV-0100793,2022-05-14,Copper Systems,Failed,$70.00
+Card,INV-0100787,2022-05-12,Bay Group,Failed,$60.00
+Card,INV-0100739,2022-05-05,Crest Academy Pty Ltd,Failed,$980.00
+Card,INV-0100719,2022-05-01,Ember Group Co.,Failed,$470.00
+Card,INV-0100708,2022-04-28,Harbor AI GmbH,Failed,$60.00
+Card,INV-0100649,2022-04-21,Crest Systems,Failed,$194.40
+Card,INV-0100552,2022-04-04,Polar Apparel Pty Ltd,Failed,$110.00
+Card,INV-0100466,2022-03-21,Falcon Cloud,Failed,$456.00
+Card,INV-0100461,2022-03-20,Kite Consulting Co.,Failed,$460.00
+Card,INV-0100445,2022-03-17,Bay Media BV,Failed,$360.00
+Card,INV-0100402,2022-03-08,Falcon Energy LLC,Failed,"$3,700.00"
+Card,INV-0100331,2022-02-28,Maple Labs Pty Ltd,Failed,"$7,062.00"
+Card,INV-0100352,2022-02-28,Lumen Labs Inc.,Failed,"$3,360.00"
+Card,INV-0100306,2022-02-25,Sierra Travel GmbH,Failed,$60.00
+Card,INV-0100271,2022-02-18,Granite Clinics GmbH,Failed,"$2,927.23"
+Card,INV-0100255,2022-02-16,North Data S.A.,Failed,$120.00
+Card,INV-0100256,2022-02-16,Vertex Travel Ltd.,Failed,$108.00
+Card,INV-0100248,2022-02-14,Juniper Supply LLC,Failed,$588.82
+Card,INV-0100199,2022-02-05,Cedar Robotics LLC,Failed,$204.00
+Card,INV-0100205,2022-02-05,Vantage Solutions GmbH,Failed,$50.00
+Card,INV-0100186,2022-02-03,Lark Supply S.A.,Failed,"$2,643.84"
+Card,INV-0100150,2022-01-28,Maple Labs Pty Ltd,Failed,"$5,885.00"
+Card,INV-0100043,2022-01-07,Juniper Software Ltd.,Failed,$10.80
+Invoice,INV-0127248,2026-11-28,Quill Academy Inc.,Open,"$14,297.40"
+Invoice,INV-0127255,2026-11-28,Pioneer Cloud S.A.,Open,"$20,760.62"
+Invoice,INV-0127261,2026-11-28,Sierra Mobility Pty Ltd,Open,"$9,760.80"
+Invoice,INV-0127269,2026-11-28,Fern Labs S.A.,Open,"$22,418.14"
+Invoice,INV-0127286,2026-11-28,Red Digital Inc.,Open,"$63,035.28"
+Invoice,INV-0127296,2026-11-28,Lark Works,Open,"$17,282.40"
+Invoice,INV-0127303,2026-11-28,Indigo Consulting Inc.,Open,"$19,912.20"
+Invoice,INV-0127314,2026-11-28,Willow Ventures S.A.,Open,"$71,604.00"
+Invoice,INV-0127204,2026-11-27,Apex Collective,Open,"$9,828.39"
+Invoice,INV-0127174,2026-11-26,Willow Apparel,Open,"$162,864.00"
+Invoice,INV-0127192,2026-11-26,Umbra Learning,Open,"$9,434.10"
+Invoice,INV-0127193,2026-11-26,Lark Dynamics LLC,Open,"$11,184.77"
+Invoice,INV-0127133,2026-11-25,Apex Dynamics Ltd.,Open,"$12,319.20"
+Invoice,INV-0127136,2026-11-25,Nova Travel,Open,"$33,660.00"
+Invoice,INV-0127147,2026-11-25,Glacier Mobility GmbH,Open,"$29,694.60"
+Invoice,INV-0127149,2026-11-25,Copper Software S.A.,Open,"$184,041.00"
+Invoice,INV-0127150,2026-11-25,Falcon Retail,Open,"$50,421.36"
+Invoice,INV-0127166,2026-11-25,Glacier Data S.A.,Open,"$64,950.34"
+Invoice,INV-0127167,2026-11-25,Iron Bio Ltd.,Open,"$103,783.68"
+Invoice,INV-0127105,2026-11-24,Pioneer Security Co.,Open,"$495,279.36"
+Invoice,INV-0127108,2026-11-24,Vantage Labs Pty Ltd,Open,"$31,968.00"
+Invoice,INV-0127126,2026-11-24,Pine Legal Pty Ltd,Open,"$7,654.05"
+Invoice,INV-0127070,2026-11-23,Horizon Media Inc.,Open,"$8,330.40"
+Invoice,INV-0127088,2026-11-23,Swift Software,Open,"$21,481.20"
+Invoice,INV-0127098,2026-11-23,Indigo Supply Inc.,Open,"$23,074.80"
+Invoice,INV-0127104,2026-11-23,Harbor Partners BV,Open,"$34,413.98"
+Invoice,INV-0127042,2026-11-22,North Home,Open,"$115,596.00"
+Invoice,INV-0127065,2026-11-22,Raven Design BV,Open,"$81,432.00"
+Invoice,INV-0127005,2026-11-21,Granite Group Co.,Open,"$19,272.60"
+Invoice,INV-0127008,2026-11-21,Iron AI Co.,Open,"$100,848.38"
+Invoice,INV-0126988,2026-11-20,Nova Data Co.,Open,"$25,280.64"
+Invoice,INV-0126944,2026-11-19,Lark Collective Ltd.,Open,"$78,854.40"
+Invoice,INV-0126957,2026-11-19,Granite Works Inc.,Open,"$115,596.00"
+Invoice,INV-0126914,2026-11-18,Lattice Games Pty Ltd,Open,"$21,130.20"
+Invoice,INV-0126915,2026-11-18,Zenith Interactive,Open,"$102,081.60"
+Invoice,INV-0126928,2026-11-18,Vantage Labs LLC,Open,"$96,696.00"
+Invoice,INV-0126929,2026-11-18,Umbra Data Pty Ltd,Open,"$33,168.00"
+Invoice,INV-0126875,2026-11-17,Kestrel Foods,Open,"$5,216.64"
+Invoice,INV-0126876,2026-11-17,Atlas Design Inc.,Open,"$42,688.80"
+Invoice,INV-0126878,2026-11-17,Hollow Interactive BV,Open,"$107,658.72"
+Invoice,INV-0126890,2026-11-17,River Group,Open,"$18,644.34"
+Invoice,INV-0126896,2026-11-17,Onyx Consulting LLC,Open,"$94,676.40"
+Invoice,INV-0126909,2026-11-17,Horizon Digital GmbH,Open,"$35,455.20"
+Invoice,INV-0126911,2026-11-17,Sol Robotics GmbH,Open,"$258,660.00"
+Invoice,INV-0126863,2026-11-16,Bright Consulting Inc.,Open,"$34,476.29"
+Invoice,INV-0126866,2026-11-16,Umbra Group BV,Open,"$9,955.48"
+Invoice,INV-0126823,2026-11-15,Harbor Apparel Inc.,Open,"$136,468.80"
+Invoice,INV-0126830,2026-11-15,Nova Robotics,Open,"$15,777.60"
+Invoice,INV-0126852,2026-11-15,Kestrel Logistics,Open,"$57,681.00"
+Invoice,INV-0126853,2026-11-15,Sol Travel Pty Ltd,Open,"$20,498.40"
+Invoice,INV-0126796,2026-11-14,Red Mobility,Open,"$8,038.80"
+Invoice,INV-0126801,2026-11-14,Lattice Collective Pty Ltd,Open,"$30,600.00"
+Invoice,INV-0126816,2026-11-14,Raven Works S.A.,Open,"$26,505.60"
+Invoice,INV-0126763,2026-11-13,Cedar Learning GmbH,Open,"$3,451.50"
+Invoice,INV-0126775,2026-11-13,Fern Energy,Open,"$31,021.06"
+Invoice,INV-0126786,2026-11-13,River Foods S.A.,Open,"$96,431.40"
+Invoice,INV-0126729,2026-11-12,Polar Home GmbH,Open,"$38,016.00"
+Invoice,INV-0126739,2026-11-12,Nova Retail Ltd.,Open,"$35,272.80"
+Invoice,INV-0126670,2026-11-10,Hollow Data GmbH,Open,"$3,256.00"
+Invoice,INV-0126681,2026-11-10,Apex Software GmbH,Open,"$28,440.00"
+Invoice,INV-0126701,2026-11-10,Indigo Robotics S.A.,Open,"$30,073.68"
+Invoice,INV-0126669,2026-11-09,Sol Studio Inc.,Open,"$206,560.80"
+Invoice,INV-0126622,2026-11-08,Red Partners S.A.,Open,"$15,583.20"
+Invoice,INV-0126583,2026-11-07,Red Labs Ltd.,Open,"$5,400.00"
+Invoice,INV-0126594,2026-11-07,Horizon Software,Open,"$20,706.00"
+Invoice,INV-0126598,2026-11-07,Delta Cloud,Open,"$15,936.48"
+Invoice,INV-0126532,2026-11-05,Mesa Works S.A.,Open,"$17,592.96"
+Invoice,INV-0126541,2026-11-05,Lumen Home,Open,"$13,010.40"
+Invoice,INV-0126511,2026-11-04,Atlas Games BV,Open,"$10,249.20"
+Invoice,INV-0126513,2026-11-04,Glacier Bio LLC,Open,"$35,455.20"
+Invoice,INV-0126354,2026-10-28,Fern Labs S.A.,Overdue,"$22,418.14"
+Invoice,INV-0126374,2026-10-28,Red Digital Inc.,Overdue,"$50,173.20"
+Invoice,INV-0126406,2026-10-28,Kite Health Pty Ltd,Overdue,"$83,538.00"
+Invoice,INV-0126271,2026-10-26,Quill Mobility Co.,Overdue,"$34,272.00"
+Invoice,INV-0126216,2026-10-24,Pine Legal Pty Ltd,Overdue,"$7,654.05"
+Invoice,INV-0126024,2026-10-18,Umbra Data Pty Ltd,Overdue,"$33,168.00"
+Invoice,INV-0125945,2026-10-16,Quantum Clinics,Overdue,"$135,864.00"
+Invoice,INV-0125886,2026-10-14,Juniper Design,Overdue,"$117,468.00"
+Invoice,INV-0125698,2026-10-07,Delta Cloud,Overdue,"$15,936.48"
+Invoice,INV-0125550,2026-10-02,North Dynamics,Overdue,"$17,680.20"
+Invoice,INV-0124122,2026-08-10,Hollow Data GmbH,Overdue,"$3,256.00"

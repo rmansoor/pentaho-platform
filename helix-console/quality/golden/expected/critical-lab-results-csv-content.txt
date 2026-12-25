@@ -1,0 +1,266 @@
+Critical Lab Results
+LC_LAB_RESULTS_FACILITY_FACILITY_NAME,LC_LAB_RESULTS_DIM_DATE_FULL_DATE,LC_LAB_RESULTS_PATIENT_MRN,LC_LAB_RESULTS_LAB_TEST_LAB_TEST_NAME,LC_LAB_RESULTS_LAB_RESULT_RESULT_VALUE,LC_LAB_RESULTS_LAB_TEST_UNIT,LC_LAB_RESULTS_LAB_TEST_REF_LOW,LC_LAB_RESULTS_LAB_TEST_REF_HIGH
+Meridian Back Bay Clinic,2024-12-16,MRN10082042,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Back Bay Clinic,2024-06-10,MRN10010146,"Vitamin D, 25-hydroxy",7.98,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2026-09-17,MRN10012654,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2026-08-29,MRN10065664,Potassium,2.74,mmol/L,3.50,5.10
+Meridian Bayou Medical Center,2026-04-29,MRN10026372,"Vitamin D, 25-hydroxy",9.36,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2026-04-24,MRN10053580,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2026-02-17,MRN10096862,C-reactive protein,425.48,mg/L,0.00,10.00
+Meridian Bayou Medical Center,2024-11-08,MRN10036404,"Troponin I, high sensitivity",521.26,ng/L,0.00,34.00
+Meridian Bayou Medical Center,2024-06-10,MRN10042940,C-reactive protein,664.72,mg/L,0.00,10.00
+Meridian Bayou Medical Center,2024-06-07,MRN10088730,Creatinine,9.53,mg/dL,0.60,1.30
+Meridian Bayou Medical Center,2024-04-01,MRN10094050,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2024-01-09,MRN10004066,"Troponin I, high sensitivity","1,188.73",ng/L,0.00,34.00
+Meridian Bayou Medical Center,2023-10-10,MRN10019076,"Vitamin D, 25-hydroxy",9.48,ng/mL,30.00,100.00
+Meridian Bayou Medical Center,2023-07-04,MRN10101612,"Troponin I, high sensitivity",884.77,ng/L,0.00,34.00
+Meridian Bayou Medical Center,2023-04-28,MRN10016378,Potassium,2.77,mmol/L,3.50,5.10
+Meridian Bayou Medical Center,2023-03-05,MRN10062092,"Troponin I, high sensitivity",540.96,ng/L,0.00,34.00
+Meridian Bayou Medical Center,2023-03-04,MRN10062092,"Troponin I, high sensitivity",503.39,ng/L,0.00,34.00
+Meridian Bayou Medical Center,2023-02-25,MRN10062092,"Troponin I, high sensitivity","1,364.61",ng/L,0.00,34.00
+Meridian Bayou Medical Center,2022-12-15,MRN10041382,Lactate,4.86,mmol/L,0.50,2.00
+Meridian Bayou Medical Center,2022-09-24,MRN10001216,"Troponin I, high sensitivity",751.00,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2026-10-26,MRN10088160,Lactate,5.11,mmol/L,0.50,2.00
+Meridian Biscayne Hospital,2026-04-22,MRN10092834,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Biscayne Hospital,2025-12-05,MRN10031502,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Biscayne Hospital,2025-06-01,MRN10031502,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Biscayne Hospital,2025-03-22,MRN10024016,C-reactive protein,308.22,mg/L,0.00,10.00
+Meridian Biscayne Hospital,2024-12-05,MRN10042636,"Vitamin D, 25-hydroxy",9.15,ng/mL,30.00,100.00
+Meridian Biscayne Hospital,2024-10-17,MRN10021622,Lactate,4.17,mmol/L,0.50,2.00
+Meridian Biscayne Hospital,2024-09-18,MRN10025574,"Troponin I, high sensitivity",979.15,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2024-07-22,MRN10102106,Lactate,4.51,mmol/L,0.50,2.00
+Meridian Biscayne Hospital,2024-05-20,MRN10019950,"Troponin I, high sensitivity",644.33,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2024-05-17,MRN10019950,"Troponin I, high sensitivity",878.21,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2024-05-13,MRN10028120,Lactate,5.59,mmol/L,0.50,2.00
+Meridian Biscayne Hospital,2023-09-19,MRN10082954,"Troponin I, high sensitivity",658.99,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2023-09-19,MRN10082954,"Troponin I, high sensitivity","1,399.13",ng/L,0.00,34.00
+Meridian Biscayne Hospital,2023-09-05,MRN10044498,"Vitamin D, 25-hydroxy",7.04,ng/mL,30.00,100.00
+Meridian Biscayne Hospital,2023-01-06,MRN10043358,"Troponin I, high sensitivity",563.66,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2022-05-25,MRN10024206,"Troponin I, high sensitivity","1,563.85",ng/L,0.00,34.00
+Meridian Biscayne Hospital,2022-04-23,MRN10086260,"Troponin I, high sensitivity",799.36,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2022-04-20,MRN10086260,"Troponin I, high sensitivity",961.12,ng/L,0.00,34.00
+Meridian Biscayne Hospital,2022-03-03,MRN10038114,Lactate,7.18,mmol/L,0.50,2.00
+Meridian Cumberland Hospital,2026-08-08,MRN10020634,"Troponin I, high sensitivity",562.33,ng/L,0.00,34.00
+Meridian Cumberland Hospital,2026-06-15,MRN10110314,Lactate,4.91,mmol/L,0.50,2.00
+Meridian Cumberland Hospital,2026-02-09,MRN10099940,"Troponin I, high sensitivity","1,484.55",ng/L,0.00,34.00
+Meridian Cumberland Hospital,2024-02-01,MRN10070756,Lactate,7.55,mmol/L,0.50,2.00
+Meridian Cuyahoga Hospital,2026-05-10,MRN10051642,"Troponin I, high sensitivity",520.10,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2025-07-12,MRN10070832,"Troponin I, high sensitivity",615.86,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2025-05-08,MRN10042408,Lactate,4.77,mmol/L,0.50,2.00
+Meridian Cuyahoga Hospital,2025-04-01,MRN10093670,"Troponin I, high sensitivity",528.46,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2024-06-21,MRN10005928,NT-proBNP,"20,112.49",pg/mL,0.00,300.00
+Meridian Cuyahoga Hospital,2024-06-16,MRN10043814,"Troponin I, high sensitivity","2,208.92",ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2024-05-30,MRN10043814,"Troponin I, high sensitivity",620.40,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2024-05-28,MRN10043814,"Troponin I, high sensitivity",517.18,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2024-03-11,MRN10011324,Lactate,4.06,mmol/L,0.50,2.00
+Meridian Cuyahoga Hospital,2023-06-24,MRN10062320,"Vitamin D, 25-hydroxy",6.84,ng/mL,30.00,100.00
+Meridian Cuyahoga Hospital,2023-05-24,MRN10011324,"Troponin I, high sensitivity",599.53,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2023-05-22,MRN10011324,"Troponin I, high sensitivity",503.71,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2023-04-30,MRN10011324,"Troponin I, high sensitivity",983.60,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2023-04-30,MRN10011324,"Troponin I, high sensitivity","2,045.93",ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2023-04-07,MRN10021926,"Troponin I, high sensitivity",585.54,ng/L,0.00,34.00
+Meridian Cuyahoga Hospital,2022-09-04,MRN10045334,Lactate,4.81,mmol/L,0.50,2.00
+Meridian Cuyahoga Hospital,2022-08-31,MRN10045334,Lactate,5.34,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2026-08-19,MRN10048450,Lactate,11.00,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2026-02-14,MRN10002470,"Troponin I, high sensitivity","1,342.41",ng/L,0.00,34.00
+Meridian Front Range Hospital,2025-08-11,MRN10055822,Creatinine,9.78,mg/dL,0.60,1.30
+Meridian Front Range Hospital,2025-04-14,MRN10072998,"Vitamin D, 25-hydroxy",6.02,ng/mL,30.00,100.00
+Meridian Front Range Hospital,2024-12-17,MRN10089072,C-reactive protein,671.95,mg/L,0.00,10.00
+Meridian Front Range Hospital,2024-12-03,MRN10071744,"Vitamin D, 25-hydroxy",8.56,ng/mL,30.00,100.00
+Meridian Front Range Hospital,2024-10-22,MRN10043434,"Troponin I, high sensitivity",525.54,ng/L,0.00,34.00
+Meridian Front Range Hospital,2024-10-22,MRN10043434,"Troponin I, high sensitivity",632.40,ng/L,0.00,34.00
+Meridian Front Range Hospital,2024-10-22,MRN10043434,"Troponin I, high sensitivity",931.18,ng/L,0.00,34.00
+Meridian Front Range Hospital,2024-03-28,MRN10063878,C-reactive protein,310.83,mg/L,0.00,10.00
+Meridian Front Range Hospital,2023-12-31,MRN10048754,Lactate,5.14,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2023-11-25,MRN10068400,"Vitamin D, 25-hydroxy",7.03,ng/mL,30.00,100.00
+Meridian Front Range Hospital,2023-08-03,MRN10092948,Lactate,4.21,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2023-07-30,MRN10092948,Lactate,4.13,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2023-03-14,MRN10025194,Lactate,7.32,mmol/L,0.50,2.00
+Meridian Front Range Hospital,2022-03-04,MRN10076988,"Troponin I, high sensitivity",742.06,ng/L,0.00,34.00
+Meridian Front Range Hospital,2022-03-03,MRN10037924,"Troponin I, high sensitivity",837.08,ng/L,0.00,34.00
+Meridian Front Range Hospital,2022-03-02,MRN10037924,"Troponin I, high sensitivity",591.51,ng/L,0.00,34.00
+Meridian Front Range Hospital,2022-02-19,MRN10016226,Lactate,4.46,mmol/L,0.50,2.00
+Meridian Gateway Urgent Care,2025-07-12,MRN10066880,Creatinine,8.04,mg/dL,0.60,1.30
+Meridian Gateway Urgent Care,2025-04-21,MRN10086944,"Vitamin D, 25-hydroxy",8.79,ng/mL,30.00,100.00
+Meridian Harbor Medical Center,2026-10-07,MRN10048070,"Troponin I, high sensitivity",727.94,ng/L,0.00,34.00
+Meridian Harbor Medical Center,2026-10-07,MRN10048070,"Troponin I, high sensitivity",815.12,ng/L,0.00,34.00
+Meridian Harbor Medical Center,2026-10-02,MRN10021774,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Harbor Medical Center,2026-05-20,MRN10065246,Potassium,2.59,mmol/L,3.50,5.10
+Meridian Harbor Medical Center,2026-04-05,MRN10015276,C-reactive protein,352.02,mg/L,0.00,10.00
+Meridian Harbor Medical Center,2026-02-03,MRN10050958,"Troponin I, high sensitivity","1,826.77",ng/L,0.00,34.00
+Meridian Harbor Medical Center,2026-02-01,MRN10050958,"Troponin I, high sensitivity","1,142.80",ng/L,0.00,34.00
+Meridian Harbor Medical Center,2025-11-24,MRN10001900,Potassium,2.60,mmol/L,3.50,5.10
+Meridian Harbor Medical Center,2025-06-17,MRN10111378,Creatinine,8.44,mg/dL,0.60,1.30
+Meridian Harbor Medical Center,2025-01-23,MRN10032794,Lactate,4.90,mmol/L,0.50,2.00
+Meridian Harbor Medical Center,2025-01-23,MRN10093594,"Troponin I, high sensitivity",846.10,ng/L,0.00,34.00
+Meridian Harbor Medical Center,2025-01-22,MRN10093594,"Troponin I, high sensitivity","1,626.33",ng/L,0.00,34.00
+Meridian Harbor Medical Center,2024-12-25,MRN10016568,Lactate,6.56,mmol/L,0.50,2.00
+Meridian Harbor Medical Center,2024-11-30,MRN10050958,"Troponin I, high sensitivity",569.81,ng/L,0.00,34.00
+Meridian Harbor Medical Center,2024-08-30,MRN10010146,Potassium,2.75,mmol/L,3.50,5.10
+Meridian Harbor Medical Center,2023-10-05,MRN10006042,"Troponin I, high sensitivity","1,277.09",ng/L,0.00,34.00
+Meridian Harbor Medical Center,2023-10-04,MRN10006042,"Troponin I, high sensitivity","1,423.55",ng/L,0.00,34.00
+Meridian Harbor Medical Center,2023-03-27,MRN10072048,C-reactive protein,324.02,mg/L,0.00,10.00
+Meridian Harbor Medical Center,2022-11-12,MRN10070110,Potassium,2.74,mmol/L,3.50,5.10
+Meridian Hill Country Hospital,2026-10-29,MRN10104994,Lactate,4.48,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2026-09-11,MRN10059470,NT-proBNP,"20,406.70",pg/mL,0.00,300.00
+Meridian Hill Country Hospital,2026-01-12,MRN10080104,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Hill Country Hospital,2025-10-19,MRN10064866,"Vitamin D, 25-hydroxy",8.71,ng/mL,30.00,100.00
+Meridian Hill Country Hospital,2024-12-09,MRN10059470,"Vitamin D, 25-hydroxy",9.91,ng/mL,30.00,100.00
+Meridian Hill Country Hospital,2024-11-16,MRN10050084,Potassium,2.74,mmol/L,3.50,5.10
+Meridian Hill Country Hospital,2024-11-01,MRN10050084,"Troponin I, high sensitivity",733.74,ng/L,0.00,34.00
+Meridian Hill Country Hospital,2024-09-12,MRN10021432,Lactate,5.54,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2024-06-29,MRN10077406,Lactate,5.04,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2024-06-24,MRN10077406,Lactate,5.92,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2024-06-23,MRN10074214,"Troponin I, high sensitivity",625.87,ng/L,0.00,34.00
+Meridian Hill Country Hospital,2023-10-10,MRN10071516,Lactate,7.97,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2023-08-08,MRN10006156,Lactate,4.03,mmol/L,0.50,2.00
+Meridian Hill Country Hospital,2023-05-23,MRN10019532,"Troponin I, high sensitivity",683.09,ng/L,0.00,34.00
+Meridian Hill Country Hospital,2022-07-11,MRN10078622,"Troponin I, high sensitivity",532.73,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2026-09-02,MRN10096292,"Troponin I, high sensitivity",576.99,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2026-08-03,MRN10069882,"Vitamin D, 25-hydroxy",7.30,ng/mL,30.00,100.00
+Meridian Hudson Valley Hospital,2026-02-01,MRN10019380,"Troponin I, high sensitivity","1,246.04",ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2026-02-01,MRN10036556,Lactate,4.69,mmol/L,0.50,2.00
+Meridian Hudson Valley Hospital,2025-07-14,MRN10029868,"Troponin I, high sensitivity","1,168.62",ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2025-06-27,MRN10029868,"Troponin I, high sensitivity",982.56,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2025-04-09,MRN10026448,"Troponin I, high sensitivity","1,163.65",ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2025-03-07,MRN10007752,Potassium,2.74,mmol/L,3.50,5.10
+Meridian Hudson Valley Hospital,2024-09-27,MRN10020064,"Troponin I, high sensitivity","2,859.88",ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2024-09-25,MRN10020064,"Troponin I, high sensitivity",846.21,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2024-06-05,MRN10092606,"Troponin I, high sensitivity",705.77,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2024-02-02,MRN10084208,"Vitamin D, 25-hydroxy",9.22,ng/mL,30.00,100.00
+Meridian Hudson Valley Hospital,2023-09-30,MRN10002090,"Troponin I, high sensitivity",620.37,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2023-09-30,MRN10002090,"Troponin I, high sensitivity",805.46,ng/L,0.00,34.00
+Meridian Hudson Valley Hospital,2023-06-03,MRN10051718,Lactate,4.33,mmol/L,0.50,2.00
+Meridian Hudson Valley Hospital,2022-08-22,MRN10087096,Lactate,4.85,mmol/L,0.50,2.00
+Meridian Hudson Valley Hospital,2022-01-28,MRN10007562,C-reactive protein,501.46,mg/L,0.00,10.00
+Meridian Lakeshore Hospital,2026-11-11,MRN10092378,Lactate,4.09,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2026-07-02,MRN10032148,"Troponin I, high sensitivity","1,516.74",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2026-06-30,MRN10032148,"Troponin I, high sensitivity","1,449.26",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2026-05-19,MRN10003078,"Troponin I, high sensitivity","2,674.10",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2026-03-19,MRN10089034,Lactate,5.77,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2026-03-16,MRN10089034,Lactate,4.91,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2026-02-01,MRN10033212,Lactate,6.44,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2026-01-31,MRN10033212,Lactate,4.25,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2025-09-08,MRN10096900,C-reactive protein,305.05,mg/L,0.00,10.00
+Meridian Lakeshore Hospital,2025-09-01,MRN10030932,Potassium,2.80,mmol/L,3.50,5.10
+Meridian Lakeshore Hospital,2025-05-21,MRN10057228,Lactate,7.60,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2025-05-18,MRN10057228,Lactate,4.36,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2025-04-10,MRN10095532,"Troponin I, high sensitivity","1,722.59",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2025-02-20,MRN10113468,"Troponin I, high sensitivity",847.14,ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2025-02-14,MRN10113772,"Troponin I, high sensitivity",702.91,ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2025-02-12,MRN10019798,"Troponin I, high sensitivity","1,281.84",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2025-02-12,MRN10113772,"Troponin I, high sensitivity",703.81,ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2025-02-10,MRN10019798,"Troponin I, high sensitivity","1,227.06",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2024-11-08,MRN10105488,"Troponin I, high sensitivity","4,431.55",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2024-07-03,MRN10091352,Lactate,6.27,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2024-06-22,MRN10108262,"Troponin I, high sensitivity","1,111.68",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2024-06-16,MRN10013262,Lactate,5.73,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2024-04-29,MRN10004142,"Troponin I, high sensitivity",859.50,ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2024-04-29,MRN10004142,"Troponin I, high sensitivity","2,143.73",ng/L,0.00,34.00
+Meridian Lakeshore Hospital,2023-12-29,MRN10055214,"Vitamin D, 25-hydroxy",9.08,ng/mL,30.00,100.00
+Meridian Lakeshore Hospital,2023-09-10,MRN10062282,Lactate,4.44,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2023-07-22,MRN10098572,Lactate,5.14,mmol/L,0.50,2.00
+Meridian Lakeshore Hospital,2022-10-18,MRN10009728,"Troponin I, high sensitivity","1,724.80",ng/L,0.00,34.00
+Meridian Mission Bay Surgery Center,2025-02-15,MRN10112290,"Vitamin D, 25-hydroxy",6.35,ng/mL,30.00,100.00
+Meridian North Star Hospital,2026-11-07,MRN10079534,Lactate,4.40,mmol/L,0.50,2.00
+Meridian North Star Hospital,2026-07-04,MRN10049058,C-reactive protein,307.33,mg/L,0.00,10.00
+Meridian North Star Hospital,2026-05-24,MRN10097014,"Troponin I, high sensitivity",584.17,ng/L,0.00,34.00
+Meridian North Star Hospital,2026-05-08,MRN10090440,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian North Star Hospital,2026-02-27,MRN10089034,Lactate,7.01,mmol/L,0.50,2.00
+Meridian North Star Hospital,2025-10-05,MRN10068704,"Troponin I, high sensitivity","1,638.63",ng/L,0.00,34.00
+Meridian North Star Hospital,2025-10-04,MRN10068704,"Troponin I, high sensitivity",586.62,ng/L,0.00,34.00
+Meridian North Star Hospital,2025-08-18,MRN10008626,Lactate,5.55,mmol/L,0.50,2.00
+Meridian North Star Hospital,2025-02-25,MRN10037734,Lactate,10.75,mmol/L,0.50,2.00
+Meridian North Star Hospital,2024-07-15,MRN10018354,"Troponin I, high sensitivity","1,959.22",ng/L,0.00,34.00
+Meridian North Star Hospital,2024-06-06,MRN10108984,Lactate,4.41,mmol/L,0.50,2.00
+Meridian North Star Hospital,2022-07-20,MRN10086336,"Troponin I, high sensitivity",732.05,ng/L,0.00,34.00
+Meridian North Star Hospital,2022-07-18,MRN10086336,"Troponin I, high sensitivity","1,028.36",ng/L,0.00,34.00
+Meridian North Star Hospital,2022-07-18,MRN10086336,"Troponin I, high sensitivity","1,908.13",ng/L,0.00,34.00
+Meridian North Star Hospital,2022-07-08,MRN10059356,"Troponin I, high sensitivity","1,702.74",ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-11-16,MRN10039254,"Troponin I, high sensitivity",566.63,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-11-14,MRN10039254,"Troponin I, high sensitivity",524.12,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-09-10,MRN10037278,Lactate,6.86,mmol/L,0.50,2.00
+Meridian Pacific Medical Center,2026-07-20,MRN10039976,"Troponin I, high sensitivity","1,120.24",ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-07-14,MRN10087134,"Troponin I, high sensitivity",739.57,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-07-12,MRN10087134,"Troponin I, high sensitivity",632.78,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-05-11,MRN10059660,Lactate,4.69,mmol/L,0.50,2.00
+Meridian Pacific Medical Center,2026-03-21,MRN10023674,"Troponin I, high sensitivity",882.32,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-03-20,MRN10023674,"Troponin I, high sensitivity",966.42,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-03-19,MRN10023674,"Troponin I, high sensitivity",519.09,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-03-18,MRN10081206,Creatinine,8.28,mg/dL,0.60,1.30
+Meridian Pacific Medical Center,2026-03-13,MRN10023674,"Troponin I, high sensitivity","1,240.82",ng/L,0.00,34.00
+Meridian Pacific Medical Center,2026-02-14,MRN10100130,"Troponin I, high sensitivity","1,593.50",ng/L,0.00,34.00
+Meridian Pacific Medical Center,2025-08-28,MRN10039026,"Troponin I, high sensitivity",750.21,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2025-08-13,MRN10095266,"Troponin I, high sensitivity",887.65,ng/L,0.00,34.00
+Meridian Pacific Medical Center,2025-04-20,MRN10062206,Lactate,6.06,mmol/L,0.50,2.00
+Meridian Pacific Medical Center,2025-04-12,MRN10021850,Potassium,2.80,mmol/L,3.50,5.10
+Meridian Pacific Medical Center,2024-08-17,MRN10073758,Lactate,7.05,mmol/L,0.50,2.00
+Meridian Pacific Medical Center,2024-02-11,MRN10064524,Lactate,4.68,mmol/L,0.50,2.00
+Meridian Pacific Medical Center,2022-06-07,MRN10039026,"Troponin I, high sensitivity",726.35,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2026-11-20,MRN10092340,"Troponin I, high sensitivity",617.45,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2026-11-18,MRN10092340,"Troponin I, high sensitivity",518.27,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2026-09-29,MRN10032262,Lactate,10.16,mmol/L,0.50,2.00
+Meridian Peachtree Hospital,2026-08-06,MRN10017936,Lactate,4.03,mmol/L,0.50,2.00
+Meridian Peachtree Hospital,2026-03-09,MRN10006802,Lactate,4.15,mmol/L,0.50,2.00
+Meridian Peachtree Hospital,2024-11-30,MRN10032262,"Vitamin D, 25-hydroxy",9.76,ng/mL,30.00,100.00
+Meridian Peachtree Hospital,2024-09-06,MRN10081320,"Troponin I, high sensitivity",695.74,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2024-09-06,MRN10081320,"Troponin I, high sensitivity",874.23,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2024-05-16,MRN10012426,"Vitamin D, 25-hydroxy",7.55,ng/mL,30.00,100.00
+Meridian Peachtree Hospital,2024-05-08,MRN10057570,"Troponin I, high sensitivity",562.03,ng/L,0.00,34.00
+Meridian Peachtree Hospital,2024-03-19,MRN10097812,"Vitamin D, 25-hydroxy",9.90,ng/mL,30.00,100.00
+Meridian Peachtree Hospital,2023-11-11,MRN10028576,C-reactive protein,692.57,mg/L,0.00,10.00
+Meridian Peachtree Hospital,2022-10-22,MRN10101270,"Troponin I, high sensitivity","2,548.28",ng/L,0.00,34.00
+Meridian Peachtree Hospital,2022-04-22,MRN10082270,C-reactive protein,318.14,mg/L,0.00,10.00
+Meridian Peachtree Hospital,2022-04-10,MRN10112556,"Vitamin D, 25-hydroxy",7.89,ng/mL,30.00,100.00
+Meridian Piedmont Urgent Care,2026-07-25,MRN10074290,"Troponin I, high sensitivity","1,192.81",ng/L,0.00,34.00
+Meridian Piedmont Urgent Care,2025-06-10,MRN10039292,"Vitamin D, 25-hydroxy",8.48,ng/mL,30.00,100.00
+Meridian Piedmont Urgent Care,2022-11-12,MRN10110314,Hemoglobin,6.75,g/dL,12.00,17.50
+Meridian Piedmont Urgent Care,2022-11-12,MRN10110314,"Troponin I, high sensitivity","1,038.82",ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2026-09-24,MRN10110732,Lactate,5.42,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2026-09-06,MRN10101688,Lactate,6.57,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2026-08-24,MRN10048450,Lactate,6.12,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2026-08-07,MRN10059698,Potassium,2.66,mmol/L,3.50,5.10
+Meridian Puget Sound Hospital,2026-08-07,MRN10059698,"Troponin I, high sensitivity","1,749.79",ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2026-06-17,MRN10010716,"Vitamin D, 25-hydroxy",7.26,ng/mL,30.00,100.00
+Meridian Puget Sound Hospital,2026-03-17,MRN10073454,Lactate,4.42,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2025-12-24,MRN10101688,"Vitamin D, 25-hydroxy",8.47,ng/mL,30.00,100.00
+Meridian Puget Sound Hospital,2025-11-28,MRN10023750,Lactate,4.21,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2025-11-18,MRN10071972,Lactate,4.15,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2025-10-10,MRN10089528,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Puget Sound Hospital,2025-08-04,MRN10022762,eGFR,13.96,mL/min/1.73m2,60.00,130.00
+Meridian Puget Sound Hospital,2024-05-06,MRN10043738,"Troponin I, high sensitivity",664.14,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2024-03-26,MRN10052022,Lactate,5.14,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2024-03-20,MRN10080142,Potassium,2.46,mmol/L,3.50,5.10
+Meridian Puget Sound Hospital,2024-03-11,MRN10064182,"Troponin I, high sensitivity",584.63,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2024-03-11,MRN10064182,"Troponin I, high sensitivity",675.13,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2024-03-10,MRN10064182,"Troponin I, high sensitivity",526.27,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2023-10-22,MRN10020710,"Troponin I, high sensitivity",971.35,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2023-10-21,MRN10020710,"Troponin I, high sensitivity",634.13,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2023-09-25,MRN10022686,White blood cell count,32.06,10^3/uL,4.00,11.00
+Meridian Puget Sound Hospital,2022-12-08,MRN10012312,"Troponin I, high sensitivity",660.86,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2022-12-06,MRN10012312,"Troponin I, high sensitivity",541.54,ng/L,0.00,34.00
+Meridian Puget Sound Hospital,2022-04-07,MRN10087438,Lactate,4.47,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2022-03-21,MRN10030666,Lactate,4.74,mmol/L,0.50,2.00
+Meridian Puget Sound Hospital,2022-03-18,MRN10030666,Lactate,4.24,mmol/L,0.50,2.00
+Meridian Schuylkill Hospital,2026-07-15,MRN10083714,Potassium,2.75,mmol/L,3.50,5.10
+Meridian Schuylkill Hospital,2026-05-08,MRN10064068,"Troponin I, high sensitivity",795.30,ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2026-05-07,MRN10064068,"Troponin I, high sensitivity",628.10,ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2026-01-06,MRN10008854,"Troponin I, high sensitivity","1,526.44",ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2026-01-04,MRN10008854,"Troponin I, high sensitivity","1,476.93",ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2025-10-05,MRN10071668,NT-proBNP,"19,812.56",pg/mL,0.00,300.00
+Meridian Schuylkill Hospital,2025-06-25,MRN10082916,"Troponin I, high sensitivity","1,057.60",ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2025-05-09,MRN10062776,Lactate,5.76,mmol/L,0.50,2.00
+Meridian Schuylkill Hospital,2025-03-07,MRN10004940,"Troponin I, high sensitivity",671.86,ng/L,0.00,34.00
+Meridian Schuylkill Hospital,2023-12-31,MRN10008094,"Vitamin D, 25-hydroxy",9.18,ng/mL,30.00,100.00
+Meridian Schuylkill Hospital,2022-09-28,MRN10082916,Lactate,6.23,mmol/L,0.50,2.00
+Meridian Schuylkill Hospital,2022-04-12,MRN10075582,Creatinine,9.01,mg/dL,0.60,1.30
+Meridian Scioto Clinic,2025-01-26,MRN10079534,eGFR,8.00,mL/min/1.73m2,60.00,130.00
+Meridian Scioto Clinic,2022-04-28,MRN10097774,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Scioto Clinic,2022-03-10,MRN10052288,"Vitamin D, 25-hydroxy",7.73,ng/mL,30.00,100.00
+Meridian Three Rivers Urgent Care,2026-01-04,MRN10042902,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Three Rivers Urgent Care,2025-10-26,MRN10082574,"Troponin I, high sensitivity",579.22,ng/L,0.00,34.00
+Meridian Three Rivers Urgent Care,2024-12-25,MRN10010298,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Three Rivers Urgent Care,2022-12-06,MRN10026030,C-reactive protein,310.82,mg/L,0.00,10.00
+Meridian Trinity Clinic,2025-05-28,MRN10017784,"Vitamin D, 25-hydroxy",8.45,ng/mL,30.00,100.00
+Meridian Trinity Clinic,2025-01-21,MRN10031806,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00
+Meridian Trinity Clinic,2023-12-20,MRN10110504,"Vitamin D, 25-hydroxy",6.00,ng/mL,30.00,100.00

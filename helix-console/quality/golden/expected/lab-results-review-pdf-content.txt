@@ -1,0 +1,169 @@
+pages: 5
+--- page 1
+Lab Results Review
+Chemistry | results from 1 Oct 2026 to 31 Oct 2026
+
+
+Glucose, fasting (reference 70 to 99 mg/dL)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+1 Oct 2026  MRN10072694  Gutierrez, Donald  Meridian North Star Hospital  High  167.4  48.2
+2 Oct 2026  MRN10042902  Olson, Eva  Meridian Schuylkill Hospital  High  156.97  8.8
+MRN10078660  Ruiz, Phyllis  Meridian Schuylkill Hospital  High  177.0  32.4
+MRN10023332  Thomas, Gerald  Meridian Willamette Clinic  High  153.79  8.3
+3 Oct 2026  MRN10062130  Evans, Lynn  Meridian Front Range Hospital  High  125.5  6.7
+MRN10092074  Fernandez, Shannon  Meridian Bayou Medical Center  High  193.03  13.8
+4 Oct 2026  MRN10052212  Berry, Ahmed  Meridian North Star Hospital  High  132.78  17.9
+5 Oct 2026  MRN10010336  Bailey, Jonathan  Meridian Genesee Clinic  High  201.41  32.5
+MRN10045752  Wang, Diana  Meridian Lakeshore Surgery Center  High  186.67  11.3
+6 Oct 2026  MRN10096862  Elliott, Ella  Meridian Gulf Coast Clinic  High  99.09  24.9
+MRN10102182  Payne, June  Meridian Sonoran Clinic  High  163.47  18.2
+7 Oct 2026  MRN10052630  Ali, Dawn  Meridian Schuylkill Hospital  High  148.6  50.4
+MRN10060648  Hill, Daniel  Meridian North Star Hospital  High  208.8  26.6
+MRN10009994  Hudson, Erin  Meridian Willamette Clinic  High  186.48  5.2
+MRN10112328  Silva, Alejandro  Meridian Peachtree Hospital  High  159.9  11.8
+8 Oct 2026  MRN10033250  Delgado, Melissa  Meridian Bayou Medical Center  High  198.36  14.9
+MRN10064030  Mendoza, Darlene  Meridian Sonoran Clinic  High  160.77  9.8
+MRN10032718  Mendoza, Amanda  Meridian Three Rivers Urgent Care  High  116.35  47.2
+MRN10042370  Scott, Carol  Meridian North Star Hospital  High  131.67  5.2
+MRN10034808  Wang, Ivan  Meridian Harbor Medical Center  High  167.74  32.6
+10 Oct 2026  MRN10104804  Duncan, Mark  Meridian Harbor Medical Center  High  175.91  16.7
+MRN10040014  Okafor, Riley  Meridian Harbor Medical Center  High  132.0  27.0
+12 Oct 2026  MRN10047006  Ruiz, Peter  Meridian Pacific Medical Center  High  154.6  17.5
+13 Oct 2026  MRN10044308  Fisher, Albert  Meridian Piedmont Urgent Care  High  162.78  16.7
+MRN10073910  Hart, Lois  Meridian Hill Country Hospital  High  117.17  10.7
+MRN10106628  Lawrence, Riley  Meridian Gulf Coast Clinic  High  140.02  25.9
+MRN10106628  Lawrence, Riley  Meridian Gulf Coast Clinic  High  131.31  12.6
+MRN10074290  Washington, Ivan  Meridian Hill Country Hospital  High  100.62  7.6
+
+Meridian Health Laboratory | synthetic sample data  Page 1 of 5
+--- page 2
+Glucose, fasting (reference 70 to 99 mg/dL)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+14 Oct 2026  MRN10005054  Ramos, Christian  Meridian Bayou Medical Center  High  176.59  16.4
+MRN10050502  Wells, Laura  Meridian Peachtree Hospital  High  100.32  28.1
+16 Oct 2026  MRN10000114  Ali, Carl  Meridian Three Rivers Urgent Care  High  166.29  15.1
+MRN10025422  Bradley, Nicole  Meridian Lakeshore Hospital  High  143.93  15.5
+MRN10087324  Cook, Jordan  Meridian Willamette Clinic  High  109.51  17.1
+MRN10036784  Spencer, Zoey  Meridian Puget Sound Hospital  High  146.59  15.3
+MRN10004826  Wu, Johnny  Meridian Cumberland Hospital  High  216.74  17.3
+17 Oct 2026  MRN10032680  Patterson, Jordan  Meridian Cuyahoga Hospital  High  102.91  24.6
+18 Oct 2026  MRN10110960  Murray, Geraldine  Meridian Sonoran Clinic  High  240.81  9.3
+20 Oct 2026  MRN10062548  Cook, Aisha  Meridian Genesee Clinic  High  101.84  18.1
+21 Oct 2026  MRN10074328  Collins, Gerald  Meridian North Star Hospital  High  206.56  26.0
+22 Oct 2026  MRN10080750  Castro, Dmitri  Meridian Trinity Clinic  High  153.65  10.3
+MRN10110694  Le, Ralph  Meridian Lakeshore Hospital  High  132.94  11.2
+24 Oct 2026  MRN10001558  Anderson, Luke  Meridian Pacific Medical Center  High  156.01  34.2
+26 Oct 2026  MRN10006688  Ali, Henry  Meridian Front Range Hospital  High  141.09  8.4
+MRN10037848  Wang, Gladys  Meridian Puget Sound Hospital  High  177.97  6.3
+27 Oct 2026  MRN10081396  Abebe, Carlos  Meridian Lakeshore Hospital  High  147.02  19.6
+MRN10086184  Butler, Camila  Meridian Biscayne Hospital  High  238.14  30.3
+MRN10024054  Patterson, Stephen  Meridian Biscayne Hospital  High  161.91  36.8
+MRN10033554  Richards, Amber  Meridian Mission Bay Surgery Center  High  150.99  24.1
+28 Oct 2026  MRN10030552  Hernandez, Steven  Meridian Bayou Medical Center  High  178.05  14.9
+MRN10078622  Perez, Mason  Meridian Hill Country Hospital  High  108.67  40.0
+29 Oct 2026  MRN10083486  Willis, Christian  Meridian Trinity Clinic  High  195.11  27.8
+30 Oct 2026  MRN10113810  Alexander, Douglas  Meridian Biscayne Hospital  High  156.76  1.5
+MRN10009728  Alvarado, Arjun  Meridian Lakeshore Hospital  High  155.25  19.8
+53 results | averages  156.9  19.8
+
+
+Hemoglobin A1c (reference 4 to 5.6 %)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+1 Oct 2026  MRN10072694  Gutierrez, Donald  Meridian North Star Hospital  High  5.9  17.6
+2 Oct 2026  MRN10078660  Ruiz, Phyllis  Meridian Schuylkill Hospital  High  6.8  20.0
+
+Meridian Health Laboratory | synthetic sample data  Page 2 of 5
+--- page 3
+Hemoglobin A1c (reference 4 to 5.6 %)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+2 Oct 2026  MRN10023332  Thomas, Gerald  Meridian Willamette Clinic  High  8.11  14.9
+4 Oct 2026  MRN10052212  Berry, Ahmed  Meridian North Star Hospital  High  5.87  23.0
+5 Oct 2026  MRN10010336  Bailey, Jonathan  Meridian Genesee Clinic  High  7.21  6.7
+MRN10105412  Schmidt, Jeffrey  Meridian Lakeshore Hospital  High  7.41  1.1
+MRN10045752  Wang, Diana  Meridian Lakeshore Surgery Center  High  7.45  12.3
+6 Oct 2026  MRN10096862  Elliott, Ella  Meridian Gulf Coast Clinic  High  6.6  17.7
+7 Oct 2026  MRN10052630  Ali, Dawn  Meridian Schuylkill Hospital  High  7.36  18.1
+MRN10060648  Hill, Daniel  Meridian North Star Hospital  High  7.89  8.5
+MRN10009994  Hudson, Erin  Meridian Willamette Clinic  High  6.18  52.0
+MRN10112328  Silva, Alejandro  Meridian Peachtree Hospital  High  9.57  27.3
+8 Oct 2026  MRN10033250  Delgado, Melissa  Meridian Bayou Medical Center  High  8.22  13.9
+MRN10032718  Mendoza, Amanda  Meridian Three Rivers Urgent Care  High  7.09  11.7
+MRN10064030  Mendoza, Darlene  Meridian Sonoran Clinic  High  9.11  38.9
+MRN10042370  Scott, Carol  Meridian North Star Hospital  High  8.81  26.8
+MRN10034808  Wang, Ivan  Meridian Harbor Medical Center  High  6.07  15.0
+10 Oct 2026  MRN10104804  Duncan, Mark  Meridian Harbor Medical Center  High  7.38  11.5
+12 Oct 2026  MRN10047006  Ruiz, Peter  Meridian Pacific Medical Center  High  6.97  6.3
+13 Oct 2026  MRN10044308  Fisher, Albert  Meridian Piedmont Urgent Care  High  7.49  8.1
+MRN10106628  Lawrence, Riley  Meridian Gulf Coast Clinic  High  6.46  14.3
+14 Oct 2026  MRN10005054  Ramos, Christian  Meridian Bayou Medical Center  High  7.13  21.2
+16 Oct 2026  MRN10000114  Ali, Carl  Meridian Three Rivers Urgent Care  High  7.56  6.8
+MRN10025422  Bradley, Nicole  Meridian Lakeshore Hospital  High  7.91  8.5
+MRN10004826  Wu, Johnny  Meridian Cumberland Hospital  High  6.65  11.1
+18 Oct 2026  MRN10110960  Murray, Geraldine  Meridian Sonoran Clinic  High  8.96  20.9
+21 Oct 2026  MRN10074328  Collins, Gerald  Meridian North Star Hospital  High  5.66  12.2
+22 Oct 2026  MRN10080750  Castro, Dmitri  Meridian Trinity Clinic  High  7.85  9.5
+MRN10047880  Hunter, Matthew  Meridian Pacific Medical Center  High  6.98  0.8
+MRN10110694  Le, Ralph  Meridian Lakeshore Hospital  High  5.89  23.4
+24 Oct 2026  MRN10001558  Anderson, Luke  Meridian Pacific Medical Center  High  8.96  11.4
+26 Oct 2026  MRN10006688  Ali, Henry  Meridian Front Range Hospital  High  7.3  33.9
+MRN10066538  Allen, Aiden  Meridian Bayou Medical Center  High  9.1  23.1
+MRN10037848  Wang, Gladys  Meridian Puget Sound Hospital  High  5.86  5.0
+Meridian Health Laboratory | synthetic sample data  Page 3 of 5
+--- page 4
+Hemoglobin A1c (reference 4 to 5.6 %)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+27 Oct 2026  MRN10081396  Abebe, Carlos  Meridian Lakeshore Hospital  High  6.39  33.3
+MRN10086184  Butler, Camila  Meridian Biscayne Hospital  High  6.93  44.5
+MRN10024054  Patterson, Stephen  Meridian Biscayne Hospital  High  6.33  19.9
+MRN10033554  Richards, Amber  Meridian Mission Bay Surgery Center  High  8.4  4.1
+28 Oct 2026  MRN10030552  Hernandez, Steven  Meridian Bayou Medical Center  High  7.5  23.7
+MRN10078622  Perez, Mason  Meridian Hill Country Hospital  High  7.68  19.2
+29 Oct 2026  MRN10088160  Kaur, Victoria  Meridian Biscayne Hospital  High  7.68  1.3
+MRN10083486  Willis, Christian  Meridian Trinity Clinic  High  7.81  26.2
+30 Oct 2026  MRN10113810  Alexander, Douglas  Meridian Biscayne Hospital  High  7.64  21.0
+31 Oct 2026  MRN10029108  Fisher, Alice  Meridian Hudson Valley Hospital  High  7.2  0.2
+44 results | averages  7.35  17.0
+
+
+Lactate (reference 0.5 to 2 mmol/L)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+12 Oct 2026  MRN10079534  Rose, Ethan  Meridian North Star Hospital  High  3.82  1.0
+15 Oct 2026  MRN10079534  Rose, Ethan  Meridian North Star Hospital  High  2.12  1.8
+26 Oct 2026  MRN10088160  Kaur, Victoria  Meridian Biscayne Hospital  Critical  5.11  0.6
+MRN10016378  Torres, Wanda  Meridian Bayou Medical Center  High  2.32  1.0
+29 Oct 2026  MRN10104994  Richardson, Noor  Meridian Hill Country Hospital  Critical  4.48  0.3
+5 results | averages  3.57  0.9
+
+
+Vitamin D, 25-hydroxy (reference 30 to 100 ng/mL)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+1 Oct 2026  MRN10015998  O'Brien, Adam  Meridian Bayou Medical Center  Low  29.03  21.0
+2 Oct 2026  MRN10021774  Romero, Erin  Meridian Harbor Medical Center  Critical  6.0  14.4
+7 Oct 2026  MRN10073074  White, Valentina  Meridian Lakeshore Hospital  Low  16.43  26.0
+8 Oct 2026  MRN10013718  Reynolds, Adam  Meridian Lakeshore Surgery Center  Low  22.32  49.6
+10 Oct 2026  MRN10027056  Knight, Eugene  Meridian Cuyahoga Hospital  Low  29.66  21.8
+12 Oct 2026  MRN10071668  Hudson, Penelope  Meridian Genesee Clinic  Low  28.49  28.7
+MRN10062244  Khan, William  Meridian Trinity Clinic  Low  26.53  39.2
+13 Oct 2026  MRN10073910  Hart, Lois  Meridian Hill Country Hospital  Low  13.51  21.7
+Meridian Health Laboratory | synthetic sample data  Page 4 of 5
+--- page 5
+Vitamin D, 25-hydroxy (reference 30 to 100 ng/mL)
+Date  MRN  Patient  Facility  Flag  Result  Turnaround (h)
+13 Oct 2026  MRN10112442  Peterson, Denise  Meridian Hudson Valley Hospital  Low  19.8  39.7
+MRN10074290  Washington, Ivan  Meridian Hill Country Hospital  Low  29.05  24.8
+14 Oct 2026  MRN10020216  Morgan, Aaron  Meridian Three Rivers Urgent Care  Low  15.16  13.4
+MRN10050502  Wells, Laura  Meridian Peachtree Hospital  Low  14.11  22.3
+17 Oct 2026  MRN10032680  Patterson, Jordan  Meridian Cuyahoga Hospital  Low  19.82  3.0
+19 Oct 2026  MRN10094316  Soto, Monica  Meridian Pacific Medical Center  Low  11.74  37.0
+20 Oct 2026  MRN10062548  Cook, Aisha  Meridian Genesee Clinic  Low  15.59  11.6
+24 Oct 2026  MRN10075810  Lopez, Vikram  Meridian Lakeshore Hospital  Low  17.81  11.1
+29 Oct 2026  MRN10013756  White, Gary  Meridian Three Rivers Urgent Care  Low  28.58  21.6
+31 Oct 2026  MRN10023522  Jenkins, Joan  Meridian Trinity Clinic  Low  16.73  29.8
+MRN10051148  Knight, Gabriel  Meridian Front Range Hospital  Low  27.09  9.9
+MRN10011400  Rivera, Veronica  Meridian Lakeshore Hospital  Low  15.6  14.5
+20 results | averages  20.15  23.1
+
+
+
+
+Meridian Health Laboratory | synthetic sample data  Page 5 of 5

@@ -1,0 +1,154 @@
+Top Products,,,,,,,
+Category,Product,Brand,Units,Net Sales,Cost,Returned Lines
+Department: Garden,,,,,,,
+Outdoor Lighting,Oakbarrel Orchard Path Light,Oakbarrel,371,"$32,286","$17,248",11
+Garden Tools,Marrow Lane Willow Hose Reel,Marrow Lane,302,"$19,461","$11,123",15
+Outdoor Lighting,Oakbarrel Alpine Porch Sconce,Oakbarrel,167,"$17,143","$8,751",11
+Outdoor Lighting,Fernhill Heritage Lantern,Fernhill,429,"$15,352","$7,240",26
+Garden Tools,Plum & Pine Cedar Garden Fork,Plum & Pine,272,"$15,143","$8,686",11
+Outdoor Lighting,Oakbarrel Slate String Lights,Oakbarrel,119,"$10,308","$5,058",6
+Garden Tools,Plum & Pine Cedar Watering Can,Plum & Pine,402,"$9,016","$5,120",11
+Outdoor Lighting,Kestrel Summit Solar Spotlight,Kestrel,471,"$8,632","$4,101",29
+Planters & Pots,Oakbarrel Summit Hanging Basket,Oakbarrel,300,"$8,598","$4,092",12
+Garden Tools,Kestrel Heritage Wheelbarrow,Kestrel,170,"$7,924","$4,586",9
+Outdoor Lighting,Larkfield Home Everyday Post Light,Larkfield Home,104,"$6,257","$3,153",3
+Garden Tools,Hollow Creek Coastal Hedge Shears,Hollow Creek,91,"$5,765","$3,275",4
+Planters & Pots,Hollow Creek Slate Trough Planter,Hollow Creek,93,"$4,664","$2,481",5
+Planters & Pots,Hollow Creek Cedar Window Box,Hollow Creek,308,"$4,376","$2,294",10
+Garden Tools,Fernhill Coastal Trowel Set,Fernhill,52,"$4,329","$2,412",3
+Seeds & Bulbs,Kestrel Ember Herb Seed Pack,Kestrel,294,"$3,001","$1,253",8
+Planters & Pots,Larkfield Home Slate Planter,Larkfield Home,133,"$2,372","$1,262",2
+Garden Tools,Fernhill Copper Pruner,Fernhill,196,"$2,314","$1,163",12
+Outdoor Lighting,Larkfield Home Everyday Fire Bowl Light,Larkfield Home,105,"$1,853",$889,8
+Planters & Pots,Kestrel Heritage Pot Set,Kestrel,63,"$1,811",$844,2
+Planters & Pots,Plum & Pine Cedar Urn,Plum & Pine,113,"$1,676",$811,3
+Seeds & Bulbs,Larkfield Home Orchard Tulip Bulbs,Larkfield Home,104,"$1,100",$445,5
+Seeds & Bulbs,Plum & Pine Meadow Wildflower Mix,Plum & Pine,180,"$1,097",$384,5
+Planters & Pots,Tidewater Willow Plant Stand,Tidewater,49,$701,$326,3
+Seeds & Bulbs,Hollow Creek Studio Sunflower Seeds,Hollow Creek,125,$573,$246,2
+Seeds & Bulbs,Larkfield Home Cedar Tomato Seeds,Larkfield Home,33,$510,$179,1
+Seeds & Bulbs,Fernhill Orchard Lavender Seeds,Fernhill,33,$498,$197,1
+,,,,,,,
+Garden total,,,"5,079","$186,759","$97,619",218
+Department: Home Decor,,,,,,,
+Wall Art,Plum & Pine Orchard Wall Clock,Plum & Pine,408,"$54,866","$23,676",16
+Rugs,Marrow Lane Slate Area Rug,Marrow Lane,153,"$52,637","$29,067",11
+Rugs,Plum & Pine Classic Shag Rug,Plum & Pine,144,"$30,636","$16,191",9
+Rugs,Tidewater Classic Runner,Tidewater,257,"$24,491","$14,827",21
+Throws & Pillows,Hollow Creek Coastal Throw Blanket,Hollow Creek,439,"$22,928","$10,119",17
+Throws & Pillows,Hollow Creek Ember Floor Pillow,Hollow Creek,238,"$20,341","$9,099",10
+Rugs,Hollow Creek Everyday Kitchen Mat,Hollow Creek,67,"$20,055","$11,000",6
+Throws & Pillows,Plum & Pine Copper Bolster,Plum & Pine,468,"$18,998","$8,304",20
+Candles & Scents,Tidewater Heritage Diffuser,Tidewater,713,"$17,539","$6,445",22
+Throws & Pillows,Larkfield Home Orchard Cushion Cover,Larkfield Home,209,"$15,207","$7,439",6
+Rugs,Oakbarrel Meadow Round Rug,Oakbarrel,280,"$11,746","$7,035",17
+Wall Art,Fernhill Orchard Canvas Print,Fernhill,396,"$8,901","$4,088",17
+Rugs,Larkfield Home Cedar Outdoor Rug,Larkfield Home,177,"$7,567","$4,427",7
+Throws & Pillows,Larkfield Home Harbor Quilt,Larkfield Home,88,"$7,335","$3,189",1
+Wall Art,Oakbarrel Meadow Metal Sign,Oakbarrel,317,"$7,117","$2,767",25
+Rugs,Marrow Lane Juniper Entry Mat,Marrow Lane,65,"$6,494","$3,819",5
+Candles & Scents,Larkfield Home Studio Wax Melts,Larkfield Home,359,"$4,212","$1,761",9
+Wall Art,Plum & Pine Heritage Shelf Set,Plum & Pine,152,"$4,205","$1,878",8
+Wall Art,Marrow Lane Prairie Framed Print,Marrow Lane,96,"$3,184","$1,251",5
+Throws & Pillows,Larkfield Home Studio Knit Throw,Larkfield Home,85,"$2,889","$1,449",1
+Candles & Scents,Fernhill Meadow Soy Candle,Fernhill,112,"$1,850",$789,3
+Throws & Pillows,Oakbarrel Willow Pillow Pair,Oakbarrel,44,$980,$441,1
+Candles & Scents,Tidewater Alpine Candle Trio,Tidewater,46,$875,$368,2
+Wall Art,Tidewater Sage Mirror,Tidewater,33,$834,$398,2
+Candles & Scents,Tidewater Sage Incense Set,Tidewater,62,$665,$289,4
+Candles & Scents,Fernhill Linen Room Spray,Fernhill,50,$455,$179,1
+Wall Art,Kestrel Ember Tapestry,Kestrel,12,$427,$185,2
+,,,,,,,
+Home Decor total,,,"5,470","$347,433","$170,481",248
+Department: Kitchen,,,,,,,
+Small Appliances,Fernhill Juniper Kettle,Fernhill,589,"$70,238","$44,558",55
+Knives & Cutlery,Kestrel Linen Cleaver,Kestrel,315,"$49,778","$27,198",10
+Small Appliances,Marrow Lane Orchard Slow Cooker,Marrow Lane,156,"$38,031","$23,936",13
+Cookware,Plum & Pine Studio Dutch Oven,Plum & Pine,116,"$28,235","$16,572",7
+Knives & Cutlery,Hollow Creek Prairie Steak Knife Set,Hollow Creek,285,"$21,239","$11,494",9
+Cookware,Marrow Lane Everyday Stockpot,Marrow Lane,96,"$20,625","$11,019",9
+Knives & Cutlery,Marrow Lane Alpine Paring Set,Marrow Lane,146,"$19,982","$9,619",9
+Cookware,Kestrel Coastal Sheet Pan Set,Kestrel,122,"$18,647","$10,381",6
+Knives & Cutlery,Hollow Creek Coastal Chef Knife,Hollow Creek,230,"$16,527","$9,006",6
+Knives & Cutlery,Tidewater Ember Knife Block Set,Tidewater,422,"$14,884","$7,286",11
+Cookware,Larkfield Home Orchard Griddle Pan,Larkfield Home,195,"$14,092","$7,387",12
+Small Appliances,Fernhill Sage Coffee Maker,Fernhill,278,"$11,547","$7,419",39
+Cookware,Marrow Lane Juniper Roasting Pan,Marrow Lane,149,"$11,491","$6,019",5
+Cookware,Tidewater Classic Skillet,Tidewater,99,"$11,189","$6,240",3
+Small Appliances,Oakbarrel Classic Air Fryer,Oakbarrel,66,"$10,231","$7,008",5
+Knives & Cutlery,Plum & Pine Maple Bread Knife,Plum & Pine,181,"$8,823","$4,503",10
+Small Appliances,Tidewater Sage Toaster Oven,Tidewater,105,"$7,126","$4,576",7
+Food Storage,Oakbarrel Juniper Glass Jar Set,Oakbarrel,269,"$6,053","$2,822",6
+Small Appliances,Oakbarrel Meadow Rice Cooker,Oakbarrel,75,"$4,151","$2,740",5
+Small Appliances,Plum & Pine Willow Blender,Plum & Pine,108,"$3,448","$2,439",12
+Food Storage,Oakbarrel Harbor Bread Box,Oakbarrel,71,"$2,344","$1,084",1
+Small Appliances,Plum & Pine Harbor Stand Mixer,Plum & Pine,34,"$2,117","$1,431",3
+Cookware,Oakbarrel Coastal Saucepan Set,Oakbarrel,35,"$1,996","$1,152",4
+Food Storage,Hollow Creek Cedar Container Set,Hollow Creek,110,"$1,823",$837,1
+Food Storage,Tidewater Everyday Pantry Canisters,Tidewater,99,"$1,618",$760,0
+Cookware,Fernhill Maple Wok,Fernhill,36,"$1,488",$770,0
+Food Storage,Kestrel Slate Lunch Box,Kestrel,103,"$1,162",$500,2
+Food Storage,Plum & Pine Ember Snack Bags,Plum & Pine,44,$389,$185,0
+,,,,,,,
+Kitchen total,,,"4,534","$399,276","$228,940",250
+Department: Office & Study,,,,,,,
+Desk Accessories,Plum & Pine Ember Desk Organizer,Plum & Pine,445,"$32,156","$14,691",21
+Lamps,Marrow Lane Heritage Clip Lamp,Marrow Lane,152,"$19,078","$9,623",8
+Lamps,Larkfield Home Prairie Table Lamp,Larkfield Home,245,"$19,062","$9,685",17
+Desk Accessories,Kestrel Everyday Desk Mat,Kestrel,123,"$8,147","$4,166",6
+Lamps,Kestrel Copper Desk Lamp,Kestrel,58,"$8,074","$4,574",4
+Desk Accessories,Marrow Lane Ember Pen Cup,Marrow Lane,179,"$7,578","$3,760",5
+Lamps,Plum & Pine Harbor Reading Light,Plum & Pine,149,"$5,185","$2,870",10
+Lamps,Plum & Pine Meadow Floor Lamp,Plum & Pine,132,"$3,480","$1,980",9
+Lamps,Plum & Pine Orchard Arc Lamp,Plum & Pine,97,"$2,311","$1,205",7
+Desk Accessories,Fernhill Meadow Monitor Stand,Fernhill,56,"$1,702",$866,3
+Desk Accessories,Larkfield Home Juniper Cable Box,Larkfield Home,47,$775,$403,1
+Desk Accessories,Larkfield Home Juniper Notebook Set,Larkfield Home,66,$750,$381,2
+,,,,,,,
+Office & Study total,,,"1,749","$108,299","$54,205",93
+Department: Outdoor Living,,,,,,,
+Patio Heaters,Larkfield Home Meadow Fire Column,Larkfield Home,"1,297","$293,135","$173,621",78
+Grills & Smokers,Larkfield Home Meadow Griddle,Larkfield Home,289,"$255,543","$165,498",23
+Grills & Smokers,Hollow Creek Copper Gas Grill,Hollow Creek,160,"$146,064","$97,558",17
+Grills & Smokers,Tidewater Everyday Smoker Box,Tidewater,254,"$101,630","$66,191",20
+Patio Furniture,Larkfield Home Copper Lounge Chair,Larkfield Home,145,"$80,387","$44,866",5
+Patio Furniture,Oakbarrel Juniper Dining Set,Oakbarrel,131,"$61,413","$35,513",11
+Patio Furniture,Oakbarrel Ember Adirondack Chair,Oakbarrel,179,"$58,935","$32,816",10
+Patio Furniture,Hollow Creek Orchard Umbrella,Hollow Creek,192,"$51,672","$31,909",8
+Patio Heaters,Marrow Lane Sage Wall Heater,Marrow Lane,172,"$50,307","$31,829",10
+Patio Heaters,Marrow Lane Classic Pyramid Heater,Marrow Lane,173,"$44,324","$28,358",12
+Grills & Smokers,Larkfield Home Classic Charcoal Kettle,Larkfield Home,58,"$37,078","$25,495",5
+Patio Heaters,Plum & Pine Coastal Tabletop Heater,Plum & Pine,102,"$34,349","$21,339",6
+Hammocks & Swings,Tidewater Maple Tree Swing,Tidewater,120,"$28,784","$15,673",11
+Hammocks & Swings,Marrow Lane Heritage Hanging Chair,Marrow Lane,313,"$26,910","$15,108",18
+Grills & Smokers,Larkfield Home Heritage Pellet Smoker,Larkfield Home,138,"$26,763","$17,800",17
+Grills & Smokers,Tidewater Sage Portable Grill,Tidewater,131,"$19,575","$12,445",3
+Patio Heaters,Larkfield Home Summit Propane Heater,Larkfield Home,44,"$19,488","$11,212",3
+Patio Heaters,Marrow Lane Copper Standing Heater,Marrow Lane,95,"$14,929","$8,702",6
+Patio Furniture,Kestrel Cedar Bistro Table,Kestrel,54,"$12,994","$7,599",2
+Hammocks & Swings,Larkfield Home Orchard Quilted Hammock,Larkfield Home,100,"$12,947","$7,125",2
+Hammocks & Swings,Marrow Lane Prairie Porch Swing,Marrow Lane,146,"$12,942","$7,201",8
+Grills & Smokers,Kestrel Slate Grill Cover,Kestrel,46,"$12,150","$8,228",3
+Patio Furniture,Marrow Lane Linen Sofa Set,Marrow Lane,47,"$10,683","$6,258",0
+Patio Furniture,Marrow Lane Sage Bench,Marrow Lane,76,"$7,607","$4,813",4
+Hammocks & Swings,Tidewater Copper Rope Hammock,Tidewater,131,"$5,860","$3,035",5
+Patio Furniture,Plum & Pine Ember Side Table,Plum & Pine,27,"$3,663","$1,989",2
+Hammocks & Swings,Oakbarrel Studio Hammock Stand,Oakbarrel,49,"$2,933","$1,539",1
+,,,,,,,
+Outdoor Living total,,,"4,669","$1,433,066","$883,721",290
+Department: Pet,,,,,,,
+Cat Trees & Toys,Plum & Pine Summit Tunnel,Plum & Pine,182,"$12,696","$6,623",7
+Cat Trees & Toys,Larkfield Home Summit Toy Mice Set,Larkfield Home,101,"$10,772","$5,639",4
+Cat Trees & Toys,Tidewater Sage Cat Tree,Tidewater,421,"$8,272","$4,147",23
+Dog Beds & Toys,Kestrel Linen Chew Toy Set,Kestrel,170,"$7,015","$3,662",4
+Dog Beds & Toys,Larkfield Home Sage Orthopedic Bed,Larkfield Home,74,"$5,608","$2,794",6
+Cat Trees & Toys,Larkfield Home Willow Scratching Post,Larkfield Home,57,"$5,301","$2,758",0
+Dog Beds & Toys,Plum & Pine Slate Travel Bowl,Plum & Pine,61,"$4,113","$1,986",2
+Cat Trees & Toys,Plum & Pine Classic Window Perch,Plum & Pine,86,"$3,919","$1,855",3
+Dog Beds & Toys,Oakbarrel Orchard Crate Pad,Oakbarrel,103,"$2,899","$1,377",5
+Dog Beds & Toys,Marrow Lane Classic Cooling Mat,Marrow Lane,63,"$2,475","$1,269",4
+Dog Beds & Toys,Larkfield Home Prairie Leash,Larkfield Home,193,"$2,395","$1,276",7
+,,,,,,,
+Pet total,,,"1,511","$65,464","$33,385",65
+,,,,,,,
+Grand total,,,"23,012","$2,540,297","$1,468,350","1,164"

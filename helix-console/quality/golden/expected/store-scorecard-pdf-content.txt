@@ -1,0 +1,29 @@
+pages: 1
+--- page 1
+Store Scorecard
+
+Store  City  Net Sales  Orders  Units  Order Lines  Returned Lines  Return Rate
+Store Region: Midwest
+Larkfield Columbus  Columbus  $25,646  92  266  215  4  1.9%
+Larkfield Minneapolis  Minneapolis  $24,753  92  224  194  13  6.7%
+Larkfield Chicago  Chicago  $19,615  97  233  197  12  6.1%
+Midwest total  $70,014  723  606  29
+Store Region: Northeast
+Larkfield Pittsburgh  Pittsburgh  $44,805  135  340  275  20  7.3%
+Larkfield Boston  Boston  $39,295  142  348  290  19  6.6%
+Northeast total  $84,101  688  565  39
+Store Region: South
+Larkfield Atlanta  Atlanta  $44,832  139  383  294  22  7.5%
+Larkfield Austin  Austin  $33,703  139  361  297  12  4.0%
+Larkfield Raleigh  Raleigh  $32,714  119  322  256  17  6.6%
+South total  $111,249  1,066  847  51
+Store Region: West
+Larkfield Sacramento  Sacramento  $45,574  167  372  313  15  4.8%
+Larkfield Denver  Denver  $43,473  165  391  314  14  4.5%
+West total  $89,047  763  627  29
+Grand total  $354,410  3,240  2,645  148
+
+
+
+
+Store Scorecard  Dec 23, 2026  Page 1 of 1

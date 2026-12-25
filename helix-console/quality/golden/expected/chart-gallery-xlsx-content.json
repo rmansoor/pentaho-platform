@@ -1,0 +1,7 @@
+{"sheets":[
+{"name":"Sheet0","merged":["A1:C1","A2:C2"],"columnWidths":[12236,368,12236],"cells":[
+{"ref":"Sheet0!A1","type":"STRING","value":"Chart Gallery","shown":"Chart Gallery","style":0},
+{"ref":"Sheet0!A2","type":"STRING","value":"Flowboard  |  every chart type, on product usage by region in November 2026","shown":"Flowboard  |  every chart type, on product usage by region in November 2026","style":1}]},
+{"name":"Sheet1","merged":[],"columnWidths":[12236,368,12236],"cells":[]}],"styles":[
+{"format":"General","font":{"name":"Arial","size":20,"bold":true,"italic":false,"underline":0,"color":"FF333399"},"fill":"","align":"LEFT","borders":"NONE/NONE/NONE/NONE"},
+{"format":"General","font":{"name":"Arial","size":10,"bold":false,"italic":false,"underline":0,"color":"FF666699"},"fill":"","align":"LEFT","borders":"NONE/NONE/NONE/NONE"}]}
