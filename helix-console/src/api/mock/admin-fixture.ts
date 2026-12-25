@@ -4,7 +4,7 @@ import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermission
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
 import type { InstalledPlugins, LegacyDashboards, PluginActions } from '../plugin-manager';
-import { createFixturePluginActions } from './plugin-fixture';
+import { createFixturePluginActions, type FixturePortal } from './plugin-fixture';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
   name, copy: 0, status, read: rows, written: rows, input: 0, output: 0, updated: 0, rejected: 0, errors: 0, seconds, speed: seconds ? String(Math.round(rows / seconds)) : '-', ...more,
@@ -179,7 +179,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
 };
 
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -208,6 +208,7 @@ export function createFixtureAdminSource(
   const pluginState = {
     current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
     legacy: options.legacyDashboards == null ? undefined : structuredClone(options.legacyDashboards),
+    portal: options.portal == null ? undefined : structuredClone(options.portal),
   };
   const pluginActions = createFixturePluginActions(pluginState, passwords);
   const PERMS = [

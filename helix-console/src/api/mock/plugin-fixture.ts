@@ -1,7 +1,30 @@
 import { ApiError } from '../http';
-import { PluginRefusedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type ScriptToken } from '../plugin-manager';
+import { PluginRefusedError, PortalNotLinkedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type PortalLink, type PortalOffers, type ScriptToken } from '../plugin-manager';
 
 const refuse = (reason: string, message: string) => new PluginRefusedError([{ reason, message }]);
+
+/** The license portal as the fixture server sees it (CWBA-588): the link and what its catalog offers. */
+export interface FixturePortal {
+  link: PortalLink;
+  offers: PortalOffers;
+}
+
+/** A linked server with one plugin to install, one update and a withdrawn version in use. */
+export const SAMPLE_PORTAL: FixturePortal = {
+  link: { linked: true, portal: 'https://licensing.example.test', linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1 },
+  offers: {
+    portal: 'https://licensing.example.test',
+    generatedAt: '2026-12-24T09:00:00Z',
+    available: [
+      { id: 'cdc-plugin', name: 'CDC Input', installed: null, version: '1.0.0', channel: 'stable', size: 2_097_152, license: 'plugin.cdc', newerVersion: '2.0.0', newerNotHere: ['CDC Input 2.0.0 needs Helix >=2.0.0 <3.0.0; this server is Helix 1.0.0'] },
+    ],
+    updates: [
+      { id: 'studio-reporting', name: 'Studio Reporting', installed: '0.2.0', version: '0.2.1', channel: 'stable', size: 1_048_576, license: 'helix.studio-reporting', newerVersion: null, newerNotHere: [] },
+    ],
+    withdrawn: [{ id: 'studio-reporting', version: '0.2.0', reason: 'Loses saved filters on restart; use 0.2.1' }],
+    notOffered: [],
+  },
+};
 
 function compare(a: string, b: string): number {
   const pa = a.split(/[.-]/).map((x) => Number.parseInt(x, 10) || 0);
@@ -19,7 +42,7 @@ function compare(a: string, b: string): number {
  * check, which passes for an administrator's password in `passwords`.
  */
 export function createFixturePluginActions(
-  state: { current: InstalledPlugins; legacy?: LegacyDashboards },
+  state: { current: InstalledPlugins; legacy?: LegacyDashboards; portal?: FixturePortal },
   passwords: Map<string, string>,
 ): PluginActions & {
   calls: string[];
@@ -154,6 +177,41 @@ export function createFixturePluginActions(
     },
     async legacyDashboards() {
       return structuredClone(state.legacy ?? { installed: false, files: [] });
+    },
+    async portalLink() {
+      return structuredClone(state.portal?.link ?? { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1 });
+    },
+    async linkPortal(portal, token) {
+      calls.push(`link-portal ${portal}`);
+      if (!/^https:\/\/[^/\s]+/.test(portal)) throw new ApiError(400, portal, 'The portal address must be https://host[/path] (http only to this computer)');
+      if (!/^pdil_[A-Za-z0-9_-]+$/.test(token)) {
+        throw new ApiError(400, portal, "That isn't a portal API token (they start with pdil_); create a server link token under API tokens in the portal");
+      }
+      const link = { linked: true, portal, linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1 };
+      state.portal = { link, offers: state.portal?.offers ?? { portal, generatedAt: null, available: [], updates: [], withdrawn: [], notOffered: [] } };
+      return structuredClone(link);
+    },
+    async unlinkPortal() {
+      calls.push('unlink-portal');
+      if (!state.portal?.link.linked) throw new ApiError(404, 'portal', '404 Not Found');
+      state.portal.link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1 };
+    },
+    async portalOffers(beta) {
+      calls.push(`portal-offers${beta ? ' beta' : ''}`);
+      if (!state.portal?.link.linked) {
+        throw new PortalNotLinkedError("This server isn't linked to the license portal. Link it with a server link token from the portal, or install from package files.");
+      }
+      return structuredClone(state.portal.offers);
+    },
+    async installFromPortal(id, version, beta, ticket) {
+      calls.push(`install-from-portal ${id}${version ? `@${version}` : ''}${beta ? ' beta' : ''}`);
+      const offers = state.portal?.offers;
+      const offer = [...(offers?.available ?? []), ...(offers?.updates ?? [])].find((o) => o.id === id && o.version);
+      if (!offer) throw refuse('NOT_A_PACKAGE', `${id} isn't in the portal's catalog`);
+      if (waiting(id)) throw refuse('CLASH', `${id} already has a change waiting for the next start of the server`);
+      if (find(id)) guard(id, ticket);
+      mark(id, find(id) ? 'upgrade' : 'install', version ?? offer.version);
+      return { appliedNow: false, connectors: [], connectorProblems: [] };
     },
   };
   return Object.assign(actions, { calls });

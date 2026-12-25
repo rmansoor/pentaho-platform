@@ -265,8 +265,38 @@ administrator can still sign in without it.
 
 ## Available plugins and updates
 
-Lists of **available plugins** and **updates**, taken from the Helix plugin catalog, are coming (CWBA-588). Until then,
-get the `.hpk` file from your Helix download, and install or upgrade it from a file as described above.
+Administration > **Plugins from the portal** (CWBA-588) lists the plugins and updates in your company's license portal
+that this server can run, and installs them through the same staged path as a package file.
+
+**Link the server once.**
+1. In the license portal, open **API tokens**, tick **Server link**, and create a token. A server link token only reads
+   the plugin catalog and downloads plugin packages.
+2. On **Plugins from the portal**, enter the portal address (`https://…`) and paste the token, then **Link**.
+   - The server keeps the token in `.plugin-manager/portal-link.token`, readable by the server's own user only.
+     It is never shown again.
+   - Only a person can link or unlink: a script token can't change where packages come from.
+
+**What the page shows.**
+- **Updates** for installed plugins, and plugins **not installed yet**. Only versions this server can run are
+  offered: each is checked against the Helix version, the Kettle line, Java, the server's libraries and the plugins
+  installed.
+- A newer version this server can't run is named, with the reason. So are plugins of which no version fits.
+- Pre-releases show only with **Include pre-releases (beta)**.
+- **Install** or **Update** downloads the package. The server checks it is the one the catalog names (SHA-256), then
+  stages it exactly like a file: signature, checksums, requirements. It applies at the next start.
+- A plugin that takes part in signing in asks for the local administrator check first, as on Installed plugins.
+
+**Withdrawn versions.** When the portal withdraws a version this server runs, **Installed plugins** and
+**Plugins from the portal** show a warning with the portal's reason. Update to the version it names. A withdrawn
+version is never offered or installed.
+
+**Trust.** The catalog is accepted only when it is signed with a key in `.plugin-manager/catalog-keys.json`. That list
+ships with Helix, is separate from `trusted-keys.json` (packages), and holds the portal's catalog key, never its
+license key. Without it, the page says so and nothing is offered.
+
+**Servers without internet** keep using **Install or upgrade…** with package files, `plugins.yaml` and bundles. The
+command line does the same from the same files: `helix-plugins --server <system> link | available | install <id>`
+(helix-plugin-core `docs/command-line.md`).
 
 ## What happens when the server starts
 
@@ -509,6 +539,8 @@ builds (including the Legacy dashboards packages) are not signed. So today a ser
 | `journal.json` | The step reached while changes are applied, used to finish them after a crash. Empty otherwise. |
 | `provides.json` | What this server provides (its version, libraries), which packages are checked against. Comes with Helix. |
 | `trusted-keys.json`, `plugin-manager.properties` | See [Settings](#settings). |
+| `catalog-keys.json` | The keys the portal's plugin catalog must be signed with (CWBA-588). Comes with Helix. |
+| `portal-link.json`, `portal-link.token` | The license portal this server is linked to, and its server link token (readable by the server's user only). Written by **Plugins from the portal** or `helix-plugins link`. |
 | `record.key` | A key the server makes to protect its records of script tokens. Keep it private, and back it up with the rest of the folder. |
 
 A turned-off plugin has a `.helix-disabled` file in its own folder. Don't edit these files by hand; use the page or the

@@ -32,7 +32,7 @@
   <properties>
     <!-- the storage library and its providers (rmansoor/vfs), as data-access uses them -->
     <vfs.version>0.1.0-SNAPSHOT</vfs.version>
-    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
     <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>
     <license.header.definition.file>${basedir}/../license/styles/javadoc_style_license_header.xml</license.header.definition.file>
   </properties>

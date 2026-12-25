@@ -11,7 +11,7 @@
   <artifactId>pentaho-platform-extensions</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <properties>
-    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
     <mockrunner-jdbc.version>1.0.5</mockrunner-jdbc.version>
     <org.apache.derby.version>10.15.2.0</org.apache.derby.version>
     <asm-attrs.version>2.2.3</asm-attrs.version>

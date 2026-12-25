@@ -17,6 +17,7 @@ import {
 import { QueryError } from '../files/QueryError';
 import { ScriptTokens } from './ScriptTokens';
 import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
+import { WithdrawnWarnings } from './PortalPlugins';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -44,7 +45,7 @@ const changeKind = (a?: string | null): (typeof CHANGE_KINDS)[number] | 'unknown
  * Administration > Plugins: what is installed (CWBA-556) and the Plugin Manager's actions (CWBA-563). Every change
  * waits for the next start of the server; the banner lists them, and each can be cancelled until then.
  */
-export function PluginsTab() {
+export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {}) {
   const plugins = useInstalledPlugins();
   const source = useAdminSource();
   const queryClient = useQueryClient();
@@ -145,6 +146,7 @@ export function PluginsTab() {
           onCancel={(c) => void apply({ run: () => actions.cancel(c.id), done: t('admin.plugins.cancelled', { name: nameOf(c.id) }) })}
         />
       )}
+      <WithdrawnWarnings actions={actions} nameOf={nameOf} onOpenCatalog={onOpenCatalog} />
       <LegacyDashboardsCheck actions={actions} />
       <Card className="overflow-hidden">
         {shown.length === 0 ? (
@@ -615,7 +617,7 @@ function RollBackDialog({ plugin: p, busy, onClose, onConfirm }: { plugin: Insta
   );
 }
 
-function SignInCheckDialog({
+export function SignInCheckDialog({
   onClose,
   check,
   onPassed,

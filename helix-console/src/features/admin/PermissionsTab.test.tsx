@@ -92,7 +92,7 @@ describe('Permissions', () => {
       ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts']],
       ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'Modeling assistant']],
       ['Server', ['Mail server', 'Maintenance']],
-      ['Plugins', ['Installed plugins']],
+      ['Plugins', ['Installed plugins', 'Plugins from the portal']],
     ]);
   });
 });

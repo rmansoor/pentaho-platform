@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, getJson, send } from './http';
+import { ApiError, getJson, getResponseWithErrors, send } from './http';
 
 /** The Plugin Manager API, version 1 (CWBA-535). Needs the Manage Plugins permission (CWBA-561). */
 const PLUGIN_MANAGER_ROOT = '/plugin-manager/v1';
@@ -164,6 +164,57 @@ export interface PluginActions {
   revokeToken(id: string): Promise<void>;
   /** The upgrade check for the Legacy dashboards (CWBA-774). */
   legacyDashboards(): Promise<LegacyDashboards>;
+  /** Whether the server is linked to the license portal (CWBA-588). */
+  portalLink(): Promise<PortalLink>;
+  /** Links it with a server link token from the portal; people only. */
+  linkPortal(portal: string, token: string): Promise<PortalLink>;
+  unlinkPortal(): Promise<void>;
+  /** What the portal's signed catalog offers this server; PortalNotLinkedError when it isn't linked. */
+  portalOffers(beta: boolean): Promise<PortalOffers>;
+  /** Installs or upgrades a plugin from the catalog, through the same staged path as a package file. */
+  installFromPortal(id: string, version: string | null, beta: boolean, ticket?: string): Promise<StageResult>;
+}
+
+/** The server's link to the license portal (CWBA-588). The token itself is never sent back. */
+export interface PortalLink {
+  linked: boolean;
+  portal: string | null;
+  linkedAt: string | null;
+  linkedBy: string | null;
+  /** How many catalog keys the server trusts; with none, no catalog is accepted. */
+  catalogKeys: number;
+}
+
+export interface PortalOffer {
+  id: string;
+  name: string;
+  installed: string | null;
+  /** The newest version this server can run; null when only a newer one it can't run is known. */
+  version: string | null;
+  channel: string | null;
+  size: number | null;
+  license: string | null;
+  /** A newer version this server can't run, and why. */
+  newerVersion: string | null;
+  newerNotHere: string[];
+}
+
+export interface PortalOffers {
+  portal: string | null;
+  generatedAt: string | null;
+  available: PortalOffer[];
+  updates: PortalOffer[];
+  /** Installed versions the catalog marks withdrawn: each shows a warning with the reason. */
+  withdrawn: { id: string; version: string; reason: string | null }[];
+  notOffered: string[];
+}
+
+/** The server isn't linked to the portal (409). */
+export class PortalNotLinkedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PortalNotLinkedError';
+  }
 }
 
 /** A token a script signs in with, as `<account>:<token>`, on the Plugin Manager's API only (CWBA-565). */
@@ -219,6 +270,52 @@ const toScriptToken = (r: z.infer<typeof scriptTokenSchema>): ScriptToken => ({
   lastUsed: r.lastUsed ?? null,
 });
 
+const portalLinkSchema = z.object({
+  linked: z.boolean(),
+  portal: z.string().nullish(),
+  linkedAt: z.string().nullish(),
+  linkedBy: z.string().nullish(),
+  catalogKeys: z.number().nullish(),
+});
+const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
+  linked: r.linked,
+  portal: r.portal ?? null,
+  linkedAt: r.linkedAt ?? null,
+  linkedBy: r.linkedBy ?? null,
+  catalogKeys: r.catalogKeys ?? 0,
+});
+
+const portalOfferSchema = z.object({
+  id: z.string(),
+  name: z.string().nullish(),
+  installed: z.string().nullish(),
+  version: z.string().nullish(),
+  channel: z.string().nullish(),
+  size: z.number().nullish(),
+  license: z.string().nullish(),
+  newerVersion: z.string().nullish(),
+  newerNotHere: z.array(z.string()).nullish(),
+});
+const toPortalOffer = (r: z.infer<typeof portalOfferSchema>): PortalOffer => ({
+  id: r.id,
+  name: r.name ?? r.id,
+  installed: r.installed ?? null,
+  version: r.version ?? null,
+  channel: r.channel ?? null,
+  size: r.size ?? null,
+  license: r.license ?? null,
+  newerVersion: r.newerVersion ?? null,
+  newerNotHere: r.newerNotHere ?? [],
+});
+const portalOffersSchema = z.object({
+  portal: z.string().nullish(),
+  generatedAt: z.string().nullish(),
+  available: z.array(portalOfferSchema),
+  updates: z.array(portalOfferSchema),
+  withdrawn: z.array(z.object({ id: z.string(), version: z.string(), reason: z.string().nullish() })),
+  notOffered: z.array(z.string()).nullish(),
+});
+
 const refusalSchema = z.object({ reason: z.string(), message: z.string() });
 const refusedSchema = z.object({ refusals: z.array(refusalSchema) });
 
@@ -246,7 +343,12 @@ async function ok(response: Response, path: string): Promise<Response> {
     const body = refusedSchema.safeParse(await response.clone().json().catch(() => null));
     if (body.success) throw new PluginRefusedError(body.data.refusals);
   }
-  if (!response.ok) throw new ApiError(response.status, response.url || path, `${response.status} ${response.statusText}`.trim());
+  if (!response.ok) {
+    // the portal calls answer {"error": "..."}: the reason is worth showing (CWBA-588)
+    const body = z.object({ error: z.string() }).safeParse(await response.clone().json().catch(() => null));
+    if (response.status === 409 && body.success && path.endsWith('/available')) throw new PortalNotLinkedError(body.data.error);
+    throw new ApiError(response.status, response.url || path, body.success ? body.data.error : `${response.status} ${response.statusText}`.trim());
+  }
   return response;
 }
 
@@ -320,5 +422,44 @@ export const httpPluginActions: PluginActions = {
   },
   async legacyDashboards() {
     return getJson(`${PLUGIN_MANAGER_ROOT}/legacy-dashboards`, legacyDashboardsSchema);
+  },
+  async portalLink() {
+    return toPortalLink(await getJson(`${PLUGIN_MANAGER_ROOT}/portal`, portalLinkSchema));
+  },
+  async linkPortal(portal, token) {
+    const path = `${PLUGIN_MANAGER_ROOT}/portal`;
+    const response = await ok(
+      await send('POST', path, { body: JSON.stringify({ portal, token }), contentType: 'application/json', accept: 'application/json' }),
+      path,
+    );
+    return toPortalLink(portalLinkSchema.parse(await response.json()));
+  },
+  async unlinkPortal() {
+    const path = `${PLUGIN_MANAGER_ROOT}/portal`;
+    await ok(await send('DELETE', path), path);
+  },
+  async portalOffers(beta) {
+    const path = `${PLUGIN_MANAGER_ROOT}/available`;
+    const response = await ok(await getResponseWithErrors(`${path}${beta ? '?beta=true' : ''}`), path);
+    const r = portalOffersSchema.parse(await response.json());
+    return {
+      portal: r.portal ?? null,
+      generatedAt: r.generatedAt ?? null,
+      available: r.available.map(toPortalOffer),
+      updates: r.updates.map(toPortalOffer),
+      withdrawn: r.withdrawn.map((w) => ({ id: w.id, version: w.version, reason: w.reason ?? null })),
+      notOffered: r.notOffered ?? [],
+    };
+  },
+  async installFromPortal(id, version, beta, ticket) {
+    const path = `${PLUGIN_MANAGER_ROOT}/install-from-portal`;
+    const body = JSON.stringify({ id, version, beta });
+    const response = await ok(
+      await send('POST', path, { body, contentType: 'application/json', accept: 'application/json', headers: ticketHeader(ticket) }),
+      path,
+    );
+    const r = stageResultSchema.safeParse(await response.json().catch(() => ({})));
+    const d = r.success ? r.data : {};
+    return { appliedNow: d.appliedNow === true, connectors: d.connectors ?? [], connectorProblems: d.connectorProblems ?? [] };
   },
 };

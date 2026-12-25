@@ -32,6 +32,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerConfi
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerTokens;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PortalCatalog;
 import org.pentaho.platform.engine.security.ScopedSignIn;
 import org.pentaho.platform.security.tokens.AccessToken;
 import org.pentaho.platform.security.tokens.AccessTokenStore;
@@ -261,6 +262,28 @@ public class PluginManagerV1Resource {
         return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
+      return stageFile( folders, upload, fileName, action, "upload:" + fileName );
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: {} could not be staged", fileName, e );
+      return Response.serverError().build();
+    } finally {
+      if ( upload != null ) {
+        try {
+          Files.deleteIfExists( upload );
+        } catch ( IOException e ) {
+          log.warn( "Plugin Manager: {} could not be deleted: {}", upload, e.getMessage() );
+        }
+      }
+    }
+  }
+
+  /**
+   * Stages a package that is on this server's disk: uploaded, or downloaded from the portal's catalog (CWBA-588). The
+   * same checks either way; the caller deletes the file.
+   */
+  Response stageFile( PluginManagerFolders folders, java.nio.file.Path upload, String fileName,
+                      PluginStager.Action action, String source ) {
+    try {
       if ( action == PluginStager.Action.UPGRADE ) {
         String signInPlugin = null;
         try ( PluginPackage pkg = PluginPackage.open( upload, fileName, Limits.DEFAULT ) ) {
@@ -276,7 +299,7 @@ public class PluginManagerV1Resource {
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
       PluginStager.Staged staged = new PluginStager( folders, config.trusted(), config.allowUnsigned(),
-        Clock.systemUTC() ).stage( upload, fileName, action, user(), "upload:" + fileName );
+        Clock.systemUTC() ).stage( upload, fileName, action, user(), source );
       PluginAudit.line( "stage-" + action.json(), staged.id(), staged.version(), user(), "sha256="
         + staged.sha256() + ( staged.signedBy() == null ? " unsigned" : " signedBy=" + staged.signedBy() ) );
       Map<String, Object> body = new LinkedHashMap<>();
@@ -309,12 +332,160 @@ public class PluginManagerV1Resource {
     } catch ( IOException e ) {
       log.error( "Plugin Manager: {} could not be staged", fileName, e );
       return Response.serverError().build();
+    }
+  }
+
+  // ---- the license portal's plugin catalog (CWBA-588)
+
+  /** The portal's catalog for this server; replaced in tests. */
+  protected PortalCatalog portalCatalog() {
+    return new PortalCatalog( folders(), Clock.systemUTC() );
+  }
+
+  private static Response error( int status, String message ) {
+    try {
+      return Response.status( status ).type( APPLICATION_JSON )
+        .entity( JSON.writeValueAsString( Map.of( "error", message ) ) ).build();
+    } catch ( IOException e ) {
+      return Response.status( status ).build();
+    }
+  }
+
+  /** Whether this server is linked to the license portal, to which, when and by whom. */
+  @GET
+  @Path( "/portal" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response portal() {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      return Response.ok( JSON.writeValueAsString( portalCatalog().status() ), APPLICATION_JSON ).build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the portal link can't be read", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * Links this server to the license portal: {@code {"portal": "https://...", "token": "pdil_..."}}, a server link
+   * token from the portal's API tokens page. People only: a script token can't change where packages come from.
+   */
+  @POST
+  @Path( "/portal" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response linkPortal( String body ) {
+    if ( !allowed() || scriptCaller() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      com.fasterxml.jackson.databind.JsonNode n = JSON.readTree( body == null ? "{}" : body );
+      PortalCatalog catalog = portalCatalog();
+      org.pentaho.helix.plugins.catalog.CatalogFiles.Link link = catalog.link( n.path( "portal" ).asText( "" ),
+        n.path( "token" ).asText( "" ), user() );
+      PluginAudit.line( "portal-link", "portal", null, user(), link.portal().toString() );
+      return Response.ok( JSON.writeValueAsString( catalog.status() ), APPLICATION_JSON ).build();
+    } catch ( IOException e ) {
+      // a wrong address or token: the message says which, and never repeats the token
+      return error( 400, e.getMessage() );
+    }
+  }
+
+  /** Forgets the link (revoke the token in the portal too). People only. */
+  @DELETE
+  @Path( "/portal" )
+  @Facet( name = "Unsupported" )
+  public Response unlinkPortal() {
+    if ( !allowed() || scriptCaller() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      if ( !portalCatalog().unlink() ) {
+        return Response.status( Response.Status.NOT_FOUND ).build();
+      }
+      PluginAudit.line( "portal-unlink", "portal", null, user(), "" );
+      return Response.noContent().build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the portal link can't be removed", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /**
+   * What the portal's catalog offers this server: plugins and updates it can run, newer versions it can't and why,
+   * and installed versions the catalog marks withdrawn. 409 when the server isn't linked, 422 when the catalog's
+   * signature fails, 502 when the portal can't be reached or refuses.
+   */
+  @GET
+  @Path( "/available" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response available( @QueryParam( "beta" ) boolean beta ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      return Response.ok( JSON.writeValueAsString( portalCatalog().available( beta ) ), APPLICATION_JSON ).build();
+    } catch ( PortalCatalog.NotLinked e ) {
+      return error( 409, e.getMessage() );
+    } catch ( PackageRefusedException e ) {
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.warn( "Plugin Manager: the portal's catalog can't be read: {}", e.getMessage() );
+      return error( 502, e.getMessage() );
+    }
+  }
+
+  /**
+   * Installs or upgrades a plugin from the portal's catalog: {@code {"id": "...", "version": "1.2.0" (optional),
+   * "beta": false}}. The package must have the catalog's SHA-256; then it is staged exactly like an uploaded file.
+   */
+  @POST
+  @Path( "/install-from-portal" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response installFromPortal( String body ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    PluginManagerFolders folders = folders();
+    java.nio.file.Path file = null;
+    String id = null;
+    try {
+      com.fasterxml.jackson.databind.JsonNode n = JSON.readTree( body == null ? "{}" : body );
+      id = n.path( "id" ).asText( "" );
+      if ( !PLUGIN_ID.matcher( id ).matches() ) {
+        return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "Name the plugin to install" ) ) );
+      }
+      String version = n.path( "version" ).asText( null );
+      if ( version != null && !org.pentaho.helix.plugins.version.Version.isSemver( version ) ) {
+        return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, version + " isn't a version" ) ) );
+      }
+      Files.createDirectories( folders.uploads() );
+      PortalCatalog.Downloaded d = portalCatalog().download( id, version, n.path( "beta" ).asBoolean( false ),
+        folders.uploads() );
+      file = d.file();
+      PluginStager.Action action = PluginParts.installed( folders.system(), id ).isPresent()
+        ? PluginStager.Action.UPGRADE : PluginStager.Action.INSTALL;
+      return stageFile( folders, file, d.fileName(), action, "portal:" + d.portal() + "/" + d.fileName() );
+    } catch ( PortalCatalog.NotLinked e ) {
+      return error( 409, e.getMessage() );
+    } catch ( PackageRefusedException e ) {
+      PluginAudit.line( "refused-portal-install", id, null, user(), e.getMessage() );
+      return refusedResponse( e.refusals() );
+    } catch ( IOException e ) {
+      log.warn( "Plugin Manager: {} could not be downloaded from the portal: {}", id, e.getMessage() );
+      return error( 502, e.getMessage() );
     } finally {
-      if ( upload != null ) {
+      if ( file != null ) {
         try {
-          Files.deleteIfExists( upload );
+          Files.deleteIfExists( file );
         } catch ( IOException e ) {
-          log.warn( "Plugin Manager: {} could not be deleted: {}", upload, e.getMessage() );
+          log.warn( "Plugin Manager: {} could not be deleted: {}", file, e.getMessage() );
         }
       }
     }

@@ -29,6 +29,7 @@ import { PipelineSettingsCard } from './PipelineSettingsCard';
 import { PermissionsTab } from './PermissionsTab';
 import { PluginPanelTab } from './PluginPanelTab';
 import { DriversPage, PluginsTab, TokensPage } from './PluginsTab';
+import { PortalPlugins } from './PortalPlugins';
 import { ClusterWarnings, useClusterDanger } from './ClusterWarnings';
 import { AdminNav } from './AdminNav';
 import { adminPages, pageOf, type PageId } from './admin-pages';
@@ -148,7 +149,9 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
           ) : page === 'maintenance' ? (
             <MaintenancePage usersEditable={usersEditable} />
           ) : page === 'plugins' ? (
-            <PluginsTab />
+            <PluginsTab onOpenCatalog={() => setPage('catalog')} />
+          ) : page === 'catalog' ? (
+            <PortalPlugins />
           ) : page === 'sso' ? (
             showSso ? (
               <SsoTab />
