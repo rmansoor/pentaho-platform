@@ -30,7 +30,18 @@ async function settled(admin: AdminApi, folder: string, name: string) {
   }
 }
 
-const scheduleRow = (page: Page, name: string) => page.getByRole('table', { name: 'Schedules' }).getByRole('row').filter({ hasText: name });
+/** A unique schedule name for this run: a left-over from an interrupted run, or another run on the server, can't match it. */
+const unique = (name: string) => `${name} ${Date.now().toString(36)}`;
+
+/**
+ * The schedule's own row, matched by its exact name. A failed run is retried once as a one-time ("Once") schedule with the
+ * same name (the scheduler's restart of a failed job); pass `repeats` to tell the schedule from that copy.
+ */
+const scheduleRow = (page: Page, name: string, repeats?: RegExp) => {
+  const rows = page.getByRole('table', { name: 'Schedules' }).getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} `) }) });
+  return repeats ? rows.filter({ hasText: repeats }) : rows;
+};
 
 /** Opens "New schedule" for the report `title` in `folder`, names it and sets the folder for its output. */
 async function newSchedule(page: Page, folder: string, title: string, name: string, output: string) {
@@ -61,7 +72,7 @@ async function workspace(admin: AdminApi, path: string) {
 test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
   test('a schedule is edited to repeat, runs by itself, pauses, and its history opens', async ({ adminPage: page, admin }) => {
     test.setTimeout(180_000);
-    const name = 'e2e 977 edited';
+    const name = unique('e2e 977 edited');
     const { folder, output } = await workspace(admin, '/public/e2e-s977-edit');
     await admin.server.deleteSchedules(name);
     try {
@@ -109,7 +120,7 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
 
   test('a run that fails is marked on the schedule', async ({ adminPage: page, admin }) => {
     test.setTimeout(180_000);
-    const name = 'e2e 977 failing';
+    const name = unique('e2e 977 failing');
     const { folder, output } = await workspace(admin, '/public/e2e-s977-fail');
     await admin.server.deleteSchedules(name);
     try {
@@ -120,7 +131,7 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
       await admin.server.deleteFile(`${folder}/${SCHEDULED.file}`);
 
       await page.goto('/pentaho/console/schedules');
-      const row = scheduleRow(page, name);
+      const row = scheduleRow(page, name, /Every day at/);
       await row.getByRole('button', { name: `Run ${name} now` }).click();
       await expect(page.getByText(`Started "${name}"`)).toBeVisible();
       await expect.poll(async () => {
@@ -136,8 +147,8 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
 
   test('who may schedule: a user without the right to run in the background can still schedule, and sees only their own schedules', async ({ userPage: page, adminPage, admin }) => {
     test.setTimeout(180_000);
-    const mine = 'e2e 977 analyst';
-    const theirs = 'e2e 977 admin only';
+    const mine = unique('e2e 977 analyst');
+    const theirs = unique('e2e 977 admin only');
     const user = ACCOUNTS.analyst.user;
     const home = `/home/${user}/e2e-s977`;
     const shared = await workspace(admin, '/public/e2e-s977-perm');
@@ -189,7 +200,7 @@ test.describe('Schedules that e-mail their output', { tag: ['@CWBA-977'] }, () =
 
   test('with a mail server set up, a test e-mail arrives, and a run e-mails its output as an attachment', async ({ adminPage: page, admin }) => {
     test.setTimeout(180_000);
-    const name = 'e2e 977 mailed';
+    const name = unique('e2e 977 mailed');
     const from = 'helix-e2e@example.test';
     const to = `e2e-977-${Date.now()}@example.test`;
     const config = '/pentaho/api/emailconfig/getEmailConfig';
@@ -218,7 +229,7 @@ test.describe('Schedules that e-mail their output', { tag: ['@CWBA-977'] }, () =
       await expect(page.getByText(`Scheduled "${name}"`)).toBeVisible();
 
       await page.goto('/pentaho/console/schedules');
-      await scheduleRow(page, name).getByRole('button', { name: `Run ${name} now` }).click();
+      await scheduleRow(page, name, /Every day at/).getByRole('button', { name: `Run ${name} now` }).click();
       await expect(page.getByText(`Started "${name}"`)).toBeVisible();
       await expect.poll(async () => mails(page, `to:${to}`), { timeout: 90_000, intervals: [3_000] })
         .toEqual([expect.objectContaining({ Subject: `E2E ${name}`, Attachments: 1 })]);
