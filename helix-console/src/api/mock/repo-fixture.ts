@@ -142,6 +142,8 @@ export interface FixtureOptions {
   about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives'>>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
+  /** CWBA-480: the most bytes a download of several items may hold, with the size the fixture says they hold. */
+  downloadLimit?: { size: number; limit: number };
   /** Behave like a server without paging: /children ignores offset and limit. */
   noPaging?: boolean;
 }
@@ -416,6 +418,13 @@ export function createFixtureRepoSource(
     async canDownload(path) {
       await wait();
       return !options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`));
+    },
+    async checkDownloadItems(folder, names) {
+      await wait();
+      const paths = names.map((n) => (folder === '/' ? `/${n}` : `${folder}/${n}`));
+      if (paths.some((path) => options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`)))) return { ok: false, reason: 'refused' };
+      if (options.downloadLimit && options.downloadLimit.size > options.downloadLimit.limit) return { ok: false, reason: 'tooLarge', ...options.downloadLimit };
+      return { ok: true };
     },
     async rename(path, name) {
       await wait();

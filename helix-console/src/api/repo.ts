@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
-import { ApiError, getJson, getText, send, sendOk } from './http';
+import { ApiError, getJson, getResponseWithErrors, getText, send, sendOk } from './http';
 import { t } from '../i18n';
 
 /*
@@ -378,6 +378,8 @@ export interface RepoSource {
   upload(folder: string, files: File[], options: UploadOptions): Promise<UploadResult>;
   /** Whether the signed-in user may download (export) this file or folder: GET /repo/files/canDownload. */
   canDownload(path: string, signal?: AbortSignal): Promise<boolean>;
+  /** CWBA-480: whether these items of one folder may be downloaded together, asked before the download starts. */
+  checkDownloadItems(folder: string, names: string[]): Promise<DownloadItemsCheck>;
   /** POST /repos/{id}/parameter with a form body (see api/reports.ts); the XML as text. */
   reportPrompt(file: string, body: string): Promise<string>;
 }
@@ -451,6 +453,24 @@ export function webDesignerUrl(path: string): string {
 export function downloadUrl(path: string, options: { zip?: boolean } = {}): string {
   return `/pentaho/api/repo/files/${toPathId(path)}/download?withManifest=${options.zip !== false}`;
 }
+
+/**
+ * CWBA-480: several items of one folder as one zip. The folder is sent once, with the items' names only; with
+ * `{ check: true }` the server runs every check and the size limit and answers 204 without exporting.
+ */
+export function downloadItemsUrl(folder: string, names: string[], options: { check?: boolean } = {}): string {
+  const query = names.map((n) => `name=${encodeURIComponent(n)}`).join('&');
+  return `/pentaho/api/repo/files/${toPathId(folder)}/download-items?${query}${options.check ? '&check=true' : ''}`;
+}
+
+/** The longest download address offered: Tomcat takes 8 KB, a proxy in front of it may take less. */
+export const MAX_DOWNLOAD_URL_LENGTH = 6000;
+
+/** What the server says to a download of several items, before it starts. */
+export type DownloadItemsCheck =
+  | { ok: true }
+  | { ok: false; reason: 'tooLarge'; size: number; limit: number }
+  | { ok: false; reason: 'refused' | 'missing' | 'failed' };
 
 /** Saves what `url` serves (the server sends it as an attachment) without leaving the page. */
 export function startDownload(url: string): void {
@@ -664,6 +684,17 @@ export const httpRepoSource: RepoSource = {
   async canDownload(path, signal) {
     const text = await getText(`/repo/files/canDownload?dirPath=${encodeURIComponent(path)}`, signal, 'text/plain');
     return text.trim() === 'true';
+  },
+  async checkDownloadItems(folder, names) {
+    const response = await getResponseWithErrors(downloadItemsUrl(folder, names, { check: true }));
+    if (response.ok) return { ok: true };
+    if (response.status === 413) {
+      const body = (await response.json().catch(() => ({}))) as { size?: unknown; limit?: unknown };
+      return { ok: false, reason: 'tooLarge', size: Number(body.size) || 0, limit: Number(body.limit) || 0 };
+    }
+    if (response.status === 403) return { ok: false, reason: 'refused' };
+    if (response.status === 404) return { ok: false, reason: 'missing' };
+    return { ok: false, reason: 'failed' };
   },
   async rename(path, name) {
     const response = await send('PUT', `/repo/files/${toPathId(path)}/rename?newName=${encodeURIComponent(name)}`);
