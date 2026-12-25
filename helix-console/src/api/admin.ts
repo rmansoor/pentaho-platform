@@ -134,8 +134,11 @@ export function mailTestResult(result: string): MailTestResult {
 
 /** What each role may do (/api/userroledao/logicalRoleMap). */
 export interface RolePermissions {
-  /** Permission id ("org.pentaho.scheduler.manage") and its localized name ("Schedule Content"). */
-  permissions: { id: string; label: string }[];
+  /**
+   * Permission id ("org.pentaho.scheduler.manage"), its localized name ("Schedule Content"), and what it allows in the
+   * request's language when the server has a text for it (CWBA-852).
+   */
+  permissions: { id: string; label: string; description?: string }[];
   /**
    * system: a role the server binds for itself (SysAdmin, its own system account's role) that isn't among the
    * roles people get, so Roles doesn't list it.
@@ -154,10 +157,10 @@ export function parseRolePermissions(json: unknown, allRoles: string[] = []): Ro
     const role = { name, granted: asList(a.logicalRoles as string | string[]).map(String), immutable };
     return immutable && listed.size > 0 && !listed.has(name) ? { ...role, system: true } : role;
   });
-  const permissions = asList(o.localizedRoleNames as Record<string, unknown> | Record<string, unknown>[]).map((p) => ({
-    id: String(p.roleName),
-    label: String(p.localizedName ?? p.roleName),
-  }));
+  const permissions = asList(o.localizedRoleNames as Record<string, unknown> | Record<string, unknown>[]).map((p) => {
+    const description = typeof p.description === 'string' ? p.description.trim() : '';
+    return { id: String(p.roleName), label: String(p.localizedName ?? p.roleName), ...(description ? { description } : {}) };
+  });
   const known = new Set(assignments.map((a) => a.name));
   const missing = allRoles.filter((r) => !known.has(r)).map((name) => ({ name, granted: [] as string[], immutable: false }));
   return {

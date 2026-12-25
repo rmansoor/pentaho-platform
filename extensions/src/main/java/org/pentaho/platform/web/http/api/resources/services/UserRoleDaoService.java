@@ -16,6 +16,9 @@ package org.pentaho.platform.web.http.api.resources.services;
 
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.IAuthorizationAction;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.IPentahoSession;
@@ -53,6 +56,7 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +67,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class UserRoleDaoService {
+  private static final Log logger = LogFactory.getLog( UserRoleDaoService.class );
   private static final String PASS_VALIDATION_ERROR_WRONG_PASS = "UserRoleDaoService.PassValidationError_WrongPass";
   public static final String PUC_USER_PASSWORD_LENGTH = "PUC_USER_PASSWORD_LENGTH";
   public static final String PUC_USER_PASSWORD_REQUIRE_SPECIAL_CHARACTER = "PUC_USER_PASSWORD_REQUIRE_SPECIAL_CHARACTER";
@@ -337,9 +342,11 @@ public class UserRoleDaoService {
     if ( canAdminister() ) {
       RoleBindingStruct roleBindingStruct = getRoleBindingDao().getRoleBindingStruct( locale );
       SystemRolesMap systemRolesMap = new SystemRolesMap();
+      Map<String, String> descriptions = getActionDescriptions( locale );
       for ( Map.Entry<String, String> localalizeNameEntry : roleBindingStruct.logicalRoleNameMap.entrySet() ) {
         systemRolesMap.getLocalizedRoleNames().add(
-            new LocalizedLogicalRoleName( localalizeNameEntry.getKey(), localalizeNameEntry.getValue() ) );
+            new LocalizedLogicalRoleName( localalizeNameEntry.getKey(), localalizeNameEntry.getValue(),
+              descriptions.get( localalizeNameEntry.getKey() ) ) );
       }
       for ( Map.Entry<String, List<String>> logicalRoleAssignments : roleBindingStruct.bindingMap.entrySet() ) {
         systemRolesMap.getAssignments().add(
@@ -350,6 +357,31 @@ public class UserRoleDaoService {
     } else {
       throw new SecurityException();
     }
+  }
+
+  /**
+   * CWBA-852: each permission's description in the given language, by permission name. Includes the permissions of
+   * plugins. A permission without a description, or whose description can't be read, is left out: the console then
+   * shows its own text.
+   */
+  Map<String, String> getActionDescriptions( String locale ) {
+    Map<String, String> descriptions = new HashMap<>();
+    List<IAuthorizationAction> actions = PentahoSystem.getAll( IAuthorizationAction.class );
+    if ( actions == null ) {
+      return descriptions;
+    }
+    for ( IAuthorizationAction action : actions ) {
+      try {
+        String description = action.getLocalizedDescription( locale );
+        if ( description != null && !description.isBlank() ) {
+          descriptions.put( action.getName(), description );
+        }
+      } catch ( RuntimeException e ) {
+        // MissingResourceException and the like: no description for this one
+        logger.debug( "No description for the permission " + action.getName(), e );
+      }
+    }
+    return descriptions;
   }
 
   public void setLogicalRoles( LogicalRoleAssignments roleAssignments ) throws SecurityException {

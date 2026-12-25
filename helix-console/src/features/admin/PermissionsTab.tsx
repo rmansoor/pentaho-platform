@@ -23,7 +23,9 @@ type Help =
 
 /**
  * The permissions the platform and its plugins define (IAuthorizationAction names), with their column group and
- * a plain explanation (CWBA-785 AD2). A permission not listed here goes under Other, without an explanation.
+ * a plain explanation (CWBA-785 AD2). A permission not listed here goes under Other, explained by the server's
+ * description when it sends one (CWBA-852). The console's own texts come first: they are written for this page and
+ * translated in every console language, while a server text falls back to English where its plugin has no translation.
  */
 const KNOWN: Record<string, [Group, Help]> = {
   'org.pentaho.repository.read': ['content', 'read'],
@@ -44,12 +46,15 @@ const GROUPS: Group[] = ['content', 'data', 'administration', 'other'];
 type Permission = RolePermissions['permissions'][number];
 
 /** The columns in their groups, in the server's order within a group; empty groups are left out. */
-export function groupPermissions(permissions: Permission[]): { group: Group; permissions: (Permission & { help?: Help })[] }[] {
+export function groupPermissions(permissions: Permission[]): { group: Group; permissions: (Permission & { help?: string })[] }[] {
   return GROUPS.map((group) => ({
     group,
     permissions: permissions
       .filter((p) => (KNOWN[p.id]?.[0] ?? 'other') === group)
-      .map((p) => ({ ...p, help: KNOWN[p.id]?.[1] })),
+      .map((p) => {
+        const own = KNOWN[p.id]?.[1];
+        return { ...p, help: own ? t(`admin.permissions.help.${own}`) : p.description };
+      }),
   })).filter((g) => g.permissions.length > 0);
 }
 
@@ -156,7 +161,7 @@ export function PermissionsTab() {
                       className={cn('px-2 pb-2.5 text-center align-bottom font-semibold', groupStart.has(p.id) && 'border-l border-divider')}
                     >
                       {p.help ? (
-                        <Tooltip content={t(`admin.permissions.help.${p.help}`)} side="bottom" delay={200}>
+                        <Tooltip content={p.help} side="bottom" delay={200}>
                           <button type="button" className="inline-flex items-center gap-1 rounded-control font-semibold text-fg-muted hover:text-fg">
                             {p.label}
                             <Info size={12} aria-hidden="true" className="shrink-0" />
