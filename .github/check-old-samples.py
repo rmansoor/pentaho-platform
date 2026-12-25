@@ -50,8 +50,8 @@ ALLOWED = [
      "step 5's manifest of the old samples as shipped"),
     ('*/tomcat/webapps/pentaho/console/assets/admin-*.js', "the console's Old samples messages (the admin pages only)"),
     # --- libraries: their own names, not the server's samples
-    ('*/classic-extensions-sampledata-*.jar', "Pentaho Reporting's Sample Data data source (an engine module)"),
-    ('*/classic-extensions-sampledata-*.jar!/*', "Pentaho Reporting's Sample Data data source (an engine module)"),
+    # CWBA-899 took the Sample Data module out of the server; the engine's core still describes its settings, and the
+    # Mondrian module keeps its own test database. Both are engine files, not data sources a report can use.
     ('*/classic-core-*.jar!/*/config-description.xml', "Pentaho Reporting: the Sample Data module's settings"),
     ('*/classic-extensions-mondrian-*.jar!/sql/sampledata.*', "Pentaho Reporting's Mondrian module test database"),
     ('*/actionsequence-dom-*.jar!/*', 'action sequence library: an example data source name'),
@@ -63,7 +63,6 @@ ALLOWED = [
      'legacy chart content generator, queries SampleData'),
     ('*/pentaho-platform-extensions-*.jar!/org/pentaho/platform/plugin/action/jfreereport/JFreeReportGeneratorComponent.class',
      'legacy JFreeReport generator, names SampleData'),
-    ('*/pentaho-platform-extensions-*.jar!/META-INF/maven/*', 'the build file: depends on classic-extensions-sampledata'),
     ('*/pentaho-solutions/system/common-ui/resources/chartseriescolor/mdx.json', 'common-ui: chart colours example'),
 ]
 

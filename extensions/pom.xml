@@ -1058,12 +1058,6 @@
     </dependency>
     <dependency>
       <groupId>org.pentaho.reporting.engine</groupId>
-      <artifactId>classic-extensions-sampledata</artifactId>
-      <version>${pentaho-reporting.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.pentaho.reporting.engine</groupId>
       <artifactId>classic-extensions-scripting</artifactId>
       <version>${pentaho-reporting.version}</version>
       <scope>compile</scope>
