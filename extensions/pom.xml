@@ -26,7 +26,6 @@
     <pentaho-reporting.version>10.1.0.0-SNAPSHOT</pentaho-reporting.version>
     <pdi-dataservice-client-plugin.version>10.1.0.0-SNAPSHOT</pdi-dataservice-client-plugin.version>
     <pentaho-connections.version>10.1.0.0-SNAPSHOT</pentaho-connections.version>
-    <pentaho-versionchecker.version>10.1.0.0-SNAPSHOT</pentaho-versionchecker.version>
     <pentaho-report-wizard-core.version>10.1.0.0-SNAPSHOT</pentaho-report-wizard-core.version>
     <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>10.1.0.0-SNAPSHOT</pentaho-metadata.version>
@@ -2009,18 +2008,6 @@
       <artifactId>commons-xul-html</artifactId>
       <version>${commons-xul.version}</version>
       <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-versionchecker</artifactId>
-      <version>${pentaho-versionchecker.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>commons-httpclient</artifactId>
-          <groupId>commons-httpclient</groupId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.pentaho</groupId>
