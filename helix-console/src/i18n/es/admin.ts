@@ -219,6 +219,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       enterToken: "Pegue el token de vínculo de servidor",
       linkedTo: "Vinculado a {portal} por {who} el {date}.",
       mirror: "Este servidor lee el catálogo de plugins del espejo {mirror} (catalog-mirror en plugin-manager.properties). Los paquetes se comprueban como desde el portal.",
+      catalogAge: "Catálogo generado el {date} (hace {days} días).",
+      oldCatalog: "El catálogo tiene {days} días. Las retiradas posteriores no aparecen. Si viene de un espejo, actualice el espejo.",
       unlink: "Desvincular",
       unlinked: "Desvinculado del portal. Revoque también el token en el portal.",
       noCatalogKeys: "Este servidor no confía en ninguna clave de catálogo (catalog-keys.json), así que no se acepta ningún catálogo.",

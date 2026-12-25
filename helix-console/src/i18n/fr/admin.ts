@@ -219,6 +219,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       enterToken: "Collez le jeton de lien serveur",
       linkedTo: "Lié à {portal} par {who} le {date}.",
       mirror: "Ce serveur lit le catalogue des plugins depuis le miroir {mirror} (catalog-mirror dans plugin-manager.properties). Les paquets sont vérifiés comme depuis le portail.",
+      catalogAge: "Catalogue généré le {date} (il y a {days} jours).",
+      oldCatalog: "Le catalogue date de {days} jours. Les retraits faits depuis n'y figurent pas. S'il vient d'un miroir, mettez le miroir à jour.",
       unlink: "Délier",
       unlinked: "Délié du portail. Révoquez aussi le jeton dans le portail.",
       noCatalogKeys: "Ce serveur ne fait confiance à aucune clé de catalogue (catalog-keys.json) : aucun catalogue n'est accepté.",

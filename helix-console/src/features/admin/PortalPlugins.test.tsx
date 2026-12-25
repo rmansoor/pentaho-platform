@@ -91,6 +91,12 @@ describe('Plugins from the portal', () => {
     expect(admin.pluginActions.calls).toContain('portal-offers');
   });
 
+  it('shows the catalog age, and warns when the catalog is older than 7 days', async () => {
+    await open(createFixtureAdminSource({ portal: { ...SAMPLE_PORTAL, offers: { ...SAMPLE_PORTAL.offers, ageDays: 9, old: true } } }));
+    expect(await screen.findByText('Catalog generated on 2026-12-24 (9 days ago).')).toBeInTheDocument();
+    expect(screen.getByText("The catalog is 9 days old. Withdrawals made since then aren't in it. If it comes from a mirror, update the mirror.")).toBeInTheDocument();
+  });
+
   it('unlinks', async () => {
     const { user, admin } = await open(createFixtureAdminSource({ portal: SAMPLE_PORTAL }));
     await user.click(await screen.findByRole('button', { name: 'Unlink' }));

@@ -5,6 +5,7 @@ package org.pentaho.platform.plugin.services.pluginmgr.manager;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.Refusal;
 import org.pentaho.helix.plugins.catalog.CatalogFiles;
+import org.pentaho.helix.plugins.catalog.CatalogFreshness;
 import org.pentaho.helix.plugins.catalog.CatalogOffers;
 import org.pentaho.helix.plugins.catalog.CatalogSource;
 import org.pentaho.helix.plugins.catalog.MirrorClient;
@@ -93,6 +94,11 @@ public class PortalCatalog {
     s.put( "catalogKeys", CatalogFiles.catalogKeys( layout() ).active().size() );
     // CWBA-568: set in plugin-manager.properties, not here; when set, the catalog comes from it
     s.put( "mirror", CatalogFiles.mirror( layout() ).map( URI::toString ).orElse( null ) );
+    // the newest catalog this server has accepted; an older one is refused
+    Optional<CatalogFreshness.Seen> seen = CatalogFreshness.seen( layout() );
+    s.put( "catalogGeneratedAt", seen.map( x -> x.generatedAt().toString() ).orElse( null ) );
+    s.put( "catalogAgeDays", seen.map( x -> Math.max( 0, java.time.Duration.between( x.generatedAt(),
+      clock.instant() ).toDays() ) ).orElse( null ) );
     return s;
   }
 
@@ -112,7 +118,10 @@ public class PortalCatalog {
 
   private PluginCatalog catalog( CatalogSource source ) throws IOException, PackageRefusedException {
     PortalClient.Fetched f = source.catalog();
-    return PluginCatalog.read( f.json(), f.signature(), CatalogFiles.catalogKeys( layout() ) );
+    PluginCatalog c = PluginCatalog.read( f.json(), f.signature(), CatalogFiles.catalogKeys( layout() ) );
+    // CWBA-568: never an older catalog than one this server already read
+    CatalogFreshness.check( layout(), c, clock.instant() );
+    return c;
   }
 
   /** This server, as packages are checked against it: its provides.json and every plugin the manager installed. */
@@ -136,6 +145,10 @@ public class PortalCatalog {
     body.put( "mirror", "mirror".equals( source.kind() ) ? source.address().toString() : null );
     body.put( "signedBy", c.signedBy() );
     body.put( "generatedAt", c.generatedAt() );
+    CatalogFreshness.Age age = CatalogFreshness.check( layout(), c, clock.instant() );
+    body.put( "ageDays", age.days() );
+    body.put( "old", age.old() );
+    body.put( "ageWarning", age.old() ? age.warning() : null );
     body.put( "available", offers( r.available() ) );
     body.put( "updates", offers( r.updates() ) );
     List<Map<String, Object>> withdrawn = new ArrayList<>();

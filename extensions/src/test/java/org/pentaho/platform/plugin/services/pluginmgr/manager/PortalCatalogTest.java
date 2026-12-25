@@ -52,6 +52,8 @@ public class PortalCatalogTest {
   String url;
   byte[] catalog;
   byte[] signature;
+  /** The catalog's generatedAt; a later one for a newer catalog (CWBA-568). */
+  String generatedAt = java.time.Instant.now().minusSeconds( 3600 ).toString();
   final Map<String, byte[]> packages = new HashMap<>();
   boolean script;
 
@@ -135,6 +137,7 @@ public class PortalCatalogTest {
   void serve( KeyPair signer, Object[]... versions ) throws Exception {
     ObjectNode root = JSON.createObjectNode();
     root.put( "catalogVersion", 1 );
+    root.put( "generatedAt", generatedAt );
     root.put( "publisher", url );
     ObjectNode p = root.putArray( "plugins" ).addObject();
     p.put( "id", "sales" );
@@ -275,6 +278,39 @@ public class PortalCatalogTest {
     Response r = api().available( false );
     assertEquals( 422, r.getStatus() );
     assertEquals( "SIGNATURE", body( r ).get( "refusals" ).get( 0 ).get( "reason" ).asText() );
+    assertEquals( 422, api().installFromPortal( "{\"id\":\"sales\"}" ).getStatus() );
+    assertFalse( Files.exists( folders.pending( "sales" ) ) );
+  }
+
+  /** CWBA-568: the catalog's age, with a warning past 7 days; an older catalog than one already read is refused. */
+  @Test
+  public void anOldCatalogIsAWarningAndAnOlderOneIsRefused() throws Exception {
+    String sha = publish( "71", "sales", "1.0.0" );
+    generatedAt = java.time.Instant.now().minus( java.time.Duration.ofDays( 9 ) ).toString();
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 } );
+    link();
+    Response r = api().available( false );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( 9, body( r ).get( "ageDays" ).asInt() );
+    assertTrue( body( r ).get( "old" ).asBoolean() );
+    assertTrue( body( r ).get( "ageWarning" ).asText().contains( "generated 9 days ago" ) );
+    assertEquals( generatedAt, body( api().portal() ).get( "catalogGeneratedAt" ).asText() );
+
+    String newer = java.time.Instant.now().minusSeconds( 60 ).toString();
+    generatedAt = newer;
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 },
+      new Object[] { "1.0.1", publish( "72", "sales", "1.0.1" ), ">=1.0.0 <2.0.0", 72 } );
+    r = api().available( false );
+    assertFalse( body( r ).get( "old" ).asBoolean() );
+    assertTrue( body( r ).get( "ageWarning" ).isNull() );
+
+    // an older catalog with other content, correctly signed, is refused
+    generatedAt = java.time.Instant.now().minus( java.time.Duration.ofDays( 9 ) ).toString();
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 } );
+    r = api().available( false );
+    assertEquals( 422, r.getStatus() );
+    assertTrue( body( r ).get( "refusals" ).get( 0 ).get( "message" ).asText().contains( "before the one this"
+      + " installation already read (" + newer + ")" ) );
     assertEquals( 422, api().installFromPortal( "{\"id\":\"sales\"}" ).getStatus() );
     assertFalse( Files.exists( folders.pending( "sales" ) ) );
   }

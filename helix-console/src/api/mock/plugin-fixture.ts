@@ -15,6 +15,8 @@ export const SAMPLE_PORTAL: FixturePortal = {
   offers: {
     portal: 'https://licensing.example.test',
     generatedAt: '2026-12-24T09:00:00Z',
+    ageDays: 1,
+    old: false,
     available: [
       { id: 'cdc-plugin', name: 'CDC Input', installed: null, version: '1.0.0', channel: 'stable', size: 2_097_152, license: 'plugin.cdc', newerVersion: '2.0.0', newerNotHere: ['CDC Input 2.0.0 needs Helix >=2.0.0 <3.0.0; this server is Helix 1.0.0'] },
     ],
@@ -188,7 +190,7 @@ export function createFixturePluginActions(
         throw new ApiError(400, portal, "That isn't a portal API token (they start with pdil_); create a server link token under API tokens in the portal");
       }
       const link = { linked: true, portal, linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1, mirror: null };
-      state.portal = { link, offers: state.portal?.offers ?? { portal, generatedAt: null, available: [], updates: [], withdrawn: [], notOffered: [] } };
+      state.portal = { link, offers: state.portal?.offers ?? { portal, generatedAt: null, ageDays: null, old: false, available: [], updates: [], withdrawn: [], notOffered: [] } };
       return structuredClone(link);
     },
     async unlinkPortal() {

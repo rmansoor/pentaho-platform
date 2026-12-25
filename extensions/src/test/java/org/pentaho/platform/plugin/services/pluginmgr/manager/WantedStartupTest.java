@@ -93,7 +93,7 @@ public class WantedStartupTest {
     byte[] bytes = Files.readAllBytes( built );
     Files.write( folder.resolve( "packages/sales-1.0.0.hpk" ), bytes );
     String sha = java.util.HexFormat.of().formatHex( java.security.MessageDigest.getInstance( "SHA-256" ).digest( bytes ) );
-    byte[] catalog = ( "{\"catalogVersion\":1,\"plugins\":[{\"id\":\"sales\",\"name\":\"Sales\",\"kind\":\"server\","
+    byte[] catalog = ( "{\"catalogVersion\":1,\"generatedAt\":\"2026-12-21T10:00:00Z\",\"plugins\":[{\"id\":\"sales\",\"name\":\"Sales\",\"kind\":\"server\","
       + "\"license\":\"none\",\"versions\":[{\"version\":\"1.0.0\",\"channel\":\"stable\",\"file\":\"sales-1.0.0.hpk\","
       + "\"sha256\":\"" + sha + "\",\"size\":" + bytes.length + ",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
       + "\"withdrawn\":false}]}]}" ).getBytes( java.nio.charset.StandardCharsets.UTF_8 );

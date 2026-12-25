@@ -218,6 +218,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       enterToken: "Fügen Sie das Server-Verbindungstoken ein",
       linkedTo: "Verbunden mit {portal} von {who} am {date}.",
       mirror: "Dieser Server liest den Plugin-Katalog vom Spiegel {mirror} (catalog-mirror in plugin-manager.properties). Pakete werden wie vom Portal geprüft.",
+      catalogAge: "Katalog erstellt am {date} (vor {days} Tagen).",
+      oldCatalog: "Der Katalog ist {days} Tage alt. Seitdem zurückgezogene Versionen fehlen darin. Kommt er von einem Spiegel, aktualisieren Sie den Spiegel.",
       unlink: "Trennen",
       unlinked: "Vom Portal getrennt. Widerrufen Sie das Token auch im Portal.",
       noCatalogKeys: "Dieser Server vertraut keinem Katalogschlüssel (catalog-keys.json), daher wird kein Katalog angenommen.",

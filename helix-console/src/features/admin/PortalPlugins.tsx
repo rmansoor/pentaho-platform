@@ -137,6 +137,16 @@ export function PortalPlugins() {
             </p>
           ) : (
             <>
+              {offers.data.generatedAt && offers.data.ageDays !== null && (
+                <p className="m-0 text-[13px] text-fg-muted">
+                  {t('admin.plugins.portal.catalogAge', { date: offers.data.generatedAt.slice(0, 10), days: offers.data.ageDays })}
+                </p>
+              )}
+              {offers.data.old && (
+                <p role="alert" className="m-0 text-[13px] text-danger-fg">
+                  {t('admin.plugins.portal.oldCatalog', { days: offers.data.ageDays ?? 0 })}
+                </p>
+              )}
               {offers.data.withdrawn.length > 0 && (
                 <section role="alert" aria-label={t('admin.plugins.portal.withdrawnTitle')} className="rounded-control bg-danger-bg px-3.5 py-2.5 text-danger-fg">
                   <p className="m-0 font-semibold">{t('admin.plugins.portal.withdrawnTitle')}</p>

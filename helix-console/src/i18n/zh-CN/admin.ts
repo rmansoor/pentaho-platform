@@ -219,6 +219,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       enterToken: "粘贴服务器链接令牌",
       linkedTo: "由 {who} 于 {date} 关联到 {portal}。",
       mirror: "此服务器从镜像 {mirror} 读取插件目录（plugin-manager.properties 中的 catalog-mirror）。软件包的检查与来自门户时相同。",
+      catalogAge: "目录生成于 {date}（{days} 天前）。",
+      oldCatalog: "该目录已有 {days} 天。此后撤回的版本不在其中。如果它来自镜像，请更新镜像。",
       unlink: "取消关联",
       unlinked: "已取消与门户的关联。请同时在门户中撤销该令牌。",
       noCatalogKeys: "此服务器不信任任何目录密钥（catalog-keys.json），因此不接受任何目录。",
