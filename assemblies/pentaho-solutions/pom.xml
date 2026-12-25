@@ -315,6 +315,8 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
+                  <!-- CWBA-899: no Sample Data data source (the engine's own copy of the old Steel Wheels data) -->
+                  <excludes>*/lib/classic-extensions-sampledata-*.jar</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
