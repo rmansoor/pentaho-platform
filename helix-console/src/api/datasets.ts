@@ -62,6 +62,8 @@ export interface FileSource {
   stagingTable?: string;
   /** Files appended after this one, loaded after it in order; set by the server. */
   appended?: Array<{ path: string; originalName?: string }>;
+  /** The columns the file was loaded into the staging table as; set by the server, sent back unchanged (CWBA-1003). */
+  stagedColumns?: Array<Record<string, unknown>>;
 }
 
 /** A file in cloud storage (a PDI VFS connection, a folder and a pattern) or what a REST path answers on a named API connection. */
