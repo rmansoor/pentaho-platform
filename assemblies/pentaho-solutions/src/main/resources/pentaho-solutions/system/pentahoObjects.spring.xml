@@ -234,6 +234,13 @@ not directly from the PentahoObjectFactory. -->
   <!-- actual bean defined in applicationContext-spring-security.xml; aliased here -->
   <alias name="authenticationManager" alias="AuthenticationManager"/>
 
+    <!-- The Reporting engine's service interface (CWBA-876): callers outside the engine use it and name no engine class.
+         This is the engine as part of the server; the Reporting runtime plugin (CWBA-877) provides the bean instead. -->
+    <bean id="ReportingService" class="org.pentaho.platform.plugin.action.jfreereport.ClassicReportingService"
+        scope="singleton">
+      <pen:publish as-type="org.pentaho.helix.engines.reporting.ReportingService"/>
+    </bean>
+
     <bean id="IMondrianCatalogService" class="org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogHelper"
         scope="singleton"/>
 

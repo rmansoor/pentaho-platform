@@ -20,16 +20,14 @@ import java.io.InputStream;
 import java.util.List;
 
 import org.apache.commons.io.IOUtils;
+import org.pentaho.helix.engines.reporting.ReportInfo;
+import org.pentaho.helix.engines.reporting.ReportingException;
+import org.pentaho.helix.engines.reporting.ReportingService;
+import org.pentaho.helix.engines.reporting.ReportingUnavailableException;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.reporting.engine.classic.core.MasterReport;
-import org.pentaho.reporting.libraries.base.util.StringUtils;
-import org.pentaho.reporting.libraries.docbundle.DocumentMetaData;
-import org.pentaho.reporting.libraries.docbundle.ODFMetaAttributeNames;
-import org.pentaho.reporting.libraries.resourceloader.ResourceException;
-import org.pentaho.reporting.libraries.resourceloader.ResourceManager;
 
 /**
  * This is a special handler that will extract the title and description from the meta.xml - uses the parent class s to
@@ -63,8 +61,8 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
       // Process locale file from meta.xml.
       importBundle.setInputStream( bundleInputStream );
 
-      DocumentMetaData documentMetaData = extractMetaData( bytes );
-      fillLocaleEntry( localeFilesProcessor, documentMetaData, filePath, fileName, importBundle.getFile() );
+      ReportInfo reportInfo = extractMetaData( bytes );
+      fillLocaleEntry( localeFilesProcessor, reportInfo, filePath, fileName, importBundle.getFile() );
 
       // The hidden property to be used is the one that comes from configuration (see BISERVER-14231)
       importBundle.setHidden( this.getMimeTypeMap().get( importBundle.getMimeType() ).isHidden() );
@@ -76,44 +74,47 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
     }
   }
 
-  private void fillLocaleEntry( LocaleFilesProcessor localeFilesProcessor, DocumentMetaData metaData, String filePath,
+  private void fillLocaleEntry( LocaleFilesProcessor localeFilesProcessor, ReportInfo reportInfo, String filePath,
                                 String fileName, RepositoryFile rf ) throws IOException {
-    String description =
-        (String) metaData.getBundleAttribute( ODFMetaAttributeNames.DublinCore.NAMESPACE, ODFMetaAttributeNames.DublinCore.DESCRIPTION );
-    if ( StringUtils.isEmpty( description, true ) ) {
-      // make sure that empty strings and strings with only whitespace are not used as description.
-      description = null;
-    }
-    String title = (String) metaData.getBundleAttribute( ODFMetaAttributeNames.DublinCore.NAMESPACE, ODFMetaAttributeNames.DublinCore.TITLE );
-    if ( StringUtils.isEmpty( title, true ) ) {
-      // make sure that empty strings and strings with only whitespace are not used as title.
-      title = null;
-    }
+    // make sure that empty strings and strings with only whitespace are not used as description or title.
+    String description = blankToNull( reportInfo.description() );
+    String title = blankToNull( reportInfo.title() );
     if ( title != null || description != null ) {
       localeFilesProcessor.createLocaleEntry( filePath, fileName, title, description, rf, new ByteArrayInputStream( "".getBytes() ) );
     }
+  }
+
+  private static String blankToNull( String text ) {
+    return text == null || text.trim().isEmpty() ? null : text;
   }
 
   // keep it protected for test goal, we should not add any logic for this method such we just
   // incapsulate getting information from external class
 
   /**
-   * extract metadata from input bundle
+   * Reads the report's title and description through the Reporting service (CWBA-876): this class names no engine
+   * class. The unpacked-size limits ({@link PrptUnpackLimit}, CWBA-528) are checked first.
    *
-   * @param bytes
-   * @return
-   * @throws PlatformImportException if we are failed to create metadata from input data, or the report is over the
-   *                                 unpacked size limit ({@link PrptUnpackLimit})
+   * @param bytes the report file
+   * @return what the report says about itself
+   * @throws PlatformImportException if the Reporting service is not installed, if the report cannot be read, or if it is
+   *                                 over the unpacked size limit
    */
-  protected DocumentMetaData extractMetaData( byte[] bytes ) throws PlatformImportException {
-    // the engine unpacks the whole file into memory: bound that first (CWBA-528)
+  protected ReportInfo extractMetaData( byte[] bytes ) throws PlatformImportException {
+    // the engine unpacks the whole file into memory: bound that first (CWBA-528). The service checks again for its
+    // other callers; this check keeps the import's own error, and its order, as they were.
     PrptUnpackLimit.check( bytes );
+    ReportingService service = PentahoSystem.get( ReportingService.class );
+    if ( service == null ) {
+      throw new PlatformImportException( ReportingUnavailableException.MESSAGE );
+    }
     try {
-      ResourceManager mgr = new ResourceManager();
-      MasterReport report = (MasterReport) mgr.createDirectly( bytes, MasterReport.class ).getResource();
-      return report.getBundle().getMetaData();
-    } catch ( ResourceException e ) {
-      throw new PlatformImportException( "An unexpected error occurred while parsing a report definition", e );
+      return service.describe( new ByteArrayInputStream( bytes ) );
+    } catch ( ReportingException e ) {
+      if ( e.getCause() instanceof PlatformImportException ) {
+        throw (PlatformImportException) e.getCause(); // the unpack limit's own error, with its status
+      }
+      throw new PlatformImportException( e.getMessage(), e );
     }
   }
 }
