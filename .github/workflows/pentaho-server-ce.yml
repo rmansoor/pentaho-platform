@@ -31,12 +31,19 @@ on:
         description: "Test only: let unsigned packages into the bundled zip (refused when publish is set)"
         type: boolean
         default: false
+      # CWBA-1013: a patched library from a pull request's build (its repository's server-jars run), so the change gets a
+      # full helix-e2e run before it merges. The zip is named -test-<library>-<sha7> and is never published.
+      patched_jar_runs:
+        description: "Test only, never published: name=server-jars run id, comma-separated (pentaho-scheduler-core)"
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 env:
   HELIX_BUNDLED_PLUGINS: ${{ inputs.bundled_plugins }}
+  HELIX_PATCHED_JAR_RUNS: ${{ inputs.patched_jar_runs }}
 
 concurrency:
   group: pentaho-server-ce-${{ github.ref }}
@@ -85,6 +92,17 @@ jobs:
           PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: .github/ci-data-access-plugin.sh install
 
+      # CWBA-1013, test only: patched libraries from pull request builds, installed over the registry's before the build
+      - name: Use test patched libraries
+        if: env.HELIX_PATCHED_JAR_RUNS != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          PATCHED_JAR_RUNS: ${{ env.HELIX_PATCHED_JAR_RUNS }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH: ${{ inputs.publish && 'true' || 'false' }}
+        run: .github/test-patched-jars.sh install
+
       # The Helix console (helix-console module) goes into the zip at /pentaho/console/; the GWT console is gone
       # (CWBA-58). Node and npm for its build come from the public sites, not Pentaho's mirror.
       # -U: the cached Maven repository can hold an older snapshot of a library we patch (CWBA-400).
@@ -102,6 +120,13 @@ jobs:
         run: |
           zip=$(ls assemblies/pentaho-server/target/pentaho-server-ce-*.zip | head -1)
           [ -f "$zip" ] || { echo "::error::No pentaho-server-ce zip in assemblies/pentaho-server/target"; exit 1; }
+          if [ -n "$HELIX_PATCHED_JAR_RUNS" ]; then
+            # CWBA-1013: the test jars must be the ones in the zip; the name says it isn't a release
+            suffix=$(.github/test-patched-jars.sh check "$zip" | tail -1)
+            test="${zip%.zip}$suffix.zip"
+            mv "$zip" "$test"
+            zip=$test
+          fi
           echo "path=$zip" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           ls -lh "$zip"
@@ -655,6 +680,10 @@ jobs:
           fi
           if [ "$ALLOW_UNSIGNED" = true ]; then
             echo "::error title=Publish refused (CWBA-692)::allow_unsigned is set. Unsigned packages are for test runs only; run with publish off."
+            exit 1
+          fi
+          if [ -n "$HELIX_PATCHED_JAR_RUNS" ]; then
+            echo "::error title=Publish refused (CWBA-1013)::patched_jar_runs is set ('$HELIX_PATCHED_JAR_RUNS'). Test jars are never published; run with publish off."
             exit 1
           fi
       - uses: actions/checkout@v5
